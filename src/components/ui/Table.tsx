@@ -3,6 +3,7 @@
  */
 
 import React from 'react';
+import { FieldGlyph } from './FieldFeedback';
 
 interface Column<T> {
   key: string;
@@ -43,13 +44,13 @@ function Table<T extends Record<string, any>>({
   const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
   const mixed = !publicAppearance && !loading && !allSelected && data.some(item => selectedIds.has(String(item[keyField])));
-  const selectionDisabled = !publicAppearance && (loading || !data.length || !onSelectAll);
+  const selectionDisabled = loading || !data.length || !onSelectAll;
   const alignment = (col: Column<T>) => !publicAppearance ? col.align : undefined;
 
   return (
     <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
       <div data-workspace-table-region={publicAppearance ? undefined : ''} data-public-table-region={publicAppearance ? '' : undefined} role="region" aria-label={ariaLabel} tabIndex={0} style={{ overflowX: 'auto' }}>
-        <table data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={publicAppearance ? undefined : loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
+        <table data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
           <thead>
             <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
               {selectable && (
@@ -67,7 +68,7 @@ function Table<T extends Record<string, any>>({
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}>Loading...</td></tr>
+              <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><span data-wc-data-loading="" role="status"><FieldGlyph state="checking" />Loading...</span></td></tr>
             ) : data.length === 0 ? (
               <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}>{emptyMessage}</td></tr>
             ) : (
@@ -75,7 +76,7 @@ function Table<T extends Record<string, any>>({
                 <tr key={String(item[keyField])} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb' }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle}>
-                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!publicAppearance && !onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
+                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
                     </td>
                   )}
                   {columns.map(col => (

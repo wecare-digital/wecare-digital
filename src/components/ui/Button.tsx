@@ -3,8 +3,8 @@
  * Unified button system with variants, sizes, and optional icons
  * 
  * Variants: primary, secondary, ghost, danger
- * Sizes: sm (36px), md (44px), lg (52px)
- * Icons: Optional Notion-style icons (left position)
+ * Sizes: sm (44px), md (54px), lg (58px)
+ * Icons: semantic circular action glyph at logical end
  */
 
 import React from 'react';
@@ -16,7 +16,7 @@ import type { ActionStatus } from '../../hooks/useActionStatus';
 const Icons: Record<string, React.FC<{ size: number }>> = {
   refresh: ({ size }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" />
+      <path d="M19 9a8 8 0 1 0 1 8M19 3v6h-6" />
     </svg>
   ),
   create: ({ size }) => (
@@ -132,6 +132,7 @@ const Button: React.FC<ButtonProps> = ({
       data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
       data-public-ui=""
       data-wc-action-size={size}
+      data-wc-icon-tone={iconOnly ? (variant === 'ghost' ? 'quiet' : variant === 'danger' ? 'danger' : undefined) : undefined}
       data-wc-action-status={status === 'idle' ? undefined : status}
       aria-busy={loading || undefined}
       disabled={isDisabled}
@@ -141,7 +142,7 @@ const Button: React.FC<ButtonProps> = ({
     >
       {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? (status === 'failed' ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
       {status === 'done' || status === 'failed'
-        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'unavailable'} /></span>
+        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'invalid'} /></span>
         : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
     </button>
   );

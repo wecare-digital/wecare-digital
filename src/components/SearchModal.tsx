@@ -345,7 +345,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             aria-label="Search workspace records and pages"
           />
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
-          <button type="button" className="search-close" aria-label="Close search" onClick={ dismiss }>Close</button>
+          <button type="button" className="search-close" data-wc-action="quiet" data-wc-action-arrow="" data-wc-action-glyph-kind="close" data-wc-action-size="sm" aria-label="Close search" onClick={ dismiss }>Close</button>
         </div>
 
         { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }

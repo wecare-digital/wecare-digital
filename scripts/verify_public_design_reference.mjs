@@ -46,6 +46,11 @@ const scenarios = [
 const components = [
   'src/components/workspace/platform/PublicDesignReference.tsx',
   'src/components/ui/IconButton.tsx',
+  'src/components/ui/Button.tsx',
+  'src/components/ui/ActionGlyph.tsx',
+  'src/components/ui/FieldFeedback.tsx',
+  'src/contexts/ActionFeedbackSlot.tsx',
+  'src/hooks/useActionStatus.ts',
   'src/components/ui/Spinner.tsx',
   'src/components/ui/Modal.tsx',
   'src/components/ui/InfoTooltip.tsx',
@@ -305,11 +310,11 @@ try {
       assert.ok(await processing.isDisabled());
       if (!scenario.forcedColors) {
         const disabledSkin=await gallery.getByRole('button',{name:'Disabled action'}).evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,opacity:s.opacity};});
-        assert.deepEqual(disabledSkin,{background:'rgb(232, 238, 215)',opacity:'1'});
-        const loadingSkin=await processing.evaluate(el=>{const s=getComputedStyle(el),indicator=getComputedStyle(el,'::after');return {background:s.backgroundColor,radius:s.borderTopLeftRadius,indicator:indicator.animationName,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};});
-        assert.equal(loadingSkin.background,'rgb(209, 244, 112)');
+        assert.deepEqual(disabledSkin,{background:'rgb(241, 243, 239)',opacity:'1'});
+        const loadingSkin=await processing.evaluate(el=>{const s=getComputedStyle(el),indicator=getComputedStyle(el.querySelector('[data-field-feedback-glyph="checking"] svg'));return {background:s.backgroundColor,radius:s.borderTopLeftRadius,indicator:indicator.animationName,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};});
+        assert.equal(loadingSkin.background,'rgb(235, 245, 210)');
         assert.equal(loadingSkin.radius,'13px');
-        assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'public-form-spin');
+        assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'field-glyph-spin');
       }
       const sampleName = gallery.getByRole('textbox', { name: 'Sample name' });
       const sampleNote = gallery.getByRole('textbox', { name: 'Sample note' });

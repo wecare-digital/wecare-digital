@@ -228,7 +228,7 @@
 .public-switch-label {display:flex;align-items:center;gap:7px;flex:1;min-width:0;overflow-wrap:anywhere}
 .public-switch-label svg {width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .public-switch-track {display:block;position:relative;width:56px;height:32px;flex:0 0 56px;border-radius:99px;background:var(--public-switch-off);border:0;box-sizing:border-box}
-.public-switch-track i {display:block;position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;background:#fff;border:0;border-radius:50%;box-shadow:none}
+.public-switch-track i {display:block;position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;background:#8f9d92;border:0;border-radius:50%;box-shadow:none}
 .public-switch[aria-checked="true"] .public-switch-track {background:var(--public-brand-lime)}
 .public-switch[aria-checked="true"] .public-switch-track i {inset-inline-start:28px;background:var(--public-brand-green)}
 .public-switch-state {flex:none;font-size:12px;color:var(--public-muted)}

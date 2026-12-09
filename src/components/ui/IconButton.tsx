@@ -12,9 +12,7 @@ export type IconButtonSize = 'sm' | 'md' | 'lg';
 // Icon components
 const RefreshIcon = () => (
   <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M23 4v6h-6" />
-    <path d="M1 20v-6h6" />
-    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    <path d="M19 9a8 8 0 1 0 1 8M19 3v6h-6" />
   </svg>
 );
 
@@ -60,10 +58,11 @@ const icons: Record<string, React.FC> = {
   copy: CopyIcon,
   download: DownloadIcon,
   edit: EditIcon,
+  delete: () => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>,
 };
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit';
+  icon: 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
   ariaLabel: string;
   tooltip?: string;
   size?: IconButtonSize;

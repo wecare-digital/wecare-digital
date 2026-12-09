@@ -512,21 +512,22 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   appearance: none !important;
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
-  width: var(--control-box);
-  height: var(--control-box);
+  width: max(24px, var(--control-box));
+  height: max(24px, var(--control-box));
+  flex-shrink:0;
   padding: 0 !important;
   border-width: var(--control-border-w) !important;
   border-style: solid !important;
   /* non-important on purpose - see the residual note above */
-  border-color: var(--control-border);
-  /* non-important on purpose, as on the select: a call site may tint the resting box */
-  background-color: var(--control-bg);
+  border-color: var(--public-control-focus);
+  /* Pale lime unselected surface from V8. */
+  background-color: #f3f9e0;
   /* THE INDICATOR IS A FIXED-SIZE CENTRED IMAGE, NEVER SIZED TO THE BOX. That is what makes
      the tick 12px in an 18px box and 12px in the 44px box the media block below restores,
      instead of a tick stretched across a phone-sized tile. */
   background-repeat: no-repeat !important;
   background-position: center !important;
-  background-size: var(--control-indicator-size) !important;
+  background-size: 18px !important;
   cursor: pointer;
   /* A fallback for any engine that ignores appearance: none. Inert in Blink once it lands,
      which is why the drawn indicator below cannot rely on it. */
@@ -555,7 +556,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    a checkbox, so these non-important fills at (0,5,1) win outright. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
   background-color: var(--lime);
-  border-color: var(--accent);
+  border-color: var(--lime);
   background-image: var(--control-tick) !important;
 }
 
@@ -570,7 +571,7 @@ input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-inp
    as a negative - no :checked and no :indeterminate rule here may set box-shadow. */
 input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):checked {
   background-color: var(--lime);
-  border-color: var(--accent);
+  border-color: var(--lime);
   background-image: var(--control-dot) !important;
 }
 
@@ -580,7 +581,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    (jsdom computes no background-image), plus the owner's signed-in pass. */
 input[type="checkbox"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):indeterminate {
   background-color: var(--lime);
-  border-color: var(--accent);
+  border-color: var(--lime);
   background-image: var(--control-dash) !important;
 }
 
@@ -1252,4 +1253,19 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   .ui-popover[data-workspace-popover]{border-color:CanvasText}
   .ui-popover[data-workspace-popover] .ui-select-option[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}
   .ui-popover[data-workspace-popover] .ui-select-option[data-active=true]{outline:2px dashed Highlight;outline-offset:-3px}
+}
+
+/* V8: keep native disabled, indeterminate and forced-color indicators legible. */
+input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):disabled {
+  opacity:.65; cursor:not-allowed;
+}
+input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus-visible {
+  outline:2px solid var(--public-control-focus)!important; outline-offset:2px;
+}
+@media(forced-colors:active) {
+ input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input) {
+   appearance:auto!important; -webkit-appearance:auto!important; background-image:none!important;
+   forced-color-adjust:auto; accent-color:Highlight;
+ }
+ input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus-visible { outline-color:Highlight!important; }
 }

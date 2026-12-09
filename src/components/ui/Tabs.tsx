@@ -28,6 +28,7 @@ const Tabs: React.FC<TabsProps> = ({
   className = '',
 }) => {
   const tabsRef = useRef<HTMLDivElement>(null);
+  const focusableTab = items.find(i => i.id === activeTab && !i.disabled)?.id ?? items.find(i => !i.disabled)?.id;
 
   const handleClick = (id: string, disabled?: boolean) => {
     if (disabled) return;
@@ -36,13 +37,15 @@ const Tabs: React.FC<TabsProps> = ({
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent, index: number) => {
     const enabledItems = items.filter(i => !i.disabled);
+    if (!enabledItems.length) return;
     const currentEnabledIndex = enabledItems.findIndex(i => i.id === items[index].id);
+    const rtl = tabsRef.current ? getComputedStyle(tabsRef.current).direction === 'rtl' : false;
     let nextIndex = -1;
 
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight')) {
       e.preventDefault();
       nextIndex = (currentEnabledIndex + 1) % enabledItems.length;
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    } else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
       e.preventDefault();
       nextIndex = (currentEnabledIndex - 1 + enabledItems.length) % enabledItems.length;
     } else if (e.key === 'Home') {
@@ -56,7 +59,7 @@ const Tabs: React.FC<TabsProps> = ({
     if (nextIndex >= 0) {
       const nextItem = enabledItems[nextIndex];
       onChange(nextItem.id);
-      const btn = tabsRef.current?.querySelector(`[data-tab-id="${nextItem.id}"]`) as HTMLElement;
+      const btn = Array.from(tabsRef.current?.querySelectorAll<HTMLElement>('[data-tab-id]') ?? []).find(node => node.dataset.tabId === nextItem.id);
       btn?.focus();
     }
   }, [items, onChange]);
@@ -76,7 +79,7 @@ const Tabs: React.FC<TabsProps> = ({
           role="tab"
           aria-selected={activeTab === item.id}
           aria-controls={`tabpanel-${item.id}`}
-          tabIndex={activeTab === item.id ? 0 : -1}
+          tabIndex={focusableTab === item.id ? 0 : -1}
           data-tab-id={item.id}
           className={`tab-btn ${activeTab === item.id ? 'active' : ''}`}
           onClick={() => handleClick(item.id, item.disabled)}
