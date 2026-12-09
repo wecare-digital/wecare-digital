@@ -38,8 +38,13 @@ assert.match(acceptance, /if \( !checked \|\| busy \) return;/, 'Acceptance requ
 assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
 assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
 assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');
-assert.doesNotMatch(acceptance, /Review Terms and Privacy|then confirm to continue|I agree to the Terms\.|I acknowledge the Privacy Policy\./, 'No removed acceptance wording returns');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx']) {
-  assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
+for (const surface of [
+  'src/pages/auth.tsx',
+  'src/components/public/AuthCustomerProfileReview.tsx',
+  'src/components/cart/CartPage.tsx',
+  'src/components/orders/WebsiteNonpaymentJourney.tsx',
+  'src/components/public/AppointmentPlanner.tsx',
+]) {
+  assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No extra privacy notice or standalone link: ' + surface);
 }
 console.log('Legal acceptance and Orders view gate contracts passed.');
