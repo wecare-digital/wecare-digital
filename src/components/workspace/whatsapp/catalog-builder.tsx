@@ -8,6 +8,7 @@ import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
@@ -443,18 +444,11 @@ function FlowTab ( { acct, toast }: { acct: typeof ACCOUNTS[ number ]; toast: an
                     <Button variant="secondary" size="sm" onClick={ load } loading={ loading }>Refresh</Button>
                 </div>
                 <div className="table-container">
-                    <table className="inner-table" style={ { width: '100%' } }>
-                        <thead><tr><th style={ { textAlign: 'left' } }>Name</th><th style={ { textAlign: 'left' } }>Meta status</th><th style={ { textAlign: 'left' } }>ID</th></tr></thead>
-                        <tbody>
-                            {retainedFlows.map( ( f: any ) => (
-                                <tr key={ f.id }>
-                                    <td>{ f.name }</td>
-                                    <td><span style={ S.pill( f.status === 'PUBLISHED' ? 'var(--lime)' : 'var(--warning-bg)', f.status === 'PUBLISHED' ? 'var(--accent)' : 'var(--warning)' ) }>{ f.status }</span></td>
-                                    <td style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ f.id }</td>
-                                </tr>
-                            ) )}
-                        </tbody>
-                    </table>
+                    <Table<any> ariaLabel="Retained flows" tableClassName="inner-table" keyField="id" data={ retainedFlows } columns={ [
+                        { key: 'name', header: 'Name' },
+                        { key: 'status', header: 'Meta status', render: ( f: any ) => <span style={ S.pill( f.status === 'PUBLISHED' ? 'var(--lime)' : 'var(--warning-bg)', f.status === 'PUBLISHED' ? 'var(--accent)' : 'var(--warning)' ) }>{ f.status }</span> },
+                        { key: 'id', header: 'ID', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ f.id }</span> },
+                    ] } />
                 </div>
             </div>
         </div>
