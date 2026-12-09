@@ -28,6 +28,7 @@
 import React, { useCallback, useId, useMemo } from 'react';
 
 import Select, { type SelectOption } from './Select';
+import { FieldGlyph } from './FieldFeedback';
 import { type PopoverLayer } from './Popover';
 import { useSyncedDraft } from './useSyncedDraft';
 
@@ -142,7 +143,7 @@ const TimeField: React.FC<TimeFieldProps> = ( {
                  are still honoured - they go to the two Selects below, which are comboboxes and
                  do support them, and that is also where the operator sees the invalid border. */ }
             { label !== undefined && (
-                <span className="ui-field-label" id={ ariaLabel ? undefined : labelId }>{ label }</span>
+                <span className="ui-field-label" id={ ariaLabel ? undefined : labelId }>{ label }{ invalid && <FieldGlyph state="invalid" /> }</span>
             ) }
 
             <div className="ui-time-parts">

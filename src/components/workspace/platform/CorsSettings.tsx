@@ -4,6 +4,7 @@
  * Backed by waba-management (?action=cors-status / action=cors-apply).
  */
 import React, { useState, useEffect, useCallback } from 'react';
+import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
@@ -19,6 +20,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
     const [ status, setStatus ] = useState<api.CorsStatus | null>( null );
     const [ selected, setSelected ] = useState<string[]>( [] );
     const [ customInput, setCustomInput ] = useState( '' );
+    const [ originError, setOriginError ] = useState( '' );
 
     const load = useCallback( async () => {
         setLoading( true );
@@ -39,7 +41,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
             }
         } catch ( err: any )
         {
-            toast.error( err?.message || 'Failed to load CORS status' );
+            toast.error( 'Could not load CORS status. Reload to retry.' );
         } finally
         {
             setLoading( false );
@@ -56,9 +58,9 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
     const addCustom = () => {
         const v = customInput.trim();
         if ( !v ) return;
-        if ( !/^([a-z]+:\/\/|https?:\/\/)/i.test( v ) ) { toast.error( 'Origin must start with a scheme, e.g. https:// or capacitor://' ); return; }
+        if ( !/^([a-z]+:\/\/|https?:\/\/)/i.test( v ) ) { setOriginError( 'Start with a scheme, e.g. https:// or capacitor://.' ); return; }
         if ( !selected.includes( v ) ) setSelected( prev => [ ...prev, v ] );
-        setCustomInput( '' );
+        setCustomInput( '' ); setOriginError( '' );
     };
 
     const apply = async () => {
@@ -77,7 +79,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
             }
         } catch ( err: any )
         {
-            toast.error( err?.message || 'Apply failed' );
+            toast.error( 'Apply could not be confirmed. Reload to check status before retrying.' );
         } finally
         {
             setSaving( false );
@@ -128,14 +130,13 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                             } ) }
 
                             <div style={ { display: 'flex', gap: 8, marginTop: 12 } }>
-                                <input
-                                    type="text"
-                                    value={ customInput }
-                                    onChange={ e => setCustomInput( e.target.value ) }
-                                    placeholder="Add custom origin e.g. https://partner.example.com"
-                                    style={ { flex: 1, padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 8, fontSize: 'var(--text-sm)' } }
-                                    onKeyDown={ e => { if ( e.key === 'Enter' ) addCustom(); } }
-                                />
+                                <div style={ { flex: 1, minWidth: 0 } }><FieldFeedbackFrame state={ originError ? 'invalid' : undefined } message={ originError || undefined } id="cors-origin-error">
+                                    <div data-public-integrated-field=""><label htmlFor="cors-origin">Custom origin</label><input
+                                        id="cors-origin" type="text" value={ customInput } aria-invalid={ !!originError || undefined } aria-describedby={ originError ? 'cors-origin-error' : undefined }
+                                        onChange={ e => { setCustomInput( e.target.value ); setOriginError( '' ); } }
+                                        onKeyDown={ e => { if ( e.key === 'Enter' ) addCustom(); } }
+                                    /></div>
+                                </FieldFeedbackFrame></div>
                                 <Button variant="secondary" size="sm" onClick={ addCustom }>Add</Button>
                             </div>
                         </div>

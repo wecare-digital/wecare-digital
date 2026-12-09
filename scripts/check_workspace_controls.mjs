@@ -69,3 +69,9 @@ assert.ok(read("src/components/workspace/messaging/Search.tsx").includes("<Publi
 assert.ok(read("src/styles/workspace-shell.css").includes("/* V4 labelled staff forms */"),"src/styles/workspace-shell.css /* V4 labelled staff forms */");
 assert.ok(read("src/styles/public-commerce-foundation.css").includes("/* V4 shared picker foundation */"),"src/styles/public-commerce-foundation.css /* V4 shared picker foundation */");
 assert.ok(read("src/components/workspace/platform/DesignReference.tsx").includes("<FieldFeedbackFrame"),"src/components/workspace/platform/DesignReference.tsx <FieldFeedbackFrame");
+
+assert.ok(read("src/components/public/AppointmentPlanner.tsx").includes("preferredDateError"),"preferredDateError");
+assert.ok(read("src/components/workspace/whatsapp/subscribe-settings.tsx").includes("messageFieldError"),"messageFieldError");
+assert.ok(read("src/components/workspace/platform/CorsSettings.tsx").includes("originError"),"originError");
+assert.ok(read("src/components/public/PublicNotice.tsx").includes("wc-notice-badge"),"wc-notice-badge");
+assert.ok(read("scripts/verify_home_motion_replay.mjs").includes("await verifySharedV4Fields(browser)"),"await verifySharedV4Fields(browser)");

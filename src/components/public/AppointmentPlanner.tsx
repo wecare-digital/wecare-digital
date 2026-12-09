@@ -6,6 +6,7 @@ import { HOSPITAL_CHOICES, REQUEST_TYPES, TIME_WINDOWS, isAssistanceReceipt,
   type HospitalAssistanceRequest, type AssistanceReceipt } from '../../lib/hospitalAssistance';
 import bookingConfig from '../../content/arogyaBookingConfig.json';
 import PublicNotice from './PublicNotice';
+import FieldFeedbackFrame from '../ui/FieldFeedback';
 import Select from '../ui/Select';
 import styles from './AppointmentPlanner.module.css';
 
@@ -161,15 +162,17 @@ export default function AppointmentPlanner (): React.ReactElement {
     } finally { setBusy( false ); }
   }
 
-  const input = ( key: Exclude<keyof HospitalAssistanceRequest, 'consent'>, label: string, required = false, type = 'text', placeholder?: string ) => (
-    <label className="public-outlined-field" htmlFor={ `ay-${key}` }><span>{ label }{ required ? ' *' : ' (optional)' }</span>
+  const preferredDateError = error === 'Choose today or a future date in India Standard Time.';
+  const input = ( key: Exclude<keyof HospitalAssistanceRequest, 'consent'>, label: string, required = false, type = 'text', placeholder?: string ) => {
+    const field = <label className="public-outlined-field" data-public-integrated-field="" htmlFor={ `ay-${key}` }><span>{ label }{ required ? ' *' : ' (optional)' }</span>
       <input id={ `ay-${key}` } name={ key } type={ type } value={ form[key] } required={ required } maxLength={ key === 'city' ? 80 : 120 }
-        min={ type === 'date' ? today || undefined : undefined } placeholder={ placeholder }
+        min={ type === 'date' ? today || undefined : undefined } placeholder={ placeholder } aria-invalid={ key === 'preferredDate' && preferredDateError || undefined } aria-describedby={ key === 'preferredDate' && preferredDateError ? 'ay-date-error' : undefined }
         autoComplete={ key === 'patientName' ? 'name' : key === 'mobile' ? 'tel' : key === 'email' ? 'email' : 'off' }
         pattern={ key === 'mobile' ? '\\+?[1-9][0-9]{9,14}' : undefined }
         onChange={ event => update( key, event.target.value ) } />
-    </label>
-  );
+    </label>;
+    return key === 'preferredDate' ? <FieldFeedbackFrame state={ preferredDateError ? 'invalid' : undefined } message={ preferredDateError ? 'Choose today or a future date (IST).' : undefined } id="ay-date-error">{ field }</FieldFeedbackFrame> : field;
+  };
   const select = ( key: 'hospitalChoice' | 'appointmentType' | 'preferredTime', label: string, choices: readonly string[] ) => (
     <Select id={ `ay-${key}` } name={ key } label={ label + ' *' } ariaLabel={ label } value={ form[key] } required disabled={ busy || uncertain }
       menuClassName="public-checkout-select" options={ choices.map( choice => ( { value: choice, label: choice } ) ) }
@@ -206,7 +209,7 @@ export default function AppointmentPlanner (): React.ReactElement {
           { input( 'patientName', 'Patient name', true ) }
           { input( 'mobile', 'Patient contact number with country code', true, 'tel', 'For example, 919999999999' ) }
           { input( 'email', 'Email', false, 'email' ) }
-          <label className="public-outlined-field" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
+          <label className="public-outlined-field" data-public-integrated-field="" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
             <textarea id="ay-notes" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
           </label>
           <label className={ styles.consent } htmlFor="ay-consent"><input id="ay-consent" type="checkbox" required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) } />
@@ -214,7 +217,7 @@ export default function AppointmentPlanner (): React.ReactElement {
           </label>
         </div>
       </fieldset>
-      { error && <PublicNotice mode="inline" tone="error" message={ error } /> }
+      { error && !preferredDateError && <PublicNotice mode="inline" tone="error" message={ error } /> }
       { uncertain ? <div className={ styles.actions }><button data-public-action="" type="button" disabled={ busy } onClick={ () => { void submit(); } }>{ busy ? 'Checking request…' : 'Retry the same request' }</button></div>
         : <div className={ styles.actions }><button data-public-action="" type="submit" disabled={ busy }>{ busy ? 'Submitting…' : 'Submit request' }</button></div> }
       <p className={ styles.help }>Submission is free. We explain any service charges before you agree to paid assistance. Hospital acceptance is required for an appointment.</p>

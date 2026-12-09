@@ -221,11 +221,11 @@
    bottom hairline, no pill/card box. This lives in the canonical shell so every current and
    future /workspace/** form inherits it without page-by-page overrides. Rich/native controls
    whose geometry is intrinsic are excluded deliberately. */
-.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input),
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control),
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   min-height:54px!important;
   box-sizing:border-box!important;
   border-width:0 0 1px!important;
@@ -246,21 +246,21 @@
   color:var(--public-muted,#6e7782)!important;
   opacity:.72;
 }
-.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus,
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):focus,
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):focus,
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):focus,
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):focus{
+.workspace-shell .workspace-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):focus:not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   border-bottom-color:var(--public-brand-green,var(--accent))!important;
   box-shadow:0 1px 0 0 var(--public-brand-lime,#b7ef5a)!important;
   outline:0!important;
 }
 
-.workspace-shell .workspace-main input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]),
-.workspace-shell .workspace-main textarea[aria-invalid="true"],
-.workspace-shell .workspace-main select[aria-invalid="true"],
-.workspace-shell .workspace-main .ui-select-trigger[aria-invalid="true"],
-.workspace-shell .workspace-main button[role="combobox"][aria-invalid="true"]{
+.workspace-shell .workspace-main input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main textarea[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main select[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger[aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"][aria-invalid="true"]:not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   border-bottom-color:var(--danger,#374151)!important;
   box-shadow:0 1px 0 0 var(--danger,#374151)!important;
 }
@@ -281,14 +281,14 @@
   font-family:var(--font-sans)!important;
   overflow-wrap:anywhere;
 }
-.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main textarea:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   min-height:96px!important;
   padding-block:12px!important;
   resize:vertical;
 }
-.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control),
-.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]),
-.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]){
+.workspace-shell .workspace-main select:not([data-ui-raw]):not([data-public-ui]):not(.amplify-select):not(.amplify-field-group__control):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main .ui-select-trigger:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)),
+.workspace-shell .workspace-main button[role="combobox"]:not([data-ui-raw]):not([data-public-ui]):not(:where([data-shared-field] *,[data-public-integrated-field] *)){
   padding-inline-end:32px!important;
 }
 
@@ -556,3 +556,13 @@
 }
 @media(forced-colors:active){.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>:is(input,textarea,select):focus-visible{outline:2px solid Highlight!important;outline-offset:-2px!important}}
 @media(prefers-reduced-motion:reduce){.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select)),.workspace-shell .workspace-main .form-group:not(:where([data-public-design-scope] *,[data-ui-raw],[data-ui-raw] *,[data-public-ui],[data-public-ui] *)):has(>label:first-child:not([hidden]):not(.sr-only)+:is(input:not([type]),input:is([type="text"],[type="email"],[type="tel"],[type="password"],[type="url"],[type="number"]),textarea,select):last-child:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):not(.amplify-select))>label:first-child{transition:none!important}}
+
+/* Explicit staff field wrapper, including real field feedback frames. */
+@media(forced-colors:none){
+  .workspace-shell .workspace-main [data-public-integrated-field]{display:flex;flex-direction:column;min-width:0}
+  .workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea,select){width:100%;box-sizing:border-box;min-height:54px;border:0!important;outline:0!important;box-shadow:none!important;padding:10px 12px!important}
+  .workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea):focus-visible{background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;background-size:24px 2px!important;background-position:12px calc(100% - 4px)!important;background-repeat:no-repeat!important}
+  .workspace-shell .workspace-main [data-public-integrated-field]:dir(rtl)>:is(input,textarea):focus-visible{background-position:calc(100% - 12px) calc(100% - 4px)!important}
+  .workspace-shell .workspace-main [data-field-feedback-frame]:has(>[data-field-feedback-icon])>[data-public-integrated-field]>:is(input,textarea){padding-inline-end:52px!important}
+}
+@media(forced-colors:active){.workspace-shell .workspace-main [data-public-integrated-field]>:is(input,textarea,select):focus-visible{outline:2px solid Highlight!important;outline-offset:-2px!important}}

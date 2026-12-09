@@ -382,13 +382,14 @@ const DateField: React.FC<DateFieldProps> = ( {
                     id={ ariaLabel ? undefined : labelId }
                     htmlFor={ id }
                 >
-                    { label } <span className="shared-date-format" aria-hidden="true">(DD/MM/YYYY)</span>
+                    { label }
                 </label>
             ) }
 
             { /* The border, radius and fill live on this WRAPPER rather than on the input, so the
                  input and the trigger button read as one control and a workspace stylesheet's
                  element-level `input` rule cannot repaint half of it. */ }
+            { label !== undefined && <span className="shared-date-format" id={ labelId + '-format' }>DD/MM/YYYY</span> }
             <div className="ui-date-control" data-invalid={ invalid || undefined } data-disabled={ disabled || undefined }>
                 <input
                     type="text"
@@ -404,7 +405,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                     aria-labelledby={ ariaLabelledBy }
                     aria-invalid={ invalid || undefined }
                     aria-required={ required || undefined }
-                    aria-describedby={ describedBy }
+                    aria-describedby={ [ describedBy, label !== undefined ? labelId + '-format' : undefined ].filter( Boolean ).join( ' ' ) || undefined }
                     onChange={ e => setText( e.target.value ) }
                     onBlur={ commitText }
                     onKeyDown={ e => {
