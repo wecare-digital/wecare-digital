@@ -100,7 +100,7 @@ try{
     });
     const mobile=d.width<=767,near=(a,b,label)=>assert.ok(Math.abs(a-b)<=2,label+': '+a+' vs '+b);
     assert.equal(m.tagSize,mobile?20:16);assert.equal(m.kickerSize,mobile?19:17);
-    assert.equal(m.wordmarkSize,mobile?19:20);near(m.markHeight,mobile?46:50,'Unchanged brand mark');
+    assert.equal(m.wordmarkSize,mobile?19:20);near(m.markHeight,mobile?52:50,'Approved mobile mark; unchanged desktop');
     assert.equal(m.tailPadding,mobile?16:24);assert.equal(m.dockMargin,mobile?14:32);
     near(m.beforeDock,mobile?64:92,'Closing-band to dock spacing');
     near(m.afterDock,mobile?89:113,'Dock to footer spacing');
@@ -114,6 +114,56 @@ try{
       if(m.natural<=m.available-1)assert.equal(m.tagLines,1,'Use the full available mobile line when text fits');
     }else assert.ok(m.tagWidth<=340+1,'Desktop width cap retained');
     console.log('HOME_FOOTER_LAYOUT_PASS '+JSON.stringify({device:d.name,width:d.width,...m}));
+  };
+  const verifyDockDismissal=async(page,d)=>{
+    const root=page.locator('.public-share');
+    const contribute=page.locator('.ps-contribute'),share=page.locator('.ps-share-trigger');
+    const contributePanel=page.locator('#ps-contribute-menu'),sharePanel=page.locator('#ps-share-menu');
+    const act=async(locator)=>{if(d.touch)await locator.tap();else await locator.click();};
+    const verifyOpen=async(trigger,panel,other)=>{
+      await panel.waitFor({state:'visible'});
+      await other.waitFor({state:'hidden'});
+      assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+      assert.equal(await root.getAttribute('data-dock-menu-open'),'true');
+      assert.equal(await page.locator('.ps-tip-slot').isVisible(),false,'Tooltip hidden while menu open');
+      assert.equal(await page.locator('.public-action-tail').evaluate(e=>parseFloat(getComputedStyle(e).paddingBottom)),d.width<=767?40:48,'Preserved original menu-open clearance');
+    };
+    const verifyClosed=async()=>{
+      await contributePanel.waitFor({state:'hidden'});await sharePanel.waitFor({state:'hidden'});
+      for(const trigger of [contribute,share])assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+      assert.equal(await root.getAttribute('data-dock-menu-open'),'false');
+      assert.equal(await page.locator('.ps-tip-slot').isVisible(),true,'Tooltip space restored');
+      assert.equal(await page.locator('.public-action-tail').evaluate(e=>parseFloat(getComputedStyle(e).paddingBottom)),d.width<=767?16:24,'Approved closed-menu spacing');
+    };
+    // Both menu interiors remain interactive; the surrounding dock is outside.
+    for(const [trigger,panel,other] of [[contribute,contributePanel,sharePanel],[share,sharePanel,contributePanel]]){
+      await act(trigger);await verifyOpen(trigger,panel,other);
+      await act(panel.locator('.ps-menu-title'));await verifyOpen(trigger,panel,other);
+      await act(page.locator('.ps-kicker'));await verifyClosed();
+      await act(trigger);await verifyOpen(trigger,panel,other);
+      // Genuine outside page click/tap, not just a synthetic event.
+      await act(page.locator('.home-close .cb-title'));await verifyClosed();
+      await act(trigger);await verifyOpen(trigger,panel,other);
+      await act(trigger);await verifyClosed();
+    }
+    await act(contribute);await verifyOpen(contribute,contributePanel,sharePanel);
+    await act(share);await verifyOpen(share,sharePanel,contributePanel);
+    await act(contribute);await verifyOpen(contribute,contributePanel,sharePanel);
+    await page.keyboard.press('Escape');await verifyClosed();
+    assert.equal(await contribute.evaluate(e=>document.activeElement===e),true,'Escape returns focus to trigger');
+    // Tap/click an actual blank point inside the wide dock, outside panel and buttons.
+    await act(share);await verifyOpen(share,sharePanel,contributePanel);
+    await page.locator('.ps-kicker').scrollIntoViewIfNeeded();
+    const blank=await root.evaluate(e=>{
+      const r=e.getBoundingClientRect(),k=e.querySelector('.ps-kicker').getBoundingClientRect();
+      const x=Math.min(innerWidth-8,r.right-8),y=k.top+k.height/2;
+      const hit=document.elementFromPoint(x,y);
+      return hit&&e.contains(hit)&&!hit.closest('.ps-menu,.ps-action,.ps-kicker')?{x,y}:null;
+    });
+    assert.ok(blank,'Reachable blank dock area');
+    if(d.touch)await page.touchscreen.tap(blank.x,blank.y);else await page.mouse.click(blank.x,blank.y);
+    await verifyClosed();
+    console.log('HOME_DOCK_DISMISSAL_PASS '+JSON.stringify({device:d.name,touch:d.touch,inside:true,outsideDock:true,outsidePage:true,blankDock:true,toggle:true,switch:true,escape:true}));
   };
   const inspect=async(page,d)=>{
     const m=await page.evaluate(()=>{
@@ -209,6 +259,7 @@ try{
       assert.equal(await count(page),0,'Reduced-motion visit is static');
       assert.equal(await page.locator('[data-home-motion-in], footer[data-home-footer-wait]').count(),0);
       console.log('HOME_MOTION_REDUCED_PASS '+d.name);
+      await verifyDockDismissal(page,d);
     }finally{await context.close();}
     const noJS=await contextFor(d,'reduce',false);
     try{

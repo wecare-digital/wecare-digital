@@ -127,6 +127,8 @@ assert.ok(!read('src/pages/_document.tsx').includes('legacyPublicMenuRedirectScr
 // Scoped refinement: preserve Home's badge-free hero and the contribution dropdown.
 assert.ok(!homePage.includes('<BrandBadge') && !homePage.includes('className="rh-eyebrow"'), 'Home remains without a hero eyebrow');
 const approvedShare = read('src/components/PublicShare.tsx');
+assert.ok(approvedShare.includes("document.addEventListener( 'click', onOutsideClick, true )") && approvedShare.includes("document.removeEventListener( 'click', onOutsideClick, true )") && approvedShare.includes('panel?.contains( target )') && approvedShare.includes('contributeTriggerRef.current?.contains( target )') && approvedShare.includes('shareTriggerRef.current?.contains( target )') && !approvedShare.includes('!root.contains( event.target as Node )'), 'Dock dismissal checks active menu and triggers, not entire dock; touch and click supported');
+assert.ok(read('src/components/public/HomeMobilePilotStyles.tsx').includes('footer.ft-footer .brand-lockup.public-footer.compact img{height:52px}'), 'Approved 52px Home mobile footer mark');
 assert.ok(!approvedShare.includes('CONTRIBUTION_AMOUNT_LABEL') && approvedShare.includes('aria-label="Contribute"') && /className="ps-menu-title contribute-label">\s*Contribute\s*<\/div>/.test(approvedShare), 'Contribute label omits the price only');
 assert.ok(approvedShare.includes('aria-controls="ps-contribute-menu"') && approvedShare.includes("toggleMenu( 'contribute' )") && approvedShare.includes('id="ps-contribute-menu"') && approvedShare.includes('href={ CUSTOMER_MENU_HREFS.contribute }') && approvedShare.includes('Give back') && approvedShare.includes('A gesture of appreciation'), 'Preserve original dropdown and checkout flow');
 

@@ -5,6 +5,7 @@ export default function HomeMobilePilotStyles() {
 body:has(main.home-shell) .public-action-tail:not(:has(.public-share[data-dock-menu-open='true'])){padding-block-end:calc(var(--public-page-bottom) - 24px)}
 @media(max-width:767px){
   body:has(main.home-shell) .public-action-tail .public-share.has-contribute{margin-top:14px}
+  body:has(main.home-shell) footer.ft-footer .brand-lockup.public-footer.compact img{height:52px}
 }
 /* Home-specific runtime and closing-panel presentation; shared type roles are promoted in the public shell. */
 @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
