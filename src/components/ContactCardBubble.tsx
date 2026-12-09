@@ -20,6 +20,7 @@ import { useActionCopy } from '../hooks/useActionCopy';
 import type { WaContactCard } from '../api/client';
 import { colors } from '../lib/design-tokens';
 
+import Button from './ui/Button';
 interface ContactCardBubbleProps {
   contacts?: WaContactCard[] | null;
   /** Shown when a contact carries no name and no number at all. */
@@ -72,23 +73,12 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
                 { p.phone }
               </a>
               { p.type && <span style={ { fontSize: 11, color: colors.textMuted } }>{ p.type }</span> }
-              <button
-                type="button"
+              <Button variant="secondary" size="sm"
                 onClick={ () => { void copy( p.phone as string ); } }
                 title={ `Copy ${p.phone}` }
-                aria-label={ `Copy phone number ${p.phone}` }
-                style={ {
-                  fontSize: 11,
-                  padding: '2px 7px',
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: 6,
-                  background: '#fff',
-                  color: colors.textMuted,
-                  cursor: 'pointer',
-                } }
-              >
+                aria-label={ `Copy phone number ${p.phone}` }>
                 { copy.isCopied( p.phone as string ) ? 'Done.' : copy.isFailed( p.phone as string ) ? "Couldn't complete. Try again." : 'Copy' }
-              </button>
+              </Button>
               <CopyAnnouncer copied={ copy.isCopied( p.phone as string ) } failed={ copy.isFailed( p.phone as string ) } />
             </div>
           ) ) }

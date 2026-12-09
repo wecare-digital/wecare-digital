@@ -205,10 +205,9 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
                         <span style={ { color: '#666' } }>Reserved for you: </span>
                         { suggestions.map( s => (
-                            <button key={ s } onClick={ () => setClaimInput( s ) }
-                                style={ { marginRight: 6, marginTop: 4, padding: '3px 10px', borderRadius: 999, border: '1px solid #bae6fd', background: '#fff', color: '#0369a1', cursor: 'pointer', fontSize: 'var(--text-xs)' } }>
+                            <Button variant="secondary" size="sm" key={ s } onClick={ () => setClaimInput( s ) } style={ { marginRight: 6, marginTop: 4 } }>
                                 @{ s }
-                            </button>
+                            </Button>
                         ) ) }
                     </div>
                 ) }

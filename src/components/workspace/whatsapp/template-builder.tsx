@@ -157,7 +157,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
 
             <div style={ { display: 'flex', gap: 4, borderBottom: '1px solid #e5e5e5', marginBottom: 16, flexWrap: 'wrap' } }>
                 { STEPS.map( ( s, i ) => (
-                    <button key={ s } onClick={ () => setStep( i ) } style={ { padding: '8px 12px', border: 'none', borderBottom: step === i ? '2px solid var(--accent)' : '2px solid transparent', background: 'none', cursor: 'pointer', fontWeight: step === i ? 700 : 500, color: step === i ? 'var(--accent)' : '#888', fontSize: 'var(--text-sm)' } }>{ i + 1 }. { s }</button>
+                    <Button variant="ghost" size="sm" key={ s } onClick={ () => setStep( i ) }>{ i + 1 }. { s }</Button>
                 ) ) }
             </div>
 

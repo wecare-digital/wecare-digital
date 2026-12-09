@@ -237,7 +237,7 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
     {/* Status filters */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center' }}>
       {([['all', `All (${stats.total})`], ['noseo', `No SEO (${noSeoCount})`], ['pending', `Pending (${stats.pending})`], ['audited', `Review (${stats.audited})`], ['approved', `Approved (${stats.approved})`], ['applied', `Applied (${stats.applied})`]] as [StatusFilter, string][]).map(([f, l]) => (
-        <button key={f} onClick={() => { setStatusFilter(f); selNone(); }} style={{ padding: '5px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 'var(--text-xs)', background: statusFilter === f ? (f === 'noseo' as any ? '#e5e7eb' : 'var(--lime)') : '#f3f4f6', color: statusFilter === f ? (f === 'noseo' as any ? '#374151' : 'var(--accent)') : 'var(--text-muted)', fontWeight: statusFilter === f ? 600 : 400 }}>{l}</button>
+        <Button variant={ statusFilter === f ? 'primary' : 'secondary' } size="sm" key={f} onClick={() => { setStatusFilter(f); selNone(); }}>{l}</Button>
       ))}
       <div style={{ flex: 1 }} />
       {selected.size > 0 && (<div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

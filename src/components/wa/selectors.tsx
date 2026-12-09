@@ -5,6 +5,7 @@ import React from 'react';
 import { WHATSAPP_PHONES } from '../../config/constants';
 import Select, { type SelectOption } from '../ui/Select';
 
+import Button from '../ui/Button';
 /* `sel` is gone with the native controls - it only ever skinned those three. */
 const lbl: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: '#444', marginBottom: 4, display: 'block' };
 
@@ -75,12 +76,7 @@ export const FieldSelector: React.FC<{ options: string[]; selected: string[]; on
             <label style={ lbl }>{ label }</label>
             <div style={ { display: 'flex', flexWrap: 'wrap', gap: 6 } }>
                 { options.map( f => (
-                    <button key={ f } onClick={ () => toggle( f ) } style={ {
-                        padding: '3px 10px', borderRadius: 999, fontSize: 12, cursor: 'pointer', fontWeight: 600,
-                        border: '1px solid ' + ( selected.includes( f ) ? 'var(--accent,#1a1a1a)' : '#d0d0d0' ),
-                        background: selected.includes( f ) ? 'var(--accent,#1a1a1a)' : '#fff',
-                        color: selected.includes( f ) ? '#d1f470' : '#555',
-                    } }>{ f }</button>
+                    <Button variant={ selected.includes( f ) ? 'primary' : 'secondary' } size="sm" key={ f } onClick={ () => toggle( f ) }>{ f }</Button>
                 ) ) }
             </div>
         </div>
