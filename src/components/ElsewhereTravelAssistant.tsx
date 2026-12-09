@@ -468,13 +468,13 @@ const ElsewhereTravelAssistant: React.FC = () => {
           </div>
         </div>
 
-        <div className="eta-chips" aria-label={ config.label + ' preferences' }>
+        <div className="eta-chips" data-public-choice-group="pills" role="group" aria-label={ config.label + ' preferences' }>
           { config.chips.map( chip => {
             const active = preferences.includes( chip );
             return (
               <button
                 key={ chip }
-                className={ active ? 'eta-chip active' : 'eta-chip' }
+                data-public-choice="pill"
                 type="button"
                 aria-pressed={ active }
                 onClick={ () => togglePreference( chip ) }
@@ -601,32 +601,19 @@ const ElsewhereTravelAssistant: React.FC = () => {
           border-radius:var(--public-search-mic-radius);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         }
         .eta-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
-        .eta-chip{
-          flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-          width:max-content;max-width:100%;min-height:var(--tap-min);box-sizing:border-box;
-          padding:0 18px;border:2px solid var(--public-hairline);border-radius:999px;
-          background:#fff;color:var(--public-brand-green);font-family:var(--font-sans);
-          font-size:14px;font-weight:600;line-height:1.2;letter-spacing:-.125px;text-align:center;
-          white-space:normal;overflow-wrap:anywhere;cursor:pointer;
-          transition:background-color .2s,border-color .2s,transform .2s,box-shadow .2s;
-          touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-        }
-        .eta-chip:active{border-color:var(--public-brand-green);background:var(--public-lime-tint)}
-        .eta-chip.active{border-color:var(--public-brand-green);background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
         .eta-loading{display:flex;align-items:center;gap:10px;margin-top:6px;color:var(--public-muted);font-size:13px;font-weight:600;line-height:1.4}
         .eta-loading-line{position:relative;width:34px;height:3px;flex:0 0 34px;overflow:hidden;border-radius:999px;background:var(--public-lime-tint)}
         .eta-loading-line::after{content:'';position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:var(--public-brand-lime);animation:eta-loading 1.15s ease-in-out infinite}
         @keyframes eta-loading{0%{transform:translateX(-120%)}50%{transform:translateX(70%)}100%{transform:translateX(240%)}}
-        .eta-tab:focus-visible,.eta-chip:focus-visible,.eta-action:focus-visible{
+        .eta-tab:focus-visible,.eta-action:focus-visible{
           outline:3px solid var(--public-brand-green);outline-offset:3px;
         }
         @media(hover:hover) and (pointer:fine){
           .eta-tab:hover::before{background:rgba(239,249,207,.78)}
-          .eta-chip:hover{border-color:var(--public-brand-lime);background:var(--public-lime-tint);transform:none;box-shadow:none}
         }
         @media(hover:none) and (pointer:coarse){
           .eta-mic-slot :global(.voice-search-mic:active){background:var(--public-lime-tint)}
-          .eta-action:active,.eta-chip:active{
+          .eta-action:active{
             filter:saturate(1.04);
           }
         }
@@ -663,7 +650,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-actions{gap:6px}
         }
         @media(prefers-reduced-motion:reduce){
-          .eta-tab,.eta-tab::before,.eta-result,.eta-chip,.eta-action,.eta-composer{transition:none}
+          .eta-tab,.eta-tab::before,.eta-result,.eta-action,.eta-composer{transition:none}
           .eta-action:hover{transform:none;box-shadow:none}
           .eta-loading-line::after{width:100%;transform:none;animation:none}
         }

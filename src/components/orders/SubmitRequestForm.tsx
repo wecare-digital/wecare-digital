@@ -263,7 +263,7 @@ export default function SubmitRequestForm ( {
         .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery a{margin-inline-start:5px}
         .sr-recovery :global(.sr-support){color:var(--public-brand-green);text-decoration:underline}
         .sr-actions{display:grid;gap:10px;margin-top:22px;width:100%}
-        .sr-action{width:100%;min-width:0}
+        :global(.sr-action){width:100%;min-width:0}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-brand-lime);border-radius:12px;color:var(--public-brand-green)}
         @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input,select{font-size:var(--public-mobile-form-font-size)}}
         @media(max-width:359px){.sr-form{padding-inline:16px}}

@@ -206,7 +206,7 @@ assert.ok(postCss.includes('--public-mobile-form-font-size') && postCss.includes
 assert.ok(post.includes('editorialCardSlot(post.slug,index)') && post.includes('data-article-card-slot={ readingSlot(index) } style={ postCardStyle(readingSlot(index)) }') && post.includes('data-post-card-slot={ newerSlot } style={ postCardStyle(newerSlot) } rel="prev"') && post.includes('data-post-card-slot={ olderSlot } style={ postCardStyle(olderSlot) } rel="next"') && post.includes('data-post-card-slot={ relatedSlot(index) } style={ postCardStyle(relatedSlot(index)) }'),'Article, adjacent and related cards share a stable per-post five-colour sequence');
 assert.ok(post.includes('const newerSlot = readingSlot(sections.length)') && post.includes('const olderSlot = readingSlot(sections.length + 1)') && post.includes('readingSlot(sections.length + 2 + index)'),'Tail continues the five-color cycle');
 assert.ok(postCss.includes('.reading-card{box-sizing:border-box;min-width:0;max-width:100%;color:var(--public-text)') && postCss.includes('.post-related-card{display:flex;min-width:0;color:var(--public-text)'),'Every reading card inherits the same forest ink');
-assert.ok(post.includes('background:var(--blog-card-fill,var(--public-card-surface));border:1px solid var(--blog-card-accent,var(--public-card-hairline));border-radius:13px'),'Adjacent cards use the shared fill and edge geometry');
+assert.ok(post.includes('background:var(--blog-card-fill,var(--public-card-surface));border:1px solid var(--blog-card-accent,var(--public-card-hairline));border-radius:var(--public-editorial-card-radius)'),'Adjacent cards use the shared fill and edge geometry');
 assert.ok(!post.includes('tailRef') && !postCss.includes('article.is-armed'),'Reading navigation paints settled without a hydration reveal');
 assert.ok(read('src/components/RssIcon.tsx').includes('background:var(--public-brand-lime);color:var(--public-brand-green)'),'RSS circle uses the brand fill and ink');
 const tags = read('src/components/BlogTags.tsx');
@@ -244,3 +244,6 @@ for (const selector of ['<OrderServiceForm ', '<OrderInvoiceChooser ', '<OrderDu
 }
 assert.ok(!requestPage.includes('className="ord-table"'), 'No history table in Request');
 console.log('Public presentation source contract passed (' + (required.length + forbidden.length) + ' assertions).');
+
+assert.ok(tags.includes('border-radius:var(--public-editorial-card-radius)') && !/border-radius:999px/.test(tags), 'Editorial topic links use the shared radius, not decorative capsules');
+assert.ok(!/\.category\{[^}]*border-radius:/.test(postCss), 'Article category is plain metadata');

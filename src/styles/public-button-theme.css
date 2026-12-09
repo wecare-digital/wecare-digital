@@ -375,7 +375,7 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
   color:var(--public-forest-ink)!important; box-shadow:none!important;
 }
 :is(button,a,summary)[data-wc-action]:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--wc-action-hover)!important; box-shadow:none!important; }
-:is(button,a,summary)[data-wc-action]:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
+:is(button,a,summary)[data-wc-action]:focus-visible { outline:var(--public-focus-ring) solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
 :is(button,a,summary)[data-wc-action]:is(:disabled,[aria-disabled="true"]) { --wc-action-glyph-fill:#e3e7df; background:#f1f3ef!important; color:#52635a!important; opacity:1!important; cursor:not-allowed!important; }
 :is(button,a,summary)[data-wc-action][aria-busy="true"] { --wc-action-glyph-fill:var(--public-brand-lime); background:#ebf5d2!important; color:var(--public-forest-ink)!important; cursor:wait!important; }
 [data-wc-action][data-wc-action-arrow][aria-busy="true"]::after {
@@ -395,7 +395,7 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
 /* Disabled must win over icon tones (audit 9 Dec). */
 :is(button,a,summary)[data-wc-action="icon"][data-wc-icon-tone]:is(:disabled,[aria-disabled="true"]) { background:#f1f3ef!important; color:#52635a!important; opacity:1!important; cursor:not-allowed!important; }
 /* Workspace legacy focus rules must never remove the V6 ring; forced colours keep it visible. */
-.layout .main-content :is(button,a,summary)[data-wc-action]:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
+.layout .main-content :is(button,a,summary)[data-wc-action]:focus-visible { outline:var(--public-focus-ring) solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
 @media(forced-colors:active) { .layout .main-content :is(button,a,summary)[data-wc-action]:focus-visible { outline-color:Highlight!important; } }
 @media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:var(--public-mobile-cta-font-size); } }
 @media(max-width:320px) { :is(button,a,summary)[data-wc-action]:not([data-wc-action="icon"]) { gap:6px; padding-inline:10px 6px!important; } }
@@ -410,15 +410,18 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
 
 /* V8 selection foundation (docs/design/foundation/samples/v8-selection-controls.svg).
    Tabs are opt-in through the shared Tabs component; native checkbox/radio through .wc-check. */
-.tabs[data-wc-tabs] { display:flex; flex-wrap:wrap; gap:4px; padding:4px; min-inline-size:0; max-inline-size:100%; box-sizing:border-box; background:#f3f9e0!important; border:0!important; border-radius:16px; }
+.tabs[data-wc-tabs], [data-public-choice-group="segments"] { display:flex; flex-wrap:wrap; gap:4px; padding:4px; min-inline-size:0; max-inline-size:100%; box-sizing:border-box; background:#f3f9e0!important; border:0!important; border-radius:16px; }
 /* Tabs wrap instead of scrolling, so no tab is ever partly hidden at 280 to 390px or in RTL. */
-.tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn {
+.tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn,
+[data-public-choice-group="segments"] > [data-public-choice="segment"] {
   flex:1 1 auto; min-inline-size:0; min-block-size:44px; padding:8px 18px!important; overflow-wrap:anywhere; border:0!important; border-radius:12px!important;
   background:transparent!important; color:var(--public-forest-ink,#1a3a2a)!important; font:500 17px/1.3 var(--font-sans)!important; box-shadow:none!important;
 }
-.tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover { background:#ebf5d2!important; }
-.tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important;  box-shadow:inset 0 -3px 0 var(--public-control-focus,#637b39)!important; }
-.tabs[data-wc-tabs] > .tab-btn:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; }
+.tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover,
+[data-public-choice-group="segments"] > [data-public-choice="segment"]:hover { background:#ebf5d2!important; }
+.tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active,
+[data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]) { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important;  box-shadow:inset 0 -3px 0 var(--public-control-focus,#637b39)!important; }
+.tabs[data-wc-tabs] > .tab-btn:focus-visible, [data-public-choice-group="segments"] > [data-public-choice="segment"]:focus-visible { outline:var(--public-focus-ring) solid var(--public-control-focus)!important; outline-offset:2px; }
 /* Native selection inputs use the canonical form-controls.css rules, including mixed state. */
 label:has(> input:is([type="checkbox"],[type="radio"])) { min-inline-size:0; overflow-wrap:anywhere; }
 
@@ -438,10 +441,16 @@ label:has(> input:is([type="checkbox"],[type="radio"])) { min-inline-size:0; ove
 }
 [data-wc-action][data-wc-action-arrow]:is(:disabled,[aria-disabled="true"]):not([aria-busy="true"])::after { opacity:.55; }
 [data-wc-data-loading] { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
-.tabs[data-wc-tabs] > .tab-btn:disabled { opacity:.55; cursor:not-allowed; }
+.tabs[data-wc-tabs] > .tab-btn:disabled, [data-public-choice-group="segments"] > [data-public-choice="segment"]:disabled { opacity:.55; cursor:not-allowed; }
 @media(max-width:1024px), (pointer:coarse) {
- .tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn { font-size:18px!important; }
+ .tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn,
+ [data-public-choice-group="segments"] > [data-public-choice="segment"] { font-size:18px!important; }
 }
 @media(forced-colors:active) {
- .tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active { outline:2px solid Highlight; outline-offset:-2px; }
+ .tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active,
+ [data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]) { outline:2px solid Highlight; outline-offset:-2px; }
 }
+
+/* Category navigation keeps link semantics; multi-select preferences keep pressed buttons. */
+[data-public-choice-group="segments"] > [data-public-choice="segment"] { display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; box-sizing:border-box; white-space:normal; cursor:pointer; }
+[data-public-choice-group="segments"] > [data-public-choice="segment"][aria-current="page"] { cursor:default; }

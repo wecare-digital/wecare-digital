@@ -571,8 +571,8 @@ const AuthPage: React.FC = () => {
         }
         @media(max-width:480px){
           .auth-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%}
-          .auth-primary{grid-column:1/-1}
-          .auth-action{width:100%;min-width:0}
+          :global(.auth-primary){grid-column:1/-1}
+          :global(.auth-action){width:100%;min-width:0}
         }
         @media(max-width:359px){
           .country-trigger{min-width:74px;padding-inline-end:8px;gap:6px}

@@ -278,6 +278,7 @@
   --public-form-focus-width: 2px;
   --public-form-focus-color: var(--public-brand-lime);
   --public-form-focus-offset: calc(-1 * var(--public-form-focus-width));
+  --public-editorial-card-radius: 13px; /* Editorial reading cards and topic links */
   --public-card-radius: 16px;
   --public-feature-radius: 20px;
   --public-card-surface: var(--public-bg);

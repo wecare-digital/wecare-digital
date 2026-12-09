@@ -106,8 +106,8 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       h2{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);scroll-margin-top:128px}p{font-size:var(--public-supporting-size)}fieldset{border:0;padding:0;margin:20px 0;min-width:0}legend{font-size:var(--public-meta-size);margin-bottom:10px}
       label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;border:0;cursor:pointer}
       label input{width:18px;height:18px;accent-color:var(--public-brand-green)}small{display:block;font-size:var(--public-meta-size);color:var(--public-muted);margin-top:4px}
-      .oic-actions{display:grid;gap:10px}.oic-actions button{width:100%}input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
-      .oic-refresh{display:inline-flex;min-height:44px;width:auto;padding:4px 10px}
+      .oic-actions{display:grid;gap:10px}.oic-actions :global([data-wc-action]){width:100%}input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      :global(.oic-refresh){display:inline-flex;min-height:44px;width:auto;padding:4px 10px}
       @media(max-width:359px){label>span:last-child{grid-column:2}.oic{padding-inline:16px}}
     `}</style>
   </section>;

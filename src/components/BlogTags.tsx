@@ -32,7 +32,7 @@ const BlogTags: React.FC<BlogTagsProps> = ({tags,className,ariaLabel='Tags',tabI
       }) }
       <style jsx>{`
         .tags{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%;box-sizing:border-box;margin-top:52px;padding:26px 4px 6px;border-top:1px solid var(--public-hairline);align-items:center}
-        .tags :global(a){flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:var(--tap-min);min-width:0;max-width:100%;box-sizing:border-box;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);background:var(--blog-tag-fill,var(--public-home-surface));border:1px solid var(--blog-tag-accent,var(--public-brand-lime));border-radius:999px;padding:6px 13px;color:var(--public-text);text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+        .tags :global(a){flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:var(--tap-min);min-width:0;max-width:100%;box-sizing:border-box;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);background:var(--blog-tag-fill,var(--public-home-surface));border:1px solid var(--blog-tag-accent,var(--public-brand-lime));border-radius:var(--public-editorial-card-radius);padding:6px 13px;color:var(--public-text);text-decoration:none;white-space:normal;overflow-wrap:anywhere}
         .tags :global(a)::before{content:'';flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--blog-tag-accent,var(--public-brand-lime))}
         .tags :global(a:hover){text-decoration:underline;text-underline-offset:3px}
         .tags :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}

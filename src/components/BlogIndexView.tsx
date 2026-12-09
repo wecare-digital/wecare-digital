@@ -135,12 +135,12 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         { totalPosts > 0 ? (
           <>
             { !searching && categories.length > 1 && (
-              <nav className="category-switch" data-public-choice-group="pills" aria-label="Blog categories">
+              <nav className="category-switch" data-public-choice-group="segments" aria-label="Blog categories">
                 { categories.map( category => {
                   const href = category === defaultCategory ? '/blog/' : `/blog/topic/${topicSlug( category )}/`;
                   return category === activeCategory
-                    ? <span key={ category } className="cat-here" data-public-choice="pill" aria-current="page">{ category }</span>
-                    : <Link key={ category } href={ href } prefetch={ false } data-public-choice="pill">{ category }</Link>;
+                    ? <span key={ category } className="cat-here" data-public-choice="segment" aria-current="page">{ category }</span>
+                    : <Link key={ category } href={ href } prefetch={ false } data-public-choice="segment">{ category }</Link>;
                 } ) }
               </nav>
             ) }
@@ -194,8 +194,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
 
       <style jsx>{`
         .blog-shell{margin:0;min-width:0;max-width:100%;color:var(--public-text);font-family:var(--font-sans)}
-        .category-switch{display:flex;gap:8px;overflow-x:auto;margin:0 0 32px;padding:2px 0 6px;scrollbar-width:thin;align-items:center}
-        .category-switch :global([data-public-choice="pill"]){flex:0 0 auto}
+        .category-switch{margin:0 0 32px}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
         .post-card{background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))}
         .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:var(--public-shelf-card-padding)}
@@ -224,7 +223,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         @media(max-width:767px){
           .blog-search{max-width:100%}
           .blog-search input{font-size:var(--public-mobile-form-font-size)}
-          .category-switch{margin-bottom:24px;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+          .category-switch{margin-bottom:24px}
           h2{font-size:var(--public-mobile-card-size)}
         }
         @media(forced-colors:active){.post-card{border:1px solid CanvasText}h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
