@@ -16,6 +16,7 @@ import SEO from '../../../components/SEO';
 import Spinner from '../../../components/ui/Spinner';
 import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Button from '../../ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -285,8 +286,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           title="Product Catalog"
           subtitle={'AWS ProductsTable — ' + products.length + ' products, ' + totalVariants + ' variants'}
           icon="store"
-          actions={<button onClick={() => void run(async () => { await reloadProducts(); })}
-            disabled={busy}>Refresh AWS</button>}
+          actions={<Button variant="secondary" size="sm" onClick={() => void run(async () => { await reloadProducts(); })}
+            disabled={busy}>Refresh AWS</Button>}
         />
 
         <nav aria-label="Commerce sections" style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
@@ -385,8 +386,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                   <p style={muted}>Each storefront has its own publication intent. Both require Active status and approved artwork
                     under secure/d/public/catalog-deploy/catalog/products/. The WhatsApp setting does not publish or remove Meta items automatically. Check the WhatsApp catalogue separately.</p>
                   <div style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-                    <button disabled={busy} onClick={updateProduct}>Save product</button>
-                    <button disabled={busy} onClick={archive}>Archive</button>
+                    <Button variant="primary" size="sm" disabled={busy} onClick={updateProduct}>Save product</Button>
+                    <Button variant="danger" size="sm" disabled={busy} onClick={archive}>Archive</Button>
                   </div>
                   <h3 style={{ marginTop: 25 }}>Variants ({selected.variants.length})</h3>
                   <p style={muted}>SKU/variant ID stays immutable to protect carts and historical orders.
@@ -423,8 +424,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                               ...prev, [v.sku]: { ...prev[v.sku], price: e.target.value },
                             }))} />
                         </label>
-                        <button onClick={() => updateVariant(v)} disabled={busy}
-                          style={{ marginTop: 12 }}>Save variant</button>
+                        <Button variant="primary" size="sm" onClick={() => updateVariant(v)} disabled={busy}
+                          style={{ marginTop: 12 }}>Save variant</Button>
                       </div>
                     );
                   })}
@@ -465,9 +466,9 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                   placeholder={newSlug ? '/shop/' + newSlug + '/' : '/shop/product-slug/'}
                   onChange={e => setNewCanonicalPath(e.target.value)} />
               </label>
-              <button style={{ marginTop: 12 }} disabled={busy} onClick={createProduct}>
+              <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={createProduct}>
                 Create AWS draft
-              </button>
+              </Button>
             </section>
           </div>
         )}

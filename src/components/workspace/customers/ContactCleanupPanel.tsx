@@ -149,7 +149,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
       <textarea id="cleanup-keep" className="cleanup-text" rows={ 3 } value={ keepText }
         onChange={ e => setKeepText( e.target.value ) } disabled={ scanning || archiving } />
       <div className="cleanup-actions">
-        <button type="button" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
+        <button data-wc-action="secondary" data-wc-action-arrow="" type="button" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
           { scanning ? 'Scanning…' : 'Scan contacts' }
         </button>
       </div>
@@ -188,7 +188,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 onChange={ e => setReason( e.target.value ) } disabled={ archiving } />
               { canArchive ? (
                 <div className="cleanup-actions">
-                  <button type="button" className="action" onClick={ () => void runArchive() }
+                  <button data-wc-action="danger" data-wc-action-arrow="" type="button" className="action" onClick={ () => void runArchive() }
                     disabled={ archiving || !reason.trim() || !scan.confirmationToken || selected.size !== candidates.length }>
                     { archiving ? 'Archiving…' : `Archive ${selected.size} contacts` }
                   </button>

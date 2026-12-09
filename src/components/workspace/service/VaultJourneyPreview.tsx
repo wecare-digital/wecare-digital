@@ -480,8 +480,8 @@ export default function VaultJourneyPreview ( props: Props ) {
         </dl>
         { currentFile && (
           <div className={ styles.actions }>
-            <button type="button" onClick={ props.onStaffDownload } disabled={ currentFile.status !== 'active' }>Staff download</button>
-            <button type="button" onClick={ props.onCopyFileId }>Copy file ID</button>
+            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ props.onStaffDownload } disabled={ currentFile.status !== 'active' }>Staff download</button>
+            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ props.onCopyFileId }>Copy file ID</button>
           </div>
         ) }
         <p className={ styles.hint }>

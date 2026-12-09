@@ -1086,7 +1086,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     >
       { ( activeTab ) => (
         <div className="inner-page pf-auth-surface">
-          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<button onClick={ () => setMsg( null ) } style={ { background: 'none', border: 'none', cursor: 'pointer', marginLeft: 8 } }>{ '\u2715' }</button></div> }
+          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Dismiss message" onClick={ () => setMsg( null ) } style={ { marginLeft: 8 } }></Button></div> }
 
               <Modal isOpen={ !!( editCust ) } onClose={ () => closeEditCust() } title={ editCust?.id ? 'Edit Customer' : 'New Customer' } size="md" footer={ <>
                       <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
@@ -1259,7 +1259,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         <div className="pf-item-card" key={ i }>
                           <div className="pf-item-card-top">
                             <span className="pf-item-index">Item { i + 1 }</span>
-                            { invForm.items.length > 1 && <button type="button" onClick={ () => removeItem( i ) } className="pf-remove-btn" aria-label={ `Remove item ${i + 1}` }>{ '\u2715' }</button> }
+                            { invForm.items.length > 1 && <Button variant="ghost" size="sm" icon="close" iconOnly type="button" onClick={ () => removeItem( i ) } className="pf-remove-btn" aria-label={ `Remove item ${i + 1}` }></Button> }
                           </div>
                           <div className="form-group pf-item-name">
                             <label htmlFor={ `pf-item-name-${i}` }>Description</label>
@@ -1457,7 +1457,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <div className="pf-side-panel">
                     <div className="pf-side-panel-header">
                       <h3>Invoice Detail</h3>
-                      <button onClick={ () => setSelInvoice( null ) } className="pf-close-btn">{ '\u2715' }</button>
+                      <Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close invoice detail" onClick={ () => setSelInvoice( null ) } className="pf-close-btn"></Button>
                     </div>
                     <div className={ `status-badge ${badgeClass( selInvoice )}` } style={ { marginBottom: 12 } }>{ selInvoice.status }</div>
                     <div className="pf-detail-row"><span className="label">Source</span><span style={ { padding: '2px 8px', borderRadius: 12, fontSize: 'var(--text-xs)', fontWeight: 500, background: 'var(--bg-secondary)', color: 'var(--accent)' } }>{ selInvoice.entryPoint || 'manual' }</span></div>

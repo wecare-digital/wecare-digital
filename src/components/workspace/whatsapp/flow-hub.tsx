@@ -13,6 +13,7 @@ import { useUserRole } from '../../../hooks/useUserRole';
 import { staffReferralResponse } from '../../../lib/staffReferralResponse';
 import { staffWebsiteRequestDetail } from '../../../lib/staffWebsiteRequest';
 
+import Button from '../../../components/ui/Button';
 interface FlowHubProps {
   signOut?: () => void;
   user?: any;
@@ -281,14 +282,12 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
           <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } }>
             <span style={ { fontSize: '0.85rem', color: 'var(--text-muted)' } }>{ visibleRegistry.length } retained customer Flows</span>
             <div style={ { display: 'flex', gap: '0.5rem' } }>
-              <button type="button" onClick={ syncMeta } disabled={ metaSyncing || registryLoading }
-                style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+              <Button variant="secondary" size="sm" type="button" onClick={ syncMeta } disabled={ metaSyncing || registryLoading }>
                 { metaSyncing ? 'Syncing Meta...' : 'Sync live Meta status' }
-              </button>
-              <button type="button" onClick={ loadRegistry } disabled={ registryLoading }
-                style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+              </Button>
+              <Button variant="secondary" size="sm" type="button" onClick={ loadRegistry } disabled={ registryLoading }>
                 { registryLoading ? 'Loading...' : 'Refresh' }
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -363,14 +362,12 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 ) }
               </div>
               <div style={ { marginTop: '0.75rem', display: 'flex', gap: '0.5rem' } }>
-                <button onClick={ handleRegisterFlow }
-                  style={ { padding: '0.4rem 1rem', fontSize: '0.8rem', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', background: '#10b981', color: '#fff' } }>
+                <Button variant="primary" size="sm" onClick={ handleRegisterFlow }>
                   Save
-                </button>
-                <button onClick={ () => setShowRegForm( false ) }
-                  style={ { padding: '0.4rem 1rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+                </Button>
+                <Button variant="ghost" size="sm" onClick={ () => setShowRegForm( false ) }>
                   Cancel
-                </button>
+                </Button>
               </div>
             </div>
           ) }
@@ -406,10 +403,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   { key: 'flowId', header: 'Flow ID', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.flowId }</span> },
                   { key: 'updatedAt', header: 'Last change', render: ( f: any ) => <span style={ { fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.updatedAt ? formatDate( f.updatedAt ) : '—' }{ f.updatedBy ? ` · ${ f.updatedBy }` : '' }</span> },
                   { key: 'actions', header: 'Actions', render: ( f: any ) => (
-                    <button type="button" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }
-                      style={ { padding: '0.3rem 0.7rem', fontSize: '0.75rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+                    <Button variant="secondary" size="sm" type="button" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }>
                       Edit
-                    </button>
+                    </Button>
                   ) },
                 ] } />
             </div>
@@ -436,18 +432,15 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
             <Select ariaLabel="Filter by payment status" value={ subsPaymentFilter }
               onChange={ v => setSubsPaymentFilter( v ) }
               options={ PAYMENT_STATUS_FILTER_OPTIONS } style={ FILTER_SELECT_STYLE } />
-            <button onClick={ loadSubmissions } disabled={ subsLoading }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+            <Button variant="secondary" size="sm" onClick={ loadSubmissions } disabled={ subsLoading }>
               { subsLoading ? 'Loading...' : 'Refresh' }
-            </button>
-            { !responsesOnly && <button onClick={ handleExportCsv } disabled={ exporting }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#f0fdf4', color: '#166534' } }>
+            </Button>
+            { !responsesOnly && <Button variant="secondary" size="sm" onClick={ handleExportCsv } disabled={ exporting }>
               { exporting ? 'Exporting...' : '📥 CSV' }
-            </button> }
-            { !responsesOnly && <button onClick={ handleSlaCheck } disabled={ slaRunning }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: 'var(--warning-bg)', color: 'var(--warning)' } }>
+            </Button> }
+            { !responsesOnly && <Button variant="secondary" size="sm" onClick={ handleSlaCheck } disabled={ slaRunning }>
               { slaRunning ? 'Running...' : '⏰ SLA Check' }
-            </button> }
+            </Button> }
             { slaResult && (
               <span style={ { fontSize: '0.75rem', color: 'var(--text-muted)', alignSelf: 'center' } }>
                 Auto-assigned: { slaResult?.actions?.auto_assigned || 0 }, Escalated: { slaResult?.actions?.escalated || 0 }, Overdue: { slaResult?.actions?.overdue_payments || 0 }
@@ -591,10 +584,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
             <Select ariaLabel="Filter by flow" value={ statsFlowFilter }
               onChange={ v => setStatsFlowFilter( v ) }
               options={ flowFilterOptions } style={ FILTER_SELECT_STYLE } />
-            <button onClick={ loadStats } disabled={ statsLoading }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.375rem', cursor: 'pointer', background: '#fff' } }>
+            <Button variant="secondary" size="sm" onClick={ loadStats } disabled={ statsLoading }>
               { statsLoading ? 'Loading...' : 'Refresh' }
-            </button>
+            </Button>
           </div>
           { statsLoading && <div style={ { textAlign: 'center', padding: '2rem' } }><Spinner size="lg" /></div> }
           { stats && !statsLoading && (
@@ -618,10 +610,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
               placeholder="Phone number (e.g. 919876543210)"
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.25rem', width: '250px' } }
               onKeyDown={ e => e.key === 'Enter' && loadJourney() } />
-            <button onClick={ loadJourney } disabled={ journeyLoading }
-              style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: 'none', borderRadius: '0.375rem', cursor: 'pointer', background: '#1a1a1a', color: '#fff' } }>
+            <Button variant="primary" size="sm" onClick={ loadJourney } disabled={ journeyLoading }>
               { journeyLoading ? 'Loading...' : 'View Journey' }
-            </button>
+            </Button>
           </div>
           { journeyLoading && <div style={ { textAlign: 'center', padding: '2rem' } }><Spinner size="lg" /></div> }
           { journey && !journeyLoading && (

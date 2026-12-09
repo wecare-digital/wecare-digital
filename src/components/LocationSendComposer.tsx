@@ -65,16 +65,14 @@ const LocationSendComposer: React.FC<LocationSendComposerProps> = ({
         <input placeholder="Longitude *" value={longitude} onChange={e => setLongitude(e.target.value)}
           className="border rounded px-2 py-1.5 text-sm" type="number" step="any" />
       </div>
-      <button onClick={handleUseMyLocation} type="button"
-        className="text-xs text-blue-600 hover:underline">📍 Use my location</button>
+      <Button variant="ghost" size="sm" onClick={handleUseMyLocation}>📍 Use my location</Button>
       <input placeholder="Location name (optional)" value={name} onChange={e => setName(e.target.value)}
         className="border rounded px-2 py-1.5 text-sm w-full" />
       <input placeholder="Address (optional)" value={address} onChange={e => setAddress(e.target.value)}
         className="border rounded px-2 py-1.5 text-sm w-full" />
-      <button onClick={handleSend} disabled={sending}
-        className="w-full bg-green-600 text-white rounded py-2 text-sm hover:bg-green-700 disabled:opacity-50">
+      <Button variant="primary" onClick={handleSend} disabled={sending}>
         {sending ? 'Sending...' : 'Send Location'}
-      </button>
+      </Button>
     </div>
   );
 };

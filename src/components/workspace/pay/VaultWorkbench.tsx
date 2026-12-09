@@ -15,6 +15,7 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import {fetchServicePrices, rupeesFromPaise} from '../../../lib/servicePricing';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Button from '../../ui/Button';
 
 interface Props {
   customer?: api.Contact|null; unified?: boolean;
@@ -318,8 +319,8 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
               onChange={e => setSelectedFile(e.target.files?.[0] || null)} required /></label>
           </div>
-          <button type="submit" disabled={uploading || !selectedFile}>
-            {uploading ? 'Verifying private upload…' : 'Upload & verify file'}</button>
+          <Button variant="primary" size="md" type="submit" disabled={uploading || !selectedFile}>
+            {uploading ? 'Verifying private upload…' : 'Upload & verify file'}</Button>
           {uploadOutcome && <p role="status" className="vault-outcome">{uploadOutcome}</p>}
         </form>
       )}
@@ -338,8 +339,8 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
           <input id="vault-search-mobile" value={mobileFilter}
             onChange={e => setMobileFilter(e.target.value)} inputMode="tel"
             placeholder="WhatsApp number, or leave blank for all" />
-          <button type="submit">Search</button>
-          <button type="button" onClick={() => void load()}>Refresh</button>
+          <Button variant="secondary" size="sm" type="submit">Search</Button>
+          <Button variant="secondary" size="sm" type="button" onClick={() => void load()}>Refresh</Button>
         </form>
         {listError && <p role="alert" className="vault-error">{listError}</p>}
         {!listError && !loading && files.length === 0 && (
@@ -364,13 +365,13 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
                   <small>{when(file.createdAt)}</small>
                 </div>
                 <div className="vault-file-actions">
-                  <button type="button" onClick={() => void showDelivery(file.fileId)}>
-                    {deliveryFile === file.fileId ? 'Hide delivery evidence' : 'Provider delivery evidence'}</button>
-                  <button type="button" onClick={() => void downloadForStaff(file.fileId)}>
-                    Staff file preview</button>
+                  <Button variant="secondary" size="sm" type="button" onClick={() => void showDelivery(file.fileId)}>
+                    {deliveryFile === file.fileId ? 'Hide delivery evidence' : 'Provider delivery evidence'}</Button>
+                  <Button variant="secondary" size="sm" type="button" onClick={() => void downloadForStaff(file.fileId)}>
+                    Staff file preview</Button>
                   {canPay && <Link href="/workspace/vault/">Open Vault Create · review delivery address before payment</Link>}
-                  {canAccess && <button type="button" disabled={!!actionFile || uploading}
-                    onClick={() => void send(file, 'access')}>Resend approved Access Vault</button>}
+                  {canAccess && <Button variant="secondary" size="sm" type="button" disabled={!!actionFile || uploading}
+                    onClick={() => void send(file, 'access')}>Resend approved Access Vault</Button>}
                 </div>
                 {workspaceView === 'create' && !historical && !canPay && !canAccess && (
                   <p className="vault-hint">Payment or access is not eligible for a new manual send.
