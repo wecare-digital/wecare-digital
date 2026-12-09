@@ -6,7 +6,7 @@ The application records versioned Terms agreement and Privacy acknowledgement be
 
 - The current versions are mirrored between `src/lib/legalDocuments.ts` and the shared server-side `lambda_utils/legal_acceptance.py`. They are identifiers, not automatically derived dates. A material policy revision must update the appropriate identifiers in both files in a coordinated backend/frontend release.
 - The customer profile Lambda derives customer identity from the verified session; the client supplies the current document versions, not the customer's identity. The record includes document versions, timestamps and current customer ownership.
-- The checkout server checks profile completeness and current acceptance before gated website payment and nonpayment paths. No client-only acceptance is trusted. Existing order ownership checks remain unchanged.
+- The checkout server checks profile completeness and current acceptance before gated website payment paths. Post-order non-payment services (Leave Review, Track shipment, Referral) are not gated. No client-only acceptance is trusted. Existing order ownership checks remain unchanged.
 - Terms agreement and Privacy acknowledgement are separate UI controls; both must be selected before recording. Privacy acknowledgement is not consent to optional processing.
 - A privacy notice precedes the collection of sign-in and customer profile details and remains present in Cart. Other data collection surfaces require their own appropriate notices and consent where applicable.
 - A stale version is rejected and prompts the customer to reload and review the current documents.

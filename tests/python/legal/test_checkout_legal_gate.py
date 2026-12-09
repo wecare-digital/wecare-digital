@@ -172,20 +172,11 @@ def _handler_setup(checkout, monkeypatch, profile):
     return calls
 
 
-def test_nonpayment_submit_returns_409_without_acceptance(checkout, monkeypatch):
+def test_nonpayment_submit_is_not_legally_gated(checkout, monkeypatch):
+    # Post-order services (review, tracking, referral) take no payment and stay open.
     calls = _handler_setup(checkout, monkeypatch, {"id": "c1", "checkoutCustomerId": OWNER})
     response = checkout.handler(_submit_event(), None)
-    assert response["statusCode"] == 409
-    assert json.loads(response["body"])["error"] == "LEGAL_ACCEPTANCE_REQUIRED"
-    assert calls == []
-
-
-def test_nonpayment_submit_proceeds_with_acceptance(checkout, monkeypatch):
-    calls = _handler_setup(checkout, monkeypatch, _accepted_row())
-    response = checkout.handler(_submit_event(), None)
     assert response["statusCode"] == 200 and len(calls) == 1
-
-
 def test_nonpayment_readiness_is_not_gated(checkout, monkeypatch):
     calls = _handler_setup(checkout, monkeypatch, {"id": "c1", "checkoutCustomerId": OWNER})
     event = _submit_event()

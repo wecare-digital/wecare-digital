@@ -845,6 +845,14 @@ def _park_stale_entries(body: Any, request_id: str) -> int:
         fields = {change.get('field') for change in entry['changes'] if isinstance(change, dict)}
         if not fields - {'calls'}:
             continue
+        # Flow health/status alerts (`flows` only) carry no customer data and no side effect
+        # beyond being recorded and alarmed by the inbound handler, so a late, signed copy is
+        # forwarded normally instead of parked: parking it fired the generic DLQ alarm for an
+        # event the dedicated flow-status alarm already owns. Park only if the forward fails.
+        if fields == {'flows'}:
+            if _forward_to_inbound_handler(entry, str(entry.get('id') or ''), request_id) == 'ok':
+                logger.info(json.dumps({'event': 'stale_flow_alert_forwarded', 'requestId': request_id}))
+                continue
         # Meta was answered 200, so the DLQ copy is the only one.
         _park_failed_forward(entry, str(entry.get('id') or ''), request_id,
                              meta_retries=False, error='stale_timestamp')
