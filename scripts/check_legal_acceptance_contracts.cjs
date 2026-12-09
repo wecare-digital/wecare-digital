@@ -28,18 +28,16 @@ assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the
 
 const cart = read('src/components/cart/CartPage.tsx');
 assert.ok(cart.includes("'LEGAL_ACCEPTANCE_REQUIRED'") && cart.includes('<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
-assert.ok(cart.includes('<PrivacyNotice />'), 'Privacy notice precedes profile data collection');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
-const notice = acceptance.slice(acceptance.indexOf('export function PrivacyNotice'),acceptance.indexOf('interface Props'));
-assert.ok(notice.includes('LEGAL_DOCUMENTS.privacy.href') && notice.includes('LEGAL_DOCUMENTS.privacy.label'), 'Retain the existing privacy policy link');
-assert.doesNotMatch(notice, /We use these details|Read our/, 'No unsolicited privacy explanation');
 assert.doesNotMatch(acceptance, /Agreeing to the Terms is your consent to the contract/, 'No duplicate legal explanation');
 assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
 assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');
 assert.match(acceptance, /if \( !checked \|\| busy \) return;/, 'Acceptance request must follow both confirmations');
 assert.match(acceptance, /I agree to the Terms\./, 'Terms agreement is explicit');
 assert.match(acceptance, /I acknowledge the Privacy Policy\./, 'Privacy acknowledgement is distinct from consent');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx']) {
-  assert.ok(read(surface).includes('<PrivacyNotice purpose="account" />'), 'Privacy notice before account collection: ' + surface);
+for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx', 'src/components/public/AppointmentPlanner.tsx']) {
+  assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice/, 'No added standalone privacy notice: ' + surface);
 }
+assert.doesNotMatch(acceptance, /export function PrivacyNotice|data-legal-privacy-notice/, 'No duplicate standalone privacy notice component');
+assert.ok(acceptance.includes('LEGAL_DOCUMENTS.privacy.href') && acceptance.includes('LEGAL_DOCUMENTS.terms.href'), 'Actual legal acceptance retains both policy links');
 console.log('Legal acceptance and Orders view gate contracts passed.');
