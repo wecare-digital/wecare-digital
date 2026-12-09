@@ -2,9 +2,9 @@ name: CI
 # One job, one required check. Branch protection on wecare.digital requires the
 # job name "Public release regression checks"; keep it unchanged.
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
-# Kept minimal by owner decision (9 Dec 2026): source contracts, type-checked build and
-# exported-route check only. Browser regressions (verify_home_motion_replay.mjs,
-# check_nano_climate_layout.py) stay in scripts/ and run locally when a change needs them.
+# Kept minimal by owner decision (9 Dec 2026): pinned install and type-checked
+# production build only. Amplify retains release contracts, exported-route and
+# production credential checks. Browser regressions remain available on demand.
 on:
   pull_request:
     branches: [wecare.digital]
@@ -45,9 +45,5 @@ jobs:
           npm install --global "npm@$PINNED_NPM"
           test "$(npm --version)" = "$PINNED_NPM"
           npm ci --no-audit --no-fund
-      - name: Release contracts
-        run: python3 scripts/check_release_contracts.py
       - name: Build site
         run: npm run build
-      - name: Check exported routes
-        run: python3 scripts/checkout_release_check.py --export-dir out
