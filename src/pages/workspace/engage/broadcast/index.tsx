@@ -192,8 +192,8 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                         <div className="bc-step-label">2 · Audience ({ selected.size } selected · { audience.length } eligible)</div>
                         <div className="bc-aud-toolbar">
                             <WorkspaceSearchField label="Search contacts" value={search} onChange={setSearch} style={{flex:1}} />
-                            <button className="bc-mini" onClick={ selectAll }>All</button>
-                            <button className="bc-mini" onClick={ clearAll }>None</button>
+                            <Button variant="ghost" size="sm" onClick={ selectAll }>All</Button>
+                            <Button variant="ghost" size="sm" onClick={ clearAll }>None</Button>
                         </div>
                         <div className="bc-aud-list">
                             { audience.length === 0 ? <div className="bc-empty">{
@@ -258,7 +258,6 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                 .bc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 6px; }
                 .bc-aud-toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
                 .bc-search { flex: 1; padding: 8px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-sm); }
-                .bc-mini { padding: 8px 12px; border: 1px solid ${colors.border}; border-radius: 9px; background: #fff; font-size: var(--text-xs); cursor: pointer; }
                 .bc-aud-list { border: 1px solid ${colors.border}; border-radius: 12px; max-height: 420px; overflow-y: auto; background: #fff; }
                 .bc-aud-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid ${colors.borderLight}; cursor: pointer; }
                 .bc-aud-row:hover { background: ${colors.bgHover}; }
