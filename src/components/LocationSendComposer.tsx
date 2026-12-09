@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import * as api from '../api/client';
 
+import Button from './ui/Button';
 interface LocationSendComposerProps {
   contactId: string;
   phoneNumberId: string;
@@ -56,7 +57,7 @@ const LocationSendComposer: React.FC<LocationSendComposerProps> = ({
     <div className="p-4 border rounded-lg bg-white shadow-sm space-y-3">
       <div className="flex justify-between items-center">
         <h3 className="font-medium text-sm">Send Location</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-lg" aria-label="Close">&times;</button>
+        <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={onClose} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <input placeholder="Latitude *" value={latitude} onChange={e => setLatitude(e.target.value)}

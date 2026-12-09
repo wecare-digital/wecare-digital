@@ -486,7 +486,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               <div className="link-modal-bar" />
               <div className="link-modal-header">
                 <h2>{ editingCode ? 'Edit Short Link' : 'Create Short Link' }</h2>
-                <button className="link-modal-close" onClick={ () => { setShowForm( false ); resetForm(); } } aria-label="Close">&times;</button>
+                <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={ () => { setShowForm( false ); resetForm(); } } />
               </div>
               <div className="link-modal-body">
                 { feedback }

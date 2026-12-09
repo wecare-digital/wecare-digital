@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import * as api from '../api/client';
 import Select, { type SelectOption } from './ui/Select';
 
+import Button from './ui/Button';
 /* The three phone types, hoisted. Same order, same values, same visible text. */
 const PHONE_TYPE_OPTIONS: SelectOption[] = [
   { value: 'CELL', label: 'Cell' },
@@ -77,7 +78,7 @@ const ContactMessageComposer: React.FC<ContactMessageComposerProps> = ({
     <div className="p-4 border rounded-lg bg-white shadow-sm space-y-3">
       <div className="flex justify-between items-center">
         <h3 className="font-medium text-sm">Send Contact Card</h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-lg" aria-label="Close">&times;</button>
+        <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={onClose} />
       </div>
       <div className="grid grid-cols-2 gap-2">
         <input placeholder="First name *" value={firstName} onChange={e => setFirstName(e.target.value)}
