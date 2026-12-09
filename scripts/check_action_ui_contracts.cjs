@@ -215,10 +215,8 @@ assert.match(vaultPage, /Payment recorded\. Confirming access\. No additional pa
   'Pending access must never invite double payment');
 assert.match(vaultPage, /<h3 className="sf-file-name">\{ file\.displayName \}<\/h3>/,
   'Vault must preserve the existing file-name display per customer request');
-assert.match(vaultPage, /box-sizing:border-box;margin-top:-16px;/,
-  'Vault card alone should have the approved slightly reduced hero spacing');
-assert.match(vaultPage, /\.sf-card\{padding:28px 20px max\(30px,env\(safe-area-inset-bottom\)\);border-radius:20px;margin-top:-8px\}/,
-  'Vault must reduce the mobile gap without changing shared hero styles');
+assert.ok(vaultPage.includes('className="sf-card public-auth-task-container"'), 'Vault shares the unboxed customer task layout');
+assert.doesNotMatch(vaultPage, /\.sf-card\s*\{/, 'Vault must not restore an independent outer card');
 
 
 // The fresh /ws Collect screen must use the same GSTIN-from-saved-customer

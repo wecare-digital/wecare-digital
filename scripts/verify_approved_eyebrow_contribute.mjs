@@ -10,7 +10,7 @@ const {chromium}=require(join(process.env.PUBLIC_MOTION_QA_DEPS,'node_modules/pl
 const origin=snapshotOrigin, revision=process.env.PUBLIC_QA_REVISION;
 assert.match(revision||'',/^[a-f0-9]{40}$/);
 await verifyQaRevision(origin,revision);
-const routes=[['/',false],['/relay-os/',true],['/elsewhere/visa/',true],['/terms/',true],['/contact/',true],['/blog/',true],['/shop/',false]];
+const routes=[['/',false],['/relay-os/',true],['/elsewhere/visa/',true],['/terms/',true],['/privacy/',true],['/contact/',true],['/blog/',true],['/shop/',false]];
 const browser=await chromium.launch({headless:true});
 try{
   for(const device of [{width:1440,height:900,motion:'no-preference'},{width:390,height:844,motion:'no-preference'},{width:390,height:844,motion:'reduce'}]){
@@ -41,6 +41,15 @@ try{
               await page.waitForFunction(()=>window.__approvedEyebrowStarts.length>=1);
               await brow.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));});
             }
+            const badge=brow.locator('.brand-badge');
+            const colourMotion=await badge.evaluate(async el=>{
+              const css=getComputedStyle(el);
+              const result={name:css.animationName,duration:css.animationDuration,iterations:css.animationIterationCount};
+              await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));
+              return result;
+            });
+            if(device.motion==='reduce') assert.equal(colourMotion.name,'none');
+            else {assert.match(colourMotion.name,/brand-badge-colour-enter/);assert.equal(colourMotion.duration,'1.2s');assert.equal(colourMotion.iterations,'1');}
             const style=await brow.evaluate(el=>{
               const s=getComputedStyle(el),badge=el.querySelector('.brand-badge'),b=badge.getBoundingClientRect(),bs=getComputedStyle(badge);
               return {animation:s.animationName,duration:s.animationDuration,delay:s.animationDelay,iterations:s.animationIterationCount,opacity:s.opacity,transform:s.transform,background:bs.backgroundColor,color:bs.color,mark:!!badge.querySelector('svg'),fits:b.left>=-1&&b.right<=document.documentElement.clientWidth+1&&b.width<=el.clientWidth+1,label:badge.querySelector('.brand-badge-label')?.textContent.trim(),starts:window.__approvedEyebrowStarts.slice()};

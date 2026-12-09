@@ -759,6 +759,7 @@ try {
             assert.equal(await eyebrow.count(), 1, name + ': expected one hero eyebrow');
             assert.equal((await eyebrow.innerText()).replace(/\s+/g, ' ').trim(), route.eyebrow,
               name + ': incorrect eyebrow identity');
+            await eyebrow.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(()=>{}))); });
             const layout = await eyebrow.evaluate(el => {
               const style = getComputedStyle(el);
               const box = el.getBoundingClientRect();
