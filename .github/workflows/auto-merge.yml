@@ -2,8 +2,9 @@ name: Auto-merge
 # Squash-merge every same-repository PR into wecare.digital once its required
 # CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
-# - No holds (owner decision, 9 Dec 2026): a `do-not-merge` label is removed
-#   automatically and the PR is merged. Close a PR to stop it merging.
+# - QA-only branches/PRs never auto-merge, even if the required check passes.
+# - No holds for release PRs (owner decision, 9 Dec 2026): a `do-not-merge`
+#   label is removed automatically. Close a release PR to stop it merging.
 # - PRs that change .github/workflows/ are merged manually (a PR must not be
 #   able to authorise changes to its own merge/CI workflows).
 # - A sweep every 15 minutes merges anything a completed CI run missed.
@@ -42,13 +43,22 @@ jobs:
           fi
           repo="$GITHUB_REPOSITORY"
           gh pr list --repo "$repo" --base wecare.digital --state open --limit 100 \
-            --json number,headRefOid,isDraft,isCrossRepository,labels > /tmp/prs.json
+            --json number,headRefOid,headRefName,title,isDraft,isCrossRepository,labels > /tmp/prs.json
           jq -c '.[]' /tmp/prs.json | while read -r pr; do
             number="$(jq -r '.number' <<<"$pr")"
             head="$(jq -r '.headRefOid' <<<"$pr")"
             if jq -e '.isCrossRepository' <<<"$pr" >/dev/null; then
               echo "#$number: fork PR; skipped"; continue
             fi
+            # Isolated QA is not a release, regardless of labels or draft state.
+            branch="$(jq -r '.headRefName' <<<"$pr")"
+            title="$(jq -r '.title' <<<"$pr")"
+            case "${branch,,}" in
+              qa|qa/*|qa-*|qa_*) echo "#$number: QA branch; skipped"; continue ;;
+            esac
+            case "${title,,}" in
+              'qa only'*|'qa-only'*|'[qa only]'*|'[qa-only]'*|qa/*) echo "#$number: QA-only PR; skipped"; continue ;;
+            esac
             # Required check must have succeeded on the exact current head.
             conclusion="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
               --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.completed_at) | last | .conclusion // \"\"")"
