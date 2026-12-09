@@ -231,8 +231,14 @@ assert.doesNotMatch(wsCollectCreate, /setGstin|cc-gstin|Customer GST number \(GS
 // The exact-file Vault alone renders shared public chrome after the owner-scoped
 // fetch settles. Preserve the silent redirect and no-floating-toast contracts.
 const vaultChrome = read('src/components/public/CustomerVaultChrome.tsx');
-assert.match(vaultPage, /if \( stage === 'loading' && !error \) return null;/,
-  'Vault must remain blank during owner verification and redirects');
+assert.match(vaultPage, /if \( stage === 'loading' && !error \) return \(\s*<main className="sf-booting" aria-busy="true"[^>]*>\s*<Spinner size="lg" tone="brand" \/>/,
+  'Vault shows shared progress (no shell, no notice region) during owner verification and redirects');
+assert.doesNotMatch(vaultPage.match(/if \( stage === 'loading' && !error \) return \([\s\S]*?\n    \);/)[0], /CustomerVaultChrome|PublicNotice|role=|aria-live/,
+  'Vault loading progress must not mount the page shell or a notice region');
+// Failures surface on the action itself (visible label + shared failed glyph), never as an inline notice.
+assert.match(vaultPage, /Download failed, try again/, 'A failed Vault download shows its failure in the button label');
+assert.match(vaultPage, /Checkout failed, try again/, 'A failed Vault checkout preparation shows its failure in the button label');
+assert.match(vaultPage, /data-wc-action-status=\{ downloadFailed \? 'failed' : undefined \}/, 'Failed Vault download uses the shared failed action state');
 assert.match(vaultPage, /<CustomerVaultChrome>[\s\S]*<RotatingHero/,
   'Vault customer UI must reuse the isolated shared chrome');
 assert.match(vaultPage, /data-wc-no-translate="true"/,

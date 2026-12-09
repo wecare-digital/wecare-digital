@@ -17,6 +17,8 @@ import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
+import Button from './ui/Button';
+import IconButton from './ui/IconButton';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
 import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
@@ -2901,7 +2903,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg>
             <strong>{ place.name }</strong>
             { place.addr && place.addr !== place.name && <span>{ place.addr }</span> }
-            { !hasMapBrowserKey ? <p>Map unavailable.</p> : mapFailed ? <><p>Could not load map.</p><button type="button" onClick={ retryMap }>Try again</button></> : <p>{ mapCanvasRequested ? 'Loading map…' : 'Map loads as you scroll.' }</p> }
+            { !hasMapBrowserKey ? <p>Map unavailable.</p> : mapFailed ? <><p>Could not load map.</p><Button variant="secondary" icon="refresh" onClick={ retryMap }>Try again</Button></> : <p>{ mapCanvasRequested ? 'Loading map…' : 'Map loads as you scroll.' }</p> }
           </div> : null }
         </div>
         { mapPhase === 'painting' && <p className="vl-live-map-loading-note" role="status">Loading map tiles…</p> }
@@ -2912,7 +2914,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         { streetViewNotice && <p className="vl-live-street-notice" role="status">{ streetViewNotice }</p> }
         { !streetViewVisible && mapCandidate && <div className="vl-live-side-map-context">
           { mapReady && !mapFailed && mapCandidate && <div className="vl-live-map-pick">
-            { mapCandidate ? <><p role="status">Selected point: <strong data-wc-no-translate="true">{ mapCandidate.name }</strong></p><div><button type="button" onClick={ () => { void choose( { name: mapCandidate.name, addr: mapCandidate.addr, place: mapCandidate } ); } }>View readings here</button><button type="button" onClick={ () => setMapCandidate( null ) }>Cancel</button></div></> : null }
+            { mapCandidate ? <><p role="status">Selected point: <strong data-wc-no-translate="true">{ mapCandidate.name }</strong></p><div><Button variant="primary" onClick={ () => { void choose( { name: mapCandidate.name, addr: mapCandidate.addr, place: mapCandidate } ); } }>View readings here</Button><Button variant="ghost" icon="close" onClick={ () => setMapCandidate( null ) }>Cancel</Button></div></> : null }
           </div> }
         </div> }
       </aside> }
@@ -3413,13 +3415,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   { previewPlace.addr && <span>{ previewPlace.addr }</span> }
                   <p>{ hasMapBrowserKey ? 'Could not load map' : 'Map unavailable' }</p>
                   { hasMapBrowserKey && mapFailed && (
-                    <button
-                      type="button"
-                      className="vl-live-map-retry"
-                      onClick={ retryMap }
-                    >
-                      Try again
-                    </button>
+                    <Button variant="secondary" icon="refresh" style={ { marginBlockStart: 10 } } onClick={ retryMap }>Try again</Button>
                   ) }
                 </div>
               ) : (
@@ -3446,7 +3442,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
                 <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><button type="button" className="nc-v10-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇄</button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><IconButton icon="swap" appearance="public" onClick={ swapWorldPlaces } ariaLabel="Swap displayed time zones" /></div>
                   <div className="nc-v10-utility-pair">
                     <div className="nc-v10-utility-pane">
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
@@ -3561,7 +3557,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   ) }
                 </section>
                 <section className="nc-v10-utility" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><button type="button" className="nc-v10-swap" onClick={ swapFxPair } aria-label="Swap currencies">⇄</button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><IconButton icon="swap" appearance="public" onClick={ swapFxPair } ariaLabel="Swap currencies" /></div>
                   <div className="nc-v10-utility-pair" aria-label="Currency pair">
                     <div className="nc-v10-utility-pane">
                       <div className="nc-v10-fx-picker">
@@ -3668,7 +3664,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           ) }
                           </div>
                           { slot === 'route-from' && (
-                            <button type="button" className="vl-live-route-swap" onClick={ swapRoutePlaces } aria-label="Swap route places">⇄</button>
+                            <IconButton icon="swap" appearance="public" onClick={ swapRoutePlaces } ariaLabel="Swap route places" />
                           ) }
                         </React.Fragment>
                       );
@@ -4132,8 +4128,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-wn3-provenance a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
         .vl-live-wn3-provenance a:focus-visible{outline:2px solid var(--green);outline-offset:3px}
         @media(max-width:767px){.vl-live-wn3-outlook{padding:14px}.vl-live-wn3-metrics{grid-template-columns:1fr}.vl-live-wn3-metrics li{gap:3px}}
-        .vl-live-map-retry{margin-top:10px;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight);cursor:pointer;transition:background-color .2s,transform .16s ease}
-        .vl-live-map-retry:hover{background:var(--lime);box-shadow:var(--vl-hover-shadow);transform:translateY(-1px)}
         .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
         .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
         @keyframes vl-live-map-pulse{to{opacity:.35;transform:scale(.72)}}
@@ -5408,7 +5402,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v10-utility{min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--public-brand-green)}
         .nc-v10-utility-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
         .nc-v10-utility-head h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:700;letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
-        .nc-v10-swap{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:var(--public-brand-lime);color:var(--public-brand-green);border:0;border-radius:50%;font-size:24px;font-weight:600;padding:0;cursor:pointer}
         .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
         .nc-v10-utility-pane{min-width:0;position:relative}
         .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
@@ -5537,7 +5530,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head{align-items:center}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{display:flex;align-items:center;gap:10px}.nc-v10-utility-head h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--public-brand-green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head .nc-v10-swap{background:var(--public-brand-lime);color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}

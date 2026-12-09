@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
+import ActionGlyph from './ui/ActionGlyph';
+import IconButton from './ui/IconButton';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
@@ -343,12 +345,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       <dialog ref={ setDialogNode } id={ dialogId } className="lgd-contents-dialog" aria-label="Page contents"
         onCancel={ event => { event.preventDefault(); closePanel(); } }
         onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
-        <button type="button" className="lgd-close-panel" aria-label="Close" onClick={ () => closePanel() }>
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>
+        <IconButton icon="close" appearance="public" className="lgd-close-panel" ariaLabel="Close" onClick={ () => closePanel() } />
       </dialog>
-      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex }>
-        <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
+      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-wc-action="icon" data-public-ui="">
+        <ActionGlyph><svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg></ActionGlyph>
       </button> }
 
       { sections.map( section => {
@@ -459,16 +459,13 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-contents-dialog::backdrop{background:transparent}
         .lgd-contents-dialog .lgd-toc{margin:0;padding:0;border:0;min-height:0;width:100%;box-sizing:border-box}
         .lgd-contents-dialog .lgd-toc-list{max-height:max(80px,calc(100dvh - 250px));overflow-y:auto;overscroll-behavior:contain}
-        .lgd-close-panel{align-self:flex-end;display:grid;place-items:center;width:44px;height:44px;min-height:44px;flex:none;margin-bottom:4px;padding:0;border:0;border-radius:13px;background:var(--public-brand-lime);color:#484c50;cursor:pointer}
-        .lgd-close-panel svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-        .lgd-close-panel:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px}
+        .lgd-close-panel{align-self:flex-end;margin-bottom:4px}
         @keyframes lgd-panel-in{from{transform:translateY(14px)}to{transform:translateY(0)}}
         @media(max-width:767px){
           .lgd-contents-dialog[open]{inset:auto 0 0;width:100%;max-width:100%;max-height:75vh;max-height:75dvh;padding:8px max(10px,var(--safe-right)) max(10px,var(--safe-bottom)) max(10px,var(--safe-left));border-radius:13px 13px 0 0}
           .lgd-contents-dialog .lgd-toc-list{max-height:max(60px,calc(75dvh - 160px))}
         }
         @media(prefers-reduced-motion:reduce){.lgd-contents-dialog[open]{animation:none}}
-        @media(forced-colors:active){.lgd-close-panel{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
         .lgd-toc-search{
           display:flex;align-items:center;min-height:var(--tap-min);margin:0;
         }
@@ -498,14 +495,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-return-to-contents{
           display:grid;place-items:center;position:fixed;
           left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
-          inline-size:48px;block-size:48px;min-width:var(--tap-min);min-height:var(--tap-min);padding:8px;
-          box-sizing:border-box;border:0;border-radius:13px;
-          background:var(--public-brand-lime);color:#484c50;cursor:pointer;
           transition:transform .18s ease;
         }
-        .lgd-return-to-contents svg{width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);fill:currentColor}
+        .lgd-return-to-contents svg{fill:currentColor}
         .lgd-return-to-contents:active{transform:scale(.94)}
-        @media (forced-colors:active){.lgd-return-to-contents{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
         .lgd-toc-group-summary{
           display:flex;align-items:center;gap:10px;min-height:var(--tap-min);box-sizing:border-box;
           cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-control-radius);

@@ -321,7 +321,7 @@
   --public-enlarged-feature-size: clamp(24px,6.2vw,26px);
   --public-enlarged-body-size: 22px;
   --public-enlarged-form-size: 18px;
-  --public-enlarged-cta-size: 20px;
+  --public-enlarged-cta-size: 18px;
 
   /* Font Sizes */
   --text-xs: 12px;

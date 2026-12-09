@@ -24,6 +24,8 @@ import CustomerAccountActions from './CustomerAccountActions';
 import { useCustomerDues } from './CustomerDues';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
+import PolicyDetails from '../public/PolicyDetails';
+import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import { publicActionText } from '../../lib/publicActionNotices';
 import { FieldGlyph } from '../ui/FieldFeedback';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
@@ -745,6 +747,12 @@ export default function OrdersPage (): React.ReactElement {
             </div>
           ) }
 
+          <PolicyDetails
+            shipping={ ORDERS_POLICY_DETAILS.shipping }
+            returns={ ORDERS_POLICY_DETAILS.returns }
+            refunds={ ORDERS_POLICY_DETAILS.refunds }
+            disclaimer={ ORDERS_POLICY_DETAILS.disclaimer }
+          />
         </div>
 
         <style jsx>{`

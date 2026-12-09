@@ -275,7 +275,7 @@ try {
   });
   check('rendered form: every field has a "Why do we need this?" disclosure', () => {
     const fieldControls = controls.filter((c) => attr(c, 'id') !== 'gl-import-file');
-    const helps = (form.match(/<details class="gl-help"><summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('rendered form: no numeric control has a default value', () => {
@@ -373,7 +373,7 @@ try {
       ok(id && cbamLabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = cbamCtl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (cbamForm.match(/<details class="gl-help"><summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (cbamForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('cbam form: no control starts with a value, so nothing defaults to 0', () => {
@@ -492,7 +492,7 @@ try {
       ok(id && permitLabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = permitCtl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (permitForm.match(/<details class="gl-help"><summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (permitForm.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('permit form: no control starts with a value, nothing is selected and nothing defaults to 0', () => {
@@ -620,7 +620,7 @@ try {
       ok(id && s12LabelFors.has(id), `control ${id} has no <label for>`);
     }
     const fieldControls = s12Ctl.filter((c) => !/^gl-import-/.test(attr(c, 'id')));
-    const helps = (s12Form.match(/<details class="gl-help"><summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
+    const helps = (s12Form.match(/<details class="gl-help"><summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="quiet" data-wc-action-size="sm">Why do we need this\?<\/summary><p>[^<]{20,}<\/p><\/details>/g) ?? []).length;
     ok(helps === fieldControls.length, `${helps} help blocks for ${fieldControls.length} fields`);
   });
   check('scope 1 and 2 form: no control starts with a value and nothing defaults to 0', () => {

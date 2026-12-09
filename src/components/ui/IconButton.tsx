@@ -50,7 +50,19 @@ const EditIcon = () => (
     <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" />
   </svg>
 );
+const SwapIcon = () => (
+  <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4m4 4H7" />
+  </svg>
+);
+const SendIcon = () => (
+  <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </svg>
+);
 const icons: Record<string, React.FC> = {
+  swap: SwapIcon,
+  send: SendIcon,
   refresh: RefreshIcon,
   close: CloseIcon,
   settings: SettingsIcon,
@@ -62,7 +74,7 @@ const icons: Record<string, React.FC> = {
 };
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
+  icon: 'swap' | 'send' | 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
   ariaLabel: string;
   tooltip?: string;
   size?: IconButtonSize;

@@ -11,6 +11,8 @@ import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import Breadcrumbs from './Breadcrumbs';
 import RssIcon from './RssIcon';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
+import Button from './ui/Button';
+import DataLoading from './ui/DataLoading';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
 
@@ -141,11 +143,12 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 } ) }
               </nav>
             ) }
-            { ( searching && indexState === 'loading' || indexState === 'failed' ) &&
-              <p className="blog-search-status" data-public-state={ indexState === 'loading' ? 'loading' : 'error' } data-public-state-density="compact" role="status">
-                { indexState === 'loading' ? 'Searching available posts while the archive loads…' : 'The full archive is unavailable. You can still browse the available posts.' }
-                { indexState === 'failed' && <button type="button" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</button> }
-              </p> }
+            { searching && indexState === 'loading' && <DataLoading className="blog-search-status" label="Searching available posts while the archive loads…" /> }
+            { indexState === 'failed' &&
+              <div className="blog-search-status" data-public-state="error" data-public-state-density="compact" role="status">
+                <p>The full archive is unavailable. You can still browse the available posts.</p>
+                <Button variant="secondary" size="sm" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button>
+              </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
             {/* Real links keep the small prerendered slices reachable without
@@ -179,7 +182,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
               </div>
             ) : (
               <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : 'empty' }>
-                { searching ? ( indexState === 'loading' ? 'Loading all posts…' : 'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
+                { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : 'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
           </>
@@ -206,6 +209,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         .blog-fallback :global(a){display:inline-flex;align-items:center;min-height:44px;color:var(--public-brand-green);text-underline-offset:3px}
         .blog-fallback :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
         .blog-search-status{font-size:var(--public-meta-size);color:var(--public-text);margin:0 0 12px}
+        .blog-search-status p{margin:0 0 8px}
         .blog-search{position:relative;margin:0 0 32px;max-width:520px}
         .blog-search-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .blog-search input{width:100%;box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:17px;font-family:inherit;color:var(--public-body);background:transparent;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;transition:border-color .2s,box-shadow .2s}

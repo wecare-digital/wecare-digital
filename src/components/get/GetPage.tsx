@@ -37,6 +37,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import ActionGlyph from '../ui/ActionGlyph';
+import Spinner from '../ui/Spinner';
+import { FieldGlyph } from '../ui/FieldFeedback';
 import { Icons as ActionIcons } from '../ui/Button';
 import Link from 'next/link';
 import SEO from '../SEO';
@@ -115,7 +117,8 @@ interface FilesPageProps {
     targetFileId: string;
 }
 
-type FileFeedback = { kind: 'status' | 'error'; message: string; source: 'download' | 'website' | 'whatsapp' };
+/** `label` is the short, visible text the failed action shows on its own button (no inline notice). */
+type FileFeedback = { kind: 'status' | 'error'; message: string; source: 'download' | 'website' | 'whatsapp'; label?: string };
 
 /* /vault bypasses _app's protected ConfirmProvider and its public chrome
    on purpose. The provider lives inside this exact-file page, so ownership
@@ -310,7 +313,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     const handleDownload = async ( file: SecureFile ) => {
         const accessId = file.paidEntitlementId || file.paidGrantId;
         const feedback = ( kind: FileFeedback['kind'], message: string ) => {
-            setFileFeedback( current => ( { ...current, [ file.fileId ]: { kind, message, source: 'download' } } ) );
+            setFileFeedback( current => ( { ...current, [ file.fileId ]: { kind, message, source: 'download', label: kind === 'error' ? 'Download failed, try again' : undefined } } ) );
         };
         if ( !accessId )
         {
@@ -392,7 +395,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         const service = serviceByKind( 'VAULT' );
         if ( !service || !vaultLinePrice ) {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                kind: 'error', source: 'website', message: 'The current Vault price is unavailable. Nothing has been charged.',
+                kind: 'error', source: 'website', label: 'Price unavailable, try later', message: 'The current Vault price is unavailable. Nothing has been charged.',
             } } ) );
             return;
         }
@@ -402,7 +405,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         if ( readCart().some( item => !isServiceItem( item )
             || item.productId !== service.productId || item.variantId !== service.variantId ) ) {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                kind: 'error', source: 'website',
+                kind: 'error', source: 'website', label: 'Cart has other items, review cart',
                 message: 'Other items are already in your cart. Complete or remove those items before adding Vault access. Your shopping cart has not been changed.',
             } } ) );
             return;
@@ -431,7 +434,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                     : response.kind === 'rate'
                         ? publicActionText( 'blocked' )
                         : 'We could not verify this file for website payment. Nothing has been charged.';
-                setFileFeedback( current => ( { ...current, [ file.fileId ]: { kind: 'error', source: 'website', message } } ) );
+                setFileFeedback( current => ( { ...current, [ file.fileId ]: { kind: 'error', source: 'website', label: 'Could not verify, try again', message } } ) );
                 if ( response.kind === 'refused' ) void loadFiles();
                 return;
             }
@@ -440,7 +443,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             const files = new URLSearchParams( window.location.search ).getAll( 'file' );
             if ( files.length !== 1 || files[0] !== file.fileId || basketFingerprint() !== before ) {
                 setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                    kind: 'error', source: 'website', message: 'Your cart or file selection changed. Review it again before paying.',
+                    kind: 'error', source: 'website', label: 'Cart changed, review and retry', message: 'Your cart or file selection changed. Review it again before paying.',
                 } } ) );
                 return;
             }
@@ -450,7 +453,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 && cart.some( item => item.productId === service.productId && item.variantId === service.variantId );
             if ( !bound ) {
                 setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                    kind: 'error', source: 'website',
+                    kind: 'error', source: 'website', label: 'Checkout not started, try again',
                     message: 'Your cart could not preserve the verified Vault file selection. No payment was started.',
                 } } ) );
                 return;
@@ -462,7 +465,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             window.location.assign( '/checkout/' );
         } catch {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                kind: 'error', source: 'website',
+                kind: 'error', source: 'website', label: 'Checkout failed, try again',
                 message: 'Website checkout could not be prepared. Nothing has been charged. Try again.',
             } } ) );
         } finally {
@@ -471,10 +474,17 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     };
 
 
-    // Blank during identity and ownership lookup. Only a verified, active file
+    // Shared spinner only during identity and ownership lookup. Only a verified, active file
     // may render the Vault hero. Failed requests present a retry action, not a notice.
     // The shared header/footer/support shell must not flash during redirects.
-    if ( stage === 'loading' && !error ) return null;
+    // Shared progress only: no header, footer, support widget or notice region, so a redirect
+    // never flashes the page shell. The spinner is decorative; main is aria-busy.
+    if ( stage === 'loading' && !error ) return (
+        <main className="sf-booting" aria-busy="true" aria-label="Vault">
+            <Spinner size="lg" tone="brand" />
+            <style jsx>{ `.sf-booting{min-block-size:60vh;display:grid;place-items:center;font-family:var(--font-sans)}` }</style>
+        </main>
+    );
 
     return (
         <CustomerVaultChrome>
@@ -548,6 +558,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                 const isPaid = state === 'OPEN' || state === 'READY';
                                 const ends = state === 'OPEN' ? windowEndLabel( file.accessWindowEndsAt ) : '';
                                 const feedback = fileFeedback[ file.fileId ];
+                                const downloadFailed = feedback?.source === 'download' && feedback.kind === 'error';
+                                const checkoutFailed = feedback?.source === 'website' && feedback.kind === 'error';
 
                                 return (
                                     <div key={ file.fileId } className="sf-file" data-wc-no-translate="true">
@@ -578,6 +590,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                     <button
                                                         type="button"
                                                         className="sf-file-action-button sf-download-button" data-wc-action="secondary"
+                                                        data-wc-action-status={ downloadFailed ? 'failed' : undefined }
                                                         onClick={ () => { void handleDownload( file ); } }
                                                         disabled={ working === file.fileId }
                                                         aria-busy={ working === file.fileId }
@@ -588,12 +601,11 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 : 'Download file' }
                                                     >
                                                         <span>{ working === file.fileId ? 'Preparing…'
-                                                            : feedback?.source === 'download' && feedback.kind === 'error'
-                                                                ? 'Retry download' : 'Download' }</span>
-                                                        <ActionGlyph busy={ working === file.fileId }>
-                                                            { feedback?.source === 'download' && feedback.kind === 'error'
-                                                                ? <ActionIcons.refresh size={ 18 } /> : <ActionIcons.download size={ 18 } /> }
-                                                        </ActionGlyph>
+                                                            : downloadFailed
+                                                                ? ( feedback?.label || 'Download failed, try again' ) : 'Download' }</span>
+                                                        { downloadFailed && working !== file.fileId
+                                                            ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state="invalid" /></span>
+                                                            : <ActionGlyph busy={ working === file.fileId }><ActionIcons.download size={ 18 } /></ActionGlyph> }
                                                     </button>
                                                 </div>
                                             </>
@@ -631,6 +643,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                             </div>
                                                             <span>Review the final amount before paying.</span>
                                                             <button type="button" className="sf-file-action-button" data-wc-action="primary" data-wc-action-arrow=""
+                                                                data-wc-action-status={ checkoutFailed ? 'failed' : undefined }
                                                                 onClick={ () => { void handleWebsiteCheckout( file ); } }
                                                                 disabled={ working === file.fileId || vaultLinePrice === null }
                                                                 aria-busy={ working === file.fileId }
@@ -639,7 +652,8 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                     : undefined }>
                                                                 { working === file.fileId ? 'Preparing cart…'
                                                                     : payablePrice === null ? 'Price unavailable'
-                                                                        : 'Continue to checkout' }
+                                                                        : checkoutFailed ? ( feedback?.label || 'Checkout failed, try again' )
+                                                                            : 'Continue to checkout' }
                                                             </button>
                                                         </div>
                                                     </div>
