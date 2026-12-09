@@ -25,7 +25,6 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
       }
     };
     window.addEventListener( 'storage', accountChanged );
-    setState( { kind: 'loading' } );
     const load = async () => {
       try {
         let session = await restoreSession();
@@ -57,7 +56,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
       } catch { if ( live() ) setState( { kind: 'failed' } ); }
     };
     void load();
-    return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); };
+    return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); setState( { kind: 'loading' } ); };
   }, [ destination, revision, skipComplete ] );
   if ( state.kind === 'loading' ) return <DataLoading label="Loading customer details…" />;
   if ( state.kind === 'expired' ) return <>

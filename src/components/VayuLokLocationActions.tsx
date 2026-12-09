@@ -15,7 +15,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
       for ( const key of [ CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, 'vayulok_recent_places_v2' ] ) window.localStorage.removeItem( key );
     } catch { /* private browsing or unavailable storage */ }
   }, [] );
-  useEffect( () => { setNotice( '' ); setManualLink( '' ); }, [ ref, mode ] );
+  useEffect( () => () => { setNotice( '' ); setManualLink( '' ); }, [ ref, mode ] );
 
   const copyLocation = async () => {
     if ( !ref ) return;

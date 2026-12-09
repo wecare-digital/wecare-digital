@@ -231,7 +231,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       reconcileQueued.current = false;
       checking.current = false;
     }
-  }, [ applyState, call, orderNumber, changePhase ] );
+  }, [ applyState, call, orderNumber ] );
 
   useEffect( () => {
     mounted.current = true;
@@ -243,7 +243,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   }, [ checkStatus ] );
 
   useEffect( () => {
-    setAutomaticReadExpired( false );
     if ( paymentState !== 'pending' && paymentState !== 'saving'
       && !( paymentState === 'received' && !canSubmitAnother ) ) return undefined;
     // Read durable state every four seconds while visible. Request a bounded
@@ -270,6 +269,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       window.clearTimeout( timeout );
       window.removeEventListener( 'focus', refresh );
       document.removeEventListener( 'visibilitychange', refresh );
+      setAutomaticReadExpired( false );
     };
   }, [ checkStatus, paymentState, canSubmitAnother ] );
 

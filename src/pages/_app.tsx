@@ -776,7 +776,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
       <ErrorBoundary>
         { router.pathname === '/vault' && (
           <Head>
-            {/* eslint-disable-next-line @next/next/no-css-tags -- owner-checked Vault uses public design tokens */}
             <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
           </Head>
         ) }
@@ -812,7 +811,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The keys are placed after href. next/head dedupes by key, so a page that wants a
             different icon overrides this one instead of appending a second. */}
         <Head>
-          {/* eslint-disable-next-line @next/next/no-css-tags -- generated local CSS variant, reviewed in export QA */}
           <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
           <link rel="icon" href={ FAVICON_URL } key="icon" />
           <link rel="apple-touch-icon" href={ LOGO_URL } key="apple-touch-icon" />
@@ -1079,7 +1077,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The file is written by `scripts/generate-vendor-css.js` during `npm run build`;
             it is gitignored so it cannot drift from the installed package. */}
         <link rel="stylesheet" href={ AMPLIFY_UI_STYLESHEET } key="amplify-ui-css" />
-        {/* eslint-disable-next-line @next/next/no-css-tags -- generated local CSS variant, reviewed in export QA */}
         <link rel="stylesheet" href={ router.pathname.startsWith( '/workspace' ) ? GLOBAL_WORKSPACE_STYLESHEET : GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
         {/* Inter comes from _document.tsx, which renders on every route. See the note on the
             public branch above: declaring it here too put the stylesheet in the built head

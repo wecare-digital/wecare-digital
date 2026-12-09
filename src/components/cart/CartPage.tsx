@@ -1781,7 +1781,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     // `postPrepare` and `applyOutcome` are `useCallback(..., [])`, so they are referentially
     // stable for the life of this component and cannot go stale. The only live dependencies are
     // the two pieces of state read above.
-  }, [ profile, profileStatus, checkoutChannel, quote, quoteFor, quoteLoading, contributionSelectionError, applyOutcome, postPrepare ] );
+  }, [ profileStatus, checkoutChannel, quote, quoteFor, quoteLoading, contributionSelectionError, applyOutcome, postPrepare ] );
 
   /**
    * THE ONLY WAY INTO A CHECKOUT RUN, and it is a latch and nothing else.

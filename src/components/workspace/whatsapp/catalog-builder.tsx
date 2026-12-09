@@ -152,7 +152,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         setLoading( false );
     }, [ acct.catalogId ] );
 
-    useEffect( () => { void load(); return () => { ++loadRevision.current; }; }, [ load ] );
+    useEffect( () => {
+        const revisions = loadRevision;
+        void load();
+        return () => { ++revisions.current; };
+    }, [ load ] );
 
     const masterVariants = new Map<string, { title: string; sku: string; displaySku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
     const ambiguous = new Set<string>();

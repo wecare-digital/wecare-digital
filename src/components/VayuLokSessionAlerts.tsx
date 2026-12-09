@@ -49,6 +49,8 @@ export default function VayuLokSessionAlerts( { active, place, locationKey, aler
       } );
       notification.onclick = () => { window.focus(); notification.close(); };
       for ( const alert of unseen ) seen.current.add( locationKey + ':' + alert.id );
+    // A thrown Notification constructor must switch the toggle off immediately; this is a failure path, not a render-driven sync.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     } catch { setEnabled( false ); setNotice( 'This browser cannot show session notifications. Read warnings on this page.' ); }
   }, [ active, enabled, place, locationKey, alerts, now ] );
   if ( !active ) return null;

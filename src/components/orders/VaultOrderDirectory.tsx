@@ -16,7 +16,6 @@ export default function VaultOrderDirectory ( { token, onExpired, onClose }: Pro
   useEffect( () => { expired.current = onExpired; }, [ onExpired ] );
   useEffect( () => {
     const controller = new AbortController();
-    setFiles( [] ); setState( 'loading' );
     const load = async () => {
       try {
         const response = await fetch( URL, { method: 'GET', cache: 'no-store', signal: controller.signal,
@@ -31,7 +30,7 @@ export default function VaultOrderDirectory ( { token, onExpired, onClose }: Pro
       }
     };
     void load();
-    return () => controller.abort();
+    return () => { controller.abort(); setFiles( [] ); setState( 'loading' ); };
   }, [ token, retry ] );
 
   return <div className="osf-fields">

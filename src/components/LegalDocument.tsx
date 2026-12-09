@@ -210,6 +210,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     }
     if ( panelOpen && dialog ) {
       try { if ( !dialog.open ) dialog.showModal(); }
+      // A browser that cannot open the modal must drop the panel in the same pass; deferring it would leave the dialog half-open.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       catch { setPanelOpen( false ); return; }
       // Focus without scrolling the underlying reading position.
       nav.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
