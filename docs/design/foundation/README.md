@@ -24,3 +24,7 @@ Public URLs, metadata, sitemap, robots directives and native links remain unchan
 ## Initial migration
 
 Home ClosingBand and shared PillButton, Button and IconButton use the V6 action vocabulary. Both design galleries demonstrate the real reusable components. Orders account actions, table copy/more controls, request forms and checkout request actions opt into the same styles. Copy feedback is local and shown only after the clipboard confirms success. The remaining toast call sites and older local buttons need a staged migration, not a global deletion that hides operational errors.
+
+## V6 navigation continuation
+
+[More products](samples/v6-more-products.svg) is a reference concept, not a live screenshot. Header uses the shared secondary action and circular glyph; the original double-chevron SVG and scroll behaviour remain. Public, Workspace and compact /ws no longer render standalone skip controls; existing main landmarks and the shared Alt+Shift+M shortcut remain. Release contracts now validate the intended keyboard behaviour rather than the removed links.

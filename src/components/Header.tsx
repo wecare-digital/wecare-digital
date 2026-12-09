@@ -698,13 +698,14 @@ const Header: React.FC = () => {
                                       <button
                                         type="button"
                                         className="nav-products-more"
+                                        data-wc-action="secondary"
                                         aria-label="Scroll to more products"
                                         aria-hidden={ !showProductsMore }
                                         tabIndex={ showProductsMore ? 0 : -1 }
                                         onClick={ scrollProductsForward }
                                       >
                                         <span className="nav-products-more-label">More products</span>
-                                        <span className="nav-products-more-glyph" aria-hidden="true">
+                                        <span className="nav-products-more-glyph" data-wc-action-glyph="" aria-hidden="true">
                                           <svg
                                             className="nav-products-more-icon"
                                             viewBox={ ROW_CHEVRON_VIEW_BOX }
@@ -986,7 +987,7 @@ const Header: React.FC = () => {
         /* Shared menu icon footprint, from section headings to child and search rows.
            The measured crops give each glyph approximately 22px of visible extent
            within its 24px slot, regardless of original SVG padding or units. */
-        .nav-section-icon,.nav-row-icon,.nav-sub-icon,.nav-row-chevron,.nav-trigger-icon,.nav-products-more-icon{display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size)}
+        .nav-section-icon,.nav-row-icon,.nav-sub-icon,.nav-row-chevron,.nav-trigger-icon{display:block;width:var(--public-nav-icon-size);height:var(--public-nav-icon-size);flex:0 0 var(--public-nav-icon-size)}
         .nav-section-icon,.nav-row-icon,.nav-sub-icon,.nav-row-chevron{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
         .nav-section-icon path,.nav-row-icon path,.nav-sub-icon path,.nav-row-chevron path{vector-effect:non-scaling-stroke}
         .nav-section-icon-material,.nav-row-icon-material{fill:currentColor;stroke:none}
@@ -1036,18 +1037,15 @@ const Header: React.FC = () => {
              either half - src/test/ScrollbarDeclarations.test.ts pins the file set. */
           scrollbar-width:thin;
         }
-        /* Approved labelled cue. Keep the exact shared double-chevron SVG and
-           lime circular icon; place it in a full-width pale-lime action.
-           Preserve the native scroll action and its minimum touch target. */
-        .nav-products-cue-row{display:flex;align-items:center;min-height:46px;margin-top:6px;box-sizing:border-box;min-width:0}
+        /* V6 shared secondary action. Only the rail placement and original
+           downward navigation glyph belong here; the foundation owns geometry,
+           typography, circular glyph surface, hover and focus. */
+        .nav-products-cue-row{display:flex;align-items:center;min-height:var(--public-form-control-height);margin-top:6px;box-sizing:border-box;min-width:0}
         .nav-products-cue-row.is-hidden{display:none}
-        .nav-products-more{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;width:100%;min-width:0;min-height:46px;padding:4px 6px;border:0;border-radius:var(--public-search-field-radius);background:var(--public-search-field-surface);color:var(--public-nav-active-ink);cursor:pointer;font:600 var(--public-menu-search-size)/1.3 var(--font-sans);transition:background-color .16s ease}
-        .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:center}
-        .nav-products-more-glyph{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--public-brand-lime)}
-        @media(hover:hover) and (pointer:fine){.nav-products-more:hover{background:var(--public-brand-lime)}}
-        .nav-products-more:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:-2px}
-        .nav-products-more-icon{fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
-        @media(forced-colors:active){.nav-products-more{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}.nav-products-more-glyph{background:ButtonFace}.nav-products-more-icon{fill:ButtonText}.nav-products-more:focus-visible{outline-color:Highlight}}
+        .nav-products-more{width:100%}
+        .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:start}
+        .nav-products-more-icon{display:block;fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
+        @media(forced-colors:active){.nav-products-more-icon{fill:ButtonText}}
         /* The Customer service heading is a link, so it needs an affordance the plain
            headings do not have - without one it looks like the same inert label. */
         .nav-group-link{color:var(--public-brand-green);text-decoration:none;border-radius:8px}
@@ -1149,7 +1147,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{min-height:44px;margin-top:4px}.nav-products-more{min-height:44px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{margin-top:4px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag

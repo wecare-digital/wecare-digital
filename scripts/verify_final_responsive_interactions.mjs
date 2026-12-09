@@ -38,12 +38,10 @@ try{
   const page=await context.newPage();
   try{
     await page.goto(new URL('/',origin).href,{waitUntil:'domcontentloaded'});
-    const skip=page.getByRole('link',{name:'Skip to main content',exact:true});
-    await skip.focus();
-    await page.waitForFunction(el=>document.activeElement===el&&el.getBoundingClientRect().height>=44,await skip.elementHandle());
-    assert.ok(await skip.evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().height>=44),'Keyboard-visible skip link');
-    await skip.press('Enter');
-    assert.ok(await page.evaluate(()=>document.activeElement?.tagName==='MAIN'||document.activeElement?.id==='public-content-start'),'Skip takes focus to content');
+    assert.equal(await page.getByRole('link',{name:'Skip to main content',exact:true}).count(),0,'No standalone skip link');
+    await page.waitForFunction(()=>document.querySelector('[aria-keyshortcuts="Alt+Shift+M"]'));
+    await page.keyboard.press('Alt+Shift+KeyM');
+    await page.waitForFunction(()=>document.activeElement?.tagName==='MAIN'||document.activeElement?.id==='public-content-start');
     evidence.skipNavigation=true;
     const trigger=page.getByRole('button',{name:'Open navigation',exact:true});
     await trigger.click();

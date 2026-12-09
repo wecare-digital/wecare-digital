@@ -15,6 +15,7 @@
  * customer /auth, /workspace and all private business panels remain unchanged.
  */
 import React, { ReactNode, useState, useSyncExternalStore } from 'react';
+import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
@@ -144,6 +145,7 @@ const saveSidebarCollapsed = (next: boolean): void => {
 };
 
 const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) => {
+  useMainContentShortcut();
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarCollapsed, getServerSidebarCollapsed);
   const [navQuery, setNavQuery] = useState('');
   /* Local section finder only: never imply this queries customer messages,
@@ -160,7 +162,6 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
 
   return (
     <div className="ws-shell ws-notion" data-ws-collapsed={ collapsed ? 'true' : 'false' }>
-      <a className="ws-skip-link" href="#ws-main">Skip to workspace content</a>
       <WsNotionTheme />
       {/* Desktop: one responsive sidebar, with the exact public brand lockup. */}
       <aside id="ws-sidebar" className="ws-sidebar" aria-label="Workspace sidebar">
@@ -294,8 +295,6 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           overflow-x:hidden;
           overflow-x:clip;
         }
-        .ws-skip-link{position:fixed;z-index:2000;top:8px;inset-inline-start:8px;transform:translateY(-200%);padding:12px 16px;border-radius:8px;background:var(--public-brand-green,#1a1a1a);color:#fff;font-weight:700}
-        .ws-skip-link:focus{transform:none;outline:2px solid var(--public-brand-lime,#d1f470);outline-offset:2px}
         /* The canonical homepage BrandLockup owns the image and text.
            In the collapsed rail iconOnly removes the wordmark entirely:
            never crop a wide lockup and hope overflow clips it. */

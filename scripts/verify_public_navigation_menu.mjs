@@ -217,16 +217,18 @@ try{
           const style=await cue.evaluate(el=>{
             const s=getComputedStyle(el),svg=el.querySelector('svg'),v=getComputedStyle(svg),r=el.getBoundingClientRect(),m=new DOMMatrix(v.transform);
             const glyph=el.querySelector('.nav-products-more-glyph'),g=getComputedStyle(glyph);
-            return {radius:s.borderRadius,background:s.backgroundColor,width:r.width,height:r.height,fill:v.fill,iconWidth:v.width,d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),rotation:[m.a,m.b,m.c,m.d],glyphRadius:g.borderRadius,glyphBackground:g.backgroundColor,label:el.querySelector('.nav-products-more-label')?.textContent};
+            return {radius:s.borderRadius,background:s.backgroundColor,width:r.width,height:r.height,fill:v.fill,iconWidth:v.width,d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),rotation:[m.a,m.b,m.c,m.d],glyphRadius:g.borderRadius,glyphBackground:g.backgroundColor,glyphWidth:g.width,glyphHeight:g.height,label:el.querySelector('.nav-products-more-label')?.textContent};
           });
           const row=await nav.locator('.nav-row-chevron').first().evaluate(svg=>({d:svg.querySelector('path').getAttribute('d'),viewBox:svg.getAttribute('viewBox'),fill:getComputedStyle(svg).fill}));
-          assert.equal(style.radius,'10px');
+          assert.equal(style.radius,'13px');
           assert.equal(style.background,'rgb(243, 249, 224)');
           assert.equal(style.glyphRadius,'50%');
+          assert.equal(style.glyphWidth,'32px');
+          assert.equal(style.glyphHeight,'32px');
           assert.equal(style.glyphBackground,'rgb(209, 244, 112)');
           assert.equal(style.label,'More products');
-          assert.ok(style.width>=44&&style.height>=44);
-          assert.equal(style.iconWidth,'24px');
+          assert.ok(style.width>=44&&style.height>=54);
+          assert.equal(style.iconWidth,'18px');
           assert.equal(style.fill,row.fill);
           assert.equal(style.d,row.d,'common double-chevron path');
           assert.equal(style.viewBox,row.viewBox);
