@@ -9,6 +9,7 @@ import { canonicalFlowId } from '../../../lib/canonicalFlows';
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import Table from '../../ui/Table';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 
@@ -667,26 +668,23 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <h3 style={ sectionTitle }>WhatsApp Bot Menu (Persistent Menu)</h3>
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: '0 0 12px' } }>9 menu items across 3 sections — shown to users when they open the WhatsApp chat.</p>
         <div style={ { overflowX: 'auto' } }>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-            <thead>
-              <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-                { [ '#', 'Section', 'Title', 'Description', 'Action' ].map( h => (
-                  <th key={ h } style={ { textAlign: 'left', padding: '8px 10px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-                ) ) }
-              </tr>
-            </thead>
-            <tbody>
-              { BOT_MENU.map( m => (
-                <tr key={ m.row } style={ { borderBottom: `1px solid ${C.border}` } }>
-                  <td style={ { padding: '8px 10px', color: C.textMuted, fontWeight: 600 } }>{ m.row }</td>
-                  <td style={ { padding: '8px 10px' } }><span style={ pill( m.section === 'Start Here' ? C.greenBg : m.section === 'Explore WECARE' ? C.blueBg : C.amberBg, m.section === 'Start Here' ? C.green : m.section === 'Explore WECARE' ? C.blue : C.amber ) }>{ m.section }</span></td>
-                  <td style={ { padding: '8px 10px', fontWeight: 600, color: C.textDark } }>{ m.icon } { m.title }</td>
-                  <td style={ { padding: '8px 10px', color: C.text } }>{ m.description }</td>
-                  <td style={ { padding: '8px 10px', color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ m.action }</td>
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Bot menu" keyField="_k" data={ BOT_MENU.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: '#', render: ( m: any ) => (
+<span style={ { color: C.textMuted, fontWeight: 600 } }>{ m.row }</span>
+) },
+{ key: 'c1', header: 'Section', render: ( m: any ) => (
+<span style={ pill( m.section === 'Start Here' ? C.greenBg : m.section === 'Explore WECARE' ? C.blueBg : C.amberBg, m.section === 'Start Here' ? C.green : m.section === 'Explore WECARE' ? C.blue : C.amber ) }>{ m.section }</span>
+) },
+{ key: 'c2', header: 'Title', render: ( m: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark } }>{ m.icon } { m.title }</span>
+) },
+{ key: 'c3', header: 'Description', render: ( m: any ) => (
+<span style={ { color: C.text } }>{ m.description }</span>
+) },
+{ key: 'c4', header: 'Action', render: ( m: any ) => (
+<span style={ { color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ m.action }</span>
+) }
+] } />
         </div>
       </div>
       {/* Customer Service Sub-Menu */ }
@@ -694,27 +692,26 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <h3 style={ sectionTitle }>🚀 Customer service forms and website links</h3>
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: '0 0 12px' } }>9 customer-service options — triggered when user taps &quot;🚀 Customer Service&quot; from the bot menu. Each row opens a WhatsApp Flow.</p>
         <div style={ { overflowX: 'auto' } }>
-          <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-            <thead>
-              <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-                { [ '#', 'Section', 'Title', 'Description', 'Flow ID', 'Keywords' ].map( h => (
-                  <th key={ h } style={ { textAlign: 'left', padding: '8px 10px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-                ) ) }
-              </tr>
-            </thead>
-            <tbody>
-              { CUSTOMER_SERVICE_FORMS.map( m => (
-                <tr key={ m.row } style={ { borderBottom: `1px solid ${C.border}` } }>
-                  <td style={ { padding: '8px 10px', color: C.textMuted, fontWeight: 600 } }>{ m.row }</td>
-                  <td style={ { padding: '8px 10px' } }><span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ m.section }</span></td>
-                  <td style={ { padding: '8px 10px', fontWeight: 600, color: C.textDark } }>{ m.icon } { m.title }</td>
-                  <td style={ { padding: '8px 10px', color: C.text } }>{ m.description }</td>
-                  <td style={ { padding: '8px 10px', ...mono, fontSize: 'var(--text-xs)', color: C.textMuted } }>{ m.flowId }</td>
-                  <td style={ { padding: '8px 10px', fontSize: 'var(--text-xs)', color: C.textMuted } }>{ m.keywords }</td>
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
+          <Table<any> ariaLabel="Customer service forms" keyField="_k" data={ CUSTOMER_SERVICE_FORMS.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: '#', render: ( m: any ) => (
+<span style={ { color: C.textMuted, fontWeight: 600 } }>{ m.row }</span>
+) },
+{ key: 'c1', header: 'Section', render: ( m: any ) => (
+<span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ m.section }</span>
+) },
+{ key: 'c2', header: 'Title', render: ( m: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark } }>{ m.icon } { m.title }</span>
+) },
+{ key: 'c3', header: 'Description', render: ( m: any ) => (
+<span style={ { color: C.text } }>{ m.description }</span>
+) },
+{ key: 'c4', header: 'Flow ID', render: ( m: any ) => (
+<span style={ { ...mono, fontSize: 'var(--text-xs)', color: C.textMuted } }>{ m.flowId }</span>
+) },
+{ key: 'c5', header: 'Keywords', render: ( m: any ) => (
+<span style={ { fontSize: 'var(--text-xs)', color: C.textMuted } }>{ m.keywords }</span>
+) }
+] } />
         </div>
       </div>
     </div>
@@ -898,28 +895,27 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
       </div>
       <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>{ filteredTables.length } table{ filteredTables.length !== 1 ? 's' : '' } — PAY_PER_REQUEST billing</p>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Table', 'Purpose', 'Key', 'TTL', 'Indexes', 'Used By', 'Category' ].map( h => (
-                <th key={ h } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { filteredTables.map( t => (
-              <tr key={ t.name } style={ { borderBottom: `1px solid ${C.border}` } }>
-                <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono } }>{ t.name }</td>
-                <td style={ { padding: '10px 12px', color: C.text, maxWidth: 250 } }>{ t.purpose }</td>
-                <td style={ { padding: '10px 12px', ...mono, color: C.textMuted } }>{ t.keyFields }</td>
-                <td style={ { padding: '10px 12px' } }>{ t.ttl ? <span style={ pill( C.amberBg, C.amber ) }>{ t.ttl }</span> : <span style={ { color: C.textLight } }>—</span> }</td>
-                <td style={ { padding: '10px 12px', ...mono, color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ t.indexes }</td>
-                <td style={ { padding: '10px 12px', ...mono, color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ t.usedBy }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ t.category }</span></td>
-              </tr>
-            ) ) }
-          </tbody>
-        </table>
+        <Table<any> ariaLabel="DynamoDB tables" keyField="_k" data={ filteredTables.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: 'Table', render: ( t: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark, ...mono } }>{ t.name }</span>
+) },
+{ key: 'c1', header: 'Purpose', render: ( t: any ) => (
+<span style={ { color: C.text, maxWidth: 250 } }>{ t.purpose }</span>
+) },
+{ key: 'c2', header: 'Key', render: ( t: any ) => (
+<span style={ { ...mono, color: C.textMuted } }>{ t.keyFields }</span>
+) },
+{ key: 'c3', header: 'TTL', render: ( t: any ) => { t.ttl ? <span style={ pill( C.amberBg, C.amber ) }>{ t.ttl }</span> : <span style={ { color: C.textLight } }>—</span> } },
+{ key: 'c4', header: 'Indexes', render: ( t: any ) => (
+<span style={ { ...mono, color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ t.indexes }</span>
+) },
+{ key: 'c5', header: 'Used By', render: ( t: any ) => (
+<span style={ { ...mono, color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ t.usedBy }</span>
+) },
+{ key: 'c6', header: 'Category', render: ( t: any ) => (
+<span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ t.category }</span>
+) }
+] } />
       </div>
     </div>
   );
@@ -935,27 +931,26 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>All AWS resources used by the platform. Region: us-east-1</p>
       </div>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Resource', 'Type', 'Purpose', 'Module', 'Environment', 'Status' ].map( h => (
-                <th key={ h } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { AWS_RESOURCES.map( ( r, i ) => (
-              <tr key={ i } style={ { borderBottom: `1px solid ${C.border}` } }>
-                <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono, fontSize: 'var(--text-xs)' } }>{ r.name }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( C.blueBg, C.blue ) }>{ r.type }</span></td>
-                <td style={ { padding: '10px 12px', color: C.text, maxWidth: 250 } }>{ r.purpose }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ r.module }</span></td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( C.greenBg, C.green ) }>{ r.env }</span></td>
-                <td style={ { padding: '10px 12px' } }><span style={ { color: C.green, fontSize: 'var(--text-xs)' } }>● </span>{ r.status }</td>
-              </tr>
-            ) ) }
-          </tbody>
-        </table>
+        <Table<any> ariaLabel="AWS resources" keyField="_k" data={ AWS_RESOURCES.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: 'Resource', render: ( r: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark, ...mono, fontSize: 'var(--text-xs)' } }>{ r.name }</span>
+) },
+{ key: 'c1', header: 'Type', render: ( r: any ) => (
+<span style={ pill( C.blueBg, C.blue ) }>{ r.type }</span>
+) },
+{ key: 'c2', header: 'Purpose', render: ( r: any ) => (
+<span style={ { color: C.text, maxWidth: 250 } }>{ r.purpose }</span>
+) },
+{ key: 'c3', header: 'Module', render: ( r: any ) => (
+<span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ r.module }</span>
+) },
+{ key: 'c4', header: 'Environment', render: ( r: any ) => (
+<span style={ pill( C.greenBg, C.green ) }>{ r.env }</span>
+) },
+{ key: 'c5', header: 'Status', render: ( r: any ) => (
+<><span style={ { color: C.green, fontSize: 'var(--text-xs)' } }>● </span>{ r.status }</>
+) }
+] } />
       </div>
     </div>
   );
@@ -1074,25 +1069,20 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>Two top-level roots: <code style={ mono }>o/</code> (public) and <code style={ mono }>secure/</code> (gated at the edge, presigned access only). <code style={ mono }>o/</code> is a location, not a permission — everything outside <code style={ mono }>secure/</code> is public. Within <code style={ mono }>o/</code>: <code style={ mono }>stack/</code> is user data (wipeable) and <code style={ mono }>stream/</code> is static assets (permanent). Served as <code style={ mono }>wecare.digital/get/&lt;key&gt;</code>; the bucket name is not a hostname.</p>
       </div>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Path', 'Purpose', 'Read By', 'Written By' ].map( h => (
-                <th key={ h } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { STORAGE_PATHS.map( s => (
-              <tr key={ s.path } style={ { borderBottom: `1px solid ${C.border}` } }>
-                <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono } }>{ s.path }</td>
-                <td style={ { padding: '10px 12px', color: C.text } }>{ s.purpose }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( C.blueBg, C.blue ) }>{ s.readBy }</span></td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( C.greenBg, C.green ) }>{ s.writtenBy }</span></td>
-              </tr>
-            ) ) }
-          </tbody>
-        </table>
+        <Table<any> ariaLabel="Storage paths" keyField="_k" data={ STORAGE_PATHS.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: 'Path', render: ( s: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark, ...mono } }>{ s.path }</span>
+) },
+{ key: 'c1', header: 'Purpose', render: ( s: any ) => (
+<span style={ { color: C.text } }>{ s.purpose }</span>
+) },
+{ key: 'c2', header: 'Read By', render: ( s: any ) => (
+<span style={ pill( C.blueBg, C.blue ) }>{ s.readBy }</span>
+) },
+{ key: 'c3', header: 'Written By', render: ( s: any ) => (
+<span style={ pill( C.greenBg, C.green ) }>{ s.writtenBy }</span>
+) }
+] } />
       </div>
       {/* SQS Queues */ }
       <div style={ card() }>
@@ -1126,25 +1116,20 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>Monorepo: wecare.digital — Next.js frontend + Amplify Gen 2 backend</p>
       </div>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Folder', 'Purpose', 'Files', 'Linked To' ].map( h => (
-                <th key={ h } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { CODE_MAP.map( c => (
-              <tr key={ c.path } style={ { borderBottom: `1px solid ${C.border}` } }>
-                <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono } }>{ c.path }</td>
-                <td style={ { padding: '10px 12px', color: C.text } }>{ c.purpose }</td>
-                <td style={ { padding: '10px 12px', color: C.textMuted } }>{ c.files }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ c.linkedTo }</span></td>
-              </tr>
-            ) ) }
-          </tbody>
-        </table>
+        <Table<any> ariaLabel="Code map" keyField="_k" data={ CODE_MAP.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: 'Folder', render: ( c: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark, ...mono } }>{ c.path }</span>
+) },
+{ key: 'c1', header: 'Purpose', render: ( c: any ) => (
+<span style={ { color: C.text } }>{ c.purpose }</span>
+) },
+{ key: 'c2', header: 'Files', render: ( c: any ) => (
+<span style={ { color: C.textMuted } }>{ c.files }</span>
+) },
+{ key: 'c3', header: 'Linked To', render: ( c: any ) => (
+<span style={ pill( 'var(--bg-secondary)', C.textMuted ) }>{ c.linkedTo }</span>
+) }
+] } />
       </div>
     </div>
   );
@@ -1226,29 +1211,12 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>Inventory contains variable names only. Values are never embedded in or revealed by the browser.</p>
       </div>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Variable', 'Value', '', 'Category', 'Sensitive' ].map( ( h, i ) => (
-                <th key={ h || `eye-${i}` } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600, width: h === '' ? 36 : undefined } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { ENV_VARS.map( e => {
-              const displayValue = e.sensitive ? 'Server-side / redacted' : e.value;
-              return (
-                <tr key={ e.key } style={ { borderBottom: `1px solid ${C.border}` } }>
-                  <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono, fontSize: 'var(--text-xs)' } }>{ e.key }</td>
-                  <td style={ { padding: '10px 12px', ...mono, color: e.sensitive ? C.amber : C.textMuted, fontSize: 'var(--text-xs)', wordBreak: 'break-all', maxWidth: 340 } }>{ displayValue }</td>
-                  <td style={ { padding: '4px 6px', width: 36 } } />
-                  <td style={ { padding: '10px 12px' } }><span style={ pill( e.category.includes( 'Hardcoded' ) ? C.redBg : e.category.includes( '✓' ) ? C.greenBg : 'var(--bg-secondary)', e.category.includes( 'Hardcoded' ) ? C.red : e.category.includes( '✓' ) ? C.green : C.textMuted ) }>{ e.category }</span></td>
-                  <td style={ { padding: '10px 12px' } }>{ e.sensitive ? <span style={ pill( C.amberBg, C.amber ) }>Sensitive</span> : <span style={ { color: C.textLight } }>—</span> }</td>
-                </tr>
-              );
-            } ) }
-          </tbody>
-        </table>
+        <Table<any> ariaLabel="Environment variables" keyField="key" data={ ENV_VARS } columns={ [
+          { key: 'key', header: 'Variable', render: ( e: any ) => <span style={ { fontWeight: 600, color: C.textDark, ...mono, fontSize: 'var(--text-xs)' } }>{ e.key }</span> },
+          { key: 'value', header: 'Value', render: ( e: any ) => <span style={ { ...mono, color: e.sensitive ? C.amber : C.textMuted, fontSize: 'var(--text-xs)', wordBreak: 'break-all', maxWidth: 340 } }>{ e.sensitive ? 'Server-side / redacted' : e.value }</span> },
+          { key: 'category', header: 'Category', render: ( e: any ) => <span style={ pill( e.category.includes( 'Hardcoded' ) ? C.redBg : e.category.includes( '✓' ) ? C.greenBg : 'var(--bg-secondary)', e.category.includes( 'Hardcoded' ) ? C.red : e.category.includes( '✓' ) ? C.green : C.textMuted ) }>{ e.category }</span> },
+          { key: 'sensitive', header: 'Sensitive', render: ( e: any ) => e.sensitive ? <span style={ pill( C.amberBg, C.amber ) }>Sensitive</span> : <span style={ { color: C.textLight } }>—</span> },
+        ] } />
       </div>
     </div>
   );
@@ -1300,31 +1268,26 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: '8px 0 0' } }>Node ≥24.0.0 | npm 11.6.2 | { DEPENDENCIES.filter( d => d.type === 'prod' ).length } production, { DEPENDENCIES.filter( d => d.type === 'dev' ).length } dev dependencies</p>
       </div>
       <div style={ { overflowX: 'auto' } }>
-        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-sm)' } }>
-          <thead>
-            <tr style={ { borderBottom: `2px solid ${C.border}` } }>
-              { [ 'Package', 'Version', 'Type', 'Status', 'Notes' ].map( h => (
-                <th key={ h } style={ { textAlign: 'left', padding: '10px 12px', fontSize: 'var(--text-xs)', color: C.textLight, textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 } }>{ h }</th>
-              ) ) }
-            </tr>
-          </thead>
-          <tbody>
-            { DEPENDENCIES.map( d => (
-              <tr key={ d.name } style={ { borderBottom: `1px solid ${C.border}` } }>
-                <td style={ { padding: '10px 12px', fontWeight: 600, color: C.textDark, ...mono } }>{ d.name }</td>
-                <td style={ { padding: '10px 12px', ...mono, color: C.textMuted } }>{ d.version }</td>
-                <td style={ { padding: '10px 12px' } }><span style={ pill( d.type === 'prod' ? C.blueBg : 'var(--bg-secondary)', d.type === 'prod' ? C.blue : C.textMuted ) }>{ d.type }</span></td>
-                <td style={ { padding: '10px 12px' } }>
-                  <span style={ pill(
+        <Table<any> ariaLabel="Dependencies" keyField="_k" data={ DEPENDENCIES.map( ( x: any, _k: number ) => ( { ...x, _k } ) ) } columns={ [
+{ key: 'c0', header: 'Package', render: ( d: any ) => (
+<span style={ { fontWeight: 600, color: C.textDark, ...mono } }>{ d.name }</span>
+) },
+{ key: 'c1', header: 'Version', render: ( d: any ) => (
+<span style={ { ...mono, color: C.textMuted } }>{ d.version }</span>
+) },
+{ key: 'c2', header: 'Type', render: ( d: any ) => (
+<span style={ pill( d.type === 'prod' ? C.blueBg : 'var(--bg-secondary)', d.type === 'prod' ? C.blue : C.textMuted ) }>{ d.type }</span>
+) },
+{ key: 'c3', header: 'Status', render: ( d: any ) => (
+<span style={ pill(
                     d.status === 'ok' ? C.greenBg : d.status === 'warning' ? C.amberBg : C.redBg,
                     d.status === 'ok' ? C.green : d.status === 'warning' ? C.amber : C.red
                   ) }>{ d.status }</span>
-                </td>
-                <td style={ { padding: '10px 12px', color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ d.note }</td>
-              </tr>
-            ) ) }
-          </tbody>
-        </table>
+) },
+{ key: 'c4', header: 'Notes', render: ( d: any ) => (
+<span style={ { color: C.textMuted, fontSize: 'var(--text-xs)' } }>{ d.note }</span>
+) }
+] } />
       </div>
     </div>
   );

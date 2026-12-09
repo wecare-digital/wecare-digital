@@ -138,17 +138,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Font: Inter. System fallback stack. Clean hierarchy.</p>
 
                         <div style={ { border: `2px solid ${C.lime}`, borderRadius: 16, overflow: 'hidden' } }>
-                            <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 13 } }>
-                                <thead>
-                                    <tr style={ { background: C.lime } }>
-                                        <th style={ { padding: '12px 16px', textAlign: 'left', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', color: C.primary } }>Element</th>
-                                        <th style={ { padding: '12px 16px', textAlign: 'left', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', color: C.primary } }>Size</th>
-                                        <th style={ { padding: '12px 16px', textAlign: 'left', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', color: C.primary } }>Weight</th>
-                                        <th style={ { padding: '12px 16px', textAlign: 'left', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', color: C.primary } }>Preview</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    { [
+                            <Table<any> ariaLabel="Typography scale" keyField="el" data={ [
                                         { el: 'Page Title (h1)', size: '28px', weight: '700', preview: 'Dashboard Overview' },
                                         { el: 'Section Title (h2)', size: '20px', weight: '600', preview: 'Recent Activity' },
                                         { el: 'Card Title (h3)', size: '16px', weight: '600', preview: 'WhatsApp Messages' },
@@ -157,16 +147,12 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         { el: 'Table Cell', size: '13px', weight: '400', preview: '+91 98765 43210' },
                                         { el: 'Caption / Label', size: '12px', weight: '600', preview: 'TOTAL MESSAGES' },
                                         { el: 'Monospace', size: '12px', weight: '400', preview: 'arn:aws:lambda:ap-south-1:*' },
-                                    ].map( ( t, i ) => (
-                                        <tr key={ i } style={ { borderBottom: '1px solid #f3f4f6' } }>
-                                            <td style={ { padding: '12px 16px', fontWeight: 500 } }>{ t.el }</td>
-                                            <td style={ { padding: '12px 16px' } }><code style={ { background: '#f9fafb', padding: '2px 6px', borderRadius: 4, fontSize: 11 } }>{ t.size }</code></td>
-                                            <td style={ { padding: '12px 16px' } }>{ t.weight }</td>
-                                            <td style={ { padding: '12px 16px', fontSize: t.size, fontWeight: parseInt( t.weight ), fontFamily: t.el.includes( 'Mono' ) ? 'monospace' : 'inherit' } }>{ t.preview }</td>
-                                        </tr>
-                                    ) ) }
-                                </tbody>
-                            </table>
+                                    ] } columns={ [
+                                        { key: 'el', header: 'Element', render: ( t: any ) => <span style={ { fontWeight: 500 } }>{ t.el }</span> },
+                                        { key: 'size', header: 'Size', render: ( t: any ) => <code style={ { background: '#f9fafb', padding: '2px 6px', borderRadius: 4, fontSize: 11 } }>{ t.size }</code> },
+                                        { key: 'weight', header: 'Weight' },
+                                        { key: 'preview', header: 'Preview', render: ( t: any ) => <span style={ { fontSize: t.size, fontWeight: parseInt( t.weight ), fontFamily: t.el.includes( 'Mono' ) ? 'monospace' : 'inherit' } }>{ t.preview }</span> },
+                                    ] } />
                         </div>
                     </section>
 
@@ -556,25 +542,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>16. Responsive Breakpoints</h2>
                         <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>Breakpoint</th>
-                                        <th>Width</th>
-                                        <th>Grid</th>
-                                        <th>Sidebar</th>
-                                        <th>Padding</th>
-                                        <th>Notes</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td><strong>Mobile S</strong></td><td>≤ 480px</td><td>1 col</td><td>Hidden</td><td>16px</td><td>Stack everything, full-width CTAs</td></tr>
-                                    <tr><td><strong>Mobile L</strong></td><td>481–768px</td><td>2 col</td><td>Overlay</td><td>20px</td><td>Hamburger menu, collapsible</td></tr>
-                                    <tr><td><strong>Tablet</strong></td><td>769–1024px</td><td>2-3 col</td><td>Collapsed</td><td>24px</td><td>Icons-only sidebar</td></tr>
-                                    <tr><td><strong>Desktop</strong></td><td>1025–1440px</td><td>auto-fit</td><td>Full 240px</td><td>24px</td><td>Full layout</td></tr>
-                                    <tr><td><strong>Wide</strong></td><td>&gt; 1440px</td><td>auto-fit</td><td>Full 240px</td><td>24px</td><td>Max-width 1400px centered</td></tr>
-                                </tbody>
-                            </table>
+                            <Table<any> ariaLabel="Responsive breakpoints" tableClassName="inner-table" keyField="_k" data={ [
+{ _k: 0, c0: <><strong>Mobile S</strong></>, c1: <>≤ 480px</>, c2: <>1 col</>, c3: <>Hidden</>, c4: <>16px</>, c5: <>Stack everything, full-width CTAs</> },
+{ _k: 1, c0: <><strong>Mobile L</strong></>, c1: <>481–768px</>, c2: <>2 col</>, c3: <>Overlay</>, c4: <>20px</>, c5: <>Hamburger menu, collapsible</> },
+{ _k: 2, c0: <><strong>Tablet</strong></>, c1: <>769–1024px</>, c2: <>2-3 col</>, c3: <>Collapsed</>, c4: <>24px</>, c5: <>Icons-only sidebar</> },
+{ _k: 3, c0: <><strong>Desktop</strong></>, c1: <>1025–1440px</>, c2: <>auto-fit</>, c3: <>Full 240px</>, c4: <>24px</>, c5: <>Full layout</> },
+{ _k: 4, c0: <><strong>Wide</strong></>, c1: <>&gt; 1440px</>, c2: <>auto-fit</>, c3: <>Full 240px</>, c4: <>24px</>, c5: <>Max-width 1400px centered</> }
+] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Breakpoint' }, { key: 'c1', header: 'Width' }, { key: 'c2', header: 'Grid' }, { key: 'c3', header: 'Sidebar' }, { key: 'c4', header: 'Padding' }, { key: 'c5', header: 'Notes' } ] } />
                         </div>
                     </section>
 
@@ -624,26 +598,16 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>18. Motion & Transitions</h2>
                         <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>Token</th>
-                                        <th>Duration</th>
-                                        <th>Easing</th>
-                                        <th>Use Case</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>--transition-fast</td><td>100ms</td><td>ease</td><td>Button press, toggle</td></tr>
-                                    <tr><td>--transition-normal</td><td>150ms</td><td>ease</td><td>Hover states, border changes</td></tr>
-                                    <tr><td>--transition-slow</td><td>250ms</td><td>cubic-bezier(0.16,1,0.3,1)</td><td>Modal open, sidebar expand</td></tr>
-                                    <tr><td>Toast enter</td><td>200ms</td><td>ease</td><td>Slide in from right</td></tr>
-                                    <tr><td>Toast exit</td><td>200ms</td><td>ease</td><td>Slide out to right</td></tr>
-                                    <tr><td>Skeleton pulse</td><td>1500ms</td><td>ease-in-out (infinite)</td><td>Loading placeholder</td></tr>
-                                    <tr><td>Spinner</td><td>800ms</td><td>linear (infinite)</td><td>Loading rotation</td></tr>
-                                    <tr><td>Button active</td><td>instant</td><td>—</td><td>scale(0.98)</td></tr>
-                                </tbody>
-                            </table>
+                            <Table<any> ariaLabel="Motion tokens" tableClassName="inner-table" keyField="_k" data={ [
+{ _k: 0, c0: <>--transition-fast</>, c1: <>100ms</>, c2: <>ease</>, c3: <>Button press, toggle</> },
+{ _k: 1, c0: <>--transition-normal</>, c1: <>150ms</>, c2: <>ease</>, c3: <>Hover states, border changes</> },
+{ _k: 2, c0: <>--transition-slow</>, c1: <>250ms</>, c2: <>cubic-bezier(0.16,1,0.3,1)</>, c3: <>Modal open, sidebar expand</> },
+{ _k: 3, c0: <>Toast enter</>, c1: <>200ms</>, c2: <>ease</>, c3: <>Slide in from right</> },
+{ _k: 4, c0: <>Toast exit</>, c1: <>200ms</>, c2: <>ease</>, c3: <>Slide out to right</> },
+{ _k: 5, c0: <>Skeleton pulse</>, c1: <>1500ms</>, c2: <>ease-in-out (infinite)</>, c3: <>Loading placeholder</> },
+{ _k: 6, c0: <>Spinner</>, c1: <>800ms</>, c2: <>linear (infinite)</>, c3: <>Loading rotation</> },
+{ _k: 7, c0: <>Button active</>, c1: <>instant</>, c2: <>—</>, c3: <>scale(0.98)</> }
+] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Token' }, { key: 'c1', header: 'Duration' }, { key: 'c2', header: 'Easing' }, { key: 'c3', header: 'Use Case' } ] } />
                         </div>
                     </section>
 
@@ -674,33 +638,24 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>20. File Reference</h2>
                         <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>File</th>
-                                        <th>Purpose</th>
-                                        <th>Priority</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td><code>src/styles/tokens.css</code></td><td>CSS variables — colors, spacing, typography, shadows</td><td>Core</td></tr>
-                                    <tr><td><code>src/styles/inner-ux.css</code></td><td>Component styles — buttons, tabs, tables, toasts, forms</td><td>Core</td></tr>
-                                    <tr><td><code>src/styles/inner-pages.css</code></td><td>Page-level overrides — sidebar, cards, responsive</td><td>Core</td></tr>
-                                    <tr><td><code>src/styles/Dashboard.css</code></td><td>Dashboard-specific — stats, billing, messages</td><td>Page</td></tr>
-                                    <tr><td><code>src/styles/Layout.css</code></td><td>Layout structure — sidebar, header, content area</td><td>Core</td></tr>
-                                    <tr><td><code>src/styles/button.css</code></td><td>Button system — variants, sizes, states</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Button.tsx</code></td><td>Button React component with icons</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Tabs.tsx</code></td><td>Tabs React component</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Table.tsx</code></td><td>Table React component</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Modal.tsx</code></td><td>Modal React component</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Spinner.tsx</code></td><td>Loading spinner</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/EmptyState.tsx</code></td><td>Empty state pattern</td><td>Component</td></tr>
-                                    <tr><td><code>src/components/ui/Pagination.tsx</code></td><td>Pagination component</td><td>Component</td></tr>
-                                    <tr><td><code>src/config/navigation.ts</code></td><td>Sidebar navigation tree</td><td>Config</td></tr>
-                                    <tr><td><code>src/components/Layout.tsx</code></td><td>Main layout wrapper</td><td>Core</td></tr>
-                                    <tr><td><code>src/components/SEO.tsx</code></td><td>SEO meta tags component</td><td>Core</td></tr>
-                                </tbody>
-                            </table>
+                            <Table<any> ariaLabel="Foundation files" tableClassName="inner-table" keyField="_k" data={ [
+{ _k: 0, c0: <><code>src/styles/tokens.css</code></>, c1: <>CSS variables — colors, spacing, typography, shadows</>, c2: <>Core</> },
+{ _k: 1, c0: <><code>src/styles/inner-ux.css</code></>, c1: <>Component styles — buttons, tabs, tables, toasts, forms</>, c2: <>Core</> },
+{ _k: 2, c0: <><code>src/styles/inner-pages.css</code></>, c1: <>Page-level overrides — sidebar, cards, responsive</>, c2: <>Core</> },
+{ _k: 3, c0: <><code>src/styles/Dashboard.css</code></>, c1: <>Dashboard-specific — stats, billing, messages</>, c2: <>Page</> },
+{ _k: 4, c0: <><code>src/styles/Layout.css</code></>, c1: <>Layout structure — sidebar, header, content area</>, c2: <>Core</> },
+{ _k: 5, c0: <><code>src/styles/button.css</code></>, c1: <>Button system — variants, sizes, states</>, c2: <>Component</> },
+{ _k: 6, c0: <><code>src/components/ui/Button.tsx</code></>, c1: <>Button React component with icons</>, c2: <>Component</> },
+{ _k: 7, c0: <><code>src/components/ui/Tabs.tsx</code></>, c1: <>Tabs React component</>, c2: <>Component</> },
+{ _k: 8, c0: <><code>src/components/ui/Table.tsx</code></>, c1: <>Table React component</>, c2: <>Component</> },
+{ _k: 9, c0: <><code>src/components/ui/Modal.tsx</code></>, c1: <>Modal React component</>, c2: <>Component</> },
+{ _k: 10, c0: <><code>src/components/ui/Spinner.tsx</code></>, c1: <>Loading spinner</>, c2: <>Component</> },
+{ _k: 11, c0: <><code>src/components/ui/EmptyState.tsx</code></>, c1: <>Empty state pattern</>, c2: <>Component</> },
+{ _k: 12, c0: <><code>src/components/ui/Pagination.tsx</code></>, c1: <>Pagination component</>, c2: <>Component</> },
+{ _k: 13, c0: <><code>src/config/navigation.ts</code></>, c1: <>Sidebar navigation tree</>, c2: <>Config</> },
+{ _k: 14, c0: <><code>src/components/Layout.tsx</code></>, c1: <>Main layout wrapper</>, c2: <>Core</> },
+{ _k: 15, c0: <><code>src/components/SEO.tsx</code></>, c1: <>SEO meta tags component</>, c2: <>Core</> }
+] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>File' }, { key: 'c1', header: 'Purpose' }, { key: 'c2', header: 'Priority' } ] } />
                         </div>
                     </section>
 
@@ -735,21 +690,18 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 15, fontWeight: 600 } }>Auth Theme Tokens</h4>
                                 <div style={ { border: `2px solid ${C.lime}`, borderRadius: 12, overflow: 'hidden' } }>
-                                    <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 12 } }>
-                                        <thead><tr style={ { background: C.lime } }><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Token</th><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Value</th></tr></thead>
-                                        <tbody>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>brand.primary.40</td><td style={ { padding: '8px 12px' } }>#d1f470 (lime)</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>brand.primary.80</td><td style={ { padding: '8px 12px' } }>#1a1a1a (black ink)</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>button.primary.bg</td><td style={ { padding: '8px 12px' } }>#d1f470</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>button.primary.color</td><td style={ { padding: '8px 12px' } }>#1a1a1a</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol.borderRadius</td><td style={ { padding: '8px 12px' } }>13px</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol.borderColor</td><td style={ { padding: '8px 12px' } }>#d1f470</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol._focus.border</td><td style={ { padding: '8px 12px' } }>#1a1a1a</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>fieldcontrol._focus.shadow</td><td style={ { padding: '8px 12px' } }>0 0 0 3px rgba(209,244,112,0.3)</td></tr>
-                                            <tr style={ { borderBottom: '1px solid #f3f4f6' } }><td style={ { padding: '8px 12px' } }>router.borderWidth</td><td style={ { padding: '8px 12px' } }>0 (no border)</td></tr>
-                                            <tr><td style={ { padding: '8px 12px' } }>router.boxShadow</td><td style={ { padding: '8px 12px' } }>0 4px 24px rgba(0,0,0,0.08)</td></tr>
-                                        </tbody>
-                                    </table>
+                                    <Table<any> ariaLabel="Design token values" keyField="_k" data={ [
+{ _k: 0, c0: <>brand.primary.40</>, c1: <>#d1f470 (lime)</> },
+{ _k: 1, c0: <>brand.primary.80</>, c1: <>#1a1a1a (black ink)</> },
+{ _k: 2, c0: <>button.primary.bg</>, c1: <>#d1f470</> },
+{ _k: 3, c0: <>button.primary.color</>, c1: <>#1a1a1a</> },
+{ _k: 4, c0: <>fieldcontrol.borderRadius</>, c1: <>13px</> },
+{ _k: 5, c0: <>fieldcontrol.borderColor</>, c1: <>#d1f470</> },
+{ _k: 6, c0: <>fieldcontrol._focus.border</>, c1: <>#1a1a1a</> },
+{ _k: 7, c0: <>fieldcontrol._focus.shadow</>, c1: <>0 0 0 3px rgba(209,244,112,0.3)</> },
+{ _k: 8, c0: <>router.borderWidth</>, c1: <>0 (no border)</> },
+{ _k: 9, c0: <>router.boxShadow</>, c1: <>0 4px 24px rgba(0,0,0,0.08)</> }
+] } columns={ [ { key: 'c0', header: "<tr style={ { background: C.lime } }><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Token" }, { key: 'c1', header: 'Value' } ] } />
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 13, color: C.text2 } }>
                                     <strong>Layout:</strong> Header + centered Authenticator + Footer. After login → redirect to /dashboard.
@@ -947,28 +899,19 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>28. PWA & Mobile App Patterns</h2>
                         <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>Pattern</th>
-                                        <th>Implementation</th>
-                                        <th>File</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>Service Worker</td><td>Offline support, push notifications, notification click → /dashboard</td><td>public/sw.js</td></tr>
-                                    <tr><td>Web App Manifest</td><td>Standalone display, theme #1a1a1a, shortcuts (Dashboard, Messages, Contacts)</td><td>public/manifest.json</td></tr>
-                                    <tr><td>Capacitor Native</td><td>iOS/Android WebView, push, haptics, splash screen, status bar</td><td>capacitor.config.ts</td></tr>
-                                    <tr><td>Safe Area Insets</td><td>padding-top/bottom: env(safe-area-inset-*) for notch devices</td><td>tokens.css</td></tr>
-                                    <tr><td>Overscroll Prevention</td><td>overscroll-behavior: none (native app feel)</td><td>tokens.css</td></tr>
-                                    <tr><td>Touch Targets</td><td>min-height: 44px on all interactive elements</td><td>tokens.css</td></tr>
-                                    <tr><td>iOS Zoom Prevention</td><td>font-size: 16px on inputs (mobile)</td><td>tokens.css</td></tr>
-                                    <tr><td>Pull-to-Refresh Block</td><td>overscroll-behavior-y: contain on body</td><td>tokens.css</td></tr>
-                                    <tr><td>Double-Tap Zoom Block</td><td>touch-action: manipulation on *</td><td>tokens.css</td></tr>
-                                    <tr><td>Text Selection</td><td>user-select: none on UI, text on content</td><td>tokens.css</td></tr>
-                                    <tr><td>Momentum Scrolling</td><td>-webkit-overflow-scrolling: touch</td><td>tokens.css</td></tr>
-                                </tbody>
-                            </table>
+                            <Table<any> ariaLabel="PWA and native patterns" tableClassName="inner-table" keyField="_k" data={ [
+{ _k: 0, c0: <>Service Worker</>, c1: <>Offline support, push notifications, notification click → /dashboard</>, c2: <>public/sw.js</> },
+{ _k: 1, c0: <>Web App Manifest</>, c1: <>Standalone display, theme #1a1a1a, shortcuts (Dashboard, Messages, Contacts)</>, c2: <>public/manifest.json</> },
+{ _k: 2, c0: <>Capacitor Native</>, c1: <>iOS/Android WebView, push, haptics, splash screen, status bar</>, c2: <>capacitor.config.ts</> },
+{ _k: 3, c0: <>Safe Area Insets</>, c1: <>padding-top/bottom: env(safe-area-inset-*) for notch devices</>, c2: <>tokens.css</> },
+{ _k: 4, c0: <>Overscroll Prevention</>, c1: <>overscroll-behavior: none (native app feel)</>, c2: <>tokens.css</> },
+{ _k: 5, c0: <>Touch Targets</>, c1: <>min-height: 44px on all interactive elements</>, c2: <>tokens.css</> },
+{ _k: 6, c0: <>iOS Zoom Prevention</>, c1: <>font-size: 16px on inputs (mobile)</>, c2: <>tokens.css</> },
+{ _k: 7, c0: <>Pull-to-Refresh Block</>, c1: <>overscroll-behavior-y: contain on body</>, c2: <>tokens.css</> },
+{ _k: 8, c0: <>Double-Tap Zoom Block</>, c1: <>touch-action: manipulation on *</>, c2: <>tokens.css</> },
+{ _k: 9, c0: <>Text Selection</>, c1: <>user-select: none on UI, text on content</>, c2: <>tokens.css</> },
+{ _k: 10, c0: <>Momentum Scrolling</>, c1: <>-webkit-overflow-scrolling: touch</>, c2: <>tokens.css</> }
+] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Pattern' }, { key: 'c1', header: 'Implementation' }, { key: 'c2', header: 'File' } ] } />
                         </div>
                     </section>
 
@@ -1161,43 +1104,33 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Every inner page MUST follow these rules for visual consistency across the platform.</p>
 
                         <div className="table-container">
-                            <table className="inner-table">
-                                <thead>
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Rule</th>
-                                        <th>Implementation</th>
-                                        <th>Check</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr><td>1</td><td>Layout wrapper</td><td>Every page uses { '<Layout>' } component</td><td>✅</td></tr>
-                                    <tr><td>2</td><td>SEO component</td><td>Every page includes { '<SEO title="" />' }</td><td>✅</td></tr>
-                                    <tr><td>3</td><td>Page title</td><td>h1, 28px, weight 700, color #1a1a1a</td><td>✅</td></tr>
-                                    <tr><td>4</td><td>Button radius</td><td>All buttons: border-radius 13px</td><td>✅</td></tr>
-                                    <tr><td>5</td><td>Button height</td><td>Min-height 44px (touch target)</td><td>✅</td></tr>
-                                    <tr><td>6</td><td>Input borders</td><td>1.5px solid #d1f470, focus: #1a1a1a</td><td>✅</td></tr>
-                                    <tr><td>7</td><td>Input radius</td><td>border-radius: 13px</td><td>✅</td></tr>
-                                    <tr><td>8</td><td>Card borders</td><td>1.5px solid #d1f470, radius 16px</td><td>✅</td></tr>
-                                    <tr><td>9</td><td>Table headers</td><td>Lime bg (#d1f470), uppercase, 12px</td><td>✅</td></tr>
-                                    <tr><td>10</td><td>Active tabs</td><td>Lime fill (#d1f470), dark text (#1a1a1a)</td><td>✅</td></tr>
-                                    <tr><td>11</td><td>Sidebar active</td><td>Lime left-border 3px + rgba bg</td><td>✅</td></tr>
-                                    <tr><td>12</td><td>Toast position</td><td>Top-right, max 3 visible</td><td>✅</td></tr>
-                                    <tr><td>13</td><td>Empty states</td><td>Icon 80px + title + desc + CTA button</td><td>✅</td></tr>
-                                    <tr><td>14</td><td>Loading</td><td>Skeleton for initial, spinner for refresh</td><td>✅</td></tr>
-                                    <tr><td>15</td><td>Error handling</td><td>ErrorState component with retry button</td><td>✅</td></tr>
-                                    <tr><td>16</td><td>Confirm dialogs</td><td>Modal for all destructive actions</td><td>✅</td></tr>
-                                    <tr><td>17</td><td>Font family</td><td>Inter (system fallback)</td><td>✅</td></tr>
-                                    <tr><td>18</td><td>Monospace data</td><td>Phone numbers, IDs, ARNs use monospace</td><td>✅</td></tr>
-                                    <tr><td>19</td><td>Mobile inputs</td><td>font-size: 16px (prevent iOS zoom)</td><td>✅</td></tr>
-                                    <tr><td>20</td><td>Focus rings</td><td>0 0 0 3px rgba(26,26,26,0.3)</td><td>✅</td></tr>
-                                    <tr><td>21</td><td>Hover states</td><td>border-color → #1a1a1a, bg → #f9fafb</td><td>✅</td></tr>
-                                    <tr><td>22</td><td>Danger actions</td><td>Charcoal border/text, neutral error surfaces</td><td>✅</td></tr>
-                                    <tr><td>23</td><td>One primary CTA</td><td>Max 1 lime-filled button per section</td><td>✅</td></tr>
-                                    <tr><td>24</td><td>Responsive grid</td><td>auto-fill minmax, stack on mobile</td><td>✅</td></tr>
-                                    <tr><td>25</td><td>Max content width</td><td>1400px centered on wide screens</td><td>✅</td></tr>
-                                </tbody>
-                            </table>
+                            <Table<any> ariaLabel="Design rules checklist" tableClassName="inner-table" keyField="_k" data={ [
+{ _k: 0, c0: <>1</>, c1: <>Layout wrapper</>, c2: <>Every page uses { '<Layout>' } component</>, c3: <>✅</> },
+{ _k: 1, c0: <>2</>, c1: <>SEO component</>, c2: <>Every page includes { '<SEO title="" />' }</>, c3: <>✅</> },
+{ _k: 2, c0: <>3</>, c1: <>Page title</>, c2: <>h1, 28px, weight 700, color #1a1a1a</>, c3: <>✅</> },
+{ _k: 3, c0: <>4</>, c1: <>Button radius</>, c2: <>All buttons: border-radius 13px</>, c3: <>✅</> },
+{ _k: 4, c0: <>5</>, c1: <>Button height</>, c2: <>Min-height 44px (touch target)</>, c3: <>✅</> },
+{ _k: 5, c0: <>6</>, c1: <>Input borders</>, c2: <>1.5px solid #d1f470, focus: #1a1a1a</>, c3: <>✅</> },
+{ _k: 6, c0: <>7</>, c1: <>Input radius</>, c2: <>border-radius: 13px</>, c3: <>✅</> },
+{ _k: 7, c0: <>8</>, c1: <>Card borders</>, c2: <>1.5px solid #d1f470, radius 16px</>, c3: <>✅</> },
+{ _k: 8, c0: <>9</>, c1: <>Table headers</>, c2: <>Lime bg (#d1f470), uppercase, 12px</>, c3: <>✅</> },
+{ _k: 9, c0: <>10</>, c1: <>Active tabs</>, c2: <>Lime fill (#d1f470), dark text (#1a1a1a)</>, c3: <>✅</> },
+{ _k: 10, c0: <>11</>, c1: <>Sidebar active</>, c2: <>Lime left-border 3px + rgba bg</>, c3: <>✅</> },
+{ _k: 11, c0: <>12</>, c1: <>Toast position</>, c2: <>Top-right, max 3 visible</>, c3: <>✅</> },
+{ _k: 12, c0: <>13</>, c1: <>Empty states</>, c2: <>Icon 80px + title + desc + CTA button</>, c3: <>✅</> },
+{ _k: 13, c0: <>14</>, c1: <>Loading</>, c2: <>Skeleton for initial, spinner for refresh</>, c3: <>✅</> },
+{ _k: 14, c0: <>15</>, c1: <>Error handling</>, c2: <>ErrorState component with retry button</>, c3: <>✅</> },
+{ _k: 15, c0: <>16</>, c1: <>Confirm dialogs</>, c2: <>Modal for all destructive actions</>, c3: <>✅</> },
+{ _k: 16, c0: <>17</>, c1: <>Font family</>, c2: <>Inter (system fallback)</>, c3: <>✅</> },
+{ _k: 17, c0: <>18</>, c1: <>Monospace data</>, c2: <>Phone numbers, IDs, ARNs use monospace</>, c3: <>✅</> },
+{ _k: 18, c0: <>19</>, c1: <>Mobile inputs</>, c2: <>font-size: 16px (prevent iOS zoom)</>, c3: <>✅</> },
+{ _k: 19, c0: <>20</>, c1: <>Focus rings</>, c2: <>0 0 0 3px rgba(26,26,26,0.3)</>, c3: <>✅</> },
+{ _k: 20, c0: <>21</>, c1: <>Hover states</>, c2: <>border-color → #1a1a1a, bg → #f9fafb</>, c3: <>✅</> },
+{ _k: 21, c0: <>22</>, c1: <>Danger actions</>, c2: <>Charcoal border/text, neutral error surfaces</>, c3: <>✅</> },
+{ _k: 22, c0: <>23</>, c1: <>One primary CTA</>, c2: <>Max 1 lime-filled button per section</>, c3: <>✅</> },
+{ _k: 23, c0: <>24</>, c1: <>Responsive grid</>, c2: <>auto-fill minmax, stack on mobile</>, c3: <>✅</> },
+{ _k: 24, c0: <>25</>, c1: <>Max content width</>, c2: <>1400px centered on wide screens</>, c3: <>✅</> }
+] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>#' }, { key: 'c1', header: 'Rule' }, { key: 'c2', header: 'Implementation' }, { key: 'c3', header: 'Check' } ] } />
                         </div>
 
                         <div style={ { marginTop: 20, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '16px 20px', fontSize: 13 } }>
