@@ -2552,10 +2552,12 @@
   border: 2px solid #1a1a1a !important;
 }
 
-.layout .main-content button:focus-visible:not([data-public-ui]),
-.layout .main-content .btn:focus-visible:not([data-public-ui]),
-.layout .inner-content-container button:focus-visible:not([data-public-ui]),
-.layout .inner-content-container .btn:focus-visible:not([data-public-ui]) {
+/* V4 shared-field triggers draw their own focus underline (public-commerce-foundation.css);
+   keep this generic ring off them so it cannot out-rank that rule. */
+.layout .main-content button:focus-visible:not([data-public-ui]):not([data-shared-field] :is(.ui-select-trigger,.ui-color-trigger,.ui-date-trigger)),
+.layout .main-content .btn:focus-visible:not([data-public-ui]):not([data-shared-field] :is(.ui-select-trigger,.ui-color-trigger,.ui-date-trigger)),
+.layout .inner-content-container button:focus-visible:not([data-public-ui]):not([data-shared-field] :is(.ui-select-trigger,.ui-color-trigger,.ui-date-trigger)),
+.layout .inner-content-container .btn:focus-visible:not([data-public-ui]):not([data-shared-field] :is(.ui-select-trigger,.ui-color-trigger,.ui-date-trigger)) {
   outline: 3px solid #1a1a1a !important;
   outline-offset: 3px !important;
   box-shadow: none !important;

@@ -3,6 +3,24 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
+// This fixture bundles shared controls outside Next. Any next/* import (for example
+// Popover's Router.events) would otherwise pull Next's Node-only internals (fs, zlib)
+// into a browser bundle. Replace them with inert browser stubs so new framework
+// imports in shared controls never break this gate.
+const nextStubs={name:'next-browser-stubs',setup(b){
+ b.onResolve({filter:/^next(\/.*)?$/},args=>({path:args.path,namespace:'next-stub'}));
+ b.onLoad({filter:/.*/,namespace:'next-stub'},()=>({loader:'tsx',resolveDir:process.cwd(),contents:`
+import React from 'react';
+const events={on(){},off(){},emit(){}};
+const router={events,pathname:'/',asPath:'/',query:{},route:'/',isReady:true,push:async()=>true,replace:async()=>true,prefetch:async()=>{},back(){},reload(){}};
+export const useRouter=()=>router;
+export const withRouter=C=>C;
+export const useSearchParams=()=>new URLSearchParams();
+export const usePathname=()=>'/';
+const Passthrough=({children,href,...rest})=>href!==undefined?React.createElement('a',{href:typeof href==='string'?href:'/',...rest},children):(children??null);
+export default Object.assign(Passthrough,router);
+`}));
+}};
 export async function verifySharedV4Fields(browser){
  const {workspace:css}=require('./generate-global-css.cjs').compileGlobalStyles(process.cwd());
  const {outputFiles}=await build({stdin:{contents:`
@@ -25,7 +43,7 @@ function Fixture(){
  </form></main></div>
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
-`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}});
+`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[nextStubs]});
  for(const device of [{width:1440,height:900},{width:390,height:844},{width:280,height:653,rtl:true}]){
   const ctx=await browser.newContext({viewport:{width:device.width,height:device.height},reducedMotion:'reduce',serviceWorkers:'block'});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',r=>r.abort());
@@ -47,9 +65,11 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    assert.equal((await filter.evaluate(inspect)).outline,'none');
    await filter.click();await page.getByRole('option',{name:'Beta',exact:true}).click();
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('filter')),'b');
-   const info=page.getByRole('button',{name:'Correction required — show details'});await info.waitFor();
+   // The accessible name toggles show/hide details, so hold the button by its stable hook.
+   await page.getByRole('button',{name:'Correction required — show details'}).waitFor();
+   const info=page.locator('button[data-field-feedback-icon]');
    assert.equal(await info.locator('[data-field-feedback-glyph]').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
-   await info.click();await page.locator('[data-field-feedback-detail]').waitFor({state:'visible'});await info.press('Escape');
+   await info.click();await page.locator('[data-field-feedback-detail]').waitFor({state:'visible'});assert.equal(await info.getAttribute('aria-label'),'Correction required — hide details');await info.press('Escape');
    await page.locator('[data-field-feedback-detail]').waitFor({state:'hidden'});
    await page.getByLabel('Email',{exact:true}).fill('name@example.com');await info.waitFor({state:'detached'});
    const date=page.getByLabel('Date',{exact:true});await date.fill('06/12/2026');await date.press('Enter');
