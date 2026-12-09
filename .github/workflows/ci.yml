@@ -2,6 +2,9 @@ name: CI
 # One job, one required check. Branch protection on wecare.digital requires the
 # job name "Public release regression checks"; keep it unchanged.
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
+# Kept minimal by owner decision (9 Dec 2026): source contracts, type-checked build and
+# exported-route check only. Browser regressions (verify_home_motion_replay.mjs,
+# check_nano_climate_layout.py) stay in scripts/ and run locally when a change needs them.
 on:
   pull_request:
     branches: [wecare.digital]
@@ -44,16 +47,7 @@ jobs:
           npm ci --no-audit --no-fund
       - name: Release contracts
         run: python3 scripts/check_release_contracts.py --build-follows
-      - name: Climate layout
-        run: python3 scripts/check_nano_climate_layout.py
       - name: Build site
         run: npm run build
       - name: Check exported routes
         run: python3 scripts/checkout_release_check.py --export-dir out
-      - name: Home desktop and mobile motion regression
-        run: |
-          npm install --prefix "$RUNNER_TEMP/home-motion-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          export HOME_QA_PLAYWRIGHT="$RUNNER_TEMP/home-motion-browser/node_modules/playwright-core"
-          export HOME_QA_CHROME="$(command -v google-chrome || command -v chromium)"
-          test -x "$HOME_QA_CHROME"
-          node scripts/verify_home_motion_replay.mjs
