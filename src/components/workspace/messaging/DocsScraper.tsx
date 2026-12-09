@@ -9,6 +9,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { authFetch } from '../../../api/client';
 
@@ -144,27 +145,21 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
                 <div style={ card }>
                     <h2 style={ h2 }>Sources ({ sources.length })</h2>
                     { loading ? <p>Loading…</p> : sources.length === 0 ? <p style={ { color: 'var(--text-muted)' } }>No sources yet. Add one above.</p> : (
-                        <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' } }>
-                            <thead>
-                                <tr style={ { textAlign: 'left', color: 'var(--text-muted)' } }>
-                                    <th style={ th }>Name</th><th style={ th }>Root URL</th><th style={ th }>Added</th><th style={ th }></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                { sources.map( s => (
-                                    <tr key={ s.name } style={ { borderTop: '1px solid var(--border-light)' } }>
-                                        <td style={ td }>{ s.name }</td>
-                                        <td style={ td }><a href={ s.rootUrl } target="_blank" rel="noreferrer">{ s.rootUrl }</a></td>
-                                        <td style={ td }>{ s.addedAt ? new Date( s.addedAt ).toLocaleDateString() : '—' }</td>
-                                        <td style={ td }>
-                                            <Button variant="secondary" onClick={ () => rescrape( s.name ) } disabled={ scraping !== null }>
-                                                { scraping === s.name ? 'Re-fetching…' : 'Re-fetch' }
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                ) ) }
-                            </tbody>
-                        </table>
+                        <Table
+                            ariaLabel="Documentation sources"
+                            keyField="name"
+                            data={ sources }
+                            columns={ [
+                                { key: 'name', header: 'Name' },
+                                { key: 'rootUrl', header: 'Root URL', render: s => <a href={ s.rootUrl } target="_blank" rel="noreferrer">{ s.rootUrl }</a> },
+                                { key: 'added', header: 'Added', render: s => s.addedAt ? new Date( s.addedAt ).toLocaleDateString() : '—' },
+                                { key: 'actions', header: 'Actions', render: s => (
+                                    <Button variant="secondary" onClick={ () => rescrape( s.name ) } disabled={ scraping !== null }>
+                                        { scraping === s.name ? 'Re-fetching…' : 'Re-fetch' }
+                                    </Button>
+                                ) },
+                            ] }
+                        />
                     ) }
                 </div>
 
@@ -196,8 +191,6 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
 const card: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-4)', marginBottom: 'var(--space-4)', boxShadow: 'var(--shadow-sm)' };
 const h2: React.CSSProperties = { fontSize: 'var(--h4)', fontWeight: 600, margin: '0 0 var(--space-3)', color: 'var(--text)' };
 const input: React.CSSProperties = { width: '100%' };
-const th: React.CSSProperties = { padding: '6px 8px', fontWeight: 600, color: 'var(--text-muted)' };
-const td: React.CSSProperties = { padding: 'var(--space-2)' };
 // changelog entry type -> shared .status-pill class (new=read/green, updated=sent/blue, error=failed/red)
 const badgeClass = ( type: string ): string =>
     `status-pill ${type === 'new' ? 'status-read' : type === 'updated' ? 'status-sent' : 'status-failed'}`;

@@ -60,7 +60,7 @@ assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceW
 const logs=read('src/pages/workspace/engage/logs/index.tsx');
 assert.equal((logs.match(/colSpan=\{ lockedChannel \? 6 : 7 \}/g)||[]).length,2);
 const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
-assert.ok(callsSrc.includes('data-workspace-align="end">{Math.round(Number(duration))}s'));
+assert.ok(callsSrc.includes("<Table<CDRRecord>")&&callsSrc.includes("key: 'duration', header: 'Duration', align: 'end'"));
 console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');
 
 // Canonical response records, not transport messages, are the source of truth.

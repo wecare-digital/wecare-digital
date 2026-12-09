@@ -9,7 +9,8 @@ import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
+import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
@@ -84,32 +85,31 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <Select ariaLabel="Status" value={ statusFilter }
                         onChange={ v => setStatusFilter( v ) }
                         options={ STATUS_FILTER_OPTIONS } style={ { width: 180 } } />
-                    <button className="sc-refresh" data-wc-action="secondary" data-wc-action-size="sm" onClick={ load }>Refresh</button>
+                    <Button variant="secondary" size="sm" icon="refresh" onClick={ load }>Refresh</Button>
                 </div>
                 <div className="sc-table-wrap">
-                    <WorkspaceDataRegion label="Scheduled messages">
-                    <table className="sc-table">
-                        <thead><tr><th scope="col">Scheduled for</th><th scope="col">Template</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col" aria-label="Actions"></th></tr></thead>
-                        <tbody>
-                            { loading ? <tr><td colSpan={ 5 } className="sc-empty"><DataLoading /></td></tr> :
-                                rows.length === 0 ? <tr><td colSpan={ 5 } className="sc-empty"><EmptyState icon="message" title={ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' } tone={ loadError ? 'error' : 'default' } compact /></td></tr> :
-                                    rows.map( s => {
-                                        const sc = STATUS_COLOR[ ( s.status || '' ).toLowerCase() ] || { fg: colors.textMuted, bg: colors.bgSecondary };
-                                        const pending = ( s.status || '' ).toLowerCase() === 'pending';
-                                        return (
-                                            <tr key={ s.scheduledId }>
-                                                <td className="sc-when">{ fmt( s.scheduledAt ) }</td>
-                                                <td className="sc-tpl">{ s.templateName || '—' }</td>
-                                                <td className="sc-contact">{ s.contactId || '—' }</td>
-                                                <td><span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
-                                                    { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }</td>
-                                                <td>{ pending ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
-                                            </tr>
-                                        );
-                                    } ) }
-                        </tbody>
-                    </table>
-                    </WorkspaceDataRegion>
+                    <Table
+                        ariaLabel="Scheduled messages"
+                        tableClassName="sc-table"
+                        keyField="scheduledId"
+                        loading={ loading }
+                        emptyMessage={ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' }
+                        data={ rows }
+                        columns={ [
+                            { key: 'when', header: 'Scheduled for', cellClassName: 'sc-when', render: s => fmt( s.scheduledAt ) },
+                            { key: 'tpl', header: 'Template', cellClassName: 'sc-tpl', render: s => s.templateName || '—' },
+                            { key: 'contact', header: 'Contact', cellClassName: 'sc-contact', render: s => s.contactId || '—' },
+                            { key: 'status', header: 'Status', render: s => {
+                                const sc = STATUS_COLOR[ ( s.status || '' ).toLowerCase() ] || { fg: colors.textMuted, bg: colors.bgSecondary };
+                                return <>
+                                    <span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
+                                    { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }
+                                </>;
+                            } },
+                            { key: 'actions', header: 'Actions', render: s => ( s.status || '' ).toLowerCase() === 'pending'
+                                ? <Button variant="ghost" size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</Button> : '' },
+                        ] }
+                    />
                 </div>
             </div>
 
@@ -117,7 +117,6 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .sc-wrap { padding: 20px; max-width: 1000px; margin: 0 auto; }
                 .sc-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
                 .sc-filter { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); background: #fff; }
-                .sc-refresh { padding: 9px 16px; border: 1px solid ${colors.border}; border-radius: 10px; background: #fff; font-size: var(--text-sm); cursor: pointer; }
                 .sc-table-wrap { border: 1px solid ${colors.border}; border-radius: 16px; overflow: hidden; background: #fff; min-width: 0; max-width: 100%; }
                 .sc-table { width: 100%; min-width: 560px; border-collapse: collapse; }
                 .sc-table th { background: ${colors.bgSecondary}; padding: 10px 14px; text-align: left; font-size: var(--text-xs); font-weight: 700; color: ${colors.textMuted}; text-transform: uppercase; }
@@ -126,8 +125,6 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .sc-tpl { font-weight: 600; overflow-wrap: anywhere; }
                 .sc-contact { font-family: monospace; font-size: var(--text-xs); color: ${colors.textSecondary}; overflow-wrap: anywhere; }
                 .sc-status { font-size: var(--text-xs); font-weight: 700; padding: 3px 9px; border-radius: 9999px; text-transform: capitalize; }
-                .sc-cancel { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 8px; font-size: var(--text-xs); cursor: pointer; }
-                .sc-cancel:disabled { opacity: 0.5; cursor: not-allowed; }
                 .sc-empty { text-align: center; padding: 40px; color: ${colors.textMuted}; }
             ` }</style>
         </>

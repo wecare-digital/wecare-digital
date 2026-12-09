@@ -12,6 +12,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -107,7 +108,7 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="cl-grid">
-                    { loading ? <DataLoading className="cl-empty" /> :
+                    { loading ? <DataLoading panel /> :
                         filtered.length === 0 ? <EmptyState icon="message" title="No templates" compact /> :
                             filtered.map( ( i, idx ) => {
                                 const cm = CH[ i.channel ];
@@ -141,7 +142,6 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .cl-name { font-size: var(--text-md); font-weight: 700; color: ${colors.text}; word-break: break-word; }
                 .cl-preview { font-size: var(--text-xs); color: ${colors.textSecondary}; margin: 6px 0 0; }
                 .cl-meta { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 8px; text-transform: capitalize; }
-                .cl-empty { grid-column: 1/-1; padding: 40px; text-align: center; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );

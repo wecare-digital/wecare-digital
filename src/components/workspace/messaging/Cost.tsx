@@ -6,7 +6,10 @@ import DataLoading from '../../../components/ui/DataLoading';
 import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
+import Table from '../../../components/ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
@@ -47,23 +50,22 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
-                { loading ? <DataLoading className="co-empty" /> : (
+                { loading ? <DataLoading panel /> : (
                     <>
                         <div className="co-total">Estimated total: <strong>₹{ totalCost.toFixed( 2 ) }</strong> <span className="co-total-sub">({ messages.length } messages)</span></div>
                         <div className="co-table-wrap">
-                            <table className="co-table">
-                                <thead><tr><th>Channel</th><th>Volume</th><th>Rate (₹)</th><th>Est. cost (₹)</th></tr></thead>
-                                <tbody>
-                                    { Object.keys( CH_META ).map( ch => (
-                                        <tr key={ ch }>
-                                            <td><span className="co-pill" style={ { color: CH_META[ ch ].fg, background: CH_META[ ch ].bg } }>{ CH_META[ ch ].label }</span></td>
-                                            <td>{ counts[ ch ] }</td>
-                                            <td><input className="co-rate" type="number" step="0.01" min="0" value={ rates[ ch ] } onChange={ e => setRates( r => ( { ...r, [ ch ]: parseFloat( e.target.value ) || 0 } ) ) } /></td>
-                                            <td className="co-cost">₹{ ( counts[ ch ] * ( rates[ ch ] || 0 ) ).toFixed( 2 ) }</td>
-                                        </tr>
-                                    ) ) }
-                                </tbody>
-                            </table>
+                            <Table
+                                ariaLabel="Estimated cost by channel"
+                                tableClassName="co-table"
+                                keyField="ch"
+                                data={ Object.keys( CH_META ).map( ch => ( { ch } ) ) }
+                                columns={ [
+                                    { key: 'channel', header: 'Channel', render: ( { ch } ) => <span className="co-pill" style={ { color: CH_META[ ch ].fg, background: CH_META[ ch ].bg } }>{ CH_META[ ch ].label }</span> },
+                                    { key: 'volume', header: 'Volume', align: 'end', render: ( { ch } ) => counts[ ch ] },
+                                    { key: 'rate', header: 'Rate (₹)', render: ( { ch } ) => <input className="co-rate" aria-label={ `${CH_META[ ch ].label} rate` } type="number" step="0.01" min="0" value={ rates[ ch ] } onChange={ e => setRates( r => ( { ...r, [ ch ]: parseFloat( e.target.value ) || 0 } ) ) } /> },
+                                    { key: 'cost', header: 'Est. cost (₹)', align: 'end', cellClassName: 'co-cost', render: ( { ch } ) => `₹${ ( counts[ ch ] * ( rates[ ch ] || 0 ) ).toFixed( 2 ) }` },
+                                ] }
+                            />
                         </div>
                         <p className="co-note">Rates are estimates for planning. WhatsApp/Voice are typically billed per-conversation/per-minute; adjust to your provider contracts (Meta · AWS End User Messaging · Sinch RCS · Amazon SES · Plivo).</p>
                     </>
@@ -82,7 +84,6 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .co-rate { width: 90px; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-sm); }
                 .co-cost { font-weight: 700; }
                 .co-note { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 12px; }
-                .co-empty { text-align: center; padding: 40px; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );

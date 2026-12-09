@@ -1387,3 +1387,6 @@ input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-u
 
 [data-wc-workspace-search] { min-inline-size:0; max-inline-size:100%; box-sizing:border-box; }
 [data-wc-data-loading] { display:flex; align-items:center; justify-content:center; gap:8px; min-inline-size:0; overflow-wrap:anywhere; }
+
+/* Shared panel loading state, including full-row placement in data grids. */
+[data-wc-data-loading][data-wc-loading-panel] { grid-column:1 / -1; padding:32px 12px; text-align:center; color:var(--public-muted); }
