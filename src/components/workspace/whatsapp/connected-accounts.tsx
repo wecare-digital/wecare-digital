@@ -17,6 +17,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { authFetch } from '../../../api/client';
 import { API_BASE } from '../../../config/constants';
 
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 interface Tenant {
@@ -33,7 +34,6 @@ interface Tenant {
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
 const tag = ( c: string ): React.CSSProperties => ( { display: 'inline-block', padding: '2px 8px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 700, background: c === 'CONNECTED' ? '#e6f6ea' : '#f5f5f5', color: c === 'CONNECTED' ? 'var(--accent)' : '#374151' } );
-const btnDanger: React.CSSProperties = { padding: '6px 12px', background: '#374151', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' };
 
 const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
     const { toast, feedback } = useInlineNotice();
@@ -152,7 +152,7 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
             <div style={ card }>
                 <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 } }>
                     <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>Tenants ({ active.length })</h3>
-                    <button onClick={ load } style={ { padding: '6px 12px', border: '1px solid #d0d0d0', borderRadius: 6, background: '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>Refresh</button>
+                    <Button variant="secondary" size="sm" onClick={ load }>Refresh</Button>
                 </div>
                 { loading ? <div style={ { color: '#777', fontSize: 'var(--text-md)' } }>Loading…</div>
                     : tenants.length === 0 ? <div style={ { color: '#777', fontSize: 'var(--text-md)' } }>No accounts connected yet. Use the panel above to onboard the first one.</div>
@@ -184,7 +184,7 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
                                                 ) }
                                             </div>
                                             { t.status === 'CONNECTED' && (
-                                                <button style={ btnDanger } onClick={ () => disconnect( t.wabaId ) }>Disconnect</button>
+                                                <Button variant="danger" size="sm" onClick={ () => disconnect( t.wabaId ) }>Disconnect</Button>
                                             ) }
                                         </div>
                                         <div style={ { marginTop: 10, paddingTop: 10, borderTop: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' } }>
@@ -197,14 +197,14 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
                                             <input value={ topupAmt[ t.wabaId || '' ] || '' } onChange={ e => setTopupAmt( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
                                                 placeholder="amount" type="number"
                                                 style={ { width: 100, padding: '5px 8px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
-                                            <button onClick={ () => topup( t.wabaId ) }
-                                                style={ { padding: '5px 12px', background: 'var(--accent)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' } }>Top up</button>
+                                            <Button variant="primary" size="sm" onClick={ () => topup( t.wabaId ) }
+                                               >Top up</Button>
                                             <span style={ { fontSize: 'var(--text-xs)', color: '#777', marginLeft: 8 } }>Markup { wallets[ t.wabaId || '' ]?.markupPct ?? 0 }%</span>
                                             <input value={ markup[ t.wabaId || '' ] || '' } onChange={ e => setMarkup( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
                                                 placeholder="markup %" type="number"
                                                 style={ { width: 90, padding: '5px 8px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
-                                            <button onClick={ () => saveSettings( t.wabaId ) }
-                                                style={ { padding: '5px 12px', background: '#fff', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' } }>Save</button>
+                                            <Button variant="secondary" size="sm" onClick={ () => saveSettings( t.wabaId ) }
+                                               >Save</Button>
                                         </div>
                                     </div>
                                 ) ) }

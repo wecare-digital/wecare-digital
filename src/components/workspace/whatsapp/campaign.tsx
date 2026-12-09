@@ -195,7 +195,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
       { message && (
         <div className={ 'alert alert-' + message.type }>
           { message.text }
-          <button onClick={ () => setMessage( null ) }>x</button>
+          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Dismiss message" onClick={ () => setMessage( null ) } />
         </div>
       ) }
 
@@ -247,7 +247,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
               <h3>Select Recipients ({ selectedContacts.length } / { filteredContacts.length })</h3>
               <div className="contacts-actions">
                 <WorkspaceSearchField label="Search contacts" value={ searchQuery } onChange={ setSearchQuery } />
-                <button onClick={ handleSelectAll }>{ selectAll ? 'Deselect All' : 'Select All' }</button>
+                <Button variant="ghost" size="sm" onClick={ handleSelectAll }>{ selectAll ? 'Deselect All' : 'Select All' }</Button>
               </div>
             </div>
             <div className="contacts-grid">

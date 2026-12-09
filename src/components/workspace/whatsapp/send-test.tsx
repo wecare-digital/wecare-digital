@@ -11,6 +11,7 @@ import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONES = [
@@ -37,7 +38,6 @@ type SendTab = 'text' | 'template' | 'media' | 'tools' | 'mediamgmt' | 'flowadmi
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 16, marginBottom: 16 };
 const input: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
 const label: React.CSSProperties = { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444' };
-const btn: React.CSSProperties = { padding: '9px 16px', background: 'var(--text)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-md)', fontWeight: 600 };
 const tabBtn = ( active: boolean ): React.CSSProperties => ( { padding: '8px 14px', border: 'none', borderBottom: active ? '2px solid var(--text)' : '2px solid transparent', background: 'none', cursor: 'pointer', fontWeight: active ? 700 : 500, color: active ? 'var(--text)' : '#777' } );
 /** Layout only: the two margins the shared `input` object carried. */
 const selectLayout: React.CSSProperties = { marginTop: 4, marginBottom: 10 };
@@ -256,7 +256,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                 <div style={ card }>
                     <div style={ label }>Message text</div>
                     <textarea style={ { ...input, minHeight: 90 } } value={ text } onChange={ e => setText( e.target.value ) } placeholder="Hello from WECARE.DIGITAL" />
-                    <button style={ btn } disabled={ busy } onClick={ sendText }>Send text</button>
+                    <Button variant="primary" size="md" disabled={ busy } onClick={ sendText }>Send text</Button>
                 </div>
             ) }
 
@@ -266,7 +266,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <input style={ input } value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="order_confirmation" />
                     <div style={ label }>Language code</div>
                     <input style={ input } value={ tplLang } onChange={ e => setTplLang( e.target.value ) } placeholder="en" />
-                    <button style={ btn } disabled={ busy } onClick={ sendTpl }>Send template</button>
+                    <Button variant="primary" size="md" disabled={ busy } onClick={ sendTpl }>Send template</Button>
                 </div>
             ) }
 
@@ -280,7 +280,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <input style={ input } value={ mediaUrl } onChange={ e => setMediaUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/..." />
                     <div style={ label }>Caption (image/video/document)</div>
                     <input style={ input } value={ caption } onChange={ e => setCaption( e.target.value ) } />
-                    <button style={ btn } disabled={ busy } onClick={ sendMedia }>Send media</button>
+                    <Button variant="primary" size="md" disabled={ busy } onClick={ sendMedia }>Send media</Button>
                 </div>
             ) }
 
@@ -305,7 +305,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                                 <input style={ input } type="number" value={ ttlSeconds } onChange={ e => setTtlSeconds( Number( e.target.value ) ) } />
                             </div>
                         </div>
-                        <button style={ btn } onClick={ runValidateTtl }>Validate TTL</button>
+                        <Button variant="secondary" size="sm" onClick={ runValidateTtl }>Validate TTL</Button>
                         { ttlResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: ttlResult.ok ? 'var(--accent)' : '#374151' } }>
                                 { ttlResult.ok ? `Valid — ${ttlResult.human}` : ttlResult.error }
@@ -318,7 +318,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Template validation</h3>
                         
                         <textarea style={ { ...input, minHeight: 140, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } value={ validateJson } onChange={ e => setValidateJson( e.target.value ) } placeholder='{"name":"order_ok","language":"en","category":"UTILITY","components":[...]}' />
-                        <button style={ btn } onClick={ runValidateTemplate }>Validate template</button>
+                        <Button variant="secondary" size="sm" onClick={ runValidateTemplate }>Validate template</Button>
                         { validateResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
                                 <div style={ { color: validateResult.ok ? 'var(--accent)' : '#374151', fontWeight: 600 } }>{ validateResult.ok ? 'Valid' : 'Invalid' }</div>
@@ -335,7 +335,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Upload media (single request)</h3>
                         <input style={ input } type="file" onChange={ e => setMmFile( e.target.files?.[ 0 ] || null ) } />
-                        <button style={ btn } disabled={ busy } onClick={ uploadMedia }>Upload</button>
+                        <Button variant="primary" size="sm" disabled={ busy } onClick={ uploadMedia }>Upload</Button>
                         { mmUploadedId && <div style={ { marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--accent)' } }>Media ID: { mmUploadedId }</div> }
                     </div>
 
@@ -346,7 +346,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <Select ariaLabel="Finish as" value={ mmResumeTarget }
                             onChange={ v => setMmResumeTarget( v as any ) }
                             options={ RESUME_TARGET_OPTIONS } style={ selectLayout } />
-                        <button style={ btn } disabled={ busy } onClick={ resumableUpload }>Start resumable upload</button>
+                        <Button variant="primary" size="sm" disabled={ busy } onClick={ resumableUpload }>Start resumable upload</Button>
                         { mmProgress && <div style={ { marginTop: 8, fontSize: 'var(--text-xs)', color: '#444' } }>{ mmProgress }</div> }
                     </div>
 
@@ -355,8 +355,8 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <div style={ label }>Media ID</div>
                         <input style={ input } value={ mmLookupId } onChange={ e => setMmLookupId( e.target.value ) } placeholder="media id" />
                         <div style={ { display: 'flex', gap: 8 } }>
-                            <button style={ btn } onClick={ lookupMedia }>Get info</button>
-                            <button style={ { ...btn, background: '#374151' } } onClick={ removeMedia }>Delete</button>
+                            <Button variant="secondary" size="sm" onClick={ lookupMedia }>Get info</Button>
+                            <Button variant="danger" size="sm" onClick={ removeMedia }>Delete</Button>
                         </div>
                         { mmInfo && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-xs)', color: '#444' } }>
@@ -378,7 +378,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <input style={ input } value={ faFlowId } onChange={ e => setFaFlowId( e.target.value ) } placeholder="Meta flow id" />
                         <div style={ label }>Flow JSON</div>
                         <textarea style={ { ...input, minHeight: 140, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' />
-                        <button style={ btn } disabled={ busy } onClick={ submitFlowAsset }>Upload asset</button>
+                        <Button variant="primary" size="sm" disabled={ busy } onClick={ submitFlowAsset }>Upload asset</Button>
                         { faAssetResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
                                 <div style={ { color: faAssetResult.hasErrors ? '#374151' : 'var(--accent)', fontWeight: 600 } }>{ faAssetResult.hasErrors ? 'Validation errors' : 'Uploaded' }</div>
@@ -399,7 +399,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                                 <input style={ input } value={ faDestWaba } onChange={ e => setFaDestWaba( e.target.value ) } />
                             </div>
                         </div>
-                        <button style={ btn } disabled={ busy } onClick={ runMigrate }>Migrate</button>
+                        <Button variant="primary" size="sm" disabled={ busy } onClick={ runMigrate }>Migrate</Button>
                         { faMigrateResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: '#444' } }>
                                 Migrated: { ( faMigrateResult.migratedFlows || [] ).length } · Failed: { ( faMigrateResult.failedFlows || [] ).length }
@@ -411,7 +411,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Sync flows into registry</h3>
                         <div style={ label }>WABA ID</div>
                         <input style={ input } value={ faSyncWaba } onChange={ e => setFaSyncWaba( e.target.value ) } />
-                        <button style={ btn } disabled={ busy } onClick={ runSync }>Sync from Meta</button>
+                        <Button variant="primary" size="sm" disabled={ busy } onClick={ runSync }>Sync from Meta</Button>
                         { faSyncResult && faSyncResult.success && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: 'var(--accent)' } }>Synced { faSyncResult.synced }/{ faSyncResult.total } flows</div>
                         ) }
