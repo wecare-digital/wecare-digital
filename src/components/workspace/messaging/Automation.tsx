@@ -15,6 +15,7 @@ import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import Button from '../../ui/Button';
+import Switch from '../../ui/Switch';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -109,7 +110,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                         </div>
                                     </div>
                                     <div className="au-rule-actions">
-                                        <Button variant="bare" className={ `au-toggle ${r.enabled ? 'on' : ''}` } onClick={ () => toggle( r ) }>{ r.enabled ? 'On' : 'Off' }</Button>
+                                        <Switch appearance="workspace" checked={ r.enabled } onChange={ () => toggle( r ) }>{ r.enabled ? 'On' : 'Off' }</Switch>
                                         <Button variant="danger" size="sm" className="au-del" onClick={ () => remove( r.id ) }>Delete</Button>
                                     </div>
                                 </div>
@@ -132,8 +133,6 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .au-rule-cond { font-size: var(--text-xs); color: ${colors.textSecondary}; margin-top: 3px; }
                 .au-tag { font-size: var(--text-xs); font-weight: 700; padding: 2px 7px; border-radius: 9999px; background: ${colors.bgSecondary}; color: ${colors.textSecondary}; margin-right: 6px; text-transform: capitalize; }
                 .au-rule-actions { display: flex; gap: 8px; flex-shrink: 0; }
-                .au-toggle { padding: 5px 14px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-xs); cursor: pointer; }
-                .au-toggle.on { background: ${colors.lime}; border-color: ${colors.lime}; color: ${colors.primary}; font-weight: 700; }
                 .au-del { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 9px; font-size: var(--text-xs); cursor: pointer; }
             ` }</style>
         </>

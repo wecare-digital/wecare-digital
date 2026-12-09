@@ -256,7 +256,7 @@ export default function ServicePage({ signOut, user }: PageProps) {
 
       <nav className="service-tabs" aria-label={VIEW_LABELS[active] + ' operations'}>
         {TABS[active].map(item => (
-          <Button variant="bare" key={item.id} aria-pressed={tab === item.id}
+          <Button variant={ tab === item.id ? 'primary' : 'secondary' } glyph={ false } key={item.id} aria-pressed={tab === item.id}
             className={tab === item.id ? 'active' : ''}
             onClick={() => go(active, item.id)}>
             {item.label}

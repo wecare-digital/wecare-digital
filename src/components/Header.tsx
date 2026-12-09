@@ -695,8 +695,9 @@ const Header: React.FC = () => {
                                   <div className="nav-products-scroll">{ items }</div>
                                   { productsOverflowing && (
                                     <div className={ `nav-products-cue-row ${showProductsMore ? '' : 'is-hidden'}`.trim() }>
-                                      <Button variant="bare" data-wc-action="secondary"
+                                      <Button variant="bare"
                                         className="nav-products-more"
+                                        data-wc-action="secondary"
                                         aria-label="Scroll to more products"
                                         aria-hidden={ !showProductsMore }
                                         tabIndex={ showProductsMore ? 0 : -1 }

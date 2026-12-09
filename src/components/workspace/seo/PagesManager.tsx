@@ -170,7 +170,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: '2px solid var(--border)', paddingBottom: 8, flexWrap: 'wrap' }}>
           {tabItems.map(([t, l, icon]) => (
-            <Button variant="bare" key={t} onClick={() => { setTab(t); setFilter('all'); setStatusFilter('all'); setSelected(new Set()); setSearch(''); if (t === 'logs') fetchLogs(); }}
+            <Button variant={ tab === t ? 'primary' : 'secondary' } glyph={ false } key={t} onClick={() => { setTab(t); setFilter('all'); setStatusFilter('all'); setSelected(new Set()); setSearch(''); if (t === 'logs') fetchLogs(); }}
               style={{ padding: '8px 16px', borderRadius: '8px 8px 0 0', border: 'none', cursor: 'pointer', fontSize: 'var(--text-sm)', background: tab === t ? 'var(--lime)' : 'transparent', color: tab === t ? 'var(--accent)' : 'var(--text-muted)', fontWeight: tab === t ? 600 : 400, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span>{icon}</span>{l}
             </Button>

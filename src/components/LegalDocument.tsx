@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
-import ActionGlyph from './ui/ActionGlyph';
 import IconButton from './ui/IconButton';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
@@ -346,7 +345,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         <IconButton icon="close" appearance="public" className="lgd-close-panel" ariaLabel="Close" onClick={ () => closePanel() } />
       </dialog>
       { ( showContentsShortcut || panelOpen ) && <IconButton ref={ shortcutRef } className="lgd-return-to-contents" ariaLabel="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-public-ui="">
-        <ActionGlyph><svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg></ActionGlyph>
+        <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </IconButton> }
 
       { sections.map( section => {

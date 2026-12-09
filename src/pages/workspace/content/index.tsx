@@ -83,7 +83,7 @@ const ContentPage: React.FC<PageProps> = ( { signOut, user } ) => {
             { active === 'seo' && (
               <section className="content-mode">
                 <nav className="content-subtabs" aria-label="SEO">
-                  <Button variant="bare"
+                  <Button variant={ seoArea === 'tools' ? 'primary' : 'secondary' } glyph={ false }
                     className={ seoArea === 'tools' ? 'active' : '' }
                     aria-current={ seoArea === 'tools' ? 'page' : undefined }
                     onClick={ () => go( 'seo', 'tools' ) }

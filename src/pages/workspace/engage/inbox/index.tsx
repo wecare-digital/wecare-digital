@@ -1252,10 +1252,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         { selectedConv && Array.from( selectedConv.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                     </span>
                                     <IconButton icon="refresh" onClick={ () => loadData() } ariaLabel="Refresh" />
-                                    <Button variant="bare" className="ui-icon-btn" onClick={ markUnread } title="Mark unread"><Icon name="mail" size={ 16 } /></Button>
+                                    <IconButton variant="ghost" size="sm" className="ui-icon-btn" onClick={ markUnread } title="Mark unread" ariaLabel="Mark unread"><Icon name="mail" size={ 16 } /></IconButton>
                                     <IconButton icon="delete" variant="danger" disabled={ deletingContact } loading={ deletingContact } onClick={ deleteConversationAndContact } ariaLabel="Delete conversation and contact" />
                                     { replyChannel === 'whatsapp' && (
-                                        <Button variant="bare" className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></Button>
+                                        <IconButton variant="danger" size="sm" className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)" ariaLabel="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></IconButton>
                                     ) }
                                 </div>
                                 { selectedContact && (
@@ -1548,19 +1548,19 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                 </div>
                                             ) }
                                             <div className="ui-tools">
-                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji"><Icon name="emoji" /></Button>
+                                                <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji" ariaLabel="Emoji"><Icon name="emoji" /></IconButton>
                                                 { quickReplies.length > 0 && (
-                                                    <Button variant="bare" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies"><Icon name="chat" /></Button>
+                                                    <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies" ariaLabel="Quick replies"><Icon name="chat" /></IconButton>
                                                 ) }
                                                 { replyChannel === 'whatsapp' && canReplyWhatsApp && (
                                                     <>
-                                                        <Button variant="bare" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)"><Icon name="attach" /></Button>
+                                                        <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)" ariaLabel="Attach image / document / video / audio (multiple)"><Icon name="attach" /></IconButton>
                                                         { replyTarget.contactId && (
                                                             <>
-                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location"><Icon name="pin" /></Button>
-                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card"><Icon name="user" /></Button>
-                                                                <Button variant="bare" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)"><Icon name="mic" /></Button>
-                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment"><Icon name="pay" /></Button>
+                                                                <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location" ariaLabel="Send location"><Icon name="pin" /></IconButton>
+                                                                <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card" ariaLabel="Send contact card"><Icon name="user" /></IconButton>
+                                                                <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)" ariaLabel="Send as voice note (TTS)"><Icon name="mic" /></IconButton>
+                                                                <IconButton variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment" ariaLabel="Request payment"><Icon name="pay" /></IconButton>
                                                             </>
                                                         ) }
                                                     </>

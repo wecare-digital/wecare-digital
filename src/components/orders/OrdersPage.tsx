@@ -640,8 +640,8 @@ export default function OrdersPage (): React.ReactElement {
                                  A denied or absent Clipboard API uses inline keyboard
                                  recovery; only successful writes show the local check glyph. */ }
                             { copyValue && (
-                              <IconButton variant="ghost" appearance="public"
-                                className="ord-copy"
+                              <IconButton variant="ghost"
+                                className="ord-copy" data-public-icon-action="quiet"
                                 ariaLabel={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
                                 title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
                                 onClick={ () => copyId( copyValue, index ) }

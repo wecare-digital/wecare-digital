@@ -1395,9 +1395,9 @@ const Customers: React.FC<PageProps> = () => {
             <AddUserIcon />
             <span>Add customer</span>
           </Button>
-          <Button variant="bare" onClick={() => setShowImport(!showImport)} title="Import customers" aria-label="Import customers" className="contacts-icon-action">
+          <IconButton variant="ghost" size="sm" onClick={() => setShowImport(!showImport)} title="Import customers" ariaLabel="Import customers" className="contacts-icon-action">
             <UploadIcon />
-          </Button>
+          </IconButton>
           <IconButton icon="download" onClick={handleExport} tooltip="Export all contacts" ariaLabel="Export all contacts" />
           <IconButton icon="refresh" onClick={() => loadContacts()} tooltip="Refresh" ariaLabel="Refresh customers" />
           <Button variant="secondary" onClick={() => setShowManageData(true)} title="Review customer data quality">
@@ -1406,9 +1406,9 @@ const Customers: React.FC<PageProps> = () => {
 
           {/* Column visibility */}
           <div style={{ position: 'relative' }}>
-            <Button variant="bare" onClick={() => setShowColMenu(!showColMenu)} title="Toggle columns" aria-label="Toggle columns" className="contacts-icon-action">
+            <IconButton variant="ghost" size="sm" onClick={() => setShowColMenu(!showColMenu)} title="Toggle columns" ariaLabel="Toggle columns" className="contacts-icon-action">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0H5a2 2 0 0 1-2-2v-4m6 6h10a2 2 0 0 0 2-2v-4M3 9h18M3 15h18"/></svg>
-            </Button>
+            </IconButton>
             {showColMenu && (
               <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, padding: 8, zIndex: 50, minWidth: 160, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
                 {ALL_COLUMNS.map(col => (
