@@ -163,7 +163,7 @@
 /* Only actual public dropdown panels, not arbitrary ui-popover portals. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .ps-menu, .orm-menu,
-  .vl-live-search-results, .vl-live-utility-results, .vl-live-utility-empty
+  .vl-live-search-results, .ui-location-results, .ui-location-empty
 ) {
   border-radius: var(--public-popover-radius);
 }
@@ -171,7 +171,7 @@
   .orm-item, .orm-family-title,
   .ps-menu-item, .lgd-toc-link, .lgd-toc-group-summary,
   .public-checkout-select .ui-select-option,
-  .vl-live-search-results li, .vl-live-utility-results li
+  .vl-live-search-results li, .ui-location-results li
 ) {
   --public-hover-radius: var(--public-option-radius);
   --public-nav-radius: var(--public-option-radius);

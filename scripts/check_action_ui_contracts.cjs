@@ -558,3 +558,19 @@ for (const [file, banned] of [
   ['src/hooks/useContextualFeedback.ts', /Request sent|Verification pending|Correction required/],
   ['src/hooks/useInlineNotice.tsx', /Check and retry|Action required/],
 ]) assert.doesNotMatch(read(file), banned, 'Added wording must stay removed: ' + file);
+
+// Shared foundation components (docs/design/foundation/component-inventory.md). Each one adds no
+// visible copy of its own and every listed owner renders it instead of a local copy.
+const uiIndex = read('src/components/ui/index.ts');
+const locationField = read('src/components/ui/SearchableLocationField.tsx');
+assert.match(uiIndex, /export \{ default as SearchableLocationField \} from '\.\/SearchableLocationField'/, 'SearchableLocationField is exported from ui');
+assert.match(locationField, /role="combobox"/, 'Location search is a combobox');
+assert.match(locationField, /aria-controls=\{ expanded \? listId : undefined \}/, 'aria-controls only while the list is shown');
+assert.match(locationField, /role="listbox"/, 'Suggestions are a listbox');
+assert.match(locationField, /<PublicSearchLabel>\{ label \}<\/PublicSearchLabel>/, 'Integrated label');
+assert.match(locationField, /<PublicSearchAccessories /, 'Shared clear and voice accessories');
+assert.doesNotMatch(locationField, /<style jsx/, 'Location field styles live in form-controls.css, not a scoped block');
+assert.match(read('src/styles/form-controls.css'), /:where\(\.ui-location-panel\)/, 'Location field base styles are global and zero-specificity');
+const climateLive = read('src/components/VayuLokLive.tsx');
+assert.equal((climateLive.match(/<SearchableLocationField\b/g) || []).length, 3, 'World time From, To and Route use the shared location field');
+assert.doesNotMatch(climateLive, /className="vl-live-utility-results"/, 'No local copy of the location suggestion list');

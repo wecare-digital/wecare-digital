@@ -76,7 +76,7 @@ export async function auditNanoClimate({page,profile,climateFixture,result}) {
     const credits=await region.evaluate(inspectClimateSourceRemarks);
     (evidence.providerRemarks ||= []).push({mode,...credits});
     // Data may not have settled during mode selection; assert presentation after readings below.
-    if(exemption)check((await region.locator('.vl-live-place-credit,.vl-credit-maps').count())===0,'Unexpected Google credit in exempt Climate presentation');
+    if(exemption)check((await region.locator('.vl-live-place-credit,.ui-location-credit,.vl-credit-maps').count())===0,'Unexpected Google credit in exempt Climate presentation');
     evidence.modes.push(mode);
   };
   const share=region.getByRole('button',{name:'Copy location link',exact:true});

@@ -76,5 +76,8 @@ export type { ActionDisclosureProps } from './ActionDisclosure';
 
 export { PublicSwitch as Switch } from '../PublicSelectionControls';
 
+export { default as SearchableLocationField } from './SearchableLocationField';
+export type { SearchableLocationFieldProps, LocationSuggestion, LocationSearchStatus } from './SearchableLocationField';
+
 export { useAsyncAction } from '../../hooks/useAsyncAction';
 export type { AsyncActionOptions } from '../../hooks/useAsyncAction';

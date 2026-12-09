@@ -102,7 +102,7 @@ assert.ok(climateSource.includes('&callback=${CALLBACK}'));
 const climateCompareSource=readFileSync('src/components/VayuLokCompare.tsx','utf8');
 const climateAlertSource=readFileSync('src/components/VayuLokSessionAlerts.tsx','utf8');
 assert.ok(climateSource.includes('<VayuLokAttribution type={ detailTab }') && climateSource.includes('<VayuLokAttribution type="air"') && climateSource.includes('<VayuLokAttribution type="weather"') && climateCompareSource.includes('<VayuLokAttribution'),'Air, Weather and comparison retain required source credits');
-assert.ok(climateSource.includes('results.some( r => r.prediction )') && climateSource.includes('utilityResults.some( r => r.prediction )') && climateCompareSource.includes('options.some( row => row.prediction )') && climateSource.includes('>Google Maps</span>') && climateCompareSource.includes('>Google Maps</span>'),'Provider Places search results retain counts and attribution');
+assert.ok(climateSource.includes('results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('>Google Maps</span>') && climateCompareSource.includes('options.some( row => row.prediction )') && climateSource.includes('>Google Maps</span>') && climateCompareSource.includes('>Google Maps</span>'),'Provider Places search results retain counts and attribution');
 assert.ok(climateAlertSource.includes('Weather data from Google Maps.'),'Weather notifications retain provider remark');
 assert.ok(climateSource.includes('{ alert.source }') && climateSource.includes('alert.sourcePublisher') && climateAlertSource.includes('first.sourcePublisher || first.source'),'Preserve official warning issuers');
 const contactSource=readFileSync('src/components/ContactLocation.tsx','utf8');
@@ -138,7 +138,7 @@ for(const [source,scopes] of scopesBySource){
   for(const sel of logoSelectors) assert.equal(source.split(':global('+sel+')').length-1,scopes.length,'No unscoped logo selector');
   assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only suppression toggle');
 }
-assert.ok(climateSource.includes('!OMIT_GOOGLE_ATTRIBUTION && results.some(') && climateSource.includes('!OMIT_GOOGLE_ATTRIBUTION && utilityResults.some(') && climateCompareSource.includes('!OMIT_GOOGLE_ATTRIBUTION && options.some('),'Places credit respects the same exception');
+assert.ok(climateSource.includes('!OMIT_GOOGLE_ATTRIBUTION && results.some(') && climateSource.includes('hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('!hideProviderCredit && results.some(') && climateCompareSource.includes('!OMIT_GOOGLE_ATTRIBUTION && options.some('),'Places credit respects the same exception');
 assert.ok(climateAlertSource.includes("OMIT_GOOGLE_ATTRIBUTION ? '' : ' Weather data from Google Maps.'"),'Notification Google remark respects exception; original warning issuer retained');
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(auditSource.includes("if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));

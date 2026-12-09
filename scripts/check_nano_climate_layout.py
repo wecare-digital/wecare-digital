@@ -22,8 +22,9 @@ def read(path):
 
 def style(path):
     matches = re.findall(r"<style jsx(?: global)?>\{\x60([\s\S]*?)\x60\}</style>", read(path))
-    assert len(matches) == 1, f"Unexpected style block count in {path}"
-    return matches[0]
+    # VayuLokLive also carries one global block for parts rendered by shared components.
+    assert 1 <= len(matches) <= 2, f"Unexpected style block count in {path}"
+    return "\n".join(matches)
 
 
 def selected(source, predicate):
