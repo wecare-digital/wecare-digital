@@ -61,6 +61,11 @@ All remaining workspace consumers now use `useInlineNotice`: Sms, templates, Man
 - `useCustomerMenuQuickSend` no longer reads the workspace toast. It returns a `notice` string (confirmed outcome, polite status) alongside `error`; `dismissError` clears both. The hook currently has no callers.
 - Errors and warnings stay persistent (role=alert); success and info auto-clear with a polite status.
 
-`ToastContext.tsx` and `PublicToastProvider.tsx` are untouched (removed in the next feature).
+## Retirement of the toast adapters
 
-Regenerate the check with: `grep -rlE 'useToastContext|useOptionalToastContext|usePublicToast' src` (expect only ToastContext, PublicToastProvider and a comment in useInlineNotice).
+- Deleted `src/contexts/ToastContext.tsx` and `src/components/public/PublicToastProvider.tsx`.
+- Removed the `PublicToastProvider` and `ToastProvider` wrappers from `_app.tsx`, `AuthShell.tsx` and `WsAuthShell.tsx` (`ConfirmProvider` and the in-flow `ActionFeedbackSlot` outlets stay).
+- `useCustomerMenuQuickSend` no longer depends on a public toast. It always returns the confirmed outcome in `notice`.
+- `wa/copy.tsx` keeps the `CopyAnnouncer` live region so "Copied" and "Copy failed" are announced.
+- `ActionNotificationProvider` and `ActionFeedbackNotice` are kept because contract scripts and the design reference still use them; nothing mounts the provider any more.
+- `node scripts/check_contextual_feedback.cjs` now scans `src` and fails if any of `useToastContext`, `useOptionalToastContext`, `usePublicToast`, `useOptionalPublicToast`, `PublicToastProvider`, `ToastProvider` or `contexts/ToastContext` reappears, or if the two deleted files return. It is listed in `scripts/check_release_contracts.py`.

@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * One public/customer-facing notice surface, separate from Workspace ToastProvider.
+ * One public/customer-facing notice surface.
  *
  * - toast: compact feedback (the caller owns dismissal; failures never auto-dismiss).
  * - inline: persistent validation, payment, access and retryable errors.

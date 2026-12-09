@@ -9,7 +9,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { customerMenuNotice } from '../lib/customerMenuNotices';
-import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
 import { sendCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { requestHref, requestSignInHref } from '../lib/orderActionRoute';
 import type { CustomerMenuAction } from '../lib/customerMenuActions';
@@ -19,9 +18,8 @@ import type { CustomerMenuAction } from '../lib/customerMenuActions';
 let quickSendInFlight = false;
 
 export function useCustomerMenuQuickSend () {
-  const publicNotice = useOptionalPublicToast();
-  // Confirmed outcome shown by the caller beside the triggering control when
-  // no public notice region is mounted (polite status, never role=alert).
+  // Confirmed outcome shown by the caller beside the triggering control
+  // (polite status, never role=alert).
   const [ notice, setNotice ] = useState( '' );
   const [ error, setError ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
@@ -79,8 +77,7 @@ export function useCustomerMenuQuickSend () {
         if ( outcome.kind === 'accepted' ) {
           // Accepted by Meta is not delivered, read, or Flow completed.
           // Keep confirmed outcomes visible through the existing in-flow region.
-          if ( publicNotice ) publicNotice.showToast( 'whatsappAccepted' );
-          else setNotice( customerMenuNotice( 'accepted' ).message );
+          setNotice( customerMenuNotice( 'accepted' ).message );
           return;
         }
         // Ambiguous and blocked results remain visible until dismissal;
@@ -96,7 +93,7 @@ export function useCustomerMenuQuickSend () {
       }
     } )();
     return true;
-  }, [ publicNotice ] );
+  }, [] );
 
   return { start, error, notice, busy, dismissError };
 }

@@ -536,8 +536,8 @@ export default function OrdersPage (): React.ReactElement {
               the single BreadcrumbList for this PUBLIC_PAGE_META route. */}
           <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Orders' } ] } />
 
-          {/* Exactly one persistent, contextual error. The single global
-              WhatsApp-style toast belongs to PublicToastProvider, not each page. */}
+          {/* Exactly one persistent, contextual error. Feedback is
+              rendered inline by each page; there is no global toast. */}
           <span data-field-feedback-announcement="" role="status" aria-live="polite" aria-atomic="true">{ copiedId ? 'Order ID copied.' : '' }</span>
           { ordersAlert && (
             <div className="ord-inline-rail">

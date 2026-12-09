@@ -174,7 +174,19 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     assert.doesNotMatch(src, /aria-live="polite"\s*\n?\s*(?:aria-label|title)=\{? ?[`"]Copy/, 'No aria-live on fixed aria-label buttons: ' + f);
   }
   assert.doesNotMatch(read('src/components/workspace/commerce/Orders.tsx'), /\? 'Copy failed' : display/, 'Order ID stays visible after a failed copy');
-  assert.match(read('src/hooks/useCustomerMenuQuickSend.ts'), /showToast\( 'whatsappAccepted' \)/, 'Confirmed send must be announced in the existing in-flow region');
+  assert.match(read('src/hooks/useCustomerMenuQuickSend.ts'), /setNotice\( customerMenuNotice\( 'accepted' \)\.message \)/, 'Confirmed send must be announced in the existing in-flow region');
+
+  // The floating-toast adapters are retired: nothing in src may reference them.
+  for (const gone of ['src/contexts/ToastContext.tsx', 'src/components/public/PublicToastProvider.tsx']) {
+    assert.equal(fs.existsSync(path.join(ROOT, gone)), false, 'Retired toast adapter must stay deleted: ' + gone);
+  }
+  const retired = /useToastContext|useOptionalToastContext|usePublicToast|useOptionalPublicToast|PublicToastProvider|ToastProvider|contexts\/ToastContext/;
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = dir + '/' + e.name;
+    return e.isDirectory() ? walk(rel) : /\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(e.name) ? [rel] : [];
+  });
+  const offenders = walk('src').filter((f) => retired.test(read(f)));
+  assert.deepEqual(offenders, [], 'Retired toast adapter referenced in: ' + offenders.join(', '));
 
   console.log('Contextual feedback checks passed.');
 })().catch((e) => { console.error(e); process.exit(1); });
