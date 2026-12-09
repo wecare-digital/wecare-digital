@@ -233,11 +233,11 @@ const TasksPage: React.FC<PageProps> = () => {
               { key: 'move', header: '', headerAriaLabel: 'Move', render: ( r: any ) => (
                 <div className="tk-move">
                   { STATUSES.filter( ( s ) => s.id !== r.status ).map( ( s ) => (
-                    <button key={ s.id } type="button" className="tk-move-btn"
+                    <Button key={ s.id } variant="secondary" size="sm"
                       disabled={ savingId === r.conversationId }
                       onClick={ () => move( r, s.id ) }>
                       { s.label }
-                    </button>
+                    </Button>
                   ) ) }
                 </div>
               ) },
@@ -276,11 +276,11 @@ const TasksPage: React.FC<PageProps> = () => {
                   ) : null }
                   <div className="tk-mobile-actions" aria-label="Move task">
                     { STATUSES.filter( status => status.id !== r.status ).map( status => (
-                      <button key={ status.id } type="button" className="tk-move-btn"
+                      <Button key={ status.id } variant="secondary" size="sm"
                         disabled={ savingId === r.conversationId }
                         onClick={ () => move( r, status.id ) }>
                         Move to { status.label }
-                      </button>
+                      </Button>
                     ) ) }
                   </div>
                 </article>
@@ -379,14 +379,6 @@ const TasksPage: React.FC<PageProps> = () => {
           .tk-state{text-align:center;padding:40px;color:rgba(0,0,0,.54)}
 
           .tk-move{display:flex;gap:6px}
-          .tk-move-btn{
-            font-family:inherit;font-size:var(--text-sm);font-weight:500;
-            color:rgba(0,0,0,.898);background:#fff;border:2px solid var(--border);
-            border-radius:50px;padding:6px 14px;cursor:pointer;transition:all .2s ease;
-          }
-          .tk-move-btn:hover:not(:disabled){border-color:var(--lime);color:var(--accent)}
-          .tk-move-btn:disabled{opacity:.5;cursor:not-allowed}
-
           .tk-gap{
             font-size:var(--text-md);line-height:1.5;color:rgba(0,0,0,.54);margin:0;
             max-width:720px;
@@ -412,7 +404,6 @@ const TasksPage: React.FC<PageProps> = () => {
             .tk-mobile-meta dd{margin:3px 0 0;font-size:var(--text-sm);color:var(--text);overflow-wrap:anywhere}
             .tk-mobile-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
             .tk-mobile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-            .tk-mobile-actions .tk-move-btn{min-height:44px;border-radius:10px;padding:8px 10px}
             .tk-mobile-state{padding:32px 16px;text-align:center;color:var(--text-muted);background:#fff;border:1px solid var(--border);border-radius:14px}
             .tk-sub{font-size:var(--h4)}
           }
@@ -422,7 +413,7 @@ const TasksPage: React.FC<PageProps> = () => {
             .tk-mobile-actions{grid-template-columns:1fr}
           }
           @media(prefers-reduced-motion:reduce){
-            .tk-card,.tk-move-btn{transition:none}
+            .tk-card{transition:none}
           }
         `}</style>
       </div>
