@@ -17,6 +17,8 @@ import * as api from '../../../api/client';
 import { MaskedWaId, useConfirmDanger } from '../../../components/wa';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Button from '../../../components/ui/Button';
+import Tabs from '../../../components/ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 const MAX_P = 512;
@@ -26,8 +28,6 @@ const WABAS = [
   { id: WHATSAPP_PHONES.secondary.wabaId, phoneId: WHATSAPP_PHONES.secondary.id, metaId: WHATSAPP_PHONES.secondary.metaPhoneId, name: WHATSAPP_PHONES.secondary.name, display: WHATSAPP_PHONES.secondary.display },
 ];
 
-const pill = ( active: boolean ) => ( { padding: '4px 10px', fontSize: 'var(--text-xs)', border: active ? '2px solid var(--accent)' : '1px solid #ddd', borderRadius: 4, background: active ? '#f0fdf4' : '#fff', cursor: 'pointer' } );
-const btn = ( bg = 'var(--lime)', color = 'var(--accent)' ) => ( { padding: '6px 14px', fontSize: 'var(--text-xs)', background: bg, color, border: 'none', borderRadius: 6, cursor: 'pointer' } );
 const card = { padding: 12, background: '#fff', borderRadius: 6, border: '1px solid var(--border)', marginBottom: 16 };
 
 const NEW_APPROVAL_OPTIONS: SelectOption[] = [
@@ -137,7 +137,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
       <div className="inner-page-container" style={ { background: '#fff' } }>
         <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>
           <h2 style={ { margin: 0, fontSize: 20 } }>WhatsApp Groups</h2>
-          <button onClick={ () => setShowCreate( true ) } style={ { ...btn(), padding: '8px 16px', border: '1.5px solid var(--accent)', borderRadius: 13, fontSize: 'var(--text-sm)' } }>+ Create Group</button>
+          <Button variant="primary" size="sm" onClick={ () => setShowCreate( true ) }>+ Create Group</Button>
         </div>
 
         <div style={ { background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: 14, marginBottom: 20, fontSize: 'var(--text-sm)' } }>
@@ -145,13 +145,12 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
           Privacy: admin-only posting, hidden member list. <a href="https://developers.facebook.com/docs/whatsapp/cloud-api" target="_blank" rel="noopener noreferrer" style={ { color: 'var(--accent)' } }>Docs ↗</a>
         </div>
 
-        <div style={ { display: 'flex', gap: 8, marginBottom: 20 } }>
-          { WABAS.map( w => (
-            <button key={ w.id } onClick={ () => { setWaba( w ); setSel( null ); setDetail( null ); } }
-              style={ { padding: '8px 16px', borderRadius: 6, border: waba.id === w.id ? '2px solid var(--accent)' : '1px solid #ddd', background: waba.id === w.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
-              { w.name } ({ w.display })
-            </button>
-          ) ) }
+        <div style={ { marginBottom: 20 } }>
+          <Tabs
+            items={ WABAS.map( w => ( { id: w.id, label: `${ w.name } (${ w.display })` } ) ) }
+            activeTab={ waba.id }
+            onChange={ id => { const w = WABAS.find( x => x.id === id ); if ( w ) { setWaba( w ); setSel( null ); setDetail( null ); } } }
+          />
         </div>
 
         { showCreate && (
@@ -165,8 +164,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                 options={ NEW_APPROVAL_OPTIONS } />
             </div>
             <div style={ { display: 'flex', gap: 8 } }>
-              <button onClick={ handleCreate } disabled={ creating } style={ btn() }>{ creating ? 'Creating...' : 'Create' }</button>
-              <button onClick={ () => setShowCreate( false ) } style={ { ...btn( '#fff', '#333' ), border: '1px solid #ddd' } }>Cancel</button>
+              <Button variant="primary" size="sm" onClick={ handleCreate } disabled={ creating }>{ creating ? 'Creating...' : 'Create' }</Button>
+              <Button variant="secondary" size="sm" onClick={ () => setShowCreate( false ) }>Cancel</Button>
             </div>
           </div>
         ) }
@@ -183,9 +182,9 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     { g.total_participant_count != null && <span style={ { marginLeft: 8, fontSize: 'var(--text-xs)', color: '#666' } }>{ g.total_participant_count }/{ MAX_P }</span> }
                   </div>
                   <div style={ { display: 'flex', gap: 6 } }>
-                    <button onClick={ () => viewDetail( g ) } style={ pill( sel?.id === g.id ) }>Details</button>
-                    <button onClick={ async () => { if ( await confirmDanger( 'delete', `Delete group "${g.subject || g.id}"? This cannot be undone.` ) ) { const ok = await api.deleteGroup( g.id ); if ( ok ) { toast.success( 'Deleted' ); setSel( null ); load( waba ); } } } }
-                      style={ { ...pill( false ), background: '#e5e7eb', color: '#374151', border: 'none' } }>Delete</button>
+                    <Button variant="secondary" size="sm" onClick={ () => viewDetail( g ) }>Details</Button>
+                    <Button variant="danger" size="sm" onClick={ async () => { if ( await confirmDanger( 'delete', `Delete group "${g.subject || g.id}"? This cannot be undone.` ) ) { const ok = await api.deleteGroup( g.id ); if ( ok ) { toast.success( 'Deleted' ); setSel( null ); load( waba ); } } } }
+                     >Delete</Button>
                   </div>
                 </div>
                 <div style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 4 } }>{ g.id }</div>
@@ -200,8 +199,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>
               <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>{ detail?.subject || sel.subject || 'Group' }</h3>
               <div style={ { display: 'flex', gap: 6 } }>
-                <button onClick={ () => setShowSettings( !showSettings ) } style={ pill( showSettings ) }>⚙ Settings</button>
-                <button onClick={ () => { setSel( null ); setDetail( null ); setInviteLink( '' ); } } style={ pill( false ) }>Close</button>
+                <Button variant="secondary" size="sm" onClick={ () => setShowSettings( !showSettings ) }>⚙ Settings</Button>
+                <Button variant="secondary" size="sm" onClick={ () => { setSel( null ); setDetail( null ); setInviteLink( '' ); } }>Close</Button>
               </div>
             </div>
 
@@ -244,7 +243,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     <div style={ { display: 'flex', gap: 8, marginTop: 4 } }>
                       <input value={ imageUrl } onChange={ e => setImageUrl( e.target.value ) } placeholder="https://example.com/image.png"
                         style={ { flex: 1, padding: '6px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 'var(--text-sm)' } } />
-                      <button onClick={ handleSetImage } style={ btn() }>Set Image</button>
+                      <Button variant="primary" size="sm" onClick={ handleSetImage }>Set Image</Button>
                     </div>
                   </div>
                 </div>
@@ -257,12 +256,12 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
               { inviteLink ? (
                 <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
                   <code style={ { fontSize: 'var(--text-xs)', background: '#f3f4f6', padding: '4px 8px', borderRadius: 4, wordBreak: 'break-all' } }>{ inviteLink }</code>
-                  <button type="button" onClick={ () => { void copy( inviteLink ); } } style={ pill( false ) } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Copied' : copy.isFailed( inviteLink ) ? 'Copy failed' : 'Copy' }</button>
-                  <button onClick={ async () => { if ( await confirm( 'Reset link?' ) ) { const l = await api.resetGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Reset' ); } } } }
-                    style={ { ...pill( false ), color: '#374151', borderColor: '#9ca3af' } }>Reset</button>
+                  <Button variant="secondary" size="sm" type="button" onClick={ () => { void copy( inviteLink ); } } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Copied' : copy.isFailed( inviteLink ) ? 'Copy failed' : 'Copy' }</Button>
+                  <Button variant="secondary" size="sm" onClick={ async () => { if ( await confirm( 'Reset link?' ) ) { const l = await api.resetGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Reset' ); } } } }
+                   >Reset</Button>
                 </div>
               ) : (
-                <button onClick={ async () => { const l = await api.getGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Fetched' ); } } } style={ btn() }>Get Invite Link</button>
+                <Button variant="primary" size="sm" onClick={ async () => { const l = await api.getGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Fetched' ); } } }>Get Invite Link</Button>
               ) }
             </div>
 
@@ -272,15 +271,15 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                 <h4 style={ { fontSize: 'var(--text-md)', margin: 0 } }>Join Requests</h4>
                 <div style={ { display: 'flex', gap: 6 } }>
                   { joinReqs.length > 0 && (
-                    <button onClick={ async () => {
+                    <Button variant="primary" size="sm" onClick={ async () => {
                       const ids = joinReqs.map( ( r: any ) => r.join_request_id );
                       await api.approveGroupJoinRequests( sel.id, ids );
                       toast.success( `Approved ${ids.length} request(s)` );
                       setJoinReqs( await api.getGroupJoinRequests( sel.id ) );
                       viewDetail( sel );
-                    } } style={ btn() }>Approve All ({ joinReqs.length })</button>
+                    } }>Approve All ({ joinReqs.length })</Button>
                   ) }
-                  <button onClick={ async () => { setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); } } style={ pill( false ) }>Refresh</button>
+                  <Button variant="secondary" size="sm" onClick={ async () => { setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); } }>Refresh</Button>
                 </div>
               </div>
               { joinReqs.length === 0 ? <p style={ { fontSize: 'var(--text-xs)', color: '#666', margin: 0 } }>No pending requests</p> : (
@@ -289,8 +288,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     <div key={ r.join_request_id } style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', background: 'var(--bg-secondary)', borderRadius: 4 } }>
                       <span style={ { fontSize: 'var(--text-sm)' } }><MaskedWaId value={ r.wa_id } allowReveal /></span>
                       <div style={ { display: 'flex', gap: 4 } }>
-                        <button onClick={ async () => { await api.approveGroupJoinRequests( sel.id, [ r.join_request_id ] ); toast.success( 'Approved' ); setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); viewDetail( sel ); } } style={ btn() }>Approve</button>
-                        <button onClick={ async () => { await api.rejectGroupJoinRequests( sel.id, [ r.join_request_id ] ); toast.success( 'Rejected' ); setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); } } style={ { ...btn( '#e5e7eb', '#374151' ) } }>Reject</button>
+                        <Button variant="primary" size="sm" onClick={ async () => { await api.approveGroupJoinRequests( sel.id, [ r.join_request_id ] ); toast.success( 'Approved' ); setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); viewDetail( sel ); } }>Approve</Button>
+                        <Button variant="secondary" size="sm" onClick={ async () => { await api.rejectGroupJoinRequests( sel.id, [ r.join_request_id ] ); toast.success( 'Rejected' ); setJoinReqs( await api.getGroupJoinRequests( sel.id ) ); } }>Reject</Button>
                       </div>
                     </div>
                   ) ) }
@@ -306,8 +305,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   { ( detail.participants.data || detail.participants || [] ).map( ( p: any, i: number ) => (
                     <span key={ i } style={ { padding: '4px 10px', background: 'var(--border)', borderRadius: 16, fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: 4 } }>
                       <MaskedWaId value={ p.wa_id || p } allowReveal />
-                      <button onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }
-                        style={ { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 'var(--text-md)', padding: 0 } }>×</button>
+                      <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove participant" onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }
+                       />
                     </span>
                   ) ) }
                 </div>
@@ -317,17 +316,20 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             {/* Send Message — supports text, image, document */ }
             <div style={ card }>
               <h4 style={ { fontSize: 'var(--text-md)', margin: '0 0 8px' } }>Send Group Message</h4>
-              <div style={ { display: 'flex', gap: 6, marginBottom: 8 } }>
-                { ( [ 'text', 'image', 'document' ] as const ).map( t => (
-                  <button key={ t } onClick={ () => setMsgType( t ) } style={ pill( msgType === t ) }>{ t === 'text' ? '💬 Text' : t === 'image' ? '🖼 Image' : '📄 Document' }</button>
-                ) ) }
+              <div style={ { marginBottom: 8 } }>
+                <Tabs
+                  variant="sub"
+                  items={ [ { id: 'text', label: '💬 Text' }, { id: 'image', label: '🖼 Image' }, { id: 'document', label: '📄 Document' } ] }
+                  activeTab={ msgType }
+                  onChange={ id => setMsgType( id as 'text' | 'image' | 'document' ) }
+                />
               </div>
               { msgType === 'text' ? (
                 <div style={ { display: 'flex', gap: 8 } }>
                   <input value={ msgText } onChange={ e => setMsgText( e.target.value ) } placeholder="Type a message..."
                     style={ { flex: 1, padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } }
                     onKeyDown={ e => e.key === 'Enter' && handleSend() } />
-                  <button onClick={ handleSend } disabled={ sending } style={ btn() }>{ sending ? '...' : 'Send' }</button>
+                  <Button variant="primary" size="sm" onClick={ handleSend } disabled={ sending }>{ sending ? '...' : 'Send' }</Button>
                 </div>
               ) : (
                 <div style={ { display: 'grid', gap: 8 } }>
@@ -335,7 +337,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
                   <input value={ caption } onChange={ e => setCaption( e.target.value ) } placeholder="Caption (optional)"
                     style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
-                  <button onClick={ handleSend } disabled={ sending } style={ { ...btn(), width: 'fit-content' } }>{ sending ? 'Sending...' : `Send ${msgType}` }</button>
+                  <Button variant="primary" size="sm" onClick={ handleSend } disabled={ sending }>{ sending ? 'Sending...' : `Send ${msgType}` }</Button>
                 </div>
               ) }
             </div>
