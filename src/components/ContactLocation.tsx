@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { mapScriptAction } from './VayuLokMapLifecycle';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import Button from './ui/Button';
+import ContextualFeedback from './ui/ContextualFeedback';
 
 /**
  * The map and address block on /contact/.
@@ -595,9 +596,9 @@ const ContactLocation: React.FC = () => {
         </div>
         { mapRequested && MAPS_KEY && mapStatus !== 'ready' && (
           <div className="cl-map-actions">
-            { mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
+            { mapStatus === 'loading' && <ContextualFeedback kind="processing" title="Loading map…" /> }
             { mapStatus === 'failed' && <>
-              <p className="cl-map-status" role="status">Map could not load. Trying the basic map.</p>
+              <ContextualFeedback kind="info" title="Interactive map unavailable" subtitle="Trying the basic map. You can retry the interactive map." />
               <Button variant="secondary" icon="refresh" className="cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</Button>
             </> }
           </div>
@@ -684,7 +685,7 @@ const ContactLocation: React.FC = () => {
         .cl-map:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         .cl-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
-        .cl-map-status{flex-basis:100%;margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
+        .cl-map-actions :global(.wc-contextual-feedback){flex-basis:100%;min-inline-size:0;max-inline-size:100%}
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
         .cl-lock{position:absolute;inset:0 0 26px 0;z-index:1;background:transparent;cursor:default}

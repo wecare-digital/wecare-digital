@@ -39,7 +39,7 @@ export default function GreenLedgerStyles() {
         /* Shared public-form-field owns invalid and focus paint; inline errors retain their ARIA association. */
         .gl-page .gl-error-text{margin:0;padding:var(--space-2);color:var(--public-status-neutral-ink);background:var(--public-status-neutral-surface);border-radius:var(--public-control-radius);font-size:var(--public-supporting-size);font-weight:500}
         .gl-page .gl-check-row{display:flex;gap:12px;align-items:flex-start;min-height:44px}
-        .gl-page .gl-checkbox{width:24px;height:24px;margin:10px 0 0;flex:none;accent-color:var(--gl-forest)}
+        .gl-page .gl-checkbox{margin:10px 0 0;flex:none}
         .gl-page .gl-help{font-size:var(--public-supporting-size);color:var(--gl-muted)}
         .gl-page .gl-help summary{width:max-content;max-width:100%;min-height:44px}
         .gl-page .gl-help p{margin:0 0 8px;padding:10px 12px;background:var(--gl-tint);border-radius:8px;color:var(--gl-ink)}

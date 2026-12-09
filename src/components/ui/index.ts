@@ -28,8 +28,8 @@ export { default as Table } from './Table';
 
 /**
  * Layer 2 - our own menus. Popover is the positioning-and-dismissal primitive; Select is the
- * first consumer. NO CALL SITE USES THEM YET, deliberately: the components land and are
- * proven in isolation before 159 of them depend on the contract.
+ * first consumer. Preserve native selection semantics and use the shared primitive
+ * for new or migrated controlled pickers.
  */
 export { default as Popover } from './Popover';
 export type { PopoverProps, PopoverLayer, PopoverDismissReason } from './Popover';
@@ -60,3 +60,5 @@ export { default as DataLoading } from './DataLoading';
 export { ContextualFeedback, InlineFeedbackStatus, CopyAnnouncer } from './ContextualFeedback';
 
 export { default as Checkbox } from './Checkbox';
+
+export { PublicSwitch as Switch } from '../PublicSelectionControls';

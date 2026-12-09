@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Checkbox from '../ui/Checkbox';
 import LegalAcceptanceStep, { PrivacyNotice } from '../LegalAcceptanceStep';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
@@ -135,7 +136,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       <small>{ idea.length } / { limit }</small>
     </label>
     { referral && <label className="osf-field">
-      <span><input type="checkbox" checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.</span>
+      <span><Checkbox checked={ permission } required disabled={ locked } onChange={ event => setPermission( event.target.checked ) } /> I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.</span>
     </label> }
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
