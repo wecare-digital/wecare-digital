@@ -14,7 +14,7 @@ import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONES = [
@@ -43,7 +43,6 @@ const WEBHOOK_FIELDS = [
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 16, marginBottom: 16 };
 const input: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
 const label: React.CSSProperties = { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444' };
-const btn: React.CSSProperties = { padding: '9px 16px', background: 'var(--accent)', color: 'var(--lime)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-md)', fontWeight: 600 };
 
 const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
     const { toast, feedback } = useInlineNotice();
@@ -153,7 +152,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                         <span><code>{ f.field }</code> — <span style={ { color: '#666' } }>{ f.desc }</span></span>
                     </label>
                 ) ) }
-                <button style={ btn } disabled={ subBusy } onClick={ subscribe }>{ subBusy ? 'Subscribing…' : 'Subscribe fields' }</button>
+                <Button variant="primary" size="sm" disabled={ subBusy } onClick={ subscribe }>{ subBusy ? 'Subscribing…' : 'Subscribe fields' }</Button>
             </div>
 
             <div style={ card }>
@@ -168,7 +167,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                 <p style={ { fontSize: 'var(--text-xs)', color: '#777' } }>For managed businesses with multiple portfolios enrolled in a parent BSUID account.</p>
                 <label style={ label }>Business Portfolio ID</label>
                 <input style={ input } value={ businessId } onChange={ e => setBusinessId( e.target.value ) } placeholder="Business ID" />
-                <button style={ btn } disabled={ parentBusy } onClick={ loadParent }>{ parentBusy ? 'Loading…' : 'Get parent BSUID account' }</button>
+                <Button variant="secondary" size="sm" disabled={ parentBusy } onClick={ loadParent }>{ parentBusy ? 'Loading…' : 'Get parent BSUID account' }</Button>
                 { parentResult && (
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
                         <div><strong>Account ID:</strong> { parentResult.parentBsuidAccountId || '(none)' }</div>
@@ -181,7 +180,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
             <div style={ { ...card, background: '#f0f9ff', border: '1px solid #bae6fd' } }>
                 <div style={ { display: 'flex', alignItems: 'center', justifyContent: 'space-between' } }>
                     <h3 style={ { marginTop: 0, marginBottom: 0, fontSize: 'var(--text-md)', color: '#0369a1' } }>Business username</h3>
-                    <button style={ { ...btn, padding: '4px 10px', fontSize: 'var(--text-xs)', background: '#e0f2fe', color: '#0369a1' } } disabled={ unameLoading } onClick={ loadUsername }>{ unameLoading ? 'Refreshing…' : 'Refresh' }</button>
+                    <Button variant="secondary" size="sm" disabled={ unameLoading } onClick={ loadUsername }>{ unameLoading ? 'Refreshing…' : 'Refresh' }</Button>
                 </div>
                 <div style={ { marginTop: 10, fontSize: 'var(--text-md)' } }>
                     { unameLoading ? (
@@ -215,7 +214,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                     <label style={ label }>Claim / change username (3&ndash;35 chars, a&ndash;z 0&ndash;9 . _)</label>
                     <div style={ { display: 'flex', gap: 8 } }>
                         <input style={ { ...input, marginBottom: 0 } } value={ claimInput } onChange={ e => setClaimInput( e.target.value ) } placeholder="e.g. wecaredigital" />
-                        <button style={ { ...btn, whiteSpace: 'nowrap' } } disabled={ claiming || !claimInput.trim() } onClick={ claimUsername }>{ claiming ? 'Claiming…' : 'Claim' }</button>
+                        <Button variant="primary" size="sm" disabled={ claiming || !claimInput.trim() } onClick={ claimUsername }>{ claiming ? 'Claiming…' : 'Claim' }</Button>
                     </div>
                     <p style={ { fontSize: 'var(--text-xs)', color: '#777', marginTop: 6, marginBottom: 0 } }>
                         A username maps 1:1 to this phone number and replaces the number in the chat profile once active. No delete option is provided here to avoid accidental removal.

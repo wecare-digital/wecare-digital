@@ -14,9 +14,9 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { API_BASE } from '../config/constants';
+import Button from './ui/Button';
 
 const GREEN = '#1a1a1a';
-const LIME = '#d1f470';
 
 const ENABLED = process.env.NEXT_PUBLIC_ENABLE_PARTNER_SIGNUP === 'true';
 const ES_CONFIG_ID = process.env.NEXT_PUBLIC_FB_ES_CONFIG_ID || '';
@@ -25,8 +25,6 @@ type Status = 'idle' | 'launching' | 'captured' | 'exchanging' | 'done' | 'error
 
 interface SignupResult { wabaId?: string; phoneNumberId?: string; businessId?: string; }
 
-const cta: React.CSSProperties = { padding: '14px 26px', background: LIME, color: GREEN, border: 'none', borderRadius: 12, fontSize: 16, fontWeight: 700, cursor: 'pointer' };
-const ctaDisabled: React.CSSProperties = { ...cta, background: '#eee', color: '#999', cursor: 'not-allowed' };
 
 interface StepResult { step: string; ok: boolean | null; detail?: string; }
 
@@ -143,7 +141,7 @@ const EmbeddedSignupPanel: React.FC<Props> = ( { admin = false, mode = 'onboard'
     {
         return (
             <div>
-                <button style={ ctaDisabled } disabled>Connect WhatsApp Business — coming soon</button>
+                <Button variant="primary" disabled>Connect WhatsApp Business — coming soon</Button>
                 <p style={ { fontSize: 13, color: '#777', marginTop: 12 } }>
                     { admin
                         ? 'Set NEXT_PUBLIC_FB_ES_CONFIG_ID (Meta Tech Provider config) to enable Embedded Signup.'
@@ -155,9 +153,9 @@ const EmbeddedSignupPanel: React.FC<Props> = ( { admin = false, mode = 'onboard'
 
     return (
         <div>
-            <button style={ busy ? ctaDisabled : cta } onClick={ launch } disabled={ busy }>
+            <Button variant="primary" onClick={ launch } disabled={ busy }>
                 { status === 'launching' ? 'Opening Meta signup…' : status === 'exchanging' ? 'Finishing setup…' : launchLabel }
-            </button>
+            </Button>
             <p style={ { fontSize: 13, color: '#777', marginTop: 12 } }>
                 { mode === 'migrate'
                     ? 'Migration requires two-step verification to be OFF on the number at the current provider. You’ll be guided through Meta’s secure flow.'

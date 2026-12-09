@@ -129,7 +129,7 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
       <aside className={styles.detailsPanel} role="dialog" aria-modal="true" aria-labelledby="wsc-detail-name">
         <header className={styles.detailsTop}>
           <div><p className={styles.overline}>Customer record</p><p className={styles.detailHint}>Canonical contact details</p></div>
-          <button ref={closeRef} type="button" className={styles.iconButton} onClick={onClose} aria-label="Close customer details">
+          <button data-wc-action="icon" ref={closeRef} type="button" className={styles.iconButton} onClick={onClose} aria-label="Close customer details">
             <CloseGlyph />
           </button>
         </header>
@@ -482,7 +482,7 @@ const CustomerList: React.FC = () => {
           <p className={styles.description}>One place for customer profiles, WhatsApp identities and delivery details.</p>
         </div>
         <div className={styles.headingButtons}>
-          <button type="button" className={styles.iconButton} onClick={() => void load()} disabled={loading || bulkBusy}
+          <button data-wc-action="icon" type="button" className={styles.iconButton} onClick={() => void load()} disabled={loading || bulkBusy}
             aria-label="Refresh customers" title="Refresh customers"><RefreshGlyph /></button>
           <button type="button" className={styles.primaryButton} data-wc-action="primary" data-wc-action-size="sm" onClick={() => { endSelection(); setEditorFor('new'); }} disabled={bulkBusy}>
             <PlusGlyph /> Create contact

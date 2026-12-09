@@ -234,12 +234,12 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-          <Button variant="primary" size="sm" onClick={handleRequestOTP} disabled={processing || !phoneId}>
+          <Button variant="secondary" size="sm" onClick={handleRequestOTP} disabled={processing || !phoneId}>
             {processing ? '...' : '1. Request OTP'}
           </Button>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             <input value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter code" maxLength={6} style={{ width: 100, padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-            <Button variant="primary" size="sm" onClick={handleVerifyOTP} disabled={processing || !otpCode}>
+            <Button variant="secondary" size="sm" onClick={handleVerifyOTP} disabled={processing || !otpCode}>
               2. Verify
             </Button>
           </div>
@@ -249,7 +249,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           <Button variant="secondary" size="sm" onClick={handleRegister} disabled={processing || !phoneId}>
             3. Register
           </Button>
-          <Button variant="secondary" size="sm" onClick={handleMigrate} disabled={processing || !phoneId || !targetWaba}>
+          <Button variant="primary" size="sm" onClick={handleMigrate} disabled={processing || !phoneId || !targetWaba}>
             4. Migrate
           </Button>
         </div>

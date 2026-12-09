@@ -14,7 +14,7 @@ import {
 } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
@@ -239,7 +239,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                                 <div key={ i } style={ { border: '1px solid #eee', borderRadius: 6, padding: 8, marginBottom: 8 } }>
                                     <div style={ { display: 'flex', justifyContent: 'space-between' } }>
                                         <strong style={ { fontSize: 'var(--text-xs)' } }>{ b.type }</strong>
-                                        <Button variant="ghost" size="sm" onClick={ () => removeButton( i ) }>remove</Button>
+                                        <Button variant="danger" size="sm" onClick={ () => removeButton( i ) }>remove</Button>
                                     </div>
                                     <input style={ inp } placeholder="Button text (≤25)" maxLength={ 25 } value={ b.text } onChange={ e => updateButton( i, { text: e.target.value } ) } />
                                     { b.type === 'URL' && <input style={ inp } placeholder="https://…" value={ b.url || '' } onChange={ e => updateButton( i, { url: e.target.value } ) } /> }
@@ -320,15 +320,15 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                             <CurlPreview spec={ { method: 'POST', url: 'https://graph.facebook.com/v27.0/{WABA_ID}/message_templates', body: templateDef } } />
                             <RawJsonDrawer data={ templateDef } label="Template JSON payload" defaultOpen />
                             { submitError && <MetaErrorPanel error={ submitError } /> }
-                            <Button variant="primary" size="sm" onClick={ submit } disabled={ submitting || ( result ? !result.ok : false ) } style={ { marginTop: 12 } }>
+                            <Button variant="primary" size="md" style={ { marginTop: 12 } } onClick={ submit } disabled={ submitting || ( result ? !result.ok : false ) }>
                                 { submitting ? 'Submitting…' : 'Submit to Meta' }
                             </Button>
                         </div>
                     ) }
 
                     <div style={ { display: 'flex', justifyContent: 'space-between', marginTop: 16 } }>
-                        <button onClick={ () => setStep( s => Math.max( 0, s - 1 ) ) } disabled={ step === 0 } style={ navBtn }>← Back</button>
-                        <button onClick={ () => setStep( s => Math.min( STEPS.length - 1, s + 1 ) ) } disabled={ step === STEPS.length - 1 } style={ navBtn }>Next →</button>
+                        <Button variant="ghost" size="sm" onClick={ () => setStep( s => Math.max( 0, s - 1 ) ) } disabled={ step === 0 }>← Back</Button>
+                        <Button variant="secondary" size="sm" onClick={ () => setStep( s => Math.min( STEPS.length - 1, s + 1 ) ) } disabled={ step === STEPS.length - 1 }>Next →</Button>
                     </div>
                 </div>
 
@@ -344,6 +344,5 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
     return <Layout user={ user } onSignOut={ signOut }>{ content }</Layout>;
 };
 
-const navBtn: React.CSSProperties = { padding: '8px 16px', border: '1px solid #d0d0d0', background: '#fff', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 'var(--text-sm)' };
 
 export default TemplateBuilder;

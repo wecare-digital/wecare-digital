@@ -269,7 +269,7 @@ export default function SubscribeSettings () {
     <div style={ card } aria-label="Launch status">
       <div style={ { display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' } }>
         <strong>Launch status</strong>
-        <button type="button" style={ button } onClick={ () => void refreshStatus() } disabled={ statusLoading }>{ statusLoading ? 'Checking…' : 'Refresh status' }</button>
+        <Button variant="secondary" size="sm" type="button" onClick={ () => void refreshStatus() } disabled={ statusLoading }>{ statusLoading ? 'Checking…' : 'Refresh status' }</Button>
       </div>
       { statusError && <p role="alert">Launch status unavailable: { statusError }</p> }
       { status && <>
@@ -287,9 +287,9 @@ export default function SubscribeSettings () {
           ] } />
         </div>
         <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 } }>
-          { !registry && !status.registryError && <button type="button" style={ button } disabled={ registrySaving } onClick={ () => void registerF001() }>Register F001 in FlowRegistry (DRAFT)</button> }
-          { registry && !registryPublished && canonicalPublished && <button type="button" style={ button } disabled={ registrySaving } onClick={ () => void setRegistryStatus( 'PUBLISHED' ) }>Mark registry PUBLISHED</button> }
-          { registry && registryPublished && <button type="button" style={ button } disabled={ registrySaving } onClick={ () => void setRegistryStatus( 'DRAFT' ) }>Return registry to DRAFT</button> }
+          { !registry && !status.registryError && <Button variant="secondary" size="sm" type="button" disabled={ registrySaving } onClick={ () => void registerF001() }>Register F001 in FlowRegistry (DRAFT)</Button> }
+          { registry && !registryPublished && canonicalPublished && <Button variant="secondary" size="sm" type="button" disabled={ registrySaving } onClick={ () => void setRegistryStatus( 'PUBLISHED' ) }>Mark registry PUBLISHED</Button> }
+          { registry && registryPublished && <Button variant="secondary" size="sm" type="button" disabled={ registrySaving } onClick={ () => void setRegistryStatus( 'DRAFT' ) }>Return registry to DRAFT</Button> }
         </div>
         <p style={ { fontSize: 12, color: 'var(--text-muted)' } }>Registry changes need the Admin role. Meta status comes from “Sync from Meta” and never changes the registry status by itself.</p>
       </> }
@@ -357,7 +357,7 @@ export default function SubscribeSettings () {
             </FieldFeedbackFrame></div>;
           } ) }
         </fieldset> ) }
-        <button type="submit" style={ button }>{ messagesSaving ? 'Saving…' : 'Save Subscribe messages' }</button>
+        <Button variant="primary" size="md" type="submit">{ messagesSaving ? 'Saving…' : 'Save Subscribe messages' }</Button>
       </fieldset>
     </form>
 
@@ -370,7 +370,7 @@ export default function SubscribeSettings () {
           <input aria-label="Find customer" value={ customerQuery } style={ input }
             onChange={ event => { setCustomerQuery( event.target.value ); setSelectedContact( null ); setCustomerMatches( [] ); setCustomerSearchMessage( '' ); } } />
         </label>
-        <button type="submit" style={ button } disabled={ searchingCustomers || !customerQuery.trim() }>{ searchingCustomers ? 'Searching…' : 'Search customers' }</button>
+        <Button variant="secondary" size="sm" type="submit" disabled={ searchingCustomers || !customerQuery.trim() }>{ searchingCustomers ? 'Searching…' : 'Search customers' }</Button>
       </form>
       { customerSearchMessage && <p role="status">{ customerSearchMessage }</p> }
       { customerMatches.length > 0 && <div aria-label="Customer search results" style={ { display: 'grid', gap: 8, marginTop: 12 } }>

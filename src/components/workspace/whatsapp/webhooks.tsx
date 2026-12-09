@@ -12,7 +12,7 @@ import Table from '../../../components/ui/Table';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer, LastSyncIndicator, StatusBadge, useConfirmDanger } from '../../../components/wa';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const WABAS = [

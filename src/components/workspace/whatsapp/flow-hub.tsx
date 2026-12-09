@@ -13,7 +13,7 @@ import { useUserRole } from '../../../hooks/useUserRole';
 import { staffReferralResponse } from '../../../lib/staffReferralResponse';
 import { staffWebsiteRequestDetail } from '../../../lib/staffWebsiteRequest';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface FlowHubProps {
   signOut?: () => void;
   user?: any;
@@ -277,10 +277,10 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
           <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' } }>
             <span style={ { fontSize: '0.85rem', color: 'var(--text-muted)' } }>{ visibleRegistry.length } retained customer Flows</span>
             <div style={ { display: 'flex', gap: '0.5rem' } }>
-              <Button variant="secondary" size="sm" onClick={ syncMeta } disabled={ metaSyncing || registryLoading }>
+              <Button variant="secondary" size="sm" type="button" onClick={ syncMeta } disabled={ metaSyncing || registryLoading }>
                 { metaSyncing ? 'Syncing Meta...' : 'Sync live Meta status' }
               </Button>
-              <Button variant="secondary" size="sm" onClick={ loadRegistry } disabled={ registryLoading }>
+              <Button variant="secondary" size="sm" type="button" onClick={ loadRegistry } disabled={ registryLoading }>
                 { registryLoading ? 'Loading...' : 'Refresh' }
               </Button>
             </div>
@@ -357,10 +357,10 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                 ) }
               </div>
               <div style={ { marginTop: '0.75rem', display: 'flex', gap: '0.5rem' } }>
-                <Button variant="secondary" size="sm" onClick={ handleRegisterFlow }>
+                <Button variant="primary" size="sm" onClick={ handleRegisterFlow }>
                   Save
                 </Button>
-                <Button variant="secondary" size="sm" onClick={ () => setShowRegForm( false ) }>
+                <Button variant="ghost" size="sm" onClick={ () => setShowRegForm( false ) }>
                   Cancel
                 </Button>
               </div>
@@ -398,7 +398,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   { key: 'flowId', header: 'Flow ID', render: ( f: any ) => <span style={ { fontFamily: 'monospace', fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.flowId }</span> },
                   { key: 'updatedAt', header: 'Last change', render: ( f: any ) => <span style={ { fontSize: '0.7rem', color: 'var(--text-muted)' } }>{ f.updatedAt ? formatDate( f.updatedAt ) : '—' }{ f.updatedBy ? ` · ${ f.updatedBy }` : '' }</span> },
                   { key: 'actions', header: 'Actions', render: ( f: any ) => (
-                    <Button variant="secondary" size="sm" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }>
+                    <Button variant="secondary" size="sm" type="button" onClick={ () => editFlow( f ) } aria-label={ `Edit ${ f.flowCode || f.flowId }` }>
                       Edit
                     </Button>
                   ) },
@@ -605,7 +605,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
               placeholder="Phone number (e.g. 919876543210)"
               style={ { padding: '0.4rem 0.8rem', fontSize: '0.8rem', border: '1px solid #d1d5db', borderRadius: '0.25rem', width: '250px' } }
               onKeyDown={ e => e.key === 'Enter' && loadJourney() } />
-            <Button variant="secondary" size="sm" onClick={ loadJourney } disabled={ journeyLoading }>
+            <Button variant="primary" size="sm" onClick={ loadJourney } disabled={ journeyLoading }>
               { journeyLoading ? 'Loading...' : 'View Journey' }
             </Button>
           </div>

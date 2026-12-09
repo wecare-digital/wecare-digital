@@ -40,11 +40,6 @@ const RefreshIcon = ( { size = 14 }: { size?: number } ) => (
     <polyline points="23 4 23 10 17 10" /><polyline points="1 20 1 14 7 14" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
   </svg>
 );
-const TrashIcon = ( { size = 14 }: { size?: number } ) => (
-  <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-  </svg>
-);
 
 interface DeviceToken {
   deviceId: string;
@@ -281,7 +276,7 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     { key: 'userId', header: 'User', render: d => <span style={ { fontSize: 'var(--text-sm)' } }>{ d.userId }</span> },
                     { key: 'deviceId', header: 'Token', render: d => <div style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }>{ d.deviceId }</div> },
                     { key: 'registeredAt', header: 'Registered', render: d => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ new Date( d.registeredAt ).toLocaleString() }</span> },
-                    { key: 'action', header: 'Action', render: () => <button className="push-icon-btn" title="Remove"><TrashIcon /></button> },
+                    { key: 'action', header: 'Action', render: () => <Button variant="danger" size="sm" icon="delete" iconOnly ariaLabel="Remove" /> },
                   ] } />
                 </div>
               ) }
@@ -392,8 +387,6 @@ const pushStyles = `
 .push-badge.ios{background:#f0f0ff;color:#6366f1;border:1px solid #c7d2fe}
 .push-badge.android{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0}
 .push-badge.all{background:var(--bg-secondary);color:var(--accent);border:1px solid var(--border)}
-.push-icon-btn{width:32px;height:32px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
-.push-icon-btn:hover{border-color:#374151;color:#374151;background:#f5f5f5}
 .push-empty{text-align:center;padding:48px 20px;color:var(--text-muted)}
 .push-empty h4{margin:12px 0 4px;color:var(--accent);font-size:var(--text-base)}
 .push-empty p{margin:0;font-size:var(--text-sm);max-width:360px;margin:0 auto;line-height:1.5}

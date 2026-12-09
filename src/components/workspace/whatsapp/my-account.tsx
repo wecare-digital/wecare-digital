@@ -16,7 +16,7 @@ import { authFetch } from '../../../api/client';
 import { openExternal } from '../../../lib/capacitor';
 import { API_BASE } from '../../../config/constants';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
@@ -211,7 +211,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         style={ { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)', marginBottom: 8 } } />
                     <textarea value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text"
                         style={ { width: '100%', minHeight: 80, padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)', marginBottom: 8 } } />
-                    <Button variant="primary" size="sm" onClick={ sendMessage } disabled={ sending }>
+                    <Button variant="primary" size="md" onClick={ sendMessage } disabled={ sending }>
                         { sending ? 'Sending…' : 'Send message' }
                     </Button>
                 </div>

@@ -526,29 +526,29 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                       <span className="field-hint">Role that grants SNS publish permissions (optional)</span>
                     </div>
                     <div className="sns-actions">
-                      <button
-                        className="sns-btn subscribe"
+                      <Button variant="primary" size="sm"
+                       
                         onClick={handleSubscribeSNS}
                         disabled={snsLoading}
                       >
                         {snsLoading ? 'Processing...' : snsStatus?.isSubscribed ? 'Update Subscription' : 'Subscribe to SNS'}
-                      </button>
+                      </Button>
                       {snsStatus?.isSubscribed && (
-                        <button
-                          className="sns-btn unsubscribe"
+                        <Button variant="danger" size="sm"
+                         
                           onClick={handleUnsubscribeSNS}
                           disabled={snsLoading}
                         >
                           {snsLoading ? 'Processing...' : 'Unsubscribe'}
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        className="sns-btn refresh"
+                      <Button variant="secondary" size="sm"
+                       
                         onClick={() => loadSnsStatus()}
                         disabled={snsLoading}
                       >
                         Refresh Status
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

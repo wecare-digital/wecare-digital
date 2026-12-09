@@ -17,7 +17,7 @@ import Select, { type SelectOption } from '../../../components/ui/Select';
 import Table from '../../../components/ui/Table';
 import Tabs from '../../../components/ui/Tabs';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONE_NUMBERS = [
@@ -1111,7 +1111,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 </p>
               </div>
               <div style={ { display: 'flex', alignItems: 'center', gap: '12px' } }>
-                <Button variant="primary" size="sm" onClick={ loadActiveCalls }>
+                <Button variant="secondary" size="sm" onClick={ loadActiveCalls }>
                   Refresh
                 </Button>
                 <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
@@ -1272,13 +1272,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                               <Button variant="primary" size="sm" onClick={ () => answerCallWebRTC( call ) }>
                                 Answer
                               </Button>
-                              <Button variant="primary" size="sm" onClick={ () => rejectCall( call.callId, call.phoneNumberId ) }>
+                              <Button variant="danger" size="sm" onClick={ () => rejectCall( call.callId, call.phoneNumberId ) }>
                                 Reject
                               </Button>
                             </>
                           ) }
                           { call.status === 'connected' && (
-                            <Button variant="primary" size="sm" onClick={ () => { hangupCall( call.callId, call.phoneNumberId ); cleanupWebRTC(); } }>
+                            <Button variant="danger" size="sm" onClick={ () => { hangupCall( call.callId, call.phoneNumberId ); cleanupWebRTC(); } }>
                               Hang Up
                             </Button>
                           ) }
@@ -1324,10 +1324,10 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <input value={ outboundPermissionText } onChange={ e => setOutboundPermissionText( e.target.value ) }
                         style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)' } } />
                     </div>
-                    <Button variant="primary" size="sm" onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() } style={ { whiteSpace: 'nowrap' } }>
+                    <Button variant="primary" size="sm" onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() }>
                       { outboundLoading ? 'Sending...' : 'Request Permission' }
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={ sendPermissionTemplate } disabled={ outboundLoading || !outboundPhone.trim() } title="For brand-new numbers outside the 24h window (uses approved wd_call_permission template)" style={ { whiteSpace: 'nowrap' } }>
+                    <Button variant="secondary" size="sm" onClick={ sendPermissionTemplate } disabled={ outboundLoading || !outboundPhone.trim() } title="For brand-new numbers outside the 24h window (uses approved wd_call_permission template)">
                       { outboundLoading ? '...' : 'Send Template' }
                     </Button>
                   </div>
@@ -1352,7 +1352,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     <Button variant="secondary" size="sm" onClick={ checkOutboundPermission } disabled={ outboundLoading }>
                       Check permission
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={ resetOutbound }>
+                    <Button variant="ghost" size="sm" onClick={ resetOutbound }>
                       Cancel
                     </Button>
                   </div>
@@ -1372,7 +1372,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Calling { outboundPhone }...</div>
                     <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>Ringing — waiting for user to pick up</div>
                   </div>
-                  <Button variant="primary" size="sm" onClick={ hangupOutbound }>
+                  <Button variant="ghost" size="sm" onClick={ hangupOutbound }>
                     Cancel
                   </Button>
                 </div>
@@ -1387,10 +1387,10 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <div style={ { fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' } }>{ fmtDuration( outboundCallDuration ) }</div>
                     </div>
                     <div style={ { display: 'flex', gap: '8px' } }>
-                      <Button variant={ outboundMuted ? 'primary' : 'secondary' } size="sm" onClick={ toggleOutboundMute }>
+                      <Button variant="secondary" size="sm" onClick={ toggleOutboundMute }>
                         { outboundMuted ? 'Unmute' : 'Mute' }
                       </Button>
-                      <Button variant="primary" size="sm" onClick={ hangupOutbound }>
+                      <Button variant="danger" size="sm" onClick={ hangupOutbound }>
                         Hang Up
                       </Button>
                     </div>
@@ -1762,9 +1762,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       } }>
                         { step.code }
                       </pre>
-                      <Button variant="secondary" size="sm"
+                      <Button variant="secondary" size="sm" style={ { position: 'absolute', top: '8px', right: '8px' } }
+                        type="button"
                         aria-label="Copy calling example code"
-                        onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } } style={ { position: 'absolute', top: '8px', right: '8px', minWidth: '44px' } }>
+                        onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
+                       
+                      >
                         { copy.isCopied( step.code! ) ? 'Copied' : copy.isFailed( step.code! ) ? 'Copy failed' : 'Copy' }
                       </Button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
@@ -1942,7 +1945,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
               {/* Save Button */ }
               <div style={ { display: 'flex', gap: 12, alignItems: 'center', marginTop: 20 } }>
-                <Button variant="primary" size="sm" onClick={ saveCallingSettings } disabled={ savingSettings }>
+                <Button variant="primary" size="md" onClick={ saveCallingSettings } disabled={ savingSettings }>
                   { savingSettings ? 'Saving...' : 'Enable Calling / Save Settings' }
                 </Button>
                 <Button variant="secondary" size="sm" onClick={ loadCallingSettings } disabled={ loadingSettings }>

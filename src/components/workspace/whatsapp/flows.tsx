@@ -10,7 +10,7 @@ import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { publishedFlowById } from '../../../lib/canonicalFlows';
 
-import Button from '../../ui/Button';
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const statusColor = (status: string): string =>
@@ -75,10 +75,10 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: 20 }}>Published customer Flows</h2>
           <div style={{ display: 'flex', gap: 8 }}>
-            <Button variant="secondary" size="sm" onClick={() => void loadFlows()} disabled={loading}>
+            <Button variant="secondary" size="sm" type="button" onClick={() => void loadFlows()} disabled={loading}>
               {loading ? 'Refreshing...' : 'Refresh Meta'}
             </Button>
-            <Button variant="primary" size="sm" onClick={() => void syncMeta()} disabled={syncing || loading}>
+            <Button variant="primary" size="sm" type="button" onClick={() => void syncMeta()} disabled={syncing || loading}>
               {syncing ? 'Syncing...' : 'Sync live Meta status'}
             </Button>
           </div>
@@ -99,7 +99,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
                   <span style={{ color: statusColor(String(flow.status || '')) }}>{flow.status}</span>
                 </div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>ID: {flow.id}</div>
-                <Button variant="secondary" size="sm" onClick={() => void viewDetails(flow)} style={ { marginTop: 10 } }>
+                <Button variant="secondary" size="sm" style={ { marginTop: 10 } } type="button" onClick={() => void viewDetails(flow)}>
                   Details
                 </Button>
               </div>
@@ -110,7 +110,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
           <div style={{ marginTop: 20, padding: 16, background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 8 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <h3 style={{ margin: 0 }}>Flow Details: {flowDetail.name}</h3>
-              <button type="button" onClick={() => setFlowDetail(null)}>Close</button>
+              <Button variant="ghost" size="sm" type="button" onClick={() => setFlowDetail(null)}>Close</Button>
             </div>
             <p>ID: {flowDetail.id} · Meta status: {flowDetail.status}</p>
             <p>JSON version: {flowDetail.json_version || 'N/A'} · Data API: {flowDetail.data_api_version || 'N/A'}</p>

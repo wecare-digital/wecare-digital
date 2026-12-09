@@ -103,7 +103,7 @@ const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = 
                                 <span style={ { fontSize: 'var(--text-xs)', color: '#888' } }>{ c.detail }</span>
                             </div>
                         ) ) }
-                        <Button variant="primary" size="sm" onClick={ doPublish } disabled={ !allPass || publishing } style={ { marginTop: 14 } }>{ publishing ? 'Publishing…' : allPass ? 'Publish flow' : 'Resolve all items to publish' }</Button>
+                        <Button variant="primary" size="md" style={ { marginTop: 14 } } onClick={ doPublish } disabled={ !allPass || publishing }>{ publishing ? 'Publishing…' : allPass ? 'Publish flow' : 'Resolve all items to publish' }</Button>
                     </div>
 
                     <ValidationErrorList errors={ validationErrors } />
