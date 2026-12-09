@@ -138,8 +138,8 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
 
             <div style={ card }>
                 <div style={ { display: 'flex', gap: 8, marginBottom: 14 } }>
-                    <button onClick={ () => setMode( 'onboard' ) } style={ { padding: '8px 14px', borderRadius: 8, border: '1px solid #d0d0d0', background: mode === 'onboard' ? 'var(--accent)' : '#fff', color: mode === 'onboard' ? '#fff' : '#333', cursor: 'pointer', fontWeight: 600 } }>Onboard new / existing</button>
-                    <button onClick={ () => setMode( 'migrate' ) } style={ { padding: '8px 14px', borderRadius: 8, border: '1px solid #d0d0d0', background: mode === 'migrate' ? 'var(--accent)' : '#fff', color: mode === 'migrate' ? '#fff' : '#333', cursor: 'pointer', fontWeight: 600 } }>Migrate from another provider</button>
+                    <Button variant={ mode === 'onboard' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMode( 'onboard' ) }>Onboard new / existing</Button>
+                    <Button variant={ mode === 'migrate' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMode( 'migrate' ) }>Migrate from another provider</Button>
                 </div>
                 <div style={ { marginBottom: 12 } }>
                     <div style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', marginBottom: 4 } }>Customer email (optional — auto-creates their limited login)</div>

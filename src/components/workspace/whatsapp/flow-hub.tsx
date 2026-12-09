@@ -265,14 +265,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
       {/* The dedicated Responses route is read-only. Registry and operational actions stay in the existing full hub. */}
       { !responsesOnly && <div style={ { display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' } }>
         { ( [ 'registry', 'submissions', 'payments', 'stats', 'journey' ] as const ).map( tab => (
-          <button key={ tab } onClick={ () => setActiveTab( tab ) }
-            style={ {
-              padding: '0.5rem 1rem', border: 'none', borderRadius: '0.375rem 0.375rem 0 0', cursor: 'pointer',
-              background: activeTab === tab ? '#1a1a1a' : '#f3f4f6', color: activeTab === tab ? '#fff' : '#374151',
-              fontWeight: activeTab === tab ? 600 : 400, fontSize: '0.85rem',
-            } }>
+          <Button variant={ activeTab === tab ? 'primary' : 'secondary' } size="sm" key={ tab } onClick={ () => setActiveTab( tab ) }>
             { tab === 'registry' ? 'Registry' : tab === 'submissions' ? 'Submissions' : tab === 'payments' ? 'Payments' : tab === 'stats' ? 'Analytics' : 'Journey' }
-          </button>
+          </Button>
         ) ) }
       </div> }
 

@@ -97,8 +97,8 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
             <div style={ { marginBottom: 12 } }>
                 <label style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Message Type</label>
                 <div style={ { display: 'flex', gap: 8 } }>
-                    <button onClick={ () => setMessageType( 'template' ) } style={ { padding: '6px 16px', borderRadius: 6, border: messageType === 'template' ? '2px solid var(--accent)' : '1px solid #d1d5db', background: messageType === 'template' ? '#f0fdf4' : '#fff', cursor: 'pointer' } }>Template</button>
-                    <button onClick={ () => setMessageType( 'text' ) } style={ { padding: '6px 16px', borderRadius: 6, border: messageType === 'text' ? '2px solid var(--accent)' : '1px solid #d1d5db', background: messageType === 'text' ? '#f0fdf4' : '#fff', cursor: 'pointer' } }>Text</button>
+                    <Button variant={ messageType === 'template' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMessageType( 'template' ) }>Template</Button>
+                    <Button variant={ messageType === 'text' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMessageType( 'text' ) }>Text</Button>
                 </div>
             </div>
 
