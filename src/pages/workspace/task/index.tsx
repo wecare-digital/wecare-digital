@@ -35,6 +35,7 @@ import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
+import Table from '../../../components/ui/Table';
 
 /* LAYOUT ONLY - `.tk-filters` is a flex row and `.tk-fg` a column, so the field needs a
    width of its own: the trigger shows the selected label while a native select sized itself
@@ -213,69 +214,34 @@ const TasksPage: React.FC<PageProps> = () => {
           </div>
 
           <div className="tk-table-wrap">
-            <table className="tk-table">
-              <thead>
-                <tr>
-                  <th>Conversation</th>
-                  <th>Status</th>
-                  <th>Assignee</th>
-                  <th>Tags</th>
-                  <th>Notes</th>
-                  <th>Updated</th>
-                  <th aria-label="Move" />
-                </tr>
-              </thead>
-              <tbody>
-                { loading ? (
-                  <tr><td colSpan={ 7 } className="tk-state">Loading…</td></tr>
-                ) : filtered.length === 0 ? (
-                  <tr>
-                    <td colSpan={ 7 } className="tk-state">
-                      { rows.length === 0
-                        ? 'No conversations have a status or assignee yet. Set one from the inbox and it appears here.'
-                        : 'Nothing matches these filters.' }
-                    </td>
-                  </tr>
-                ) : filtered.map( ( r ) => {
-                  const paint = STATUS_PAINT[ r.status ] || STATUS_PAINT.open;
-                  return (
-                    <tr key={ r.conversationId }>
-                      <td>
-                        <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
-                          className="tk-link">{ label( r.conversationId ) }</Link>
-                      </td>
-                      <td>
-                        <span className="tk-badge"
-                          style={ { background: paint.bg, color: paint.fg } }>
-                          { r.status }
-                        </span>
-                      </td>
-                      <td className="tk-who">
-                        { r.assignee?.trim() || <span className="tk-muted">Unassigned</span> }
-                      </td>
-                      <td>
-                        { r.tags?.length
-                          ? r.tags.map( ( t ) => <span key={ t } className="tk-tag">{ t }</span> )
-                          : <span className="tk-muted">—</span> }
-                      </td>
-                      <td className="tk-muted">{ r.notes?.length || 0 }</td>
-                      <td className="tk-when">{ when( r.updatedAt ) }</td>
-                      <td>
-                        <div className="tk-move">
-                          { STATUSES.filter( ( s ) => s.id !== r.status ).map( ( s ) => (
-                            <button key={ s.id } type="button" className="tk-move-btn"
-                              disabled={ savingId === r.conversationId }
-                              onClick={ () => move( r, s.id ) }>
-                              { s.label }
-                            </button>
-                          ) ) }
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                } ) }
-              </tbody>
-            </table>
+          <Table<any> ariaLabel="Conversation tasks" keyField="conversationId" data={ filtered } loading={ loading } loadingMessage="Loading…" stateClassName="tk-state"
+            emptyMessage={ rows.length === 0
+              ? 'No conversations have a status or assignee yet. Set one from the inbox and it appears here.'
+              : 'Nothing matches these filters.' }
+            columns={ [
+              { key: 'conversation', header: 'Conversation', render: ( r: any ) => (
+                <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
+                  className="tk-link">{ label( r.conversationId ) }</Link>
+              ) },
+              { key: 'status', header: 'Status', render: ( r: any ) => { const paint = STATUS_PAINT[ r.status as keyof typeof STATUS_PAINT ] || STATUS_PAINT.open; return <span className="tk-badge" style={ { background: paint.bg, color: paint.fg } }>{ r.status }</span>; } },
+              { key: 'assignee', header: 'Assignee', render: ( r: any ) => <span className="tk-who">{ r.assignee?.trim() || <span className="tk-muted">Unassigned</span> }</span> },
+              { key: 'tags', header: 'Tags', render: ( r: any ) => r.tags?.length
+                ? r.tags.map( ( t: string ) => <span key={ t } className="tk-tag">{ t }</span> )
+                : <span className="tk-muted">—</span> },
+              { key: 'notes', header: 'Notes', render: ( r: any ) => <span className="tk-muted">{ r.notes?.length || 0 }</span> },
+              { key: 'updatedAt', header: 'Updated', render: ( r: any ) => <span className="tk-when">{ when( r.updatedAt ) }</span> },
+              { key: 'move', header: '', headerAriaLabel: 'Move', render: ( r: any ) => (
+                <div className="tk-move">
+                  { STATUSES.filter( ( s ) => s.id !== r.status ).map( ( s ) => (
+                    <button key={ s.id } type="button" className="tk-move-btn"
+                      disabled={ savingId === r.conversationId }
+                      onClick={ () => move( r, s.id ) }>
+                      { s.label }
+                    </button>
+                  ) ) }
+                </div>
+              ) },
+            ] } />
           </div>
 
           <div className="tk-mobile-list" aria-live="polite">
@@ -384,10 +350,7 @@ const TasksPage: React.FC<PageProps> = () => {
           .tk-fg select:focus{outline:none;border-color:var(--lime)}
           .tk-actions{margin-left:auto}
 
-          .tk-table-wrap{
-            background:#fff;border:1px solid var(--border);border-radius:13px;
-            overflow:hidden;margin:0 0 18px;
-          }
+          .tk-table-wrap{margin:0 0 18px}
           .tk-mobile-list{display:none}
           .tk-table{width:100%;border-collapse:collapse}
           .tk-table th{

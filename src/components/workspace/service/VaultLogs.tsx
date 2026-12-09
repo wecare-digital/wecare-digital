@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import type { SecureFileLog } from '../../../api/client';
 import Spinner from '../../../components/ui/Spinner';
 import EmptyState from '../../../components/ui/EmptyState';
+import Table from '../../ui/Table';
 import VaultMessageTimeline from './VaultMessageTimeline';
 import { parseVaultJourney, type VaultRegistryJourney } from './VaultJourneyPreview';
 
@@ -107,77 +108,64 @@ export default function VaultLogs () {
       ) }
 
       { !loading && logs.length > 0 && (
-        <div className="vl-table-wrap">
-          <table className="vl-table">
-            <thead>
-              <tr>
-                <th>Created</th>
-                <th>File</th>
-                <th>Customer</th>
-                <th>Uploaded by</th>
-                <th>Payment sent by</th>
-                <th>Access sent by</th>
-                <th>S3 source</th>
-                <th>S3 delivery</th>
-                <th>Record</th>
-                <th>Status</th>
-                <th>WhatsApp message log</th>
-              </tr>
-            </thead>
-            <tbody>
-              { logs.map( row => (
-                <tr key={ row.fileId }>
-                  <td data-label="Created">{ when( row.createdAt ) }</td>
-                  <td data-label="File">
-                    <strong>{ row.displayName || row.fileId }</strong>
-                    <small>Private UUID filename · { row.fileId }</small>
-                  </td>
-                  <td data-label="Customer">
-                    <strong>{ row.ownerName || '—' }</strong>
-                    <small>{ row.ownerPhoneMasked || '—' }</small>
-                  </td>
-                  <td data-label="Uploaded by" className="vl-mono">{ row.uploadedBy || 'Legacy / unknown' }</td>
-                  <td data-label="Payment sent by">
-                    <strong className="vl-mono">{ row.lastPaymentRequestedBy || '—' }</strong>
-                    <small>{ when( row.lastPaymentRequestedAt ) }</small>
-                  </td>
-                  <td data-label="Access sent by">
-                    <strong className="vl-mono">{ row.lastAccessSentBy || '—' }</strong>
-                    <small>{ when( row.lastAccessSentAt ) }</small>
-                  </td>
-                  <td data-label="S3 source">
-                    <span className={ row.storageOriginalPresent === true ? 'ok' : row.storageOriginalPresent === false ? 'bad' : '' }>
-                      { storageLabel( row.storageOriginalPresent ) }
-                    </span>
-                  </td>
-                  <td data-label="S3 delivery">
-                    <span className={ row.storageDeliveryPresent === true ? 'ok' : row.storageDeliveryPresent === false ? 'bad' : '' }>
-                      { storageLabel( row.storageDeliveryPresent ) }
-                    </span>
-                  </td>
-                  <td data-label="Record">
-                    <span className={ row.legacyRecord ? 'legacy' : 'current' }>
-                      { row.legacyRecord ? 'Legacy' : 'Current' }
-                    </span>
-                  </td>
-                  <td data-label="Status">
-                    <strong>{ row.status || '—' }</strong>
-                    { row.revokedAt && <small>Revoked { when( row.revokedAt ) }{ row.revokedBy ? ` by ${ row.revokedBy }` : '' }</small> }
-                  </td>
-                  <td data-label="WhatsApp message log">
-                    <details className="vl-message-details" open={ expandedFileId === row.fileId }>
-                      <summary onClick={ event => {
-                        event.preventDefault();
-                        setExpandedFileId( current => current === row.fileId ? '' : row.fileId );
-                      } }>5 stages · timestamps &amp; delivery</summary>
-                      { expandedFileId === row.fileId && <VaultMessageTimeline file={ row } journey={ journey } /> }
-                    </details>
-                  </td>
-                </tr>
-              ) ) }
-            </tbody>
-          </table>
-        </div>
+        <Table<any> ariaLabel="Vault files" tableClassName="vl-table" keyField="fileId" data={ logs } columns={ [
+          { key: 'createdAt', header: 'Created', dataLabel: true, render: ( row: any ) => when( row.createdAt ) },
+          { key: 'file', header: 'File', dataLabel: true, render: ( row: any ) => (
+            <>
+              <strong>{ row.displayName || row.fileId }</strong>
+              <small>Private UUID filename · { row.fileId }</small>
+            </>
+          ) },
+          { key: 'customer', header: 'Customer', dataLabel: true, render: ( row: any ) => (
+            <>
+              <strong>{ row.ownerName || '—' }</strong>
+              <small>{ row.ownerPhoneMasked || '—' }</small>
+            </>
+          ) },
+          { key: 'uploadedBy', header: 'Uploaded by', dataLabel: true, render: ( row: any ) => <span className="vl-mono">{ row.uploadedBy || 'Legacy / unknown' }</span> },
+          { key: 'payment', header: 'Payment sent by', dataLabel: true, render: ( row: any ) => (
+            <>
+              <strong className="vl-mono">{ row.lastPaymentRequestedBy || '—' }</strong>
+              <small>{ when( row.lastPaymentRequestedAt ) }</small>
+            </>
+          ) },
+          { key: 'access', header: 'Access sent by', dataLabel: true, render: ( row: any ) => (
+            <>
+              <strong className="vl-mono">{ row.lastAccessSentBy || '—' }</strong>
+              <small>{ when( row.lastAccessSentAt ) }</small>
+            </>
+          ) },
+          { key: 's3Source', header: 'S3 source', dataLabel: true, render: ( row: any ) => (
+            <span className={ row.storageOriginalPresent === true ? 'ok' : row.storageOriginalPresent === false ? 'bad' : '' }>
+              { storageLabel( row.storageOriginalPresent ) }
+            </span>
+          ) },
+          { key: 's3Delivery', header: 'S3 delivery', dataLabel: true, render: ( row: any ) => (
+            <span className={ row.storageDeliveryPresent === true ? 'ok' : row.storageDeliveryPresent === false ? 'bad' : '' }>
+              { storageLabel( row.storageDeliveryPresent ) }
+            </span>
+          ) },
+          { key: 'record', header: 'Record', dataLabel: true, render: ( row: any ) => (
+            <span className={ row.legacyRecord ? 'legacy' : 'current' }>
+              { row.legacyRecord ? 'Legacy' : 'Current' }
+            </span>
+          ) },
+          { key: 'status', header: 'Status', dataLabel: true, render: ( row: any ) => (
+            <>
+              <strong>{ row.status || '—' }</strong>
+              { row.revokedAt && <small>Revoked { when( row.revokedAt ) }{ row.revokedBy ? ` by ${ row.revokedBy }` : '' }</small> }
+            </>
+          ) },
+          { key: 'messageLog', header: 'WhatsApp message log', dataLabel: true, render: ( row: any ) => (
+            <details className="vl-message-details" open={ expandedFileId === row.fileId }>
+              <summary onClick={ event => {
+                event.preventDefault();
+                setExpandedFileId( current => current === row.fileId ? '' : row.fileId );
+              } }>5 stages · timestamps &amp; delivery</summary>
+              { expandedFileId === row.fileId && <VaultMessageTimeline file={ row } journey={ journey } /> }
+            </details>
+          ) },
+        ] } />
       ) }
 
       <style jsx>{`
@@ -193,17 +181,14 @@ export default function VaultLogs () {
         .vl-filter button{min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer}
         .vl-alert,.vl-empty,.vl-loading,.vl-note{padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text-muted)}
         .vl-loading{display:flex;align-items:center;gap:8px}
-        .vl-table-wrap{overflow:auto;border:1px solid var(--border);border-radius:14px;background:#fff}
-        .vl-table{width:100%;border-collapse:collapse;min-width:1340px}
+        :global(.vl-table){min-width:1340px}
         .vl-message-details{min-width:180px;max-width:350px}
         .vl-message-details>summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:800;white-space:nowrap;padding:8px 0}
         .vl-message-details[open]{min-width:300px;max-width:380px}
         .vl-message-details>section{margin-top:10px}
-        th,td{padding:13px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);font-size:13px}
-        th{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);background:#f8faf9}
-        tbody tr:last-child td{border-bottom:0}
-        td strong,td small{display:block}
-        td small{margin-top:4px;color:var(--text-muted)}
+        :global(.vl-table td){vertical-align:top}
+        :global(td) strong,:global(td) small{display:block}
+        :global(td) small{margin-top:4px;color:var(--text-muted)}
         .vl-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
         .ok,.bad,.legacy,.current{display:inline-flex;padding:4px 8px;border-radius:999px;font-weight:800;font-size:11px}
         .ok,.current{background:#dcfce7;color:#166534}
@@ -214,18 +199,17 @@ export default function VaultLogs () {
           .vl-filter>div{min-width:0;align-items:stretch}
           .vl-filter input{font-size:16px;min-width:0}
           .vl-filter button{flex:0 0 auto}
-          .vl-table-wrap{overflow:visible;border:0;background:transparent}
-          .vl-table,.vl-table tbody{display:block;min-width:0;width:100%}
-          .vl-table thead{display:none}
-          .vl-table tbody{display:grid;gap:12px}
-          .vl-table tr{display:block;border:1px solid var(--border);border-radius:14px;background:#fff;overflow:hidden}
-          .vl-table td{display:grid;grid-template-columns:minmax(110px,34%) minmax(0,1fr);gap:12px;width:100%;box-sizing:border-box}
-          .vl-table td::before{content:attr(data-label);font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted)}
+          :global(.vl-table),:global(.vl-table tbody){display:block;min-width:0;width:100%}
+          :global(.vl-table thead){display:none}
+          :global(.vl-table tbody){display:grid;gap:12px}
+          :global(.vl-table tr){display:block;border:1px solid var(--border);border-radius:14px;background:#fff;overflow:hidden}
+          :global(.vl-table td){display:grid;grid-template-columns:minmax(110px,34%) minmax(0,1fr);gap:12px;width:100%;box-sizing:border-box}
+          :global(.vl-table td::before){content:attr(data-label);font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text-muted)}
         }
         @media(max-width:399px){
           .vl-filter>div{flex-direction:column}
           .vl-filter button{width:100%}
-          .vl-table td{grid-template-columns:1fr;gap:5px;overflow-wrap:anywhere}
+          :global(.vl-table td){grid-template-columns:1fr;gap:5px;overflow-wrap:anywhere}
         }
       `}</style>
     </section>

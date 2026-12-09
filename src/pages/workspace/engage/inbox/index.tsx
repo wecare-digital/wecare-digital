@@ -29,6 +29,7 @@ import { WHATSAPP_PHONES, PAYMENT_PHONES, DEFAULT_GSTIN, PAYMENT_CONFIG, GST_RAT
 import { searchEmojiCategories } from '../../../../lib/emoji-data';
 import { resolveWaMime, validateWaMediaSize, formatBytes, waMediaCategory, WA_ACCEPT_STRING } from '../../../../lib/wa-media';
 import { waErrorTooltip } from '../../../../lib/wa-errors';
+import Table from '../../../../components/ui/Table';
 import { scrollToEnd } from '../../../../lib/scroll-to-end';
 import { addressFieldsFromContact, contactDeliveryAddress, formatAddress } from '../../../../lib/address-format';
 
@@ -1260,22 +1261,17 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <details className="ui-customer-profile" aria-label="Customer profile">
                                         <summary className="ui-customer-profile-heading">WECARE.DIGITAL customer profile</summary>
                                         <div className="ui-customer-profile-scroll">
-                                            <table style={ { width: '100%', borderCollapse: 'collapse', fontSize: 12 } }>
+                                            <>
                                                 { profileGroups( selectedContact, replyTarget.phone, whatsAppName ).map( group => (
-                                                    <tbody key={ group.title }>
-                                                        <tr>
-                                                            <th colSpan={ 2 } scope="colgroup" style={ { textAlign: 'left', padding: '8px 10px 4px', borderBottom: '1px solid var(--border)', fontWeight: 700 } }>
-                                                                { group.title }
-                                                                <span style={ { display: 'block', fontWeight: 400, color: 'var(--text-muted)' } }>{ group.note }</span>
-                                                            </th>
-                                                        </tr>
-                                                        { group.rows.map( ( [ label, value ] ) => <tr key={ label }>
-                                                            <th scope="row" style={ { textAlign: 'left', padding: '6px 10px', width: '34%', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', fontWeight: 600 } }>{ label }</th>
-                                                            <td style={ { padding: '6px 10px', borderBottom: '1px solid var(--border)', wordBreak: 'break-word' } }>{ value }</td>
-                                                        </tr> ) }
-                                                    </tbody>
+                                                    <Table<any> key={ group.title } ariaLabel={ group.title }
+                                                        caption={ <><strong>{ group.title }</strong><span style={ { display: 'block', fontWeight: 400, color: 'var(--text-muted)' } }>{ group.note }</span></> }
+                                                        keyField="label" data={ group.rows.map( ( [ label, value ] ) => ( { label, value } ) ) }
+                                                        columns={ [
+                                                            { key: 'label', header: 'Field', rowHeader: true, width: '34%' },
+                                                            { key: 'value', header: 'Value', render: ( r: any ) => <span style={ { wordBreak: 'break-word' } }>{ r.value }</span> },
+                                                        ] } />
                                                 ) ) }
-                                            </table>
+                                            </>
                                         </div>
                                     </details>
                                 ) }

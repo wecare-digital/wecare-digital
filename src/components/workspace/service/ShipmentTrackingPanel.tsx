@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import * as api from '../../../api/client';
+import Table from '../../ui/Table';
 
 const when = (seconds?: number): string => seconds
   ? new Date(seconds < 1e12 ? seconds * 1000 : seconds).toLocaleString('en-IN', {
@@ -93,27 +94,14 @@ export default function ShipmentTrackingPanel() {
         <p role="status">No matching orders among the latest {orders.length} records.</p>}
       {!loading && !error && visible.length > 0 && (
         <div style={{overflowX:'auto',border:'1px solid var(--border)',borderRadius:12}}>
-          <table style={{borderCollapse:'collapse',minWidth:700,width:'100%'}}>
-            <thead><tr>
-              <th style={{textAlign:'left',padding:12}}>Order</th>
-              <th style={{textAlign:'left',padding:12}}>Fulfilment</th>
-              <th style={{textAlign:'left',padding:12}}>Carrier</th>
-              <th style={{textAlign:'left',padding:12}}>Tracking number</th>
-              <th style={{textAlign:'left',padding:12}}>Details</th>
-            </tr></thead>
-            <tbody>{visible.map(order => (
-              <tr key={order.orderId}>
-                <td style={{padding:12}}>{order.orderNumber || order.orderId}</td>
-                <td style={{padding:12}}>{order.fulfillmentStatus || order.orderStatus || order.status || 'Unverified'}</td>
-                <td style={{padding:12}}>{order.carrierName || 'Not recorded'}</td>
-                <td style={{padding:12}}>{order.trackingNumber || 'Not recorded'}</td>
-                <td style={{padding:12}}>
-                  <button type="button" disabled={detailLoading}
-                    onClick={() => {void lookup(order);}}>View evidence</button>
-                </td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <Table<any> ariaLabel="Shipment tracking orders" keyField="orderId" data={visible} columns={[
+            { key: 'order', header: 'Order', render: (order: any) => order.orderNumber || order.orderId },
+            { key: 'fulfilment', header: 'Fulfilment', render: (order: any) => order.fulfillmentStatus || order.orderStatus || order.status || 'Unverified' },
+            { key: 'carrier', header: 'Carrier', render: (order: any) => order.carrierName || 'Not recorded' },
+            { key: 'tracking', header: 'Tracking number', render: (order: any) => order.trackingNumber || 'Not recorded' },
+            { key: 'details', header: 'Details', render: (order: any) => <button type="button" disabled={detailLoading}
+              onClick={() => {void lookup(order);}}>View evidence</button> },
+          ]} />
         </div>
       )}
       {detailLoading && <p role="status">Reading authoritative tracking evidence…</p>}

@@ -273,15 +273,12 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .v-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(209,244,112,0.3); }
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
         .loading-state { padding: 40px; text-align: center; color: var(--text-muted); }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; font-size: var(--text-xs); white-space: nowrap; }
-        th { background: var(--bg-secondary); font-weight: 600; color: #374151; position: sticky; top: 0; z-index: 1; }
         tr:hover { background: var(--bg-secondary); }
-        .time-cell { font-size: var(--text-xs); color: var(--text-muted); }
-        .phone-cell { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
-        .name-cell { font-weight: 500; color: var(--text); }
-        .success-cell { color: var(--accent); font-weight: 500; }
-        .failed-cell { color: var(--accent); font-weight: 500; }
+        .table-area :global(.time-cell) { font-size: var(--text-xs); color: var(--text-muted); }
+        .table-area :global(.phone-cell) { font-family: monospace; color: var(--accent); font-size: var(--text-xs); }
+        .table-area :global(.name-cell) { font-weight: 500; color: var(--text); }
+        .table-area :global(.success-cell) { color: var(--accent); font-weight: 500; }
+        .table-area :global(.failed-cell) { color: var(--accent); font-weight: 500; }
         .dir-in { background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .dir-out { background: var(--text-muted); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .type-badge { padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); background: #f3f4f6; color: #374151; }
@@ -320,7 +317,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           .filter-tabs { flex-wrap: wrap; }
           .contact-picker { max-width: 100%; }
           .hide-mobile { display: none; }
-          th, td { padding: 8px 10px; font-size: var(--text-xs); }
+          .table-area :global(.hide-mobile) { display: none; }
         }
         @media (max-width: 480px) {
           .tab-header-actions { width: 100%; }

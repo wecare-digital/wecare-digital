@@ -21,6 +21,13 @@ interface Column<T> {
   rowHeader?: boolean;
   /** Optional accessible name for a row-header cell. */
   cellAriaLabel?: (item: T) => string | undefined;
+  /** Adds data-label (the header text) to body cells, for stacked mobile layouts. */
+  dataLabel?: boolean;
+  /** Makes the header a sort button. Pair with sortDirection so the header exposes aria-sort. */
+  onSort?: () => void;
+  sortDirection?: 'asc' | 'desc' | null;
+  /** Extra attributes for this column's body cells (title, onDoubleClick, onClick, style). */
+  cellProps?: (item: T) => React.TdHTMLAttributes<HTMLTableCellElement>;
 }
 
 interface TableProps<T> {
@@ -97,7 +104,7 @@ function Table<T extends Record<string, any>>({
                 </th>
               )}
               {columns.map(col => (
-                <th scope="col" key={col.key} className={col.headerClassName} aria-label={col.headerAriaLabel} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.header}</th>
+                <th scope="col" key={col.key} className={col.headerClassName} aria-label={col.headerAriaLabel} aria-sort={col.onSort ? (col.sortDirection === 'asc' ? 'ascending' : col.sortDirection === 'desc' ? 'descending' : 'none') : undefined} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.onSort ? <button type="button" onClick={col.onSort} style={sortButtonStyle}>{col.header}</button> : col.header}</th>
               ))}
             </tr>
           </thead>
@@ -113,15 +120,16 @@ function Table<T extends Record<string, any>>({
                 <React.Fragment key={String(item[keyField])}>
                 <tr className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
-                    <td style={publicAppearance ? undefined : tdStyle}>
+                    <td style={publicAppearance ? undefined : tdStyle} onClick={onRowClick ? e => e.stopPropagation() : undefined}>
                       <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} style={{ accentColor: 'var(--public-text,#1a1a1a)' }} />
                     </td>
                   )}
                   {columns.map(col => {
                     const content = col.render ? col.render(item, rowIndex) : item[col.key];
+                    const extra = col.cellProps?.(item);
                     return col.rowHeader
-                      ? <th scope="row" key={col.key} className={col.cellClassName} aria-label={col.cellAriaLabel?.(item)} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</th>
-                      : <td key={col.key} className={col.cellClassName} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</td>;
+                      ? <th scope="row" key={col.key} {...extra} className={col.cellClassName} aria-label={col.cellAriaLabel?.(item)} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</th>
+                      : <td key={col.key} {...extra} className={col.cellClassName} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</td>;
                   })}
                 </tr>
                 {expanded ? <tr className={expandedRowClassName}><td colSpan={columns.length + (selectable ? 1 : 0)} style={publicAppearance ? undefined : tdStyle}>{expanded}</td></tr> : null}
@@ -143,6 +151,10 @@ const thStyle: React.CSSProperties = {
 
 const tdStyle: React.CSSProperties = {
   padding: '12px 16px', fontSize: '14px',
+};
+
+const sortButtonStyle: React.CSSProperties = {
+  font: 'inherit', color: 'inherit', textTransform: 'inherit', fontWeight: 'inherit', background: 'none', border: 0, padding: 0, cursor: 'pointer', textAlign: 'inherit',
 };
 
 const emptyStyle: React.CSSProperties = {

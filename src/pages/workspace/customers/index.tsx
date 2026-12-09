@@ -17,6 +17,7 @@ import { contactPhoneE164, contactPhoneMatchKey } from '../../../lib/contactPhon
 import { SETUP_INCOMPLETE_MESSAGE, completeCustomerSetup, ensureCustomerSetup, partialCreateContactId, type CustomerSetupOutcome } from '../../../lib/customer-setup';
 import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
+import Table from '../../../components/ui/Table';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import {
   ADDRESS_FIELDS, EMPTY_ADDRESS_FIELDS, addressComplete, addressPayload, formatAddress,
@@ -1473,10 +1474,11 @@ const Customers: React.FC<PageProps> = () => {
               <div>
                 <p style={{ fontSize: 'var(--text-sm)', color: '#374151', marginBottom: 8 }}>{previewData.length} contacts ready to import</p>
                 <div style={{ maxHeight: 150, overflow: 'auto', border: '2px solid #f3f4f6', borderRadius: 13, marginBottom: 8 }}>
-                  <table style={{ width: '100%', fontSize: 'var(--text-xs)', borderCollapse: 'collapse' }}>
-                    <thead><tr>{['Name','Phone','Email'].map(h => <th key={h} style={{ padding: '6px 8px', background: 'var(--bg-secondary)', textAlign: 'left', borderBottom: '2px solid #f3f4f6', position: 'sticky', top: 0 }}>{h}</th>)}</tr></thead>
-                    <tbody>{previewData.slice(0, 10).map((r, i) => <tr key={i}><td style={{ padding: '4px 8px', borderBottom: '1px solid #f3f4f6' }}>{r.name}</td><td style={{ padding: '4px 8px', borderBottom: '1px solid #f3f4f6' }}>{r.phone}</td><td style={{ padding: '4px 8px', borderBottom: '1px solid #f3f4f6' }}>{r.email}</td></tr>)}</tbody>
-                  </table>
+                  <Table<any> ariaLabel="Import preview" keyField="_k" data={previewData.slice(0, 10).map((r, _k) => ({ ...r, _k }))} columns={[
+                      { key: 'name', header: 'Name' },
+                      { key: 'phone', header: 'Phone' },
+                      { key: 'email', header: 'Email' },
+                    ]} />
                 </div>
                 {previewData.length > 10 && (
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>…and {previewData.length - 10} more</p>
@@ -1535,50 +1537,48 @@ const Customers: React.FC<PageProps> = () => {
               </div>
             ) : (
               <div style={{ maxHeight: 'calc(100vh - 240px)', overflow: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--text-md)' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ width: 40, padding: '12px 10px', background: 'var(--bg-secondary)', borderBottom: '2px solid #f3f4f6', position: 'sticky', top: 0, zIndex: 2 }}>
-                        <input type="checkbox" checked={allPageSelected} onChange={toggleSelectAll} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
-                      </th>
-                      <SortHeader label="Name" sKey="name" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                      <SortHeader label="Phone" sKey="phone" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                      <SortHeader label="Email" sKey="email" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-                      {colVisible('shipping') && <th style={{ padding: '12px 14px', textAlign: 'left', fontSize: 'var(--text-md)', fontWeight: 600, color: '#374151', background: 'var(--bg-secondary)', borderBottom: '2px solid #f3f4f6', position: 'sticky', top: 0, zIndex: 2 }}>Delivery Address</th>}
-                      {colVisible('updated') && <SortHeader label="Updated" sKey="updatedAt" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />}
-                      {colVisible('tags') && <th style={{ padding: '12px 14px', textAlign: 'left', fontSize: 'var(--text-md)', fontWeight: 600, color: '#374151', background: 'var(--bg-secondary)', borderBottom: '2px solid #f3f4f6', position: 'sticky', top: 0, zIndex: 2 }}>Tags</th>}
-                      <th style={{ width: 100, padding: '12px 10px', background: 'var(--bg-secondary)', borderBottom: '2px solid #f3f4f6', position: 'sticky', top: 0, zIndex: 2 }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedContacts.map((c, rowIndex) => (
-                      <tr key={c.contactId} onClick={() => setDetailContact(c)} style={{ cursor: 'pointer', transition: 'background 0.15s' }} onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-secondary)')} onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                        <td style={{ padding: '10px', borderBottom: '1px solid #f3f4f6', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
-                          <input type="checkbox" checked={selectedIds.has(c.contactId)} onChange={() => toggleSelect(c.contactId)} style={{ accentColor: 'var(--accent)', width: 16, height: 16 }} />
-                        </td>
-                        {/* Name — inline editable (double-click) — Fix #18: cursor hint */}
-                        <td style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6', fontWeight: 500, fontSize: 'var(--text-md)', cursor: 'text' }} title="Double-click to edit" onDoubleClick={e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'name', value: c.name }); }}>
+<Table<api.Contact>
+                  ariaLabel="Customers"
+                  keyField="contactId"
+                  data={paginatedContacts}
+                  selectable
+                  selectedIds={selectedIds}
+                  onSelect={toggleSelect}
+                  onSelectAll={() => toggleSelectAll()}
+                  onRowClick={setDetailContact}
+                  emptyMessage="No customers found"
+                  columns={[
+                    { key: 'name', header: <span style={{ display: 'inline-flex', alignItems: 'center' }}>Name<SortIcon dir={sortKey === 'name' ? sortDir : null} /></span>, onSort: () => toggleSort('name'), sortDirection: sortKey === 'name' ? sortDir : null,
+                      cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'name', value: c.name }); } }),
+                      render: c => (<div style={{ fontWeight: 500, fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'name' ? (
                             <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
                           ) : (c.name || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>unnamed</span>)}
                           { c.customerDisplayId && <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 3 } }>{ c.customerDisplayId }</div> }
-                        </td>
-                        {/* Phone — inline editable (double-click) — Fix #8 */}
-                        <td style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6', fontSize: 'var(--text-md)', cursor: 'text' }} title="Double-click to edit" onDoubleClick={e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'phone', value: c.phone || '' }); }}>
+                      </div>) },
+                    { key: 'phone', header: <span style={{ display: 'inline-flex', alignItems: 'center' }}>Phone<SortIcon dir={sortKey === 'phone' ? sortDir : null} /></span>, onSort: () => toggleSort('phone'), sortDirection: sortKey === 'phone' ? sortDir : null,
+                      cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'phone', value: c.phone || '' }); } }),
+                      render: c => (<div style={{ fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'phone' ? (
                             <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
                           ) : (c.phone || '—')}
-                        </td>
-                        {/* Email — inline editable (double-click) — Fix #18: cursor hint */}
-                        <td style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6', fontSize: 'var(--text-md)', cursor: 'text' }} title="Double-click to edit" onDoubleClick={e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'email', value: c.email || '' }); }}>
+                      </div>) },
+                    { key: 'email', header: <span style={{ display: 'inline-flex', alignItems: 'center' }}>Email<SortIcon dir={sortKey === 'email' ? sortDir : null} /></span>, onSort: () => toggleSort('email'), sortDirection: sortKey === 'email' ? sortDir : null,
+                      cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'email', value: c.email || '' }); } }),
+                      render: c => (<div style={{ fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'email' ? (
                             <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
                           ) : (c.email || '—')}
-                        </td>
-                        {colVisible('shipping') && <td title={formatCheckoutAddress(c.checkoutDeliveryAddress) || c.shippingAddress || ''} style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6', maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-md)' }}>{formatCheckoutAddress(c.checkoutDeliveryAddress) || c.shippingAddress || '—'}</td>}
-                        {colVisible('updated') && <td style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }} title={c.updatedAt ? (() => { const n = Number(c.updatedAt); const d = new Date(!isNaN(n) && n < 1e12 ? n * 1000 : (!isNaN(n) ? n : c.updatedAt)); return isNaN(d.getTime()) ? '' : d.toLocaleString(); })() : ''}>{timeAgo(c.updatedAt)}</td>}
-                        {colVisible('tags') && (
-                          <td style={{ padding: '10px 14px', borderBottom: '1px solid #f3f4f6' }} onClick={e => e.stopPropagation()}>
+                      </div>) },
+                    ...(colVisible('shipping') ? [{ key: 'shipping', header: 'Delivery Address',
+                      cellProps: (c: api.Contact) => ({ title: formatCheckoutAddress(c.checkoutDeliveryAddress) || c.shippingAddress || '' }),
+                      render: (c: api.Contact) => <div style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-md)' }}>{formatCheckoutAddress(c.checkoutDeliveryAddress) || c.shippingAddress || '—'}</div> }] : []),
+                    ...(colVisible('updated') ? [{ key: 'updatedAt', header: <span style={{ display: 'inline-flex', alignItems: 'center' }}>Updated<SortIcon dir={sortKey === 'updatedAt' ? sortDir : null} /></span>, onSort: () => toggleSort('updatedAt'), sortDirection: sortKey === 'updatedAt' ? sortDir : null,
+                      cellProps: (c: api.Contact) => ({ title: c.updatedAt ? (() => { const n = Number(c.updatedAt); const d = new Date(!isNaN(n) && n < 1e12 ? n * 1000 : (!isNaN(n) ? n : c.updatedAt)); return isNaN(d.getTime()) ? '' : d.toLocaleString(); })() : '' }),
+                      render: (c: api.Contact) => <span style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}>{timeAgo(c.updatedAt)}</span> }] : []),
+                    ...(colVisible('tags') ? [{ key: 'tags', header: 'Tags',
+                      cellProps: () => ({ onClick: (e: React.MouseEvent) => e.stopPropagation() }),
+                      render: (c: api.Contact) => (
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
                               {(contactTags[c.contactId] || []).map(tag => (
                                 <span key={tag} style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: '#fff', background: TAG_COLORS[tag] || 'var(--text-muted)' }}>{tagLabel(tag)}</span>
@@ -1631,19 +1631,17 @@ const Customers: React.FC<PageProps> = () => {
                                 </button>
                               </div>
                             </div>
-                          </td>
-                        )}
-                        <td style={{ padding: '10px', borderBottom: '1px solid #f3f4f6', textAlign: 'center' }} onClick={e => e.stopPropagation()}>
+                      ) }] : []),
+                    { key: 'actions', header: 'Actions', width: '100px',
+                      cellProps: () => ({ onClick: e => e.stopPropagation() }),
+                      render: c => (
                           <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
                             <button type="button" onClick={() => handleEdit(c)} title="Edit customer" aria-label={`Edit ${c.name || 'customer'}`} style={{ padding: 6, background: 'none', border: 'none', cursor: 'pointer', borderRadius: 6 }}><EditIcon size={18} /></button>
                             <button type="button" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)" className="contacts-row-action">Archive</button>
                             <button type="button" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow" className="contacts-row-action contacts-danger-action">Erase — unavailable</button>
                           </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                      ) },
+                  ]} />
               </div>
             )}
           </div>

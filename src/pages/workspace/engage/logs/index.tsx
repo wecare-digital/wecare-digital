@@ -42,6 +42,7 @@ import Select, { type SelectOption } from '../../../../components/ui/Select';
 import { describeWaError } from '../../../../lib/wa-errors';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import * as api from '../../../../api/client';
+import Table from '../../../../components/ui/Table';
 
 export type LogChannel = 'whatsapp' | 'sms' | 'email' | 'voice' | 'rcs';
 
@@ -356,67 +357,37 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
           </div>
         ) }
 
-        <div className="table-container" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Message logs" tabIndex={ 0 }>
-          <table className="logs-table" data-workspace-table="" aria-label="Message logs" aria-busy={ loading }>
-            <thead>
-              <tr>
-                { !lockedChannel && <th scope="col">Channel</th> }
-                <th scope="col">Dir</th>
-                <th scope="col">Contact</th>
-                <th scope="col">Content</th>
-                <th scope="col">Status</th>
-                <th scope="col">When</th>
-                <th scope="col" aria-label="Actions" />
-              </tr>
-            </thead>
-            <tbody>
-              { loading ? (
-                <tr><td colSpan={ lockedChannel ? 6 : 7 } className="state-cell">Loading…</td></tr>
-              ) : pageRows.length === 0 ? (
-                <tr><td colSpan={ lockedChannel ? 6 : 7 } className="state-cell">No messages found</td></tr>
-              ) : pageRows.map( ( row ) => {
-                const cb = chBadge( row.channel );
-                const sb = stBadge( row.status );
-                const waInfo = row.channel === 'whatsapp'
-                  && FAILED_STATUSES.includes( row.status )
-                  ? describeWaError( row.errorCode, row.errorDetails ) : null;
-                return (
-                  <tr key={ row.id }>
-                    { !lockedChannel && (
-                      <td>
-                        <span className="badge"
-                          style={ { background: cb.bg, color: cb.color } }>{ cb.label }</span>
-                      </td>
-                    ) }
-                    <td><span className="dir">{ row.direction === 'INBOUND' ? 'In' : 'Out' }</span></td>
-                    <td className="mono">{ row.contactName || row.contactId }</td>
-                    <td className="content" title={ row.content }>
-                      { row.content.length > 60 ? `${row.content.slice( 0, 60 )}…` : row.content }
-                    </td>
-                    <td>
-                      <span className="badge"
-                        style={ { background: sb.bg, color: sb.color } }>{ sb.label }</span>
-                      { waInfo && (
-                        <InfoTooltip content={ `${waInfo.title} — ${waInfo.reason}` }>
-                          <span className="why">why?</span>
-                        </InfoTooltip>
-                      ) }
-                      { !waInfo && row.errorDetails && FAILED_STATUSES.includes( row.status ) && (
-                        <span className="raw-err" title={ row.errorDetails }>detail</span>
-                      ) }
-                    </td>
-                    <td className="when">{ fmt( row.createdAt ) }</td>
-                    <td>
-                      <Button variant="secondary" size="sm" onClick={ () => remove( row ) }
-                        disabled={ deletingId === row.id }
-                        loading={ deletingId === row.id }>Delete</Button>
-                    </td>
-                  </tr>
-                );
-              } ) }
-            </tbody>
-          </table>
-        </div>
+        <Table<any> ariaLabel="Message logs" keyField="id" data={ pageRows } loading={ loading } loadingMessage="Loading…" emptyMessage="No messages found" stateClassName="state-cell" columns={ [
+          ...( lockedChannel ? [] : [ { key: 'channel', header: 'Channel', render: ( row: any ) => { const cb = chBadge( row.channel ); return <span className="badge" style={ { background: cb.bg, color: cb.color } }>{ cb.label }</span>; } } ] ),
+          { key: 'direction', header: 'Dir', render: ( row: any ) => <span className="dir">{ row.direction === 'INBOUND' ? 'In' : 'Out' }</span> },
+          { key: 'contact', header: 'Contact', render: ( row: any ) => <span className="mono">{ row.contactName || row.contactId }</span> },
+          { key: 'content', header: 'Content', render: ( row: any ) => <div className="content" title={ row.content }>{ row.content.length > 60 ? `${row.content.slice( 0, 60 )}…` : row.content }</div> },
+          { key: 'status', header: 'Status', render: ( row: any ) => {
+            const sb = stBadge( row.status );
+            const waInfo = row.channel === 'whatsapp'
+              && FAILED_STATUSES.includes( row.status )
+              ? describeWaError( row.errorCode, row.errorDetails ) : null;
+            return (
+              <>
+                <span className="badge" style={ { background: sb.bg, color: sb.color } }>{ sb.label }</span>
+                { waInfo && (
+                  <InfoTooltip content={ `${waInfo.title} — ${waInfo.reason}` }>
+                    <span className="why">why?</span>
+                  </InfoTooltip>
+                ) }
+                { !waInfo && row.errorDetails && FAILED_STATUSES.includes( row.status ) && (
+                  <span className="raw-err" title={ row.errorDetails }>detail</span>
+                ) }
+              </>
+            );
+          } },
+          { key: 'when', header: 'When', render: ( row: any ) => <span className="when">{ fmt( row.createdAt ) }</span> },
+          { key: 'actions', header: '', headerAriaLabel: 'Actions', render: ( row: any ) => (
+            <Button variant="secondary" size="sm" onClick={ () => remove( row ) }
+              disabled={ deletingId === row.id }
+              loading={ deletingId === row.id }>Delete</Button>
+          ) },
+        ] } />
 
         { totalPages > 1 && (
           <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } ariaLabel="Message logs pagination" />

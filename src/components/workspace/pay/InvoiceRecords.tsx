@@ -466,12 +466,12 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           color:rgba(0,0,0,.898);
         }
         .ir-table tr:last-child td{border-bottom:none}
-        .ir-mono{font-family:'SF Mono',Monaco,Consolas,monospace;font-size:var(--text-sm)}
+        .ir-mono,:global(.ir-table .ir-mono){font-family:'SF Mono',Monaco,Consolas,monospace;font-size:var(--text-sm)}
         .ir-cust{font-weight:500}
-        .ir-total{font-weight:600;white-space:nowrap}
+        .ir-total,:global(.ir-table .ir-total){font-weight:600;white-space:nowrap}
         .ir-muted{color:rgba(0,0,0,.54);font-size:var(--text-sm)}
-        .ir-when{color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
-        .ir-state{text-align:center;padding:40px;color:rgba(0,0,0,.54)}
+        .ir-when,:global(.ir-table .ir-when){color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
+        .ir-state,:global(.ir-table .ir-state){text-align:center;padding:40px;color:rgba(0,0,0,.54)}
         .ir-badge{
           display:inline-flex;align-items:center;padding:4px 12px;border-radius:50px;
           font-size:var(--text-sm);font-weight:600;text-transform:capitalize;
@@ -483,6 +483,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         }
         .ir-pill:hover{border-color:var(--lime);color:var(--accent)}
         .ir-log-row td{background:#fafafa}
+        :global(.ir-log-row td){background:#fafafa}
         .ir-evidence{display:grid;gap:10px;min-width:0;margin:0 0 14px}
         .ir-evidence h3{margin:0;font-size:16px}
         .ir-evidence p,.ir-evidence small{font-size:12px;line-height:1.5;color:var(--text-muted);overflow-wrap:anywhere}

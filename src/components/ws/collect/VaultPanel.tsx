@@ -30,6 +30,7 @@ import { fetchServicePrices, rupeesFromPaise, type ServicePriceBreakdown } from 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import PaymentCustomerPicker from '../../workspace/pay/PaymentCustomerPicker';
 import type { WsCollectPreview } from './preview';
+import Table from '../../ui/Table';
 
 const money = ( value: number ) => '₹' + rupeesFromPaise( value );
 const when = ( value?: string | number | null ) => {
@@ -482,17 +483,17 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
             <h3 className="vl-h3">Verified message evidence</h3>
             <div className="vl-table">
               <WorkspaceDataRegion label="Verified message evidence">
-              <table>
-                <thead><tr><th scope="col">Stage</th><th scope="col">Provider status</th><th scope="col">Observed (IST)</th><th scope="col">Observed gap</th></tr></thead>
-                <tbody>
-                  { stages.map( ( [ key, label ], i ) => {
-                    const evidence = delivery.evidence[ key ];
-                    const previous = i ? delivery.evidence[ stages[ i - 1 ][ 0 ] ] : null;
-                    const gap = evidence?.observedAt && previous?.observedAt ? evidence.observedAt - previous.observedAt : null;
-                    return <tr key={ key }><td>{ label }</td><td>{ evidence?.status || 'NOT_TRACKED' }{ evidence?.source === 'SEND_LOG' ? ' · acceptance evidence' : '' }</td><td>{ when( evidence?.observedAt ) }</td><td>{ gap === null || gap < 0 ? 'Not measurable' : `${ gap } seconds` }</td></tr>;
-                  } ) }
-                </tbody>
-              </table>
+              <Table<any> ariaLabel="Verified message evidence" keyField="key" data={ stages.map( ( [ key, label ], i ) => {
+                const evidence = delivery.evidence[ key ];
+                const previous = i ? delivery.evidence[ stages[ i - 1 ][ 0 ] ] : null;
+                const gap = evidence?.observedAt && previous?.observedAt ? evidence.observedAt - previous.observedAt : null;
+                return { key, label, evidence, gap };
+              } ) } columns={ [
+                { key: 'label', header: 'Stage' },
+                { key: 'status', header: 'Provider status', render: ( r: any ) => `${ r.evidence?.status || 'NOT_TRACKED' }${ r.evidence?.source === 'SEND_LOG' ? ' · acceptance evidence' : '' }` },
+                { key: 'observedAt', header: 'Observed (IST)', render: ( r: any ) => when( r.evidence?.observedAt ) },
+                { key: 'gap', header: 'Observed gap', render: ( r: any ) => r.gap === null || r.gap < 0 ? 'Not measurable' : `${ r.gap } seconds` },
+              ] } />
               </WorkspaceDataRegion>
             </div>
             <p className="vl-help">Observed gaps compare recorded event times; they are not configured delays or proof of fulfilment. Missing provider evidence stays unverified.</p>
