@@ -851,9 +851,9 @@ const SupportWidget: React.FC = () => {
     if ( rowBox.top < listBox.top ) list.scrollTop -= listBox.top - rowBox.top;
     else if ( rowBox.bottom > listBox.bottom ) list.scrollTop += rowBox.bottom - listBox.bottom;
   }, [ open, active, query, panelMax, langs ] );
-  // Use the existing catalogue name in full. The pill grows within the visible
-  // viewport, then wraps if necessary; no extra wording or abbreviated busy label.
-  const chipLabel = langs.find( lang => lang.code === current )?.name || ( current === 'en' ? 'English' : current.toUpperCase() );
+  // Keep the established uppercase base language code in the compact pill.
+  const chipLabel = ( current.split( '-' )[ 0 ] || 'en' ).toUpperCase();
+  const chipName = langs.find( lang => lang.code === current )?.name || chipLabel;
 
   return (
     <div
@@ -948,7 +948,7 @@ const SupportWidget: React.FC = () => {
            meant one colour saying two different things a few pixels apart. The chip now
            signals only real state - focus, and busy. */
         .wc-chip{position:relative;display:inline-flex;align-items:center;flex:1 1 auto;box-sizing:border-box;height:auto;min-height:44px;min-width:56px;max-inline-size:100%;justify-content:center;padding:5px 9px 5px 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
-        .wc-chip-label{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;overflow:visible;text-overflow:clip}
+        .wc-chip-label{flex:0 0 auto;white-space:nowrap;line-height:1.25;text-align:center}
         .wc-chip[aria-disabled='true']{cursor:progress}
         /* FOCUS IS A RING, NEVER A FILL, and that is a cross-browser correctness fix rather
            than a preference.
@@ -1066,9 +1066,8 @@ const SupportWidget: React.FC = () => {
            likely to need it is the wrong trade... What changes is the bottom offset: the
            phone BottomNav is 60px plus the safe-area inset, so the pill sits above it."
 
-           1. THE SIZE. The selected catalogue name is shown in full, including while
-              translation is busy. The pill grows only as needed within the safe visible
-              viewport; the label wraps in very narrow panes. Mobile hides the chevron
+           1. THE SIZE. The established short code stays visible even while translation
+              is busy. The pill uses only the needed width. Mobile hides the chevron
               and keeps both targets at least 44px.
 
            2. THE BOTTOM OFFSET WAS CLEARING A BAR THAT IS NOT THERE. 72px existed for the
@@ -1084,8 +1083,7 @@ const SupportWidget: React.FC = () => {
           .wc-langbar{--wc-inset:16px;top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
           .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
           .wc-pill{padding:3px;gap:0}
-          /* Keep the complete existing language name; use only the width it needs.
-             Very narrow panes wrap rather than clip. Keep the 44px touch target. */
+          /* Keep the compact code and the 44px touch target. */
           .wc-chip{min-width:44px;padding:5px 8px;font-size:16px}
           .wc-arw{display:none}
           .wc-sep{height:22px}
@@ -1141,7 +1139,7 @@ const SupportWidget: React.FC = () => {
             aria-busy={ busy || undefined }
             aria-expanded={ open }
             aria-controls={ open ? 'wc-lang-panel' : undefined }
-            aria-label={ busy ? `Translation in progress — ${chipLabel}` : `Language: ${chipLabel}. Choose another.` }
+            aria-label={ busy ? `Translation in progress — ${chipName}` : `${chipLabel} — Language: ${chipName}. Choose another.` }
             title={ busy ? 'Translating…' : undefined }
             onClick={ () => {
               // The refusal that `disabled` used to do for us, minus the focus loss.

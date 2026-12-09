@@ -31,6 +31,7 @@ try{
         await page.goto(new URL(path,origin).href,{waitUntil:'domcontentloaded'});
         const pill=page.locator('.wc-pill'),chip=pill.locator('.wc-chip'),wa=pill.locator('.wc-wa');
         await chip.waitFor({state:'visible',timeout:15000});
+        assert.equal(await chip.locator('.wc-chip-label').textContent(),'EN',tag+' compact code');
         await page.mouse.move(0,0);
         const pillStyle=await pill.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {radius:s.borderRadius,width:r.width,height:r.height};});
         assert.equal(pillStyle.radius,'9999px',tag+' original pill');
@@ -133,7 +134,7 @@ try{
         await panel.locator('.wc-row').filter({hasText:name}).first().click();
       };
       const label=chip.locator('.wc-chip-label');
-      const assertFullName=async expected=>{
+      const assertCode=async expected=>{
         assert.equal(await label.textContent(),expected);
         await page.waitForFunction(()=>{
           const bar=document.querySelector('.wc-langbar'),pill=bar?.querySelector('.wc-pill'),chip=pill?.querySelector('.wc-chip'),label=chip?.querySelector('.wc-chip-label'),wa=pill?.querySelector('.wc-wa');
@@ -143,7 +144,7 @@ try{
           const range=document.createRange();range.selectNodeContents(label);
           return p.left>=x-1&&p.right<=x+width+1&&l.left>=c.left-1&&l.right<=c.right+1&&w.width>=44&&w.height>=44&&c.width>=44&&c.height>=44&&
             [...range.getClientRects()].every(r=>r.left>=l.left-1&&r.right<=l.right+1&&r.top>=l.top-1&&r.bottom<=l.bottom+1)&&
-            getComputedStyle(label).textOverflow!=='ellipsis';
+            getComputedStyle(label).whiteSpace==='nowrap'&&getComputedStyle(label).textOverflow!=='ellipsis';
         },null,{timeout:5000});
       };
       try{
@@ -151,16 +152,16 @@ try{
         await page.waitForFunction(()=>document.querySelector('.wc-chip')?.getAttribute('aria-busy')==='true');
         for(const width of [390,280,160]){
           await page.setViewportSize({width,height:844});
-          await assertFullName('Albanian');
-          assert.equal(await chip.locator('.wc-sweep').count(),1,'Busy indicator remains separate from the full language name');
+          await assertCode('SQ');
+          assert.equal(await chip.locator('.wc-sweep').count(),1,'Busy indicator remains separate from the language code');
         }
       }finally{releaseAlbanian();await page.setViewportSize({width:390,height:844});}
       await page.waitForFunction(()=>document.documentElement.lang==='sq'&&document.querySelector('.wc-chip')?.getAttribute('aria-busy')!=='true');
-      await assertFullName('Albanian');
+      await assertCode('SQ');
       assert.equal(await chip.locator('.wc-sweep').count(),0);
       await choose('Arabic');
       await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
-      await assertFullName('Arabic');
+      await assertCode('AR');
       const probe=page.locator('#qa-translation-probe');
       assert.equal(await probe.locator('span').first().textContent(),'اختبار الترجمة');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'نص تجريبي');
@@ -168,10 +169,12 @@ try{
       assert.equal(await probe.locator('span').last().textContent(),'QA-PROTECTED-CUSTOMER');
       await choose('Hindi');
       await page.waitForFunction(()=>document.documentElement.lang==='hi'&&document.documentElement.dir==='ltr');
+      await assertCode('HI');
       assert.equal(await probe.locator('span').first().textContent(),'अनुवाद परीक्षण');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'परीक्षण पाठ');
       await choose('English');
       await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr');
+      await assertCode('EN');
       assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
       await choose('Arabic');
@@ -179,7 +182,7 @@ try{
       await choose('Bengali');
       await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
       assert.equal(failedBengali,true,'Recovery must follow the synthetic Bengali failure');
-      await assertFullName('English');
+      await assertCode('EN');
       assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
       assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
