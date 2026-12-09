@@ -59,7 +59,8 @@ def field(name, comparison=False):
     if name.startswith("world"):
         classes += " vl-live-world-search"
     scope = "fixture-compare" if comparison else "fixture-live"
-    return (f'<div class="{classes}" data-public-search-field="compact">'
+    label = '' if name.startswith("world") else '<span data-public-field-label-row=""><span data-public-field-label="">Search city or PIN code</span></span>'
+    return (f'<div class="{classes}" data-public-search-field="compact">' + label +
             f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="Search city or PIN code">'
             '<button class="public-search-clear" type="button">Clear</button>'
             '<button class="voice-search-mic" type="button">Mic</button></div>')
@@ -112,7 +113,16 @@ function check(frame, scenario) {
     if (pad !== 10)
       fail(input.getAttribute('aria-label') + ': unexpected leading padding (' + pad + ')');
     const radii = [parent,input,...parent.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>win.getComputedStyle(node).borderRadius);
-    if (radii[0]!=='10px'||radii.slice(1,-1).some(radius=>radius!=='10px')||radii.at(-1)!=='13px') fail(input.getAttribute('aria-label') + ': search frame and controls must use shared corners (' + radii.join(', ') + ')');
+    const integrated = !input.getAttribute('aria-label').startsWith('world');
+    const expected = [integrated ? '13px' : '10px', '10px', '50%', '50%'];
+    if (radii.some((radius,index)=>radius!==expected[index])) fail(input.getAttribute('aria-label') + ': V4 search frame and circular accessories (' + radii.join(', ') + ')');
+    const frameRect = parent.getBoundingClientRect();
+    const controlRects = [input,...parent.querySelectorAll('button')].map(node=>node.getBoundingClientRect());
+    if (controlRects.some(rect=>rect.width<=0||rect.left<frameRect.left-1||rect.right>frameRect.right+1||rect.top<frameRect.top-1||rect.bottom>frameRect.bottom+1)) fail(input.getAttribute('aria-label') + ': controls must stay inside the field');
+    if (integrated) {
+      const labelRect=parent.querySelector('[data-public-field-label-row]').getBoundingClientRect();
+      if (labelRect.bottom>controlRects[0].top+1) fail(input.getAttribute('aria-label') + ': label overlaps input');
+    }
     fields++;
   }
   if (fields !== 8 || grids !== 2) fail('fixture did not exercise both modes and all searches');
