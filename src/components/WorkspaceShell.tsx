@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Header from './Header';
 import useMainContentShortcut from '../hooks/useMainContentShortcut';
+import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import Footer from './Footer';
 import PublicShare from './PublicShare';
 import ErrorBoundary from './ErrorBoundary';
@@ -141,7 +142,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
         <main id="main-content" tabIndex={ -1 } className="main-content workspace-main" data-wc-no-translate="true">
           <div className="workspace-content-frame">
             { showBreadcrumbs && <Breadcrumbs /> }
-            <div className="inner-content-container">{ children }</div>
+            <div className="inner-content-container"><ActionFeedbackSlot />{ children }</div>
           </div>
         </main>
 

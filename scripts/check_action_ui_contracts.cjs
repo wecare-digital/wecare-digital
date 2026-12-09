@@ -125,17 +125,10 @@ assert.match(orders, /onInvoiceDownload=/, 'Order-owned invoice callback remains
 assert.doesNotMatch(orderActions, /<span>(?:Request|Actions)<\/span>/, 'One continuous order menu without section labels');
 assert.match(orderActions, /aria-label="Invoice"/, 'Invoice downloads use the nested invoice family');
 assert.match(orders, /background:var\(--public-brand-lime\);/, 'Default Orders header uses brand accent');
-for (const [name, token, expected] of [
-  ['toast type size', '--wc-toast-type-size', '16px'],
-  ['toast max width', '--wc-toast-max-width', '360px'],
-  ['toast padding', '--wc-toast-padding', '12px 16px'],
-  ['toast mobile type size', '--wc-toast-mobile-type-size', '16px'],
-  ['toast mobile padding', '--wc-toast-mobile-padding', '12px 16px'],
-]) {
-  assert.ok(tokens.includes(token + ': ' + expected + ';'), 'Changed ' + name + ': expected ' + expected);
-}
-assert.match(css, /\.wc-action-toast-host\s*\{[\s\S]*?right: max\(/, 'Toast must align with the content gutter');
-assert.match(css, /\.wc-action-toast\s*\{[\s\S]*?max-width: min\(var\(--wc-toast-max-width\)/, 'Missing shared toast width');
+assert.match(css, /\[data-wc-unified-action-notice-host\]\s*\{[^}]*position:static/, 'Action feedback must be in-flow');
+assert.doesNotMatch(css, /\.wc-action-toast-host\s*\{/, 'No floating toast host');
+assert.ok(provider.includes('createPortal(notice, target.node)') && read('src/components/ui/ActionFeedbackNotice.tsx').includes('FieldGlyph'), 'Shared feedback slot and glyph');
+for (const route of ['src/pages/_app.tsx','src/components/WorkspaceShell.tsx','src/components/ws/WsShell.tsx','src/components/AuthShell.tsx','src/components/ws/WsAuthShell.tsx','src/components/ui/Modal.tsx']) assert.match(read(route), /<ActionFeedbackSlot\b/, 'Missing in-flow feedback outlet: ' + route);
 assert.equal((app.match(/<PublicToastProvider>/g) || []).length, 1, 'Expected exactly one public provider');
 assert.equal((app.match(/<ToastProvider>/g) || []).length, 1, 'Expected exactly one Workspace provider');
 assert.equal((provider.match(/data-wc-unified-action-notice-host="true"/g) || []).length, 1, 'Expected one toast host');
@@ -303,6 +296,9 @@ const notifications = loadTypeScript('src/contexts/ActionNotificationProvider.ts
   if (name === 'react') return react;
   if (name === 'next/router') return { useRouter: () => ({}) };
   if (name === 'react/jsx-runtime') return { jsx() {}, jsxs() {} };
+  if (name === 'react-dom') return { createPortal() {} };
+  if (name === './ActionFeedbackSlot') return { ActionFeedbackSlots: {} };
+  if (name === '../components/ui/ActionFeedbackNotice') return { default() {} };
   if (name === '../lib/publicActionNotices') return publicNotices;
   throw Error('Unexpected action notification import: ' + name);
 });
@@ -519,3 +515,8 @@ assert.match(read('src/components/workspace/channels/RcsSend.tsx'),
   /Select a confirmed RCS template before sending/, 'RCS must refuse an unverified template');
 
 console.log('Action UI gate passed: imports, Orders targets, six public notices, retired copy, payment guardrails.');
+
+// V6 compact actions must preserve the approved minimum touch target.
+const v6ActionCss = read('src/styles/public-button-theme.css');
+assert.match(v6ActionCss, /\[data-wc-action-size="sm"\]:not\(\[data-wc-action="icon"\]\)\s*\{[^}]*min-block-size:44px!important/);
+assert.match(v6ActionCss, /\[data-wc-action="icon"\]\[data-wc-action-size="sm"\]\s*\{[^}]*min-inline-size:44px!important[^}]*min-block-size:44px!important/);

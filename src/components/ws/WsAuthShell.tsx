@@ -16,6 +16,7 @@ import BrandBadge from '../BrandBadge';
 import Footer from '../Footer';
 import PublicShare from '../PublicShare';
 import PublicToastProvider from '../public/PublicToastProvider';
+import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import WsNotionTheme from './WsNotionTheme';
 
 /* Use the SAME BrandBadge as the public product heroes and legacy sign-in.
@@ -82,6 +83,7 @@ const WsAuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => 
         <div className="wsauth-site">
           <main className="wsauth-login-main" aria-label="WECARE.DIGITAL workspace sign in">
             <div className="wsauth-form">
+              <ActionFeedbackSlot />
               { children }
             </div>
           </main>

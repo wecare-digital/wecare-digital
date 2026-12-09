@@ -43,7 +43,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
   return (
     <section className={`identity-card${compact ? ' identity-compact' : ''}`}  aria-label="Checkout details">
       { ( !compact || !locked ) && <div className="identity-head">
-        <button className="public-auth-action" data-public-action-kind="secondary" type="button" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</button>
+        <button className="public-auth-action" data-public-action-kind="secondary" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ onEditProfile } disabled={ locked }>{ compact ? 'Edit' : 'Edit profile' }</button>
       </div> }
 
       <dl className="identity-rows">
@@ -99,7 +99,7 @@ const CheckoutIdentityCard: React.FC<Props> = ( {
               { identity.address ? identity.address.fullAddress : ( emptyAddressLabel || '' ) }
             </span>
           </dd>
-          { !compact && <button className="public-auth-action" data-public-action-kind="secondary" type="button" onClick={ onEditAddress } disabled={ locked }>Edit address</button> }
+          { !compact && <button className="public-auth-action" data-public-action-kind="secondary" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ onEditAddress } disabled={ locked }>Edit address</button> }
         </div> }
       </dl>
 

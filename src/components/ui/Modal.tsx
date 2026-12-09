@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useId } from 'react';
 import { lockScroll, unlockScroll } from '../../lib/scrollLock';
 import IconButton from './IconButton';
+import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import { dialogTabStops, trapDialogTab } from '../../lib/dialogKeyboard';
 
 // Open dialogs own focus in stack order; closing a child must not unlock its parent.
@@ -126,6 +127,7 @@ const Modal: React.FC<ModalProps> = ({
           {showCloseButton && (publicAppearance ? <IconButton appearance="public" variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} /> : <button type="button" className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>)}
         </div>
         <div data-workspace-dialog-body={publicAppearance ? undefined : ''} style={bodyStyle}>{children}</div>
+        <ActionFeedbackSlot kind="dialog" />
         {footer && <div className="ui-modal-footer" data-workspace-dialog-footer={publicAppearance ? undefined : ''} style={footerStyle}>{footer}</div>}
       </div>
       <style jsx global>{`
