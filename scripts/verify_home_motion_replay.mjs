@@ -77,6 +77,44 @@ try{
     }
     await page.waitForTimeout(1300);
   };
+  const inspectFooter=async(page,d)=>{
+    const m=await page.evaluate(()=>{
+      const q=s=>document.querySelector(s),rect=s=>q(s).getBoundingClientRect(),style=s=>getComputedStyle(q(s)),num=v=>parseFloat(v);
+      const tag=q('.ft-tagline'),clone=tag.cloneNode(true);
+      clone.className=tag.className;
+      clone.classList.remove('is-armed','is-in');
+      Object.assign(clone.style,{position:'absolute',visibility:'hidden',whiteSpace:'nowrap',width:'max-content',maxWidth:'none',transform:'none',animation:'none'});
+      tag.parentElement.append(clone);
+      const natural=clone.getBoundingClientRect().width;
+      clone.remove();
+      const inner=q('.ft-in'),innerStyle=getComputedStyle(inner);
+      const available=inner.clientWidth-num(innerStyle.paddingLeft)-num(innerStyle.paddingRight);
+      const row=rect('.ps-row'),tagRect=rect('.ft-tagline'),tagStyle=style('.ft-tagline'),home=rect('.ft-home');
+      return {natural,available,tagWidth:tagRect.width,tagLines:Math.round(tagRect.height/num(tagStyle.lineHeight)),tagSize:num(tagStyle.fontSize),tagMax:tagStyle.maxWidth,
+        kickerSize:num(style('.ps-kicker').fontSize),wordmarkSize:num(style('.ft-home .brand-copy > span').fontSize),markHeight:rect('.ft-home img').height,
+        beforeDock:rect('.ps-kicker').top-rect('.home-close').bottom,afterDock:home.top-row.bottom,
+        tailPadding:num(style('.public-action-tail').paddingBottom),dockMargin:num(style('.public-share').marginTop),
+        tipHeight:rect('.ps-tip-slot').height,iconSizes:Array.from(document.querySelectorAll('.ps-row [data-public-dock-action]'),e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return [r.width,r.height,num(s.borderTopWidth)]}),
+        alignment:[rect('.ps-kicker').left,row.left,home.left,tagRect.left,rect('.ft-dash').left],
+        fit:document.documentElement.scrollWidth<=document.documentElement.clientWidth+2};
+    });
+    const mobile=d.width<=767,near=(a,b,label)=>assert.ok(Math.abs(a-b)<=2,label+': '+a+' vs '+b);
+    assert.equal(m.tagSize,mobile?20:16);assert.equal(m.kickerSize,mobile?19:17);
+    assert.equal(m.wordmarkSize,mobile?19:20);near(m.markHeight,mobile?46:50,'Unchanged brand mark');
+    assert.equal(m.tailPadding,mobile?16:24);assert.equal(m.dockMargin,mobile?14:32);
+    near(m.beforeDock,mobile?64:92,'Closing-band to dock spacing');
+    near(m.afterDock,mobile?89:113,'Dock to footer spacing');
+    assert.ok(m.tipHeight>=32,'Keep reserved tooltip line');
+    assert.equal(m.iconSizes.length,3);
+    for(const [w,h,border] of m.iconSizes){near(w,48,'Icon width');near(h,48,'Icon height');assert.equal(border,2);}
+    for(const left of m.alignment)near(left,m.alignment[0],'Shared start alignment');
+    assert.ok(m.fit&&m.tagWidth<=m.available+2,'No footer overflow');
+    if(mobile){
+      assert.equal(m.tagMax,'100%','Mobile width cap removed');
+      if(m.natural<=m.available-1)assert.equal(m.tagLines,1,'Use the full available mobile line when text fits');
+    }else assert.ok(m.tagWidth<=340+1,'Desktop width cap retained');
+    console.log('HOME_FOOTER_LAYOUT_PASS '+JSON.stringify({device:d.name,width:d.width,...m}));
+  };
   const inspect=async(page,d)=>{
     const m=await page.evaluate(()=>{
       const q=s=>document.querySelector(s);
@@ -121,6 +159,7 @@ try{
         }
       }
       const layout=await inspect(page,d);
+      await inspectFooter(page,d);
       await page.emulateMedia({reducedMotion:'reduce'});
       await page.waitForFunction(()=>document.querySelector('.home-shell')?.hasAttribute('data-home-motion-static'));
       await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
