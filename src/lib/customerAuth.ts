@@ -109,6 +109,9 @@ function sessionHint (): SessionHint | null {
   return memoryHint;
 }
 
+/** A hint can justify attempting restoration, but never authorizes any customer request. */
+export function hasRestorableSessionHint (): boolean { return Boolean( sessionHint() ); }
+
 /** Restore the server-owned session. A transient failure keeps the hint for a later retry. */
 export async function restoreSession (): Promise<CustomerSession | null> {
   // Read the browser handoff once per restore; preserve its invalidation semantics.
