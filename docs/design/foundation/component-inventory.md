@@ -1,6 +1,6 @@
 # Component inventory and migration tracking
 
-Status as of branch `feat/v8-v12-foundations-design-reference`.
+Status: merged source inventory; production and device acceptance tracked separately.
 
 ## Where each version stands
 
@@ -10,12 +10,12 @@ Status as of branch `feat/v8-v12-foundations-design-reference`.
 | V7 | Contextual feedback replacing toasts | Merged (#3098, #3102, #3103). |
 | V8 | Segmented tabs, shared switch, checkbox and radio resting state | Done here (commit d7495dca9; CSS rule order fixed in ea89c0935). |
 | V9 | Modal variant/description/footer alignment, Popover RTL | Done here (commit 63593533b). |
-| V10 | Table and Pagination | Separate unmerged PR #3104. Not in this branch. |
+| V10 | Table and Pagination | Merged in #3104; production and backend acceptance still require verification. |
 | V11 | InfoTooltip, Spinner label/tone, EmptyState tone/compact | Done here (commit 63593533b). Seven local empty blocks migrated. |
 | V12 | Accessibility audit | Done here (commit ea89c0935). |
-| V13 | Versioned legal acceptance | Separate unmerged PR #3104. Not in this branch. |
+| V13 | Versioned legal acceptance | Merged in #3104; production and backend acceptance still require verification. |
 
-This branch must not edit Button, IconButton, ActionGlyph, toast code, Table or Pagination, so those PRs merge without conflict.
+Use the canonical primitives below; preserve native semantics and confirmed operation results.
 
 ## Shared primitives (src/components/ui/)
 
@@ -52,3 +52,6 @@ Plan:
 2. Replace the inline-styled sections in `DesignReference` (buttons, forms, tabs, empty states, loading, modals) with the real components from `src/components/ui/`. Do this after PRs #3101, #3102 and #3104 merge, because they change Button, toast, Table and Pagination.
 3. Add V8, V9 and V11 demos (Tabs, switch, checkbox, radio, Modal variants, Popover RTL, InfoTooltip, Spinner, EmptyState tones).
 4. Update both contract scripts in the same change, and run the Playwright verifier where a browser exists.
+
+## Follow-up
+V7 shared in-flow notice now uses a two-line message/status and trailing glyph. Design gallery native selection samples and legal acceptance checkbox use the shared selection foundation. Remaining operation-specific migrations and browser acceptance are not marked complete.
