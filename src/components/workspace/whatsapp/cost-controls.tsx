@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { FeatureFlagBadge, RiskBadge, CostWarningBanner, LastSyncIndicator, RawJsonDrawer } from '../../../components/wa';
 
@@ -17,7 +17,7 @@ const REQUIRED_SERVICES = [
 ];
 
 const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ data, setData ] = useState<api.CostFlagsResponse | null>( null );
     const [ loading, setLoading ] = useState( true );
     const [ syncedAt, setSyncedAt ] = useState<number>( 0 );
@@ -43,6 +43,7 @@ const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
     const content = (
         <div style={ { maxWidth: 860, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="Cost Controls" description="WhatsApp platform AWS cost controls and feature flags." noindex />
             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 } }>
                 <h1 style={ { fontSize: 22, fontWeight: 700 } }>Cost Controls</h1>

@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Code Repository — Reference library for all backend code, flow JSONs, and templates.
  * Browse, search, and review reusable code assets.
@@ -138,13 +139,7 @@ const CodeRepo: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
         {/* Search + Filter */}
         <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-          <input
-            type="text"
-            placeholder="Search flows, lambdas, templates..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ flex: 1, padding: '8px 12px', border: '1px solid var(--lime)', borderRadius: 8, fontSize: 'var(--text-sm)' }}
-          />
+          <WorkspaceSearchField label="Search code assets" value={search} onChange={setSearch} style={{flex:1}} />
           {/* The lime border this control carried is NOT reproduced. Lime is the actionable
               colour in this system and must not become a passive control fill or edge, so the
               trigger takes the house box like every other migrated control. */}

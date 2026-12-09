@@ -1,3 +1,5 @@
+import DataLoading from '../../../components/ui/DataLoading';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Scheduled — unified view of all upcoming scheduled sends (cross-channel via the
  * scheduled-messages Lambda). List, filter by status, and cancel pending sends.
@@ -89,8 +91,8 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <table className="sc-table">
                         <thead><tr><th scope="col">Scheduled for</th><th scope="col">Template</th><th scope="col">Contact</th><th scope="col">Status</th><th scope="col" aria-label="Actions"></th></tr></thead>
                         <tbody>
-                            { loading ? <tr><td colSpan={ 5 } className="sc-empty">Loading…</td></tr> :
-                                rows.length === 0 ? <tr><td colSpan={ 5 } className="sc-empty">{ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' }</td></tr> :
+                            { loading ? <tr><td colSpan={ 5 } className="sc-empty"><DataLoading /></td></tr> :
+                                rows.length === 0 ? <tr><td colSpan={ 5 } className="sc-empty"><EmptyState icon="message" title={ loadError ? 'Scheduled messages are unavailable' : 'No scheduled messages' } tone={ loadError ? 'error' : 'default' } compact /></td></tr> :
                                     rows.map( s => {
                                         const sc = STATUS_COLOR[ ( s.status || '' ).toLowerCase() ] || { fg: colors.textMuted, bg: colors.bgSecondary };
                                         const pending = ( s.status || '' ).toLowerCase() === 'pending';

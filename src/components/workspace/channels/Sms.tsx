@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * SMS workspace for AWS End User Messaging, campaigns, and the TRAI DLT registry.
  */
@@ -341,13 +343,13 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <button className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>? In ({ inboundCount })</button>
                     <button className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>? Out ({ outboundCount })</button>
                   </div>
-                  <input type="text" placeholder="Search..." value={ searchQuery } onChange={ e => setSearchQuery( e.target.value ) } className="sms-search" />
+                  <WorkspaceSearchField label="Search messages" value={ searchQuery } onChange={ setSearchQuery } className="sms-search" />
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
                 </div>
                 <div className="table-area">{ loading ? <div className="loading-state">Loading...</div> : loadError ? <div style={ { padding: 32, textAlign: 'center' } }><p style={ { color: '#374151', fontSize: 'var(--text-sm)', marginBottom: 8 } }>Failed to load SMS data</p><Button size="sm" variant="secondary" onClick={ () => loadAwsData() }>Retry</Button></div> : (
                   <table><thead><tr><th>Time</th><th>Dir</th><th>Contact</th><th className="hide-mobile">Phone</th><th>Message</th><th>Status</th></tr></thead><tbody>
                     { paginatedMessages.map( msg => ( <tr key={ msg.messageId }><td className="time-cell">{ new Date( msg.timestamp ).toLocaleString() }</td><td><span className={ msg.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ msg.direction === 'INBOUND' ? '?' : '?' }</span></td><td>{ msg.contactName || '-' }</td><td className="phone-cell hide-mobile">{ msg.phone }</td><td className="content-cell" title={ msg.content }>{ msg.content?.substring( 0, 40 ) }{ msg.content?.length > 40 ? '...' : '' }</td><td><span className={ `st-badge ${msg.status?.toLowerCase()}` }>{ msg.status }</span></td></tr> ) ) }
-                    { paginatedMessages.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No messages</td></tr> }
+                    { paginatedMessages.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="message" title="No messages" compact /></td></tr> }
                   </tbody></table>
                 ) }</div>
               </div>
@@ -364,7 +366,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="table-area">
                   <table><thead><tr><th>Campaign</th><th>Recipients</th><th>Sent</th><th>Delivered</th><th>Failed</th><th>Date</th></tr></thead><tbody>
                     { campaigns.map( c => ( <tr key={ c.id }><td className="name-cell">{ c.name }</td><td>{ c.recipients }</td><td className="success-cell">{ c.sent }</td><td>{ c.delivered }</td><td className="failed-cell">{ c.failed }</td><td className="time-cell">{ new Date( c.createdAt ).toLocaleDateString() }</td></tr> ) ) }
-                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No campaigns yet</td></tr> }
+                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="campaign" title="No campaigns yet" compact /></td></tr> }
                   </tbody></table>
                 </div>
               </div>
@@ -384,7 +386,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="table-area">{ templatesLoading ? <div className="loading-state">Loading...</div> : (
                   <table><thead><tr><th>Template ID</th><th>Name</th><th>Content</th><th>Type</th><th>Sender</th><th>Actions</th></tr></thead><tbody>
                     { dltTemplates.map( tpl => ( <tr key={ tpl.templateId }><td className="phone-cell">{ tpl.templateId }</td><td className="name-cell">{ tpl.name }</td><td className="content-cell" title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</td><td><span className="st-badge">{ tpl.messageType }</span></td><td>{ tpl.senderId }</td><td><button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></td></tr> ) ) }
-                    { dltTemplates.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No DLT templates. Click &quot;Add Template&quot; to register one, or &quot;Seed Defaults&quot; to add WA-Alert + ivr-default.</td></tr> }
+                    { dltTemplates.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="message" title="No DLT templates" description={ 'Click "Add Template" to register one, or "Seed Defaults" to add WA-Alert + ivr-default.' } compact /></td></tr> }
                   </tbody></table>
                 ) }</div>
                 <div style={ { padding: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid #f3f4f6', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
@@ -452,7 +454,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             { showContactPicker && ( <div className="modal-overlay" onClick={ () => setShowContactPicker( null ) }><div className="modal-content contact-picker" onClick={ e => e.stopPropagation() }>
               <h3>Select Contact{ showContactPicker === 'campaign' ? 's' : '' }</h3>
-              <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
+              <WorkspaceSearchField label="Search contacts" value={ contactSearch } onChange={ setContactSearch } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
@@ -473,8 +475,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .filter-tabs { display: flex; gap: 4px; }
         .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
         .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); }
-        .sms-search { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; width: 200px; max-width: 100%; font-size: var(--text-base); min-height: 44px; box-sizing: border-box; }
-        .sms-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(209,244,112,0.3); }
+        .sms-search { width: min(100%, 320px); }
+
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
         .loading-state { padding: 40px; text-align: center; color: var(--text-muted); }
         table { width: 100%; border-collapse: collapse; }
@@ -515,7 +517,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
         .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
         .contact-picker { max-width: 360px; }
-        .contact-search { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: var(--text-sm); margin-bottom: 10px; box-sizing: border-box; }
+        .contact-search { width:100%; margin-bottom:10px; }
         .contact-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
         .contact-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f3f4f6; min-height: 44px; }
         .contact-row:hover { background: var(--bg-secondary); }
@@ -528,7 +530,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         @media (max-width: 768px) {
           .tab-header { flex-direction: column; align-items: flex-start; }
           .controls-row { flex-direction: column; align-items: stretch; }
-          .sms-search { width: 100%; }
+          .sms-search { width: min(100%, 320px); }
           .filter-tabs { flex-wrap: wrap; }
           .modal-overlay { align-items: flex-end; padding: 0; }
           .modal-content { max-width: 100%; border-radius: 16px 16px 0 0; max-height: 85vh; }

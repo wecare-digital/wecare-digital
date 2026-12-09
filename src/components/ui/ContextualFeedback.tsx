@@ -16,8 +16,9 @@ const COPY: Record<ContextualFeedbackKind, { title: string; subtitle: string; gl
  * Inline feedback card: lime circular glyph, title and subtitle. Errors are
  * persistent role=alert; other states are polite role=status.
  */
-export function ContextualFeedback( { kind, title, subtitle, className }: {
+export function ContextualFeedback( { kind, title, subtitle, className, type, onDismiss }: {
   kind: ContextualFeedbackKind; title?: string; subtitle?: string; className?: string;
+  type?: 'success' | 'error' | 'warning' | 'info'; onDismiss?: () => void;
 } ) {
   const copy = COPY[ kind ];
   const urgent = kind === 'retry';
@@ -28,11 +29,15 @@ export function ContextualFeedback( { kind, title, subtitle, className }: {
     if ( urgent && typeof ref.current?.scrollIntoView === 'function' ) ref.current.scrollIntoView( { block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' } );
   }, [ urgent ] );
   return <div ref={ ref } className={ 'wc-contextual-feedback' + ( className ? ' ' + className : '' ) } data-contextual-feedback={ kind }
-    role={ urgent ? 'alert' : 'status' } aria-live={ urgent ? 'assertive' : 'polite' } aria-atomic="true">
-    <span className="wc-contextual-feedback__text">
+    data-wc-action-feedback="" data-notice-tone={type}>
+    <span className="wc-contextual-feedback__text" role={ urgent ? 'alert' : 'status' } aria-live={ urgent ? 'assertive' : 'polite' } aria-atomic="true">
       <strong>{ title || copy.title }</strong>
       <small>{ subtitle || copy.subtitle }</small>
     </span>
+    {onDismiss && <button type="button" data-wc-action="icon" data-wc-icon-tone="quiet"
+      aria-label="Dismiss action feedback" onClick={onDismiss}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>}
     <span className="wc-contextual-feedback__glyph" aria-hidden="true">{copy.glyph === 'info' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg> : <FieldGlyph state={ copy.glyph } />}</span>
   </div>;
 }

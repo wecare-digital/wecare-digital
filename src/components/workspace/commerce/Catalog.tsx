@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import Select from '../../../components/ui/Select';
 /**
  * Staff AWS-native product editor.
  *
@@ -313,8 +315,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                 <p style={muted}>{catalogueCheck.productCount} products · {catalogueCheck.variantCount} variants checked against AWS</p>
                 {catalogueCheck.issues.map((issue,i)=><p key={i}>{issue}</p>)}
               </div> : <p style={muted}>Backend catalogue validation is not available on this API revision yet.</p>}
-              <input style={fieldStyle} aria-label="Search products" placeholder="Search products"
-                value={search} onChange={e => setSearch(e.target.value)} />
+              <WorkspaceSearchField label="Search products" value={search} onChange={setSearch} style={{width:"100%"}} />
               <div style={{ maxHeight: 530, overflowY: 'auto', marginTop: 12 }}>
                 {filtered.map(p => (
                   <button type="button" key={p.id} onClick={() => showProduct(p)}
@@ -368,12 +369,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       onChange={e => setEditCanonicalPath(e.target.value)} />
                   </label>
                   <label>Visibility
-                    <select style={fieldStyle} value={editStatus}
-                      onChange={e => setEditStatus(e.target.value as NativeProduct['status'])}>
-                      <option value="draft">Draft</option>
-                      <option value="active">Active</option>
-                      <option value="archived">Archived</option>
-                    </select>
+                    <Select ariaLabel="Visibility" value={editStatus} onChange={value=>setEditStatus(value as NativeProduct['status'])}
+                      options={[{value:'draft',label:'Draft'},{value:'active',label:'Active'},{value:'archived',label:'Archived'}]} />
                   </label>
                   <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
                     <input type="checkbox" checked={editWebsiteEnabled}

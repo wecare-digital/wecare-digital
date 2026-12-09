@@ -12,7 +12,7 @@
 | [acceptance/accessibility.md](acceptance/accessibility.md) | Desktop, mobile, foldable, RTL, keyboard and screen reader checklist |
 | [acceptance/seo.md](acceptance/seo.md) | Search Console, Core Web Vitals, canonical, sitemap, robots |
 
-V6 buttons (PR #3101), V7 feedback (PR #3102), and V10 Table/Pagination with V13 legal acceptance (PR #3104) are in separate unmerged PRs. V8, V9, V11 and V12 are on this branch.
+V6 buttons (#3101), V7 feedback (#3102, #3103, #3108), V8-V12 (#3105, #3106) and V10 Table/Pagination with V13 legal acceptance (#3104) are merged. See component-inventory.md for what is still open.
 
 Owner direction, 9 December 2026: public browsing without sign-in, unified V6 actions, no standalone skip control, and contextual V7 feedback instead of floating toasts.
 
@@ -45,3 +45,7 @@ Home ClosingBand and shared PillButton, Button and IconButton use the V6 action 
 
 ## Tracking
 See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/), [tokens/](tokens/) and [screenshots/](screenshots/). V6 sizes and icon tones, the shared busy glyph and the V7 `useActionStatus` primitive are documented there.
+
+## Audit 9 Dec 2026 (fix/audit-ui-a11y-feedback)
+Fixed: Workspace legacy hover/active/focus rules no longer override V6 actions; disabled beats icon tones; checked checkbox keeps a 3:1 border and the selected tab has an underline; persistent errors are not replaced by later success/info; urgent feedback scrolls into view (reduced motion respected); shallow route changes keep results; one live region per notice; Tabs no longer point aria-controls at missing panels; Table headers align to start; PayFlow and Orders report failures they used to swallow; legal acceptance counts only for the contact's current owner.
+Open (owner decision): Vault file errors are only in aria-label because the owner removed Vault inline notices (#2294); dues payment and native WhatsApp cart are not legal-gated; post-payment Leave Review/Track/Referral are now legal-gated; Privacy notice only on Cart; Orders search covers loaded pages only.

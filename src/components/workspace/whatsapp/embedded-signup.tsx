@@ -10,17 +10,18 @@ import React from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import EmbeddedSignupPanel from '../../../components/EmbeddedSignupPanel';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 24, marginBottom: 16 };
 
 const ConnectWabaPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
 
     const content = (
         <div style={ { maxWidth: 820, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="Connect WABA — Embedded Signup" description="Connect a WhatsApp Business Account via Meta Embedded Signup." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>Connect WhatsApp Business Account</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>

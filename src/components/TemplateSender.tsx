@@ -1126,19 +1126,11 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                       <span className="manual-hint">Loading this customer&apos;s Vault files…</span>
                     ) : vaultFiles.length > 0 ? (
                       <>
-                        <select
-                          className="header-url-input"
-                          value={ urlButtonSuffix }
-                          onChange={ ( e ) => setUrlButtonSuffix( e.target.value ) }
-                          aria-label="Vault file for the Access Vault button"
-                        >
-                          <option value="">Choose this customer&apos;s Vault file…</option>
-                          { vaultFiles.map( row => (
-                            <option key={ row.fileId } value={ row.fileId }>
-                              { `${ row.displayName } · ${ VAULT_STATE_LABELS[ row.accessState || ( row.vaultPaymentStatus === 'PAID' ? 'READY' : 'UNPAID' ) ] }` }
-                            </option>
-                          ) ) }
-                        </select>
+                        <Select layer="overlay" className="header-url-input" ariaLabel="Vault file for the Access Vault button"
+                          value={ urlButtonSuffix } onChange={ setUrlButtonSuffix }
+                          options={ [{value:'',label:"Choose this customer's Vault file…"}, ...vaultFiles.map(row=>({
+                            value:row.fileId,label: `${ row.displayName } · ${ VAULT_STATE_LABELS[ row.accessState || ( row.vaultPaymentStatus === 'PAID' ? 'READY' : 'UNPAID' ) ] }`
+                          }))] } />
                         <span className="manual-hint">
                           The file ID comes from this customer&apos;s Vault record automatically. Unpaid or expired files open the Vault payment path; paid files open/download according to their access state.
                         </span>
