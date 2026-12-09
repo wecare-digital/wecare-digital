@@ -166,7 +166,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       assert.ok(a.width >= geometry.contentWidth - 2 && a.height > 1, name + ': failure status does not fill its own row');
     } else if (i > 0) {
       assert.ok(a.width >= 44 && a.height >= 44, name + ': search action touch size');
-      assert.equal(a.radius,a.mic?'13px':'10px',name + ': search accessory geometry');
+      assert.equal(a.radius,'50%',name + ': search accessory geometry');
       if(a.mic&&!geometry.forcedColors)assert.equal(a.bg,'rgb(209, 244, 112)',name+': lime microphone');
     }
     for (const b of geometry.rects.slice(i+1)) {
