@@ -58,7 +58,7 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  */
 
 import React, { useRef } from 'react';
-import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
+import { useHomeMotionReplay } from '../hooks/useHomeMotionReplay';
 import { PUBLIC_BRAND_LOGO_URL } from '../components/BrandLockup';
 import Head from 'next/head';
 // next/link, not a bare <a>, for the one internal link on this page. The mega-menu and the
@@ -151,13 +151,11 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
 
 const HomePage: React.FC = () => {
-  const flowListRef = useRef<HTMLUListElement | null>( null );
-  const flowCopyRef = useRef<HTMLDivElement | null>( null );
-  usePublicMotionReveal( flowListRef, true );
-  usePublicMotionReveal( flowCopyRef, true );
+  const homeRef = useRef<HTMLElement | null>( null );
+  useHomeMotionReplay( homeRef );
   // The same RotatingPill owns the finite first-paint entrance, four-word
   // rotation, palette, pause and reduced-motion behavior on all public heroes.
-  // ClosingBand owns the separately triggered scroll reveal.
+  // Home owns the coordinated entrance replay; the rotating pill and terminal remain independent.
 
   return (
     <>
@@ -187,7 +185,7 @@ const HomePage: React.FC = () => {
           main landmark - and a landmark whose name repeats a link is no use for navigating,
           which is the only reason to name a landmark at all. A page with a single <main>
           and an <h1> needs no accessible name; the h1 already describes it. */}
-      <main className="home-shell" data-home-mobile-pilot="v1">
+      <main className="home-shell" data-home-mobile-pilot="v1" ref={ homeRef }>
         <div className="home-layout">
           <div className="home-hero">
             {/* THE LIME BRAND BADGE WAS HERE AND IT REPEATED THE HEADER.
@@ -276,7 +274,7 @@ const HomePage: React.FC = () => {
                  with the old stream positioned this as an agentic AI product. It is not:
                  many services run here, they run on one shared foundation, and AI is a
                  feature inside a few of them rather than the thing being sold. */ }
-            <div className="home-flow-copy" ref={ flowCopyRef }>
+            <div className="home-flow-copy">
               {/* WRITTEN FOR A CUSTOMER, NOT FOR AN ENGINEER. The previous version of this
                   column said "they share one login, one audit trail, one bill and one place
                   to watch them" and called the terminal "the panel". Audit trails, queues,
@@ -347,7 +345,7 @@ const HomePage: React.FC = () => {
                   Beat 1 names no auth mechanism either: no account, no sign-in, no OTP.
                   That was "One account. One continuous experience. / Sign in once..." and
                   promised a login model the owner has not committed to. */}
-              <ul className="home-flow-list" ref={ flowListRef }>
+              <ul className="home-flow-list">
                 <li>
                   <strong>Pick up where you left off.</strong>
                   <span>What you’ve already shared stays connected, so the next thing you need isn’t a fresh start.</span>
@@ -379,9 +377,9 @@ const HomePage: React.FC = () => {
               THE ANIMATION IS SCROLL-TRIGGERED, NOT LOOPING, and that is the point. There
               are already two continuously moving things above this - the rotating headline
               and the streaming panel - so a third loop would compete with both. This
-              reveals once when it comes into view: the lime rule draws itself across and
-              the three lines stagger in behind it, which lands the argument and then stops. */}
-          <ClosingBand id="home-close" eyebrow="Everyday Bharat"
+              reveals once per full top-to-bottom pass: the lime rule draws itself across and
+              the three lines stagger in behind it; small reverse scrolls never restart it. */}
+          <ClosingBand id="home-close" managedMotion eyebrow="Everyday Bharat"
             title="Start with what you need today."
             lead="Bring us what’s next. Think it, say it, send it — in your language, your way. It starts moving the moment you send it."
             points={ [ 'Know the price before you commit.', 'Tell us once. We remember the context.', 'See where everything stands.' ] }
@@ -540,7 +538,7 @@ const HomePage: React.FC = () => {
         .home-flow-list li{padding-inline-start:18px;border-inline-start:3px solid #3da35a}
         .home-flow-list li:nth-child(2){border-inline-start-color:#2563eb}
         .home-flow-list li:nth-child(3){border-inline-start-color:#9849e8}
-        /* Approved readable one-shot motion; no layout or rotation changes. */
+        /* Approved readable motion; a fresh return to the top can replay the entrance without changing layout or rotation. */
         @media(prefers-reduced-motion:no-preference){
           .home-head-line{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-sub{animation:home-readable-rise .45s cubic-bezier(.16,1,.3,1) .12s backwards}
@@ -549,7 +547,10 @@ const HomePage: React.FC = () => {
           .home-flow-list[data-public-motion-in] li{animation:home-readable-rise .48s cubic-bezier(.16,1,.3,1) backwards}
           .home-flow-list[data-public-motion-in] li:nth-child(2){animation-delay:.12s}
           .home-flow-list[data-public-motion-in] li:nth-child(3){animation-delay:.24s}
-          @keyframes home-readable-rise{from{transform:translateY(10px)}to{transform:none}}
+          .home-shell[data-home-motion-replay="alternate"] .home-head-line,.home-shell[data-home-motion-replay="alternate"] .home-sub{animation-name:home-readable-rise-replay}
+          .home-shell[data-home-motion-static] .home-head-line,.home-shell[data-home-motion-static] .home-sub{animation:none}
+          @keyframes home-readable-rise{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
+          @keyframes home-readable-rise-replay{from{opacity:.75;transform:translateY(10px)}to{opacity:1;transform:none}}
         }
         /* Card-heading rung at the small end: 17px/700, a step below .pp-strip-title's
            22px because these sit inside a sidebar rather than on the page. */
