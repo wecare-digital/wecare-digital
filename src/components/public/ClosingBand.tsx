@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { observeClosingBandMotion } from '../../lib/closingBandMotion';
+import ActionLink from '../ui/ActionLink';
 
 interface ClosingBandProps {
   id: string;
@@ -27,9 +28,9 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
       <p className={ `cb-lead ${id}-lead` }>{ lead }</p>
       <span className={ `cb-rule ${id}-rule` } aria-hidden="true" />
       <ul className={ `cb-points ${id}-points` }>{ points.map( point => <li key={ point }>{ point }</li> ) }</ul>
-      {/* Plain anchor retains styled-jsx's class on the focusable control. */}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className={ `cb-cta ${id}-cta` } href={ href } data-wc-action="primary" data-wc-action-arrow="">{ action }</a>
+      {/* ActionLink renders outside this scope, so the .cb-cta rules below are :global and keep
+          the scoped specificity through [data-wc-action]. */}
+      <ActionLink className={ `cb-cta ${id}-cta` } href={ href } variant="primary">{ action }</ActionLink>
     </div>
     <style jsx>{`        .cb-panel{
           padding:clamp(28px,4vw,56px);min-width:0;overflow-wrap:anywhere;
@@ -71,41 +72,41 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
           border-left:2.5px solid #3da35a;border-bottom:2.5px solid #3da35a;
           transform:rotate(-45deg);
         }
-        .cb-cta{
+        :global(.cb-cta[data-wc-action]){
           display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);margin-top:32px;
           position:relative;max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
           padding:12px clamp(12px,4vw,28px);gap:10px;border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
           background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
           transition:transform var(--public-form-motion);
         }
-        @media(hover:hover) and (pointer:fine){.cb-cta:hover{background:var(--public-button-hover);box-shadow:none}}
-        .cb-cta::after{content:"";display:block;flex:0 0 22px;inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none}
-        .cb-cta:dir(rtl)::after{scale:-1 1}
-        .cb-cta:active{transform:scale(.98)}
+        @media(hover:hover) and (pointer:fine){:global(.cb-cta[data-wc-action]:hover){background:var(--public-button-hover);box-shadow:none}}
+        :global(.cb-cta[data-wc-action]::after){content:"";display:block;flex:0 0 22px;inline-size:22px;block-size:22px;background:currentColor;mask:var(--public-direction-arrow);transition:translate var(--public-form-motion);pointer-events:none}
+        :global(.cb-cta[data-wc-action]:dir(rtl)::after){scale:-1 1}
+        :global(.cb-cta[data-wc-action]:active){transform:scale(.98)}
         @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
-          .cb-cta:hover::after{translate:3px 0}
-          .cb-cta:dir(rtl):hover::after{translate:-3px 0}
+          :global(.cb-cta[data-wc-action]:hover::after){translate:3px 0}
+          :global(.cb-cta[data-wc-action]:dir(rtl):hover::after){translate:-3px 0}
         }
-        .cb-cta:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
-        @media(forced-colors:active){.cb-cta::after{display:none}.cb-cta:focus-visible{outline-color:Highlight}}
+        :global(.cb-cta[data-wc-action]:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
+        @media(forced-colors:active){:global(.cb-cta[data-wc-action]::after){display:none}:global(.cb-cta[data-wc-action]:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
-          .cb-cta{transition:none}
-          .cb-cta:active{transform:none}
-          .cb-cta::after{transition:none;translate:none}
+          :global(.cb-cta[data-wc-action]){transition:none}
+          :global(.cb-cta[data-wc-action]:active){transform:none}
+          :global(.cb-cta[data-wc-action]::after){transition:none;translate:none}
         }
         @media(max-width:767px){
           .cb-title{max-width:none;font-size:var(--public-mobile-section-size)}
-          .cb-cta{font-size:var(--public-responsive-cta-size)}
+          :global(.cb-cta[data-wc-action]){font-size:var(--public-responsive-cta-size)}
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
           .cb-title{max-width:none;font-size:var(--public-enlarged-section-size)}
-          .cb-cta{white-space:normal}
+          :global(.cb-cta[data-wc-action]){white-space:normal}
         }
         @media(max-width:279px){
           .cb-title{font-size:26px}
           .cb-panel{padding:clamp(10px,5vw,28px)}
-          .cb-cta{padding:8px clamp(6px,4vw,14px)}
-          .cb-cta::after{display:none}
+          :global(.cb-cta[data-wc-action]){padding:8px clamp(6px,4vw,14px)}
+          :global(.cb-cta[data-wc-action]::after){display:none}
         }`}</style>
   </section>;
 }

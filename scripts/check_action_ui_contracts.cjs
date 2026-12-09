@@ -586,3 +586,8 @@ assert.match(policyTable, /@media\(max-width:767px\)\{\.wc-policy-table,[^}]*dis
 assert.match(policyTable, /font-size:var\(--public-body-size\)/, 'Policy rows keep Home body typography');
 assert.match(read('src/components/public/PolicyDetails.tsx'), /<PolicyTable\b/, 'PolicyDetails uses the shared PolicyTable');
 assert.doesNotMatch(read('src/components/public/PolicyDetails.tsx'), /<table\b/, 'No local policy table markup');
+for (const file of ['src/components/public/ClosingBand.tsx', 'src/components/orders/CustomerAccountActions.tsx']) {
+  const source = read(file);
+  assert.match(source, /<ActionLink\b/, 'Links use the shared ActionLink: ' + file);
+  assert.doesNotMatch(source, /<a\s[^>]*data-wc-action=/, 'No local V6 anchor: ' + file);
+}
