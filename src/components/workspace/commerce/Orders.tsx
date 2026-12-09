@@ -277,20 +277,12 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
   };
   return (
     <>
-    <button
-      type="button"
+    <Button variant="ghost" size="sm"
       onClick={ handleCopy }
       aria-label={ `Copy full order ID ${id}` }
-      title={ copy.isFailed( id ) ? `Copy failed. Select the order ID to copy it: ${id}` : `Copy order ID: ${id}` }
-      style={ {
-        fontFamily: 'monospace', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)',
-        cursor: 'pointer', border: 0, borderBottom: '1px dashed #9ca3af',
-        background: 'transparent', minWidth: 44, minHeight: 44, padding: '8px 4px',
-        whiteSpace: 'nowrap',
-      } }
-    >
+      title={ copy.isFailed( id ) ? `Copy failed. Select the order ID to copy it: ${id}` : `Copy order ID: ${id}` } style={ { minWidth: 44, whiteSpace: 'nowrap' } }>
       { copy.isCopied( id ) ? 'Copied' : display }
-    </button>
+    </Button>
     <CopyAnnouncer copied={ copy.isCopied( id ) } failed={ copy.isFailed( id ) } />
     { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Copy failed</small> }
     </>

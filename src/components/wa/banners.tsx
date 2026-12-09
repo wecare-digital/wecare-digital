@@ -3,6 +3,7 @@
  */
 import React from 'react';
 
+import Button from '../ui/Button';
 // Shown before enabling a paid AWS resource.
 export const CostWarningBanner: React.FC<{ resource: string; risk?: 'low' | 'medium' | 'high'; children?: React.ReactNode }> = (
     { resource, risk = 'medium', children }

@@ -13,6 +13,7 @@ import MaybeLayout from '../../../components/MaybeLayout';
 import { REVIEW_FLOW_ID, REVIEW_ENTRY_KEYWORDS } from '../../../lib/reviewEntry';
 import { canonicalFlowId } from '../../../lib/canonicalFlows';
 
+import Button from '../../ui/Button';
 interface Props { signOut?: () => void; user?: any; embedded?: boolean; }
 
 interface ScriptItem {
@@ -129,11 +130,7 @@ const ScriptsPageBody: React.FC<Props> = () => {
         </p>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           {CATEGORIES.map(c => (
-            <button key={c} onClick={() => setFilter(c)} style={{
-              padding: '4px 10px', borderRadius: 4, border: filter === c ? '1.5px solid var(--accent)' : '1px solid #d1d5db',
-              background: filter === c ? 'var(--accent)' : '#fff', color: filter === c ? '#fff' : '#374151',
-              fontSize: 'var(--text-xs)', fontWeight: 500, cursor: 'pointer',
-            }}>{c}</button>
+            <Button variant={ filter === c ? 'primary' : 'secondary' } size="sm" key={c} onClick={() => setFilter(c)}>{c}</Button>
           ))}
           <WorkspaceSearchField label="Search scripts" value={search} onChange={setSearch} style={{marginInlineStart:"auto",width:"min(100%, 280px)"}} />
           <span style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>{filtered.length} scripts</span>

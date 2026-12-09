@@ -1131,7 +1131,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     { value: 'manual' as const, label: 'Manual', desc: 'Connect call, human answers' },
                     { value: 'ivr' as const, label: 'IVR', desc: 'Play audio greeting, then hang up' },
                   ] ).map( ( m ) => (
-                    <button key={ m.value } onClick={ async () => {
+                    <Button variant={ autoPickupMode === m.value ? 'primary' : 'secondary' } size="sm" key={ m.value } onClick={ async () => {
                       setAutoPickupMode( m.value );
                       try
                       {
@@ -1141,14 +1141,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         } );
                         toast.success( `Mode: ${m.label}` );
                       } catch { toast.error( 'Failed to save mode' ); }
-                    } } style={ {
-                      padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600,
-                      border: autoPickupMode === m.value ? '2px solid var(--accent)' : '1px solid #d1d5db',
-                      background: autoPickupMode === m.value ? 'var(--bg-secondary)' : '#fff',
-                      color: autoPickupMode === m.value ? '#1a1a1a' : '#374151',
                     } } title={ m.desc }>
                       { m.label }
-                    </button>
+                    </Button>
                   ) ) }
                   <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginLeft: '4px' } }>
                     { autoPickupMode === 'manual' ? 'Call connects, you talk' : 'Plays IVR audio → disconnects' }

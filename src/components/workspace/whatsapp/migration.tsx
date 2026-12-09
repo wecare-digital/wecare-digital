@@ -257,12 +257,12 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         {/* Quick Presets */}
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>Quick presets:</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
-          <button onClick={() => { setPhoneId('1016149501586345'); setPhoneDisplay('+91 93309 94400'); setSourceWaba('2094615664435155'); }} style={{ padding: '4px 10px', background: '#f3f4f6', border: '1px solid var(--border)', borderRadius: 6, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+          <Button variant="secondary" size="sm" onClick={() => { setPhoneId('1016149501586345'); setPhoneDisplay('+91 93309 94400'); setSourceWaba('2094615664435155'); }}>
             WABA1 +919330994400
-          </button>
-          <button onClick={() => { setPhoneId('1055232054343117'); setPhoneDisplay('+91 99033 00044'); setSourceWaba('2513394156072604'); }} style={{ padding: '4px 10px', background: '#f3f4f6', border: '1px solid var(--border)', borderRadius: 6, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => { setPhoneId('1055232054343117'); setPhoneDisplay('+91 99033 00044'); setSourceWaba('2513394156072604'); }}>
             WABA-T +919903300044
-          </button>
+          </Button>
         </div>
       </div>
 

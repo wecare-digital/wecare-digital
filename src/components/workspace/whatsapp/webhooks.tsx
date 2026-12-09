@@ -104,10 +104,9 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
         <div style={ { display: 'flex', gap: 8, marginBottom: 20 } }>
           { WABAS.map( w => (
-            <button key={ w.id } onClick={ () => setSelectedWaba( w ) }
-              style={ { padding: '8px 16px', borderRadius: 6, border: selectedWaba.id === w.id ? '2px solid var(--accent)' : '1px solid #ddd', background: selectedWaba.id === w.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant={ selectedWaba.id === w.id ? 'primary' : 'secondary' } size="sm" key={ w.id } onClick={ () => setSelectedWaba( w ) }>
               { w.name } ({ w.display })
-            </button>
+            </Button>
           ) ) }
         </div>
 

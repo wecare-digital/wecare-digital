@@ -147,10 +147,9 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
         <div style={ { display: 'flex', gap: 8, marginBottom: 20 } }>
           { WABAS.map( w => (
-            <button key={ w.id } onClick={ () => { setWaba( w ); setSel( null ); setDetail( null ); } }
-              style={ { padding: '8px 16px', borderRadius: 6, border: waba.id === w.id ? '2px solid var(--accent)' : '1px solid #ddd', background: waba.id === w.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant={ waba.id === w.id ? 'primary' : 'secondary' } size="sm" key={ w.id } onClick={ () => { setWaba( w ); setSel( null ); setDetail( null ); } }>
               { w.name } ({ w.display })
-            </button>
+            </Button>
           ) ) }
         </div>
 
@@ -306,8 +305,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   { ( detail.participants.data || detail.participants || [] ).map( ( p: any, i: number ) => (
                     <span key={ i } style={ { padding: '4px 10px', background: 'var(--border)', borderRadius: 16, fontSize: 'var(--text-xs)', display: 'flex', alignItems: 'center', gap: 4 } }>
                       <MaskedWaId value={ p.wa_id || p } allowReveal />
-                      <button onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }
-                        style={ { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)', fontSize: 'var(--text-md)', padding: 0 } }>×</button>
+                      <Button variant="ghost" size="sm" onClick={ async () => { if ( await confirm( `Remove ${p.wa_id || p}?` ) ) { await api.manageGroupParticipants( sel.id, [ p.wa_id || p ], 'remove' ); toast.success( 'Removed' ); viewDetail( sel ); } } }>×</Button>
                     </span>
                   ) ) }
                 </div>

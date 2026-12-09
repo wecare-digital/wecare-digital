@@ -106,10 +106,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
         <div style={ { display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' } }>
           { PHONES.map( p => (
-            <button key={ p.id } onClick={ () => setSelectedPhone( p ) }
-              style={ { padding: '8px 16px', borderRadius: 6, border: selectedPhone.id === p.id ? '2px solid var(--accent)' : '1px solid #ddd', background: selectedPhone.id === p.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant={ selectedPhone.id === p.id ? 'primary' : 'secondary' } size="sm" key={ p.id } onClick={ () => setSelectedPhone( p ) }>
               { p.name } ({ p.display })
-            </button>
+            </Button>
           ) ) }
         </div>
 
