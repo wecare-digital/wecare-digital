@@ -10,6 +10,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
+import { CopyAnnouncer } from '../../ui/ContextualFeedback';
+import { FieldGlyph } from '../../ui/FieldFeedback';
 import Modal from '../../ui/Modal';
 import Table from '../../ui/Table';
 import DateField from '../../ui/DateField';
@@ -459,9 +461,10 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   const lifecycle = resolveLifecycle( l );
                   return (
                     <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : copyAction.isFailed( l.shortUrl ) ? "Couldn't complete. Try again." : 'Copy link' } aria-live="polite">
-                            { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
+                            { copyAction.isCopied( l.shortUrl ) ? <FieldGlyph state="valid" /> : copyAction.isFailed( l.shortUrl ) ? <FieldGlyph state="invalid" /> : <CopyIcon /> }
                           </button>
+                          <CopyAnnouncer copied={ copyAction.isCopied( l.shortUrl ) } failed={ copyAction.isFailed( l.shortUrl ) } />
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>
                           { lifecycle === 'ACTIVE' && (

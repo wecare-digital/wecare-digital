@@ -1764,12 +1764,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         { step.code }
                       </pre>
                       <Button variant="secondary" size="sm" style={ { position: 'absolute', top: '8px', right: '8px' } }
+                        status={ copy.isCopied( step.code! ) ? 'done' : copy.isFailed( step.code! ) ? 'failed' : 'idle' }
                         type="button"
                         aria-label="Copy calling example code"
                         onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
                        
                       >
-                        { copy.isCopied( step.code! ) ? 'Done.' : copy.isFailed( step.code! ) ? "Couldn't complete. Try again." : 'Copy' }
+                        Copy
                       </Button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>

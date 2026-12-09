@@ -4,6 +4,8 @@ import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
 import { CUSTOMER_MENU_HREFS } from '../lib/customerMenuActions';
 import { requestHref } from '../lib/orderActionRoute';
 import { whatsappShareHref } from '../config/share';
+import { CopyAnnouncer } from './ui/ContextualFeedback';
+import { FieldGlyph } from './ui/FieldFeedback';
 
 /**
  * The compact page-tail action dock.
@@ -278,10 +280,13 @@ const PublicShare: React.FC<PublicShareProps> = ( {
                 <svg className="ps-vector" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M10 13a4 4 0 0 0 6 .5l4-4a4 4 0 0 0-6-5.7l-2 2m2 5.2a4 4 0 0 0-6-.5l-4 4a4 4 0 0 0 6 5.7l2-2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </span>
               <span className="ps-menu-copy">
-                <span className="ps-menu-name" aria-live="polite">{ copyAction.isCopied( resolvedUrl ) ? 'Done.' : copyAction.isFailed( resolvedUrl ) ? "Couldn't complete. Try again." : 'Copy link' }</span>
+                <span className="ps-menu-name">Copy link</span>
                 <span className="ps-menu-note">Copy page link</span>
               </span>
-              <svg className="ps-vector ps-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              { copyAction.isCopied( resolvedUrl ) || copyAction.isFailed( resolvedUrl )
+                ? <span className="ps-chevron" aria-hidden="true"><FieldGlyph state={ copyAction.isCopied( resolvedUrl ) ? 'valid' : 'invalid' } size={ 20 } /></span>
+                : <svg className="ps-vector ps-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> }
+              <CopyAnnouncer copied={ copyAction.isCopied( resolvedUrl ) } failed={ copyAction.isFailed( resolvedUrl ) } />
             </button>
           ) }
         </div>
