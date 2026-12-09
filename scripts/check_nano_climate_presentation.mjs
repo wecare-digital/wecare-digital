@@ -72,9 +72,9 @@ assert.ok(block03.includes('setLayer( activeAirLayer ? null : chosenAirLayer )')
 assert.ok(source.includes('const mapType = layer;'));
 assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => item.key === layer )'));
 const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8');
-const selectionControls = readFileSync('src/components/PublicSelectionControls.tsx','utf8');
+const selectionControls = readFileSync('src/components/ui/Switch.tsx','utf8');
 const sharedInteractions = readFileSync('src/styles/public-interactions.css','utf8');
-assert.ok(mapLayerControl.includes('<PublicSwitch checked={ active }') && selectionControls.includes('role="switch"') && selectionControls.includes('aria-checked={ checked }'));
+assert.ok(mapLayerControl.includes('<Switch checked={ active }') && selectionControls.includes('role="switch"') && selectionControls.includes('aria-checked={ checked }'));
 assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
 assert.ok(sharedInteractions.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
 assert.ok(sharedInteractions.includes('background:var(--public-switch-off);border:0;box-sizing:border-box'));

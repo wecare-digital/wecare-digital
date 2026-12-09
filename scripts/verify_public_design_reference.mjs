@@ -63,6 +63,7 @@ const components = [
   'src/components/SearchClearButton.tsx',
   'src/components/VoiceSearchMic.tsx',
   'src/components/PublicSelectionControls.tsx',
+  'src/components/ui/Switch.tsx',
   'src/components/PublicProgress.tsx',
   'src/components/public/PublicNotice.tsx',
   'src/components/VayuLokUiPrimitives.tsx',

@@ -7,7 +7,8 @@ import InfoTooltip from '../../ui/InfoTooltip';
 import Table from '../../ui/Table';
 import PublicSearchDropdown from '../../PublicSearchDropdown';
 import { PublicSearchAccessories, PublicSearchLabel } from '../../PublicSearchControls';
-import { PublicSegmentedControl, PublicSwitch } from '../../PublicSelectionControls';
+import { PublicSegmentedControl } from '../../PublicSelectionControls';
+import Switch from '../../ui/Switch';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
 import { VayuLokCompactPill, VayuLokDataCard, VayuLokFreshnessStamp, VayuLokIconAction, VayuLokUiStyles } from '../../VayuLokUiPrimitives';
@@ -183,8 +184,8 @@ export default function PublicDesignReference() {
           <PublicSegmentedControl<'air' | 'weather' | 'forecast'> label="Climate mode" value={ mode } onChange={ next => { if ( next !== 'forecast' ) setMode( next ); } } options={ [
             { key: 'air', label: 'Air' }, { key: 'weather', label: 'Weather' }, { key: 'forecast', label: 'Forecast (disabled)', disabled: true },
           ] } />
-          <PublicSwitch checked={ enabled } onChange={ setEnabled }>Heatmap (sample)</PublicSwitch>
-          <PublicSwitch checked={ false } onChange={ () => {} } disabled>Disabled switch</PublicSwitch>
+          <Switch checked={ enabled } onChange={ setEnabled }>Heatmap (sample)</Switch>
+          <Switch checked={ false } onChange={ () => {} } disabled>Disabled switch</Switch>
         </section>
         <section className="reference-section" aria-labelledby="ref-progress-title">
           <h3 id="ref-progress-title">Progress and sliders</h3>

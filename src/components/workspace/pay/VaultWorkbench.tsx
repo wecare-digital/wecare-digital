@@ -15,6 +15,7 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import {fetchServicePrices, rupeesFromPaise} from '../../../lib/servicePricing';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Switch from '../../ui/Switch';
 
 interface Props {
   customer?: api.Contact|null; unified?: boolean;
@@ -329,9 +330,9 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
           <div><h3>{workspaceView === 'create' ? '2. Review the exact file · ' : ''}{historical ? 'Retained file history · read only' : 'Current Vault files'}</h3>
             <p>{loading ? 'Checking live records…' : files.length + ' records'}
               {truncated ? ' · The backend truncated the listing; filter by owner.' : ''}</p></div>
-          <button type="button" className="ui-switch" role="switch" aria-checked={historical}
-            onClick={() => { ++listRequest.current; ++deliveryRequest.current; setHistorical(value => !value); setDelivery(null); setDeliveryFile(''); }}>
-            <span>Show historical audit rows</span><span className="ui-switch-track" aria-hidden="true"><i /></span></button>
+          <Switch appearance="workspace" checked={historical}
+            onChange={() => { ++listRequest.current; ++deliveryRequest.current; setHistorical(value => !value); setDelivery(null); setDeliveryFile(''); }}>
+            Show historical audit rows</Switch>
         </div>
         <form className="vault-filter" onSubmit={applySearch} style={unified?{display:'none'}:undefined}>
           <label htmlFor="vault-search-mobile">Filter by customer mobile</label>

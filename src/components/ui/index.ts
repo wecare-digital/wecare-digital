@@ -74,7 +74,8 @@ export type { ActionLinkProps, ActionLinkVariant } from './ActionLink';
 export { default as ActionDisclosure } from './ActionDisclosure';
 export type { ActionDisclosureProps } from './ActionDisclosure';
 
-export { PublicSwitch as Switch } from '../PublicSelectionControls';
+export { default as Switch } from './Switch';
+export type { SwitchProps, SwitchAppearance } from './Switch';
 
 export { default as SearchableLocationField } from './SearchableLocationField';
 export type { SearchableLocationFieldProps, LocationSuggestion, LocationSearchStatus } from './SearchableLocationField';

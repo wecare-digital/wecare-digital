@@ -26,8 +26,10 @@ for(const text of [picker,language,gallery]) {
  assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(text));
 }
 const choice=read('src/components/PublicSelectionControls.tsx');
-assert.ok(choice.includes('role="switch"') && choice.includes('aria-checked={ checked }') && choice.includes('aria-pressed={ option.key === value }'));
-assert.ok(read('src/components/VayuLokMapLayerControl.tsx').includes('<PublicSwitch checked={ active }'));
+const sharedSwitch=read('src/components/ui/Switch.tsx');
+assert.ok(sharedSwitch.includes('role="switch"') && sharedSwitch.includes('aria-checked={ checked }') && choice.includes('aria-pressed={ option.key === value }'));
+assert.ok(!/role="switch"/.test(choice),'One switch implementation, in ui/Switch');
+assert.ok(read('src/components/VayuLokMapLayerControl.tsx').includes('<Switch checked={ active }'));
 assert.ok(read('src/components/VayuLokReferenceTimeline.tsx').includes('<PublicSegmentedControl'));
 const blog=read('src/components/BlogIndexView.tsx');
 assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="pill"') && blog.includes('aria-current="page"'));

@@ -1281,7 +1281,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 }
 
 /* Switch: the public switch look, opt-in for Workspace markup with the same structure as
-   PublicSwitch (button.ui-switch[role=switch][aria-checked] > .ui-switch-track > i).
+   ui/Switch appearance="workspace" (button.ui-switch[role=switch][aria-checked] > .ui-switch-track > i).
    Enabled-on = lime track with a dark knob at the inline end; disabled = grey. */
 .ui-switch {
   display: flex;

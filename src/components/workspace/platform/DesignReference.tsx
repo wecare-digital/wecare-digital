@@ -16,7 +16,7 @@ import Button from '../../ui/Button';
 import Tabs from '../../ui/Tabs';
 import Modal from '../../ui/Modal';
 import { FieldGlyph } from '../../ui/FieldFeedback';
-import { PublicSwitch } from '../../PublicSelectionControls';
+import Switch from '../../ui/Switch';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
@@ -362,8 +362,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '16px 0 12px' } }>8.1 Main Tabs (Lime Container)</h3>
                         <Tabs items={[{id:'overview',label:'Overview'},{id:'orders',label:'Orders'},{id:'activity',label:'Activity'}]} activeTab={sampleTab} onChange={setSampleTab} />
                         <div role="tabpanel" id={'tabpanel-'+sampleTab}>Selected: {sampleTab}</div>
-                        <PublicSwitch checked={sampleSwitch} onChange={setSampleSwitch}>Enabled</PublicSwitch>
-                        <PublicSwitch checked={false} onChange={()=>{}}>Off (sample)</PublicSwitch>
+                        <Switch checked={sampleSwitch} onChange={setSampleSwitch}>Enabled</Switch>
+                        <Switch checked={false} onChange={()=>{}}>Off (sample)</Switch>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.2 Sub-Tabs</h3>
                         <Tabs variant="sub" items={[{id:'all',label:'All'},{id:'sent',label:'Sent'},{id:'received',label:'Received'}]} activeTab={sampleSubTab} onChange={setSampleSubTab} />
