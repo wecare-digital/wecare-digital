@@ -514,3 +514,8 @@ assert.match(read('src/components/workspace/channels/RcsSend.tsx'),
   /Select a confirmed RCS template before sending/, 'RCS must refuse an unverified template');
 
 console.log('Action UI gate passed: imports, Orders targets, six public notices, retired copy, payment guardrails.');
+
+// V6 compact actions must preserve the approved minimum touch target.
+const v6ActionCss = read('src/styles/public-button-theme.css');
+assert.match(v6ActionCss, /\[data-wc-action-size="sm"\]:not\(\[data-wc-action="icon"\]\)\s*\{[^}]*min-block-size:44px!important/);
+assert.match(v6ActionCss, /\[data-wc-action="icon"\]\[data-wc-action-size="sm"\]\s*\{[^}]*min-inline-size:44px!important[^}]*min-block-size:44px!important/);

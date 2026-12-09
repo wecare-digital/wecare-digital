@@ -369,10 +369,10 @@
   animation:public-form-spin .8s linear infinite; scale:none;
 }
 /* Sizes: md is the V6 default; sm for compact tables, lg for full-width forms. */
-:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { min-block-size:36px!important; padding:4px 6px 4px 12px!important; --wc-action-type:15px; }
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { min-block-size:44px!important; padding:4px 6px 4px 12px!important; --wc-action-type:15px; }
 :is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) [data-wc-action-glyph] { inline-size:26px!important; block-size:26px!important; flex-basis:26px!important; }
-:is(button,a)[data-wc-action][data-wc-action-size="lg"]:not([data-wc-action="icon"]) { min-block-size:52px!important; }
-:is(button,a)[data-wc-action="icon"][data-wc-action-size="sm"] { inline-size:36px!important; min-inline-size:36px!important; block-size:36px!important; min-block-size:36px!important; flex-basis:36px; }
+:is(button,a)[data-wc-action][data-wc-action-size="lg"]:not([data-wc-action="icon"]) { min-block-size:58px!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="sm"] { inline-size:44px!important; min-inline-size:44px!important; block-size:44px!important; min-block-size:44px!important; flex-basis:44px; }
 :is(button,a)[data-wc-action="icon"][data-wc-action-size="lg"] { inline-size:52px!important; min-inline-size:52px!important; block-size:52px!important; min-block-size:52px!important; flex-basis:52px; }
 /* Icon tones: quiet and destructive icon actions must not look like the lime primary. */
 :is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"] { background:#fff!important; }

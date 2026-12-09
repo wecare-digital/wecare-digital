@@ -13,7 +13,7 @@ export function useActionStatus(resetMs = 2500) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const run = useRef(0);
   const clear = () => { if (timer.current !== null) clearTimeout(timer.current); timer.current = null; };
-  useEffect(() => () => clear(), []);
+  useEffect(() => () => { run.current += 1; clear(); }, []);
   const execute = useCallback(async <T,>(task: () => Promise<T>): Promise<T | undefined> => {
     const id = ++run.current;
     clear();
@@ -22,7 +22,9 @@ export function useActionStatus(resetMs = 2500) {
       const result = await task();
       if (id === run.current) {
         setStatus('done');
-        timer.current = setTimeout(() => setStatus('idle'), resetMs);
+        timer.current = setTimeout(() => {
+          if (id === run.current) setStatus('idle');
+        }, resetMs);
       }
       return result;
     } catch (error) {
