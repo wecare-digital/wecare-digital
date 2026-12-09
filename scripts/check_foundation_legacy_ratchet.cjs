@@ -18,8 +18,11 @@ const METRICS = {
   localOverlayClasses: { pattern: /className=["'{`][^"'`}]*(?:modal-overlay|modal-backdrop|-overlay|-backdrop)\b/g, unit: 'matches' },
   // Local empty-state class names instead of ui/EmptyState.
   localEmptyClasses: { pattern: /className=["'][^"']*\b(?:pf|sc|an|cl|co|se|au|sl|ir)-empty\b/g, unit: 'matches' },
+  // Native buttons and checkboxes outside the shared primitives (ratchet only; many are legitimate in public pages).
+  rawButtonTags: { pattern: /<button[\s>]/g, unit: 'tags' },
+  rawCheckboxInputs: { pattern: /type="checkbox"/g, unit: 'matches' },
   // Local switch markup instead of the shared .ui-switch.
-  localToggleClasses: { pattern: /className=["'][^"']*\b[a-z]+-(?:toggle|switch)\b/g, unit: 'matches' },
+  localToggleClasses: { pattern: /className=["'][^"']*\b(?!ui-)[a-z]+-(?:toggle|switch)\b/g, unit: 'matches' },
 };
 
 function walk(dir, out = []) {

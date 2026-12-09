@@ -7,6 +7,7 @@ import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Button from '../../ui/Button';
 import Table from '../../ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
@@ -82,7 +83,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <Select ariaLabel="Status" value={ statusFilter }
                         onChange={ v => setStatusFilter( v ) }
                         options={ STATUS_FILTER_OPTIONS } style={ { width: 180 } } />
-                    <button className="sc-refresh" data-wc-action="secondary" data-wc-action-size="sm" onClick={ load }>Refresh</button>
+                    <Button variant="secondary" size="sm" icon="refresh" onClick={ load }>Refresh</Button>
                 </div>
                 <div className="sc-table-wrap">
                     <Table
@@ -104,7 +105,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                 </>;
                             } },
                             { key: 'actions', header: 'Actions', render: s => ( s.status || '' ).toLowerCase() === 'pending'
-                                ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' },
+                                ? <Button variant="ghost" size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</Button> : '' },
                         ] }
                     />
                 </div>
@@ -114,7 +115,6 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .sc-wrap { padding: 20px; max-width: 1000px; margin: 0 auto; }
                 .sc-toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
                 .sc-filter { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); background: #fff; }
-                .sc-refresh { padding: 9px 16px; border: 1px solid ${colors.border}; border-radius: 10px; background: #fff; font-size: var(--text-sm); cursor: pointer; }
                 .sc-table-wrap { border: 1px solid ${colors.border}; border-radius: 16px; overflow: hidden; background: #fff; min-width: 0; max-width: 100%; }
                 .sc-table { width: 100%; min-width: 560px; border-collapse: collapse; }
                 .sc-table th { background: ${colors.bgSecondary}; padding: 10px 14px; text-align: left; font-size: var(--text-xs); font-weight: 700; color: ${colors.textMuted}; text-transform: uppercase; }
@@ -123,8 +123,6 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .sc-tpl { font-weight: 600; overflow-wrap: anywhere; }
                 .sc-contact { font-family: monospace; font-size: var(--text-xs); color: ${colors.textSecondary}; overflow-wrap: anywhere; }
                 .sc-status { font-size: var(--text-xs); font-weight: 700; padding: 3px 9px; border-radius: 9999px; text-transform: capitalize; }
-                .sc-cancel { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 8px; font-size: var(--text-xs); cursor: pointer; }
-                .sc-cancel:disabled { opacity: 0.5; cursor: not-allowed; }
                 .sc-empty { text-align: center; padding: 40px; color: ${colors.textMuted}; }
             ` }</style>
         </>

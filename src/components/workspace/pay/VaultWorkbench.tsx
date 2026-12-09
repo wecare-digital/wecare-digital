@@ -329,9 +329,9 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
           <div><h3>{workspaceView === 'create' ? '2. Review the exact file · ' : ''}{historical ? 'Retained file history · read only' : 'Current Vault files'}</h3>
             <p>{loading ? 'Checking live records…' : files.length + ' records'}
               {truncated ? ' · The backend truncated the listing; filter by owner.' : ''}</p></div>
-          <label className="history-switch"><input type="checkbox" checked={historical}
-            onChange={e => { ++listRequest.current; ++deliveryRequest.current; setHistorical(e.target.checked); setDelivery(null); setDeliveryFile(''); }} />
-            Show historical audit rows</label>
+          <button type="button" className="ui-switch" role="switch" aria-checked={historical}
+            onClick={() => { ++listRequest.current; ++deliveryRequest.current; setHistorical(value => !value); setDelivery(null); setDeliveryFile(''); }}>
+            <span>Show historical audit rows</span><span className="ui-switch-track" aria-hidden="true"><i /></span></button>
         </div>
         <form className="vault-filter" onSubmit={applySearch} style={unified?{display:'none'}:undefined}>
           <label htmlFor="vault-search-mobile">Filter by customer mobile</label>
@@ -419,7 +419,6 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
         .vault-fields label,.vault-filter label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--text-primary)}
         input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:43px;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font:inherit;font-size:13px;background:#fff}
         .vault-register-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
-        .history-switch{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:700}
         .vault-filter{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end;margin:16px 0}
         .vault-filter label{grid-column:1/-1}
         .vault-list{display:grid;gap:11px}

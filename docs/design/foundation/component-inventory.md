@@ -21,6 +21,44 @@ Use the canonical primitives below; preserve native semantics and confirmed oper
 
 Breadcrumbs, Button, ColorField, DateField, DateTimeField, EmptyState, FieldFeedback (FieldGlyph), IconButton, InfoTooltip, KeyboardShortcuts, Modal, Pagination, Popover, Select, Spinner, Table, Tabs, TimeField, WorkspaceDataRegion, WorkspaceMetricGrid, ActionGlyph. Import through `index.ts`.
 
+## Legacy migration status (measured by `node scripts/check_foundation_legacy_ratchet.cjs`)
+
+Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed in `scripts/check_release_contracts.py` and fails if any count rises.
+
+| Metric | Before | Now |
+| --- | --- | --- |
+| Files with raw `<table` (outside ui/) | 45 | 39 |
+| Raw `<table` tags | 90 | 84 |
+| Local overlay/backdrop classes | 21 | 10 |
+| Local `*-empty` blocks (pf, sc, an, cl, co, se, au, sl, ir) | 13 | 0 |
+| Local toggle/switch classes | 15 | 13 |
+| Raw `<button` tags (ratchet only) | 796 | 796 |
+| `type="checkbox"` inputs (ratchet only) | 44 | 44 |
+
+### Migrated in this branch
+
+- Tables to `ui/Table` (V10): VoiceIn, Orders (rows open via new `onRowClick`), Scheduled, Cost, DocsScraper, WhatsAppServiceLogs.
+- Dialogs to `ui/Modal` (V9): Voice (3), Sms (5), PayFlow (3).
+- Empty and loading blocks to `EmptyState` and `Spinner` (V11): Analytics, Automation, Content, Search, Cost, PayFlow, CollectLogPanel, WhatsAppServiceLogs.
+- Vault tab switch to `ui/Tabs`; Vault history checkbox to `.ui-switch` (V8); Scheduled buttons to `Button` (V6).
+
+### Remaining raw `<table` files (39)
+
+Expansion-row tables (need a Table row-detail option before they can move): InvoiceRecords, Links.
+Others: FlowResponseDetails, greenLedger (AssessmentReport 5, CbamReport, PermitReport, Scope12Report), public/PolicyDetails, channels (Push 2, Sms 3, Voice 2), pay (CollectControl, FixedInvoiceItems, PayFlow 3, PaymentFramework 3, VaultWorkspace 2), platform (DesignReference 7, SystemArchitecture 8, WaGraphTools 5), seo (BlogManager, PagesManager 5), service (ShipmentTrackingPanel, VaultLogs), whatsapp (calling 7, campaign, catalog-builder, conversions-api 2, cost-controls, ctwa-ads, flow-funnel, flow-hub 3, subscribe-settings 2, webhooks), ws (VaultPanel, FreshStartPanel), pages/workspace (customers 2, engage/inbox, engage/logs, task). `ui/Table.tsx` itself holds the primitive.
+
+### Remaining local overlays (10)
+
+whatsapp/templates.tsx (3), Links (1), CollectLogPanel (1), customers/index (2), ManageData (1), SearchModal (1), engage/inbox composer (1).
+
+### Remaining other items
+
+Raw `<button` (796 tags in 166 files) and 37 files with raw checkboxes; local search inputs (`search-input` in PayFlow, TemplateSender, OrdersPage, templates, WsShell, InboxView, customers); `WorkflowTerminal`, `VayuLokLive` and other public animation keyframes are not spinners. Live device and screen reader acceptance remain out of scope.
+
+### Render check
+
+Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile`, `-rtl-mobile`, `v9-modal-desktop`, `v9-modal-rtl-mobile`) were rendered with Chromium from a temporary fixture page using the migrated primitives (the fixture was removed). Workspace pages need sign-in, so real screens were not captured.
+
 ## Migrated to shared EmptyState
 
 ManageData (2), ContactCleanupPanel, VaultLogs, WhatsApp templates, WABA dashboard, WhatsApp campaign.

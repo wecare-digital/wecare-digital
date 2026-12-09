@@ -1,3 +1,4 @@
+import Tabs from '../../ui/Tabs';
 import {canRequestVaultPayment,vaultPaymentBlock,vaultPaymentBlockMessage} from '../../../lib/vault-payment';
 import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-delivery-review';
 /**
@@ -75,19 +76,13 @@ const VaultPanel: React.FC<Props> = ( { revision, onPreview, onChanged } ) => {
   const [ mode, setMode ] = React.useState<Mode>( 'Create' );
   return (
     <div className="vt">
-      <div className="vt-switch" role="tablist" aria-label="Vault view">
-        { ( [ 'Create', 'Log' ] as const ).map( name => (
-          <button key={ name } type="button" role="tab" aria-selected={ mode === name } className={ mode === name ? 'on' : '' } onClick={ () => { setMode( name ); onPreview( null ); } }>{ name }</button>
-        ) ) }
-      </div>
+      <Tabs variant="sub" items={ [ { id: 'Create', label: 'Create' }, { id: 'Log', label: 'Log' } ] } activeTab={ mode }
+        onChange={ id => { setMode( id as Mode ); onPreview( null ); } } />
       { mode === 'Create'
         ? <VaultCreate revision={ revision } onPreview={ onPreview } onChanged={ onChanged } />
         : <VaultLog revision={ revision } onPreview={ onPreview } onChanged={ onChanged } /> }
       <style jsx>{ `
         .vt{ display:grid; gap:14px; min-width:0; }
-        .vt-switch{ display:inline-flex; gap:4px; padding:4px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-full,9999px); background:var(--bg-secondary,#f9fafb); align-self:start; }
-        .vt-switch button{ min-height:var(--tap-min,44px); padding:8px 18px; border:0; border-radius:var(--radius-full,9999px); background:transparent; color:var(--text-muted,#6b7280); font:inherit; font-weight:600; font-size:13px; cursor:pointer; }
-        .vt-switch button.on{ background:var(--surface,#fff); color:var(--text,#1a1a1a); box-shadow:var(--shadow-sm,0 1px 2px rgba(0,0,0,.04)); }
       ` }</style>
     </div>
   );
