@@ -84,6 +84,8 @@ assert.doesNotMatch(read('src/content/legal/terms.ts'),/internally registered pr
 assert.ok(read('src/components/public/PublicPolicyDetails.tsx').includes('Your rights and choices'), 'Privacy-specific policy labels');
 
 const languageWidget = read('src/components/SupportWidget.tsx');
+assert.ok(languageWidget.includes("langs.find( lang => lang.code === current )?.name") && languageWidget.includes('<span className="wc-chip-label" dir="auto">{ chipLabel }</span>'), 'Widget displays the existing complete selected language name');
+assert.ok(!languageWidget.includes('wc-busy-mark') && languageWidget.includes('white-space:normal;overflow-wrap:anywhere') && languageWidget.includes('max-inline-size:var(--wc-panel-width'), 'No abbreviated busy wording; full label stays within available viewport');
 assert.ok(languageWidget.includes('aria-busy={ busy || undefined }') && languageWidget.includes('.wc-panel,.wc-sweep{animation:none;transform:none}') && !languageWidget.includes('@keyframes wc-ring'), 'Translation busy indicator remains visible with zero motion in reduced-motion mode');
 assert.ok(read('src/components/WorkflowTerminal.tsx').includes("motion.addEventListener( 'change', onMotionChange )"), 'System motion preference updates pause the illustration');
 assert.ok(policyDetails.includes('data-public-disclosure-chevron=""') && read('src/styles/public-button-theme.css').includes('transition: transform var(--public-form-motion);'), 'Native policy chevron follows disclosure');
