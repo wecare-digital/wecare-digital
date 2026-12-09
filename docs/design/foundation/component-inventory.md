@@ -1,25 +1,21 @@
 # Component inventory and migration tracking
 
-Status as of branch `feat/v8-v12-foundations-design-reference`.
+Status: merged source inventory; production and device acceptance tracked separately.
 
 ## Where each version stands
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| V4 forms | Shared field, feedback frame, Select, Date, Time, Color | Partial. Shared primitives exist; legacy local forms remain (workstream 3). |
-| V5 search | PublicSearchControls, SearchClearButton, dropdown | Partial. Local search inputs remain (workstream 3). |
-| V6 | Buttons, icon buttons, action glyphs | Merged (#3097, #3101). Checked against references 1, 3, 4 on this branch with a real render: matches (lime primary, pale secondary, quiet, processing, grey disabled, neutral grey Delete, lime icon discs). Local `<button>` styles remain (workstream 3). |
-| V7 renderer | Contextual feedback card | Fixed on this branch. `ActionFeedbackNotice` (the renderer behind `ActionNotificationProvider`) is now the two-line card (bold title, muted status line, trailing lime glyph) on a pale green surface for every tone. Before: glyph first, single line, neutral surface for non-success tones, left border on errors. |
-| V7 per-action feedback | 44 files still import the toast adapters | Partial (workstream 2). |
-| V8 | Segmented tabs, switch, checkbox, radio | Fixed on this branch: `.ui-switch` thumb was white at 34x20, now grey `#909d92` at 56x32 like `.public-switch`; checkbox and radio rendered 24x32 on desktop because `Layout.css` `min-height:32px` won, now square. Public switch, tabs, checked states already matched. |
-| V9 | Modal variants, Popover RTL | Merged (#3105). Danger dialog is charcoal (`--danger` #374151), confirm is lime. Not red on main. Local modal markup remains (workstream 3). |
-| V10 | Table and Pagination | Merged (#3104). Orders uses shared Table. Workspace tables remain (workstream 3). |
-| V11 | InfoTooltip, Spinner, EmptyState | Merged (#3105). Remaining empty blocks listed below. |
-| V12 | Accessibility | Source changes complete. Device, screen reader and forced-colors checks not done. |
-| V13 | Versioned legal acceptance | Merged (#3104): `lambda_utils/legal_acceptance.py`, checkout and customer-profile handlers, `src/lib/legalAcceptance.ts`, `scripts/check_legal_acceptance_contracts.cjs` (now run by release contracts). Live deployment not verified here. |
-| Master reference | One gallery | Done on this branch. `DesignReference` is the single page: Reference specimens, Public components, Workspace catalog. No view toggle. |
+| V6 | Buttons, icon buttons, action glyphs | Merged (#3097, #3101). |
+| V7 | Contextual feedback replacing toasts | Merged (#3098, #3102, #3103). |
+| V8 | Segmented tabs, shared switch, checkbox and radio resting state | Done here (commit d7495dca9; CSS rule order fixed in ea89c0935). |
+| V9 | Modal variant/description/footer alignment, Popover RTL | Done here (commit 63593533b). |
+| V10 | Table and Pagination | Merged in #3104; production and backend acceptance still require verification. |
+| V11 | InfoTooltip, Spinner label/tone, EmptyState tone/compact | Done here (commit 63593533b). Seven local empty blocks migrated. |
+| V12 | Accessibility audit | Done here (commit ea89c0935). |
+| V13 | Versioned legal acceptance | Merged in #3104; production and backend acceptance still require verification. |
 
-This branch must not edit Button, IconButton, ActionGlyph, toast code, Table or Pagination, so those PRs merge without conflict.
+Use the canonical primitives below; preserve native semantics and confirmed operation results.
 
 ## Shared primitives (src/components/ui/)
 
@@ -47,6 +43,18 @@ Known baseline failures, not caused by this work: lint error at `src/components/
 
 ## Gallery consolidation
 
-Done. `DesignReference.tsx` renders, in order: `ReferenceSpecimens` (the five approved references using the real shared components), `PublicDesignReference` (provider-free public specimens, kept as a section component because `scripts/verify_public_design_reference.mjs` renders it alone), and the Workspace catalog. The view toggle was removed. All five original SVGs stay in `docs/design/foundation/samples/` and are listed at the end of the page. `scripts/check_public_design_reference.cjs` asserts the new structure.
+Two galleries exist: `DesignReference.tsx` (Workspace platform, 20 numbered sections built partly from inline styles) and `PublicDesignReference.tsx` (public components, provider-free). They are already served from one page: `DesignReference` renders `<PublicDesignReference />` when its view toggle is set to public, and the page mounts only `DesignReference`. Users therefore have one entry point.
 
-Real screenshots (Chromium headless, `next dev`, synthetic data) are in `screenshots/`.
+Merging the two files into one was not done. `scripts/check_public_design_reference.cjs` asserts strings in both files, and `scripts/verify_public_design_reference.mjs` renders `PublicDesignReference` alone in a fixture, and needs Playwright, which was unavailable. A merge could not be verified.
+
+Plan:
+1. Move the shared section list (palette, typography, spacing) into one data module read by both views.
+2. Replace the inline-styled sections in `DesignReference` (buttons, forms, tabs, empty states, loading, modals) with the real components from `src/components/ui/`. Do this after PRs #3101, #3102 and #3104 merge, because they change Button, toast, Table and Pagination.
+3. Add V8, V9 and V11 demos (Tabs, switch, checkbox, radio, Modal variants, Popover RTL, InfoTooltip, Spinner, EmptyState tones).
+4. Update both contract scripts in the same change, and run the Playwright verifier where a browser exists.
+
+## Follow-up
+V7 shared in-flow notice now uses a two-line message/status and trailing glyph. Design gallery native selection samples and legal acceptance checkbox use the shared selection foundation. Remaining operation-specific migrations and browser acceptance are not marked complete.
+
+## Gallery consolidation (this PR)
+`DesignReference` is now one master page: Reference specimens, Public components, Workspace catalog. The view toggle was removed.
