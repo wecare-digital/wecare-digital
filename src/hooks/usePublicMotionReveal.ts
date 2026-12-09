@@ -32,9 +32,9 @@ export function observePublicMotionReveal ( el: HTMLElement, animateInitiallyVis
     };
 }
 
-export function usePublicMotionReveal ( ref: RefObject<HTMLElement | null>, animateInitiallyVisible = false ): void {
+export function usePublicMotionReveal ( ref: RefObject<HTMLElement | null>, animateInitiallyVisible = false, enabled = true ): void {
   useEffect( () => {
     const el = ref.current;
-    if ( el ) return observePublicMotionReveal( el, animateInitiallyVisible );
-  }, [ ref, animateInitiallyVisible ] );
+    if ( el && enabled ) return observePublicMotionReveal( el, animateInitiallyVisible );
+  }, [ ref, animateInitiallyVisible, enabled ] );
 }
