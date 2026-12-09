@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { CopyToClipboardButton } from './copy';
 
+import Button from '../ui/Button';
 export const JsonViewer: React.FC<{ data: any; maxHeight?: number }> = ( { data, maxHeight = 320 } ) => {
     const text = typeof data === 'string' ? data : JSON.stringify( data, null, 2 );
     return (
@@ -27,12 +28,9 @@ export const RawJsonDrawer: React.FC<{ data: any; label?: string; defaultOpen?: 
     if ( data === undefined || data === null ) return null;
     return (
         <div style={ { marginTop: 10, border: '1px solid #e5e5e5', borderRadius: 8 } }>
-            <button onClick={ () => setOpen( o => !o ) } style={ {
-                width: '100%', textAlign: 'left', padding: '8px 12px', background: '#fafafa',
-                border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#444',
-            } }>
+            <Button variant="secondary" size="sm" onClick={ () => setOpen( o => !o ) } style={ { width: '100%' } }>
                 { open ? '▾' : '▸' } { label }
-            </button>
+            </Button>
             { open && <div style={ { padding: 10 } }><JsonViewer data={ data } /></div> }
         </div>
     );

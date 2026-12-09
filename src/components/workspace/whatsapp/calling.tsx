@@ -17,6 +17,7 @@ import Select, { type SelectOption } from '../../../components/ui/Select';
 import Table from '../../../components/ui/Table';
 import Tabs from '../../../components/ui/Tabs';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONE_NUMBERS = [
@@ -1110,9 +1111,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 </p>
               </div>
               <div style={ { display: 'flex', alignItems: 'center', gap: '12px' } }>
-                <button onClick={ loadActiveCalls } style={ { padding: '6px 14px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                <Button variant="primary" size="sm" onClick={ loadActiveCalls }>
                   Refresh
-                </button>
+                </Button>
                 <label style={ { display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--text-sm)', color: '#1a1a1a', cursor: 'pointer' } }>
                   <input type="checkbox" className="wc-check" checked={ autoPickup } onChange={ toggleAutoPickup } disabled={ autoPickupLoading }
                     style={ { width: '16px', height: '16px', accentColor: 'var(--accent)' } } />
@@ -1130,7 +1131,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     { value: 'manual' as const, label: 'Manual', desc: 'Connect call, human answers' },
                     { value: 'ivr' as const, label: 'IVR', desc: 'Play audio greeting, then hang up' },
                   ] ).map( ( m ) => (
-                    <button key={ m.value } onClick={ async () => {
+                    <Button variant={ autoPickupMode === m.value ? 'primary' : 'secondary' } size="sm" key={ m.value } onClick={ async () => {
                       setAutoPickupMode( m.value );
                       try
                       {
@@ -1140,14 +1141,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         } );
                         toast.success( `Mode: ${m.label}` );
                       } catch { toast.error( 'Failed to save mode' ); }
-                    } } style={ {
-                      padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600,
-                      border: autoPickupMode === m.value ? '2px solid var(--accent)' : '1px solid #d1d5db',
-                      background: autoPickupMode === m.value ? 'var(--bg-secondary)' : '#fff',
-                      color: autoPickupMode === m.value ? '#1a1a1a' : '#374151',
                     } } title={ m.desc }>
                       { m.label }
-                    </button>
+                    </Button>
                   ) ) }
                   <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginLeft: '4px' } }>
                     { autoPickupMode === 'manual' ? 'Call connects, you talk' : 'Plays IVR audio → disconnects' }
@@ -1164,7 +1160,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } />
               </div>
               <div style={ { display: 'flex', gap: '8px', alignItems: 'flex-end', paddingTop: '18px' } }>
-                <button onClick={ async () => {
+                <Button variant="primary" size="sm" onClick={ async () => {
                   try
                   {
                     const res = await fetch( `${API_BASE}/whatsapp/config`, {
@@ -1174,9 +1170,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     if ( res.ok ) toast.success( 'IVR URL saved' );
                     else toast.error( 'Failed to save IVR URL' );
                   } catch ( e ) { toast.error( 'Failed to save IVR URL' ); }
-                } } style={ { padding: '8px 14px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                } }>
                   Save URL
-                </button>
+                </Button>
                 {/* `ivrUrl` is typed by an operator and persisted, so `javascript:alert(1)`
                     here would execute on click for whoever opened the page next — a stored
                     XSS, which is what CodeQL's `js/xss-through-dom` was pointing at.
@@ -1229,10 +1225,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <div style={ { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }>
                   <input value={ smsTestPhone } onChange={ e => setSmsTestPhone( e.target.value ) } placeholder="+919903300044"
                     style={ { flex: 1, minWidth: '160px', padding: '6px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } />
-                  <button onClick={ () => sendTestSms() } disabled={ smsTestSending !== 'idle' }
-                    style={ { padding: '6px 12px', background: '#dbeafe', border: '1px solid #93c5fd', borderRadius: '6px', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#1e40af', cursor: 'pointer' } }>
+                  <Button variant="secondary" size="sm" onClick={ () => sendTestSms() } disabled={ smsTestSending !== 'idle' }>
                     { smsTestSending === 'aws' ? '...' : 'Send test SMS' }
-                  </button>
+                  </Button>
                 </div>
                 { smsTestResult?.aws && (
                   <div style={ { marginTop: '6px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } }>
@@ -1274,21 +1269,18 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         <div style={ { display: 'flex', gap: '8px' } }>
                           { call.status === 'ringing' && (
                             <>
-                              <button onClick={ () => answerCallWebRTC( call ) }
-                                style={ { padding: '6px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                              <Button variant="primary" size="sm" onClick={ () => answerCallWebRTC( call ) }>
                                 Answer
-                              </button>
-                              <button onClick={ () => rejectCall( call.callId, call.phoneNumberId ) }
-                                style={ { padding: '6px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                              </Button>
+                              <Button variant="primary" size="sm" onClick={ () => rejectCall( call.callId, call.phoneNumberId ) }>
                                 Reject
-                              </button>
+                              </Button>
                             </>
                           ) }
                           { call.status === 'connected' && (
-                            <button onClick={ () => { hangupCall( call.callId, call.phoneNumberId ); cleanupWebRTC(); } }
-                              style={ { padding: '6px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                            <Button variant="primary" size="sm" onClick={ () => { hangupCall( call.callId, call.phoneNumberId ); cleanupWebRTC(); } }>
                               Hang Up
-                            </button>
+                            </Button>
                           ) }
                         </div>
                       </div>
@@ -1332,14 +1324,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <input value={ outboundPermissionText } onChange={ e => setOutboundPermissionText( e.target.value ) }
                         style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)' } } />
                     </div>
-                    <button onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() }
-                      style={ { padding: '8px 18px', background: outboundPhone.trim() ? 'var(--accent)' : '#d1d5db', color: '#fff', border: 'none', borderRadius: '8px', cursor: outboundPhone.trim() ? 'pointer' : 'not-allowed', fontSize: 'var(--text-xs)', fontWeight: 600, whiteSpace: 'nowrap' } }>
+                    <Button variant="primary" size="sm" onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() } style={ { whiteSpace: 'nowrap' } }>
                       { outboundLoading ? 'Sending...' : 'Request Permission' }
-                    </button>
-                    <button onClick={ sendPermissionTemplate } disabled={ outboundLoading || !outboundPhone.trim() } title="For brand-new numbers outside the 24h window (uses approved wd_call_permission template)"
-                      style={ { padding: '8px 18px', background: '#fff', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '8px', cursor: outboundPhone.trim() ? 'pointer' : 'not-allowed', fontSize: 'var(--text-xs)', fontWeight: 600, whiteSpace: 'nowrap' } }>
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={ sendPermissionTemplate } disabled={ outboundLoading || !outboundPhone.trim() } title="For brand-new numbers outside the 24h window (uses approved wd_call_permission template)" style={ { whiteSpace: 'nowrap' } }>
                       { outboundLoading ? '...' : 'Send Template' }
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) }
@@ -1356,18 +1346,15 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     </div>
                   </div>
                   <div style={ { display: 'flex', gap: '8px' } }>
-                    <button onClick={ initiateOutboundCall } disabled={ outboundLoading }
-                      style={ { padding: '8px 20px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-sm)', fontWeight: 600 } }>
+                    <Button variant="primary" size="sm" onClick={ initiateOutboundCall } disabled={ outboundLoading }>
                       { outboundLoading ? 'Connecting...' : 'Call Now' }
-                    </button>
-                    <button onClick={ checkOutboundPermission } disabled={ outboundLoading }
-                      style={ { padding: '8px 16px', background: '#fff', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={ checkOutboundPermission } disabled={ outboundLoading }>
                       Check permission
-                    </button>
-                    <button onClick={ resetOutbound }
-                      style={ { padding: '8px 16px', background: '#f3f4f6', color: '#374151', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)' } }>
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={ resetOutbound }>
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                   { outboundPermStatus && (
                     <div style={ { marginTop: '8px', fontSize: 'var(--text-xs)', color: ( outboundPermStatus === 'temporary' || outboundPermStatus === 'permanent' ) ? '#166534' : 'var(--warning)' } }>
@@ -1385,10 +1372,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     <div style={ { fontWeight: 600, fontSize: 'var(--text-md)', color: '#1a1a1a' } }>Calling { outboundPhone }...</div>
                     <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>Ringing — waiting for user to pick up</div>
                   </div>
-                  <button onClick={ hangupOutbound }
-                    style={ { padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                  <Button variant="primary" size="sm" onClick={ hangupOutbound }>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               ) }
 
@@ -1401,14 +1387,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       <div style={ { fontSize: '20px', fontWeight: 700, color: 'var(--text)', fontFamily: 'monospace' } }>{ fmtDuration( outboundCallDuration ) }</div>
                     </div>
                     <div style={ { display: 'flex', gap: '8px' } }>
-                      <button onClick={ toggleOutboundMute }
-                        style={ { padding: '8px 14px', background: outboundMuted ? 'var(--bg-secondary)' : '#f3f4f6', color: outboundMuted ? '#1a1a1a' : '#374151', border: `1px solid ${outboundMuted ? 'var(--border)' : 'var(--border)'}`, borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                      <Button variant={ outboundMuted ? 'primary' : 'secondary' } size="sm" onClick={ toggleOutboundMute }>
                         { outboundMuted ? 'Unmute' : 'Mute' }
-                      </button>
-                      <button onClick={ hangupOutbound }
-                        style={ { padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                      </Button>
+                      <Button variant="primary" size="sm" onClick={ hangupOutbound }>
                         Hang Up
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -1424,10 +1408,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     { outboundError && <div style={ { fontSize: 'var(--text-xs)', color: 'var(--accent)', marginTop: '2px', wordBreak: 'break-all' } }>{ outboundError }</div> }
                     { outboundCallDuration > 0 && <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>Duration: { fmtDuration( outboundCallDuration ) }</div> }
                   </div>
-                  <button onClick={ resetOutbound }
-                    style={ { padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: 'var(--text-xs)', fontWeight: 600 } }>
+                  <Button variant="primary" size="sm" onClick={ resetOutbound }>
                     New Call
-                  </button>
+                  </Button>
                 </div>
               ) }
 
@@ -1460,9 +1443,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '12px' } }>
               <div style={ { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' } }>
                 <h4 style={ { margin: 0, fontSize: 'var(--text-md)', color: 'var(--text)' } }>Recent Call Logs</h4>
-                <button onClick={ loadCallLogs } style={ { padding: '4px 12px', background: '#f3f4f6', border: '1px solid var(--border)', borderRadius: '6px', cursor: 'pointer', fontSize: 'var(--text-xs)' } }>
+                <Button variant="secondary" size="sm" onClick={ loadCallLogs }>
                   { loadingCalls ? 'Loading...' : 'Refresh' }
-                </button>
+                </Button>
               </div>
               { callLogs.length === 0 ? (
                 <p style={ { margin: 0, fontSize: 'var(--text-sm)', color: '#9ca3af', textAlign: 'center', padding: '16px' } }>No call logs yet</p>
@@ -1779,18 +1762,11 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       } }>
                         { step.code }
                       </pre>
-                      <button
-                        type="button"
+                      <Button variant="secondary" size="sm"
                         aria-label="Copy calling example code"
-                        onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
-                        style={ {
-                          position: 'absolute', top: '8px', right: '8px',
-                          background: '#334155', border: 'none', color: 'rgba(255, 255, 255, 0.72)',
-                          padding: '4px 8px', minWidth: '44px', minHeight: '44px', borderRadius: '4px', fontSize: 'var(--text-xs)', cursor: 'pointer',
-                        } }
-                      >
+                        onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } } style={ { position: 'absolute', top: '8px', right: '8px', minWidth: '44px' } }>
                         { copy.isCopied( step.code! ) ? 'Copied' : copy.isFailed( step.code! ) ? 'Copy failed' : 'Copy' }
-                      </button>
+                      </Button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>
                   </div>
@@ -1966,14 +1942,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
               {/* Save Button */ }
               <div style={ { display: 'flex', gap: 12, alignItems: 'center', marginTop: 20 } }>
-                <button onClick={ saveCallingSettings } disabled={ savingSettings }
-                  style={ { padding: '10px 24px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 'var(--text-md)', fontWeight: 600 } }>
+                <Button variant="primary" size="sm" onClick={ saveCallingSettings } disabled={ savingSettings }>
                   { savingSettings ? 'Saving...' : 'Enable Calling / Save Settings' }
-                </button>
-                <button onClick={ loadCallingSettings } disabled={ loadingSettings }
-                  style={ { padding: '10px 16px', background: '#fff', border: '1px solid #d1d5db', borderRadius: 8, cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+                </Button>
+                <Button variant="secondary" size="sm" onClick={ loadCallingSettings } disabled={ loadingSettings }>
                   { loadingSettings ? 'Loading...' : 'Refresh Current Settings' }
-                </button>
+                </Button>
               </div>
             </div>
 

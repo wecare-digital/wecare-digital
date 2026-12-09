@@ -234,35 +234,35 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-          <button onClick={handleRequestOTP} disabled={processing || !phoneId} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--lime)', border: 'none', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', opacity: processing ? 0.5 : 1 }}>
+          <Button variant="primary" size="sm" onClick={handleRequestOTP} disabled={processing || !phoneId}>
             {processing ? '...' : '1. Request OTP'}
-          </button>
+          </Button>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             <input value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter code" maxLength={6} style={{ width: 100, padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-            <button onClick={handleVerifyOTP} disabled={processing || !otpCode} style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--lime)', border: 'none', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', opacity: processing ? 0.5 : 1 }}>
+            <Button variant="primary" size="sm" onClick={handleVerifyOTP} disabled={processing || !otpCode}>
               2. Verify
-            </button>
+            </Button>
           </div>
-          <button onClick={handleSetTwoStepPin} disabled={processing || !phoneId || !/^\d{6}$/.test(pin)} style={{ padding: '8px 16px', background: '#1d4ed8', color: '#fff', border: 'none', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', opacity: processing ? 0.5 : 1 }}>
+          <Button variant="secondary" size="sm" onClick={handleSetTwoStepPin} disabled={processing || !phoneId || !/^\d{6}$/.test(pin)}>
             Set / Change Two-step PIN
-          </button>
-          <button onClick={handleRegister} disabled={processing || !phoneId} style={{ padding: '8px 16px', background: '#374151', color: '#fff', border: 'none', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', opacity: processing ? 0.5 : 1 }}>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handleRegister} disabled={processing || !phoneId}>
             3. Register
-          </button>
-          <button onClick={handleMigrate} disabled={processing || !phoneId || !targetWaba} style={{ padding: '8px 16px', background: '#374151', color: '#fff', border: 'none', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', opacity: processing ? 0.5 : 1 }}>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={handleMigrate} disabled={processing || !phoneId || !targetWaba}>
             4. Migrate
-          </button>
+          </Button>
         </div>
 
         {/* Quick Presets */}
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>Quick presets:</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16 }}>
-          <button onClick={() => { setPhoneId('1016149501586345'); setPhoneDisplay('+91 93309 94400'); setSourceWaba('2094615664435155'); }} style={{ padding: '4px 10px', background: '#f3f4f6', border: '1px solid var(--border)', borderRadius: 6, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+          <Button variant="secondary" size="sm" onClick={() => { setPhoneId('1016149501586345'); setPhoneDisplay('+91 93309 94400'); setSourceWaba('2094615664435155'); }}>
             WABA1 +919330994400
-          </button>
-          <button onClick={() => { setPhoneId('1055232054343117'); setPhoneDisplay('+91 99033 00044'); setSourceWaba('2513394156072604'); }} style={{ padding: '4px 10px', background: '#f3f4f6', border: '1px solid var(--border)', borderRadius: 6, fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => { setPhoneId('1055232054343117'); setPhoneDisplay('+91 99033 00044'); setSourceWaba('2513394156072604'); }}>
             WABA-T +919903300044
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -271,7 +271,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         <div style={{ background: '#000', borderRadius: 10, padding: 16, marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#9ca3af' }}>Migration Log</span>
-            <button onClick={() => setLogs([])} style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}>Clear</button>
+            <Button variant="ghost" size="sm" onClick={() => setLogs([])}>Clear</Button>
           </div>
           <div style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)', color: 'var(--lime)', maxHeight: 200, overflowY: 'auto' }}>
             {logs.map((l, i) => <div key={i}>{l}</div>)}

@@ -11,6 +11,7 @@ import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONES = [
@@ -105,10 +106,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
         <div style={ { display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' } }>
           { PHONES.map( p => (
-            <button key={ p.id } onClick={ () => setSelectedPhone( p ) }
-              style={ { padding: '8px 16px', borderRadius: 6, border: selectedPhone.id === p.id ? '2px solid var(--accent)' : '1px solid #ddd', background: selectedPhone.id === p.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant={ selectedPhone.id === p.id ? 'primary' : 'secondary' } size="sm" key={ p.id } onClick={ () => setSelectedPhone( p ) }>
               { p.name } ({ p.display })
-            </button>
+            </Button>
           ) ) }
         </div>
 
@@ -116,9 +116,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
           <div style={ { textAlign: 'center', padding: 40, color: '#666' } }>
             <p style={ { fontSize: 'var(--text-base)', color: 'var(--accent)' } }>Profile Unavailable</p>
             <p style={ { fontSize: 'var(--text-sm)', marginTop: 8 } }>{ loadError }</p>
-            <button onClick={ () => loadProfile( selectedPhone ) } style={ { marginTop: 12, padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant="primary" size="sm" onClick={ () => loadProfile( selectedPhone ) } style={ { marginTop: 12 } }>
               Retry
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -182,10 +182,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <input value={ form.websites } onChange={ e => setForm( { ...form, websites: e.target.value } ) } placeholder="https://wecare.digital"
                   style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
               </div>
-              <button onClick={ handleSave } disabled={ saving }
-                style={ { padding: '10px 24px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-md)', width: 'fit-content' } }>
+              <Button variant="primary" size="sm" onClick={ handleSave } disabled={ saving } style={ { width: 'fit-content' } }>
                 { saving ? 'Saving...' : 'Save Profile' }
-              </button>
+              </Button>
               <RawJsonDrawer data={ { profile, phoneSettings, usernameState, encryptionState } } label="Raw profile + settings JSON" />
             </div>
           </>

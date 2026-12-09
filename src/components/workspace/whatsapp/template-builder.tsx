@@ -14,6 +14,7 @@ import {
 } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const inp: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
@@ -155,7 +156,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
 
             <div style={ { display: 'flex', gap: 4, borderBottom: '1px solid #e5e5e5', marginBottom: 16, flexWrap: 'wrap' } }>
                 { STEPS.map( ( s, i ) => (
-                    <button key={ s } onClick={ () => setStep( i ) } style={ { padding: '8px 12px', border: 'none', borderBottom: step === i ? '2px solid var(--accent)' : '2px solid transparent', background: 'none', cursor: 'pointer', fontWeight: step === i ? 700 : 500, color: step === i ? 'var(--accent)' : '#888', fontSize: 'var(--text-sm)' } }>{ i + 1 }. { s }</button>
+                    <Button variant="ghost" size="sm" key={ s } onClick={ () => setStep( i ) }>{ i + 1 }. { s }</Button>
                 ) ) }
             </div>
 
@@ -231,14 +232,14 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <div>
                             <div style={ { display: 'flex', gap: 6, marginBottom: 10 } }>
                                 { ( [ 'QUICK_REPLY', 'URL', 'PHONE_NUMBER', 'COPY_CODE' ] as BtnType[] ).map( t => (
-                                    <button key={ t } onClick={ () => addButton( t ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 8px', borderRadius: 6, border: '1px solid #d0d0d0', background: '#fff', cursor: 'pointer' } }>+ { t }</button>
+                                    <Button variant="secondary" size="sm" key={ t } onClick={ () => addButton( t ) }>+ { t }</Button>
                                 ) ) }
                             </div>
                             { buttons.map( ( b, i ) => (
                                 <div key={ i } style={ { border: '1px solid #eee', borderRadius: 6, padding: 8, marginBottom: 8 } }>
                                     <div style={ { display: 'flex', justifyContent: 'space-between' } }>
                                         <strong style={ { fontSize: 'var(--text-xs)' } }>{ b.type }</strong>
-                                        <button onClick={ () => removeButton( i ) } style={ { border: 'none', background: 'none', color: '#374151', cursor: 'pointer' } }>remove</button>
+                                        <Button variant="ghost" size="sm" onClick={ () => removeButton( i ) }>remove</Button>
                                     </div>
                                     <input style={ inp } placeholder="Button text (≤25)" maxLength={ 25 } value={ b.text } onChange={ e => updateButton( i, { text: e.target.value } ) } />
                                     { b.type === 'URL' && <input style={ inp } placeholder="https://…" value={ b.url || '' } onChange={ e => updateButton( i, { url: e.target.value } ) } /> }
@@ -319,9 +320,9 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                             <CurlPreview spec={ { method: 'POST', url: 'https://graph.facebook.com/v27.0/{WABA_ID}/message_templates', body: templateDef } } />
                             <RawJsonDrawer data={ templateDef } label="Template JSON payload" defaultOpen />
                             { submitError && <MetaErrorPanel error={ submitError } /> }
-                            <button onClick={ submit } disabled={ submitting || ( result ? !result.ok : false ) } style={ { marginTop: 12, padding: '10px 18px', borderRadius: 6, border: 'none', fontWeight: 700, background: ( result && !result.ok ) ? '#ccc' : '#1a7a3a', color: '#fff', cursor: 'pointer' } }>
+                            <Button variant="primary" size="sm" onClick={ submit } disabled={ submitting || ( result ? !result.ok : false ) } style={ { marginTop: 12 } }>
                                 { submitting ? 'Submitting…' : 'Submit to Meta' }
-                            </button>
+                            </Button>
                         </div>
                     ) }
 

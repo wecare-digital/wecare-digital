@@ -3,6 +3,7 @@
  */
 import React from 'react';
 
+import Button from '../ui/Button';
 // Shown before enabling a paid AWS resource.
 export const CostWarningBanner: React.FC<{ resource: string; risk?: 'low' | 'medium' | 'high'; children?: React.ReactNode }> = (
     { resource, risk = 'medium', children }
@@ -41,10 +42,7 @@ export const LastSyncIndicator: React.FC<{ at?: number | string; onSync?: () => 
     <div style={ { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#777' } }>
         <span>Last sync: { timeAgo( at ) }</span>
         { onSync && (
-            <button onClick={ onSync } disabled={ syncing } style={ {
-                border: '1px solid #d0d0d0', background: '#fff', borderRadius: 6, cursor: 'pointer',
-                fontSize: 12, padding: '3px 10px', fontWeight: 600,
-            } }>{ syncing ? 'Syncing…' : '↻ Sync' }</button>
+            <Button variant="secondary" size="sm" onClick={ onSync } disabled={ syncing }>{ syncing ? 'Syncing…' : '↻ Sync' }</Button>
         ) }
     </div>
 );

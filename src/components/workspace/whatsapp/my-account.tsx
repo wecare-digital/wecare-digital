@@ -16,6 +16,7 @@ import { authFetch } from '../../../api/client';
 import { openExternal } from '../../../lib/capacitor';
 import { API_BASE } from '../../../config/constants';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 20, marginBottom: 16 };
@@ -181,10 +182,9 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                     <div style={ { marginTop: 12, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } }>
                         <input value={ addAmt } onChange={ e => setAddAmt( e.target.value ) } type="number" placeholder="amount (INR)"
                             style={ { width: 140, padding: '7px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-                        <button onClick={ addFunds } disabled={ adding }
-                            style={ { padding: '8px 16px', background: adding ? '#ccc' : 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: adding ? 'not-allowed' : 'pointer', fontSize: 'var(--text-md)', fontWeight: 700 } }>
+                        <Button variant="primary" size="sm" onClick={ addFunds } disabled={ adding }>
                             { adding ? 'Creating link…' : 'Add funds' }
-                        </button>
+                        </Button>
                     </div>
                     <p style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 8 } }>Secure payment via Razorpay. Your balance updates automatically after payment.</p>
                     { analytics && (
@@ -211,10 +211,9 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                         style={ { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)', marginBottom: 8 } } />
                     <textarea value={ sendText } onChange={ e => setSendText( e.target.value ) } placeholder="Message text"
                         style={ { width: '100%', minHeight: 80, padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)', marginBottom: 8 } } />
-                    <button onClick={ sendMessage } disabled={ sending }
-                        style={ { padding: '9px 16px', background: sending ? '#ccc' : 'var(--accent)', color: '#fff', border: 'none', borderRadius: 6, cursor: sending ? 'not-allowed' : 'pointer', fontSize: 'var(--text-md)', fontWeight: 600 } }>
+                    <Button variant="primary" size="sm" onClick={ sendMessage } disabled={ sending }>
                         { sending ? 'Sending…' : 'Send message' }
-                    </button>
+                    </Button>
                 </div>
             ) }
 
@@ -222,7 +221,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                 <div style={ card }>
                     <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }>
                         <h3 style={ { margin: 0, fontSize: 'var(--text-base)' } }>Recent messages</h3>
-                        <button onClick={ loadMessages } style={ { padding: '5px 10px', border: '1px solid #d0d0d0', borderRadius: 6, background: '#fff', cursor: 'pointer', fontSize: 'var(--text-xs)' } }>Refresh</button>
+                        <Button variant="secondary" size="sm" onClick={ loadMessages }>Refresh</Button>
                     </div>
                     { messages.length === 0 ? <div style={ { fontSize: 'var(--text-sm)', color: '#999', marginTop: 8 } }>No messages yet.</div>
                         : (

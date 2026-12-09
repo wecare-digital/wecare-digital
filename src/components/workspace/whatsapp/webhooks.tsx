@@ -12,6 +12,7 @@ import Table from '../../../components/ui/Table';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer, LastSyncIndicator, StatusBadge, useConfirmDanger } from '../../../components/wa';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const WABAS = [
@@ -103,10 +104,9 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
         <div style={ { display: 'flex', gap: 8, marginBottom: 20 } }>
           { WABAS.map( w => (
-            <button key={ w.id } onClick={ () => setSelectedWaba( w ) }
-              style={ { padding: '8px 16px', borderRadius: 6, border: selectedWaba.id === w.id ? '2px solid var(--accent)' : '1px solid #ddd', background: selectedWaba.id === w.id ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant={ selectedWaba.id === w.id ? 'primary' : 'secondary' } size="sm" key={ w.id } onClick={ () => setSelectedWaba( w ) }>
               { w.name } ({ w.display })
-            </button>
+            </Button>
           ) ) }
         </div>
 
@@ -148,12 +148,12 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
             <h3 style={ { fontSize: 'var(--text-base)', margin: 0 } }>App Subscriptions (WABA: { selectedWaba.id })</h3>
             <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
               <LastSyncIndicator at={ lastSync } onSync={ () => loadSubs( selectedWaba ) } syncing={ loading } />
-              <button onClick={ handleSubscribe } disabled={ subscribing } style={ { padding: '6px 14px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-xs)' } }>
+              <Button variant="primary" size="sm" onClick={ handleSubscribe } disabled={ subscribing }>
                 { subscribing ? '...' : 'Subscribe App' }
-              </button>
-              <button onClick={ handleUnsubscribe } disabled={ subscribing } style={ { padding: '6px 14px', background: '#fff', color: 'var(--accent)', border: '1px solid var(--accent)', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-xs)' } }>
+              </Button>
+              <Button variant="secondary" size="sm" onClick={ handleUnsubscribe } disabled={ subscribing }>
                 Unsubscribe
-              </button>
+              </Button>
             </div>
           </div>
           { loading ? <p>Loading...</p> : subscriptions.length === 0 ? (

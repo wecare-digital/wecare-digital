@@ -1433,9 +1433,9 @@ const Customers: React.FC<PageProps> = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', marginBottom: 12, background: 'var(--bg-secondary)', borderRadius: 13, border: '2px solid #f3f4f6', flexWrap: 'wrap' }}>
             <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)' }}>{selectedIds.size} selected</span>
             {allPageSelected && !allFilteredSelected && filteredSorted.length > PAGE_SIZE && (
-              <button onClick={selectAllFiltered} style={{ fontSize: 'var(--text-xs)', color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}>
+              <Button variant="ghost" size="sm" onClick={selectAllFiltered}>
                 Select all {filteredSorted.length} contacts
-              </button>
+              </Button>
             )}
             <button onClick={handleBulkExport} title="Export selected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px', background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, cursor: 'pointer' }}>
               <ExportIcon />
@@ -1443,7 +1443,7 @@ const Customers: React.FC<PageProps> = () => {
             <button onClick={handleBulkArchive} title="Archive selected" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px', background: '#fff', border: '2px solid var(--accent)', borderRadius: 13, cursor: 'pointer' }}>
               <DeleteIcon size={14} />
             </button>
-            <button onClick={() => setSelectedIds(new Set())} style={{ marginLeft: 'auto', fontSize: 'var(--text-xs)', color: '#9ca3af', background: 'none', border: 'none', cursor: 'pointer' }}>Clear selection</button>
+            <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())} style={ { marginLeft: 'auto' } }>Clear selection</Button>
           </div>
         )}
 
@@ -1472,9 +1472,9 @@ const Customers: React.FC<PageProps> = () => {
                 {previewData.length > 10 && (
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>…and {previewData.length - 10} more</p>
                 )}
-                <button onClick={handleImport} disabled={importing} style={{ padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 13, fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer', opacity: importing ? 0.6 : 1 }}>
+                <Button variant="primary" size="sm" onClick={handleImport} disabled={importing}>
                   {importing ? 'Importing...' : `Import ${previewData.length} contacts`}
-                </button>
+                </Button>
               </div>
             )}
             {importResult && (
@@ -1508,7 +1508,7 @@ const Customers: React.FC<PageProps> = () => {
                 {searchQuery ? (
                   <div>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No results for &quot;{searchQuery}&quot;</p>
-                    <button onClick={() => setSearchQuery('')} style={{ marginTop: 8, fontSize: 'var(--text-sm)', color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer' }}>Clear search</button>
+                    <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} style={ { marginTop: 8 } }>Clear search</Button>
                   </div>
                 ) : (
                   <div>
@@ -1651,7 +1651,7 @@ const Customers: React.FC<PageProps> = () => {
                 {searchQuery ? (
                   <div>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No results for &quot;{searchQuery}&quot;</p>
-                    <button onClick={() => setSearchQuery('')} style={{ marginTop: 8, fontSize: 'var(--text-sm)', color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer' }}>Clear search</button>
+                    <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')} style={ { marginTop: 8 } }>Clear search</Button>
                   </div>
                 ) : (
                   <div>
@@ -1736,7 +1736,7 @@ const Customers: React.FC<PageProps> = () => {
                 ))}
                 {detailContact.locked && (
                   <div style={{ marginBottom: 12 }}>
-                    <button type="button" onClick={() => handleUnlock(detailContact.contactId)} style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 8, background: '#fff', color: '#374151', cursor: 'pointer' }}>Request administrator unlock</button>
+                    <Button variant="secondary" size="sm" onClick={() => handleUnlock(detailContact.contactId)}>Request administrator unlock</Button>
                   </div>
                 )}
                 {/* Tags in detail */}

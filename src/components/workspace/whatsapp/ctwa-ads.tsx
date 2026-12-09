@@ -255,8 +255,8 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                             { key: 'status', header: 'Status' },
                             { key: 'effective_status', header: 'Effective' },
                             { key: 'actions', header: '', headerAriaLabel: 'Actions', render: ( a: any ) => a.status === 'ACTIVE'
-                                ? <button onClick={ () => doPause( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: '#fff', cursor: 'pointer' } }>Pause</button>
-                                : <button onClick={ () => doPublish( a.id ) } style={ { fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 6, border: 'none', background: '#059669', color: '#fff', cursor: 'pointer' } }>Publish</button> },
+                                ? <Button variant="secondary" size="sm" onClick={ () => doPause( a.id ) }>Pause</Button>
+                                : <Button variant="secondary" size="sm" onClick={ () => doPublish( a.id ) }>Publish</Button> },
                         ] } />
                     ) }
             </div>
