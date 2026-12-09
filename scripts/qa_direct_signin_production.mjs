@@ -7,11 +7,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { allowedCheckoutStatic, isPublicStyleAsset } from './checkout_fixture_static.mjs';
-const {chromium, devices}=createRequire(import.meta.url)(process.env.QA_PLAYWRIGHT);
+const {chromium, firefox, webkit, devices}=createRequire(import.meta.url)(process.env.QA_PLAYWRIGHT);
+const engine=process.env.QA_ENGINE || 'chromium';
+assert.ok(['chromium','firefox','webkit'].includes(engine),'Unsupported QA engine');
 const origin=new URL('https://wecare.digital/');
 const out=process.env.QA_OUTPUT || '/tmp/direct-signin-qa';
 await mkdir(out,{recursive:true});
-const allowedRevisions=new Set(['8dc3ca4a285371d4dc4f284719be389556c0040e','5f3eb0264f42940acabec9ae23635b4666df6b31','f305f45403740b7fa0f6f2832024a98a578b3542']);
+// Pin this QA-only run to the independently verified deployed revision, not branch HEAD.
+const allowedRevisions=new Set(['92ff1978d15df8ba739af3e81e6fe13ac08237f1']);
 async function fingerprint(){
   const r=await fetch(new URL('/revision.txt',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
   assert.equal(r.status,200,'Live revision endpoint');
@@ -35,7 +38,7 @@ const cors={'access-control-allow-origin':origin.origin,'access-control-allow-me
 const json=(route,data,status=200)=>route.fulfill({status,contentType:'application/json',headers:cors,body:JSON.stringify(data)});
 const price=(sku,base)=>{const gst=Math.floor((base*1800+5000)/10000),delight=Math.max(1,Math.floor((base+gst)*50/10000)),express=4900,collection=base+gst-delight+express,fee=Math.floor((collection*250+5000)/10000),feeGst=Math.floor((fee*1800+5000)/10000);return{available:true,sku,paise:base,breakdown:{itemSubtotalPaise:base,supplyGstPaise:gst,supplyGstBps:1800,delightPaise:delight,expressPaise:express,collectionBeforeConveniencePaise:collection,convenienceFeePaise:fee,convenienceGstPaise:feeGst,convenienceGstBps:1800,totalPayablePaise:collection+fee+feeGst}}};
 const extraPages=new Set(['/vault/','/get/','/shop/merchandise/']);
-const browser=await chromium.launch({executablePath:process.env.QA_CHROME,headless:true});
+const browser=await {chromium,firefox,webkit}[engine].launch({headless:true,...(engine==='chromium'&&process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{})});
 const rows=[];
 const authPath=u=>u.origin===origin.origin&&u.pathname.replace(/\/$/,'')==='/auth';
 const url=(path)=>new URL(path,origin).href;
@@ -118,9 +121,10 @@ async function run(device,name,fn,settings={}){
   finally{rows.push(row);console.log('QA_CASE '+JSON.stringify(row));await context.close();}
 }
 const profiles=[
-{name:'desktop',options:{viewport:{width:1440,height:900}}},
-{name:'mobile',options:{...devices['Pixel 7']}},
-{name:'whatsapp-ua-emulation',options:{...devices['Pixel 7'],userAgent:devices['Pixel 7'].userAgent+' WhatsApp/2.26.1'}}
+{name:engine+'-desktop',options:{viewport:{width:1440,height:900}}},
+...(engine==='firefox'?[{name:'firefox-narrow-touch',options:{viewport:{width:390,height:844},hasTouch:true}}]:
+engine==='webkit'?[{name:'webkit-iphone-emulation',options:{...devices['iPhone 13']}}]:
+[{name:'chromium-mobile',options:{...devices['Pixel 7']}},{name:'chromium-whatsapp-ua-emulation',options:{...devices['Pixel 7'],userAgent:devices['Pixel 7'].userAgent+' WhatsApp/2.26.1'}}])
 ];
 try{
 await Promise.all(profiles.map(async device=>{

@@ -1,5 +1,5 @@
 name: QA - production direct sign-in (isolated)
-# Temporary QA-only branch. Never merges, deploys, or accesses production credentials.
+# QA-only branch. Do not open a production pull request. No deployment or production credentials.
 on:
   push:
     branches: [qa/direct-signin-production-20261209]
@@ -10,9 +10,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   synthetic-browser:
-    name: Production sign-in browser smoke (synthetic only)
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    name: Isolated production sign-in - ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        engine: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -21,18 +26,64 @@ jobs:
         with:
           node-version: '24'
       - name: Install isolated browser test dependency
-        run: npm install --prefix "$RUNNER_TEMP/direct-signin-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-      - name: Test deployed UI across desktop, mobile, and WhatsApp user-agent emulation
+        run: |
+          npm install --prefix "$RUNNER_TEMP/direct-signin-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          node "$RUNNER_TEMP/direct-signin-browser/node_modules/playwright-core/cli.js" install --with-deps "${{ matrix.engine }}"
+      - name: Verify production UI with synthetic responses
         run: |
           export QA_PLAYWRIGHT="$RUNNER_TEMP/direct-signin-browser/node_modules/playwright-core"
-          export QA_CHROME="$(command -v google-chrome || command -v chromium)"
+          export QA_ENGINE="${{ matrix.engine }}"
           export QA_OUTPUT="$RUNNER_TEMP/direct-signin-qa"
-          test -x "$QA_CHROME"
           node scripts/qa_direct_signin_production.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: direct-signin-production-evidence
+          name: direct-signin-production-${{ matrix.engine }}
           path: ${{ runner.temp }}/direct-signin-qa/
+          if-no-files-found: warn
+          retention-days: 7
+  public-acceptance:
+    name: Public acceptance - ${{ matrix.engine }} / ${{ matrix.profile }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - engine: chromium
+            profile: desktop
+          - engine: chromium
+            profile: phone
+          - engine: firefox
+            profile: desktop
+          - engine: webkit
+            profile: phone
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install isolated acceptance dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-acceptance-deps" --ignore-scripts --no-audit --no-fund playwright@1.65.2 @axe-core/playwright@4.14.1
+          ln -s "$RUNNER_TEMP/public-acceptance-deps/node_modules" "$GITHUB_WORKSPACE/node_modules"
+          node "$GITHUB_WORKSPACE/node_modules/playwright/cli.js" install --with-deps "${{ matrix.engine }}"
+      - name: Audit pinned live public routes and accessibility
+        env:
+          PUBLIC_QA_BASE: https://wecare.digital/
+          PUBLIC_QA_REVISION: 9a63e6a91f1c1c73b5b6e9a56504cea79e0c85c9
+          PUBLIC_QA_ENGINE: ${{ matrix.engine }}
+          PUBLIC_QA_PROFILE: ${{ matrix.profile }}
+          PUBLIC_QA_ROUTE_SUBSET: critical
+          PUBLIC_QA_OUTPUT: ${{ runner.temp }}/public-acceptance
+        run: node scripts/audit_public_acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-acceptance-${{ matrix.engine }}-${{ matrix.profile }}
+          path: ${{ runner.temp }}/public-acceptance/
           if-no-files-found: warn
           retention-days: 7
