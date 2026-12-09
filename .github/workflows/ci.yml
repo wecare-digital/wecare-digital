@@ -50,11 +50,3 @@ jobs:
         run: npm run build
       - name: Check exported routes
         run: python3 scripts/checkout_release_check.py --export-dir out
-      # Temporary QA-only validation for the exact candidate export; never merge this branch.
-      - name: Home runtime desktop and mobile browser regression
-        run: |
-          npm install --prefix "$RUNNER_TEMP/home-runtime-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          export HOME_QA_PLAYWRIGHT="$RUNNER_TEMP/home-runtime-browser/node_modules/playwright-core"
-          export HOME_QA_CHROME="$(command -v google-chrome || command -v chromium)"
-          test -x "$HOME_QA_CHROME"
-          node scripts/qa_home_runtime_fix1.mjs
