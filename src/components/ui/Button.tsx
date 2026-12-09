@@ -8,6 +8,7 @@
  */
 
 import React from 'react';
+import ActionGlyph from './ActionGlyph';
 
 // Icon components (Notion-style, stroke-based)
 const Icons: Record<string, React.FC<{ size: number }>> = {
@@ -55,32 +56,6 @@ const Icons: Record<string, React.FC<{ size: number }>> = {
     </svg>
   ),
 };
-
-// Spinner component
-const Spinner: React.FC<{ size: number }> = ({ size }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    style={{ animation: 'btn-spin 0.8s linear infinite' }}
-  >
-    <circle
-      cx="12"
-      cy="12"
-      r="10"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeOpacity="0.2"
-    />
-    <path
-      d="M12 2a10 10 0 0 1 10 10"
-      stroke="currentColor"
-      strokeWidth="3"
-      strokeLinecap="round"
-    />
-  </svg>
-);
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -135,19 +110,16 @@ const Button: React.FC<ButtonProps> = ({
     <button
       type={type}
       className={classes}
+      data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
+      data-public-ui=""
+      aria-busy={loading || undefined}
       disabled={isDisabled}
       aria-label={ariaLabel || undefined}
       title={ariaLabel || undefined}
       {...props}
     >
-      {loading ? (
-        <Spinner size={iconSize} />
-      ) : (
-        IconComponent && <IconComponent size={iconSize} />
-      )}
-      {!iconOnly && children && (
-        <span className={loading ? 'btn-text-loading' : ''}>{children}</span>
-      )}
+      {!iconOnly && children && <span>{children}</span>}
+      <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>
     </button>
   );
 };

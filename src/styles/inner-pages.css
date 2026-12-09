@@ -148,9 +148,9 @@
    ======================================== */
 .layout .main-content button:not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not([data-public-ui]),
 .layout .main-content .btn:not([data-public-ui]),
-.layout .main-content .btn-primary,
-.layout .main-content .btn-secondary,
-.layout .main-content .btn-outline,
+.layout .main-content .btn-primary:not([data-wc-action]),
+.layout .main-content .btn-secondary:not([data-wc-action]),
+.layout .main-content .btn-outline:not([data-wc-action]),
 .layout .main-content .refresh-btn,
 .layout .main-content .tab-btn,
 .layout .main-content .action-btn {
@@ -165,7 +165,7 @@
 }
 
 .layout .main-content button:hover:not([class*="ct-"]):not(.sidebar-collapse-btn):not(:where([data-public-picker-option][data-public-ui])),
-.layout .main-content .btn:hover,
+.layout .main-content .btn:hover:not([data-wc-action]),
 .layout .main-content .refresh-btn:hover,
 .layout .main-content .tab-btn:hover,
 .layout .main-content .action-btn:hover {
@@ -174,19 +174,19 @@
 }
 
 .layout .main-content button:active:not([class*="ct-"]):not(:where([data-public-picker-option][data-public-ui])),
-.layout .main-content .btn:active {
+.layout .main-content .btn:active:not([data-wc-action]) {
   background: #e5e7eb !important;
   border-color: #1a1a1a !important;
 }
 
 .layout .main-content button:focus-visible:not([class*="ct-"]):not(:where([data-public-picker-option][data-public-ui])),
-.layout .main-content .btn:focus-visible {
+.layout .main-content .btn:focus-visible:not([data-wc-action]) {
   outline: none !important;
   box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.3) !important;
 }
 
-.layout .main-content button.active,
-.layout .main-content .btn.active,
+.layout .main-content button.active:not([data-wc-action]),
+.layout .main-content .btn.active:not([data-wc-action]),
 .layout .main-content .tab-btn.active,
 .layout .main-content .tab.active {
   background: #d1f470 !important;
@@ -204,8 +204,8 @@
    TABS
    ======================================== */
 .layout .main-content .tab,
-.layout .main-content .tabs button,
-.layout .main-content .tabs-nav button {
+.layout .main-content .tabs button:not([data-wc-action]),
+.layout .main-content .tabs-nav button:not([data-wc-action]) {
   background: #ffffff !important;
   color: var(--text) !important;
   border: 2px solid #e5e7eb !important;
@@ -213,13 +213,13 @@
 }
 
 .layout .main-content .tab:hover,
-.layout .main-content .tabs button:hover {
+.layout .main-content .tabs button:hover:not([data-wc-action]) {
   background: #f9fafb !important;
   border-color: #d1f470 !important;
 }
 
 .layout .main-content .tab.active,
-.layout .main-content .tabs button.active {
+.layout .main-content .tabs button.active:not([data-wc-action]) {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
   color: var(--text) !important;
@@ -557,7 +557,7 @@
 
 /* Fallback for browsers without :has() support — all buttons get border */
 @supports not selector(:has(svg)) {
-  .layout .main-content button:not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.toast-close):not(.shortcuts-close):not(.btn-icon-only):not(.icon-btn):not(.refresh-btn) {
+  .layout .main-content button:not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.toast-close):not(.shortcuts-close):not(.btn-icon-only):not(.icon-btn):not(.refresh-btn):not([data-wc-action]) {
     border: 2px solid #e5e7eb !important;
     border-radius: 13px !important;
   }
@@ -1206,7 +1206,7 @@
   border: 1.5px solid #374151;
 }
 
-.layout .main-content .campaign-page .msg-bar button {
+.layout .main-content .campaign-page .msg-bar button:not([data-wc-action]) {
   background: none;
   border: none;
   font-size: 20px;
@@ -2179,24 +2179,24 @@
   color: var(--text) !important;
 }
 
-.layout .main-content .btn-primary {
+.layout .main-content .btn-primary:not([data-wc-action]) {
   background: #d1f470 !important;
   color: var(--text) !important;
   border: 1.5px solid #1a1a1a !important;
 }
 
-.layout .main-content .btn-primary:hover {
+.layout .main-content .btn-primary:hover:not([data-wc-action]) {
   background: #c5e866 !important;
   border-color: #1a1a1a !important;
 }
 
-.layout .main-content .btn-secondary {
+.layout .main-content .btn-secondary:not([data-wc-action]) {
   background: #ffffff !important;
   color: var(--text) !important;
   border: 2px solid #e5e7eb !important;
 }
 
-.layout .main-content .btn-secondary:hover {
+.layout .main-content .btn-secondary:hover:not([data-wc-action]) {
   background: #f9fafb !important;
   border-color: #d1f470 !important;
 }
@@ -2227,13 +2227,13 @@
   border-radius: 16px !important;
 }
 
-.layout .main-content .modal .btn-primary {
+.layout .main-content .modal .btn-primary:not([data-wc-action]) {
   background: #d1f470 !important;
   color: var(--text) !important;
   border: 1.5px solid #1a1a1a !important;
 }
 
-.layout .main-content .modal .btn-primary:hover {
+.layout .main-content .modal .btn-primary:hover:not([data-wc-action]) {
   background: #c5e866 !important;
 }
 
@@ -2409,10 +2409,10 @@
 }
 
 /* Ensure all interactive elements get 13px radius */
-.layout .main-content a.btn,
-.layout .main-content a.btn-primary,
-.layout .main-content a.btn-secondary,
-.layout .main-content a.btn-outline,
+.layout .main-content a.btn:not([data-wc-action]),
+.layout .main-content a.btn-primary:not([data-wc-action]),
+.layout .main-content a.btn-secondary:not([data-wc-action]),
+.layout .main-content a.btn-outline:not([data-wc-action]),
 .layout .main-content .action-btn,
 .layout .main-content .send-btn,
 .layout .main-content .resolve-btn,
@@ -2426,8 +2426,8 @@
 }
 
 /* Primary CTA buttons: lime bg + dark green text */
-.layout .main-content .btn-primary,
-.layout .main-content button.active:not([class*="ct-"]),
+.layout .main-content .btn-primary:not([data-wc-action]),
+.layout .main-content button.active:not([class*="ct-"]):not([data-wc-action]),
 .layout .main-content .tab.active,
 .layout .main-content .tab-btn.active,
 .layout .main-content .sub-tab.active,
@@ -2440,8 +2440,8 @@
 }
 
 /* Default buttons: white bg, lime border, 13px radius */
-.layout .main-content .btn-secondary,
-.layout .main-content .btn-outline,
+.layout .main-content .btn-secondary:not([data-wc-action]),
+.layout .main-content .btn-outline:not([data-wc-action]),
 .layout .main-content .refresh-btn {
   background: #ffffff !important;
   color: var(--text) !important;

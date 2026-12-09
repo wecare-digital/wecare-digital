@@ -12,6 +12,8 @@ import React, { useState } from 'react';
 import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
 import Table from '../../ui/Table';
+import Button from '../../ui/Button';
+import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Select from '../../ui/Select';
 import DateField from '../../ui/DateField';
@@ -213,11 +215,11 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.1 Variants</h3>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 } }>
-                            <button className="btn btn-primary btn-md">Primary CTA</button>
-                            <button className="btn btn-secondary btn-md">Secondary</button>
-                            <button className="btn btn-ghost btn-md">Ghost</button>
-                            <button className="btn btn-danger btn-md">Danger</button>
-                            <button className="btn btn-primary btn-md" disabled>Disabled</button>
+                            <Button variant="primary">Primary CTA</Button>
+                            <Button variant="secondary">Secondary</Button>
+                            <Button variant="ghost">Ghost</Button>
+                            <Button variant="danger">Danger</Button>
+                            <Button variant="primary" disabled>Disabled</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.2 Sizes</h3>
@@ -229,9 +231,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.3 Icon Buttons</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
-                            <button className="icon-btn icon-btn-md" aria-label="Refresh">↻</button>
-                            <button className="icon-btn icon-btn-md" aria-label="Add">+</button>
-                            <button className="icon-btn icon-btn-md" aria-label="Close">✕</button>
+                            <IconButton icon="refresh" ariaLabel="Refresh" />
+                            <Button icon="create" iconOnly ariaLabel="Add" />
+                            <IconButton icon="close" ariaLabel="Close" />
                             <button className="icon-btn icon-btn-md icon-btn-danger" aria-label="Delete">🗑</button>
                         </div>
 

@@ -69,7 +69,9 @@ const IconButton: React.FC<IconButtonProps> = ({
       className={`icon-btn icon-btn-${size} icon-btn-${variant} ${loading ? 'icon-btn-loading' : ''} ${className}`}
       disabled={isDisabled}
       aria-label={ariaLabel}
-      aria-busy={appearance === 'public' && loading ? true : undefined}
+      data-wc-action="icon"
+      data-public-ui=""
+      aria-busy={loading || undefined}
       data-public-icon-action={appearance === 'public' ? (variant === 'ghost' ? 'quiet' : 'surface') : undefined}
       title={tooltip || ariaLabel}
       {...props}
