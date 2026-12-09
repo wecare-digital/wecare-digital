@@ -62,7 +62,15 @@ def is_current(row: Optional[Mapping[str, Any]]) -> bool:
             return False
         if not isinstance(entry.get("acceptedAt"), int) or entry["acceptedAt"] <= 0:
             return False
-    return bool(stored.get("customerId"))
+    owner = stored.get("customerId")
+    if not owner:
+        return False
+    # A re-claimed contact must not inherit an earlier customer's acceptance: the
+    # evidence counts only for the row's current checkout owner.
+    current_owner = (row or {}).get("checkoutCustomerId")
+    if current_owner is not None and current_owner != owner:
+        return False
+    return True
 
 
 def build_record(*, customer_id: str, now: int, source: str = SOURCE_CHECKOUT) -> Dict[str, Any]:

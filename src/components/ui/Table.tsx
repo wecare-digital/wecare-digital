@@ -111,7 +111,7 @@ function Table<T extends Record<string, any>>({
 }
 
 const thStyle: React.CSSProperties = {
-  padding: '12px 16px', textAlign: 'left', borderBottom: '1px solid #e5e7eb',
+  padding: '12px 16px', textAlign: 'start', borderBottom: '1px solid #e5e7eb',
   fontSize: '12px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase',
 };
 
