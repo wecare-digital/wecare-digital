@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
@@ -18,7 +18,7 @@ const OTP_METHOD_OPTIONS: SelectOption[] = [
 ];
 
 const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [wabas, setWabas] = useState<api.WABAAccount[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -133,6 +133,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
   const content = (
     <div className="inner-page-container">
+      {feedback}
 
       {/* Webhook Info Banner */}
       <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: 16, marginBottom: 20 }}>

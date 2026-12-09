@@ -8,7 +8,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer } from '../../../components/wa';
@@ -45,7 +45,7 @@ const label: React.CSSProperties = { fontSize: 'var(--text-xs)', fontWeight: 600
 const btn: React.CSSProperties = { padding: '9px 16px', background: 'var(--accent)', color: 'var(--lime)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-md)', fontWeight: 600 };
 
 const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
 
     const [ phoneIdx, setPhoneIdx ] = useState( 0 );
     const phone = PHONES[ phoneIdx ];
@@ -129,6 +129,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
     const content = (
         <div style={ { maxWidth: 760, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="BSUID & Usernames" description="WhatsApp BSUID and username tooling" noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>BSUID &amp; Usernames</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>

@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Voice workspace - current supported voice capabilities
  * Uses PageShell for section header + scrollable tab bar
@@ -190,13 +192,13 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <button className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>In ({ inboundCount })</button>
                     <button className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>Out ({ outboundCount })</button>
                   </div>
-                  <input type="text" placeholder="Search..." value={ searchQuery } onChange={ e => setSearchQuery( e.target.value ) } className="v-search" />
+                  <WorkspaceSearchField label="Search calls" value={ searchQuery } onChange={ setSearchQuery } className="v-search" />
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
                 </div>
                 <div className="table-area">{ loading ? <div className="loading-state">Loading...</div> : (
                   <table><thead><tr><th>Time</th><th>Dir</th><th>Contact</th><th className="hide-mobile">Phone</th><th>Duration</th><th>Type</th><th>Status</th></tr></thead><tbody>
                     { paginatedCalls.map( call => ( <tr key={ call.callId }><td className="time-cell">{ new Date( call.createdAt ).toLocaleString() }</td><td><span className={ call.direction === 'INBOUND' ? 'dir-in' : 'dir-out' }>{ call.direction === 'INBOUND' ? '?' : '?' }</span></td><td>{ call.contactName || '-' }</td><td className="phone-cell hide-mobile">{ call.phoneNumber }</td><td>{ formatDuration( call.duration ) }</td><td><span className="type-badge">{ call.callType }</span></td><td><span className={ `st-badge ${call.status?.toLowerCase()}` }>{ call.status }</span></td></tr> ) ) }
-                    { paginatedCalls.length === 0 && <tr><td colSpan={ 7 } className="empty-row">No calls</td></tr> }
+                    { paginatedCalls.length === 0 && <tr><td colSpan={ 7 } className="empty-row"><EmptyState icon="call" title="No calls" compact /></td></tr> }
                   </tbody></table>
                 ) }</div>
               </div>
@@ -214,7 +216,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="table-area">
                   <table><thead><tr><th>Campaign</th><th>Recipients</th><th>Connected</th><th>Completed</th><th>Failed</th><th>Date</th></tr></thead><tbody>
                     { campaigns.map( c => ( <tr key={ c.id }><td className="name-cell">{ c.name }</td><td>{ c.recipients }</td><td className="success-cell">{ c.connected }</td><td>{ c.completed }</td><td className="failed-cell">{ c.failed }</td><td className="time-cell">{ new Date( c.createdAt ).toLocaleDateString() }</td></tr> ) ) }
-                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No campaigns yet</td></tr> }
+                    { campaigns.length === 0 && <tr><td colSpan={ 6 } className="empty-row"><EmptyState icon="campaign" title="No campaigns yet" compact /></td></tr> }
                   </tbody></table>
                 </div>
               </div>
@@ -240,7 +242,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             { showContactPicker && ( <div className="modal-overlay" onClick={ () => setShowContactPicker( null ) }><div className="modal-content contact-picker" onClick={ e => e.stopPropagation() }>
               <h3>Select Contact{ showContactPicker === 'campaign' ? 's' : '' }</h3>
-              <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
+              <WorkspaceSearchField label="Search contacts" value={ contactSearch } onChange={ setContactSearch } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
@@ -261,8 +263,8 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .filter-tabs { display: flex; gap: 4px; }
         .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
         .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); }
-        .v-search { padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 8px; width: 200px; max-width: 100%; font-size: var(--text-base); min-height: 44px; box-sizing: border-box; }
-        .v-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(209,244,112,0.3); }
+        .v-search { width: min(100%, 320px); }
+
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
         .loading-state { padding: 40px; text-align: center; color: var(--text-muted); }
         table { width: 100%; border-collapse: collapse; }
@@ -300,7 +302,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
         .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
         .contact-picker { max-width: 360px; }
-        .contact-search { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: var(--text-sm); margin-bottom: 10px; box-sizing: border-box; }
+        .contact-search { width:100%; margin-bottom:10px; }
         .contact-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
         .contact-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f3f4f6; min-height: 44px; }
         .contact-row:hover { background: var(--bg-secondary); }
@@ -313,7 +315,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         @media (max-width: 768px) {
           .tab-header { flex-direction: column; align-items: flex-start; }
           .controls-row { flex-direction: column; align-items: stretch; }
-          .v-search { width: 100%; }
+          .v-search { width: min(100%, 320px); }
           .filter-tabs { flex-wrap: wrap; }
           .modal-overlay { align-items: flex-end; padding: 0; }
           .modal-content { max-width: 100%; border-radius: 16px 16px 0 0; max-height: 85vh; }

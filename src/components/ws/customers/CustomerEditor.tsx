@@ -1,3 +1,4 @@
+import Select from '../../ui/Select';
 /**
  * A staff-side editor for the canonical F001 Subscribe profile.
  * Profile -> Address -> Review mirrors the customer Flow while reusing the existing Contacts API.
@@ -307,9 +308,8 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
                 <div className={styles.field}>
                   <label htmlFor="cde-phone">WhatsApp phone number <b aria-hidden="true">*</b></label>
                   <div className={styles.phoneRow}>
-                    <select aria-label="Country dial code" value={dial} disabled={editing} onChange={e => { setDial(e.target.value); setError(''); }}>
-                      {DIAL_CODES.map(entry => <option key={entry.code} value={entry.code}>{entry.country} ({entry.code})</option>)}
-                    </select>
+                    <Select layer="overlay" ariaLabel="Country dial code" value={dial} disabled={editing} onChange={value => { setDial(value); setError(''); }}
+                      options={DIAL_CODES.map(entry=>({value:entry.code,label:`${entry.country} (${entry.code})`}))} />
                     <input id="cde-phone" value={phone} type="tel" inputMode="tel" autoComplete="tel-national"
                       readOnly={editing} aria-readonly={editing} onChange={e => { setPhone(e.target.value); setError(''); }}
                       placeholder={editing && !contact?.phone ? 'Not shared by WhatsApp' : 'Mobile number'} required={!editing} />
@@ -351,12 +351,10 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
                     <label key={field.key} className={styles.field}>
                       <span>{field.label} {field.required && <b aria-hidden="true">*</b>}</span>
                       {field.key === 'country' ? (
-                        <select value={address.country} onChange={e => {
-                          setAddress(previous => ({ ...previous, country: e.target.value, countryCode: countryCodeForName(e.target.value) }));
+                        <Select layer="overlay" ariaLabel={field.label} value={address.country} onChange={country=>{
+                          setAddress(previous => ({ ...previous, country, countryCode: countryCodeForName(country) }));
                           setError('');
-                        }}>
-                          {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.name}>{option.name}</option>)}
-                        </select>
+                        }} options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
                       ) : (
                         <input value={address[field.key]} maxLength={field.maxLength}
                           onChange={e => changeAddress(field.key, e.target.value)}

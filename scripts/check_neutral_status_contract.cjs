@@ -87,7 +87,7 @@ const required = [
     "border: 1px solid var(--warning);"
   ],
   [
-    "src/components/ui/ActionFeedbackNotice.tsx",
+    "src/components/ui/ContextualFeedback.tsx",
     "data-notice-tone={type}"
   ],
   [
@@ -95,8 +95,8 @@ const required = [
     "const duration = (type === 'error' || type === 'warning') ? 0"
   ],
   [
-    "src/components/ui/ActionFeedbackNotice.tsx",
-    "type === 'error' || type === 'warning' ? 'alert' : 'status'"
+    "src/components/ui/ContextualFeedback.tsx",
+    "urgent ? 'alert' : 'status'"
   ],
   [
     "src/styles/inner-ux.css",
