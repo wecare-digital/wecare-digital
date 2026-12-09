@@ -1,3 +1,4 @@
+import Select from '../../../components/ui/Select';
 /**
  * Link Page - URL Shortener & Deep Links
  *
@@ -504,9 +505,8 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="link-deep-fields">
                   <label className="link-label">
                     Attach to record
-                    <select className="link-input" value={ formRelatedType } onChange={ e => setFormRelatedType( e.target.value as RelatedType ) }>
-                      { RELATED_OPTIONS.map( o => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
-                    </select>
+                    <Select layer="overlay" ariaLabel="Attach to record" value={formRelatedType} onChange={value=>setFormRelatedType(value as RelatedType)}
+                      options={RELATED_OPTIONS.map(o=>({value:o.value,label:o.label}))} />
                   </label>
                   { formRelatedType !== 'general' && (
                     <label className="link-label">

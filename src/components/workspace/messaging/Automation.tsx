@@ -1,3 +1,5 @@
+import DataLoading from '../../../components/ui/DataLoading';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Automation — cross-channel auto-reply rules.
  * Create rules: when an inbound message matches a trigger (keyword/any) on a channel,
@@ -93,8 +95,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="au-list">
-                    { loading ? <div className="au-empty">Loading…</div> :
-                        rules.length === 0 ? <div className="au-empty">No rules yet</div> :
+                    { loading ? <DataLoading className="au-empty" /> :
+                        rules.length === 0 ? <EmptyState title="No rules yet" compact /> :
                             rules.map( r => (
                                 <div key={ r.id } className={ `au-rule ${r.enabled ? '' : 'off'}` }>
                                     <div className="au-rule-main">

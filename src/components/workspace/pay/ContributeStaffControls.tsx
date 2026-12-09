@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React from 'react';
 import * as api from '../../../api/client';
 import {useConfirm} from '../../../contexts/ConfirmContext';
@@ -37,7 +38,7 @@ export default function ContributeStaffControls({price,templates,loadingPrice,re
  return <section className="contribution-controls" aria-label="Contribution customer and payment controls">
   {!unified&&<><header><h3>1. Customer</h3><button type="button" onClick={()=>{setEditing('new');setReview(false);}} disabled={sending||locked}>New customer</button></header>
   {editing?<PaymentCustomerEditor customer={editing==='edit'?selected||undefined:undefined} onCancel={()=>setEditing(null)} onSaved={c=>{select(c);setContacts(rows=>[c,...rows.filter(r=>r.id!==c.id)]);setEditing(null);}}/>:<>
-   <label htmlFor="contribution-search">Find by name, WhatsApp number or email</label><div className="search-row"><input id="contribution-search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search all saved customers" autoComplete="off"/><button type="button" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>{loading?'Loading…':'Reload customers'}</button></div>
+   <label htmlFor="contribution-search">Find by name, WhatsApp number or email</label><div className="search-row"><WorkspaceSearchField id="contribution-search" label="Find by name, WhatsApp number or email" value={query} onChange={setQuery} autoComplete="off" style={{flex:1}} /><button type="button" disabled={loading} onClick={()=>setRefresh(n=>n+1)}>{loading?'Loading…':'Reload customers'}</button></div>
    {error&&<p role="alert">{error}</p>}
    {selected?<div className="selected-customer"><div><strong>{selected.name||'Customer'}</strong><span>{selected.phone}</span></div><div><button type="button" onClick={()=>{setEditing('edit');setReview(false);}} disabled={sending||locked}>Edit details</button><button type="button" onClick={()=>{setSelected(null);setReview(false);}} disabled={sending||locked}>Change</button></div></div>:null}
    <div className="customer-results" aria-busy={loading}>{loading?<p role="status">Loading customers…</p>:contacts.length?contacts.slice(0,40).map(c=><button key={c.id} type="button" aria-pressed={selected?.id===c.id} onClick={()=>select(c)} disabled={sending||locked}><strong>{c.name||'Unnamed customer'}</strong><span>{c.phone}</span></button>):!error?<p>No matching saved customers. Add a new customer above.</p>:null}</div>

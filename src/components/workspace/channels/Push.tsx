@@ -1,3 +1,4 @@
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Push Notifications Page - WECARE.DIGITAL
  * Send push notifications to iOS (APNs) and Android (FCM) devices.
@@ -271,11 +272,7 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               </div>
 
               { devices.length === 0 ? (
-                <div className="push-empty">
-                  <BellIcon size={ 32 } />
-                  <h4>No Devices Registered</h4>
-                  <p>Devices will appear here once users install the mobile app and grant push notification permissions.</p>
-                </div>
+                <EmptyState title="No devices registered" description="Devices will appear here once users install the mobile app and grant push notification permissions." compact />
               ) : (
                 <div className="push-table-wrap">
                   <table className="push-table">

@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Canonical Commerce Orders queue
  * ORDER-CENTRIC: Order ID is the central key across the system.
@@ -370,6 +371,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
         api.getTrackingData( order.orderId ).catch( () => null ),
       ] );
       setSubmissions( subs );
+      if ( !tracking ) toast.warning( 'Could not load documents and status history for this order. Reopen it to retry.' );
       if ( tracking?.order ) setSelectedOrder( tracking.order );
       setDetailDocs( tracking?.documents || [] );
       setDetailHistory( tracking?.statusHistory || [] );
@@ -380,7 +382,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
       setDetailHistory( [] );
     }
     setSubsLoading( false );
-  }, [] );
+  }, [ toast ] );
 
   // ── Actions ──
 
@@ -549,11 +551,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
         {/* ── Filters ── */ }
         <div className="orders-filters" style={ { display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' } }>
-          <input
-            type="text" placeholder="Search order number, source ID, phone, or customer..."
-            value={ search } onChange={ e => { setSearch( e.target.value ); setPage( 1 ); } }
-            style={ { flex: 1, minWidth: 220, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--text-md)' } }
-          />
+          <WorkspaceSearchField label="Search orders" value={search} onChange={query=>{setSearch(query);setPage(1);}} style={{flex:"1 1 220px"}} />
           <Select ariaLabel="Storefront" value={ channelFilter }
             onChange={ v => { setChannelFilter( v === 'website' || v === 'whatsapp' ? v : '' ); setPage( 1 ); } }
             options={ CHANNEL_FILTER_OPTIONS } style={ FILTER_STYLE } />

@@ -129,7 +129,7 @@ assert.match(orderActions, /aria-label="Invoice"/, 'Invoice downloads use the ne
 assert.match(orders, /background:var\(--public-brand-lime\);/, 'Default Orders header uses brand accent');
 assert.match(css, /\[data-wc-unified-action-notice-host\]\s*\{[^}]*position:static/, 'Action feedback must be in-flow');
 assert.doesNotMatch(css, /\.wc-action-toast-host\s*\{/, 'No floating toast host');
-assert.ok(provider.includes('createPortal(notice, target.node)') && read('src/components/ui/ActionFeedbackNotice.tsx').includes('FieldGlyph'), 'Shared feedback slot and glyph');
+assert.ok(provider.includes('createPortal(notice, target.node)') && read('src/components/ui/ActionFeedbackNotice.tsx').includes('<ContextualFeedback') && read('src/components/ui/ContextualFeedback.tsx').includes('FieldGlyph'), 'Shared feedback slot and glyph');
 for (const route of ['src/pages/_app.tsx','src/components/WorkspaceShell.tsx','src/components/ws/WsShell.tsx','src/components/AuthShell.tsx','src/components/ws/WsAuthShell.tsx','src/components/ui/Modal.tsx']) assert.match(read(route), /<ActionFeedbackSlot\b/, 'Missing in-flow feedback outlet: ' + route);
 assert.doesNotMatch(app, /<(?:PublicToastProvider|ToastProvider)\b/, 'No toast provider is mounted');
 assert.equal((provider.match(/data-wc-unified-action-notice-host="true"/g) || []).length, 1, 'Expected one toast host');

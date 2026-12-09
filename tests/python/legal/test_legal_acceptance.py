@@ -268,3 +268,9 @@ def test_conditional_failure_without_acceptance_returns_409_not_500(handler, mon
     reads, _ = _conflict_setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
     status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
     assert status == 409 and body["error"] == "LEGAL_ACCEPTANCE_CONFLICT"
+
+
+def test_is_current_rejects_acceptance_from_previous_owner():
+    record = la.build_record(customer_id="cust-old", now=1_700_000_000)
+    assert la.is_current({la.ATTRIBUTE: record, "checkoutCustomerId": "cust-old"})
+    assert not la.is_current({la.ATTRIBUTE: record, "checkoutCustomerId": "cust-new"})

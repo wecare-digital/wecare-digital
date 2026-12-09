@@ -1,3 +1,4 @@
+import DataLoading from '../../../components/ui/DataLoading';
 /**
  * Cost & Usage — estimated per-channel spend from message volume × an editable rate card.
  * Read-only (no backend); rates are adjustable inline for what-if estimates.
@@ -46,7 +47,7 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
-                { loading ? <div className="co-empty">Loading…</div> : (
+                { loading ? <DataLoading className="co-empty" /> : (
                     <>
                         <div className="co-total">Estimated total: <strong>₹{ totalCost.toFixed( 2 ) }</strong> <span className="co-total-sub">({ messages.length } messages)</span></div>
                         <div className="co-table-wrap">
