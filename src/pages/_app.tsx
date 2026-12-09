@@ -96,6 +96,7 @@ import PublicToastProvider from '../components/public/PublicToastProvider';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
 import PublicPolicyDetails from '../components/public/PublicPolicyDetails';
 import { ToastProvider } from '../contexts/ToastContext';
+import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
 import { VERIFICATION } from '../config/analytics';
 import { ORGANIZATION, WEBSITE, ld } from '../lib/schema';
@@ -1030,6 +1031,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         {/* The shared form/button theme must not depend on mounting promotional chrome. */}
         { focusedCheckout && <span hidden aria-hidden="true" data-public-auth-button-theme="active" /> }
         <span id="public-content-start" tabIndex={ -1 } />
+        <ActionFeedbackSlot className="wc-public-feedback-slot" />
         <Component { ...pageProps } />
         {/* The widgets get their own boundary with no fallback (audit WEB-10): if one of them
             throws, it disappears and the page around it stays, instead of the error card

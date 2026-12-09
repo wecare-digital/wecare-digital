@@ -26,17 +26,18 @@ export default function PublicNotice ( {
   message, mode, tone = 'info', id, flush = false,
 }: PublicNoticeProps ): React.ReactElement {
   const role = tone === 'error' ? 'alert' : 'status';
+  const presentation = mode === 'toast' ? 'inline' : mode;
 
   return (
     <>
       <p
         id={ id }
-        className={ `wc-public-notice is-${ mode } tone-${ tone }${ mode === 'toast' ? ' wc-action-toast' : '' }${ flush ? ' is-flush' : '' }` }
+        className={ `wc-public-notice is-${ presentation } tone-${ tone }${ flush ? ' is-flush' : '' }` }
         role={ role }
         aria-live={ role === 'alert' ? 'assertive' : 'polite' }
         aria-atomic="true"
       >
-        { mode === 'inline' && <span className="wc-notice-badge" aria-hidden="true"><svg className="wc-notice-icon" viewBox="0 0 24 24" focusable="false">{ tone === 'success' ? <path d="m5 12 4 4 10-10"/> : <><circle cx="12" cy="12" r="9"/>{ tone === 'error' ? <path d="M12 7v6m0 3v1"/> : <path d="M12 11v6m0-10v1"/> }</> }</svg></span> }
+        { presentation === 'inline' && <span className="wc-notice-badge" aria-hidden="true"><svg className="wc-notice-icon" viewBox="0 0 24 24" focusable="false">{ tone === 'success' ? <path d="m5 12 4 4 10-10"/> : <><circle cx="12" cy="12" r="9"/>{ tone === 'error' ? <path d="M12 7v6m0 3v1"/> : <path d="M12 11v6m0-10v1"/> }</> }</svg></span> }
         { message }
       </p>
       <style jsx>{`
