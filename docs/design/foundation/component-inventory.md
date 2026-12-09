@@ -99,3 +99,16 @@ V7 shared in-flow notice now uses a two-line message/status and trailing glyph. 
 `DesignReference` is now one master page: Reference specimens, Public components, Workspace catalog. The view toggle was removed.
 
 Additional screen-local feedback: WhatsApp scripts, subscribe settings, migration, CTWA ads and conversions API. Platform Lambda Functions and System Architecture searches, and the inbox emoji search, use the shared search control. The remaining modal-specific feedback and specialized native inputs retain their existing ownership/semantics pending targeted acceptance.
+
+## Branch tracker: feat/foundation-legacy-migration
+| Item | State |
+|---|---|
+| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Original raster images are not in the repository and were not recreated |
+| Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
+| Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
+| Ratchet | Counts unchanged by this change, baseline not recomputed |
+| Remaining migrations | Raw `<button>` (752 tags), raw checkboxes (39), local toggles (13) and one raw table remain at the ratchet baseline |
+| Device acceptance | Pending (cannot be done in this environment) |
+| Screen-reader acceptance | Pending |
+| SEO acceptance | Pending |
+| Search Console acceptance | Pending |
