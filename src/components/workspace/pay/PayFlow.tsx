@@ -1678,7 +1678,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                    have been an input whose value is discarded on the next load, which is worse
                    than no control at all. The read-only Brand field that replaced it is gone
                    too (owner instruction 2026-10-25). */ }
-              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { } setTimeout( () => { setConfigSaving( false ); showMsg( 'Config saved' ); }, 300 ); } }>Save Config</Button>
+              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); let saved = true; try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { saved = false; } setTimeout( () => { setConfigSaving( false ); showMsg( saved ? 'Config saved' : 'Config not saved: browser storage unavailable', saved ? 'success' : 'error' ); }, 300 ); } }>Save Config</Button>
             </div>
           ) }
 

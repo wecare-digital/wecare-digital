@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { FieldGlyph } from './FieldFeedback';
 import { publicActionText } from '../../lib/publicActionNotices';
 
@@ -13,10 +13,17 @@ export default function ActionFeedbackNotice({ type, message, onDismiss }: {
       : message === publicActionText('processing') ? 'checking' : undefined;
   const subtitle = type === 'success' ? 'Success' : type === 'error' || type === 'warning'
     ? 'Action required' : state === 'checking' ? 'In progress' : 'Information';
-  return <div data-wc-action-feedback="" data-notice-tone={type}>
-    <span role={type === 'error' || type === 'warning' ? 'alert' : 'status'}
-      aria-live={type === 'error' || type === 'warning' ? 'assertive' : 'polite'}
-      aria-atomic="true"><span data-wc-feedback-title="">{message}</span>
+  const ref = useRef<HTMLDivElement>(null);
+  const urgent = type === 'error' || type === 'warning';
+  // The slot sits at the top of the page; bring urgent results into view
+  // without moving keyboard focus. Respect reduced motion.
+  useEffect(() => {
+    if (!urgent || !ref.current || typeof window === 'undefined') return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    ref.current.scrollIntoView?.({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [urgent, message]);
+  return <div ref={ref} data-wc-action-feedback="" data-notice-tone={type}>
+    <span role={type === 'error' || type === 'warning' ? 'alert' : 'status'} aria-atomic="true"><span data-wc-feedback-title="">{message}</span>
       <span data-wc-feedback-subtitle="">{subtitle}</span></span>
     <span data-wc-feedback-result="" aria-hidden="true">{state ? <FieldGlyph state={state} /> :
       <span data-wc-action-feedback-info="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></span>}</span>

@@ -49,6 +49,7 @@ export function ActionNotificationProvider({
   children, scope,
 }: { children: React.ReactNode; scope: ActionNotificationScope }): React.ReactElement {
   const router = useRouter();
+  const activeType = useRef<ActionNotificationType | null>(null);
   const [active, setActive] = useState<ActiveNotification | null>(null);
   const [slots, setSlots] = useState<{ node: HTMLDivElement; kind: FeedbackSlotKind }[]>([]);
   const register = useCallback((node: HTMLDivElement, kind: FeedbackSlotKind) => {
@@ -69,6 +70,7 @@ export function ActionNotificationProvider({
     if (ownerId !== undefined && ownerId !== activeId.current) return;
     stopTimer();
     activeId.current = 0;
+    activeType.current = null;
     setActive(null);
   }, [stopTimer]);
 
@@ -83,9 +85,14 @@ export function ActionNotificationProvider({
     if (options.ownerId !== undefined
       && (!Number.isSafeInteger(options.ownerId) || options.ownerId < 1
         || options.ownerId !== activeId.current)) return 0;
+    // A persistent error/warning is never silently replaced by an unrelated
+    // success or info result; only another error/warning or a dismiss clears it.
+    if ((activeType.current === 'error' || activeType.current === 'warning')
+      && (type === 'success' || type === 'info') && options.ownerId === undefined) return 0;
     stopTimer();
     const id = ++nextId.current;
     activeId.current = id;
+    activeType.current = type;
     setActive({ id, type, message: normalized });
 
     // Public errors are persistent. Workspace errors and warnings also stay
@@ -101,6 +108,7 @@ export function ActionNotificationProvider({
       timer.current = setTimeout(() => {
         if (activeId.current !== id) return;
         activeId.current = 0;
+        activeType.current = null;
         timer.current = null;
         setActive(current => current?.id === id ? null : current);
       }, duration);
@@ -110,7 +118,8 @@ export function ActionNotificationProvider({
 
   // Never carry "Done." or a pending state across an unrelated route.
   useEffect(() => {
-    const onChange = () => hide();
+    // Shallow query updates stay on the same page; keep a persistent result.
+    const onChange = (_url: string, opts?: { shallow?: boolean }) => { if (!opts?.shallow) hide(); };
     router.events.on('routeChangeStart', onChange);
     return () => router.events.off('routeChangeStart', onChange);
   }, [router.events, hide]);

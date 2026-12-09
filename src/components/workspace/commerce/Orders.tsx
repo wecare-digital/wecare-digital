@@ -369,6 +369,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
         api.getTrackingData( order.orderId ).catch( () => null ),
       ] );
       setSubmissions( subs );
+      if ( !tracking ) toast.warning( 'Could not load documents and status history for this order. Reopen it to retry.' );
       if ( tracking?.order ) setSelectedOrder( tracking.order );
       setDetailDocs( tracking?.documents || [] );
       setDetailHistory( tracking?.statusHistory || [] );
@@ -379,7 +380,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
       setDetailHistory( [] );
     }
     setSubsLoading( false );
-  }, [] );
+  }, [ toast ] );
 
   // ── Actions ──
 
