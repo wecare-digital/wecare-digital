@@ -8,6 +8,7 @@ import bookingConfig from '../../content/arogyaBookingConfig.json';
 import PublicNotice from './PublicNotice';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
 import Select from '../ui/Select';
+import Checkbox from '../ui/Checkbox';
 import { PrivacyNotice } from '../LegalAcceptanceStep';
 import styles from './AppointmentPlanner.module.css';
 
@@ -214,7 +215,7 @@ export default function AppointmentPlanner (): React.ReactElement {
           <label className="public-outlined-field" data-public-integrated-field="" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
             <textarea id="ay-notes" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
           </label>
-          <label className={ styles.consent } htmlFor="ay-consent"><input id="ay-consent" type="checkbox" required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) } />
+          <label className={ styles.consent } htmlFor="ay-consent"><Checkbox id="ay-consent" required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) } />
             I am the patient or have their permission to share these details with WECARE for hospital appointment coordination.
           </label>
         </div>

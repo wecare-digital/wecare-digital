@@ -37,7 +37,7 @@
 .requestFields>.help{margin-bottom:22px}
 .requestFields h3{margin:32px 0 22px;font-size:var(--public-card-size);color:var(--public-heading)}
 .fields .consent{display:flex;flex-direction:row;align-items:flex-start;font-weight:400;line-height:1.5}
-.fields .consent input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:0 0 auto;margin:3px 4px 0 0;accent-color:var(--public-brand-green)}
+.fields .consent input[type=checkbox]{flex:0 0 auto;margin:3px 4px 0 0}
 .reference{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .requestList{padding-left:20px;display:grid;gap:16px;font-size:var(--public-supporting-size);line-height:1.5}
 

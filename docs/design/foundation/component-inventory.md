@@ -55,8 +55,8 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 - Search inputs left as they are: `ws/WsShell.tsx` sidebar search (own shell styling, expanding results and keyboard handling), `TemplateSender.tsx` media-library search (Enter triggers a server load, which `WorkspaceSearchField` does not forward), `workspace/messaging/Search.tsx` (already uses the shared `data-public-search-field` skin and accessories directly), and the public Header, SearchModal, Blog and VayuLok search fields (public skin, covered by `check_unified_search_skin.cjs`).
 - Local toggle/switch class names (13): `RotatingPill` (rp-toggle), `WsShell` (ws-sidebar-toggle), `Header` (nav-section-toggle), `TemplateSender` (recip-mode-toggle, schedule-toggle), `PayFlow` (pf-advanced-toggle), `VayuLokLive` (vl-live-air-toggle), `BlogIndexView` (category-switch), `pages/workspace/service/index.tsx` (service-switch), `PublicSelectionControls` (public-switch). Most are tab or disclosure buttons, not switches.
 - Raw checkboxes without `.wc-check`: `ReferenceSpecimens` (specimen), `greenLedger/FormFields` (`gl-checkbox`), `WebsiteNonpaymentJourney`, `AppointmentPlanner`, `TotpSetup` (public consent styles) and the `ui/Table` internals.
-- Raw `<button` (752 tags): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
-- Local spinner keyframes (1): `pages/checkout/status.tsx` (`co-spin`).
+- Raw `<button>` (see current ratchet baseline): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
+- The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
 ### Render check
@@ -71,7 +71,7 @@ ManageData (2), ContactCleanupPanel, VaultLogs, WhatsApp templates, WABA dashboa
 
 Migrated the listed Voice, SMS, PayFlow, Scheduled, Analytics, Content, Search, Automation, Push, campaign, templates and WhatsAppServiceLogs empty/loading cases to shared EmptyState/DataLoading. Shared Table uses the same data states. PR #3109 also migrates 13 controlled dropdowns and 28 search fields; operation callbacks and search refs are preserved.
 
-Other known legacy items: remaining toast call sites and older local buttons (staged by V6 and V7 PRs), and local modal markup that predates the shared Modal.
+Known remaining work: audit native actions and specialized controls individually, with authenticated page-level verification. Toast adapters are retired and the measured overlay classes are zero.
 
 ## Running the contracts
 
@@ -107,7 +107,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
 | Ratchet | Counts unchanged by this change, baseline not recomputed |
-| Remaining migrations | Raw `<button>` (752 tags), raw checkboxes (39), local toggles (13) and one raw table remain at the ratchet baseline |
+| Remaining migrations | Raw buttons, raw checkboxes and local toggles (see current ratchet baseline) and one raw table remain at the ratchet baseline |
 | Device acceptance | Pending (cannot be done in this environment) |
 | Screen-reader acceptance | Pending |
 | SEO acceptance | Pending |
@@ -116,3 +116,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 ### Public action follow-up
 
 Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue identity is unchanged. Orders embeds one canonical policy. Checkout, Blog, map, legal contents and travel actions use the V6/V7 contracts. The original PNGs are in samples/originals. Live authenticated and device acceptance remains distinct from implementation.
+
+## Public correction closure
+
+#3124–#3126 unified World time labels, Contact, policy disclosure and mobile policy text, product/appointment/checkout actions, Orders policy, map/swap controls, legal contents and travel actions; Nano Climate hero SKU removed. This follow-up covers Contact operation feedback, Vault safe contextual recovery, Green Ledger help and consent checkboxes, and shared CTA role tokens. Do not mark the remaining raw-control census, live browser acceptance, Search Console or payment/ownership end-to-end tests passed without evidence.

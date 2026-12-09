@@ -165,7 +165,9 @@ assert.doesNotMatch(vaultPage,
   /\b(?:usePublicToast|useActionNotification|showToast|PublicToastProvider|ActionNotificationProvider|wc-action-toast)\b|<PublicNotice\b[^>]*\bmode=["']toast["']/,
   'No floating toast calls or toast-mode notices are allowed on the Vault page');
 assert.doesNotMatch(vaultPage, /\bPublicNotice\b|<[^>]+\brole=["'](?:status|alert)["']|\baria-live\s*=/,
-  'Vault must render no inline notices, alert/status regions or live notifications');
+  'Use only the shared V7 feedback or V11 loading primitives; do not restore legacy inline notices or custom live regions');
+assert.match(vaultPage, /<ContextualFeedback kind="retry" type="error" title="Could not check access" subtitle=\{ error \}/, 'A failed lookup exposes the safe retry reason');
+assert.match(vaultPage, /feedback\?\.kind === 'error' && working !== file\.fileId[\s\S]*?<ContextualFeedback kind="retry" type="error"[\s\S]*?subtitle=\{ feedback\.message \}/, 'Owner-verified failed actions expose their existing safe messages visibly');
 for (const retiredSelector of [
   'sf-state-note', 'sf-confirming-note', 'sf-payment-note', 'sf-file-status-row',
   'sf-status-chip', 'sf-file-error',
@@ -174,15 +176,15 @@ for (const retiredSelector of [
     'Vault must not restore inline notification styling: ' + retiredSelector);
 }
 assert.match(vaultPage, /sf-load-error[\s\S]*?window\.location\.reload\(\)/,
-  'A failed file lookup must retain a retry control, without an inline notification');
+  'A failed file lookup must retain its retry control');
 // The website no longer initiates native payments; the paid-access guard below
 // is still required, including for captures originating outside the website.
 assert.doesNotMatch(vaultPage, /\bhandleVaultPayment\b|\brequestVaultPayment\b|Pay on WhatsApp instead|WhatsApp Review &amp; Pay/,
   'Vault must not restore the retired website WhatsApp payment action');
 assert.match(vaultPage, /state === 'UNPAID'[\s\S]*?handleWebsiteCheckout/,
   'Only an unpaid file may enter website checkout');
-assert.match(vaultPage, /disabled aria-label="Payment recorded\. Confirming access\. No additional payment is needed\."/,
-  'Pending paid access must remain non-payable and distinguishable without a notice');
+assert.match(vaultPage, /state === 'PAID_UNVERIFIED' \? \([\s\S]*?<ContextualFeedback kind="processing" title=\{ fileStatusLabel\( state \) \}[\s\S]*?subtitle="Payment recorded\. Confirming access\. No additional payment is needed\." \/>[\s\S]*?state === 'UNPAID'/,
+  'Pending paid access presents only shared progress, not a payment action');
 assert.match(vaultPage, /fileStatusLabel\( state \)/,
   'Vault must preserve a factual paid/unpaid state in control labels');
 assert.match(vaultPage, /source: 'download'/,
@@ -232,11 +234,10 @@ assert.doesNotMatch(wsCollectCreate, /setGstin|cc-gstin|Customer GST number \(GS
 // fetch settles. Preserve the silent redirect and no-floating-toast contracts.
 const vaultChrome = read('src/components/public/CustomerVaultChrome.tsx');
 assert.match(vaultPage, /if \( stage === 'loading' && !error \) return null;/,
-  'Vault must remain blank during owner verification and redirects');
-// Failures surface on the action itself (visible label + shared failed glyph), never as an inline notice.
-assert.match(vaultPage, /Download failed, try again/, 'A failed Vault download shows its failure in the button label');
-assert.match(vaultPage, /Checkout failed, try again/, 'A failed Vault checkout preparation shows its failure in the button label');
-assert.match(vaultPage, /data-wc-action-status=\{ downloadFailed \? 'failed' : undefined \}/, 'Failed Vault download uses the shared failed action state');
+  'Vault identity restoration, ownership lookup and redirects must remain silent');
+assert.match(vaultPage, /stage !== 'files' \) return;\s*let active = true;\s*void fetchServicePrices/, 'Price lookup follows owner verification');
+assert.match(vaultPage, /pricingLoading \? <DataLoading label="Checking current price…" \/>/, 'Verified unpaid file shows actual price-loading progress');
+assert.match(vaultPage, /disabled=\{ pricingLoading \|\| vaultLinePrice === null \}/, 'Never offer checkout before verified pricing is available');
 assert.match(vaultPage, /<CustomerVaultChrome>[\s\S]*<RotatingHero/,
   'Vault customer UI must reuse the isolated shared chrome');
 assert.match(vaultPage, /data-wc-no-translate="true"/,
@@ -534,3 +535,16 @@ assert.match(orders, /<PolicyDetails \{ \.\.\.ORDERS_POLICY_DETAILS \} \/>/, 'Or
 assert.match(read('src/components/CheckoutAction.tsx'), /<Button variant="secondary" className="checkout-action"[\s\S]*loading=\{ busy \}/, 'Checkout uses shared V6 action');
 assert.doesNotMatch(read('src/components/CheckoutAction.tsx'), /checkout-action-icon/, 'No legacy leading checkout glyph');
 assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/, 'Checkout uses shared progress');
+
+// Shared foundations must own all known public audit surfaces, not just their CSS.
+const contact = read('src/components/ContactLocation.tsx');
+assert.match(contact, /<ContextualFeedback kind="processing" title="Loading map…" \/>/, 'Map loading uses shared feedback');
+assert.match(contact, /<ContextualFeedback kind="info" title="Interactive map unavailable"/, 'Map fallback uses shared feedback');
+const greenFields = read('src/components/greenLedger/FormFields.tsx');
+assert.equal((greenFields.match(/<summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary" data-wc-action-size="sm"/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
+for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+  assert.match(read(path), /<Checkbox\b/, 'Shared native checkbox: '+path);
+}
+const actionTypeCss = read('src/styles/public-button-theme.css');
+assert.match(actionTypeCss, /--wc-action-type:var\(--public-cta-font-size\)/, 'Default action typography inherits the public role token');
+assert.match(actionTypeCss, /--wc-action-type:var\(--public-mobile-cta-font-size\)/, 'Mobile actions inherit the responsive role token');
