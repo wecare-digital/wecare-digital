@@ -6,7 +6,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer, LastSyncIndicator, StatusBadge, useConfirmDanger } from '../../../components/wa';
@@ -55,7 +55,7 @@ const META_WEBHOOK_CONFIG = {
 };
 
 const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirmDanger = useConfirmDanger();
   const [ selectedWaba, setSelectedWaba ] = useState( WABAS[ 0 ] );
   const [ subscriptions, setSubscriptions ] = useState<any[]>( [] );
@@ -95,6 +95,7 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
   const content = (
     <>
+            { feedback }
       <SEO title="Webhooks" description="WhatsApp Webhook Management" noindex />
       <div className="inner-page-container" style={ { background: '#fff' } }>
         <h2 style={ { margin: '0 0 16px', fontSize: 20 } }>WhatsApp Webhooks</h2>

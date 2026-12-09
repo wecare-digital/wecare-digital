@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import DataLoading from '../../../components/ui/DataLoading';
 /**
  * WhatsApp Template Management
  * Create, edit, delete templates and browse Meta's template library
@@ -559,13 +561,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         {/* Search - only show for templates */ }
         { activeTab === 'my-templates' && (
           <div className="search-section">
-            <input
-              type="text"
-              placeholder="Search templates..."
-              value={ searchQuery }
-              onChange={ ( e ) => setSearchQuery( e.target.value ) }
-              className="search-input"
-            />
+            <WorkspaceSearchField label="Search templates" value={searchQuery} onChange={setSearchQuery} />
           </div>
         ) }
 
@@ -697,7 +693,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 </div>
               </>
             ) : (
-              <div className="empty-state" role={ analyticsError ? 'alert' : 'status' }>{ analyticsError ? 'Template analytics unavailable. No statistics are shown until real data is available.' : 'No analytics data available' }</div>
+              <EmptyState icon="message" title={ analyticsError ? 'Template analytics unavailable' : 'No analytics data available' } description={ analyticsError ? 'No statistics are shown until real data is available.' : undefined } tone={ analyticsError ? 'error' : 'default' } compact />
             ) }
           </div>
         ) }
@@ -706,12 +702,9 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         { activeTab === 'scheduled' && (
           <div className="scheduled-section">
             { scheduledLoading ? (
-              <div className="loading-state">Loading scheduled messages...</div>
+              <DataLoading label="Loading scheduled messages…" />
             ) : scheduledMessages.length === 0 ? (
-              <div className="empty-state">
-                <p>No scheduled messages</p>
-                <small>Schedule template messages from the chat page</small>
-              </div>
+              <EmptyState icon="message" title="No scheduled messages" description="Schedule template messages from the chat page" compact />
             ) : (
               <div className="scheduled-list">
                 { scheduledMessages.map( ( msg ) => (

@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Lambda Functions Management — Admin Page
  * View all Lambda functions, their configuration, environment variables, and status.
@@ -162,12 +163,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
         </div>
 
         {/* Search */ }
-        <div style={ { position: 'relative', marginBottom: 16, maxWidth: 400 } }>
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" style={ { position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' } }>
-            <path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35M11 6a5 5 0 0 1 5 5m3 0a8 8 0 1 1-16 0 8 8 0 0 1 16 0" />
-          </svg>
-          <input value={ search } onChange={ e => setSearch( e.target.value ) } placeholder="Search functions..." aria-label="Search Lambda functions" style={ { width: '100%', padding: '10px 14px 10px 36px', border: '2px solid #f3f4f6', borderRadius: 13, fontSize: 'var(--text-md)', outline: 'none', boxSizing: 'border-box' } } />
-        </div>
+        <WorkspaceSearchField label="Search Lambda functions" value={search} onChange={setSearch} style={{marginBottom:16,maxWidth:400}} />
 
         {/* Category pills */ }
         <div style={ { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' } }>

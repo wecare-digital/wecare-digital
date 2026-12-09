@@ -1,3 +1,4 @@
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Staff-only read-only view of authenticated website Subscribe / Leave Review / Referral sends
  * and their Flow replies. Uses the SAME canonical MessagesTable as Unified Inbox.
@@ -89,9 +90,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
       </p>
       { error && <p role="alert" className="sl-error">{ error }</p> }
       { !loading && !error && ordered.length === 0 && (
-        <p role="status" className="sl-empty">
-          No matching sends or responses in the latest 2,000 WhatsApp messages.
-        </p>
+        <EmptyState icon="message" title="No matching sends or responses" description="In the latest 2,000 WhatsApp messages." compact />
       ) }
       { ordered.length > 0 && (
         <div className="sl-scroll" tabIndex={ 0 } aria-label="WhatsApp service log table">

@@ -15,7 +15,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirmDanger } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import {
@@ -45,7 +45,7 @@ const OBJECTIVE_OPTIONS: SelectOption[] = [
 const SELECT_LAYOUT: React.CSSProperties = { marginBottom: 10 };
 
 const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirmDanger = useConfirmDanger();
 
     const [ accounts, setAccounts ] = useState<AdAccount[]>( [] );
@@ -165,6 +165,7 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
 
     const body = (
         <div style={ { maxWidth: 1000, margin: '0 auto', padding: embedded ? 0 : 20 } }>
+      {feedback}
             <h1 style={ { fontSize: 22, fontWeight: 800, marginBottom: 4 } }>Ads that Click to WhatsApp</h1>
             <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginBottom: 16 } }>
                 Create ads that open a WhatsApp chat with your business. Ads are created <b>paused</b> — nothing

@@ -27,15 +27,7 @@ ManageData (2), ContactCleanupPanel, VaultLogs, WhatsApp templates, WABA dashboa
 
 ## Remaining legacy components
 
-Not yet migrated to the shared EmptyState (stage these; do not bulk delete):
-
-- Table empty rows: Voice, Sms, PayFlow, Scheduled.
-- Messaging `an-`, `cl-`, `co-`, `se-`, `au-` empty blocks.
-- Push.
-- `campaign.tsx` line 297 (`td`).
-- `templates.tsx` lines 699 and 710.
-- WhatsAppServiceLogs `sl-empty`.
-- PayFlow `pf-empty`.
+Migrated the listed Voice, SMS, PayFlow, Scheduled, Analytics, Content, Search, Automation, Push, campaign, templates and WhatsAppServiceLogs empty/loading cases to shared EmptyState/DataLoading. Shared Table uses the same data states. PR #3109 also migrates 13 controlled dropdowns and 28 search fields; operation callbacks and search refs are preserved.
 
 Other known legacy items: remaining toast call sites and older local buttons (staged by V6 and V7 PRs), and local modal markup that predates the shared Modal.
 
@@ -55,3 +47,8 @@ Plan:
 
 ## Follow-up
 V7 shared in-flow notice now uses a two-line message/status and trailing glyph. Design gallery native selection samples and legal acceptance checkbox use the shared selection foundation. Remaining operation-specific migrations and browser acceptance are not marked complete.
+
+## Gallery consolidation (this PR)
+`DesignReference` is now one master page: Reference specimens, Public components, Workspace catalog. The view toggle was removed.
+
+Additional screen-local feedback: WhatsApp scripts, subscribe settings, migration, CTWA ads and conversions API. Platform Lambda Functions and System Architecture searches, and the inbox emoji search, use the shared search control. The remaining modal-specific feedback and specialized native inputs retain their existing ownership/semantics pending targeted acceptance.

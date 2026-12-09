@@ -1,7 +1,31 @@
 # Post-merge audit, 2026-12
 
-Base: `origin/wecare.digital` at `29dc4a4cc` (feat(ui): V8-V12 foundations and master design reference, #3105).
+Base: `origin/wecare.digital` at `6ea3795b3` (#3106). #3099 to #3107 are merged; no open PRs when this branch was cut.
 Method: static inspection (grep, file listing, git diff) of the checked-out tree. No browser or deployed-site verification was done, so nothing here claims visual or runtime behaviour.
+
+## Tracker as of branch fix/reference-conformance-ci
+
+| Item | Status | Evidence |
+|---|---|---|
+| V4 forms | Partial | Shared primitives merged; legacy local forms not migrated (workstream 3). |
+| V5 search | Partial | Same; local search controls remain. |
+| V6 buttons | Done for shared primitives | Rendered in Chromium and compared with references 1, 3, 4; no deviation found. Local button styles remain. |
+| V7 feedback card | Fixed here | `ActionFeedbackNotice` is two-line with trailing glyph, pale green for all tones (reference 2). |
+| V7 per-action feedback | Partial | 44 files under `src` still use `useToastContext`, `useOptionalToastContext` or `usePublicToast` (workstream 2). |
+| V8 selection | Fixed here | `.ui-switch` grey thumb and 56x32; checkbox/radio no longer 24x32 on desktop. The claim that `8a6ff319` fixed these is not on main; main had the white `.ui-switch` thumb. Public switch already grey. |
+| V9 dialogs | Shared done | Danger variant is charcoal, not red, on main. Local modals remain. |
+| V10 tables | Partial | Orders on shared Table (#3104); Workspace tables remain. |
+| V11 loading | Partial | Remaining empty blocks listed in component-inventory.md. |
+| V12 accessibility | Source done | No device, screen reader or forced-colors verification. |
+| V13 legal acceptance | Merged | `lambda_utils/legal_acceptance.py` used by checkout and customer-profile handlers; 74 pytest tests pass, including tests/python/legal. Not verified live. |
+| Master reference | Done here | One page, five reference specimens, SVGs retained, real screenshots. |
+| CI release contracts | Done here | CI installs hash-pinned `requirements-ci.txt`, so the four boto3 checks run (source-only, no credentials) and pytest runs. Verified locally with boto3 and no AWS credentials. Newly wired: check_legal_acceptance_contracts.cjs, check_braces_depth_guard.cjs, check_checkout_routes.mjs, check_public_native_links.mjs, check_unified_search_skin.cjs, check_workspace_css_scope.cjs, check_payflow_evidence.py, check_item_process_contracts.py, check_f002_leave_review.py. |
+| pytest collection | Fixed | `pytest.ini` `pythonpath = amplify/functions/shared`. |
+| Not wired, failing on main | Open | check_green_ledger_ui.mjs (missing tests/green-ledger), check_nano_climate_presentation.mjs, check_nano_climate_refinement.mjs, check_public_qa_revision.mjs (needs openssl), check_backend_retirement.py, check_short_link_hosts.py, check_provider_allowlist.py, check_sinch_service_alerts.py, check_nano_climate_layout.py (needs Chrome). Left out deliberately. |
+| Lint | 1 error remains | `src/components/LegalDocument.tsx:276` reads a ref during render (`placeContents`); not a trivial fix. |
+| Browser matrix, SEO, device checks | Pending | Only desktop 1100 and mobile 390 LTR/RTL of the specimens were captured. Tablet, foldable, forced colors, keyboard and screen reader not done. |
+
+Historical notes from the earlier audit follow and are superseded by the tracker above.
 
 ## Pull request state (checked with the GitHub API)
 

@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import ITEMS from '../../../content/cataloguePricing20261207.json';
@@ -12,7 +13,7 @@ export default function FixedInvoiceItems (): React.ReactElement {
   return (
     <section className="fixed-items" aria-labelledby="fixed-items-title">
       <header><div><h2 id="fixed-items-title">Catalogue pricing <span>{ITEMS.length}</span></h2><p>Reviewed ₹49 Express register. Draft and retired products are not payable; live quotes control payments.</p></div>
-        <label>Find an item<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or SKU" /></label>
+        <WorkspaceSearchField label="Find an item" value={search} onChange={setSearch} />
       </header>
       <div className="fixed-table" tabIndex={0} role="region" aria-label="All fixed invoice prices, scroll horizontally for more columns">
         <table><caption>{shown.length} of {ITEMS.length} catalogue entries · amounts in INR</caption>
