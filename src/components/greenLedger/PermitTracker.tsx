@@ -244,7 +244,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         <legend>{ title }</legend>
         { hint ? <p className="gl-hint">{ hint }</p> : null }
         <div className="gl-actions">
-          <button type="button" className="gl-btn" disabled={ rows.length >= MAX_ROWS[ table ] } onClick={ add }>Add { rowTitle.toLowerCase() }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ rows.length >= MAX_ROWS[ table ] } onClick={ add }>Add { rowTitle.toLowerCase() }</button>
         </div>
       </fieldset>
       { rows.map( ( r, index ) => (
@@ -253,7 +253,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
           <div className="gl-grid">
             { specs.map( ( s ) => field( table, r.id, s, ( r as unknown as Record<string, string | boolean> )[ s.id ], links[ s.id ] ) ) }
           </div>
-          <button type="button" className="gl-btn" onClick={ () => removeRow( table, r.id ) }>Remove { rowTitle.toLowerCase() } { index + 1 }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeRow( table, r.id ) }>Remove { rowTitle.toLowerCase() } { index + 1 }</button>
         </fieldset>
       ) ) }
     </>
@@ -326,8 +326,8 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
             <SelectField idBase="starter_permit" spec={ STARTER_SPEC } value={ starterPermit } options={ permitOptions } onChange={ setStarterPermit } />
           </div>
           <div className="gl-actions">
-            <button type="button" className="gl-btn" onClick={ addStarter }>Add starter steps</button>
-            <button type="button" className="gl-btn" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => setForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ addStarter }>Add starter steps</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => setForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</button>
           </div>
         </fieldset>
         { form.checklist.map( ( r, index ) => (
@@ -336,13 +336,13 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
             <div className="gl-grid">
               { CHECKLIST_FIELDS.map( ( s ) => field( 'checklist', r.id, s, s.id === 'done' ? r.done : s.id === 'text' ? r.text : r.permit_id, s.id === 'permit_id' ? permitOptions : undefined ) ) }
             </div>
-            <button type="button" className="gl-btn" onClick={ () => removeRow( 'checklist', r.id ) }>Remove renewal step { index + 1 }</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeRow( 'checklist', r.id ) }>Remove renewal step { index + 1 }</button>
           </fieldset>
         ) ) }
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary">{ reg ? 'Build the register again' : 'Build the register' }</button>
-          <button type="button" className="gl-btn" onClick={ onClear }>Clear the form</button>
+          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary">{ reg ? 'Build the register again' : 'Build the register' }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onClear }>Clear the form</button>
         </div>
       </form>
 

@@ -62,7 +62,7 @@ const FreshStartPanel: React.FC = () => {
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
-        <button type="button" className="fs-btn" onClick={ loadPreview } disabled={ phase === 'loading' }>
+        <button type="button" className="fs-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ loadPreview } disabled={ phase === 'loading' }>
           { phase === 'loading' ? 'Checking every table…' : 'Preview what would be deleted' }
         </button>
       ) }
@@ -98,10 +98,10 @@ const FreshStartPanel: React.FC = () => {
               <input id="fs-phrase" className="fs-input" value={ phrase } onChange={ e => setPhrase( e.target.value ) }
                 autoComplete="off" spellCheck={ false } />
               <div className="fs-actions">
-                <button type="button" className="fs-btn fs-danger" onClick={ apply } disabled={ !canApply }>
+                <button type="button" className="fs-btn fs-danger" data-wc-action="danger" data-wc-size="sm" onClick={ apply } disabled={ !canApply }>
                   { phase === 'applying' ? 'Deleting…' : `Delete ${ preview.deleteRowTotal + preview.deleteObjectTotal } items` }
                 </button>
-                <button type="button" className="fs-btn" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</button>
+                <button type="button" className="fs-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</button>
               </div>
             </>
           ) }

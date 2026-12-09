@@ -204,7 +204,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
     <section className="cl">
       <header className="cl-head">
         <h2 className="cl-h2">Collect Log</h2>
-        <button type="button" className="cl-btn" disabled={ busy } onClick={ reload }>Refresh evidence</button>
+        <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ reload }>Refresh evidence</button>
       </header>
       { notice && <p className="cl-notice" role="status">{ notice }</p> }
 
@@ -238,17 +238,17 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
 
           <div className="cl-actions">
             { [ 'pending', 'created', 'authorized', 'failed' ].includes( invoice.paymentStatus ) && ![ 'paid', 'cancelled' ].includes( invoice.status ) && (
-              <button type="button" className="cl-btn" disabled={ busy } onClick={ () => void recoverPayment() }>Recover original payment request</button>
+              <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void recoverPayment() }>Recover original payment request</button>
             ) }
-            <button type="button" className="cl-btn" disabled={ !image || busy } onClick={ reload }>View saved image</button>
-            <button type="button" className="cl-btn" disabled={ !image || busy } onClick={ () => void download() }>Download PNG</button>
-            <button type="button" className="cl-btn" disabled={ !paid || !paidImage || busy || [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) } onClick={ () => void openResend() }>Review paid receipt resend</button>
-            { paid && <button type="button" className="cl-btn" disabled={ busy } onClick={ () => void repair() }>Recover receipt image</button> }
+            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ !image || busy } onClick={ reload }>View saved image</button>
+            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ !image || busy } onClick={ () => void download() }>Download PNG</button>
+            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ !paid || !paidImage || busy || [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) } onClick={ () => void openResend() }>Review paid receipt resend</button>
+            { paid && <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void repair() }>Recover receipt image</button> }
             { order?.orderNumber && <Link className="cl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber ) }>Open order { order.orderNumber }</Link> }
           </div>
 
           { [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) && (
-            <button type="button" className="cl-btn cl-reconcile" disabled={ busy } onClick={ () => void reconcile() }>Reconcile original resend</button>
+            <button type="button" className="cl-btn cl-reconcile" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void reconcile() }>Reconcile original resend</button>
           ) }
           { invoice.collectResendState && <p className="cl-meta">Last manual resend: { invoice.collectResendState }. Check evidence to reconcile an unresolved request.</p> }
 
@@ -270,8 +270,8 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
             <img className="cl-img" src={ image.url } alt={ 'Exact saved receipt ' + invoice.invoiceNumber } />
             <p className="cl-meta">One explicit resend request. The server rechecks payment, recipient and this saved image.</p>
             <div className="cl-actions">
-              <button type="button" className="cl-btn cl-primary" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</button>
-              <button type="button" className="cl-btn" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</button>
+              <button type="button" className="cl-btn cl-primary" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</button>
+              <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</button>
             </div>
           </section>
         </div>

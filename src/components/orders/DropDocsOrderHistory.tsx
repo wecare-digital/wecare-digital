@@ -37,7 +37,7 @@ export default function DropDocsOrderHistory ( { token, orderNumber }: { token: 
     <h3>Drop Docs</h3>
     { !current && <p role="status">Checking documents…</p> }
     { current?.error && <><p role="status">Website document history is not available.</p>
-      <button type="button" className="osf-action" onClick={ () => setRevision( n => n + 1 ) }>Try again</button></> }
+      <button type="button" className="osf-action" data-wc-action="secondary" onClick={ () => setRevision( n => n + 1 ) }>Try again</button></> }
     { page && <>
       { !page.documents.length && <p>No paid website documents on this page.</p> }
       { page.documents.map( doc => <div key={ doc.documentId } className="history-row">
@@ -45,8 +45,8 @@ export default function DropDocsOrderHistory ( { token, orderNumber }: { token: 
         <small>{ doc.fileName } · { ( doc.size / 1048576 ).toFixed( 2 ) } MB</small>
         <small>{ time( doc.createdAt ) } · { doc.status }</small>
       </div> ) }
-      { cursor && <button type="button" className="osf-action" onClick={ () => setCursor( null ) }>Newest documents</button> }
-      { page.nextCursor && <button type="button" className="osf-action" onClick={ () => setCursor( page.nextCursor ) }>Older documents</button> }
+      { cursor && <button type="button" className="osf-action" data-wc-action="secondary" onClick={ () => setCursor( null ) }>Newest documents</button> }
+      { page.nextCursor && <button type="button" className="osf-action" data-wc-action="secondary" onClick={ () => setCursor( page.nextCursor ) }>Older documents</button> }
       <h3>Responses</h3>
       { !page.responses.length && <p>No Drop Docs response has been shared yet.</p> }
       { page.responses.map( ( reply, i ) => <div className="history-row" key={ `${reply.postedAt}-${i}` }>

@@ -526,7 +526,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                     </div>
                     { stage === 'loading' && error && (
                         <div className="sf-load-error">
-                            <button type="button" className="sf-file-action-button sf-secondary-btn"
+                            <button type="button" className="sf-file-action-button sf-secondary-btn" data-wc-action="secondary"
                                 onClick={ () => { window.location.reload(); } }
                                 aria-label={ error ? 'Retry file access. ' + error : 'Retry file access' }>Try again</button>
                         </div>
@@ -535,7 +535,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                         <div className="sf-form">
                             { files.length === 0 && (
                                 <div className="sf-empty-state">
-                                    <Link className="sf-back-link" href="/orders/">Back to Orders</Link>
+                                    <Link className="sf-back-link" data-wc-action="secondary" href="/orders/">Back to Orders</Link>
                                 </div>
                             ) }
 
@@ -575,7 +575,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                 <div className="sf-file-action">
                                                     <button
                                                         type="button"
-                                                        className="sf-file-action-button sf-download-button"
+                                                        className="sf-file-action-button sf-download-button" data-wc-action="secondary"
                                                         onClick={ () => { void handleDownload( file ); } }
                                                         disabled={ working === file.fileId }
                                                         aria-busy={ working === file.fileId }
@@ -594,14 +594,14 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                         ) : state === 'EXPIRED' ? (
                                             <div className="sf-file-action">
                                                 <button type="button"
-                                                    className="sf-file-action-button sf-download-button sf-expired-button"
+                                                    className="sf-file-action-button sf-download-button sf-expired-button" data-wc-action="secondary"
                                                     disabled>
                                                     { fileStatusLabel( state ) }
                                                 </button>
                                             </div>
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
-                                                <button type="button" className="sf-file-action-button sf-download-button"
+                                                <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary"
                                                     disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
                                                     { fileStatusLabel( state ) }
                                                 </button>
@@ -624,7 +624,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 { vaultLinePrice !== null && <span className="sf-choice-tag">Recommended</span> }
                                                             </div>
                                                             <span>Review the final amount before paying.</span>
-                                                            <button type="button" className="sf-file-action-button"
+                                                            <button type="button" className="sf-file-action-button" data-wc-action="secondary"
                                                                 onClick={ () => { void handleWebsiteCheckout( file ); } }
                                                                 disabled={ working === file.fileId || vaultLinePrice === null }
                                                                 aria-busy={ working === file.fileId }
