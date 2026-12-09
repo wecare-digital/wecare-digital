@@ -15,6 +15,7 @@ import { acquireAudioStream } from '../../../lib/pstn/mediaCapability';
 import { safeHttpHref } from '../../../lib/randomToken';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import Table from '../../../components/ui/Table';
+import Tabs from '../../../components/ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -1062,11 +1063,6 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
     } as React.CSSProperties,
   };
 
-  const tab = ( active: boolean ): React.CSSProperties => ( {
-    padding: '8px 20px', border: 'none', borderRadius: '8px', cursor: 'pointer',
-    fontSize: 'var(--text-sm)', fontWeight: active ? 600 : 500,
-    background: active ? 'var(--accent)' : 'transparent', color: active ? '#fff' : '#1a1a1a',
-  } );
 
   const badge = ( status: string ): React.CSSProperties => ( {
     display: 'inline-block', padding: '2px 10px', borderRadius: '12px', fontSize: 'var(--text-xs)', fontWeight: 600,
@@ -1093,14 +1089,14 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
         { feedback }
 
         {/* Tabs */ }
-        <div style={ s.tabs }>
-          <button style={ tab( activeTab === 'overview' ) } onClick={ () => setActiveTab( 'overview' ) }>Overview</button>
-          <button style={ tab( activeTab === 'live' ) } onClick={ () => setActiveTab( 'live' ) }>Live Calls</button>
-          <button style={ tab( activeTab === 'webhook' ) } onClick={ () => setActiveTab( 'webhook' ) }>Webhook Config</button>
-          <button style={ tab( activeTab === 'setup' ) } onClick={ () => setActiveTab( 'setup' ) }>Setup Guide</button>
-          <button style={ tab( activeTab === 'resources' ) } onClick={ () => setActiveTab( 'resources' ) }>AWS Resources</button>
-          <button style={ tab( activeTab === 'settings' ) } onClick={ () => { setActiveTab( 'settings' ); loadCallingSettings(); } }>Calling Settings</button>
-        </div>
+        <Tabs
+          items={ [
+            { id: 'overview', label: 'Overview' }, { id: 'live', label: 'Live Calls' }, { id: 'webhook', label: 'Webhook Config' },
+            { id: 'setup', label: 'Setup Guide' }, { id: 'resources', label: 'AWS Resources' }, { id: 'settings', label: 'Calling Settings' },
+          ] }
+          activeTab={ activeTab }
+          onChange={ id => { setActiveTab( id as typeof activeTab ); if ( id === 'settings' ) loadCallingSettings(); } }
+        />
 
         {/* LIVE CALLS TAB — WebRTC Call Handling */ }
         { activeTab === 'live' && (
