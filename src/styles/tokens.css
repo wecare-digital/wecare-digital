@@ -843,6 +843,25 @@ textarea:focus {
     --public-mobile-card-size: clamp(22px,5.8vw,24px);
   }
 }
+/* TYPOGRAPHY ROLE CONTRACT. One owner for the phone and coarse-pointer roles; pages must not
+ * re-declare them. Body 22px (--public-enlarged-body-size), form controls 18px
+ * (--public-enlarged-form-size), CTA 18px (--public-enlarged-cta-size, the value Home renders on
+ * phones; desktop CTA stays --public-cta-font-size). Consumers read --public-body-size,
+ * --public-mobile-form-font-size and --public-responsive-cta-size, never a literal px. */
+@media (min-width: 280px) and (max-width: 767px), (min-width: 280px) and (max-width: 1024px) and (any-pointer: coarse), (min-width: 280px) and (horizontal-viewport-segments: 2) {
+  html:root {
+    --public-body-size: var(--public-enlarged-body-size);
+    --public-mobile-hero-size: var(--public-enlarged-hero-size);
+    --public-narrow-hero-size: var(--public-enlarged-hero-size);
+    --public-section-size: var(--public-enlarged-section-size);
+    --public-mobile-section-size: var(--public-enlarged-section-size);
+    --public-mobile-card-size: var(--public-enlarged-feature-size);
+    --public-feature-heading-size: var(--public-enlarged-feature-size);
+    --public-mobile-form-font-size: var(--public-enlarged-form-size);
+    --public-mobile-cta-font-size: var(--public-enlarged-cta-size);
+    --public-responsive-cta-size: var(--public-enlarged-cta-size);
+  }
+}
 @media (max-width: 768px) {
   html {
     -webkit-tap-highlight-color: transparent;

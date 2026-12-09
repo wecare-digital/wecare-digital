@@ -42,20 +42,7 @@ export default function PublicPageFoundation(): React.ReactElement {
           @media(max-width:767px){h1,h2,h3{text-wrap:balance}}
           /* Public route-lifetime styles: no private root, UA check or layout wrapper.
              The common token values are also available to the isolated staff theme. */
-          @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
-            html:root {
-              --public-body-size:var(--public-enlarged-body-size);
-              --public-mobile-hero-size:var(--public-enlarged-hero-size);
-              --public-narrow-hero-size:var(--public-enlarged-hero-size);
-              --public-section-size:var(--public-enlarged-section-size);
-              --public-mobile-section-size:var(--public-enlarged-section-size);
-              --public-mobile-card-size:var(--public-enlarged-feature-size);
-              --public-feature-heading-size:var(--public-enlarged-feature-size);
-              --public-mobile-form-font-size:var(--public-enlarged-form-size);
-              --public-mobile-cta-font-size:var(--public-enlarged-cta-size);
-              --public-responsive-cta-size:var(--public-enlarged-cta-size);
-            }
-          }
+          /* Phone and coarse-pointer type roles are owned by src/styles/tokens.css. */
 
           /* One responsive shelf foundation; cards keep their own content and palette. */
           [data-public-shelf-track]{

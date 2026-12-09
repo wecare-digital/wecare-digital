@@ -3767,7 +3767,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-world-place{display:flex;min-width:0;flex-direction:column;gap:4px}
         .vl-live-world-place>span{color:var(--muted);font-size:var(--vl-meta-size);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
         .vl-live-utility-search{position:relative;min-width:0;min-height:var(--public-search-height);margin-top:2px}
-        .vl-live-utility-search>input{width:auto;min-height:var(--public-search-height);min-width:0;padding-block:0;padding-inline:10px var(--public-search-end-padding,2px);border:0;border-radius:var(--public-search-field-radius);background:transparent;color:var(--public-text);font-size:16px;font-weight:400;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-utility-search>input{width:auto;min-height:var(--public-search-height);min-width:0;padding-block:0;padding-inline:10px var(--public-search-end-padding,2px);border:0;border-radius:var(--public-search-field-radius);background:transparent;color:var(--public-text);font-size:var(--public-mobile-form-font-size);font-weight:400;font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
         .vl-live-utility-search>input:not(:placeholder-shown){padding-inline-end:var(--public-search-end-padding,2px)}
         .vl-live-utility-search>input::placeholder{color:var(--public-muted);font-weight:400}
         .vl-live-utility-search>input::-webkit-search-cancel-button,.vl-live-utility-search>input::-webkit-search-decoration{display:none;-webkit-appearance:none}
@@ -4142,7 +4142,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
            the same normal-flow clear/microphone controls and narrow-width wrapping.
            The modeless place results remain independent of the Air/Weather tabs. */
         .vl-live-search-field{position:relative;margin:0}
-        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:16px;font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
+        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-mobile-form-font-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
         .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
         .vl-live-search-field input::placeholder{color:var(--public-muted)}
         .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
@@ -5446,7 +5446,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{align-self:stretch;margin:28px 0 0;width:100%;max-width:none}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:17px 0 0;align-self:stretch;width:100%;min-width:0;max-width:100%;container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{min-height:var(--public-search-compact-height)}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:16px;font-weight:400;color:var(--nc-body)}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:var(--public-control-surface);width:auto;min-width:0;border:0;border-radius:var(--public-choice-radius)}
@@ -5535,7 +5535,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:16px}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:var(--public-mobile-form-font-size)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head small{font-size:13px;color:#536259;font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>small{font-size:12px;color:#536259}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-field{margin-top:8px}
@@ -5562,7 +5562,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-weather-groups .nc-v10-measure-value,.nc-v13-current .vl-v10-big-number{overflow-wrap:normal;word-break:normal}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))}
         .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:16px;font-weight:400}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
         @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}

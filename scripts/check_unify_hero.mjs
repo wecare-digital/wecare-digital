@@ -106,7 +106,7 @@ test('Home and shared heroes use approved common mobile roles with preserved fal
   assert.ok(foundation.includes('data-public-type-scale="unified-v2"'));
   assert.ok(hero.includes('enlargedMobileType = true'));
   for(const role of ['--public-enlarged-hero-size','--public-enlarged-body-size']){
-    assert.ok(tokens.includes(role));assert.ok(foundation.includes('var('+role+')'));assert.ok(pilot.includes('var('+role+')'));
+    assert.ok(tokens.includes(role));assert.ok(tokens.includes('var('+role+')'));assert.ok(!foundation.includes('--public-body-size:'));if(role.includes('hero'))assert.ok(pilot.includes('var('+role+')'));
   }
 });
 test('Nano Climate uses the shared hero typography without local overrides', () => {

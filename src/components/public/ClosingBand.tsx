@@ -99,7 +99,7 @@ export default function ClosingBand( { id, eyebrow, title, lead, points, href, a
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
           .cb-title{max-width:none;font-size:var(--public-enlarged-section-size)}
-          .cb-cta{font-size:var(--public-enlarged-cta-size);white-space:normal}
+          .cb-cta{white-space:normal}
         }
         @media(max-width:279px){
           .cb-title{font-size:26px}
