@@ -1,6 +1,6 @@
 # Screenshots
 
-Captured so far: `reference-specimens-{desktop,mobile}-ltr.png` and `reference-specimens-mobile-rtl.png`. Each is a Playwright Chromium (headless shell 159) capture of the `[data-reference-specimens]` block of the master reference, rendered by `next dev` with the production CSS pipeline, at 1100 px and 390 px wide, branch `fix/reference-conformance-ci`. Nothing else is captured yet. The floating WhatsApp button in the frame is the site chrome.
+Captured so far: `reference-specimens-{desktop,mobile}-ltr.png` and `reference-specimens-mobile-rtl.png`, re-captured 9 Dec 2026 after the mobile overflow fix (branch `fix/reference-specimens-mobile-overflow`, base 7c7c4c9). Playwright 1.65 Chromium, deviceScaleFactor 2, at 1100 px and 390 px wide, of the real `[data-reference-specimens]` block rendered by `npm run dev` (generated global CSS). Site header, support widget and the Next dev indicator are hidden for the capture only. The earlier 390 px captures were clipped: the Original artwork table's long paths set a 677 px grid column. Overflow was also measured at 280, 320, 390, 768 and 1280 px LTR and 390 px RTL: page scrollWidth equals the viewport and no specimen element extends past it.
 
 Screenshots must come from a verified render of the real components, for example the design gallery at the Workspace platform design reference page. Do not add mockups, reconstructed concepts or edited images here. Reconstructed concepts belong in [../samples/](../samples/) with their provenance recorded.
 
