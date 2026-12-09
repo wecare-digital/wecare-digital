@@ -1,12 +1,15 @@
 import React, { useId, useState } from 'react';
 import { CHECKOUT_LEGAL_STEPS, LEGAL_DOCUMENTS } from '../lib/legalDocuments';
 import { recordLegalAcceptance } from '../lib/legalAcceptance';
+import Button from './ui/Button';
+import Checkbox from './ui/Checkbox';
+import ContextualFeedback from './ui/ContextualFeedback';
 
 /** Short notice shown before profile data is collected. Links stay public and unchanged. */
-export function PrivacyNotice (): React.ReactElement {
+export function PrivacyNotice ( { purpose = 'order' }: { purpose?: 'order' | 'account' } = {} ): React.ReactElement {
   return (
     <p data-legal-privacy-notice="" style={ { margin: '0 0 12px', fontSize: 'var(--public-meta-size)', color: 'var(--public-muted)' } }>
-      We use these details only to process your order and support you. Read our{ ' ' }
+      { purpose === 'account' ? 'We use these details to verify your identity, manage your account and provide services.' : 'We use these details to process your order and support you.' } Read our{ ' ' }
       <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>.
     </p>
   );
@@ -27,7 +30,9 @@ interface Props {
  */
 export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessionExpired, onCancel }: Props ): React.ReactElement {
   const checkId = useId();
-  const [ checked, setChecked ] = useState( false );
+  const [ termsAccepted, setTermsAccepted ] = useState( false );
+  const [ privacyAcknowledged, setPrivacyAcknowledged ] = useState( false );
+  const checked = termsAccepted && privacyAcknowledged;
   const [ busy, setBusy ] = useState( false );
   const [ error, setError ] = useState( '' );
 
@@ -38,7 +43,11 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
     const result = await recordLegalAcceptance( accessToken );
     setBusy( false );
     if ( result.kind === 'ok' && result.accepted ) { onAccepted(); return; }
-    if ( result.kind === 'expired' ) { onSessionExpired?.(); return; }
+    if ( result.kind === 'expired' ) {
+      if ( onSessionExpired ) onSessionExpired();
+      else setError( 'Your session has expired. Sign in again to continue.' );
+      return;
+    }
     setError( result.kind === 'stale'
       ? 'The Terms or Privacy Policy changed. Reload this page and review them again.'
       : result.kind === 'profile-required'
@@ -59,15 +68,19 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
         Read the <a href={ LEGAL_DOCUMENTS.terms.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.terms.label }</a>{ ' ' }
         and <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>, then confirm to continue.
       </p>
-      <label htmlFor={ checkId } style={ { display: 'flex', gap: 8, alignItems: 'flex-start', minHeight: 44 } }>
-        <input id={ checkId } type="checkbox" className="wc-check" checked={ checked } onChange={ event => setChecked( event.target.checked ) } />
-        <span>I have read and accept the Terms and Privacy Policy.</span>
+      <label htmlFor={ `${checkId}-terms` } style={ { display: 'flex', gap: 8, alignItems: 'center', minHeight: 44 } }>
+        <Checkbox id={ `${checkId}-terms` } checked={ termsAccepted } disabled={ busy } onChange={ event => setTermsAccepted( event.target.checked ) } />
+        <span>I agree to the Terms.</span>
       </label>
-      { error && <p role="alert" style={ { margin: 0 } }>{ error }</p> }
+      <label htmlFor={ `${checkId}-privacy` } style={ { display: 'flex', gap: 8, alignItems: 'center', minHeight: 44 } }>
+        <Checkbox id={ `${checkId}-privacy` } checked={ privacyAcknowledged } disabled={ busy } onChange={ event => setPrivacyAcknowledged( event.target.checked ) } />
+        <span>I acknowledge the Privacy Policy.</span>
+      </label>
+      <small>Privacy acknowledgement is not consent to optional processing.</small>
+      { error && <ContextualFeedback kind="retry" type="error" title={ error } /> }
       <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap' } }>
-        <button type="button" data-wc-action="primary" data-wc-action-arrow="" aria-busy={ busy || undefined }
-          disabled={ !checked || busy } onClick={ submit }>Accept and continue</button>
-        { onCancel && <button type="button" data-wc-action="quiet" onClick={ onCancel } disabled={ busy }>Not now</button> }
+        <Button variant="primary" loading={ busy } disabled={ !checked || busy } onClick={ submit }>Accept and continue</Button>
+        { onCancel && <Button variant="ghost" icon="close" onClick={ onCancel } disabled={ busy }>Not now</Button> }
       </div>
     </section>
   );
