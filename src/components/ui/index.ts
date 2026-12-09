@@ -54,3 +54,7 @@ export type { DateTimeFieldProps } from './DateTimeField';
 
 export { default as ColorField } from './ColorField';
 export type { ColorFieldProps, ColorSwatch } from './ColorField';
+
+export { default as WorkspaceSearchField } from './WorkspaceSearchField';
+export { default as DataLoading } from './DataLoading';
+export { ContextualFeedback, InlineFeedbackStatus, CopyAnnouncer } from './ContextualFeedback';

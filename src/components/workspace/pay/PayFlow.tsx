@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import EmptyState from '../../../components/ui/EmptyState';
 /* Pay Flow CRM - WECARE.DIGITAL */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
@@ -1123,7 +1125,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
           { activeTab === 'customers' && (
             <div className="pf-tab-body">
               <div className="pf-toolbar">
-                <input className="search-input" placeholder="Search customers\u2026" value={ custSearch } onChange={ e => {setCustSearch(e.target.value);if(!e.target.value.trim())void loadCustomers();} } />
+                <WorkspaceSearchField label="Search customers" value={ custSearch } onChange={ query => {setCustSearch(query);if(!query.trim())void loadCustomers();} } style={ {maxWidth:400} } />
                 <Button variant="primary" size="sm" onClick={ () => { setEditCust( {} as Contact ); setCustForm( EMPTY_FORM ); } }>+ New Customer</Button>
                 <Button variant="secondary" size="sm" icon="refresh" loading={ custLoading } onClick={ loadCustomers }>Refresh</Button>
               </div>
@@ -1191,7 +1193,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <h3 style={ { margin: '0 0 12px', fontSize: 'var(--text-xl)' } }>Step 1 { '\u2014' } Select Customer</h3>
                   <Button variant="primary" size="sm" onClick={() => { setEditCust({}); setCustForm(EMPTY_FORM); setCustError(''); }}>New customer</Button>
                   <Button variant="secondary" size="sm" loading={custLoading} onClick={loadCustomers}>Reload customers</Button>
-                  <input className="search-input" placeholder="Search\u2026" value={ custSearch } onChange={ e => {setCustSearch(e.target.value);if(!e.target.value.trim())void loadCustomers();} } style={ { marginBottom: 16, maxWidth: 400 } } />
+                  <WorkspaceSearchField label="Search customers" value={ custSearch } onChange={ query => {setCustSearch(query);if(!query.trim())void loadCustomers();} } style={ {marginBottom:16,maxWidth:400} } />
                   <div className="pf-cust-grid">
                     { filteredCust.map( c => (
                       <div key={ c.id } onClick={ () => {
@@ -1206,7 +1208,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       </div>
                     ) ) }
-                    { filteredCust.length === 0 && <div className="pf-empty">No matching customers. Use New customer above, or reload customers.</div> }
+                    { filteredCust.length === 0 && <EmptyState icon="contact" title="No matching customers" description="Use New customer above, or reload customers." compact /> }
                   </div>
                 </div>
               ) : (

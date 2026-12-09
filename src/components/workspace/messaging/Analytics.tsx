@@ -1,3 +1,4 @@
+import DataLoading from '../../../components/ui/DataLoading';
 /**
  * Cross-channel Analytics — volume, direction split, delivery rate per channel,
  * computed from the canonical MessagesTable (one read, all channels).
@@ -116,7 +117,7 @@ const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         <>
             <div className="an-wrap">
                 <PageHeader title="Analytics" subtitle="Cross-channel volume, mix & delivery — from the unified table" icon="message" />
-                { loading ? <div className="an-empty">Loading…</div> : (
+                { loading ? <DataLoading className="an-empty" /> : (
                     <>
                         <div className="an-cards">
                             <div className="an-card"><div className="an-num">{ stats.total }</div><div className="an-lbl">Total messages</div></div>

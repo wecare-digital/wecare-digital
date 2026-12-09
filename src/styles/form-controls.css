@@ -1380,3 +1380,6 @@ input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-u
  }
  input:is([type="checkbox"],[type="radio"]):not([data-ui-raw]):not([data-public-ui]):not(.amplify-input):focus-visible { outline-color:Highlight!important; }
 }
+
+[data-wc-workspace-search] { min-inline-size:0; max-inline-size:100%; box-sizing:border-box; }
+[data-wc-data-loading] { display:flex; align-items:center; justify-content:center; gap:8px; min-inline-size:0; overflow-wrap:anywhere; }
