@@ -143,7 +143,10 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
   {
     const rt = createRuntime(); const clock = createClock();
     const fb = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    const publicText = load('src/lib/publicActionNotices.ts', rt, clock);
+    const normalization = load('src/lib/actionNotificationText.ts', rt, clock, {'./publicActionNotices':publicText});
     const { useInlineNotice } = load('src/hooks/useInlineNotice.tsx', rt, clock, {
+      '../lib/actionNotificationText': normalization,
       '../components/ui/ContextualFeedback': { ContextualFeedback: 'CF' },
       './useContextualFeedback': fb,
     });
@@ -155,7 +158,9 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     h.current.toast.success('Done');
     assert.equal(h.current.feedback.p.title, 'Done', 'a later notice replaces the earlier one');
     clock.advance(4000); assert.equal(h.current.feedback, null, 'success auto-clears');
-    h.current.toast.success('   '); assert.equal(h.current.feedback, null, 'blank messages clear');
+    h.current.toast.success('   '); assert.equal(h.current.feedback, null, 'blank successes are suppressed');
+    h.current.toast.error('Bearer abcdefghijklmnop'); assert.equal(h.current.feedback.p.title, publicText.publicActionText('failure'));
+    h.current.toast.success('undefined'); assert.equal(h.current.feedback.p.title, publicText.publicActionText('failure'), 'invalid success does not hide error');
   }
 
   // Source contracts for accessibility and the payment alert
@@ -163,13 +168,13 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
   assert.match(journey, /gatewayFailed && <p ref=\{ gatewayAlertRef \} className="sr-journey-alert" role="alert"/, 'Payment failure is a persistent alert');
   assert.match(journey, /gatewayAlertRef\.current\.scrollIntoView/, 'Payment alert scrolls into view');
   assert.equal((journey.match(/setGatewayFailed\( false \)/g) || []).length >= 2, true, 'Payment alert clears on retry and confirmed payment');
-  for (const f of ['src/components/ContactCardBubble.tsx', 'src/components/workspace/commerce/Orders.tsx', 'src/components/workspace/whatsapp/calling.tsx']) {
+  for (const f of ['src/components/ContactCardBubble.tsx', 'src/components/workspace/commerce/Orders.tsx', 'src/components/workspace/whatsapp/calling.tsx', 'src/components/wa/copy.tsx']) {
     const src = read(f);
     assert.match(src, /<CopyAnnouncer/, 'Fixed aria-label copy buttons need a sibling live region: ' + f);
     assert.doesNotMatch(src, /aria-live="polite"\s*\n?\s*(?:aria-label|title)=\{? ?[`"]Copy/, 'No aria-live on fixed aria-label buttons: ' + f);
   }
   assert.doesNotMatch(read('src/components/workspace/commerce/Orders.tsx'), /\? 'Copy failed' : display/, 'Order ID stays visible after a failed copy');
-  assert.doesNotMatch(read('src/hooks/useCustomerMenuQuickSend.ts'), /accepted(Message)?[,:]/, 'No unconsumed accepted state');
+  assert.match(read('src/hooks/useCustomerMenuQuickSend.ts'), /showToast\( 'whatsappAccepted' \)/, 'Confirmed send must be announced in the existing in-flow region');
 
   console.log('Contextual feedback checks passed.');
 })().catch((e) => { console.error(e); process.exit(1); });

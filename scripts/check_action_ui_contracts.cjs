@@ -292,6 +292,10 @@ for (const status of [403, 404, 409, 423, 429, 501, 503]) assert.equal(publicNot
 for (const status of [400, 401, 500, undefined]) assert.equal(publicNotices.publicApiFailureKind(status), 'failure');
 
 const react = { createContext: () => ({}), useCallback: fn => fn, useMemo: fn => fn(), useContext: () => null };
+const actionText = loadTypeScript('src/lib/actionNotificationText.ts', name => {
+  if (name === './publicActionNotices') return publicNotices;
+  throw Error('Unexpected normalization import: ' + name);
+});
 const notifications = loadTypeScript('src/contexts/ActionNotificationProvider.tsx', name => {
   if (name === 'react') return react;
   if (name === 'next/router') return { useRouter: () => ({}) };
@@ -299,6 +303,7 @@ const notifications = loadTypeScript('src/contexts/ActionNotificationProvider.ts
   if (name === 'react-dom') return { createPortal() {} };
   if (name === './ActionFeedbackSlot') return { ActionFeedbackSlots: {} };
   if (name === '../components/ui/ActionFeedbackNotice') return { default() {} };
+  if (name === '../lib/actionNotificationText') return actionText;
   if (name === '../lib/publicActionNotices') return publicNotices;
   throw Error('Unexpected action notification import: ' + name);
 });
