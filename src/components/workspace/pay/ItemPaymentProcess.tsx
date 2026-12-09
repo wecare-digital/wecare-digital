@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import TEMPLATE_LIBRARY from '../../../content/paymentProcessTemplates.json';
 import ProcessTemplatePreview from './ProcessTemplatePreview';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 interface Draft {schemaVersion:1;itemId:string;processId:string;trigger:'payment.captured';enabled:false;processDescription:string;templateName:string;templateId:string;flowId:string;startScreen:string;}
 const DEFAULT_TEMPLATE:Record<string,string>={'fixed-24':'submit_request_flow','fixed-25':'request_amendment_flow','fixed-26':'_dropdoc_flow','fixed-28':'track_ship_flow','fixed-29':'pickup_request_flow'};
@@ -25,7 +26,7 @@ export default function ItemPaymentProcess({itemId,itemName}:{itemId:string;item
       <label>Meta Flow ID<input value={draft.flowId} readOnly={!custom} onChange={event=>setDraft({...draft,flowId:event.target.value})} placeholder="Flow ID · separate from template ID"/></label>
       <label>Starting screen<input value={draft.startScreen} maxLength={100} onChange={e=>setDraft({...draft,startScreen:e.target.value})} placeholder="Add with the Flow"/></label>
       {draft.templateId&&<div className="template-preview"><ProcessTemplatePreview templateId={draft.templateId}/></div>}
-      <button type="button" onClick={()=>void save()} disabled={saving}>{saving?'Saving…':'Save process draft'}</button></div>}{notice&&<p role="status">{notice}</p>}</details>
+      <Button variant="primary" size="sm" type="button" onClick={()=>void save()} disabled={saving}>{saving?'Saving…':'Save process draft'}</Button></div>}{notice&&<p role="status">{notice}</p>}</details>
     <style jsx>{`
       .item-process{min-width:0;margin-top:24px;padding:20px;border:1px solid var(--border);border-radius:14px}.process-title{display:flex;align-items:center;justify-content:space-between;gap:16px}.process-title h2{font-size:19px;margin:5px 0}.process-title span{font-size:12px;color:var(--text-muted);padding:8px 10px;border-radius:8px;background:var(--bg-secondary)}small{font-size:11px;color:var(--text-muted)}ol{display:flex;flex-wrap:wrap;gap:16px 28px;padding-left:18px;font-size:13px;line-height:1.7}p{font-size:13px;line-height:1.65;color:var(--text-muted)}summary{min-height:44px;align-content:center;cursor:pointer;font-size:13px;font-weight:650}.process-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:14px}.process-fields label{display:grid;gap:6px;font-size:12px}.process-fields label:first-child{grid-column:1/-1}input,textarea,select,button{font:inherit;padding:10px 12px;min-height:44px;min-width:0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-primary)}textarea{min-height:90px}.template-preview{grid-column:1/-1}button{justify-self:start;cursor:pointer}button:disabled{opacity:.5}input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}@media(max-width:650px){.process-fields{grid-template-columns:1fr}.process-title{align-items:start;flex-direction:column;gap:8px}}
     `}</style>
