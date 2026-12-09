@@ -10,6 +10,7 @@ import {
   fetchServiceWorkspacePrices, rupeesFromPaise,
   type ServicePrice, type ServiceWorkspacePriceSlug,
 } from '../../../lib/servicePricing';
+import Button from '../../ui/Button';
 
 interface Item {
   slug: ServiceWorkspacePriceSlug;
@@ -93,10 +94,10 @@ const PriceCatalogPanel: React.FC = () => {
         <section className="pc-table" aria-label="Service database">
           <div className="pc-toolbar">
             <WorkspaceSearchField label="Search services or SKUs" value={search} onChange={setSearch} style={{flex:1,minWidth:0}} />
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" disabled={loading}
+            <Button variant="secondary" size="sm" disabled={loading}
               onClick={() => setRefreshToken(value => value + 1)}>
               {loading ? 'Refreshing…' : '↻ Refresh'}
-            </button>
+            </Button>
           </div>
           <div className="pc-columns" aria-hidden="true">
             <span>Name</span><span>Item price</span><span>Final estimate</span>
@@ -107,7 +108,7 @@ const PriceCatalogPanel: React.FC = () => {
               const detail = current?.available === true ? current.breakdown : undefined;
               return (
                 <div key={item.slug} role="listitem">
-                  <button type="button" aria-pressed={selectedSlug === item.slug}
+                  <Button variant="bare" aria-pressed={selectedSlug === item.slug}
                     className={selectedSlug === item.slug ? 'pc-row selected' : 'pc-row'}
                     onClick={() => setSelectedSlug(item.slug)}>
                     <span className="pc-name">
@@ -124,7 +125,7 @@ const PriceCatalogPanel: React.FC = () => {
                     <span className="pc-amount pc-emphasis" data-wc-no-translate="true">
                       {loading ? '…' : detail ? money(detail.totalPayablePaise) : '—'}
                     </span>
-                  </button>
+                  </Button>
                 </div>
               );
             })}

@@ -21,6 +21,7 @@ import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
 import SearchClearButton from '../SearchClearButton';
+import Button from '../ui/Button';
 
 type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
 
@@ -175,8 +176,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           >
             <BrandLockup compact iconOnly={ collapsed } />
           </Link>
-          <button
-            type="button"
+          <Button variant="bare"
             className="ws-sidebar-toggle"
             onClick={ toggleSidebar }
             aria-label={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
@@ -185,7 +185,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             title={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
           >
             <SidebarToggleGlyph />
-          </button>
+          </Button>
         </div>
 
         {/* Text-only, borderless, editable sidebar filter. No search glyph. */}
@@ -245,8 +245,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
               </span>
             </span>
           </div>
-          <button
-            type="button"
+          <Button variant="bare"
             className="ws-signout"
             onClick={ () => signOut?.() }
             disabled={ !signOut }
@@ -254,7 +253,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             title="Sign out"
           >
             <SignOutGlyph />
-          </button>
+          </Button>
         </div>
       </aside>
 

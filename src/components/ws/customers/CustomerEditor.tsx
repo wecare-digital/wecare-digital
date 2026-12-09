@@ -16,6 +16,7 @@ import {
 } from '../../../lib/address-format';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import styles from './CustomerEditor.module.css';
+import IconButton from '../../ui/IconButton';
 
 interface Props {
   contact?: Contact | null;
@@ -281,9 +282,9 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
               {editing ? 'Update the existing customer profile.' : 'Save a new contact to the canonical customer directory.'}
             </p>
           </div>
-          <button data-wc-action="icon" type="button" className={styles.close} onClick={onClose} disabled={saving} aria-label="Close customer editor">
+          <IconButton className={styles.close} onClick={onClose} disabled={saving} ariaLabel="Close customer editor">
             <span aria-hidden="true">×</span>
-          </button>
+          </IconButton>
         </header>
 
         <nav className={styles.progress} aria-label="Form progress">

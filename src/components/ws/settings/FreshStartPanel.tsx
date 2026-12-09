@@ -12,6 +12,7 @@ import { previewFreshStart, applyFreshStart } from '../../../api/client';
 import type { FreshStartPreview, FreshStartResult } from '../../../api/client';
 import { useUserRole } from '../../../hooks/useUserRole';
 import Table from '../../ui/Table';
+import Button from '../../ui/Button';
 
 type Phase = 'idle' | 'loading' | 'preview' | 'applying' | 'done';
 
@@ -63,9 +64,9 @@ const FreshStartPanel: React.FC = () => {
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
-        <button type="button" className="fs-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ loadPreview } disabled={ phase === 'loading' }>
+        <Button variant="secondary" size="sm" glyph={ false } className="fs-btn" onClick={ loadPreview } disabled={ phase === 'loading' }>
           { phase === 'loading' ? 'Checking every table…' : 'Preview what would be deleted' }
-        </button>
+        </Button>
       ) }
 
       { error && <p className="fs-err" role="alert">{ error }</p> }
@@ -96,10 +97,10 @@ const FreshStartPanel: React.FC = () => {
               <input id="fs-phrase" className="fs-input" value={ phrase } onChange={ e => setPhrase( e.target.value ) }
                 autoComplete="off" spellCheck={ false } />
               <div className="fs-actions">
-                <button type="button" className="fs-btn fs-danger" data-wc-action="danger" data-wc-action-size="sm" onClick={ apply } disabled={ !canApply }>
+                <Button variant="danger" size="sm" glyph={ false } className="fs-btn fs-danger" onClick={ apply } disabled={ !canApply }>
                   { phase === 'applying' ? 'Deleting…' : `Delete ${ preview.deleteRowTotal + preview.deleteObjectTotal } items` }
-                </button>
-                <button type="button" className="fs-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</button>
+                </Button>
+                <Button variant="secondary" size="sm" glyph={ false } className="fs-btn" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</Button>
               </div>
             </>
           ) }

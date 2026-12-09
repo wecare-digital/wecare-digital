@@ -23,6 +23,7 @@ import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Modal from '../../ui/Modal';
+import Button from '../../ui/Button';
 
 interface CustomerActionsSheetProps {
   contact: Contact;
@@ -220,16 +221,15 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
             { CLEARABLE_FIELDS.map( f => {
               const value = ( contact[ f.key ] as unknown as string ) || '';
               return (
-                <button
+                <Button variant="bare"
                   key={ String( f.key ) }
-                  type="button"
                   className="cas-field"
                   disabled={ busy || !value }
                   onClick={ () => clearField( f.key, f.label ) }
                 >
                   <span className="cas-field-label">{ f.label }</span>
                   <span className="cas-field-value">{ value || '—' }</span>
-                </button>
+                </Button>
               );
             } ) }
           </div>
@@ -238,28 +238,28 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
         <div className="cas-group">
           <h3 className="cas-group-title">Danger</h3>
           <div className="cas-actions">
-            <button type="button" className="cas-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ openMessages }>
+            <Button variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy } onClick={ openMessages }>
               View and delete messages
-            </button>
-            <button type="button" className="cas-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy || locked } onClick={ archive }>
+            </Button>
+            <Button variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy || locked } onClick={ archive }>
               Block / archive
-            </button>
-            <button type="button" className="cas-btn cas-danger" data-wc-action="danger" data-wc-action-size="sm" disabled={ busy }
+            </Button>
+            <Button variant="danger" size="sm" glyph={ false } className="cas-btn cas-danger" disabled={ busy }
               onClick={ () => setShowDeleteForm( value => !value ) }
               aria-expanded={ showDeleteForm }>
               Delete contact and release identity…
-            </button>
+            </Button>
             { showDeleteForm && (
               <div className="cas-deletion-form">
                 <p className="cas-hint">Only an eligible contact with no linked conversations, payments or provider identity can be removed. Two different Admin accounts with MFA must review. Audit records remain retained.</p>
-                <button type="button" className="cas-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy }
+                <Button variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy }
                   onClick={ () => void prepareDeletion() }>
                   1. Check eligibility and prepare case
-                </button>
-                <button type="button" className="cas-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy || !caseId.trim() }
+                </Button>
+                <Button variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy || !caseId.trim() }
                   onClick={ () => void approveDeletion() }>
                   2. Approve as a different administrator
-                </button>
+                </Button>
                 { reviewStatus && <p role="status" className="cas-hint">{ reviewStatus }</p> }
                 <label className="cas-deletion-field">Approved case ID
                   <input value={ caseId } onChange={ e => setCaseId( e.target.value ) }
@@ -273,11 +273,11 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
                   <input value={ approvalToken } readOnly
                     type="password" placeholder="Provided after second review" autoComplete="off" />
                 </label>
-                <button type="button" className="cas-btn cas-danger" data-wc-action="danger" data-wc-action-size="sm"
+                <Button variant="danger" size="sm" glyph={ false } className="cas-btn cas-danger"
                   disabled={ busy || !caseId.trim() || !/^[a-f0-9]{64}$/.test( manifestSha256 ) || approvalToken.length < 24 }
                   onClick={ () => void requestDeletion() }>
                   { busy ? 'Checking deletion…' : '3. Delete approved contact and release identity' }
-                </button>
+                </Button>
               </div>
             ) }
             <p className="cas-lock" role="note">

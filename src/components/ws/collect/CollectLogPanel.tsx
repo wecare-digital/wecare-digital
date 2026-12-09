@@ -24,6 +24,7 @@ import * as api from '../../../api/client';
 import * as service from '../../../api/collect';
 import { capturedCollect, collectScope, latestInvoiceImage } from '../../../lib/collect';
 import type { WsCollectPreview } from './preview';
+import Button from '../../ui/Button';
 
 const intentKey = ( id: string ) => 'wecare.collect.resend.v1.' + id;
 
@@ -206,20 +207,20 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
     <section className="cl">
       <header className="cl-head">
         <h2 className="cl-h2">Collect Log</h2>
-        <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ reload }>Refresh evidence</button>
+        <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ busy } onClick={ reload }>Refresh evidence</Button>
       </header>
       { notice && <p className="cl-notice" role="status">{ notice }</p> }
 
       <div className="cl-records">
         { rows.length === 0 && <EmptyState compact icon="payment" title="No Collect invoices loaded yet." /> }
         { rows.map( row => (
-          <button type="button" key={ row.invoiceId } className={ `cl-record ${ selected === row.invoiceId ? 'sel' : '' }` } onClick={ () => { setSelected( row.invoiceId ); setModal( false ); } }>
+          <Button variant="bare" key={ row.invoiceId } className={ `cl-record ${ selected === row.invoiceId ? 'sel' : '' }` } onClick={ () => { setSelected( row.invoiceId ); setModal( false ); } }>
             <strong>{ row.invoiceNumber }</strong>
             <span>{ row.customerName } · ₹{ row.total }</span>
             <span className={ `cl-chip ${ capturedCollect( row ) ? 'is-read' : paymentChipTone( row.paymentStatus ) }` }>
               { capturedCollect( row ) ? 'Payment captured' : 'Payment ' + row.paymentStatus }
             </span>
-          </button>
+          </Button>
         ) ) }
       </div>
 
@@ -240,17 +241,17 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
 
           <div className="cl-actions">
             { [ 'pending', 'created', 'authorized', 'failed' ].includes( invoice.paymentStatus ) && ![ 'paid', 'cancelled' ].includes( invoice.status ) && (
-              <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void recoverPayment() }>Recover original payment request</button>
+              <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ busy } onClick={ () => void recoverPayment() }>Recover original payment request</Button>
             ) }
-            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ !image || busy } onClick={ reload }>View saved image</button>
-            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ !image || busy } onClick={ () => void download() }>Download PNG</button>
-            <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ !paid || !paidImage || busy || [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) } onClick={ () => void openResend() }>Review paid receipt resend</button>
-            { paid && <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void repair() }>Recover receipt image</button> }
+            <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ !image || busy } onClick={ reload }>View saved image</Button>
+            <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ !image || busy } onClick={ () => void download() }>Download PNG</Button>
+            <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ !paid || !paidImage || busy || [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) } onClick={ () => void openResend() }>Review paid receipt resend</Button>
+            { paid && <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ busy } onClick={ () => void repair() }>Recover receipt image</Button> }
             { order?.orderNumber && <Link className="cl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber ) }>Open order { order.orderNumber }</Link> }
           </div>
 
           { [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) && (
-            <button type="button" className="cl-btn cl-reconcile" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void reconcile() }>Reconcile original resend</button>
+            <Button variant="secondary" size="sm" glyph={ false } className="cl-btn cl-reconcile" disabled={ busy } onClick={ () => void reconcile() }>Reconcile original resend</Button>
           ) }
           { invoice.collectResendState && <p className="cl-meta">Last manual resend: { invoice.collectResendState }. Check evidence to reconcile an unresolved request.</p> }
 
@@ -266,8 +267,8 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
 
       { invoice && image && (
         <Modal isOpen={ modal } onClose={ () => setModal( false ) } title="Confirm this saved paid receipt" size="md" footer={ <>
-          <button type="button" className="cl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</button>
-          <button type="button" className="cl-btn cl-primary" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</button>
+          <Button variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ busy } onClick={ () => setModal( false ) }>Cancel</Button>
+          <Button variant="secondary" size="sm" glyph={ false } className="cl-btn cl-primary" disabled={ busy } onClick={ () => void resend() }>Confirm receipt resend</Button>
         </> }>
           <div className="cl-dialog">
             <p className="cl-meta">From WECARE.DIGITAL · +91 93309 94400<br />To { invoice.customerPhone }<br />Template: wecare_default_invoice_image_template · 1782246473079550</p>
