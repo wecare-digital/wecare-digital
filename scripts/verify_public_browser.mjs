@@ -759,7 +759,7 @@ try {
             assert.equal(await eyebrow.count(), 1, name + ': expected one hero eyebrow');
             assert.equal((await eyebrow.innerText()).replace(/\s+/g, ' ').trim(), route.eyebrow,
               name + ': incorrect eyebrow identity');
-            await eyebrow.evaluate(async el => { await Promise.all(el.getAnimations().map(a => a.finished.catch(()=>{}))); });
+            await eyebrow.evaluate(async el => { await Promise.all(el.getAnimations({subtree:true}).map(a => a.finished.catch(()=>{}))); });
             const layout = await eyebrow.evaluate(el => {
               const style = getComputedStyle(el);
               const box = el.getBoundingClientRect();
@@ -794,16 +794,16 @@ try {
             assert.ok(Math.abs(layout.leftInset - 10) <= 1 && Math.abs(layout.rightInset - 10) <= 1
               && Math.abs(layout.topInset - 5) <= 1 && Math.abs(layout.bottomInset - 5) <= 1,
               name + ': unequal or excessive eyebrow padding ' + JSON.stringify(layout));
-            const wrapper = eyebrow.locator('..');
-            const motion = await wrapper.evaluate(async el => {
-              const name = getComputedStyle(el).animationName;
-              await Promise.all(el.getAnimations().map(animation => animation.finished.catch(()=>{})));
-              const style = getComputedStyle(el);
-              return {name, opacity: style.opacity, transform: style.transform, duration: style.animationDuration};
+            const motion = await eyebrow.evaluate(el => {
+              const stationary=[el.parentElement,el,el.querySelector('.brand-badge-label')].map(node=>{const s=getComputedStyle(node);return [s.animationName,s.opacity,s.transform];});
+              const s=getComputedStyle(el.querySelector('.brand-mark'));
+              return {name:s.animationName,opacity:s.opacity,transform:s.transform,duration:s.animationDuration,iterations:s.animationIterationCount,stationary,forced:matchMedia('(forced-colors: active)').matches};
             });
-            if (reducedMotion === 'reduce') assert.equal(motion.name,'none',name+': reduced-motion eyebrow');
-            else if (snapshot) { assert.match(motion.name,/rh-eyebrow-enter/,name+': shared eyebrow animation'); assert.equal(motion.duration,'0.48s',name+': approved 480ms eyebrow entrance'); }
-            assert.equal(motion.opacity,'1',name+': visible settled eyebrow');
+            assert.deepEqual(motion.stationary,Array.from({length:3},()=>['none','1','none']),name+': eyebrow wrapper, pill and label remain static');
+            if (reducedMotion === 'reduce'||motion.forced) assert.equal(motion.name,'none',name+': reduced-motion or forced-color logo');
+            else if (snapshot) { assert.match(motion.name,/brand-mark-reveal/,name+': logo-only reveal'); assert.equal(motion.duration,'0.48s',name+': approved 480ms logo reveal');assert.equal(motion.iterations,'1'); }
+            assert.equal(motion.opacity,'1',name+': visible settled brand mark');
+            assert.equal(motion.transform,'none',name+': settled brand mark geometry');
           }
 
           if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
