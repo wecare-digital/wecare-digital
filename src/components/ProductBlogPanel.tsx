@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PublicSegmentedControl } from './PublicSelectionControls';
+import Button from './ui/Button';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
@@ -106,17 +108,9 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       {/* Category switch - the two real categories, no "All". Lime when active, hairline when
           not; the site's pill language, no new colours. */}
-      { !searching && <div className="pbp-pills" data-public-choice-group="pills" role="group" aria-label="Filter posts by category">
-        { categories.map( c => (
-          <button
-            key={ c }
-            type="button"
-            className={ c === category ? 'pbp-pill is-on' : 'pbp-pill' }
-            data-public-choice="pill"
-            aria-pressed={ c === category }
-            onClick={ () => setCategory( c ) }
-          >{ c }</button>
-        ) ) }
+      { !searching && <div className="pbp-pills">
+        <PublicSegmentedControl appearance="segments" options={ categories.map( c => ({ key: c, label: c }) ) }
+          value={ category } onChange={ setCategory } label="Filter posts by category" />
       </div> }
 
       {/* Live search across the loaded blog archive with the shared voice control. */}
@@ -140,7 +134,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
       { initialCategories && indexRequested && !allCards && (
         <div className={ failed ? 'pbp-load is-error' : 'pbp-load pbp-sr' } data-public-state={ failed ? 'error' : undefined } data-public-state-density={ failed ? 'compact' : undefined } role="status">
           { failed
-            ? <>{ publicActionText( 'failure' ) } <button type="button" onClick={ () => setAttempt( value => value + 1 ) }>Try again</button></>
+            ? <>{ publicActionText( 'failure' ) } <Button variant="secondary" icon="refresh" onClick={ () => setAttempt( value => value + 1 ) }>Try again</Button></>
             : publicActionText( 'processing' ) }
         </div>
       ) }
@@ -211,8 +205,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         }
 
         /* PILLS - the site's pill geometry. Lime active, hairline inactive, no new colours. */
-        .pbp-pills{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
-        .pbp-pill{max-width:100%}
+        .pbp-pills{margin:0 0 20px}
 
         /* BORDERLESS SEARCH. One quiet bottom hairline plus the shared lime voice mic. */
         .pbp-search{position:relative;margin:0 0 28px}
@@ -249,7 +242,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         @media(max-width:767px){.pbp-h{font-size:var(--public-mobile-section-size)}.pbp-title{font-size:var(--public-mobile-card-size)}.pbp-search input{font-size:var(--public-mobile-form-font-size)}}
         @media(forced-colors:active){.pbp-card{border:1px solid CanvasText}.pbp-title::after{background:CanvasText}.pbp-track:focus-visible,.pbp-card :global(.pbp-link:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
-          .pbp-pill,.pbp-search input,.pbp :global(.pbp-browse){transition:none}
+          .pbp-search input,.pbp :global(.pbp-browse){transition:none}
         }
       `}</style>
     </aside>

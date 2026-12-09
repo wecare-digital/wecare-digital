@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Button from '../ui/Button';
 import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
@@ -219,18 +220,18 @@ export default function SubmitRequestForm ( {
       </div> }
       <div className="sr-actions">
         { received ? <>
-          <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onDone }>Done</button>
-          { canSubmitAnother && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
+          <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onDone }>Done</Button>
+          { canSubmitAnother && <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</Button> }
         </>
-          : starting ? <button type="button" className="sr-action auth-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" aria-busy="true" disabled>Preparing payment…</button>
+          : starting ? <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" loading={ true } disabled>Preparing payment…</Button>
             : waiting ? <>
-                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
-                { onCheckPayment && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
-                <button type="button" className="sr-action auth-action" data-wc-action="quiet" data-wc-action-arrow="" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</button>
+                { pending && resumeAvailable && onResume && <Button type="button" className="sr-action auth-action" variant="secondary" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
+                { onCheckPayment && <Button type="button" className="sr-action auth-action" variant="secondary" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</Button> }
+                <Button type="button" className="sr-action auth-action" variant="ghost" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</Button>
               </>
               : <>
-                { quoteUnavailable ? <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onReview }>Try again</button>
-                  : <button type="button" className="sr-action auth-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
+                { quoteUnavailable ? <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onReview }>Try again</Button>
+                  : <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</Button> }
               </> }
       </div>
       <style jsx>{`
@@ -262,7 +263,7 @@ export default function SubmitRequestForm ( {
         .sr-recovery p{margin:6px 0}.sr-recovery strong,.sr-recovery a{margin-inline-start:5px}
         .sr-recovery :global(.sr-support){color:var(--public-brand-green);text-decoration:underline}
         .sr-actions{display:grid;gap:10px;margin-top:22px;width:100%}
-        .sr-action{width:100%;min-width:0}
+        :global(.sr-action){width:100%;min-width:0}
         .sr-check{display:flex;align-items:center;justify-content:center;width:48px;height:48px;margin-bottom:18px;background:var(--public-brand-lime);border-radius:12px;color:var(--public-brand-green)}
         @media(max-width:767px){.sr-form{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}.sr-mark{width:46px;height:46px;margin-bottom:22px;border-radius:11px}.sr-title{font-size:var(--public-mobile-section-size)}h2,.sr-price-title{font-size:var(--public-mobile-card-size)}textarea,input,select{font-size:var(--public-mobile-form-font-size)}}
         @media(max-width:359px){.sr-form{padding-inline:16px}}

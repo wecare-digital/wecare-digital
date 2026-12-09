@@ -15,6 +15,7 @@
  * scripts/check_green_ledger_ui.mjs, which reads the --gl-* variables declared below.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import { BLANK_EMISSIONS_CONTEXT } from '../../lib/greenLedger/emissions';
 import { buildReport, labelForFieldId } from '../../lib/greenLedger/report';
 import type { ReportModel } from '../../lib/greenLedger/report';
@@ -267,14 +268,14 @@ const EnergyCalculator: React.FC = () => {
                 <SelectField idBase={ key( 'baseline_basis' ) } spec={ L( 'baseline_basis' ) } value={ line.baseline_basis } options={ L( 'baseline_basis' ).options ?? [] } onChange={ ( v ) => setLine( line.id, { baseline_basis: v === 'METERED' || v === 'BILLED' || v === 'ESTIMATED' ? v : '' } ) } error={ errorFor( key( 'baseline_basis' ) ) } />
               </div>
               { form.lines.length > 1 ? (
-                <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeLine( line.id ) }>Remove energy line { index + 1 }</button>
+                <Button type="button" className="gl-btn" variant="secondary" onClick={ () => removeLine( line.id ) }>Remove energy line { index + 1 }</Button>
               ) : null }
             </fieldset>
           );
         } ) }
 
         <div className="gl-actions">
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ addLine } disabled={ form.lines.length >= MAX_UI_LINES }>Add another energy line</button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ addLine } disabled={ form.lines.length >= MAX_UI_LINES }>Add another energy line</Button>
         </div>
 
         <fieldset className="gl-fieldset">
@@ -287,8 +288,8 @@ const EnergyCalculator: React.FC = () => {
         </fieldset>
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="">{ report ? 'Calculate again' : 'Calculate estimate' }</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClear }>Clear the form</button>
+          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ report ? 'Calculate again' : 'Calculate estimate' }</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onClear }>Clear the form</Button>
         </div>
       </form>
 

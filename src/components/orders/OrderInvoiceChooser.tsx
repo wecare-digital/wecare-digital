@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import Button from '../ui/Button';
 import { parsePayments, servicePaymentLabel, type ServicePayment } from './CustomerOrderRequests';
 import { formatPaiseINR } from '../../lib/money';
 import { collectOrderInvoiceArchive, downloadInvoiceArchive } from '../../lib/orderInvoiceArchive';
@@ -89,24 +90,24 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
     </fieldset>
-    { !paymentsReady && <p role="status">Request invoices have not been loaded. <button data-public-action="" data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</button></p> }
+    { !paymentsReady && <p role="status">Request invoices have not been loaded. <Button data-public-action="" variant="secondary" size="sm" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</Button></p> }
     { current === 'none' && <p role="status">This invoice is not available yet. Check again later.</p> }
     { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this invoice. Try again.</p> }
     { bulkError && <p role="alert">{ bulkError }</p> }
     <div className="oic-actions">
-      <button data-public-action="" data-wc-action="primary" data-wc-action-arrow="" type="button" aria-busy={ current === 'busy' || undefined } disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
-        { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</button>
-      <button data-public-action="" data-wc-action="secondary" data-wc-action-arrow="" type="button" aria-busy={ bulkBusy || undefined } disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
-        onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</button>
-      <button data-public-action="" data-wc-action="quiet" data-wc-action-arrow="" type="button" onClick={ onClose }>Cancel</button>
+      <Button data-public-action="" variant="primary" type="button" loading={ current === 'busy' } disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
+        { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</Button>
+      <Button data-public-action="" variant="secondary" type="button" loading={ bulkBusy } disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
+        onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</Button>
+      <Button data-public-action="" variant="ghost" type="button" onClick={ onClose }>Cancel</Button>
     </div>
     <style jsx>{`
       .oic{width:min(100%,560px);margin:0 auto 24px;box-sizing:border-box;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px);border:0;border-radius:0;background:transparent;color:var(--public-text);overflow-wrap:anywhere}
       h2{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);scroll-margin-top:128px}p{font-size:var(--public-supporting-size)}fieldset{border:0;padding:0;margin:20px 0;min-width:0}legend{font-size:var(--public-meta-size);margin-bottom:10px}
       label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 0;border:0;cursor:pointer}
       label input{width:18px;height:18px;accent-color:var(--public-brand-green)}small{display:block;font-size:var(--public-meta-size);color:var(--public-muted);margin-top:4px}
-      .oic-actions{display:grid;gap:10px}.oic-actions button{width:100%}input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
-      .oic-refresh{display:inline-flex;min-height:44px;width:auto;padding:4px 10px}
+      .oic-actions{display:grid;gap:10px}.oic-actions :global([data-wc-action]){width:100%}input:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+      :global(.oic-refresh){display:inline-flex;min-height:44px;width:auto;padding:4px 10px}
       @media(max-width:359px){label>span:last-child{grid-column:2}.oic{padding-inline:16px}}
     `}</style>
   </section>;

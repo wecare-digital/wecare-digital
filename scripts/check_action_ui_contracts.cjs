@@ -530,7 +530,7 @@ assert.match(v6ActionCss, /\[data-wc-action="icon"\]\[data-wc-action-size="sm"\]
 
 assert.equal((orders.match(/<PolicyDetails\b/g) || []).length, 1, 'One embedded canonical Orders policy');
 assert.match(orders, /<PolicyDetails \{ \.\.\.ORDERS_POLICY_DETAILS \} \/>/, 'Orders uses canonical policy copy');
-assert.match(read('src/components/CheckoutAction.tsx'), /<Button variant="secondary" className="checkout-action"[\s\S]*loading=\{ busy \}/, 'Checkout uses shared V6 action');
+assert.match(read('src/components/CheckoutAction.tsx'), /<Button variant="primary" className="checkout-action"[\s\S]*loading=\{ busy \}/, 'Checkout uses shared V6 action');
 assert.doesNotMatch(read('src/components/CheckoutAction.tsx'), /checkout-action-icon/, 'No legacy leading checkout glyph');
 assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/, 'Checkout uses shared progress');
 
@@ -589,3 +589,17 @@ for (const file of ['src/components/public/ClosingBand.tsx', 'src/components/ord
   assert.match(source, /<ActionLink\b/, 'Links use the shared ActionLink: ' + file);
   assert.doesNotMatch(source, /<a\s[^>]*data-wc-action=/, 'No local V6 anchor: ' + file);
 }
+
+// Consolidation: known ordinary V6 consumers must use the real component, not a local native copy.
+for (const file of ["src/components/greenLedger/CbamPack.tsx","src/components/greenLedger/EnergyCalculator.tsx","src/components/greenLedger/PermitTracker.tsx","src/components/greenLedger/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
+  const source = read(file);
+  assert.match(source, /<Button\b/, 'Shared ordinary actions: '+file);
+  assert.doesNotMatch(source, /<button(?=\s)(?:(?!<\/button>)[\s\S])*?data-wc-action="(?:primary|secondary|quiet|danger)"\s+data-wc-action-arrow=""/, 'No ordinary local V6 action: '+file);
+}
+assert.match(read('src/components/PillButton.tsx'), /<Button variant="primary"/, 'Legacy pill adapter delegates operations');
+assert.match(read('src/components/PillButton.tsx'), /<ActionLink variant="primary"/, 'Legacy pill adapter delegates navigation');
+
+// Checkout retains the native button ref and payment eligibility guards when adopting V6.
+assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButtonElement, ButtonProps>/, 'Shared Button forwards native focus ref');
+assert.match(read('src/components/cart/CartPage.tsx'), /<Button\s+className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"\s+ref=\{ checkoutButton \}/, 'Cart checkout shares Button and preserves focus target');
+assert.match(read('src/components/cart/CartPage.tsx'), /<IconButton\s+className="cart-remove"\s+icon="delete"\s+variant="danger"/, 'Cart remove uses the shared neutral destructive icon');

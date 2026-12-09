@@ -86,7 +86,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children?: React.ReactNode;
 }
 
-const Button: React.FC<ButtonProps> = ({
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   variant = 'secondary',
   size = 'md',
   icon,
@@ -101,7 +101,7 @@ const Button: React.FC<ButtonProps> = ({
   type = 'button',
   onClick,
   ...props
-}) => {
+}, ref) {
   const loading = loadingProp || status === 'processing';
   // A busy action stays focusable (aria-disabled + aria-busy) so keyboard and
   // screen-reader users keep their place; clicks and form submits are swallowed.
@@ -135,6 +135,7 @@ const Button: React.FC<ButtonProps> = ({
 
   return (
     <button
+      ref={ref}
       type={type}
       className={classes}
       data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
@@ -156,6 +157,6 @@ const Button: React.FC<ButtonProps> = ({
         : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
     </button>
   );
-};
+});
 
 export default Button;

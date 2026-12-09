@@ -32,7 +32,7 @@ assert.ok(!/role="switch"/.test(choice),'One switch implementation, in ui/Switch
 assert.ok(read('src/components/VayuLokMapLayerControl.tsx').includes('<Switch checked={ active }'));
 assert.ok(read('src/components/VayuLokReferenceTimeline.tsx').includes('<PublicSegmentedControl'));
 const blog=read('src/components/BlogIndexView.tsx');
-assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="pill"') && blog.includes('aria-current="page"'));
+assert.ok(blog.includes('href={ href } prefetch={ false } data-public-choice="segment"') && blog.includes('aria-current="page"'));
 const css=read('src/styles/public-interactions.css');
 const tokens=read('src/styles/tokens.css');
 require('./check_unified_search_skin.cjs');
@@ -126,3 +126,7 @@ assert.ok(legalSearch.includes('aria-label="Search this page"') && legalSearch.i
 assert.ok(legalSearch.includes('createPortal( contents, dialogEl )') && legalSearch.includes('dialog.showModal()') && legalSearch.includes('onCancel='), 'One contents list in a native modal with dismissal');
 assert.match(legalSearch,/\.lgd-contents-dialog\[open\][^}]*position:fixed/, 'Floating contents dialog');
 assert.ok(legalSearch.includes('SearchMatchText') && legalSearch.includes('closePanel( false )'), 'Search emphasis and direct navigation');
+
+assert.ok(blog.includes('data-public-choice-group="segments"'), 'Blog categories use V8 segments with real links');
+assert.ok(read('src/components/ProductBlogPanel.tsx').includes('<PublicSegmentedControl appearance="segments"'), 'Anew uses shared V8 selection');
+assert.ok(read('src/components/ElsewhereTravelAssistant.tsx').includes('data-public-choice-group="pills" role="group"'), 'Travel preferences share functional choice styling');

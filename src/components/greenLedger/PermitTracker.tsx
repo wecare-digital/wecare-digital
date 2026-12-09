@@ -13,6 +13,7 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import {
   buildPermitRegister,
   emptyAction,
@@ -244,7 +245,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         <legend>{ title }</legend>
         { hint ? <p className="gl-hint">{ hint }</p> : null }
         <div className="gl-actions">
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ rows.length >= MAX_ROWS[ table ] } onClick={ add }>Add { rowTitle.toLowerCase() }</button>
+          <Button type="button" className="gl-btn" variant="secondary" disabled={ rows.length >= MAX_ROWS[ table ] } onClick={ add }>Add { rowTitle.toLowerCase() }</Button>
         </div>
       </fieldset>
       { rows.map( ( r, index ) => (
@@ -253,7 +254,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
           <div className="gl-grid">
             { specs.map( ( s ) => field( table, r.id, s, ( r as unknown as Record<string, string | boolean> )[ s.id ], links[ s.id ] ) ) }
           </div>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeRow( table, r.id ) }>Remove { rowTitle.toLowerCase() } { index + 1 }</button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ () => removeRow( table, r.id ) }>Remove { rowTitle.toLowerCase() } { index + 1 }</Button>
         </fieldset>
       ) ) }
     </>
@@ -326,8 +327,8 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
             <SelectField idBase="starter_permit" spec={ STARTER_SPEC } value={ starterPermit } options={ permitOptions } onChange={ setStarterPermit } />
           </div>
           <div className="gl-actions">
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ addStarter }>Add starter steps</button>
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => setForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</button>
+            <Button type="button" className="gl-btn" variant="secondary" onClick={ addStarter }>Add starter steps</Button>
+            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => setForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</Button>
           </div>
         </fieldset>
         { form.checklist.map( ( r, index ) => (
@@ -336,13 +337,13 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
             <div className="gl-grid">
               { CHECKLIST_FIELDS.map( ( s ) => field( 'checklist', r.id, s, s.id === 'done' ? r.done : s.id === 'text' ? r.text : r.permit_id, s.id === 'permit_id' ? permitOptions : undefined ) ) }
             </div>
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeRow( 'checklist', r.id ) }>Remove renewal step { index + 1 }</button>
+            <Button type="button" className="gl-btn" variant="secondary" onClick={ () => removeRow( 'checklist', r.id ) }>Remove renewal step { index + 1 }</Button>
           </fieldset>
         ) ) }
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="">{ reg ? 'Build the register again' : 'Build the register' }</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClear }>Clear the form</button>
+          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ reg ? 'Build the register again' : 'Build the register' }</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onClear }>Clear the form</Button>
         </div>
       </form>
 

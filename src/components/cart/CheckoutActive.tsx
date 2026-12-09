@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Router from 'next/router';
 import React, { useEffect, useState } from 'react';
+import Button from '../ui/Button';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
@@ -79,7 +80,7 @@ export default function CheckoutActive (): React.ReactElement {
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Opening sign in…'
         : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>
-      { ( state === 'review' || state === 'error' ) && <button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
+      { ( state === 'review' || state === 'error' ) && <Button className="checkout-action" variant="secondary" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</Button> }
       </section>
     </RotatingHero>
     <style jsx>{`section{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}section p{margin:0}`}</style>

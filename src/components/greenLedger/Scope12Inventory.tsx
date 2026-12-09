@@ -12,6 +12,7 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import {
   buildScope12Inventory,
   emptyActivity,
@@ -189,7 +190,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
           <legend>Activity lines</legend>
           <p className="gl-hint">Add one line for each fuel or purchased energy use at each site and period. Instrument fields are for Scope 2 market-based only.</p>
           <div className="gl-actions">
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ form.lines.length >= MAX_LINES } onClick={ () => setForm( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</button>
+            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.lines.length >= MAX_LINES } onClick={ () => setForm( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</Button>
           </div>
         </fieldset>
         { form.lines.map( ( r, index ) => (
@@ -198,13 +199,13 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
             <div className="gl-grid">
               { ACTIVITY_FIELDS.map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
             </div>
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => setForm( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</button>
+            <Button type="button" className="gl-btn" variant="secondary" onClick={ () => setForm( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</Button>
           </fieldset>
         ) ) }
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="">{ inv ? 'Build the inventory again' : 'Build the inventory' }</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClear }>Clear the form</button>
+          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ inv ? 'Build the inventory again' : 'Build the inventory' }</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onClear }>Clear the form</Button>
         </div>
       </form>
 

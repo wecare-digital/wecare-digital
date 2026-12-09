@@ -2,6 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import Router, { useRouter } from 'next/router';
 import React, { useEffect, useRef, useState } from 'react';
+import Button from '../../components/ui/Button';
 import RotatingHero from '../../components/RotatingHero';
 import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
 import OrderServiceFrame from '../../components/orders/OrderServiceFrame';
@@ -110,23 +111,23 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
     } catch { if ( live.current ) setBusy( previous => ({ ...previous, [key]: 'failed' }) ); }
     finally { flight.current = false; }
   };
-  const back = <button type="button" className="osf-action" data-wc-action="quiet" data-wc-action-arrow="" onClick={ done }>Back to orders</button>;
+  const back = <Button type="button" className="osf-action" variant="ghost" onClick={ done }>Back to orders</Button>;
   const panel = ( heading: string, children: React.ReactNode ) => <OrderServiceFrame title={ title } heading={ heading }><div className="osf-fields">{ children }{ back }</div></OrderServiceFrame>;
   if ( !token || state === 'loading' ) return panel( 'Loading…', <p role="status">Checking your account.</p> );
-  if ( state === 'error' ) return panel( 'Request unavailable', <><p role="alert">Could not verify your orders.</p><button className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</button></> );
+  if ( state === 'error' ) return panel( 'Request unavailable', <><p role="alert">Could not verify your orders.</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</Button></> );
   if ( paid && selection.order ) return <SubmitRequestJourney orderNumber={ selection.order } service={ selection.action as 'submit-request' | 'request-amendment' | 'request-pickup' }
     accessToken={ token } onDone={ done } onExpired={ expire } />;
   if ( needsOrder( selection.action ) && !linked ) return panel( selection.order ? 'Order unavailable' : 'Choose an order', <>
     { selection.order ? <p role="status">This order could not be found in your verified history.</p> : rows.map( row => <Link key={ row.orderNumber } className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" href={ requestHref( { action: selection.action, order: row.orderNumber } ) }>{ row.orderNumber }</Link> ) }
     { !selection.order && !rows.length && !cursor && <p role="status">No orders available.</p> }
-    { cursor && <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => void more() }>Older orders</button> }
+    { cursor && <Button type="button" className="osf-action" variant="secondary" onClick={ () => void more() }>Older orders</Button> }
   </> );
   if ( selection.action === 'invoice' && linked ) {
     if ( !featureFlags.invoiceDownload || !linked.referenceId || !Number.isInteger( linked.createdAt ) || ( linked.createdAt || 0 ) <= 0 ) return panel( 'Invoice unavailable', null );
     const payments = history.payments[ linked.orderNumber ] || [];
     const ready = Object.prototype.hasOwnProperty.call( history.payments, linked.orderNumber );
     if ( selection.ref && ( !ready || !payments.some( row => row.referenceId === selection.ref ) ) )
-      return panel( ready ? 'Invoice unavailable' : 'Checking invoice', <><p role="status">{ ready ? 'This invoice is not available for this order.' : 'Checking the selected invoice.' }</p><button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => setHistoryRevision( n => n + 1 ) }>Refresh</button></> );
+      return panel( ready ? 'Invoice unavailable' : 'Checking invoice', <><p role="status">{ ready ? 'This invoice is not available for this order.' : 'Checking the selected invoice.' }</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => setHistoryRevision( n => n + 1 ) }>Refresh</Button></> );
     return <OrderInvoiceChooser orderNumber={ linked.orderNumber } originalRef={ linked.referenceId }
       originalDate={ linked.createdAt } originalAmount={ linked.amountPaise } currency={ linked.currency }
       originalAvailable={ ['captured','refunded'].includes( linked.status ) } payments={ payments } paymentsReady={ ready }
@@ -134,7 +135,7 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
       onRefresh={ () => setHistoryRevision( n => n + 1 ) } onDownload={ ref => void invoice( ref ) } onClose={ done } />;
   }
   if ( selection.action === 'review-pay' ) {
-    if ( dues.state === 'error' ) return panel( 'Invoice unavailable', <button className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ dues.retry }>Try again</button> );
+    if ( dues.state === 'error' ) return panel( 'Invoice unavailable', <Button type="button" className="osf-action" variant="secondary" onClick={ dues.retry }>Try again</Button> );
     if ( dues.state !== 'ready' ) return panel( 'Checking invoices', null );
     return <OrderDueChooser dues={ dues.rows } onClose={ done } requestPage />;
   }

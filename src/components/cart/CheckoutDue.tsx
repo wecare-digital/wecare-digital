@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import Button from '../ui/Button';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { formatPaiseINR } from '../../lib/money';
 import { requestSignInHref } from '../../lib/orderActionRoute';
@@ -254,23 +255,23 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <p role="status">Opening sign in…</p> }
-        { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
+        { state === 'error' && <><p role="alert">This invoice could not be verified.</p><Button type="button" className="checkout-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</Button></> }
         { state === 'ready' && review && <>
           <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
           { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
           <p>Amount payable <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
-          { review.paymentAvailable ? <button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</button>
+          { review.paymentAvailable ? <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</Button>
             : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
         </> }
         { state === 'pending' && <><h2>{ windowExpired ? 'Payment window expired' : 'Confirming payment' }</h2><p>{ windowExpired ? 'Payment failed. Your original outstanding invoice remains payable. We are checking the payment outcome.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
           { progress && <p>Payment amount <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
-          { progress?.resumeAvailable && <button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
-          { automaticReadExpired && <button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</button> }
+          { progress?.resumeAvailable && <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
+          { automaticReadExpired && <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</Button> }
         </> }
         { state === 'paid' && progress && <><h2>Original invoice paid</h2><p>Invoice <strong data-wc-no-translate>{ progress.invoiceNumber }</strong></p>
           <p>Amount paid <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
-          { progress.receiptAvailable ? <button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => { void download(); } }>Download invoice</button>
-            : <><p>Your payment is recorded. We are preparing the original invoice receipt.</p><button className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => { void complete(); } }>Check receipt</button></> }
+          { progress.receiptAvailable ? <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void download(); } }>Download invoice</Button>
+            : <><p>Your payment is recorded. We are preparing the original invoice receipt.</p><Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void complete(); } }>Check receipt</Button></> }
         </> }
         { note && <p role="status">{ note }</p> }
         <Link className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">Back to orders</Link>
