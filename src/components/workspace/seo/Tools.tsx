@@ -175,7 +175,7 @@ const SEOTools: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>{t.desc}</div>
               </div>
               <button
-                className="btn btn-primary"
+                className="btn btn-primary" data-wc-action="primary" data-wc-action-size="sm"
                 onClick={t.action}
                 disabled={!!running}
                 style={{ marginTop: 8, width: '100%' }}
@@ -190,7 +190,7 @@ const SEOTools: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           <div className="card" style={{ padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, margin: 0 }}>Output</h3>
-              <button className="btn btn-secondary" onClick={clearLog} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</button>
+              <button className="btn btn-secondary" data-wc-action="secondary" data-wc-action-size="sm" onClick={clearLog} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</button>
             </div>
             <pre style={{
               background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8,

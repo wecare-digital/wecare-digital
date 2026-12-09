@@ -508,8 +508,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
-        { unavailable && <button type="button" className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
-        <button type="button" className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</button>
+        { unavailable && <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
+        <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ onDone }>Back to orders</button>
       </section> }
       <style jsx>{ `
         .sr-journey{width:100%;max-width:680px;min-width:0;margin:0}

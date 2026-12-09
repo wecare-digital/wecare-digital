@@ -126,7 +126,7 @@ function DropDocsPreviewFields (): React.ReactElement {
     <h3>Documents</h3>
     { ids.map( ( id, index ) => <div key={ id } className="osf-fields">
       <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
-        { ids.length > 1 && <button type="button" className="drop-docs-remove" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</button> }</div>
+        { ids.length > 1 && <button type="button" className="drop-docs-remove" data-wc-action="secondary" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</button> }</div>
       <fieldset className="osf-fields" disabled aria-label={ `Document ${index + 1} preview` }>
         <label className="osf-field"><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Enter document name" /></label>
         <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />

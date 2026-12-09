@@ -43,13 +43,13 @@ export default function VaultOrderDirectory ( { token, onExpired, onClose }: Pro
       return <div className="osf-linked" key={ row.fileId }>
         <strong>{ row.displayName }</strong>
         <span>{ status }</span>
-        { status !== 'Access expired' && <a className="osf-action" href={ '/vault/?file=' + encodeURIComponent( row.fileId ) }>Open file</a> }
+        { status !== 'Access expired' && <a className="osf-action" data-wc-action="secondary" href={ '/vault/?file=' + encodeURIComponent( row.fileId ) }>Open file</a> }
       </div>;
     } ) }
     { state === 'ready' && <p className="osf-copy">This list contains up to 100 recent files. Previously issued exact-file links continue to work independently when access is valid.</p> }
     <div className="osf-actions">
-      { state === 'error' && <button type="button" className="osf-action" onClick={ () => { setState( 'loading' ); setRetry( n => n + 1 ); } }>Try again</button> }
-      <button type="button" className="osf-action" onClick={ onClose }>Done</button>
+      { state === 'error' && <button type="button" className="osf-action" data-wc-action="secondary" onClick={ () => { setState( 'loading' ); setRetry( n => n + 1 ); } }>Try again</button> }
+      <button type="button" className="osf-action" data-wc-action="secondary" onClick={ onClose }>Done</button>
     </div>
   </div>;
 }

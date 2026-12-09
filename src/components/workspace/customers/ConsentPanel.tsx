@@ -139,7 +139,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
           <label>Source<select value={ source } onChange={ e => setSource( e.target.value ) }>{ SOURCES.map( s => <option key={ s } value={ s }>{ s }</option> ) }</select></label>
           <label className="cp-ref">Evidence reference<input type="text" value={ reference } placeholder="form id, message id, ticket…" onChange={ e => setReference( e.target.value ) } /></label>
         </div>
-        <button type="button" className="cp-btn" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</button>
+        <button type="button" className="cp-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</button>
       </div>
 
       <style jsx>{`
