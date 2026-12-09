@@ -10,6 +10,7 @@ import * as api from '../../../api/client';
 import { WHATSAPP_PHONES, API_BASE } from '../../../config/constants';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -255,7 +256,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
                   { c.username && <span className="contact-username" style={ { fontSize: '0.75rem', color: '#888' } }>@{ c.username }</span> }
                 </label>
               ) ) }
-              { filteredContacts.length === 0 && <div className="empty-state">No contacts found</div> }
+              { filteredContacts.length === 0 && <EmptyState icon="contact" title="No contacts found" compact /> }
             </div>
           </div>
 

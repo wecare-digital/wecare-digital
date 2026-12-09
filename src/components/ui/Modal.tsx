@@ -23,6 +23,12 @@ interface ModalProps {
   closeOnEsc?: boolean;
   showCloseButton?: boolean;
   appearance?: 'workspace' | 'public';
+  /** 'confirm' and 'danger' mark a short confirmation dialog; 'danger' flags a destructive action. */
+  variant?: 'default' | 'confirm' | 'danger';
+  /** Supporting text announced with the title (aria-describedby). */
+  description?: React.ReactNode;
+  /** Footer action alignment. 'end' is logical, so it flips under RTL. */
+  footerAlign?: 'end' | 'start' | 'between' | 'stretch';
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -36,8 +42,12 @@ const Modal: React.FC<ModalProps> = ({
   closeOnEsc = true,
   showCloseButton = true,
   appearance = 'workspace',
+  variant = 'default',
+  description,
+  footerAlign = 'end',
 }) => {
   const titleId = useId();
+  const descriptionId = useId();
   const publicAppearance = appearance === 'public';
   const modalRef = useRef<HTMLDivElement>(null);
   const pressStartedOnOverlay = useRef(false);
@@ -115,6 +125,8 @@ const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        data-dialog-variant={variant === 'default' ? undefined : variant}
         tabIndex={-1}
         data-workspace-dialog={publicAppearance ? undefined : ''}
         data-public-overlay-panel={publicAppearance ? "dialog" : undefined}
@@ -126,9 +138,12 @@ const Modal: React.FC<ModalProps> = ({
           <h2 id={titleId} className="ui-modal-title" style={publicAppearance ? undefined : { margin: 0, fontSize: '18px', fontWeight: 600 }}>{title}</h2>
           {showCloseButton && (publicAppearance ? <IconButton appearance="public" variant="ghost" icon="close" ariaLabel="Close modal" className="ui-modal-close" onClick={onClose} /> : <button type="button" className="ui-modal-close" onClick={onClose} style={closeButtonStyle} aria-label="Close modal">×</button>)}
         </div>
-        <div data-workspace-dialog-body={publicAppearance ? undefined : ''} style={bodyStyle}>{children}</div>
+        <div data-workspace-dialog-body={publicAppearance ? undefined : ''} style={bodyStyle}>
+          {description && <p id={descriptionId} className="ui-modal-description" style={{ margin: '0 0 12px' }}>{description}</p>}
+          {children}
+        </div>
         <ActionFeedbackSlot kind="dialog" />
-        {footer && <div className="ui-modal-footer" data-workspace-dialog-footer={publicAppearance ? undefined : ''} style={footerStyle}>{footer}</div>}
+        {footer && <div className="ui-modal-footer" data-workspace-dialog-footer={publicAppearance ? undefined : ''} data-footer-align={footerAlign} style={{ ...footerStyle, justifyContent: footerJustify[footerAlign] }}>{footer}</div>}
       </div>
       <style jsx global>{`
         @media(max-width:768px){
@@ -189,6 +204,8 @@ const closeButtonStyle: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
   lineHeight: 1,
 };
+
+const footerJustify = { end: 'flex-end', start: 'flex-start', between: 'space-between', stretch: 'stretch' } as const;
 
 const bodyStyle: React.CSSProperties = {
   padding: '20px', flex: 1, overflowY: 'auto',

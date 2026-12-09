@@ -77,7 +77,11 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
         reposition();
         const frame = publicAppearance ? window.requestAnimationFrame( reposition ) : null;
         const onScroll = () => reposition();
-        const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) { cancelClose(); setOpen( false ); } };
+        const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) {
+            cancelClose(); setOpen( false );
+            // Return focus only when it is inside the panel; hover-open must not pull focus.
+            if ( popRef.current?.contains( document.activeElement ) ) triggerRef.current?.focus( { preventScroll: true } );
+        } };
         const onDown = ( e: MouseEvent | TouchEvent ) => {
             const tgt = e.target as Node;
             if ( popRef.current?.contains( tgt ) || triggerRef.current?.contains( tgt ) ) return;
@@ -106,7 +110,7 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
                 type="button"
                 aria-label={ label }
                 aria-expanded={ publicAppearance ? undefined : open }
-                aria-describedby={ publicAppearance && open && mounted ? tooltipId : undefined }
+                aria-describedby={ open && mounted ? tooltipId : undefined }
                 data-public-icon-action={ publicAppearance ? 'quiet' : undefined }
                 onClick={ ( e ) => { e.stopPropagation(); if ( publicAppearance ) setOpen( true ); else setOpen( o => !o ); } }
                 onMouseEnter={ () => { cancelClose(); setOpen( true ); } }

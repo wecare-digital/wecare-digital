@@ -118,7 +118,9 @@ const Popover: React.FC<PopoverProps> = ( {
         // The MEASURED height once the panel is in the DOM, the ceiling before that. A flip
         // decided on a guess is the reason InfoTooltip's 150px heuristic is not copied: a
         // 320px menu under a trigger 200px from the bottom must flip, and a 60px one must not.
-        const measured = panelRef.current?.getBoundingClientRect().height ?? 0;
+        const measuredBox = panelRef.current?.getBoundingClientRect();
+        const measured = measuredBox?.height ?? 0;
+        const measuredWidth = measuredBox?.width ?? 0;
         const height = Math.min( measured || maxHeight, Math.max( 0, vh - MARGIN * 2 ) );
 
         const below = vh - r.bottom - MARGIN;
@@ -130,9 +132,14 @@ const Popover: React.FC<PopoverProps> = ( {
             Math.max( MARGIN, rawTop ),
             Math.max( MARGIN, vh - MARGIN - height )
         );
+        // Under RTL a panel that is not anchor-width aligns to the anchor's inline-start (right)
+        // edge, then clamps to the viewport like the LTR case.
+        const rtl = getComputedStyle( anchor ).direction === 'rtl';
+        const panelWidth = width || measuredWidth;
+        const alignedLeft = rtl && !width && panelWidth ? r.right - panelWidth : r.left;
         const left = Math.min(
-            Math.max( MARGIN, r.left ),
-            Math.max( MARGIN, vw - MARGIN - width )
+            Math.max( MARGIN, alignedLeft ),
+            Math.max( MARGIN, vw - MARGIN - ( panelWidth || 0 ) )
         );
 
         const placement: 'top' | 'bottom' = flip ? 'top' : 'bottom';

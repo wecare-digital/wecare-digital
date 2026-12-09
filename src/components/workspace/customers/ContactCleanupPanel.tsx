@@ -4,6 +4,7 @@ import type { ContactCleanupKeep, ContactCleanupScanResult } from '../../../api/
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUserRole } from '../../../hooks/useUserRole';
+import EmptyState from '../../../components/ui/EmptyState';
 
 const CLEANUP_POLICY_NOTE =
   'Identity deletion is not available. Archive is reversible. Permanent erasure requires legal review '
@@ -198,7 +199,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
             </>
           ) }
 
-          { !incomplete && candidates.length === 0 && <p className="empty">No junk candidates found.</p> }
+          { !incomplete && candidates.length === 0 && <EmptyState icon="search" title="No junk candidates found" compact /> }
 
           { scan.kept.length > 0 && (
             <details className="cleanup-kept">

@@ -4,6 +4,7 @@ import * as api from '../../../api/client';
 import { useToastContext } from '../../../contexts/ToastContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import ContactCleanupPanel from './ContactCleanupPanel';
+import EmptyState from '../../../components/ui/EmptyState';
 
 type ReviewContact = Pick<Contact,
   'contactId' | 'customerUuid' | 'name' | 'phone' | 'email' |
@@ -288,7 +289,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
             </div>
           </div>
           { review.duplicates.length === 0 ? (
-            <p className="empty">No exact phone/email duplicate groups in the loaded active customer set.</p>
+            <EmptyState icon="contact" title="No duplicate groups" description="No exact phone/email duplicate groups in the loaded active customer set." compact />
           ) : review.duplicates.map( group => (
             <article key={ group.key } className="duplicate">
               <div className="duplicate-head">
@@ -378,7 +379,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
             );
           } ) }
           { review.missingCustomerId.length + review.missingPhone.length + review.invalidPhone.length + review.missingAddress.length === 0
-            && <p className="empty">No customer data exceptions in the loaded active set.</p> }
+            && <EmptyState icon="contact" title="No data exceptions" description="No customer data exceptions in the loaded active set." compact /> }
         </section>
       </section>
 
