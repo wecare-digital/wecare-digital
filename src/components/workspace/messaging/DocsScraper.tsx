@@ -9,7 +9,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { authFetch } from '../../../api/client';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -31,7 +31,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api
 const emptyForm = { name: '', rootUrl: '', pathPrefix: '', contentSelector: 'main' };
 
 const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ sources, setSources ] = useState<DocSource[]>( [] );
     const [ changelog, setChangelog ] = useState<ChangeEntry[]>( [] );
     const [ loading, setLoading ] = useState( true );
@@ -112,6 +112,7 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
 
     const body = (
         <>
+            { feedback }
             <SEO title="Documentation Scraper" description="Fetch and track external documentation with change detection" />
             <div style={ { padding: embedded ? 0 : 24 } }>
                 <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>

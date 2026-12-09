@@ -6,7 +6,7 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import {
     WabaSelector, TemplatePreviewCard, ValidationErrorList, WarningList,
@@ -52,7 +52,7 @@ const FLOW_ACTION_OPTIONS: SelectOption[] = [
 const hint: React.CSSProperties = { fontSize: 'var(--text-xs)', color: '#666', lineHeight: 1.5, marginBottom: 10 };
 
 const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ step, setStep ] = useState( 0 );
     const [ wabaId, setWabaId ] = useState( WABA_OPTIONS?.[ 0 ]?.wabaId || '' );
 
@@ -148,6 +148,7 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
 
     const content = (
         <div style={ { maxWidth: 900, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="Template Builder" description="Build and validate WhatsApp message templates." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>Template Builder</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 12 } }>Build, validate, and submit a WhatsApp template.</p>

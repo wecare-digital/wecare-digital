@@ -7,7 +7,7 @@ import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { PublicSearchAccessories, PublicSearchLabel } from '../../PublicSearchControls';
 import { PublicLimeArrow } from '../../PublicSearchDropdown';
@@ -21,7 +21,7 @@ const CH: Record<string, { fg: string; bg: string }> = {
 };
 
 const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ messages, setMessages ] = useState<api.Message[]>( [] );
     const [ contacts, setContacts ] = useState<api.Contact[]>( [] );
     const [ q, setQ ] = useState( '' );
@@ -40,6 +40,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="se-wrap">
                 <PageHeader title="Search" subtitle="Find messages & contacts across every channel" icon="message" />
                 <div className="se-search" data-public-search-field="standard"><PublicSearchLabel>Search messages and contacts</PublicSearchLabel><input className="se-input" type="search" aria-label="Search messages and contacts" autoFocus value={ q } onChange={ e => setQ( e.target.value ) } /><PublicSearchAccessories query={ q } onClear={ () => setQ( '' ) } inline /></div>

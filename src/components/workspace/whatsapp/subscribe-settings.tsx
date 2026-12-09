@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Button from '../../ui/Button';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import ConsentPanel from '../customers/ConsentPanel';
 import FlowFunnel from './flow-funnel';
@@ -108,7 +108,7 @@ async function fetchHistory (): Promise<HistoryRow[]> {
 }
 
 export default function SubscribeSettings () {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ status, setStatus ] = useState<api.FlowLaunchStatus | null>( null );
   const [ statusError, setStatusError ] = useState( '' );
@@ -258,6 +258,7 @@ export default function SubscribeSettings () {
   };
 
   return <section aria-label="F001 Subscribe control surface">
+    { feedback }
     <h3 style={ { marginBottom: 4 } }>{ CONTRACT.flowNumber } · { CONTRACT.label }</h3>
     <p style={ { marginTop: 0 } }>
       Saves a customer&apos;s WECARE.DIGITAL profile (name, profile name, organization, job title and one address) on their

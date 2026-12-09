@@ -8,7 +8,7 @@ import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 
@@ -49,7 +49,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
   const [ contactSearch, setContactSearch ] = useState( '' );
   const [ loadingContacts, setLoadingContacts ] = useState( false );
   const [ clearing, setClearing ] = useState( false );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
 
   const loadContacts = useCallback( async () => {
@@ -170,6 +170,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
   const shellContent = (
     <>
+      { !( showCallModal || showCampaignModal ) && feedback }
       <PageShell title="Voice" subtitle="Business Calling — calls, campaigns and call records" tabs={ TABS } defaultTab="aws">
         { ( activeTab ) => (
           <>
@@ -222,6 +223,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             {/* ===== MODALS ===== */ }
             { showCallModal && ( <div className="modal-overlay" onClick={ () => setShowCallModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Make Voice Call (AWS)</h3>
               <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
               <div className="form-group"><label>Message (TTS)</label><textarea value={ callMessage } onChange={ e => setCallMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>
@@ -229,6 +231,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             </div></div> ) }
 
             { showCampaignModal && ( <div className="modal-overlay" onClick={ () => setShowCampaignModal( false ) }><div className="modal-content campaign-modal" onClick={ e => e.stopPropagation() }>
+              { feedback }
               <h3>Create Voice Campaign</h3>
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Voice Message (TTS) *</label><textarea value={ campaignMessage } onChange={ e => setCampaignMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>

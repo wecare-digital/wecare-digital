@@ -19,7 +19,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import {
     getCapiStatus, createCapiDataset, logCapiEvent,
     type CapiStatus,
@@ -45,7 +45,7 @@ const dsCodeConfigured: React.CSSProperties = { background: 'var(--warning-bg)',
 const FALLBACK_EVENTS = [ 'Purchase', 'LeadSubmitted', 'AddToCart', 'InitiateCheckout' ];
 
 const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ wabaId, setWabaId ] = useState( WABAS[ 0 ].wabaId );
     const [ status, setStatus ] = useState<CapiStatus | null>( null );
     const [ busy, setBusy ] = useState( '' );
@@ -121,6 +121,7 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
     const body = (
         <div style={ { maxWidth: 980, margin: '0 auto', padding: embedded ? 0 : 20 } }>
+            { feedback }
             <h1 style={ { fontSize: 22, fontWeight: 800, marginBottom: 4 } }>Conversions API — Click to WhatsApp</h1>
             <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginBottom: 18 } }>
                 Log in-thread conversion events (Purchase, Lead, …) back to Meta so Click-to-WhatsApp ad

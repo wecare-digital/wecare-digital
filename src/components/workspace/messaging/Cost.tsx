@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -23,7 +23,7 @@ const CH_META: Record<string, { label: string; fg: string; bg: string }> = {
 };
 
 const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ messages, setMessages ] = useState<api.Message[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ rates, setRates ] = useState<Record<string, number>>( DEFAULT_RATES );
@@ -43,6 +43,7 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
                 { loading ? <div className="co-empty">Loading…</div> : (

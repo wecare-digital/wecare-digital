@@ -11,7 +11,7 @@ import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -47,7 +47,7 @@ const bodyOf = ( t: api.WhatsAppTemplate ): string => {
 };
 
 const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ items, setItems ] = useState<Item[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ channelFilter, setChannelFilter ] = useState( 'all' );
@@ -87,6 +87,7 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="cl-wrap">
                 <PageHeader title="Content Library" subtitle="Templates & reusable content across all channels" icon="message" />
 

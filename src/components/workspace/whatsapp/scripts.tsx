@@ -6,7 +6,7 @@
  * Sources: SystemConfigTable configs, hardcoded defaults in Lambda, flow trigger messages.
  */
 import React, { useState, useEffect, useCallback } from 'react';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
 import { REVIEW_FLOW_ID, REVIEW_ENTRY_KEYWORDS } from '../../../lib/reviewEntry';
@@ -28,7 +28,7 @@ interface ScriptItem {
 const CATEGORIES = ['All', 'Welcome', 'Menu', 'CTA', 'Flow Trigger', 'Pay', 'CTA Link', 'System'];
 
 const ScriptsPageBody: React.FC<Props> = () => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [scripts, setScripts] = useState<ScriptItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState('All');
@@ -121,6 +121,7 @@ const ScriptsPageBody: React.FC<Props> = () => {
 
   return (
     <div style={{ padding: '12px 0' }}>
+      { feedback }
       <div style={{ marginBottom: 12 }}>
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: '0 0 8px' }}>
           Every automated message the bot sends. Use this to review content, check consistency, and improve copy.

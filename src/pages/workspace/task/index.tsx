@@ -33,7 +33,7 @@ import Link from 'next/link';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 
 /* LAYOUT ONLY - `.tk-filters` is a flex row and `.tk-fg` a column, so the field needs a
@@ -60,7 +60,7 @@ const STATUS_PAINT: Record<Status, { bg: string; fg: string }> = {
 const UNASSIGNED = '__unassigned__';
 
 const TasksPage: React.FC<PageProps> = () => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [ rows, setRows ] = useState<api.ConversationMeta[]>( [] );
   const [ names, setNames ] = useState<Record<string, string>>( {} );
   const [ loading, setLoading ] = useState( true );
@@ -153,6 +153,7 @@ const TasksPage: React.FC<PageProps> = () => {
 
   return (
     <>
+      { feedback }
       <SEO
         title="Tasks"
         description="The team work queue: conversations by status and assignee."

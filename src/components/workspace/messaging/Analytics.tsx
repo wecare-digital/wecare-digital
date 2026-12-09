@@ -6,7 +6,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -23,7 +23,7 @@ const CH_META: Record<string, { label: string; fg: string; bg: string }> = {
 const DELIVERED = new Set( [ 'delivered', 'read', 'sent' ] );
 
 const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ messages, setMessages ] = useState<api.Message[]>( [] );
     const [ loading, setLoading ] = useState( true );
     // The clock is read in an effect rather than during render: this page is prerendered by the
@@ -114,6 +114,7 @@ const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="an-wrap">
                 <PageHeader title="Analytics" subtitle="Cross-channel volume, mix & delivery — from the unified table" icon="message" />
                 { loading ? <div className="an-empty">Loading…</div> : (

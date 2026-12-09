@@ -20,7 +20,7 @@ import * as api from '../../../api/client';
 import * as collectApi from '../../../api/collect';
 import { blankCollectLine, collectDraft, collectInputKey, verifiedCollectRecovery, type CollectLine } from '../../../lib/collect';
 import { useConfirm } from '../../../contexts/ConfirmContext';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import PaymentCustomerPicker from '../../workspace/pay/PaymentCustomerPicker';
 import type { WsCollectPreview } from './preview';
 
@@ -33,7 +33,7 @@ interface Props {
 
 const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
   const confirm = useConfirm();
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
 
   const [ customer, setCustomer ] = React.useState<api.Contact | null>( null );
   const [ express, setExpress ] = React.useState( '' );
@@ -178,6 +178,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
 
   return (
     <div className="cc">
+      { feedback }
       { pending && (
         <div className="cc-recovery" role="status">
           <strong>Creation needs reconciliation</strong>

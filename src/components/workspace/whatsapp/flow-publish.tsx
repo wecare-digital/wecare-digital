@@ -5,7 +5,7 @@
 import React, { useState, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import {
     WabaSelector, ValidationErrorList, FlowHealthPanel, FlowPreviewCard,
@@ -17,7 +17,7 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 interface CheckItem { label: string; ok: boolean; detail?: string; }
 
 const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirmDanger = useConfirmDanger();
     const [ wabaId, setWabaId ] = useState( WABA_OPTIONS?.[ 0 ]?.wabaId || '' );
     const [ flowId, setFlowId ] = useState( '' );
@@ -70,6 +70,7 @@ const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = 
 
     const content = (
         <div style={ { maxWidth: 760, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="Flow Publish Checklist" description="Verify WhatsApp Flow publish preconditions." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>Flow Publish Checklist</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Verify all preconditions before publishing. Published flows are immutable.</p>
