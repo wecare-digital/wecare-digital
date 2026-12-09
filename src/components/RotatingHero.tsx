@@ -255,10 +255,6 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-split{grid-template-columns:minmax(0,1fr);gap:40px}
         }
         .rh-eyebrow{display:flex;align-items:center;justify-content:flex-start;align-self:flex-start;margin:0 0 12px;min-width:0;max-width:100%}
-        @media(prefers-reduced-motion:no-preference){
-          .rh-eyebrow{animation:rh-eyebrow-enter .48s cubic-bezier(.16,1,.3,1) backwards}
-          @keyframes rh-eyebrow-enter{from{opacity:.3;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
-        }
 
         /* Hero h1 rung: 600, LIGHTER than the 700 section level. That inversion is
            notion's and is intentional - the same guard sits on Home's .home-head, and

@@ -1591,7 +1591,7 @@ async function verifyMenuAuthentication() {
         page.on('framenavigated',frame=>{if(frame===page.mainFrame())visited.push(new URL(frame.url()).pathname);});
         await page.addInitScript(()=>{
           window.__qaEntranceStarts=[];
-          document.addEventListener('animationstart',event=>{if(/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(event.animationName))window.__qaEntranceStarts.push(event.animationName);},true);
+          document.addEventListener('animationstart',event=>{if(/rp-shutter-enter|rp-dot-enter|brand-mark-reveal/.test(event.animationName))window.__qaEntranceStarts.push(event.animationName);},true);
         });
         const select=async label=>{
           await page.getByRole('button',{name:'Open navigation',exact:true}).click();

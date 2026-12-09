@@ -4,7 +4,7 @@ export async function installHeroEntranceTrace(page) {
     const trace = [], seen = new WeakMap();
     Object.defineProperty(window, '__wcHeroEntranceTrace', {value: trace});
     document.addEventListener('animationstart', event => {
-      if (!/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(event.animationName)) return;
+      if (!/rp-shutter-enter|rp-dot-enter|brand-mark-reveal/.test(event.animationName)) return;
       const counts = seen.get(event.target) || {};
       const key = event.animationName + event.pseudoElement;
       counts[key] = (counts[key] || 0) + 1;
@@ -31,13 +31,20 @@ export async function heroEntranceIssues(page) {
         if (shutterStyle.animationName!=='none'||dotStyle.animationName!=='none') issues.push('Reduced motion must skip hero entrance');
       } else if (!valid(shutterStyle,'rp-shutter-enter',780,180)||!valid(dotStyle,'rp-dot-enter',500,720)) issues.push('Original shutter or dot timing missing');
     }
+    const skipBadgeMotion=reduce||matchMedia('(forced-colors: active)').matches;
     for(const brow of brows){
-      const style=getComputedStyle(brow);
-      if(reduce ? style.animationName!=='none' : !valid(style,'rh-eyebrow-enter',480,0)) issues.push('Shared eyebrow entrance timing mismatch');
+      const badge=brow.querySelector('.brand-badge'),label=badge?.querySelector('.brand-badge-label'),logo=badge?.querySelector('.brand-mark');
+      if(!badge||!label||!logo){issues.push('Missing canonical eyebrow mark or label');continue;}
+      if([brow,badge,label].some(el=>{const s=getComputedStyle(el);return s.animationName!=='none'||s.opacity!=='1'||s.transform!=='none';})) issues.push('Eyebrow wrapper, fill and label must remain stationary');
+      if(!matchMedia('(forced-colors: active)').matches&&getComputedStyle(badge).backgroundColor!=='rgb(209, 244, 112)') issues.push('Eyebrow must retain brand lime');
+      const style=getComputedStyle(logo);
+      if(skipBadgeMotion ? style.animationName!=='none' : !valid(style,'brand-mark-reveal',480,0)) issues.push('Shared brand mark reveal timing mismatch');
     }
-    const animations=[...marks.flatMap(el=>el.getAnimations({subtree:true})),...brows.flatMap(el=>el.getAnimations())].filter(a=>/rp-shutter-enter|rp-dot-enter|rh-eyebrow-enter/.test(a.animationName||''));
+    const animations=[...marks.flatMap(el=>el.getAnimations({subtree:true})),...brows.flatMap(el=>el.getAnimations({subtree:true}))].filter(a=>/rp-shutter-enter|rp-dot-enter|brand-mark-reveal/.test(a.animationName||''));
     await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
     if(trace.some(e=>e.count>1)) issues.push('Entrance replayed on the same mounted element');
+    if(!skipBadgeMotion&&brows.length&&!trace.some(e=>e.name.includes('brand-mark-reveal'))) issues.push('Expected brand mark reveal did not play');
+    if(skipBadgeMotion&&trace.some(e=>e.name.includes('brand-mark-reveal'))) issues.push('Brand mark revealed despite reduced motion or forced colors');
     if(!reduce&&marks.length&&(!trace.some(e=>e.name.includes('rp-shutter-enter'))||!trace.some(e=>e.name.includes('rp-dot-enter'))))issues.push('Expected hero entrance did not play');
     for(const mark of marks){
       const dot=mark.querySelector('.rp-mark-dot');

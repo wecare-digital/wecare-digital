@@ -1,6 +1,5 @@
 import React from 'react';
 import BrandMark from './BrandMark';
-import { HOME_HERO_PALETTE } from '../lib/publicHeroRotation';
 
 interface BrandBadgeProps {
   /** Page/product identity; not an action or a status. */
@@ -8,8 +7,8 @@ interface BrandBadgeProps {
 }
 
 /**
- * The canonical eyebrow: unchanged lime/forest resting state, with a finite
- * arrival through Home's existing colour pairs. No new palette or label.
+ * The canonical eyebrow: the lime pill and its label remain stationary.
+ * Variation 04 reveals only the existing brand mark once; no colour cycling.
  *
  * This component owns its paint (styled-jsx cannot reach a composite child).
  * A dedicated shrinkable label lets long names reflow at narrow widths and zoom
@@ -17,13 +16,7 @@ interface BrandBadgeProps {
  * outside the badge. Brand labels remain intact through LanguageBar translation.
  */
 const BrandBadge: React.FC<BrandBadgeProps> = ( { label } ) => (
-  <span className="brand-badge" data-wc-no-translate="true"
-    style={ {
-      '--brand-badge-amber': HOME_HERO_PALETTE[0].tint,
-      '--brand-badge-purple': HOME_HERO_PALETTE[1].tint,
-      '--brand-badge-green': HOME_HERO_PALETTE[2].tint,
-      '--brand-badge-blue': HOME_HERO_PALETTE[3].tint,
-    } as React.CSSProperties }>
+  <span className="brand-badge" data-wc-no-translate="true">
     <BrandMark />
     <span className="brand-badge-label">{ label }</span>
     <style jsx>{ `
@@ -42,14 +35,11 @@ const BrandBadge: React.FC<BrandBadgeProps> = ( { label } ) => (
       }
       @media(min-width:768px){.brand-badge{font-size:18px}}
       @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
-        .brand-badge{animation:brand-badge-colour-enter 1.2s ease-in-out both}
-        @keyframes brand-badge-colour-enter{
-          0%{background-color:var(--brand-badge-amber)}
-          25%{background-color:var(--brand-badge-purple)}
-          50%{background-color:var(--brand-badge-green)}
-          75%{background-color:var(--brand-badge-blue)}
-          100%{background-color:var(--public-brand-lime)}
+        .brand-badge > :global(.brand-mark){
+          transform-box:fill-box;transform-origin:center;
+          animation:brand-mark-reveal .48s cubic-bezier(.16,1,.3,1) both;
         }
+        @keyframes brand-mark-reveal{from{opacity:.35;transform:scale(.7)}to{opacity:1;transform:none}}
       }
     ` }</style>
   </span>

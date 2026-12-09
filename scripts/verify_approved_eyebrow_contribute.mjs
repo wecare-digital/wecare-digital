@@ -13,8 +13,8 @@ await verifyQaRevision(origin,revision);
 const routes=[['/',false],['/relay-os/',true],['/elsewhere/visa/',true],['/terms/',true],['/privacy/',true],['/contact/',true],['/blog/',true],['/shop/',false]];
 const browser=await chromium.launch({headless:true});
 try{
-  for(const device of [{width:1440,height:900,motion:'no-preference'},{width:390,height:844,motion:'no-preference'},{width:390,height:844,motion:'reduce'}]){
-    const context=await browser.newContext({viewport:{width:device.width,height:device.height},hasTouch:device.width<768,reducedMotion:device.motion,ignoreHTTPSErrors:true,serviceWorkers:'block'});
+  for(const device of [{width:1440,height:900,motion:'no-preference'},{width:390,height:844,motion:'no-preference'},{width:390,height:844,motion:'reduce'},{width:390,height:844,motion:'no-preference',forcedColors:'active'}]){
+    const context=await browser.newContext({viewport:{width:device.width,height:device.height},hasTouch:device.width<768,reducedMotion:device.motion,forcedColors:device.forcedColors||'none',ignoreHTTPSErrors:true,serviceWorkers:'block'});
     await context.route('**/*',route=>{
       const r=route.request(),url=new URL(r.url());
       return url.origin===origin.origin&&['GET','HEAD'].includes(r.method())?route.continue():route.abort();
@@ -22,8 +22,8 @@ try{
     await context.addInitScript(()=>{
       window.__approvedEyebrowStarts=[];
       document.addEventListener('animationstart',e=>{
-        if(e.target instanceof HTMLElement&&e.target.matches('.rh-eyebrow')&&e.animationName.includes('rh-eyebrow-enter'))
-          window.__approvedEyebrowStarts.push({name:e.animationName,duration:getComputedStyle(e.target).animationDuration});
+        if(e.target instanceof Element&&e.target.closest('.rh-eyebrow'))
+          window.__approvedEyebrowStarts.push({name:e.animationName,target:e.target.matches('.brand-badge > .brand-mark')?'mark':'other',duration:getComputedStyle(e.target).animationDuration});
       },true);
     });
     try{
@@ -37,34 +37,44 @@ try{
           assert.equal(await brow.count(),hasBadge?1:0,path+' badge inventory');
           if(hasBadge){
             await brow.waitFor({state:'visible'});
-            if(device.motion==='no-preference'){
-              await page.waitForFunction(()=>window.__approvedEyebrowStarts.length>=1);
-              await brow.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));});
-            }
+            const skipMotion=device.motion==='reduce'||device.forcedColors==='active';
             const badge=brow.locator('.brand-badge');
-            const colourMotion=await badge.evaluate(async el=>{
+            const mark=badge.locator('.brand-mark');
+            assert.equal(await mark.count(),1,path+' one existing brand mark');
+            if(!skipMotion) await page.waitForFunction(()=>window.__approvedEyebrowStarts.length>=1);
+            const markMotion=await mark.evaluate(async el=>{
               const css=getComputedStyle(el);
-              const result={name:css.animationName,duration:css.animationDuration,iterations:css.animationIterationCount};
+              const result={name:css.animationName,duration:css.animationDuration,delay:css.animationDelay,iterations:css.animationIterationCount};
               await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));
-              return result;
+              const settled=getComputedStyle(el);
+              return {...result,opacity:settled.opacity,transform:settled.transform};
             });
-            if(device.motion==='reduce') assert.equal(colourMotion.name,'none');
-            else {assert.match(colourMotion.name,/brand-badge-colour-enter/);assert.equal(colourMotion.duration,'1.2s');assert.equal(colourMotion.iterations,'1');}
+            assert.equal(markMotion.opacity,'1');assert.equal(markMotion.transform,'none');
+            if(skipMotion) assert.equal(markMotion.name,'none');
+            else {assert.match(markMotion.name,/brand-mark-reveal/);assert.equal(markMotion.duration,'0.48s');assert.equal(markMotion.delay,'0s');assert.equal(markMotion.iterations,'1');}
             const style=await brow.evaluate(el=>{
               const s=getComputedStyle(el),badge=el.querySelector('.brand-badge'),b=badge.getBoundingClientRect(),bs=getComputedStyle(badge);
-              return {animation:s.animationName,duration:s.animationDuration,delay:s.animationDelay,iterations:s.animationIterationCount,opacity:s.opacity,transform:s.transform,background:bs.backgroundColor,color:bs.color,mark:!!badge.querySelector('svg'),fits:b.left>=-1&&b.right<=document.documentElement.clientWidth+1&&b.width<=el.clientWidth+1,label:badge.querySelector('.brand-badge-label')?.textContent.trim(),starts:window.__approvedEyebrowStarts.slice()};
+              const label=badge.querySelector('.brand-badge-label'),ls=getComputedStyle(label);
+              return {animation:s.animationName,opacity:s.opacity,transform:s.transform,badgeAnimation:bs.animationName,badgeTransform:bs.transform,badgeOpacity:bs.opacity,labelAnimation:ls.animationName,labelOpacity:ls.opacity,labelTransform:ls.transform,background:bs.backgroundColor,color:bs.color,mark:!!badge.querySelector('svg'),fits:b.left>=-1&&b.right<=document.documentElement.clientWidth+1&&b.width<=el.clientWidth+1,label:label.textContent.trim(),starts:window.__approvedEyebrowStarts.slice()};
             });
             assert.ok(style.fits&&style.mark&&style.label,path+' unchanged badge fits');
-            assert.equal(style.background,'rgb(209, 244, 112)');
-            assert.equal(style.color,'rgb(26, 58, 42)');
-            assert.equal(style.opacity,'1');assert.equal(style.transform,'none');
-            if(device.motion==='reduce'){
-              assert.equal(style.animation,'none');assert.equal(style.starts.length,0);
-            }else{
-              assert.match(style.animation,/rh-eyebrow-enter/);
-              assert.equal(style.duration,'0.48s');assert.equal(style.delay,'0s');assert.equal(style.iterations,'1');
-              assert.equal(style.starts.length,1,path+' one actual entrance');
-              assert.equal(style.starts[0].duration,'0.48s');
+            if(device.forcedColors!=='active'){
+              assert.equal(style.background,'rgb(209, 244, 112)');
+              assert.equal(style.color,'rgb(26, 58, 42)');
+            }
+            assert.deepEqual([style.animation,style.badgeAnimation,style.labelAnimation],['none','none','none'],'Only the mark may animate');
+            assert.deepEqual([style.opacity,style.badgeOpacity,style.labelOpacity],['1','1','1'],'Pill and label always visible');
+            assert.deepEqual([style.transform,style.badgeTransform,style.labelTransform],['none','none','none'],'Stationary eyebrow geometry');
+            assert.equal(style.starts.length,skipMotion?0:1,path+' one actual mark-only entrance');
+            if(!skipMotion){
+              assert.equal(style.starts[0].target,'mark');assert.equal(style.starts[0].duration,'0.48s');
+              if(path==='/relay-os/'){
+                const active=page.locator('.rh-head .rp-cyc-word.on').first();
+                const word=await active.textContent();
+                await page.waitForFunction(previous=>document.querySelector('.rh-head .rp-cyc-word.on')?.textContent!==previous,word,{timeout:7000});
+                assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),1,'Headline rotation cannot replay eyebrow');
+                assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(209, 244, 112)','Headline rotation cannot recolor eyebrow');
+              }
             }
           }
           if(path==='/'||path==='/relay-os/'){
@@ -83,9 +93,9 @@ try{
             await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
             assert.equal(await trigger.getAttribute('aria-expanded'),'false');
             assert.ok(await trigger.evaluate(el=>document.activeElement===el),'Focus returns to trigger');
-            if(hasBadge)assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),device.motion==='reduce'?0:1,'Dropdown cannot replay entrance');
+            if(hasBadge)assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),device.motion==='reduce'||device.forcedColors==='active'?0:1,'Dropdown cannot replay entrance');
           }
-          console.log(JSON.stringify({revision,path,viewport:device.width,motion:device.motion,pass:true}));
+          console.log(JSON.stringify({revision,path,viewport:device.width,motion:device.motion,forcedColors:device.forcedColors||'none',pass:true}));
         }finally{await page.close();}
       }
     }finally{await context.close();}
