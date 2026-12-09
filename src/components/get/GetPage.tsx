@@ -118,7 +118,7 @@ interface FilesPageProps {
 }
 
 /** `label` is the short, visible text the failed action shows on its own button (no inline notice). */
-type FileFeedback = { kind: 'status' | 'error'; message: string; source: 'download' | 'website' | 'whatsapp'; label?: string };
+type FileFeedback = { kind: 'status' | 'error'; message: string; source: 'download' | 'website' | 'whatsapp'; label?: string; reviewCart?: boolean };
 
 /* /vault bypasses _app's protected ConfirmProvider and its public chrome
    on purpose. The provider lives inside this exact-file page, so ownership
@@ -405,7 +405,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
         if ( readCart().some( item => !isServiceItem( item )
             || item.productId !== service.productId || item.variantId !== service.variantId ) ) {
             setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                kind: 'error', source: 'website', label: 'Cart has other items, review cart',
+                kind: 'error', source: 'website', label: 'Cart has other items, review cart', reviewCart: true,
                 message: 'Other items are already in your cart. Complete or remove those items before adding Vault access. Your shopping cart has not been changed.',
             } } ) );
             return;
@@ -443,7 +443,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
             const files = new URLSearchParams( window.location.search ).getAll( 'file' );
             if ( files.length !== 1 || files[0] !== file.fileId || basketFingerprint() !== before ) {
                 setFileFeedback( current => ( { ...current, [ file.fileId ]: {
-                    kind: 'error', source: 'website', label: 'Cart changed, review and retry', message: 'Your cart or file selection changed. Review it again before paying.',
+                    kind: 'error', source: 'website', label: 'Cart changed, retry checkout', message: 'Your cart or file selection changed. Review it again before paying.',
                 } } ) );
                 return;
             }
@@ -594,8 +594,9 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                         onClick={ () => { void handleDownload( file ); } }
                                                         disabled={ working === file.fileId }
                                                         aria-busy={ working === file.fileId }
+                                                        title={ downloadFailed ? feedback?.message : undefined }
                                                         aria-label={ feedback?.source === 'download' && feedback.kind === 'error'
-                                                            ? feedback.message + ' Retry download.'
+                                                            ? ( feedback.label || 'Download failed, try again' ) + '. ' + feedback.message
                                                             : state === 'READY'
                                                                 ? 'Payment verified. Your 24-hour access begins with your first download. Download file.'
                                                                 : 'Download file' }
@@ -644,11 +645,16 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                             <span>Review the final amount before paying.</span>
                                                             <button type="button" className="sf-file-action-button" data-wc-action="primary" data-wc-action-arrow=""
                                                                 data-wc-action-status={ checkoutFailed ? 'failed' : undefined }
-                                                                onClick={ () => { void handleWebsiteCheckout( file ); } }
+                                                                onClick={ () => {
+                                                                    // A cart conflict cannot clear itself on retry, so send the customer to the cart.
+                                                                    if ( checkoutFailed && feedback?.reviewCart ) { window.location.assign( '/checkout/' ); return; }
+                                                                    void handleWebsiteCheckout( file );
+                                                                } }
                                                                 disabled={ working === file.fileId || vaultLinePrice === null }
                                                                 aria-busy={ working === file.fileId }
+                                                                title={ checkoutFailed ? feedback?.message : undefined }
                                                                 aria-label={ feedback?.source === 'website' && feedback.kind === 'error'
-                                                                    ? feedback.message + ' Review website checkout.'
+                                                                    ? ( feedback.label || 'Checkout failed, try again' ) + '. ' + feedback.message
                                                                     : undefined }>
                                                                 { working === file.fileId ? 'Preparing cart…'
                                                                     : payablePrice === null ? 'Price unavailable'

@@ -109,7 +109,7 @@ Not measured as separate rows: `/shop/vayulok/` returns 404 in dev (the slug is 
 | Orders request | Pending verification | Needs signed-in session. |
 | Checkout | Partly complete | Cart actions now have glyphs. One "Payment status" frame string was flagged by the scan; it is a hero frame, not an action. |
 | Checkout status and success | Complete in source | Local spinner replaced by shared Spinner; recovery actions carry the trailing glyph. Paid, failed and in-flight views need real payments to see. |
-| Vault (`/vault/?file=`) | Complete in source, pending live | Loading shows a shared spinner with no shell and no notice region. Failures show on the button (Download failed, try again; Checkout failed, try again; Cart has other items, review cart; others). Auth, ownership, cart binding and download-host checks are unchanged. |
+| Vault (`/vault/?file=`) | Complete in source, pending live | Loading shows a shared spinner with no shell and no notice region. Failures show on the button (Download failed, try again; Checkout failed, try again; Cart has other items, review cart; others). The accessible name starts with the visible label and the long message also sits in the button `title`. The cart-conflict button goes to `/checkout/`; other failures retry. Orders renders its policy disclosure after the signed-in shell block for every signed-in state (loading, error, empty, rows); signed-out visitors are redirected before render. Auth, ownership, cart binding and download-host checks are unchanged. |
 
 ## What #2294 forbids on Vault
 
