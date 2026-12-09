@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// Exact immutable export; only synthetic catalogue reads and local static GETs.
+// Never click Checkout, create a real cart, sign in, or contact a provider.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { canonicalOrigin, snapshotOrigin, verifyQaRevision } from './public_qa_origin.mjs';
+const require=createRequire(import.meta.url);
+const {chromium}=process.env.PUBLIC_MOTION_QA_DEPS
+  ? require(join(process.env.PUBLIC_MOTION_QA_DEPS,'node_modules/playwright'))
+  : await import('playwright');
+const revision=process.env.PUBLIC_QA_REVISION;
+assert.match(revision||'',/^[a-f0-9]{40}$/);
+await verifyQaRevision(snapshotOrigin,revision);
+const output=process.env.PUBLIC_QA_OUTPUT;
+if(output)await mkdir(output,{recursive:true});
+const products=[
+  ['/relay-os/','grahak-os','GOS7K4M2'],
+  ['/elsewhere/visa/','elsewhere-visa','EVS9P4L7'],
+  ['/elsewhere/trip/','elsewhere-trip','ETR6M3K8'],
+  ['/expo-week/','expo-week','EXP4Q7N5'],
+  ['/dastavez/drafting/','dastavez-drafting','DDF8K5P2'],
+  ['/dastavez/registration/','dastavez-registration','DRG7M4Q9'],
+  ['/dastavez/legal-reference/','dastavez-legal-reference','DLR5P8K3'],
+  ['/aastha/vidhi/','ritual-guru-puja-guidance','RPG8N4K6'],
+  ['/aastha/samagri/','ritual-guru-diy-puja-kit','RDK6P3M9'],
+  ['/anew/','anew','ANW7Q5K2'],
+  ['/hunar/kaushal/','hunar-kaushal','KSL9M2Q4'],
+  ['/hunar/prastuti/','hunar-prastuti','PST7K4N2'],
+];
+const row=sku=>({available:true,sku,paise:10000,breakdown:{
+  itemSubtotalPaise:10000,supplyGstPaise:1800,supplyGstBps:1800,
+  delightPaise:0,expressPaise:4900,collectionBeforeConveniencePaise:16700,
+  convenienceFeePaise:0,convenienceGstPaise:0,convenienceGstBps:1800,totalPayablePaise:16700,
+}});
+const shopPrices=Object.fromEntries(products.map(([,slug,sku])=>[slug,row(sku)]));
+const browser=await chromium.launch({headless:true});
+const results=[];
+const profiles=[[1440,'ltr'],[390,'ltr'],[280,'rtl']];
+async function inspect(path,width,dir,check,unavailable=false){
+  const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  try{
+    if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',socket=>socket.close());
+    await context.addInitScript(direction=>document.addEventListener('DOMContentLoaded',()=>{document.documentElement.dir=direction;}),dir);
+    await context.route('**/*',route=>{
+      const request=route.request(),url=new URL(request.url());
+      if([canonicalOrigin.origin,snapshotOrigin.origin].includes(url.origin)&&url.pathname==='/api/ecommerce/service-prices'&&request.method()==='GET')
+        return route.fulfill({status:200,headers:{'access-control-allow-origin':snapshotOrigin.origin,'cache-control':'no-store'},json:{currency:'INR',prices:{},shopPrices:unavailable?{}:shopPrices}});
+      return url.origin===snapshotOrigin.origin&&['GET','HEAD'].includes(request.method())&&!url.pathname.startsWith('/api/')?route.continue():route.abort();
+    });
+    const page=await context.newPage();
+    page.setDefaultTimeout(15000);
+    const res=await page.goto(new URL(path,snapshotOrigin).href,{waitUntil:'domcontentloaded'});
+    assert.ok(res?.ok(),path+' static HTTP response');
+    await page.evaluate(async direction=>{document.documentElement.dir=direction;await document.fonts.ready;},dir);
+    await check(page);
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2);
+    assert.equal(overflow,false,path+' document overflow');
+    const label=width+' '+dir+' '+path+(unavailable?' unavailable':'');
+    if(output)await page.screenshot({path:join(output,'adoption-'+label.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true});
+    results.push({path,width,dir,unavailable,result:'PASS'});
+    console.log('PASS',label);
+  }finally{await context.close();}
+}
+async function checkout(page,enabled=true){
+  const action=page.locator('.pbb button.checkout-action');
+  await action.waitFor({state:'visible'});
+  assert.equal(await action.count(),1,'one product Checkout');
+  assert.equal(await action.getAttribute('data-wc-action'),'primary','primary purchase action');
+  if(enabled)await page.waitForFunction(()=>document.querySelector('.pbb button.checkout-action')?.disabled===false);
+  else {
+    await page.getByText('Price unavailable',{exact:true}).first().waitFor({state:'visible'});
+    assert.ok(await action.isDisabled(),'unavailable price must not enable Checkout');
+  }
+  const style=await action.evaluate(el=>{
+    const s=getComputedStyle(el),g=el.querySelector('[data-wc-action-glyph]'),r=el.getBoundingClientRect();
+    return {radius:s.borderTopLeftRadius,height:r.height,background:s.backgroundColor,glyph:g?getComputedStyle(g).borderRadius:null, glyphWidth:g?.getBoundingClientRect().width};
+  });
+  assert.equal(style.radius,'13px');
+  assert.ok(style.height>=53.5);
+  assert.equal(style.background,enabled?'rgb(209, 244, 112)':'rgb(241, 243, 239)');
+  assert.equal(style.glyph,'50%');
+  assert.ok(Math.abs(style.glyphWidth-32)<.6);
+}
+async function categories(page,kind){
+  const group=kind==='blog'?page.getByRole('navigation',{name:'Blog categories'}):page.getByRole('group',{name:'Filter posts by category'});
+  await group.waitFor({state:'visible'});
+  assert.equal(await group.getAttribute('data-public-choice-group'),'segments');
+  const children=group.locator('[data-public-choice="segment"]');
+  assert.ok(await children.count()>=2,'at least two real categories in the export');
+  const selected=group.locator('[aria-current="page"],[aria-pressed="true"]');
+  assert.equal(await selected.count(),1);
+  const states=await children.evaluateAll(nodes=>nodes.map(el=>({tag:el.tagName,selected:el.matches('[aria-current="page"],[aria-pressed="true"]'),radius:getComputedStyle(el).borderTopLeftRadius,height:el.getBoundingClientRect().height,fill:getComputedStyle(el).backgroundColor,edge:getComputedStyle(el).boxShadow})));
+  for(const state of states){
+    assert.equal(state.radius,'12px');
+    assert.ok(state.height>=43.5);
+    if(state.selected)assert.equal(state.fill,'rgb(209, 244, 112)');
+    if(kind==='blog'&&!state.selected)assert.equal(state.tag,'A','URL categories remain links');
+    if(kind==='anew')assert.equal(state.tag,'BUTTON');
+  }
+  if(kind==='anew'){
+    const other=group.locator('button[aria-pressed="false"]').first();
+    await other.click();
+    assert.equal(await other.getAttribute('aria-pressed'),'true');
+    assert.equal(await group.locator('[aria-pressed="true"]').count(),1);
+  }
+}
+try{
+  for(const [width,dir] of profiles){
+    for(const [path] of products)await inspect(path,width,dir,page=>checkout(page));
+    await inspect('/blog/',width,dir,page=>categories(page,'blog'));
+    await inspect('/anew/',width,dir,page=>categories(page,'anew'));
+  }
+  await inspect('/elsewhere/visa/',390,'ltr',page=>checkout(page,false),true);
+}finally{
+  await browser.close();
+  if(output)await writeFile(join(output,'foundation-adoption.json'),JSON.stringify({revision,results},null,2)+'\n');
+}
+await verifyQaRevision(snapshotOrigin,revision);
+assert.equal(results.length,43);

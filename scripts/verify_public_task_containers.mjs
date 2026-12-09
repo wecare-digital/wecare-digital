@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import { canonicalOrigin, snapshotOrigin, verifyQaRevision } from './public_qa_origin.mjs';
 import { initFocusedSessionHint } from './focused_fixture_session.mjs';
 const require = createRequire(import.meta.url);
@@ -12,6 +13,8 @@ const { chromium } = deps ? require(join(deps,'node_modules/playwright')) : awai
 const revision = process.env.PUBLIC_QA_REVISION;
 assert.match(revision || '', /^[a-f0-9]{40}$/);
 await verifyQaRevision(snapshotOrigin, revision);
+const output = process.env.PUBLIC_QA_OUTPUT;
+if (output) await mkdir(output,{recursive:true});
 const routes = [
   ['/auth/', '.auth-card.public-auth-task-container', 'task'],
   ['/checkout/status/?a=qa-task-layout', '.co-card.public-auth-task-container', 'status'],
@@ -89,6 +92,15 @@ try {
           assert.equal(await container.getByText('Privacy Policy',{exact:true}).count(),0,label+' no standalone privacy text');
           assert.equal(await container.locator('[data-legal-privacy-notice]').count(),0);
         }
+        const actions = await container.locator('button[data-wc-action]:not([data-wc-action="icon"]):visible').evaluateAll(nodes=>nodes.map(el=>{
+          const s=getComputedStyle(el),r=el.getBoundingClientRect();
+          return {label:el.textContent.trim(),radius:s.borderTopLeftRadius,height:r.height,size:el.dataset.wcActionSize||'md'};
+        }));
+        for(const action of actions){
+          assert.equal(action.radius,'13px',label+' V6 radius '+action.label);
+          assert.ok(action.height>=({sm:44,md:54,lg:58}[action.size]||54)-.5,label+' V6 height '+action.label);
+        }
+        if(output)await page.screenshot({path:join(output,'task-'+width+'-'+dir+'-'+path.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true});
         console.log('PASS',label,Math.round(result.width)+'px');
       } finally { await context.close(); }
     }
