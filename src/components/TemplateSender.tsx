@@ -11,6 +11,7 @@ import { WHATSAPP_PHONES } from '../config/constants';
 import { useConfirm } from '../contexts/ConfirmContext';
 import Select, { type SelectOption } from './ui/Select';
 import DateField from './ui/DateField';
+import WorkspaceSearchField from './ui/WorkspaceSearchField';
 import TimeField from './ui/TimeField';
 
 /* The template category filter's rows, hoisted. 'all' is the filter's own sentinel and was
@@ -956,13 +957,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           <div className="template-selection">
             <div className="search-filters">
               <button type="button" className="btn btn-secondary btn-sm" onClick={ loadTemplates } disabled={ loading }>Refresh templates</button>
-              <input
-                type="text"
-                placeholder="Search templates..."
-                value={ searchQuery }
-                onChange={ ( e ) => setSearchQuery( e.target.value ) }
-                className="search-input"
-              />
+              <WorkspaceSearchField label="Search templates" value={ searchQuery } onChange={ setSearchQuery } style={ { flex: 1 } } />
               { /* `.category-filter` is dropped rather than forwarded: it SKINNED the native
                    control, a styled-jsx scope hash never reaches a child component's DOM, and
                    className on a Select lands on the wrapper. Only its width survives, as
@@ -1428,13 +1423,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           display: flex;
           gap: 8px;
           margin-bottom: 12px;
-        }
-        .search-input {
-          flex: 1;
-          padding: 10px 12px;
-          border: 1px solid #ddd;
-          border-radius: 8px;
-          font-size: 14px;
         }
         .category-filter {
           padding: 10px 12px;

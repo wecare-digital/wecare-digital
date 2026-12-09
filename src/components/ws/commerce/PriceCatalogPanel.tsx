@@ -4,6 +4,7 @@
  * service-prices endpoint. Never calculate fees or submit payments here.
  */
 import React from 'react';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { SERVICE_CHOICES } from '../../../config/services';
 import {
   fetchServiceWorkspacePrices, rupeesFromPaise,
@@ -91,11 +92,7 @@ const PriceCatalogPanel: React.FC = () => {
       <div className="pc-grid">
         <section className="pc-table" aria-label="Service database">
           <div className="pc-toolbar">
-            <label>
-              <span>Search</span>
-              <input type="search" placeholder="Find a service or SKU…" value={search}
-                onChange={event => setSearch(event.target.value)} />
-            </label>
+            <WorkspaceSearchField label="Search services or SKUs" value={search} onChange={setSearch} style={{flex:1,minWidth:0}} />
             <button type="button" disabled={loading}
               onClick={() => setRefreshToken(value => value + 1)}>
               {loading ? 'Refreshing…' : '↻ Refresh'}
@@ -198,11 +195,9 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-items:start}
         .pc-table,.pc-detail{min-width:0;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;overflow:hidden}
         .pc-toolbar{display:flex;align-items:end;gap:9px;padding:13px;border-bottom:1px solid var(--border,#e5e7eb)}
-        .pc-toolbar label{display:grid;gap:5px;flex:1;min-width:0;font-size:11px;color:var(--text-muted,#6b7280);font-weight:650}
-        .pc-toolbar input{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;background:#fff;border:1px solid var(--border,#e5e7eb);border-radius:7px;font:inherit;font-size:13px;color:var(--text,#1f2937)}
         .pc-toolbar button{min-height:40px;border:1px solid var(--border,#e5e7eb);border-radius:7px;padding:0 12px;background:#fff;color:var(--text,#1f2937);font-size:12px;font-weight:650;cursor:pointer}
         .pc-toolbar button:disabled{cursor:default;opacity:.6}
-        .pc-toolbar input:focus-visible,.pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px}
+        .pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px}
         .pc-columns,.pc-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.46fr) minmax(92px,.58fr);gap:8px;align-items:center}
         .pc-columns{background:var(--bg-secondary,#f9fafb);border-bottom:1px solid var(--border,#e5e7eb);padding:9px 13px;color:var(--text-muted,#6b7280);font-size:10px;font-weight:750}
         .pc-columns span:not(:first-child){text-align:right}

@@ -1177,25 +1177,6 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
           margin-bottom: 20px;
         }
 
-        .search-input {
-          width: 100%;
-          max-width: 400px;
-          padding: 12px 16px;
-          border: 1px solid #000;
-          border-radius: 13px;
-          font-size: var(--text-md);
-        }
-
-        .search-input:hover {
-          background: #f5f5f5;
-        }
-
-        .search-input:focus {
-          outline: none;
-          background: #fff;
-          box-shadow: 0 0 0 3px rgba(0,0,0,0.1);
-        }
-
         .templates-grid {
           display: grid;
           grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
