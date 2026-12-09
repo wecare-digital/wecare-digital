@@ -729,7 +729,14 @@ try {
           const separatorsPreserved = ['first_response 46ms  target 5m  ·  within SLA','source=ads  campaign=cat_4471  click=2h ago','opened=whatsapp  ctr=logged'].every(line=>traceText.includes(line));
           return {width:bounds.width,height:bounds.height,usableHeight,rows:rows.length,visibleRows,
             overflowBlocks,clippedText,clippedTextSamples:clippedRuns.slice(0,5).map(el=>el.textContent.slice(0,160)),separatorsPreserved,activeSteps:windowEl.querySelectorAll('.wt-step.is-running').length,
-            demoLabel:windowEl.querySelector('.wt-bar-state-label')?.textContent?.trim(),
+            barTitle:windowEl.querySelector('.wt-bar-title')?.textContent?.trim(),
+            barStateText:windowEl.querySelector('.wt-bar-state')?.textContent?.trim(),
+            hasStateDot:!!windowEl.querySelector('.wt-bar-state .wt-state-dot'),
+            productWording:traceText.includes('item resolved · available') && !traceText.some(line=>line.includes('demo_product')),
+            callSize:getComputedStyle(windowEl.querySelector('.wt-call-text')).fontSize,
+            timeSize:getComputedStyle(windowEl.querySelector('.wt-time')).fontSize,
+            statusSize:getComputedStyle(windowEl.querySelector('.wt-foot-left')).fontSize,
+            countSize:getComputedStyle(windowEl.querySelector('.wt-foot-right')).fontSize,
             hasProgress:!!windowEl.querySelector('.wt-foot-progress .wt-foot-fill'),
             hidden:!space || hidden(space),footerContained:!!(area && foot && area.bottom <= foot.top + 2 && foot.bottom <= bounds.bottom + 2),
             left:bounds.left,right:bounds.right,viewport:document.documentElement.clientWidth};
@@ -739,8 +746,8 @@ try {
             || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
             result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
           // Live observations may target the pre-change base; enforce reflow on the candidate export.
-          if (snapshot && (metrics.overflowBlocks || metrics.clippedText || !metrics.separatorsPreserved || metrics.activeSteps > 1 || metrics.demoLabel !== 'demo trace' || !metrics.hasProgress))
-            result.failures.push('Home runtime code reflow, demo label, focus or progress failed (' + label + ')');
+          if (snapshot && (metrics.overflowBlocks || metrics.clippedText || !metrics.separatorsPreserved || metrics.activeSteps > 1 || metrics.barTitle !== 'platform' || metrics.barStateText !== '' || !metrics.hasStateDot || !metrics.productWording || metrics.timeSize !== metrics.callSize || metrics.statusSize !== metrics.callSize || metrics.countSize !== metrics.callSize || !metrics.hasProgress))
+            result.failures.push('Home runtime code reflow, title, wording, typography, focus or progress failed (' + label + ')');
         };
         await page.waitForTimeout(400); // allow the static row entrance animation to settle
         result.runtime = {normal:await measure()};
