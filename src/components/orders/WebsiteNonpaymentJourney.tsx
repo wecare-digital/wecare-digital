@@ -101,7 +101,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( phase === 'saved' ) return <div className="osf-fields">
     <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
     <div className="osf-linked"><span>{ track ? 'Linked to' : 'Reference' }</span><strong>{ track ? orderNumber : reference }</strong></div>
-    <div className="osf-actions"><button type="button" className="osf-action" onClick={ onClose }>Done</button></div>
+    <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="secondary" onClick={ onClose }>Done</button></div>
   </div>;
   if ( phase === 'legal' ) return <div className="osf-fields">
     { notice && <p className="osf-notice" role="status">{ notice }</p> }
@@ -139,8 +139,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">
-      <button type="submit" className="osf-action" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</button>
-      <button type="button" className="osf-action" disabled={ locked } onClick={ onClose }>Cancel</button>
+      <button type="submit" className="osf-action" data-wc-action="secondary" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</button>
+      <button type="button" className="osf-action" data-wc-action="secondary" disabled={ locked } onClick={ onClose }>Cancel</button>
     </div>
   </form>;
 }

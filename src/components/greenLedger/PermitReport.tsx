@@ -71,19 +71,19 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ reg.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" onClick={ onDownloadIcs }>Download calendar file (.ics)</button>
-          <button type="button" className="gl-btn" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" onClick={ onEdit }>Edit entries</button>
+          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" onClick={ onDownloadJson }>Download JSON</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onDownloadIcs }>Download calendar file (.ics)</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onPrint }>Print or save as PDF</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onEdit }>Edit entries</button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <button type="button" className="gl-btn" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
           ) ) }
         </div>
         { onNotify ? (
           <div className="gl-no-print">
-            <button type="button" className="gl-btn" onClick={ onNotify }>Turn on browser notifications</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onNotify }>Turn on browser notifications</button>
             <p className="gl-hint">{ notifyText ?? 'Optional. Your browser will ask first. The notice only counts items from your entries. Nothing is sent anywhere.' }</p>
           </div>
         ) : null }

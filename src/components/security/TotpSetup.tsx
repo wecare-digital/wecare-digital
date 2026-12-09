@@ -345,8 +345,9 @@ const TotpSetup: React.FC = () => {
             codes. It is shown once and this screen does not store it.
           </p>
           <button className="ts-pill" type="button" data-public-ui
+            aria-live="polite"
             onClick={ () => void copySecret() }>
-            Copy key
+            { copyAction.isCopied( secret ) ? 'Copied' : 'Copy key' }
           </button>
 
           <label className="ts-label ts-label-field" htmlFor="ts-code">

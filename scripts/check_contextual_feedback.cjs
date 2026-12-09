@@ -1,0 +1,180 @@
+/**
+ * Offline behaviour checks for the contextual feedback hooks. No jest or DOM is
+ * available, so the real TypeScript hooks are transpiled with esbuild and run
+ * against a minimal synchronous React hook runtime with manual timers.
+ */
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const esbuild = require('esbuild');
+
+const ROOT = path.resolve(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+// Minimal hook runtime
+function createRuntime() {
+  const slots = []; let idx = 0; let cleanups = []; let pending = [];
+  let unmounted = false; let render = () => {};
+  const react = {
+    useState(init) {
+      const i = idx++;
+      if (!(i in slots)) slots[i] = typeof init === 'function' ? init() : init;
+      return [slots[i], (v) => { if (unmounted) return; slots[i] = typeof v === 'function' ? v(slots[i]) : v; render(); }];
+    },
+    useRef(init) { const i = idx++; if (!(i in slots)) slots[i] = { current: init }; return slots[i]; },
+    useMemo(fn, deps) { return memo(fn, deps); },
+    useCallback(fn, deps) { return memo(() => fn, deps); },
+    useEffect(fn, deps) {
+      const i = idx++; const prev = slots[i];
+      if (!prev || !deps || deps.some((d, k) => d !== prev.deps[k])) {
+        slots[i] = { deps };
+        pending.push(() => { if (prev && prev.cleanup) prev.cleanup(); const c = fn(); slots[i].cleanup = c; });
+      }
+    },
+  };
+  react.createElement = (t, p) => ({ t, p });
+  react.default = react;
+  function memo(fn, deps) {
+    const i = idx++; const prev = slots[i];
+    if (prev && deps && deps.every((d, k) => d === prev.deps[k])) return prev.value;
+    slots[i] = { deps, value: fn() }; return slots[i].value;
+  }
+  function mount(hook) {
+    const out = { current: null };
+    render = () => { idx = 0; out.current = hook(); const effects = pending; pending = []; effects.forEach((e) => e()); };
+    render();
+    out.unmount = () => { unmounted = true; slots.forEach((s) => s && s.cleanup && s.cleanup()); };
+    return out;
+  }
+  return { react, mount };
+}
+
+// Manual timers
+function createClock() {
+  let now = 0; let seq = 0; const timers = new Map();
+  return {
+    setTimeout(fn, ms) { const id = ++seq; timers.set(id, { at: now + ms, fn }); return id; },
+    clearTimeout(id) { timers.delete(id); },
+    advance(ms) {
+      now += ms;
+      for (const [id, t] of [...timers]) if (t.at <= now) { timers.delete(id); t.fn(); }
+    },
+  };
+}
+
+function load(file, rt, clock, extra = {}) {
+  const code = esbuild.transformSync(read(file), { loader: file.endsWith('x') ? 'tsx' : 'ts', format: 'cjs', jsx: 'transform' }).code;
+  const mod = { exports: {} };
+  const req = (n) => {
+    if (n === 'react') return rt.react;
+    if (extra[n]) return extra[n];
+    throw new Error('Unexpected import ' + n + ' in ' + file);
+  };
+  vm.runInNewContext(code, { module: mod, exports: mod.exports, require: req, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, navigator: extra.navigator, Object, Promise, Error }, { filename: file });
+  return mod.exports;
+}
+const flush = () => new Promise((r) => setImmediate(r));
+const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
+
+(async () => {
+  // useContextualFeedback
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const { useContextualFeedback } = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    const h = rt.mount(() => useContextualFeedback());
+    assert.equal(h.current.status, 'idle');
+    assert.equal(await h.current.run(async () => {}), true);
+    assert.equal(h.current.status, 'success');
+    clock.advance(3999); assert.equal(h.current.status, 'success');
+    clock.advance(1); assert.equal(h.current.status, 'idle', 'success reverts after 4s');
+
+    // timer reset: a new success restarts the countdown
+    await h.current.run(async () => {}); clock.advance(3000);
+    await h.current.run(async () => {}); clock.advance(3000);
+    assert.equal(h.current.status, 'success', 'second run restarts the revert timer');
+    clock.advance(1000); assert.equal(h.current.status, 'idle');
+
+    // errors persist without errorResetMs
+    assert.equal(await h.current.run(async () => { throw new Error('x'); }), false);
+    clock.advance(60000); assert.equal(h.current.status, 'error');
+
+    // stale result after a newer run is ignored
+    const slow = deferred();
+    const first = h.current.run(() => slow.promise.then(() => false));
+    await h.current.run(async () => {});
+    slow.resolve(); await first;
+    assert.equal(h.current.status, 'success', 'stale failure must not overwrite a newer success');
+
+    // stale result after unmount is ignored (no state write)
+    const late = deferred();
+    const pendingRun = h.current.run(() => late.promise);
+    h.unmount(); late.resolve(); await pendingRun; await flush();
+  }
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const { useContextualFeedback } = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    const h = rt.mount(() => useContextualFeedback({ errorResetMs: 4000 }));
+    await h.current.run(async () => false);
+    assert.equal(h.current.status, 'error');
+    clock.advance(4000); assert.equal(h.current.status, 'idle', 'error reverts when errorResetMs is set');
+  }
+
+  // useActionCopy: success and failure are scoped to the copied value and revert
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const fb = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    let fail = false;
+    const navigator = { clipboard: { writeText: async () => { if (fail) throw new Error('denied'); } } };
+    const { useActionCopy } = load('src/hooks/useActionCopy.ts', rt, clock, { './useContextualFeedback': fb, navigator });
+    const h = rt.mount(() => useActionCopy());
+    await h.current('A');
+    assert.ok(h.current.isCopied('A') && !h.current.isCopied('B'), 'Copied is scoped to the value');
+    fail = true;
+    await h.current('B');
+    assert.ok(h.current.isFailed('B'), 'failed value reports failure');
+    assert.ok(!h.current.isFailed('A') && !h.current.isCopied('A'), 'other controls are unaffected by a failure');
+    clock.advance(4000);
+    assert.ok(!h.current.isFailed('B'), 'failure label reverts');
+  }
+
+  // useInlineNotice: replacement, persistence of errors, auto-clear of success
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const fb = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    const publicText = load('src/lib/publicActionNotices.ts', rt, clock);
+    const normalization = load('src/lib/actionNotificationText.ts', rt, clock, {'./publicActionNotices':publicText});
+    const { useInlineNotice } = load('src/hooks/useInlineNotice.tsx', rt, clock, {
+      '../lib/actionNotificationText': normalization,
+      '../components/ui/ContextualFeedback': { ContextualFeedback: 'CF' },
+      './useContextualFeedback': fb,
+    });
+    const h = rt.mount(() => useInlineNotice());
+    assert.equal(h.current.feedback, null);
+    h.current.toast.error('Boom');
+    assert.equal(h.current.feedback.p.title, 'Boom');
+    clock.advance(60000); assert.ok(h.current.feedback, 'errors persist');
+    h.current.toast.success('Done');
+    assert.equal(h.current.feedback.p.title, 'Done', 'a later notice replaces the earlier one');
+    clock.advance(4000); assert.equal(h.current.feedback, null, 'success auto-clears');
+    h.current.toast.success('   '); assert.equal(h.current.feedback, null, 'blank successes are suppressed');
+    h.current.toast.error('Bearer abcdefghijklmnop'); assert.equal(h.current.feedback.p.title, publicText.publicActionText('failure'));
+    h.current.toast.success('undefined'); assert.equal(h.current.feedback.p.title, publicText.publicActionText('failure'), 'invalid success does not hide error');
+  }
+
+  // Source contracts for accessibility and the payment alert
+  const journey = read('src/components/orders/SubmitRequestJourney.tsx');
+  assert.match(journey, /gatewayFailed && <p ref=\{ gatewayAlertRef \} className="sr-journey-alert" role="alert"/, 'Payment failure is a persistent alert');
+  assert.match(journey, /gatewayAlertRef\.current\.scrollIntoView/, 'Payment alert scrolls into view');
+  assert.equal((journey.match(/setGatewayFailed\( false \)/g) || []).length >= 2, true, 'Payment alert clears on retry and confirmed payment');
+  for (const f of ['src/components/ContactCardBubble.tsx', 'src/components/workspace/commerce/Orders.tsx', 'src/components/workspace/whatsapp/calling.tsx', 'src/components/wa/copy.tsx']) {
+    const src = read(f);
+    assert.match(src, /<CopyAnnouncer/, 'Fixed aria-label copy buttons need a sibling live region: ' + f);
+    assert.doesNotMatch(src, /aria-live="polite"\s*\n?\s*(?:aria-label|title)=\{? ?[`"]Copy/, 'No aria-live on fixed aria-label buttons: ' + f);
+  }
+  assert.doesNotMatch(read('src/components/workspace/commerce/Orders.tsx'), /\? 'Copy failed' : display/, 'Order ID stays visible after a failed copy');
+  assert.match(read('src/hooks/useCustomerMenuQuickSend.ts'), /showToast\( 'whatsappAccepted' \)/, 'Confirmed send must be announced in the existing in-flow region');
+
+  console.log('Contextual feedback checks passed.');
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 
 /**
@@ -44,7 +44,7 @@ function fmtWhen ( at?: number ): string {
 interface Props { contactId: string; }
 
 const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ view, setView ] = useState<api.ConsentView | null>( null );
   const [ loading, setLoading ] = useState( false );
@@ -95,6 +95,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
 
   return (
     <div className="consent-panel">
+        { feedback }
       <div className="cp-head">
         <h4>Consent &amp; permissions</h4>
         <p>Evidence-based. Each channel shows its current state and the proof behind it. Recording appends to history — it never flips a boolean.</p>
@@ -138,7 +139,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
           <label>Source<select value={ source } onChange={ e => setSource( e.target.value ) }>{ SOURCES.map( s => <option key={ s } value={ s }>{ s }</option> ) }</select></label>
           <label className="cp-ref">Evidence reference<input type="text" value={ reference } placeholder="form id, message id, ticket…" onChange={ e => setReference( e.target.value ) } /></label>
         </div>
-        <button type="button" className="cp-btn" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</button>
+        <button type="button" className="cp-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</button>
       </div>
 
       <style jsx>{`

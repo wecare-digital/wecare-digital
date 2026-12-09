@@ -15,6 +15,7 @@
  * so a class name declared by either parent would arrive here unstyled.
  */
 import React from 'react';
+import { CopyAnnouncer } from './ui/ContextualFeedback';
 import { useActionCopy } from '../hooks/useActionCopy';
 import type { WaContactCard } from '../api/client';
 import { colors } from '../lib/design-tokens';
@@ -86,8 +87,9 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
                   cursor: 'pointer',
                 } }
               >
-                Copy
+                { copy.isCopied( p.phone as string ) ? 'Copied' : copy.isFailed( p.phone as string ) ? 'Copy failed' : 'Copy' }
               </button>
+              <CopyAnnouncer copied={ copy.isCopied( p.phone as string ) } failed={ copy.isFailed( p.phone as string ) } />
             </div>
           ) ) }
 

@@ -1,6 +1,6 @@
 /**
  * Public compatibility API: six strictly typed status keys, backed by the
- * ONE shared ActionNotificationProvider state machine and floating host.
+ * ONE shared ActionNotificationProvider state machine and in-flow feedback region.
  * Never allow raw provider/API text or whatsappFailed into a transient toast.
  */
 import React, { createContext, useCallback, useContext, useMemo } from 'react';

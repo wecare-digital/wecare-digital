@@ -11,7 +11,7 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { authFetch } from '../../../api/client';
 import { openExternal } from '../../../lib/capacitor';
 import { API_BASE } from '../../../config/constants';
@@ -23,7 +23,7 @@ const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-betwe
 const key: React.CSSProperties = { color: '#777' };
 
 const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ tenant, setTenant ] = useState<any>( null );
     const [ isAdmin, setIsAdmin ] = useState( false );
     const [ linked, setLinked ] = useState<boolean | null>( null );
@@ -132,6 +132,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
 
     const content = (
         <div style={ { maxWidth: 720, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="My WhatsApp Account" description="Your linked WhatsApp Business Account." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>My WhatsApp Account</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Your linked WhatsApp Business Account and its status.</p>

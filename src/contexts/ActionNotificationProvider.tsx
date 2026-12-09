@@ -1,5 +1,5 @@
 /**
- * ONE action-notification state machine and ONE floating host per mounted route.
+ * ONE action-notification state machine and ONE in-flow feedback region per mounted route.
  *
  * Public and Workspace keep compatibility hooks, but neither creates another
  * timer, queue, visible toast or independent renderer. Contextual validation,
@@ -9,7 +9,10 @@ import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
 import { useRouter } from 'next/router';
-import { publicActionText } from '../lib/publicActionNotices';
+import { createPortal } from 'react-dom';
+import { ActionFeedbackSlots, type FeedbackSlotKind } from './ActionFeedbackSlot';
+import ActionFeedbackNotice from '../components/ui/ActionFeedbackNotice';
+import { normalizeActionNotification } from '../lib/actionNotificationText';
 
 export type ActionNotificationType = 'success' | 'error' | 'warning' | 'info';
 type ActionNotificationScope = 'public' | 'workspace';
@@ -34,32 +37,7 @@ interface ActionNotificationAPI {
 
 const ActionContext = createContext<ActionNotificationAPI | null>(null);
 
-const INVALID_MESSAGES = new Set(['undefined', 'null', 'nan', '[object object]']);
-const FALLBACK: Record<Exclude<ActionNotificationType, 'success'>, string> = {
-  error: publicActionText('failure'),
-  warning: publicActionText('blocked'),
-  info: publicActionText('processing'),
-};
-
-/**
- * Avoid showing undefined, objects, stack traces, HTML error pages, tokens or
- * enormous backend error payloads as customer/staff feedback.
- *
- * An invalid SUCCESS is suppressed rather than changed into "Done.": that
- * would falsely claim an operation completed. Errors get approved safe copy.
- */
-export function normalizeActionNotification(
-  message: unknown, type: ActionNotificationType,
-): string | null {
-  const text = typeof message === 'string'
-    ? message.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
-    : '';
-  const invalid = !text || INVALID_MESSAGES.has(text.toLowerCase())
-    || text.length > 320
-    || /<\/?(?:html|script|body)[\s>]|<!doctype|\bBearer\s+[A-Za-z0-9_-]{10,}|Traceback \(most recent call last\)|(?:secret|api[_-]?key|access[_-]?token)\s*[:=]/i.test(text);
-  if (invalid) return type === 'success' ? null : FALLBACK[type];
-  return text;
-}
+export { normalizeActionNotification } from '../lib/actionNotificationText';
 
 export function useActionNotification(): ActionNotificationAPI {
   const value = useContext(ActionContext);
@@ -72,6 +50,11 @@ export function ActionNotificationProvider({
 }: { children: React.ReactNode; scope: ActionNotificationScope }): React.ReactElement {
   const router = useRouter();
   const [active, setActive] = useState<ActiveNotification | null>(null);
+  const [slots, setSlots] = useState<{ node: HTMLDivElement; kind: FeedbackSlotKind }[]>([]);
+  const register = useCallback((node: HTMLDivElement, kind: FeedbackSlotKind) => {
+    setSlots(current => [...current.filter(slot => slot.node !== node), { node, kind }]);
+    return () => setSlots(current => current.filter(slot => slot.node !== node));
+  }, []);
   const nextId = useRef(0);
   const activeId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -134,33 +117,17 @@ export function ActionNotificationProvider({
   useEffect(() => () => stopTimer(), [stopTimer]);
 
   const api = useMemo(() => ({ show, hide }), [show, hide]);
-  const isWorkspace = scope === 'workspace';
-
-  return (
-    <ActionContext.Provider value={api}>
+  const target = [...slots].reverse().find(slot => slot.kind === 'dialog')
+    ?? [...slots].reverse().find(slot => slot.kind === 'page');
+  // One renderer. Closing a dialog moves the existing result to the page slot;
+  // never claim it belongs to an unrelated control or lose a persistent error.
+  const notice = active ? <div data-wc-unified-action-notice-host="true" data-wc-feedback-scope={scope}>
+    <ActionFeedbackNotice key={active.id} type={active.type} message={active.message} onDismiss={() => hide(active.id)} />
+  </div> : null;
+  return <ActionContext.Provider value={api}>
+    <ActionFeedbackSlots.Provider value={register}>
       {children}
-      <div
-        className={`wc-action-toast-host${isWorkspace ? ' wc-action-toast-host--workspace' : ' wc-public-toast-host'}`}
-        data-wc-public-toast-host={isWorkspace ? undefined : 'true'}
-        data-wc-unified-action-notice-host="true"
-      >
-        {active && (
-          <div
-            key={active.id}
-            className={`wc-action-toast${isWorkspace ? ' toast' : ' wc-public-notice is-toast'}`}
-          data-notice-tone={active.type}
-            role={active.type === 'error' || active.type === 'warning' ? 'alert' : 'status'}
-            aria-live={active.type === 'error' || active.type === 'warning' ? 'assertive' : 'polite'}
-            aria-atomic="true"
-          >
-            <span className="toast-message">{active.message}</span>
-            {isWorkspace && (
-              <button type="button" className="toast-close"
-                aria-label="Dismiss notification" onClick={() => hide(active.id)}>✕</button>
-            )}
-          </div>
-        )}
-      </div>
-    </ActionContext.Provider>
-  );
+      {notice && (target ? createPortal(notice, target.node) : notice)}
+    </ActionFeedbackSlots.Provider>
+  </ActionContext.Provider>;
 }

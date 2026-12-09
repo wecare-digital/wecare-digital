@@ -236,7 +236,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
         ) : loadError && wabas.length === 0 ? (
           <div className="loading-state">
             <p style={{ color: 'var(--accent)', marginBottom: 8 }}>{loadError}</p>
-            <button onClick={loadData} style={{ padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer' }}>Retry</button>
+            <Button size="sm" variant="secondary" onClick={loadData}>Retry</Button>
           </div>
         ) : (
           <div className="dashboard-content">

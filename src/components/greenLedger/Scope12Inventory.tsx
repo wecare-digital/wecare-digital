@@ -189,7 +189,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
           <legend>Activity lines</legend>
           <p className="gl-hint">Add one line for each fuel or purchased energy use at each site and period. Instrument fields are for Scope 2 market-based only.</p>
           <div className="gl-actions">
-            <button type="button" className="gl-btn" disabled={ form.lines.length >= MAX_LINES } onClick={ () => setForm( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ form.lines.length >= MAX_LINES } onClick={ () => setForm( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</button>
           </div>
         </fieldset>
         { form.lines.map( ( r, index ) => (
@@ -198,13 +198,13 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
             <div className="gl-grid">
               { ACTIVITY_FIELDS.map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
             </div>
-            <button type="button" className="gl-btn" onClick={ () => setForm( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => setForm( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</button>
           </fieldset>
         ) ) }
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary">{ inv ? 'Build the inventory again' : 'Build the inventory' }</button>
-          <button type="button" className="gl-btn" onClick={ onClear }>Clear the form</button>
+          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary">{ inv ? 'Build the inventory again' : 'Build the inventory' }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onClear }>Clear the form</button>
         </div>
       </form>
 

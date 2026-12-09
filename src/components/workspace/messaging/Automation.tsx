@@ -7,7 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -30,7 +30,7 @@ const TRIGGER_TYPE_OPTIONS: SelectOption[] = [
 ];
 
 const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ rules, setRules ] = useState<api.AutomationRule[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ draft, setDraft ] = useState<Partial<api.AutomationRule>>( BLANK );
@@ -67,6 +67,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="au-wrap">
                 <PageHeader title="Automation" subtitle="Cross-channel auto-reply rules — keyword triggers, instant replies" icon="settings" />
 

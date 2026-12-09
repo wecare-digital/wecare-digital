@@ -10,6 +10,7 @@
  * server's own decision from /wa-business/flow-launch-status rather than recomputing it.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Button from '../../ui/Button';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import * as api from '../../../api/client';
 import { useToastContext } from '../../../contexts/ToastContext';
@@ -339,7 +340,7 @@ export default function SubscribeSettings () {
         Opening message and button (the customer is “Returning” when a saved address exists), then the screens Subscribe → Address → Review → Subscribed.
         Correction messages name the screen to fix. The confirmation below appears on the final screen with the Customer ID.
       </p>
-      { messagesError && <p role="alert">{ messagesError } <button type="button" style={ button } onClick={ () => void retryMessages() }>Retry loading messages</button></p> }
+      { messagesError && <p role="alert">{ messagesError } <Button type="button" size="sm" variant="secondary" onClick={ () => void retryMessages() }>Retry loading messages</Button></p> }
       { !messagesReady && !messagesError && <p>Loading Subscribe messages…</p> }
       <fieldset disabled={ !messagesReady || messagesSaving } style={ { border: 0, padding: 0, margin: 0 } }>
         { SCENARIOS.map( scenario => <fieldset key={ scenario } style={ { margin: '12px 0', padding: 12, border: '1px solid var(--border)', borderRadius: 12 } }>

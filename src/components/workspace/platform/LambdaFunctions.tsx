@@ -8,7 +8,7 @@
 import React, { useState, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { verifyAdminAccess } from '../../../api/client';
 
 interface PageProps {
@@ -89,7 +89,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
   const [ category, setCategory ] = useState( 'All' );
   const [ expandedFn, setExpandedFn ] = useState<string | null>( null );
   const [ editMode, setEditMode ] = useState( false );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
 
   const filtered = useMemo( () => {
     return LAMBDA_FUNCTIONS.filter( fn => {
@@ -127,6 +127,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
 
   const body = (
       <div className="inner-page-container" style={ { background: '#fff' } }>
+          { feedback }
         {/* Header */ }
         <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 } }>
           <div>

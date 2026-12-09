@@ -4,7 +4,7 @@
  */
 import React, { useState, useEffect, useCallback } from 'react';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
 
@@ -22,7 +22,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
     const [ loading, setLoading ] = useState( true );
     const [ showCreate, setShowCreate ] = useState( false );
     const [ creating, setCreating ] = useState( false );
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
 
     // Create form state
     const [ newName, setNewName ] = useState( '' );
@@ -89,6 +89,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
 
     return (
         <div style={ { padding: 16 } }>
+            { feedback }
             {/* Header */ }
             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>
                 <div>

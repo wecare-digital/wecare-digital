@@ -6,6 +6,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
+import { CopyAnnouncer } from '../../ui/ContextualFeedback';
 import SEO from '../../../components/SEO';
 import { useToastContext } from '../../../contexts/ToastContext';
 import { useActionCopy } from '../../../hooks/useActionCopy';
@@ -1857,8 +1858,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                           padding: '4px 8px', minWidth: '44px', minHeight: '44px', borderRadius: '4px', fontSize: 'var(--text-xs)', cursor: 'pointer',
                         } }
                       >
-                        Copy
+                        { copy.isCopied( step.code! ) ? 'Copied' : copy.isFailed( step.code! ) ? 'Copy failed' : 'Copy' }
                       </button>
+                      <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>
                   </div>
                 ) }

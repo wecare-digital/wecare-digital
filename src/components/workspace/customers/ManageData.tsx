@@ -296,7 +296,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
                 <strong>{ group.value }</strong>
                 <small>{ group.contacts.length } records</small>
                 { group.contacts.length >= 2 && (
-                  <button type="button" className="preview-btn" onClick={ () => startPreview( group ) }>Preview merge</button>
+                  <button type="button" className="preview-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => startPreview( group ) }>Preview merge</button>
                 ) }
               </div>
               <div className="customer-list">
@@ -340,8 +340,8 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
                 <ul>{ preview.preserved.map( item => <li key={ item }>{ item }</li> ) }</ul>
               </div>
               <div className="merge-actions">
-                <button type="button" className="ghost" onClick={ () => setPreview( null ) } disabled={ merging }>Cancel</button>
-                <button type="button" className="primary" onClick={ runMerge }
+                <button type="button" className="ghost" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => setPreview( null ) } disabled={ merging }>Cancel</button>
+                <button type="button" className="primary" data-wc-action="primary" data-wc-action-size="sm" onClick={ runMerge }
                   disabled={ merging || preview.classification !== 'safe' }>
                   { merging ? 'Merging…' : preview.classification === 'safe' ? 'Review & merge' : 'Cannot merge' }
                 </button>
