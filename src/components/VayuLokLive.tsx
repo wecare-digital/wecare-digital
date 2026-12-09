@@ -3449,11 +3449,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><button type="button" className="nc-v10-swap" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones">⇄</button></div>
                   <div className="nc-v10-utility-pair">
                     <div className="nc-v10-utility-pane">
-                      <span className="nc-v10-field-label">From</span>
-                      
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>From</PublicSearchLabel>
                         <input
                           id="vl-live-world-from"
+                          data-public-selected-placeholder=""
                           type="search"
                           role="combobox"
                           value={ utilityQueries[ 'world-from' ] }
@@ -3471,7 +3471,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           aria-autocomplete="list"
                           aria-expanded={ utilityOpenSlot === 'world-from' && utilityResults.length > 0 }
                           aria-activedescendant={ utilityOpenSlot === 'world-from' && utilityActive >= 0 ? `vl-live-world-from-option-${utilityActive}` : undefined }
-                          placeholder={ worldFrom.name || 'Search city or pincode' }
+                          placeholder={ worldFrom.name || '' }
                           autoComplete="off"
                           autoCorrect="off"
                           spellCheck={ false }
@@ -3503,11 +3503,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     
 
                     <div className="nc-v10-utility-pane">
-                      <span className="nc-v10-field-label">To</span>
-                      
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>To</PublicSearchLabel>
                         <input
                           id="vl-live-world-to"
+                          data-public-selected-placeholder=""
                           type="search"
                           role="combobox"
                           value={ utilityQueries[ 'world-to' ] }
@@ -3523,7 +3523,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           aria-autocomplete="list"
                           aria-expanded={ utilityOpenSlot === 'world-to' && utilityResults.length > 0 }
                           aria-activedescendant={ utilityOpenSlot === 'world-to' && utilityActive >= 0 ? `vl-live-world-to-option-${utilityActive}` : undefined }
-                          placeholder={ worldTo.name || 'Search city or pincode' }
+                          placeholder={ worldTo.name || '' }
                           autoComplete="off"
                           autoCorrect="off"
                           spellCheck={ false }

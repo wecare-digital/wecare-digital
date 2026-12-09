@@ -59,9 +59,13 @@ def field(name, comparison=False):
     if name.startswith("world"):
         classes += " vl-live-world-search"
     scope = "fixture-compare" if comparison else "fixture-live"
-    label = '' if name.startswith("world") else '<span data-public-field-label-row=""><span data-public-field-label="">Search city or PIN code</span></span>'
+    world = name.startswith("world")
+    label_text = {"world-from": "From", "world-to": "To"}.get(name, "Search city or PIN code")
+    label = f'<span data-public-field-label-row=""><span data-public-field-label="">{label_text}</span></span>'
+    selection = ' data-public-selected-placeholder=""' if world else ''
+    placeholder = "Kolkata" if world else "Search city or PIN code"
     return (f'<div class="{classes}" data-public-search-field="compact">' + label +
-            f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="Search city or PIN code">'
+            f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="{placeholder}"{selection}>'
             '<button class="public-search-clear" type="button">Clear</button>'
             '<button class="voice-search-mic" type="button">Mic</button></div>')
 
@@ -113,8 +117,17 @@ function check(frame, scenario) {
     if (pad !== 10)
       fail(input.getAttribute('aria-label') + ': unexpected leading padding (' + pad + ')');
     const radii = [parent,input,...parent.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>win.getComputedStyle(node).borderRadius);
-    const integrated = !input.getAttribute('aria-label').startsWith('world');
-    const expected = [integrated ? '13px' : '10px', '10px', '50%', '50%'];
+    const integrated = true;
+    const expected = ['13px', '10px', '50%', '50%'];
+    const label = parent.querySelector('[data-public-field-label]');
+    if (!label) fail('missing integrated label');
+    if (input.hasAttribute('data-public-selected-placeholder')) {
+      const side = input.getAttribute('aria-label');
+      if (label.textContent !== (side === 'world-from' ? 'From' : 'To')) fail(side + ': wrong default label');
+      input.value = '';
+      if (win.getComputedStyle(input,'::placeholder').opacity !== '1') fail(side + ': selected city hidden at rest');
+      input.value = 'Kolkata';
+    }
     if (radii.some((radius,index)=>radius!==expected[index])) fail(input.getAttribute('aria-label') + ': V4 search frame and circular accessories (' + radii.join(', ') + ')');
     const frameRect = parent.getBoundingClientRect();
     const controlRects = [input,...parent.querySelectorAll('button')].map(node=>node.getBoundingClientRect());

@@ -13,6 +13,7 @@ import Table from '../../../components/ui/Table';
 import InstructionsContent from '../../../components/seo/InstructionsContent';
 import { seoToolsFetch } from '../../../api/seo';
 
+import Button from '../../ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 interface SitePage {
   path: string; name: string; type: string; url: string;
@@ -230,8 +231,8 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
     </div>
     {/* Type filters */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 8, flexWrap: 'wrap' }}>
-      <button onClick={() => setFilter('all')} style={{ ...btn, background: filter === 'all' ? 'var(--lime)' : '#f3f4f6', fontWeight: filter === 'all' ? 600 : 400 }}>All ({pages.length})</button>
-      {types.map((t: string) => <button key={t} onClick={() => { setFilter(t); selNone(); }} style={{ ...btn, background: filter === t ? 'var(--lime)' : '#f3f4f6', fontWeight: filter === t ? 600 : 400 }}>{t} ({pages.filter((p: SitePage) => p.type === t).length})</button>)}
+      <Button variant={ filter === 'all' ? 'primary' : 'secondary' } size="sm" onClick={() => setFilter('all')}>All ({pages.length})</Button>
+      {types.map((t: string) => <Button variant={ filter === t ? 'primary' : 'secondary' } size="sm" key={t} onClick={() => { setFilter(t); selNone(); }}>{t} ({pages.filter((p: SitePage) => p.type === t).length})</Button>)}
     </div>
     {/* Status filters */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -241,11 +242,11 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
       <div style={{ flex: 1 }} />
       {selected.size > 0 && (<div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
         <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{selected.size} selected</span>
-        <button onClick={() => onBulkClean([...selected].map((path: string) => { const p = pages.find((x: SitePage) => x.path === path); return { path, name: p?.name || path, type: p?.type || 'site' }; }))} disabled={!!bulkRunning} style={{ ...btn, background: 'var(--warning-bg)', fontWeight: 600 }}>{bulkRunning === 'clean' ? 'Cleaning...' : `Bulk Clean (${selected.size})`}</button>
-        {(() => { const ids = [...selected].map((s: string) => getAudit(s)).filter((a: any) => a?.status === 'pending_review').map((a: any) => a!.id); return ids.length ? <button onClick={() => onBulkApprove(ids)} disabled={!!bulkRunning} style={{ ...btn, background: '#dbeafe', fontWeight: 600 }}>Bulk Approve ({ids.length})</button> : null; })()}
-        <button onClick={selNone} style={{ ...btn, background: '#f3f4f6' }}>Clear</button>
+        <Button variant="secondary" size="sm" onClick={() => onBulkClean([...selected].map((path: string) => { const p = pages.find((x: SitePage) => x.path === path); return { path, name: p?.name || path, type: p?.type || 'site' }; }))} disabled={!!bulkRunning}>{bulkRunning === 'clean' ? 'Cleaning...' : `Bulk Clean (${selected.size})`}</Button>
+        {(() => { const ids = [...selected].map((s: string) => getAudit(s)).filter((a: any) => a?.status === 'pending_review').map((a: any) => a!.id); return ids.length ? <Button variant="secondary" size="sm" onClick={() => onBulkApprove(ids)} disabled={!!bulkRunning}>Bulk Approve ({ids.length})</Button> : null; })()}
+        <Button variant="secondary" size="sm" onClick={selNone}>Clear</Button>
       </div>)}
-      {selected.size === 0 && filtered.length > 0 && <button onClick={selAll} style={{ ...btn, background: '#f3f4f6' }}>Select All ({filtered.length})</button>}
+      {selected.size === 0 && filtered.length > 0 && <Button variant="secondary" size="sm" onClick={selAll}>Select All ({filtered.length})</Button>}
     </div>
 
     <div style={{ overflowX: 'auto' }}>
@@ -260,8 +261,8 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
           { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(p.path)} /> },
           { key: 'status', header: 'Status', render: p => { const a = getAudit(p.path); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
           { key: 'actions', header: 'Actions', render: p => { const a = getAudit(p.path); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, p.type)} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
-              {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
+              <Button variant="secondary" size="sm" onClick={() => onCleanAudit(p.path, p.name, p.type)} disabled={!!bulkRunning} title="Remove stored audits">Clean</Button>
+              {a && <Button variant="secondary" size="sm" onClick={() => onViewAudit(a)}>View</Button>}
             </div>; } },
         ]} />
     </div>
@@ -293,8 +294,8 @@ function SystemPagesTab({ pages, bulkRunning, onCleanAudit, onViewAudit, getAudi
           { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(p.path)} /> },
           { key: 'status', header: 'Status', render: p => { const a = getAudit(p.path); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
           { key: 'actions', header: 'Actions', render: p => { const a = getAudit(p.path); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(p.path, p.name, 'system')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
-              {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
+              <Button variant="secondary" size="sm" onClick={() => onCleanAudit(p.path, p.name, 'system')} disabled={!!bulkRunning} title="Remove stored audits">Clean</Button>
+              {a && <Button variant="secondary" size="sm" onClick={() => onViewAudit(a)}>View</Button>}
               <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ ...btn, background: '#f3f4f6', textDecoration: 'none', color: '#374151', display: 'inline-flex', alignItems: 'center' }}>Open</a>
             </div>; } },
         ]} />
@@ -334,8 +335,8 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
     </div>
     {/* No SEO filter */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
-      <button onClick={() => setShowNoSeo(false)} style={{ ...btn, background: !showNoSeo ? 'var(--lime)' : '#f3f4f6', fontWeight: !showNoSeo ? 600 : 400 }}>All ({products.length})</button>
-      <button onClick={() => setShowNoSeo(true)} style={{ ...btn, background: showNoSeo ? '#e5e7eb' : '#f3f4f6', color: showNoSeo ? '#374151' : 'var(--text-muted)', fontWeight: showNoSeo ? 600 : 400 }}>No SEO ({noSeoCount})</button>
+      <Button variant={ !showNoSeo ? 'primary' : 'secondary' } size="sm" onClick={() => setShowNoSeo(false)}>All ({products.length})</Button>
+      <Button variant="secondary" size="sm" onClick={() => setShowNoSeo(true)}>No SEO ({noSeoCount})</Button>
     </div>
     <div style={{ overflowX: 'auto' }}>
       <Table<ProductPage> ariaLabel="Product pages" keyField="id" data={filtered} emptyMessage="No products match filter." columns={[
@@ -350,8 +351,8 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
           { key: 'score', header: 'Score', render: p => <AuditScore a={getAudit(productAuditPath(p))} /> },
           { key: 'status', header: 'Status', render: p => { const a = getAudit(productAuditPath(p)); return a ? <StatusBadge status={a.status} /> : <span style={{ color: '#9ca3af', fontSize: 'var(--text-xs)' }}>-</span>; } },
           { key: 'actions', header: 'Actions', render: p => { const productPath = productAuditPath(p); const a = getAudit(productPath); return <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-              <button onClick={() => onCleanAudit(productPath, p.name, 'product')} disabled={!!bulkRunning} title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
-              {a && <button onClick={() => onViewAudit(a)} style={{ ...btn, background: '#f3f4f6' }}>View</button>}
+              <Button variant="secondary" size="sm" onClick={() => onCleanAudit(productPath, p.name, 'product')} disabled={!!bulkRunning} title="Remove stored audits">Clean</Button>
+              {a && <Button variant="secondary" size="sm" onClick={() => onViewAudit(a)}>View</Button>}
             </div>; } },
         ]} />
     </div>
@@ -388,7 +389,7 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
           <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page Name (optional)</label>
           <input value={newPageName} onChange={(e: any) => setNewPageName(e.target.value)} placeholder="My New Page" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
         </div>
-        <button onClick={addCustomPage} disabled={!newPageUrl.trim()} style={{ ...btn, background: 'var(--lime)', fontWeight: 600, padding: '8px 16px', fontSize: 'var(--text-sm)' }}>Add Page</button>
+        <Button variant="primary" size="sm" onClick={addCustomPage} disabled={!newPageUrl.trim()}>Add Page</Button>
       </div>
     </div>
     {customPages.length > 0 ? (<>
@@ -402,8 +403,8 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
           { key: 'name', header: 'Page', render: p => <a href={p.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline', fontWeight: 600 }}>{p.name}</a> },
           { key: 'path', header: 'Path', render: p => <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontFamily: 'monospace' }}>{p.path}</span> },
           { key: 'actions', header: 'Actions', render: p => <div style={{ display: 'flex', gap: 3, justifyContent: 'center' }}>
-            <button onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits" style={{ ...btn, background: 'var(--warning-bg)' }}>Clean</button>
-            <button onClick={() => onRemove(p.path)} style={{ ...btn, background: '#e5e7eb', color: '#374151' }}>Remove</button>
+            <Button variant="secondary" size="sm" onClick={() => onCleanAudit(p.path, p.name, 'custom')}  title="Remove stored audits">Clean</Button>
+            <Button variant="secondary" size="sm" onClick={() => onRemove(p.path)}>Remove</Button>
           </div> },
         ]} />
     </div></>) : <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No custom pages added yet.</div>}
@@ -461,7 +462,7 @@ function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit |
         <h2 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, margin: 0 }}>{audit.blogTitle}</h2>
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>/{audit.blogSlug} — <span style={{ padding: '1px 6px', background: '#f0fdf4', borderRadius: 4, fontSize: 'var(--text-xs)' }}>{audit.pageType}</span> — {new Date(audit.createdAt).toLocaleString()} — {audit.status}{audit.aiModel && <span style={{ marginLeft: 8, fontSize: 'var(--text-xs)', color: '#9ca3af' }}>({audit.aiModel})</span>}</div>
       </div>
-      <button onClick={() => onSelect(null as any)} style={{ ...btn, background: '#f3f4f6', padding: '6px 14px' }}>← Back</button>
+      <Button variant="secondary" size="sm" onClick={() => onSelect(null as any)}>← Back</Button>
     </div>
 
     {/* Score Card + Actions */}
@@ -470,7 +471,7 @@ function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit |
       <div style={{ fontSize: 'var(--text-3xl)', color: '#9ca3af' }}>{'>'}</div>
       <div style={{ textAlign: 'center' }}><div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>AFTER</div><div style={{ fontSize: 'var(--h1)', fontWeight: 800, color: '#22c55e' }}>{audit.seoScoreAfter}</div></div>
       <div style={{ flex: 1 }} />
-      {audit.status === 'pending_review' && <div style={{ display: 'flex', gap: 8 }}><button onClick={() => onAction(audit.id, 'approve')} style={{ ...btn, background: 'var(--lime)', fontWeight: 600, padding: '6px 16px' }}>Approve</button><button onClick={() => onAction(audit.id, 'reject')} style={{ ...btn, background: '#e5e7eb', padding: '6px 16px' }}>Reject</button></div>}
+      {audit.status === 'pending_review' && <div style={{ display: 'flex', gap: 8 }}><Button variant="primary" size="sm" onClick={() => onAction(audit.id, 'approve')}>Approve</Button><Button variant="secondary" size="sm" onClick={() => onAction(audit.id, 'reject')}>Reject</Button></div>}
       {audit.status === 'approved' && <span style={{ padding: '6px 14px', background: '#dbeafe', color: '#1e40af', borderRadius: 8, fontSize: 'var(--text-xs)', fontWeight: 600 }}>Approved — apply is available for blog posts only</span>}
       {audit.status === 'applied' && <span style={{ padding: '6px 14px', background: '#dcfce7', color: '#166534', borderRadius: 8, fontSize: 'var(--text-xs)', fontWeight: 600 }}>Applied {audit.appliedAt ? new Date(audit.appliedAt).toLocaleString() : ''}</span>}
     </div>
@@ -621,8 +622,8 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
         <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Swdhya" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()} style={{ ...btn, background: 'var(--lime)', fontWeight: 600, padding: '8px 20px', fontSize: 'var(--text-sm)' }}>{publishing ? 'Publishing...' : 'Publish'}</button>
-        <button onClick={() => { setTitle(''); setContent(''); setTags(''); setHashtags(''); setCategory(''); }} style={{ ...btn, background: '#f3f4f6', padding: '8px 20px', fontSize: 'var(--text-sm)' }}>Clear</button>
+        <Button variant="primary" size="sm" onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()}>{publishing ? 'Publishing...' : 'Publish'}</Button>
+        <Button variant="secondary" size="sm" onClick={() => { setTitle(''); setContent(''); setTags(''); setHashtags(''); setCategory(''); }}>Clear</Button>
       </div>
     </div>
     <div className="card" style={{ padding: 16 }}>
