@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Inbox — conversation-grouped view across ALL channels.
  *
@@ -1093,7 +1094,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                 <PageHeader title="Unified Inbox" subtitle="All channels in one place — WhatsApp, SMS, Email, RCS, Voice" icon="message" />
 
                 <div className="ui-toolbar">
-                    <input className="ui-search" placeholder="Search conversations…" value={ search } onChange={ e => setSearch( e.target.value ) } />
+                    <WorkspaceSearchField label="Search conversations" value={search} onChange={setSearch} style={{flex:"1 1 180px"}} />
                     { /* The first control migrated in this file, in batch 2b. Four of the six
                          that remained followed in 2c - the WABA chooser, the India
                          TRANSACTIONAL/PROMOTIONAL SMS class, and the two voice pickers - and the

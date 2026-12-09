@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
@@ -129,7 +130,7 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
       </div>
 
       <div className="filters">
-        <input aria-label="Search call history" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search number, call ID, status..." />
+        <WorkspaceSearchField label="Search call history" value={query} onChange={setQuery} style={{flex:1}} />
         <Select ariaLabel="Direction" value={direction} onChange={value => setDirection(value as 'all' | 'INBOUND' | 'OUTBOUND')}
           options={[{value:'all',label:'All directions'},{value:'INBOUND',label:'Inbound'},{value:'OUTBOUND',label:'Outbound'}]} />
         <DateField ariaLabel="Start date" value={startDate} onChange={setStartDate} style={DATE_STYLE} />

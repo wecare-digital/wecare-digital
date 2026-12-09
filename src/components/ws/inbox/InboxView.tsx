@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 /**
  * InboxView — the fresh, mobile-first conversation inbox for /ws/inbox (FEAT-004).
  *
@@ -244,21 +245,7 @@ const InboxView: React.FC = () => {
             <p className="ib-eyebrow">Workspace / Inbox</p>
             <h1 className="ib-title">Inbox</h1>
           </div>
-          <label className="ib-search">
-            <span className="ib-search-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-              </svg>
-            </span>
-            <input
-              type="search"
-              className="ib-search-input"
-              placeholder="Search conversations"
-              value={ query }
-              onChange={ e => setQuery( e.target.value ) }
-              aria-label="Search conversations"
-            />
-          </label>
+          <WorkspaceSearchField label="Search conversations" value={query} onChange={setQuery} style={{width:"100%"}} />
                   </header>
 
         { overview.unavailableChannels.length > 0 && (

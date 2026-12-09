@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * Native blog browser.
  *
@@ -63,13 +64,7 @@ const BlogManager: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             Published native posts. Editorial audits and revisions are handled separately.
           </p>
         </div>
-        <input
-          aria-label="Search blog posts"
-          value={ search }
-          onChange={ event => setSearch( event.target.value ) }
-          placeholder="Search title, slug or category"
-          style={ { minWidth: 280, maxWidth: '100%' } }
-        />
+        <WorkspaceSearchField label="Search blog posts" value={search} onChange={setSearch} style={{width:"min(100%, 320px)"}} />
       </div>
 
       { loading && <p style={ { color: 'var(--text-muted)' } }>Loading posts…</p> }

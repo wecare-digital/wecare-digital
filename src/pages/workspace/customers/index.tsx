@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 /**
  * Customers Management Page
@@ -1387,12 +1388,7 @@ const Customers: React.FC<PageProps> = () => {
           </span>
 
           {/* Search */}
-          <div className="contacts-search-wrap">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-              <path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35M11 6a5 5 0 0 1 5 5m3 0a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/>
-            </svg>
-            <input ref={searchInputRef} aria-label="Search customers" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search customers..." className="contacts-search-input" onFocus={focusStyle} onBlur={blurStyle} />
-          </div>
+          <WorkspaceSearchField label="Search customers" value={searchQuery} onChange={setSearchQuery} inputRef={searchInputRef} style={{flex:"1 1 220px"}} />
 
           {/* Action buttons */}
           <button onClick={() => { resetForm(); setShowModal(true); }} title="Add customer (N)" aria-label="Add customer" className="contacts-primary-action">

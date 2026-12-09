@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import DataLoading from '../../../components/ui/DataLoading';
 /**
  * WhatsApp Template Management
@@ -560,13 +561,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         {/* Search - only show for templates */ }
         { activeTab === 'my-templates' && (
           <div className="search-section">
-            <input
-              type="text"
-              placeholder="Search templates..."
-              value={ searchQuery }
-              onChange={ ( e ) => setSearchQuery( e.target.value ) }
-              className="search-input"
-            />
+            <WorkspaceSearchField label="Search templates" value={searchQuery} onChange={setSearchQuery} />
           </div>
         ) }
 

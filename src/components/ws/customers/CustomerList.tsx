@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import Select from '../../ui/Select';
 /**
  * /ws/customers — a responsive customer directory using the shared /ws design system.
@@ -502,17 +503,7 @@ const CustomerList: React.FC = () => {
 
       <div className={styles.directory}>
         <div className={styles.toolbar}>
-          <label className={styles.searchBox}>
-            <SearchGlyph />
-            <input ref={searchRef} type="search" value={search} disabled={bulkBusy} onChange={e => setSearch(e.target.value)}
-              placeholder="Search customers, numbers, addresses…" aria-label="Search customers" autoComplete="off" />
-            {search && <button type="button" disabled={bulkBusy}
-              onClick={() => { if (!bulkBusy) { setSearch(''); searchRef.current?.focus(); } }}
-              aria-label="Clear customer search">
-              <CloseGlyph />
-            </button>}
-            <kbd>/</kbd>
-          </label>
+          <WorkspaceSearchField label="Search customers" value={search} onChange={setSearch} disabled={bulkBusy} inputRef={searchRef} autoComplete="off" style={{flex:"1 1 200px"}} /><kbd aria-hidden="true">/</kbd>
           <div className={styles.utilityButtons}>
             <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" onClick={exportVisible}
               disabled={loading || bulkBusy || loadError !== '' || visible.length === 0}>Export CSV</button>
