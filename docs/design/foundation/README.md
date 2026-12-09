@@ -28,3 +28,6 @@ Home ClosingBand and shared PillButton, Button and IconButton use the V6 action 
 ## V6 navigation continuation
 
 [More products](samples/v6-more-products.svg) is a reference concept, not a live screenshot. Header uses the shared secondary action and circular glyph; the original double-chevron SVG and scroll behaviour remain. Public, Workspace and compact /ws no longer render standalone skip controls; existing main landmarks and the shared Alt+Shift+M shortcut remain. Release contracts now validate the intended keyboard behaviour rather than the removed links.
+
+## Tracking
+See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/), [tokens/](tokens/) and [screenshots/](screenshots/). V6 sizes and icon tones, the shared busy glyph and the V7 `useActionStatus` primitive are documented there.

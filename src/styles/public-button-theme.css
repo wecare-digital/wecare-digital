@@ -368,7 +368,17 @@
   background-image:none!important; border:2px solid var(--public-forest-ink)!important; border-inline-end-color:transparent!important;
   animation:public-form-spin .8s linear infinite; scale:none;
 }
-@media(max-width:767px) { [data-wc-action] { --wc-action-type:18px; } }
+/* Sizes: md is the V6 default; sm for compact tables, lg for full-width forms. */
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { min-block-size:36px!important; padding:4px 6px 4px 12px!important; --wc-action-type:15px; }
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) [data-wc-action-glyph] { inline-size:26px!important; block-size:26px!important; flex-basis:26px!important; }
+:is(button,a)[data-wc-action][data-wc-action-size="lg"]:not([data-wc-action="icon"]) { min-block-size:52px!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="sm"] { inline-size:36px!important; min-inline-size:36px!important; block-size:36px!important; min-block-size:36px!important; flex-basis:36px; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="lg"] { inline-size:52px!important; min-inline-size:52px!important; block-size:52px!important; min-block-size:52px!important; flex-basis:52px; }
+/* Icon tones: quiet and destructive icon actions must not look like the lime primary. */
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"] { background:#fff!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"] { background:#f3f4f4!important; color:#374151!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"]:hover:not(:disabled), :is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"]:hover:not(:disabled) { background:#e1e4e5!important; }
+@media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:18px; } }
 @media(max-width:320px) { :is(button,a)[data-wc-action]:not([data-wc-action="icon"]) { gap:6px; padding-inline:10px 6px!important; } }
 @media(forced-colors:active) {
   :is(button,a)[data-wc-action] { border:1px solid ButtonText!important; }
@@ -378,3 +388,22 @@
 @media(prefers-reduced-motion:reduce) { [data-wc-action], [data-wc-action] *, [data-wc-action]::after { animation:none!important; transition:none!important; } }
 
 :is(button,a)[data-wc-action]:not([data-wc-action-arrow])::after { content:none!important; }
+
+/* V8 selection foundation (docs/design/foundation/samples/v8-selection-controls.svg).
+   Tabs are opt-in through the shared Tabs component; native checkbox/radio through .wc-check. */
+.tabs[data-wc-tabs] { display:flex; gap:4px; padding:4px; background:#f3f9e0!important; border:0!important; border-radius:16px; overflow-x:auto; }
+.tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn {
+  flex:1 1 auto; min-block-size:44px; padding:8px 18px!important; border:0!important; border-radius:12px!important;
+  background:transparent!important; color:var(--public-forest-ink,#1a3a2a)!important; font:500 17px/1.3 var(--font-sans)!important; box-shadow:none!important;
+}
+.tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover { background:#ebf5d2!important; }
+.tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important; }
+.tabs[data-wc-tabs] > .tab-btn:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; }
+.wc-check { appearance:none; -webkit-appearance:none; inline-size:30px; block-size:30px; flex:0 0 30px; margin:0; display:inline-grid; place-items:center; box-sizing:border-box; background:#f3f9e0; border:1.5px solid #6b7f3a; border-radius:8px; cursor:pointer; }
+.wc-check[type="radio"] { border-radius:50%; inline-size:32px; block-size:32px; flex-basis:32px; }
+.wc-check:checked { background:var(--public-brand-lime,#d1f470); border-color:var(--public-brand-lime,#d1f470); }
+.wc-check[type="checkbox"]:checked::after { content:""; inline-size:16px; block-size:9px; border-inline-start:3px solid #1a3a2a; border-block-end:3px solid #1a3a2a; transform:translateY(-2px) rotate(-45deg); }
+.wc-check[type="radio"]:checked::after { content:""; inline-size:14px; block-size:14px; border-radius:50%; background:#1a3a2a; }
+.wc-check:focus-visible { outline:2px solid var(--public-control-focus); outline-offset:2px; }
+.wc-check:disabled { background:#f1f3ef; border-color:#c7cdc3; cursor:not-allowed; }
+@media(forced-colors:active) { .wc-check { border-color:ButtonText; } .wc-check:checked { background:Highlight; } }
