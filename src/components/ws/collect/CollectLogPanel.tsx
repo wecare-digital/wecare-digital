@@ -15,6 +15,7 @@
  * the GET of an already server-issued private https asset URL, byte-verified — exactly as the
  * live CollectLog does it).
  */
+import EmptyState from '../../ui/EmptyState';
 import React from 'react';
 import Link from 'next/link';
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -209,7 +210,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
       { notice && <p className="cl-notice" role="status">{ notice }</p> }
 
       <div className="cl-records">
-        { rows.length === 0 && <p className="cl-empty">No Collect invoices loaded yet.</p> }
+        { rows.length === 0 && <EmptyState compact icon="payment" title="No Collect invoices loaded yet." /> }
         { rows.map( row => (
           <button type="button" key={ row.invoiceId } className={ `cl-record ${ selected === row.invoiceId ? 'sel' : '' }` } onClick={ () => { setSelected( row.invoiceId ); setModal( false ); } }>
             <strong>{ row.invoiceNumber }</strong>

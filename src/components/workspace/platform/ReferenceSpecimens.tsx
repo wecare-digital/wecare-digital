@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Button from '../../ui/Button';
 import IconButton from '../../ui/IconButton';
 import Tabs from '../../ui/Tabs';
+import Checkbox from '../../ui/Checkbox';
 import ContextualFeedback from '../../ui/ContextualFeedback';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import { PublicSwitch } from '../../PublicSelectionControls';
@@ -29,10 +30,12 @@ export default function ReferenceSpecimens() {
   const [ tab, setTab ] = useState( 'overview' );
   const [ on, setOn ] = useState( true );
   const [ radio, setRadio ] = useState( 'a' );
+  const [ checkedExample, setCheckedExample ] = useState( true );
+  const [ uncheckedExample, setUncheckedExample ] = useState( false );
   return (
     <section className="ref-specimens" aria-labelledby="ref-specimens-title" data-reference-specimens="">
       <h2 id="ref-specimens-title">Reference specimens</h2>
-      <p>Each block below is the live shared component for one approved reference image. Original artwork is listed at the end.</p>
+      <p>Each block below is the live shared component for one approved reference image. Reference assets and concepts are listed at the end.</p>
 
       <h3 id="ref-1">Reference 1 and 3: action buttons</h3>
       <div className="ref-row" data-reference="buttons">
@@ -74,32 +77,33 @@ export default function ReferenceSpecimens() {
         <PublicSwitch checked={ on } onChange={ setOn }>Enabled</PublicSwitch>
         <PublicSwitch checked={ false } onChange={ () => {} } disabled>Disabled</PublicSwitch>
         <div className="ref-row">
-          <label><input type="checkbox" checked readOnly /> Selected</label>
-          <label><input type="checkbox" checked={ false } readOnly /> Unselected</label>
+          <label><Checkbox checked={ checkedExample } onChange={ event => setCheckedExample( event.target.checked ) } /> Selected</label>
+          <label><Checkbox checked={ uncheckedExample } onChange={ event => setUncheckedExample( event.target.checked ) } /> Unselected</label>
           <label><input type="radio" name="ref-radio" checked={ radio === 'a' } onChange={ () => setRadio( 'a' ) } /> Selected</label>
           <label><input type="radio" name="ref-radio" checked={ radio === 'b' } onChange={ () => setRadio( 'b' ) } /> Unselected</label>
         </div>
       </div>
 
-      <h3>Original artwork (retained)</h3>
-      <ul className="ref-files">
-        { REFERENCE_SAMPLE_FILES.map( item => <li key={ item.file }>
-          <span>{ item.area }</span>
-          <code>{ item.file.split( '/' ).map( ( part, i, all ) => <React.Fragment key={ i }>{ part }{ i < all.length - 1 && <>/<wbr /></> }</React.Fragment> ) }</code>
-        </li> ) }
-      </ul>
+      <h3>Reference artwork and concepts</h3>
+      <dl className="ref-files">
+        { REFERENCE_SAMPLE_FILES.map( item => <div key={ item.file }><dt>{ item.area }</dt><dd><code>{ item.file }</code></dd></div> ) }
+      </dl>
       <style jsx>{`
-        .ref-specimens{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;margin-bottom:48px}
-        .ref-specimens>*{min-width:0;max-width:100%}
+        .ref-specimens{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-inline-size:0;max-inline-size:100%;margin-bottom:48px;overflow-wrap:anywhere}
         .ref-specimens h2,.ref-specimens h3,.ref-specimens p{margin:0}
-        .ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
-        .ref-stack{display:grid;gap:12px;max-width:520px;min-width:0}
-        .ref-row label{display:inline-flex;align-items:center;gap:8px;min-block-size:44px}
-        .ref-icon{display:grid;justify-items:center;gap:6px;font-size:13px}
+        .ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-inline-size:0;max-inline-size:100%}
+        .ref-row label{display:inline-flex;align-items:center;gap:8px;min-inline-size:0;max-inline-size:100%}
+        .ref-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;inline-size:100%;max-inline-size:520px;min-inline-size:0}
+        .ref-stack :global(.tabs[data-wc-tabs]){min-inline-size:0;max-inline-size:100%;flex-wrap:wrap}
+        .ref-stack :global(.tabs[data-wc-tabs] > .tab-btn){min-inline-size:0;flex:1 1 auto;white-space:normal}
+        .ref-row :global([data-wc-action]){max-inline-size:100%;min-inline-size:0}
+        .ref-icon{display:grid;justify-items:center;gap:6px;font-size:13px;min-inline-size:0}
         .ref-caption{font-size:13px;color:var(--public-muted)}
-        .ref-files{display:grid;gap:0;margin:0;padding:0;list-style:none;font-size:13px;max-width:720px}
-        .ref-files li{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid var(--public-hairline);min-width:0}
-        .ref-files code{white-space:normal;overflow-wrap:anywhere;color:var(--public-muted)}
+        .ref-files{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:0;font-size:13px;min-inline-size:0}
+        .ref-files > div{padding:10px 0;border-bottom:1px solid var(--public-hairline)}
+        .ref-files dt{font-weight:600}
+        .ref-files dd{margin:4px 0 0;overflow-wrap:anywhere}
+        .ref-files code{white-space:normal;overflow-wrap:anywhere}
       `}</style>
     </section>
   );

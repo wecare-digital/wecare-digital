@@ -55,3 +55,6 @@ assert.match(read("src/components/greenLedger/FormFields.tsx"), /FieldFeedbackFr
 assert.match(read("src/components/orders/SubmitRequestForm.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-frame\]/, 'Shared real field feedback');
+
+assert.match(read('src/components/orders/OrdersPage.tsx'), /<WorkspaceSearchField id="ord-search-input"/, 'Orders uses shared search');
+assert.ok((read('src/components/TemplateSender.tsx').match(/<WorkspaceSearchField\b/g) || []).length >= 3, 'Template sender filters, media and place use shared search');

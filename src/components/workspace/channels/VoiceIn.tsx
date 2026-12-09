@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import DateField from '../../../components/ui/DateField';
 import { useConfirmDanger } from '../../../components/wa';
@@ -138,30 +139,23 @@ const CallHistoryPage: React.FC<PageProps> = ({ signOut, user, embedded = false 
       </div>
 
       {error && <div className="error">{error}</div>}
-      <div className="table-wrap" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Call history" tabIndex={0}>
-        <table data-workspace-table="" aria-label="Call history" aria-busy={loading}>
-          <thead><tr><th scope="col">Time</th><th scope="col">Direction</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Type</th><th scope="col" data-workspace-align="end">Duration</th><th scope="col">Status</th><th scope="col">Hangup</th></tr></thead>
-          <tbody>
-            {loading && <tr><td colSpan={8}>Loading...</td></tr>}
-            {!loading && rows.map(row => {
-              const when = row.createdAt;
-              const duration = row.billableDurationSec ?? row.conversationDurationSec ?? row.durationSec ?? row.duration_seconds ?? 0;
-              const status = row.overallCallStatus || row.call_status || '-';
-              return <tr key={row.id || row.callUuid}>
-                <td>{when ? new Date(Number(when) * 1000).toLocaleString('en-IN') : (row.timestamp || '-')}</td>
-                <td>{row.direction || '-'}</td>
-                <td>{row.callerNumber || row.from_number || '-'}</td>
-                <td>{row.destinationNumber || row.to_number || '-'}</td>
-                <td>{row.callType || '-'}</td>
-                <td data-workspace-align="end">{Math.round(Number(duration))}s</td>
-                <td>{status}</td>
-                <td>{row.hangupCause || row.hangupStatus || '-'}</td>
-              </tr>;
-            })}
-            {!loading && rows.length === 0 && <tr><td colSpan={8}>No call records found.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <Table<CDRRecord>
+        ariaLabel="Call history"
+        keyField="id"
+        loading={loading}
+        emptyMessage="No call records found."
+        data={rows}
+        columns={[
+          { key: 'time', header: 'Time', render: row => row.createdAt ? new Date(Number(row.createdAt) * 1000).toLocaleString('en-IN') : (row.timestamp || '-') },
+          { key: 'direction', header: 'Direction', render: row => row.direction || '-' },
+          { key: 'from', header: 'From', render: row => row.callerNumber || row.from_number || '-' },
+          { key: 'to', header: 'To', render: row => row.destinationNumber || row.to_number || '-' },
+          { key: 'type', header: 'Type', render: row => row.callType || '-' },
+          { key: 'duration', header: 'Duration', align: 'end', render: row => `${Math.round(Number(row.billableDurationSec ?? row.conversationDurationSec ?? row.durationSec ?? row.duration_seconds ?? 0))}s` },
+          { key: 'status', header: 'Status', render: row => row.overallCallStatus || row.call_status || '-' },
+          { key: 'hangup', header: 'Hangup', render: row => row.hangupCause || row.hangupStatus || '-' },
+        ]}
+      />
       {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} ariaLabel="Call history pagination" />}
 
       <style jsx>{`

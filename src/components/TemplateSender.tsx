@@ -12,6 +12,10 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import Select, { type SelectOption } from './ui/Select';
 import DateField from './ui/DateField';
 import TimeField from './ui/TimeField';
+import WorkspaceSearchField from './ui/WorkspaceSearchField';
+import Button from './ui/Button';
+import DataLoading from './ui/DataLoading';
+import EmptyState from './ui/EmptyState';
 
 /* The template category filter's rows, hoisted. 'all' is the filter's own sentinel and was
    its first <option>, so it stays first and keeps its value and its text. */
@@ -877,7 +881,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
     <div className="template-sender">
       <div className="sender-header">
         <h3>Send Template Message</h3>
-        <button className="close-btn" onClick={ onClose }>×</button>
+        <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close template sender" onClick={ onClose } />
       </div>
 
       <div className="sender-body">
@@ -922,23 +926,23 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     style={ { display: 'none' } }
                   />
                 </label>
-                <button type="button" className="btn btn-secondary btn-sm" style={ { marginLeft: 8 } } onClick={ downloadSampleCsv }>
-                  ⬇ Download sample CSV
-                </button>
+                <Button variant="secondary" size="sm" icon="download" style={ { marginInlineStart: 8 } } onClick={ downloadSampleCsv }>
+                  Download sample CSV
+                </Button>
                 { bulkRecipients.length > 0 && (
                   <div className="bulk-count">
                     ✓ { bulkRecipients.length } recipient{ bulkRecipients.length > 1 ? 's' : '' } loaded
                     { bulkHasParams && <span className="bulk-pers"> · per-row variables detected</span> }
-                    <button className="clear-header" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } }>×</button>
+                    <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear recipient list" onClick={ () => { setBulkRecipients( [] ); setBulkFileName( '' ); setBulkProgress( null ); setBulkFailed( [] ); setBulkHasParams( false ); } } />
                   </div>
                 ) }
                 { bulkProgress && (
                   <div className="bulk-progress">Sending… { bulkProgress.sent + bulkProgress.failed } / { bulkProgress.total } ({ bulkProgress.failed } failed)</div>
                 ) }
                 { bulkProgress && bulkProgress.sent + bulkProgress.failed >= bulkProgress.total && bulkRecipients.length > 0 && (
-                  <button type="button" className="btn btn-secondary btn-sm" style={ { marginTop: 8 } } onClick={ downloadResultsCsv }>
-                    ⬇ Download results CSV
-                  </button>
+                  <Button variant="secondary" size="sm" icon="download" style={ { marginTop: 8 } } onClick={ downloadResultsCsv }>
+                    Download results CSV
+                  </Button>
                 ) }
                 { bulkFailed.length > 0 && (
                   <div className="bulk-failed">
@@ -955,14 +959,8 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         { !selectedTemplate ? (
           <div className="template-selection">
             <div className="search-filters">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={ loadTemplates } disabled={ loading }>Refresh templates</button>
-              <input
-                type="text"
-                placeholder="Search templates..."
-                value={ searchQuery }
-                onChange={ ( e ) => setSearchQuery( e.target.value ) }
-                className="search-input"
-              />
+              <Button variant="secondary" size="sm" icon="refresh" onClick={ loadTemplates } loading={ loading }>Refresh templates</Button>
+              <WorkspaceSearchField label="Search templates" value={ searchQuery } onChange={ setSearchQuery } style={ { flex: '1 1 180px', minWidth: 0 } } />
               { /* `.category-filter` is dropped rather than forwarded: it SKINNED the native
                    control, a styled-jsx scope hash never reaches a child component's DOM, and
                    className on a Select lands on the wrapper. Only its width survives, as
@@ -978,9 +976,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
             </div>
 
             { loading ? (
-              <div className="loading">Loading templates...</div>
+              <DataLoading label="Loading templates…" />
             ) : filteredTemplates.length === 0 ? (
-              <div className="empty">No approved templates found</div>
+              <EmptyState title="No approved templates found" compact />
             ) : (
               <div className="template-list">
                 { filteredTemplates.map( template => (
@@ -1009,9 +1007,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           </div>
         ) : (
           <div className="template-config">
-            <button className="back-btn" onClick={ () => setSelectedTemplate( null ) }>
-              ← Back to templates
-            </button>
+            <Button variant="ghost" size="sm" onClick={ () => setSelectedTemplate( null ) }>
+              Back to templates
+            </Button>
 
             <div className="selected-template">
               <div className="template-header-info">
@@ -1047,9 +1045,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     />
                   </label>
                   <span className="or-sep">or</span>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={ toggleLibrary }>
-                    { showLibrary ? 'Hide library' : '📁 Choose from library' }
-                  </button>
+                  <Button variant="secondary" size="sm" onClick={ toggleLibrary }>
+                    { showLibrary ? 'Hide library' : 'Choose from library' }
+                  </Button>
                   <span className="or-sep">or</span>
                   <input
                     type="url"
@@ -1062,22 +1060,14 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
 
                 { !selectedTemplate.fixedHeaderMedia && showLibrary && (
                   <div className="media-library" style={ { marginTop: 10, border: '1.5px solid var(--lime)', borderRadius: 12, padding: 12, background: 'var(--bg-secondary)' } }>
-                    <div style={ { display: 'flex', gap: 8, marginBottom: 10 } }>
-                      <input
-                        type="search"
-                        className="header-url-input"
-                        placeholder={ `🔍 Search ${headerType}s…` }
-                        value={ librarySearch }
-                        onChange={ ( e ) => setLibrarySearch( e.target.value ) }
-                        onKeyDown={ ( e ) => { if ( e.key === 'Enter' ) loadLibrary(); } }
-                        style={ { flex: 1 } }
-                      />
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={ () => loadLibrary() } disabled={ libraryLoading }>
-                        { libraryLoading ? '…' : 'Search' }
-                      </button>
+                    <div style={ { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 } }>
+                      <WorkspaceSearchField label={ `Search ${headerType}s` } value={ librarySearch } onChange={ setLibrarySearch }
+                        onKeyDown={ event => { if ( event.key === 'Enter' ) { event.preventDefault(); if ( !libraryLoading ) loadLibrary(); } } }
+                        style={ { flex: '1 1 160px', minWidth: 0 } } />
+                      <Button variant="secondary" size="sm" icon="search" onClick={ () => loadLibrary() } loading={ libraryLoading }>Search</Button>
                     </div>
                     <div style={ { maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 } }>
-                      { libraryLoading && <div style={ { fontSize: 13, color: 'var(--text-muted)', padding: 8 } }>Loading…</div> }
+                      { libraryLoading && <DataLoading label="Loading saved files…" /> }
                       { !libraryLoading && libraryItems.length === 0 && (
                         <div style={ { fontSize: 13, color: 'var(--text-muted)', padding: 8 } }>No saved { headerType } files yet. Upload one above — it&apos;ll appear here for reuse.</div>
                       ) }
@@ -1092,17 +1082,11 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                             { item.filename }
                           </span>
                           <span style={ { fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ formatSize( item.sizeBytes ) }</span>
-                          <button type="button" className="btn btn-primary btn-sm" onClick={ () => pickFromLibrary( item ) }>Use</button>
-                          <button
-                            type="button"
-                            className="btn btn-danger btn-sm"
-                            aria-label={ `Permanently delete ${item.filename}` }
-                            title="Permanently delete"
+                          <Button variant="primary" size="sm" onClick={ () => pickFromLibrary( item ) }>Use</Button>
+                          <Button variant="danger" size="sm" iconOnly icon="delete"
+                            ariaLabel={ `Permanently delete ${item.filename}` }
                             onClick={ () => deleteLibraryItem( item ) }
-                            disabled={ libraryDeleting === item.s3Key }
-                          >
-                            { libraryDeleting === item.s3Key ? '…' : '🗑' }
-                          </button>
+                            loading={ libraryDeleting === item.s3Key } />
                         </div>
                       ) ) }
                     </div>
@@ -1111,7 +1095,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                 { headerMedia && (
                   <div className="header-media-status">
                     ✓ { headerMedia.startsWith( 'http' ) ? 'Using link' : `Attached: ${headerFilename || 'file'}` }
-                    { !selectedTemplate.fixedHeaderMedia && <button className="clear-header" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } }>×</button> }
+                    { !selectedTemplate.fixedHeaderMedia && <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Clear header media" onClick={ () => { setHeaderMedia( '' ); setHeaderFilename( '' ); } } /> }
                   </div>
                 ) }
               </div>
@@ -1162,12 +1146,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
               <div className="header-media-section">
                 <label>📍 Location Header<span className="required-tag">required</span></label>
                 <div className="place-search">
-                  <input
-                    className="header-url-input"
-                    placeholder="Search address or place…"
-                    value={ placeQuery }
-                    onChange={ ( e ) => setPlaceQuery( e.target.value ) }
-                  />
+                  <WorkspaceSearchField label="Search address or place" value={ placeQuery } onChange={ setPlaceQuery } />
                   { placeSearching && <span className="manual-hint">Searching…</span> }
                   { placePredictions.length > 0 && (
                     <div className="place-dropdown">
@@ -1290,14 +1269,13 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
       </div>
 
       <div className="sender-footer">
-        <button className="cancel-btn" onClick={ onClose }>Cancel</button>
-        <button
-          className="send-btn"
+        <Button variant="ghost" icon="close" onClick={ onClose }>Cancel</Button>
+        <Button variant="primary" loading={ sending }
           onClick={ handleSend }
           disabled={ !selectedTemplate || sending || headerUploading || ( !!headerType && headerType !== 'location' && !headerMedia ) || ( headerType === 'location' && ( !locLat.trim() || !locLng.trim() ) ) || ( manualMode && !bulkMode && manualPhone.replace( /[^\d]/g, '' ).length < 10 ) || ( manualMode && bulkMode && bulkRecipients.length === 0 ) }
         >
-          { sending ? 'Sending...' : ( manualMode && bulkMode ) ? `Send to ${bulkRecipients.length || ''}` : scheduleMode ? 'Schedule' : 'Send Now' }
-        </button>
+          { sending ? 'Sending…' : ( manualMode && bulkMode ) ? `Send to ${bulkRecipients.length || ''}` : scheduleMode ? 'Schedule' : 'Send Now' }
+        </Button>
       </div>
 
       <style jsx>{ `
@@ -1426,15 +1404,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .place-option:hover { background: #f0f5f2; }
         .search-filters {
           display: flex;
+          flex-wrap: wrap;
           gap: 8px;
           margin-bottom: 12px;
-        }
-        .search-input {
-          flex: 1;
-          padding: 10px 12px;
-          border: 1px solid #ddd;
-          border-radius: 8px;
-          font-size: 14px;
         }
         .category-filter {
           padding: 10px 12px;

@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
 import PageShell, { ShellTab } from '../../../components/PageShell';
+import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import * as api from '../../../api/client';
@@ -1086,13 +1087,10 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
         <div className="inner-page pf-auth-surface">
           { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<button onClick={ () => setMsg( null ) } style={ { background: 'none', border: 'none', cursor: 'pointer', marginLeft: 8 } }>{ '\u2715' }</button></div> }
 
-              { editCust && (
-                <div className="pf-modal-overlay" onClick={ closeEditCust }>
-                  <div className="pf-modal-box pf-customer-editor" role="dialog" aria-modal="true" aria-label={ editCust.id ? 'Edit Customer' : 'New Customer' } onClick={ e => e.stopPropagation() }>
-                    <div className="pf-modal-header">
-                      <h3>{ editCust.id ? 'Edit Customer' : 'New Customer' }</h3>
-                      <Button variant="ghost" size="sm" onClick={ closeEditCust }>{ '\u2715' }</Button>
-                    </div>
+              <Modal isOpen={ !!( editCust ) } onClose={ () => closeEditCust() } title={ editCust?.id ? 'Edit Customer' : 'New Customer' } size="md" footer={ <>
+                      <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
+                      <Button variant="primary" size="sm" loading={ custSaving } onClick={ saveCust }>{ custSetupId ? 'Complete customer setup' : 'Save' }</Button>
+              </> }>
                     <div className="form-group"><label htmlFor="pf-cust-name">Full name *</label><input id="pf-cust-name" type="text" value={ custForm.name } onChange={ e => { setCustForm( { ...custForm, name: e.target.value } ); setCustError( '' ); } } placeholder="Enter full name" /></div>
                     <div className="form-group"><label htmlFor="pf-cust-phone">Linked WhatsApp number *</label><input id="pf-cust-phone" type="tel" value={ custForm.phone } onChange={ e => { setCustForm( { ...custForm, phone: e.target.value } ); setCustError( '' ); } } placeholder="Include country code" /></div>
                     { /* ONE address input group. The free-text "Delivery Address" textarea that
@@ -1105,13 +1103,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       fallback={ custForm.shippingAddress }
                     />
                     { custError && <div className="pf-modal-error" role="alert">{ custError }</div> }
-                    <div className="pf-modal-actions">
-                      <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
-                      <Button variant="primary" size="sm" loading={ custSaving } onClick={ saveCust }>{ custSetupId ? 'Complete customer setup' : 'Save' }</Button>
-                    </div>
-                  </div>
-                </div>
-              ) }
+              </Modal>
 
           {/* CUSTOMERS TAB */ }
           { activeTab === 'customers' && (
@@ -1677,13 +1669,10 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
           ) }
 
           {/* EDIT INVOICE MODAL */ }
-          { editModal && (
-            <div className="pf-modal-overlay" onClick={ () => setEditModal( null ) }>
-              <div className="pf-modal-box" onClick={ e => e.stopPropagation() } style={ { maxWidth: 520 } }>
-                <div className="pf-modal-header">
-                  <h3>Edit Invoice</h3>
-                  <Button variant="ghost" size="sm" onClick={ () => setEditModal( null ) }>×</Button>
-                </div>
+          { editModal && <Modal isOpen={ true } onClose={ () => setEditModal( null ) } title="Edit Invoice" size="md" footer={ <>
+                  <Button variant="secondary" size="sm" onClick={ () => setEditModal( null ) }>Cancel</Button>
+                  <Button variant="primary" size="sm" loading={ actionLoading === 'edit' } onClick={ submitEdit }>Save Changes</Button>
+          </> }>
                 <div className="pf-detail-row" style={ { marginBottom: 12 } }>
                   <span className="label">Ref</span>
                   <span className="mono">{ editModal.referenceId || editModal.invoiceNumber }</span>
@@ -1713,22 +1702,15 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   onChange={ setEditAddress }
                   fallback={ editForm.shippingAddress }
                 />
-                <div className="pf-modal-actions">
-                  <Button variant="secondary" size="sm" onClick={ () => setEditModal( null ) }>Cancel</Button>
-                  <Button variant="primary" size="sm" loading={ actionLoading === 'edit' } onClick={ submitEdit }>Save Changes</Button>
-                </div>
-              </div>
-            </div>
-          ) }
+          </Modal> }
 
           {/* REMARK / REFUND / CREDIT NOTE MODAL */ }
-          { remarkModal && (
-            <div className="pf-modal-overlay" onClick={ () => setRemarkModal( null ) }>
-              <div className="pf-modal-box" onClick={ e => e.stopPropagation() }>
-                <div className="pf-modal-header">
-                  <h3>{ remarkModal.type === 'remark' ? 'Add Remark' : remarkModal.type === 'refund' ? 'Reconcile Refund' : 'Record Credit Note' }</h3>
-                  <Button variant="ghost" size="sm" onClick={ () => setRemarkModal( null ) }>{ '\u2715' }</Button>
-                </div>
+          { remarkModal && <Modal isOpen={ true } onClose={ () => setRemarkModal( null ) } title={ remarkModal.type === 'remark' ? 'Add Remark' : remarkModal.type === 'refund' ? 'Reconcile Refund' : 'Record Credit Note' } size="md" footer={ <>
+                  <Button variant="secondary" size="sm" onClick={ () => setRemarkModal( null ) }>Cancel</Button>
+                  <Button variant={ remarkModal.type === 'refund' ? 'danger' : 'primary' } size="sm" loading={ actionLoading === 'remark' } onClick={ submitRemark }>
+                    { remarkModal.type === 'remark' ? 'Save Remark' : remarkModal.type === 'refund' ? 'Verify & Record Refund' : 'Record Credit Note' }
+                  </Button>
+          </> }>
                 <div className="pf-detail-row" style={ { marginBottom: 12 } }>
                   <span className="label">Invoice</span>
                   <span className="mono">{ remarkModal.inv.referenceId || remarkModal.inv.invoiceNumber }</span>
@@ -1754,15 +1736,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <label>{ remarkModal.type === 'remark' ? 'Note' : 'Reason' }</label>
                   <textarea rows={ 3 } value={ remarkText } onChange={ e => setRemarkText( e.target.value ) } placeholder={ remarkModal.type === 'remark' ? 'Enter remark...' : 'Reason for ' + remarkModal.type.replace( '_', ' ' ) + '...' } />
                 </div>
-                <div className="pf-modal-actions">
-                  <Button variant="secondary" size="sm" onClick={ () => setRemarkModal( null ) }>Cancel</Button>
-                  <Button variant={ remarkModal.type === 'refund' ? 'danger' : 'primary' } size="sm" loading={ actionLoading === 'remark' } onClick={ submitRemark }>
-                    { remarkModal.type === 'remark' ? 'Save Remark' : remarkModal.type === 'refund' ? 'Verify & Record Refund' : 'Record Credit Note' }
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ) }
+          </Modal> }
 
         </div>
       ) }

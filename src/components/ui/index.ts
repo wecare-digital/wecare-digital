@@ -58,3 +58,5 @@ export type { ColorFieldProps, ColorSwatch } from './ColorField';
 export { default as WorkspaceSearchField } from './WorkspaceSearchField';
 export { default as DataLoading } from './DataLoading';
 export { ContextualFeedback, InlineFeedbackStatus, CopyAnnouncer } from './ContextualFeedback';
+
+export { default as Checkbox } from './Checkbox';
