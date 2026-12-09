@@ -339,12 +339,11 @@ const ElsewhereTravelAssistant: React.FC = () => {
           const active = item === mode;
           const itemConfig = MODES[ item ];
           return (
-            <button
+            <Button variant="bare"
               key={ item }
               id={ 'elsewhere-travel-tab-' + item }
               ref={ node => { tabRefs.current[ item ] = node; } }
               className={ active ? 'eta-tab active' : 'eta-tab' }
-              type="button"
               role="tab"
               aria-selected={ active }
               aria-controls="elsewhere-travel-panel"
@@ -354,7 +353,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
             >
               <span className="eta-tab-icon" aria-hidden="true">{ itemConfig.icon }</span>
               <span>{ itemConfig.label }</span>
-            </button>
+            </Button>
           );
         } ) }
       </nav>

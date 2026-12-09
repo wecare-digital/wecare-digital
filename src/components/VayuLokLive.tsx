@@ -2811,8 +2811,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 </div>
 
                         { LEGACY_MAP_ENABLED && detailTab === 'weather' && <div className="vl-live-unit-prefs" role="group" aria-label="Weather measurement units">
-                          <button type="button" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</button>
-                          <button type="button" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</button>
+                          <Button variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button>
+                          <Button variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button>
                         </div> }
                         { sharedLocationNotice && <p className="vl-live-shared-location-notice" role="status">{ sharedLocationNotice }</p> }
                         {/* Show actual warnings only; absence of a panel is not an all-clear. */}
@@ -2869,7 +2869,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-clock">{ heroClock }</div> }
       </div>
       { !LEGACY_MAP_ENABLED && <section className="vl-live-current-slot vl-v10-current-panel nc-v13-current" id="vl-live-current-readings" aria-labelledby="nc-v13-current-title">
-        <div className="nc-v13-card-heading"><h2 id="nc-v13-current-title">{ detailTab === 'air' ? 'Current air quality' : 'Current weather' }</h2><small>{ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'Older reading · ' : '' }{ ( detailTab === 'air' ? airAge : weatherAge )?.label || 'Update time unavailable' }</small>{ detailTab === 'weather' && <div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><button type="button" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</button><button type="button" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</button></div> }</div>
+        <div className="nc-v13-card-heading"><h2 id="nc-v13-current-title">{ detailTab === 'air' ? 'Current air quality' : 'Current weather' }</h2><small>{ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'Older reading · ' : '' }{ ( detailTab === 'air' ? airAge : weatherAge )?.label || 'Update time unavailable' }</small>{ detailTab === 'weather' && <div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><Button variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button><Button variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button></div> }</div>
         { detailTab === 'air' ? ( displayAir && <>
           <div className="nc-v13-reading-line"><strong className="vl-v10-gauge-number nc-v13-reading-number" data-wc-no-translate="true">{ displayAir.aqiDisplay || String( displayAir.aqi ) }</strong><b>AQI</b></div>
           <div className="vl-v10-category nc-v13-category"><strong>{ currentAirCategory }</strong></div>
@@ -2995,8 +2995,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     aria-label="Nano Climate view"
                   >
                     <span className="vl-live-mobile-mode-indicator" aria-hidden="true" />
-                    <button
-                      type="button"
+                    <Button variant="bare"
                       className="is-air"
                       aria-label="Air quality"
                       aria-pressed={ detailTab === 'air' }
@@ -3008,9 +3007,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <path d="M4 12h14a2 2 0 1 1-1.7 3.05" />
                         <path d="M4 16h7.5a2 2 0 1 1-1.7 3.05" />
                       </svg>
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button variant="bare"
                       className="is-weather"
                       aria-label="Weather"
                       aria-pressed={ detailTab === 'weather' }
@@ -3022,7 +3020,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         <path d="M8 2V1M8 15v-1M2 8H1M15 8h-1M3.8 3.8 3 3M13 13l-.8-.8M12.2 3.8 13 3" />
                         <path d="M9.5 19h8a3.5 3.5 0 0 0 .3-6.99A5 5 0 0 0 8.6 13.5 2.75 2.75 0 0 0 9.5 19Z" />
                       </svg>
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -3637,16 +3635,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   </div>
 
                   <div className="vl-live-route-result" aria-live="polite">
-                    <button
-                      type="button"
+                    <Button variant="primary"
                       className="vl-live-route-check"
-                      data-wc-action="primary" data-wc-action-arrow=""
                       aria-busy={ routeLoading || undefined }
                       disabled={ !routeFrom || !routeTo || routeLoading }
                       onClick={ () => { void checkRoute(); } }
                     >
                       <span>{ routeLoading ? 'Checking route…' : 'Check route' }</span>
-                    </button>
+                    </Button>
                     { routeError && (
                       <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
                     ) }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type { PlaceState } from './VayuLokLive.types';
 import { climateLocationRef, climateShareUrl, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './VayuLokLocationLinks';
+import Button from './ui/Button';
 
 /** One icon-only copy action. Sharing is explicit and does not save a location. */
 export default function VayuLokLocationActions( { place, mode, enabled, showShare = true, children, detail }: {
@@ -35,9 +36,9 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
     <div className="nc-location-actions">
       <div className="nc-location-title">
         <div className="nc-location-copy">{ children }</div>
-        { showShare && <button className="nc-location-share" type="button" aria-label="Copy location link" title="Copy location link" disabled={ !ref } onClick={ () => { void copyLocation(); } }>
+        { showShare && <Button variant="bare" className="nc-location-share" aria-label="Copy location link" title="Copy location link" disabled={ !ref } onClick={ () => { void copyLocation(); } }>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a4 4 0 0 0 6 1l4-4a4 4 0 0 0-6-6l-2 2m2 5a4 4 0 0 0-6-1l-4 4a4 4 0 0 0 6 6l2-2"/></svg>
-        </button> }
+        </Button> }
       </div>
       { detail && <div className="nc-location-detail">{ detail }</div> }
       { notice && <span className="nc-location-notice" role="status">{ notice }</span> }

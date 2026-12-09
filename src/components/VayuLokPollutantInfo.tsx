@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import type { AirState } from './VayuLokLive.types';
+import Button from './ui/Button';
 
 export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirState['pollutants'][number] } ) {
   const id = useId();
@@ -17,7 +18,7 @@ export default function VayuLokPollutantInfo( { pollutant }: { pollutant: AirSta
   }, [ visible ] );
   return (
     <span className="vl-pinfo" ref={ root } onPointerEnter={ e => { if ( e.pointerType === 'mouse' ) setHovered( true ); } } onPointerLeave={ () => setHovered( false ) }>
-      <button type="button" aria-label={ 'About ' + pollutant.label } aria-expanded={ visible } aria-controls={ id } onClick={ () => { setOpen( !open ); setHovered( false ); } }><span aria-hidden="true">i</span></button>
+      <Button variant="bare" aria-label={ 'About ' + pollutant.label } aria-expanded={ visible } aria-controls={ id } onClick={ () => { setOpen( !open ); setHovered( false ); } }><span aria-hidden="true">i</span></Button>
       <span id={ id } className={ visible ? 'vl-ptip is-open' : 'vl-ptip' } role="region" aria-label={ pollutant.label + ' information' }>
         <strong>{ pollutant.fullName || pollutant.label }</strong>
         { pollutant.sources && <span><b>Sources: </b>{ pollutant.sources }</span> }

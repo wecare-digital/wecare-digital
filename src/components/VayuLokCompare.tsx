@@ -7,6 +7,7 @@ import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits }
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokAttribution from './VayuLokAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
+import Button from './ui/Button';
 
 export type ComparisonReading = { air: AirState | null; weather: WeatherState | null };
 interface Props {
@@ -150,7 +151,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
             { optionsOpen && searchPending && <span className="nc-compare-sr" role="status">Searching places…</span> }
             { optionsOpen && !searchPending && !options.length && <p role="status">0 results</p> }
           </div>
-          { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <button className="nc-compare-action" type="button" onClick={ () => { void compare( target ); } }>Try again</button> }
+          { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <Button variant="bare" className="nc-compare-action" onClick={ () => { void compare( target ); } }>Try again</Button> }
           </div>
           { result && <div className="nc-compare-result" role="group" aria-label={ result.place.name + ' comparison readings' }><h3 className="nc-compare-result-name">{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', result.reading.weather?.condition ].filter( Boolean ).join( ' · ' ) }</p></div> }
         </section>
