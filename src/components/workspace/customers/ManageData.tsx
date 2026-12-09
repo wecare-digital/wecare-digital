@@ -312,7 +312,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
                       <span aria-hidden="true">›</span>
                     </button>
                     <div className="row-actions">
-                      <button type="button" className="action"
+                      <button data-wc-action="danger" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="action"
                         disabled={ busy === `archive:${contact.contactId}` }
                         onClick={ () => void archive( contact ) }>
                         { busy === `archive:${contact.contactId}` ? 'Archiving…' : 'Archive' }

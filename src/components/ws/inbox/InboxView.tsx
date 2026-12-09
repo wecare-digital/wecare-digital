@@ -292,10 +292,10 @@ const InboxView: React.FC = () => {
           </ul>
         ) }
         { overview.historyNeedsReload && (
-          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <button type="button" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</button></p>
+          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</button></p>
         ) }
         { overview.hasOlder && (
-          <button type="button" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
+          <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
             { overview.loadingOlder ? 'Loading…' : 'Load more conversations' }
           </button>
         ) }
@@ -328,10 +328,10 @@ const InboxView: React.FC = () => {
               { history.sampled && <p className="ib-note" role="status">Showing a limited sample of this thread. Older history is unavailable until ordered indexes are ready.</p> }
               { history.failure && <p className="ib-note" role="status">{ history.failure.message } <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => void history.refresh() }>Retry</button></p> }
               { history.historyNeedsReload && (
-                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <button type="button" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</button></p>
+                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</button></p>
               ) }
               { history.hasOlder && (
-                <button type="button" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
+                <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
                   { history.loadingOlder ? 'Loading…' : 'Load older messages' }
                 </button>
               ) }
@@ -355,7 +355,7 @@ const InboxView: React.FC = () => {
                         { m.channel !== selectedConv.channel ? ` · ${ CHANNEL_LABEL[ m.channel ] }` : '' }
                       </span>
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
-                        <button type="button" className="ib-ghost" disabled={ !!deletingMessageId }
+                        <button data-wc-action="danger" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
                           onClick={ () => void deleteStoredMessage( m ) }>
                           { deletingMessageId === m.id ? 'Deleting…' : 'Delete message' }
@@ -383,7 +383,7 @@ const InboxView: React.FC = () => {
                   disabled={ sending }
                   aria-label="Message"
                 />
-                <button type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } aria-label="Send">
+                <button data-wc-action="icon" type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } aria-label="Send">
                   <SendGlyph />
                 </button>
               </form>

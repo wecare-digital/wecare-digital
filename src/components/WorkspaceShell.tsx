@@ -128,7 +128,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                     </div>
                     <PushOptIn />
                     { onSignOut && (
-                      <button type="button" className="profile-signout" onClick={ onSignOut }>
+                      <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="profile-signout" onClick={ onSignOut }>
                         Sign out
                       </button>
                     ) }
