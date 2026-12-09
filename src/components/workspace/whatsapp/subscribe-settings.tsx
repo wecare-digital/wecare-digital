@@ -374,10 +374,10 @@ export default function SubscribeSettings () {
       </form>
       { customerSearchMessage && <p role="status">{ customerSearchMessage }</p> }
       { customerMatches.length > 0 && <div aria-label="Customer search results" style={ { display: 'grid', gap: 8, marginTop: 12 } }>
-        { customerMatches.map( contact => <button key={ contact.contactId } type="button" style={ { ...button, textAlign: 'left', borderColor: selectedContact?.contactId === contact.contactId ? 'var(--accent)' : 'var(--border)' } }
+        { customerMatches.map( contact => <Button variant="secondary" glyph={ false } key={ contact.contactId } style={ { ...button, textAlign: 'left', borderColor: selectedContact?.contactId === contact.contactId ? 'var(--accent)' : 'var(--border)' } }
           aria-pressed={ selectedContact?.contactId === contact.contactId } onClick={ () => setSelectedContact( contact ) }>
           { contact.name || 'Unnamed customer' } · { contact.customerDisplayId || contact.customerUuid || 'No Customer ID yet' }
-        </button> ) }
+        </Button> ) }
       </div> }
     </div>
 

@@ -1291,9 +1291,9 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       ) ) }
                     </div>
-                    <button type="button" className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
+                    <Button variant="bare" className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
                       { showAdvancedTax ? 'Hide advanced tax details' : 'Advanced tax details' }
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="pf-composer-card">
@@ -1416,7 +1416,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
             <div className="pf-tab-body">
               <div className="pf-filter-bar">
                 { STATUS_FILTERS.map( f => (
-                  <button key={ f.id } className={ `btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}` } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</button>
+                  <Button variant={ statusFilter === f.id ? 'primary' : 'secondary' } glyph={ false } key={ f.id } className={ `btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}` } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</Button>
                 ) ) }
                 <div style={ { flex: 1 } } />
                 <Button variant="secondary" size="sm" icon="refresh" loading={ invLoading } onClick={ loadInvoices }>Refresh</Button>

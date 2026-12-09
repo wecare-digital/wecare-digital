@@ -443,7 +443,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">📭</div>
                                     <h3 className="empty-state-title">No messages yet</h3>
                                     <p className="empty-state-description">Send your first WhatsApp message to get started with customer engagement.</p>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Send First Message</button>
+                                    <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-md">Send First Message</Button>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -451,7 +451,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">🔍</div>
                                     <h3 className="empty-state-title">No results found</h3>
                                     <p className="empty-state-description">Try adjusting your search or filter criteria to find what you need.</p>
-                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Clear Filters</button>
+                                    <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary btn-md">Clear Filters</Button>
                                 </div>
                             </div>
                         </div>
@@ -683,7 +683,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                             <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Password</label>
                                             <input type="password" placeholder="Enter password" style={ { width: '100%', height: 44, padding: '10px 12px', border: `1.5px solid ${C.lime}`, borderRadius: 13, fontSize: 14 } } readOnly />
                                         </div>
-                                        <button style={ { width: '100%', height: 44, background: C.lime, color: C.primary, border: `1.5px solid ${C.primary}`, borderRadius: 13, fontSize: 14, fontWeight: 600, cursor: 'pointer' } }>Sign in</button>
+                                        <Button variant="secondary" glyph={ false } style={ { width: '100%', height: 44, background: C.lime, color: C.primary, border: `1.5px solid ${C.primary}`, borderRadius: 13, fontSize: 14, fontWeight: 600, cursor: 'pointer' } }>Sign in</Button>
                                         <div style={ { textAlign: 'center', marginTop: 12 } }>
                                             <a href="#" style={ { fontSize: 13, color: C.primary, textDecoration: 'none' } }>Forgot your password?</a>
                                         </div>
@@ -870,8 +870,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 4px' } }>An unexpected error occurred.</p>
                                 <p style={ { fontSize: 11, color: C.textMuted, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
                                 <div style={ { display: 'flex', gap: 8, justifyContent: 'center' } }>
-                                    <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Refresh</button>
-                                    <button className="btn btn-secondary btn-sm" data-wc-action="secondary" data-wc-action-size="sm">Dashboard</button>
+                                    <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-sm">Refresh</Button>
+                                    <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary btn-sm">Dashboard</Button>
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorBoundary</div>
                             </div>
@@ -879,7 +879,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Failed to load</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 16px' } }>Could not fetch contacts data.</p>
-                                <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Retry</button>
+                                <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-sm">Retry</Button>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorState</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
@@ -929,7 +929,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Toolbar */ }
                             <div style={ { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, padding: '8px 12px', borderBottom: `1.5px solid ${C.lime}`, background: C.bg2 } }>
                                 { [ '📋 Template', '① Variable', '🤖 AI', '🎤 TTS', '💳 Pay', '📎 Attach', '😀 Emoji', '📍 Location' ].map( ( btn, i ) => (
-                                    <button key={ i } style={ { background: 'none', border: '1px solid transparent', borderRadius: 6, padding: '6px 10px', cursor: 'pointer', fontSize: 12, color: C.text2, fontWeight: 500, whiteSpace: 'nowrap' } }>{ btn }</button>
+                                    <Button variant="secondary" glyph={ false } key={ i } style={ { background: 'none', border: '1px solid transparent', borderRadius: 6, padding: '6px 10px', cursor: 'pointer', fontSize: 12, color: C.text2, fontWeight: 500, whiteSpace: 'nowrap' } }>{ btn }</Button>
                                 ) ) }
                             </div>
                             {/* Editor Area */ }
@@ -939,7 +939,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Footer */ }
                             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderTop: `1px solid ${C.border}` } }>
                                 <span style={ { fontSize: 12, color: C.textMuted } }>0 / 4096 characters</span>
-                                <button style={ { width: 40, height: 40, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 } }>➤</button>
+                                <Button variant="bare" style={ { width: 40, height: 40, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 } }>➤</Button>
                             </div>
                         </div>
 
@@ -1010,7 +1010,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 </div>
                                 <div style={ { padding: '8px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8, alignItems: 'center' } }>
                                     <input type="text" placeholder="Type a message..." style={ { flex: 1, height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
-                                    <button style={ { width: 36, height: 36, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', fontSize: 14 } }>➤</button>
+                                    <Button variant="bare" style={ { width: 36, height: 36, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', fontSize: 14 } }>➤</Button>
                                 </div>
                             </div>
                         </div>
@@ -1083,7 +1083,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</label>
                                         <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly />
                                     </div>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
+                                    <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-md" style={ { width: '100%' } }>Generate & Send via WhatsApp</Button>
                                 </div>
                                 {/* Preview Side */ }
                                 <div style={ { padding: 20, background: C.bg2 } }>
@@ -1208,7 +1208,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>JSON / Code Preview</h4>
                                 <div style={ { background: '#1a1a1a', borderRadius: 8, padding: 12, position: 'relative' } }>
-                                    <button style={ { position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 4, padding: '4px 8px', color: '#9ca3af', fontSize: 11, cursor: 'pointer' } }>Copy</button>
+                                    <Button variant="secondary" glyph={ false } style={ { position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 4, padding: '4px 8px', color: '#9ca3af', fontSize: 11, cursor: 'pointer' } }>Copy</Button>
                                     <pre style={ { margin: 0, fontSize: 11, color: '#e5e7eb', fontFamily: 'monospace', whiteSpace: 'pre-wrap' } }>{ `{\n  "type": "list",\n  "header": "Menu",\n  "sections": [...]\n}` }</pre>
                                 </div>
                                 <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Dark bg #1a1a1a, 8px radius, monospace 11px. Copy button top-right.</div>
@@ -1218,8 +1218,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>Segmented Control</h4>
                                 <div style={ { display: 'inline-flex', background: C.bg2, borderRadius: 10, padding: 3, border: `1px solid ${C.border}` } }>
-                                    <button style={ { padding: '8px 16px', borderRadius: 8, border: 'none', background: C.lime, color: C.primary, fontSize: 13, fontWeight: 600, cursor: 'pointer' } }>Single</button>
-                                    <button style={ { padding: '8px 16px', borderRadius: 8, border: 'none', background: 'transparent', color: C.text2, fontSize: 13, fontWeight: 500, cursor: 'pointer' } }>Bulk</button>
+                                    <Button variant="secondary" glyph={ false } style={ { padding: '8px 16px', borderRadius: 8, border: 'none', background: C.lime, color: C.primary, fontSize: 13, fontWeight: 600, cursor: 'pointer' } }>Single</Button>
+                                    <Button variant="secondary" glyph={ false } style={ { padding: '8px 16px', borderRadius: 8, border: 'none', background: 'transparent', color: C.text2, fontSize: 13, fontWeight: 500, cursor: 'pointer' } }>Bulk</Button>
                                 </div>
                                 <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Container: #f9fafb, 10px radius. Active: lime fill. Inactive: transparent.</div>
                             </div>
@@ -1260,9 +1260,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { background: C.lime, borderRadius: 10, padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 } }>
                                     <span style={ { fontSize: 13, fontWeight: 600, color: C.primary } }>3 selected</span>
                                     <div style={ { display: 'flex', gap: 8 } }>
-                                        <button style={ { padding: '6px 12px', borderRadius: 8, border: `1px solid ${C.primary}`, background: '#fff', fontSize: 12, cursor: 'pointer' } }>Tag</button>
-                                        <button style={ { padding: '6px 12px', borderRadius: 8, border: '1px solid #374151', background: '#fff', color: '#374151', fontSize: 12, cursor: 'pointer' } }>Delete</button>
-                                        <button style={ { padding: '6px 12px', borderRadius: 8, border: `1px solid ${C.primary}`, background: '#fff', fontSize: 12, cursor: 'pointer' } }>Export</button>
+                                        <Button variant="secondary" glyph={ false } style={ { padding: '6px 12px', borderRadius: 8, border: `1px solid ${C.primary}`, background: '#fff', fontSize: 12, cursor: 'pointer' } }>Tag</Button>
+                                        <Button variant="secondary" glyph={ false } style={ { padding: '6px 12px', borderRadius: 8, border: '1px solid #374151', background: '#fff', color: '#374151', fontSize: 12, cursor: 'pointer' } }>Delete</Button>
+                                        <Button variant="secondary" glyph={ false } style={ { padding: '6px 12px', borderRadius: 8, border: `1px solid ${C.primary}`, background: '#fff', fontSize: 12, cursor: 'pointer' } }>Export</Button>
                                     </div>
                                 </div>
                                 <div style={ { fontSize: 11, color: C.text2 } }>Appears above table when checkboxes selected. Lime bg bar. Actions: Tag, Delete, Export. Dismiss: deselect all.</div>
@@ -1317,7 +1317,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                             { tag.label } <span style={ { cursor: 'pointer', opacity: 0.7 } }>✕</span>
                                         </span>
                                     ) ) }
-                                    <button style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, border: `1px dashed ${C.borderDark}`, background: 'transparent', color: C.text2, cursor: 'pointer' } }>+ Add</button>
+                                    <Button variant="secondary" glyph={ false } style={ { padding: '3px 10px', borderRadius: 10, fontSize: 11, border: `1px dashed ${C.borderDark}`, background: 'transparent', color: C.text2, cursor: 'pointer' } }>+ Add</Button>
                                 </div>
                                 <div style={ { fontSize: 11, color: C.text2 } }>Colored pills with remove ✕. Add button: dashed border. Popover menu for tag selection. Colors from TAG_COLORS map.</div>
                             </div>
@@ -1371,8 +1371,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>37. Focus &amp; Accessibility</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Keyboard focus shows a clear ring via <code style={ { background: '#f3f4f6', padding: '1px 5px', borderRadius: 4 } }>:focus-visible</code> (mouse clicks don&apos;t). Tab through these to see it.</p>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 } }>
-                            <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Tab to me</button>
-                            <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">And me</button>
+                            <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-md">Tab to me</Button>
+                            <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary btn-md">And me</Button>
                             <input className="search-input" placeholder="And focus me" style={ { maxWidth: 200 } } readOnly />
                         </div>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 } }>

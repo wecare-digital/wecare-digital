@@ -6,6 +6,7 @@ import EmptyState from '../../../components/ui/EmptyState';
 import Table from '../../ui/Table';
 import VaultMessageTimeline from './VaultMessageTimeline';
 import { parseVaultJourney, type VaultRegistryJourney } from './VaultJourneyPreview';
+import Button from '../../ui/Button';
 
 function when ( value?: string ): string {
   if ( !value ) return '—';
@@ -91,7 +92,7 @@ export default function VaultLogs () {
               placeholder="8100640044"
               inputMode="tel"
             />
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ () => { void load( mobile ); } }>Apply</button>
+            <Button variant="secondary" size="sm" onClick={ () => { void load( mobile ); } }>Apply</Button>
           </div>
         </div>
       </div>

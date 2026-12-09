@@ -10,6 +10,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { fetchServicePrices, type ServicePaymentTemplates } from '../../../lib/servicePricing';
 import { parseVaultJourney, type VaultRegistryJourney } from './VaultJourneyPreview';
 import PaymentTemplateMedia from './PaymentTemplateMedia';
+import Button from '../../ui/Button';
 
 const CONFIG_KEY = 'vault_delivery_timing_v1';
 const DEFAULTS = { postReceiptAccessGapSeconds: 4 } as const;
@@ -171,17 +172,17 @@ const VaultDeliveryTiming: React.FC = () => {
         { error && (
           <div className="vdt-read-error" role="alert">
             <p className="vdt-error">{ error }</p>
-            <button type="button" className="vdt-retry" data-wc-action="secondary" data-wc-action-size="sm" disabled={ loading || saving }
+            <Button variant="secondary" size="sm" glyph={ false } className="vdt-retry" disabled={ loading || saving }
               onClick={ () => { setError( '' ); setRetryRead( n => n + 1 ); } }>
               Retry settings read
-            </button>
+            </Button>
           </div>
         ) }
         { message && <p className="vdt-success" role="status">{ message }</p> }
-        <button className="vdt-save" data-wc-action="secondary" data-wc-action-size="sm" type="button" disabled={ loading || saving || !canSave }
+        <Button variant="secondary" size="sm" glyph={ false } className="vdt-save" disabled={ loading || saving || !canSave }
           onClick={ () => { void save(); } }>
           { loading ? 'Loading setting…' : saving ? 'Saving…' : 'Save delivery timing' }
-        </button>
+        </Button>
       </div>
       <section className="vdt-template-section" aria-label="Read-only Vault WhatsApp send sequence">
         <div className="vdt-template-head">

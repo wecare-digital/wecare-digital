@@ -197,12 +197,12 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <label>Platform</label>
                   <div className="push-platform-btns">
                     { ( [ 'all', 'ios', 'android' ] as const ).map( p => (
-                      <button key={ p } className={ `push-plat-btn ${pushPlatform === p ? 'active' : ''}` } onClick={ () => setPushPlatform( p ) }>
+                      <Button variant={ pushPlatform === p ? 'primary' : 'secondary' } glyph={ false } key={ p } className={ `push-plat-btn ${pushPlatform === p ? 'active' : ''}` } onClick={ () => setPushPlatform( p ) }>
                         { p === 'ios' && <AppleIcon size={ 14 } /> }
                         { p === 'android' && <AndroidIcon size={ 14 } /> }
                         { p === 'all' && <BellIcon size={ 14 } /> }
                         <span>{ p === 'all' ? 'All' : p === 'ios' ? 'iOS' : 'Android' }</span>
-                      </button>
+                      </Button>
                     ) ) }
                   </div>
                 </div>
@@ -211,8 +211,8 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="push-field">
                   <label>Target</label>
                   <div className="push-platform-btns">
-                    <button className={ `push-plat-btn ${pushTarget === 'broadcast' ? 'active' : ''}` } onClick={ () => setPushTarget( 'broadcast' ) }>Broadcast (All)</button>
-                    <button className={ `push-plat-btn ${pushTarget === 'user' ? 'active' : ''}` } onClick={ () => setPushTarget( 'user' ) }>Specific User</button>
+                    <Button variant={ pushTarget === 'broadcast' ? 'primary' : 'secondary' } glyph={ false } className={ `push-plat-btn ${pushTarget === 'broadcast' ? 'active' : ''}` } onClick={ () => setPushTarget( 'broadcast' ) }>Broadcast (All)</Button>
+                    <Button variant={ pushTarget === 'user' ? 'primary' : 'secondary' } glyph={ false } className={ `push-plat-btn ${pushTarget === 'user' ? 'active' : ''}` } onClick={ () => setPushTarget( 'user' ) }>Specific User</Button>
                   </div>
                 </div>
 

@@ -136,7 +136,7 @@ export default function PublicDesignReference() {
               </div>
             </FieldFeedbackFrame>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
-            <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
+            <Button variant="secondary" glyph={ false } disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</Button>
           </div>
         </section>
         <section className="reference-section" aria-labelledby="ref-shared-title">
@@ -148,10 +148,10 @@ export default function PublicDesignReference() {
             <IconButton appearance="public" icon="copy" ariaLabel="Copy public example" />
             <IconButton appearance="public" icon="refresh" ariaLabel="Refreshing public example" loading />
             <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />
-            <button type="button" data-public-action="" onClick={ () => setSampleDialog( true ) }>Open sample dialog</button>
+            <Button variant="secondary" glyph={ false } onClick={ () => setSampleDialog( true ) }>Open sample dialog</Button>
           </div>
           <Modal appearance="public" isOpen={ sampleDialog } onClose={ closeSampleDialog } title="Sample dialog"
-            footer={ <button type="button" data-public-action="" onClick={ closeSampleDialog }>Done</button> }>
+            footer={ <Button variant="secondary" glyph={ false } onClick={ closeSampleDialog }>Done</Button> }>
             <p>Shared dialog, keyboard focus and scroll lock. This is not a real customer request.</p>
           </Modal>
           <details>
@@ -220,7 +220,7 @@ export default function PublicDesignReference() {
           <PublicNotice message="Unavailable · Sample reading could not be retrieved." mode="inline" tone="error" flush />
           <div data-public-state="loading" data-public-state-density="compact" role="status"><div className="reference-skeleton" aria-hidden="true" />Loading sample readings…</div>
           <div data-public-state="empty" data-public-state-density="compact" role="status">No matching sample results.</div>
-          <div data-public-state="error" data-public-state-density="compact" role="status">Sample request failed. <button type="button" onClick={ () => setFeedback( 'Sample retry completed.' ) }>Try again (sample)</button></div>
+          <div data-public-state="error" data-public-state-density="compact" role="status">Sample request failed. <Button variant="secondary" glyph={ false } onClick={ () => setFeedback( 'Sample retry completed.' ) }>Try again (sample)</Button></div>
         </section>
       </div>
       <style jsx>{`

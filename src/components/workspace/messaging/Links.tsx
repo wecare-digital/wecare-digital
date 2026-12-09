@@ -461,12 +461,12 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   const lifecycle = resolveLifecycle( l );
                   return (
                     <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
                             { copyAction.isCopied( l.shortUrl ) ? <FieldGlyph state="valid" /> : copyAction.isFailed( l.shortUrl ) ? <FieldGlyph state="invalid" /> : <CopyIcon /> }
-                          </button>
+                          </Button>
                           <CopyAnnouncer copied={ copyAction.isCopied( l.shortUrl ) } failed={ copyAction.isFailed( l.shortUrl ) } />
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></Button>
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></Button>
                           { lifecycle === 'ACTIVE' && (
                             <Button size="sm" variant="secondary" className="link-act-btn" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" ariaLabel="Deactivate link">Off</Button>
                           ) }

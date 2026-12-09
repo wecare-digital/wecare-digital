@@ -17,6 +17,7 @@ import {
 import styles from './VaultJourneyPreview.module.css';
 import VaultMessageTimeline from './VaultMessageTimeline';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
+import Button from '../../ui/Button';
 
 export interface VaultRegistryStep {
   step: number;
@@ -333,12 +334,12 @@ export default function VaultJourneyPreview ( props: Props ) {
         <p className={ styles.templateNote }>These are the internal template names and IDs selected by the live pricing registry. Select a stage to read its Meta message body. The sender rechecks approval and eligibility before any customer send.</p>
         <div className={ styles.steps } role="group" aria-label="Choose a WhatsApp message step">
           { stages.map( item => (
-            <button key={ item.step } type="button"
+            <Button variant="bare" key={ item.step }
               className={ styles.stepButton + ( activeStage === item.step ? ' ' + styles.activeStep : '' ) }
               aria-pressed={ activeStage === item.step }
               onClick={ () => setActiveStage( item.step ) }>
               <span>{ item.step - 1 }</span>{ item.name }
-            </button>
+            </Button>
           ) ) }
         </div>
         <div className={ styles.messageMeta }>
@@ -480,8 +481,8 @@ export default function VaultJourneyPreview ( props: Props ) {
         </dl>
         { currentFile && (
           <div className={ styles.actions }>
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ props.onStaffDownload } disabled={ currentFile.status !== 'active' }>Staff download</button>
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ props.onCopyFileId }>Copy file ID</button>
+            <Button variant="secondary" size="sm" onClick={ props.onStaffDownload } disabled={ currentFile.status !== 'active' }>Staff download</Button>
+            <Button variant="secondary" size="sm" onClick={ props.onCopyFileId }>Copy file ID</Button>
           </div>
         ) }
         <p className={ styles.hint }>

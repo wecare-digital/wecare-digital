@@ -397,9 +397,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
             { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
             { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
             { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
-              <button type="button" className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
+              <Button variant="secondary" glyph={ false } className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
                 { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
-              </button>
+              </Button>
             ) },
           ] } />
 

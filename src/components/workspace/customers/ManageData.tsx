@@ -305,10 +305,10 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
                   // blocked) via "Preview merge" above; it is never a per-row one-click merge.
                   // Archive is the only per-row action and hides without deleting history.
                   <div className="customer-action-row" key={ contact.contactId }>
-                    <button type="button" className="customer-open" onClick={ () => open( contact ) }>
+                    <Button variant="bare" className="customer-open" onClick={ () => open( contact ) }>
                       <span><strong>{ contact.name || 'Unnamed customer' }</strong><small>{ contact.contactId }</small></span>
                       <span aria-hidden="true">›</span>
-                    </button>
+                    </Button>
                     <div className="row-actions">
                       <Button size="sm" variant="danger" className="action"
                         disabled={ busy === `archive:${contact.contactId}` }
@@ -367,10 +367,10 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
                 <strong>{ label as string } · { typed.length }</strong>
                 <div className="customer-list">
                   { typed.slice( 0, 50 ).map( contact => (
-                    <button type="button" key={ `${label}-${contact.contactId}` } onClick={ () => open( contact ) }>
+                    <Button variant="bare" key={ `${label}-${contact.contactId}` } onClick={ () => open( contact ) }>
                       <span><strong>{ contact.name || 'Unnamed customer' }</strong><small>{ contact.phone || contact.email || contact.contactId }</small></span>
                       <span aria-hidden="true">›</span>
-                    </button>
+                    </Button>
                   ) ) }
                 </div>
                 { typed.length > 50 && <small className="more">Showing first 50 of { typed.length }.</small> }

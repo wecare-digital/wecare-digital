@@ -595,7 +595,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             ) : paged.map( order => {
               const short = order.orderNumber || order.shortId || extractShortId( order.orderId );
               return (
-                <button type="button" key={ `mobile-${order.orderId}` }
+                <Button variant="bare" key={ `mobile-${order.orderId}` }
                   className="orders-mobile-card" onClick={ () => openDetail( order ) }>
                   <span className="orders-mobile-top">
                     <strong>{ short }</strong>
@@ -615,7 +615,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                     <Badge status={ orderFulfilment( order ) } />
                     <Badge status={ order.paymentStatus } />
                   </span>
-                </button>
+                </Button>
               );
             } ) }
           </div>

@@ -91,8 +91,8 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
                 </div>
 
                 <div style={ { borderBottom: '1px solid var(--border)', marginBottom: 16, display: 'flex', gap: 4 } }>
-                    <button style={ S.tab( tab === 'product' ) } onClick={ () => setTab( 'product' ) }>Add Product</button>
-                    <button style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</button>
+                    <Button variant="secondary" glyph={ false } style={ S.tab( tab === 'product' ) } onClick={ () => setTab( 'product' ) }>Add Product</Button>
+                    <Button variant="secondary" glyph={ false } style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</Button>
                 </div>
 
                 { feedback }

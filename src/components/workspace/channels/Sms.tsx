@@ -344,9 +344,9 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
                 <div className="controls-row">
                   <div className="filter-tabs">
-                    <button className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ messages.length })</button>
-                    <button className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>? In ({ inboundCount })</button>
-                    <button className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>? Out ({ outboundCount })</button>
+                    <Button variant={ directionFilter === 'all' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ messages.length })</Button>
+                    <Button variant={ directionFilter === 'inbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>? In ({ inboundCount })</Button>
+                    <Button variant={ directionFilter === 'outbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>? Out ({ outboundCount })</Button>
                   </div>
                   <WorkspaceSearchField label="Search messages" value={ searchQuery } onChange={ setSearchQuery } className="sms-search" />
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
@@ -444,7 +444,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button size="sm" variant="secondary" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
-                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
+                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <Button variant="bare" onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</Button></span> : null; } ) }</div> ) }
               </div>
             </Modal>
 
