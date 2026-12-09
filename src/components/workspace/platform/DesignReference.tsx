@@ -749,17 +749,17 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>23. Search Modal (Ctrl+K)</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Command palette style. Search contacts, messages, pages. Keyboard navigation.</p>
-                        <div style={ { background: 'rgba(0,0,0,0.25)', borderRadius: 16, padding: 32, display: 'flex', justifyContent: 'center' } }>
+                        <div style={ { background: 'rgba(0,0,0,0.25)', borderRadius: 16, padding: 'clamp(8px, 4vw, 32px)', display: 'flex', justifyContent: 'center' } }>
                             <div style={ { background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', overflow: 'hidden' } }>
                                 <div style={ { padding: '16px 20px', borderBottom: '1px solid #e5e7eb' } }>
                                     <input type="text" placeholder="Search contacts, pages, actions..." style={ { width: '100%', height: 44, border: 'none', fontSize: 16, outline: 'none' } } readOnly />
                                 </div>
                                 <div style={ { padding: '8px 0', maxHeight: 240 } }>
                                     { [ '⊞ Dashboard — Overview & stats', '◇ WhatsApp Inbox — Messages', '⊕ Contacts — Manage contacts', '⎙ Templates — WhatsApp templates', '◈ Payments — WhatsApp Pay' ].map( ( item, i ) => (
-                                        <div key={ i } style={ { padding: '10px 20px', background: i === 0 ? C.bg2 : 'transparent', cursor: 'pointer', fontSize: 14, color: i === 0 ? C.text : C.text2 } }>{ item }</div>
+                                        <div key={ i } style={ { padding: '10px 20px', background: i === 0 ? C.bg2 : 'transparent', cursor: 'pointer', fontSize: 14, overflowWrap: 'anywhere', color: i === 0 ? C.text : C.text2 } }>{ item }</div>
                                     ) ) }
                                 </div>
-                                <div style={ { padding: '10px 20px', borderTop: '1px solid #e5e7eb', fontSize: 12, color: C.textMuted, display: 'flex', gap: 16 } }>
+                                <div style={ { padding: '10px 20px', borderTop: '1px solid #e5e7eb', fontSize: 12, color: C.textMuted, display: 'flex', flexWrap: 'wrap', gap: 16 } }>
                                     <span>↑↓ Navigate</span><span>↵ Open</span><span>ESC Close</span>
                                 </div>
                             </div>
@@ -925,7 +925,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 
                         <div className="inner-card" style={ { padding: 0, overflow: 'hidden' } }>
                             {/* Toolbar */ }
-                            <div style={ { display: 'flex', alignItems: 'center', gap: 4, padding: '8px 12px', borderBottom: `1.5px solid ${C.lime}`, background: C.bg2 } }>
+                            <div style={ { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, padding: '8px 12px', borderBottom: `1.5px solid ${C.lime}`, background: C.bg2 } }>
                                 { [ '📋 Template', '① Variable', '🤖 AI', '🎤 TTS', '💳 Pay', '📎 Attach', '😀 Emoji', '📍 Location' ].map( ( btn, i ) => (
                                     <button key={ i } style={ { background: 'none', border: '1px solid transparent', borderRadius: 6, padding: '6px 10px', cursor: 'pointer', fontSize: 12, color: C.text2, fontWeight: 500, whiteSpace: 'nowrap' } }>{ btn }</button>
                                 ) ) }
@@ -973,9 +973,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>30. WhatsApp Inbox (Split-View Layout)</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Two-panel messaging layout. Contacts sidebar + chat area. Full-height, no scroll on outer container.</p>
 
-                        <div style={ { border: `2px solid ${C.lime}`, borderRadius: 16, overflow: 'hidden', height: 360, display: 'flex' } }>
+                        <div style={ { border: `2px solid ${C.lime}`, borderRadius: 16, overflow: 'hidden', minHeight: 360, display: 'flex', flexWrap: 'wrap' } }>
                             {/* Contacts Sidebar */ }
-                            <div style={ { width: 280, borderRight: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 } }>
+                            <div style={ { width: 'min(280px, 100%)', borderInlineEnd: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 } }>
                                 <div style={ { padding: '12px', borderBottom: `1px solid ${C.border}` } }>
                                     <input type="text" placeholder="🔍 Search contacts..." style={ { width: '100%', height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
                                 </div>
@@ -1066,9 +1066,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div style={ { padding: '16px 20px', borderBottom: `1px solid ${C.border}` } }>
                                 <h4 style={ { margin: 0, fontSize: 16, fontWeight: 600 } }>Payment Link Generator</h4>
                             </div>
-                            <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0 } }>
+                            <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 0 } }>
                                 {/* Form Side */ }
-                                <div style={ { padding: 20, borderRight: `1px solid ${C.border}` } }>
+                                <div style={ { padding: 20, borderInlineEnd: `1px solid ${C.border}` } }>
                                     <div style={ { marginBottom: 16 } }>
                                         <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Amount (₹)</label>
                                         <input type="text" value="₹ 499.00" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14 } } readOnly />

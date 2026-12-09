@@ -87,14 +87,15 @@ export default function ReferenceSpecimens() {
         <tbody>{ REFERENCE_SAMPLE_FILES.map( item => <tr key={ item.file }><td><code>{ item.file }</code></td><td>{ item.area }</td></tr> ) }</tbody>
       </table>
       <style jsx>{`
-        .ref-specimens{display:grid;gap:16px;min-width:0;margin-bottom:48px}
+        .ref-specimens{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;max-inline-size:100%;margin-block-end:48px}
         .ref-specimens h2,.ref-specimens h3,.ref-specimens p{margin:0}
         .ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
         .ref-stack{display:grid;gap:12px;max-width:520px;min-width:0}
-        .ref-icon{display:grid;justify-items:center;gap:6px;font-size:13px}
+        .ref-icon{display:grid;justify-items:center;gap:6px;font-size:13px;min-width:0}
         .ref-caption{font-size:13px;color:var(--public-muted)}
-        .ref-files{border-collapse:collapse;font-size:13px}
-        .ref-files th,.ref-files td{padding:6px 10px;text-align:start;border-bottom:1px solid var(--public-hairline)}
+        .ref-files{border-collapse:collapse;font-size:13px;inline-size:100%;table-layout:fixed}
+        .ref-files th,.ref-files td{padding:6px 10px;text-align:start;border-block-end:1px solid var(--public-hairline);overflow-wrap:anywhere;white-space:normal;min-width:0}
+        .ref-files code{overflow-wrap:anywhere;white-space:normal}
       `}</style>
     </section>
   );
