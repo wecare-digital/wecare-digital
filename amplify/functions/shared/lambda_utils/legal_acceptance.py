@@ -21,10 +21,10 @@ HISTORY_ATTRIBUTE = "legalAcceptanceHistory"
 #: Keep the evidence trail bounded: a document changes rarely, so this is generous.
 HISTORY_LIMIT = 20
 
-#: document id -> current version. Keep in step with src/lib/legalDocuments.ts.
+#: document id -> current version (the published date of the document text, #2413/#2419). Keep in step with src/lib/legalDocuments.ts.
 LEGAL_DOCUMENTS: Dict[str, str] = {
-    "terms": "2026-01",
-    "privacy": "2026-01",
+    "terms": "2026-11-26",
+    "privacy": "2026-11-26",
 }
 
 SOURCE_CHECKOUT = "website_checkout"

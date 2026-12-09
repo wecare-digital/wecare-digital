@@ -7,8 +7,8 @@
  * published document changes in a way that needs fresh acceptance.
  */
 export const LEGAL_DOCUMENTS = {
-  terms: { version: '2026-01', label: 'Terms', href: '/terms/' },
-  privacy: { version: '2026-01', label: 'Privacy Policy', href: '/privacy/' },
+  terms: { version: '2026-11-26', label: 'Terms', href: '/terms/' },
+  privacy: { version: '2026-11-26', label: 'Privacy Policy', href: '/privacy/' },
 } as const;
 
 export type LegalDocumentId = keyof typeof LEGAL_DOCUMENTS;
