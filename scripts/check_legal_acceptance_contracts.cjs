@@ -29,12 +29,17 @@ assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the
 const cart = read('src/components/cart/CartPage.tsx');
 assert.ok(cart.includes("'LEGAL_ACCEPTANCE_REQUIRED'") && cart.includes('<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
+assert.doesNotMatch(acceptance, /PrivacyNotice|data-legal-privacy-notice/, 'Do not render a standalone privacy notice');
+assert.ok(acceptance.includes('LEGAL_DOCUMENTS.terms.href') && acceptance.includes('LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');
+assert.doesNotMatch(acceptance, /Agreeing to the Terms is your consent to the contract/, 'No duplicate legal explanation');
+assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
 assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');
 assert.match(acceptance, /if \( !checked \|\| busy \) return;/, 'Acceptance request must follow both confirmations');
 assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
 assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
 assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx']) {
-  assert.ok(!read(surface).includes('PrivacyNotice'), 'No added privacy-notice paragraph: ' + surface);
+assert.doesNotMatch(acceptance, /Review Terms and Privacy|then confirm to continue|I agree to the Terms\.|I acknowledge the Privacy Policy\./, 'No removed acceptance wording returns');
+for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+  assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
 console.log('Legal acceptance and Orders view gate contracts passed.');

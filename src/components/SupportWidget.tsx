@@ -851,9 +851,9 @@ const SupportWidget: React.FC = () => {
     if ( rowBox.top < listBox.top ) list.scrollTop -= listBox.top - rowBox.top;
     else if ( rowBox.bottom > listBox.bottom ) list.scrollTop += rowBox.bottom - listBox.bottom;
   }, [ open, active, query, panelMax, langs ] );
-  // Uppercased base code - "EN", "HI", "TA". Short enough to sit in the pill without the
-  // chip changing width between languages, which a full name would do on every switch.
+  // Keep the established uppercase base language code in the compact pill.
   const chipLabel = ( current.split( '-' )[ 0 ] || 'en' ).toUpperCase();
+  const chipName = langs.find( lang => lang.code === current )?.name || chipLabel;
 
   return (
     <div
@@ -897,7 +897,7 @@ const SupportWidget: React.FC = () => {
            styled-jsx template literal, and a backtick closes it - which turns the rest of
            the stylesheet into JSX and fails the build with an unrelated-looking
            "Unexpected token" several hundred lines further down. */
-        .wc-langbar{--wc-inset:20px;position:fixed;right:calc(var(--wc-visible-right,0px) + max(var(--wc-inset),var(--safe-right,0px)));left:auto;bottom:20px;top:auto;z-index:1300;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-family:var(--font-sans)}
+        .wc-langbar{--wc-inset:20px;position:fixed;right:calc(var(--wc-visible-right,0px) + max(var(--wc-inset),var(--safe-right,0px)));left:auto;bottom:20px;top:auto;z-index:1300;display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-inline-size:var(--wc-panel-width,calc(100vw - var(--wc-inset) - var(--wc-inset)));font-family:var(--font-sans)}
         :global([dir='rtl']) .wc-langbar{right:auto;left:calc(var(--wc-visible-left,0px) + max(var(--wc-inset),var(--safe-left,0px)))}
 
         /* THE PILL. One container, two actions, reading as a single object rather than the
@@ -905,7 +905,7 @@ const SupportWidget: React.FC = () => {
            it 52px tall.
            position:relative so the progress sweep below can pin to its bottom edge, and
            overflow:hidden so that sweep is clipped to the pill's rounded shape. */
-        .wc-pill{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:2px;padding:4px;background:var(--public-bg);border:1.5px solid var(--public-brand-lime);border-radius:9999px;box-shadow:0 6px 22px rgba(16,32,24,.14)}
+         .wc-pill{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:2px;box-sizing:border-box;max-inline-size:100%;min-inline-size:0;padding:4px;background:var(--public-bg);border:1.5px solid var(--public-brand-lime);border-radius:9999px;box-shadow:0 6px 22px rgba(16,32,24,.14)}
         /* Full-strength lime with #1a3a2a type: the palette's own-surface pairing, correct
            here because contacting us is the primary action. Deliberately NOT WhatsApp
            green - that is their brand, not ours, and it was the one off-palette colour on
@@ -923,7 +923,7 @@ const SupportWidget: React.FC = () => {
            NOTE for future edits in this block: no backticks in these comments. This file
            is a template literal, so a backtick ends the CSS early and the build fails with
            "Expected '</', got 'ident'" pointing at the comment rather than the cause. */
-        .wc-wa{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#d1f470;color:var(--public-text,#1a1a1a);display:grid;place-items:center;text-decoration:none;transition:background-color .2s}
+        .wc-wa{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;background:#d1f470;color:var(--public-text,#1a1a1a);display:grid;place-items:center;text-decoration:none;transition:background-color .2s}
         .wc-wa:hover{background:#c5e866}
         /* OPAQUE #1a3a2a. This was rgba(26,58,42,.22), which over the lime pill behind it
            composites to rgb(169,203,97) and measures 1.48:1 - under the 3:1 WCAG 1.4.11
@@ -947,7 +947,8 @@ const SupportWidget: React.FC = () => {
            same tint marks the ACTIVE ROW inside the panel, so using it on the trigger as well
            meant one colour saying two different things a few pixels apart. The chip now
            signals only real state - focus, and busy. */
-        .wc-chip{position:relative;display:inline-flex;align-items:center;height:44px;min-width:56px;justify-content:center;padding:0 9px 0 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
+        .wc-chip{position:relative;display:inline-flex;align-items:center;flex:1 1 auto;box-sizing:border-box;height:auto;min-height:44px;min-width:56px;max-inline-size:100%;justify-content:center;padding:5px 9px 5px 11px;border:0;border-radius:9999px;background:transparent;color:var(--public-text,#1a1a1a);font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.02em;cursor:pointer;transition:background-color .2s}
+        .wc-chip-label{flex:0 0 auto;white-space:nowrap;line-height:1.25;text-align:center}
         .wc-chip[aria-disabled='true']{cursor:progress}
         /* FOCUS IS A RING, NEVER A FILL, and that is a cross-browser correctness fix rather
            than a preference.
@@ -969,7 +970,7 @@ const SupportWidget: React.FC = () => {
            two borders are NOT logical on purpose: rotated 45deg they form a chevron pointing
            DOWN, which is an orientation rather than a side, and mirroring it would point it
            down-left for no reason. */
-        .wc-arw{width:6px;height:6px;box-sizing:border-box;border-right:2px solid var(--public-nav-arrow);border-bottom:2px solid var(--public-nav-arrow);transform:translateY(-2px) rotate(45deg);margin-inline-start:7px;transition:transform .2s}
+        .wc-arw{flex:0 0 6px;width:6px;height:6px;box-sizing:border-box;border-right:2px solid var(--public-nav-arrow);border-bottom:2px solid var(--public-nav-arrow);transform:translateY(-2px) rotate(45deg);margin-inline-start:7px;transition:transform .2s}
         .wc-chip[aria-expanded='true'] .wc-arw{transform:translateY(1px) rotate(225deg)}
 
         /* ===== THE SEARCH PANEL =====
@@ -1052,8 +1053,7 @@ const SupportWidget: React.FC = () => {
         /* Keep the busy control focusable, and distinguish real translation
            from completion. No opacity pulse, shadow animation, or fake percentage. */
         .wc-chip.is-busy{background:var(--public-form-active-surface);cursor:progress}
-        .wc-busy-mark{display:inline-flex;align-items:center;justify-content:center;margin-inline-start:5px;inline-size:12px;font-weight:700;color:var(--public-forest-ink)}
-        .wc-sweep{position:absolute;bottom:1px;left:calc(50% - 12px);width:24px;height:2px;background:var(--public-forest-ink);transform-origin:center;animation:wc-sweep 1.1s ease-in-out infinite}
+        .wc-sweep{position:absolute;bottom:2px;left:calc(50% - 12px);width:24px;height:2px;background:var(--public-forest-ink);transform-origin:center;pointer-events:none;animation:wc-sweep 1.1s ease-in-out infinite}
         @keyframes wc-sweep{0%,100%{transform:scaleX(.35)}50%{transform:scaleX(1)}}
         @media(prefers-reduced-motion:no-preference){.wc-panel{animation:wc-panel-in var(--public-form-motion) both}}
         @keyframes wc-panel-in{from{transform:translateY(4px)}to{transform:translateY(0)}}
@@ -1066,16 +1066,9 @@ const SupportWidget: React.FC = () => {
            likely to need it is the wrong trade... What changes is the bottom offset: the
            phone BottomNav is 60px plus the safe-area inset, so the pill sits above it."
 
-           1. THE SIZE. 108px is 27% of a 390px screen, 33.7% of a 320px one and 38.6% of a
-              folded 280px one - a quarter to well over a third of the width, permanently, for
-              a control most visitors never touch. The chevron is what goes: it earns its
-              place on desktop, where a pointer needs the hint that the chip opens something,
-              but a tap on a phone opens the OS language picker whether or not an arrow is
-              drawn. With it gone and the chip tightened the pill is ~90px, about 18px back.
-              THE CONTROLS ARE NOW 44px. The mockup for this shrank them to 36px, which would
-              have taken the tap target below the 44px floor on the device where that matters
-              most. 44px now matches the canonical touch floor while preserving the compact pill
-              above. Width was the complaint; width is what is spent.
+           1. THE SIZE. The established short code stays visible even while translation
+              is busy. The pill uses only the needed width. Mobile hides the chevron
+              and keeps both targets at least 44px.
 
            2. THE BOTTOM OFFSET WAS CLEARING A BAR THAT IS NOT THERE. 72px existed for the
               dashboard BottomNav, and BottomNav is rendered by Layout.tsx, which no public
@@ -1090,10 +1083,8 @@ const SupportWidget: React.FC = () => {
           .wc-langbar{--wc-inset:16px;top:auto;bottom:calc(20px + env(safe-area-inset-bottom))}
           .wc-langbar.is-appshell{bottom:calc(72px + env(safe-area-inset-bottom))}
           .wc-pill{padding:3px;gap:0}
-          /* The label alone, no arrow. min-width drops with it - "EN" at 13px needs about
-             about 38px including padding at 16px type, so 44px is the floor that keeps every language code the
-             same width without reserving room for a glyph that is no longer drawn. */
-          .wc-chip{min-width:44px;padding:0 8px;font-size:16px}
+          /* Keep the compact code and the 44px touch target. */
+          .wc-chip{min-width:44px;padding:5px 8px;font-size:16px}
           .wc-arw{display:none}
           .wc-sep{height:22px}
         }
@@ -1102,7 +1093,7 @@ const SupportWidget: React.FC = () => {
           .wc-chip,.wc-wa,.wc-arw,.wc-row{transition:none}
           .wc-panel,.wc-sweep{animation:none;transform:none}
         }
-        @media(forced-colors:active){.wc-chip.is-busy{outline:2px solid Highlight;outline-offset:-2px}.wc-sweep{background:ButtonText}.wc-busy-mark{color:ButtonText}}
+        @media(forced-colors:active){.wc-chip.is-busy{outline:2px solid Highlight;outline-offset:-2px}.wc-sweep{background:ButtonText}}
       `}</style>
 
       <div className="wc-pill">
@@ -1148,7 +1139,7 @@ const SupportWidget: React.FC = () => {
             aria-busy={ busy || undefined }
             aria-expanded={ open }
             aria-controls={ open ? 'wc-lang-panel' : undefined }
-            aria-label={ busy ? `Translation in progress — ${langs.find( lang => lang.code === current )?.name || chipLabel}` : `${chipLabel} — Language: ${langs.find( lang => lang.code === current )?.name || 'English'}. Choose another.` }
+            aria-label={ busy ? `Translation in progress — ${chipName}` : `${chipLabel} — Language: ${chipName}. Choose another.` }
             title={ busy ? 'Translating…' : undefined }
             onClick={ () => {
               // The refusal that `disabled` used to do for us, minus the focus loss.
@@ -1157,12 +1148,11 @@ const SupportWidget: React.FC = () => {
               else { setQuery( '' ); setActive( 0 ); setOpen( true ); }
             } }
           >
-            { chipLabel }
-            { busy ? <span className="wc-busy-mark" aria-hidden="true">…</span> : <span className="wc-arw" aria-hidden="true" /> }
+            <span className="wc-chip-label" dir="auto">{ chipLabel }</span>
+            <span className="wc-arw" aria-hidden="true" />
+            { busy && <span className="wc-sweep" aria-hidden="true" /> }
           </button>
         ) }
-
-        { busy && <span className="wc-sweep" aria-hidden="true" /> }
       </div>
 
       { canTranslate && open && (

@@ -281,7 +281,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
       onClick={ handleCopy }
       aria-label={ `Copy full order ID ${id}` }
       title={ `Copy order ID: ${id}` } style={ { minWidth: 44, whiteSpace: 'nowrap' } }>
-      { copy.isCopied( id ) ? 'Done.' : display }
+      { display }
     </Button>
     <CopyAnnouncer copied={ copy.isCopied( id ) } failed={ copy.isFailed( id ) } />
     { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Couldn&apos;t complete. Try again.</small> }

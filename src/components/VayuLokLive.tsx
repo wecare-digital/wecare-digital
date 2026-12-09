@@ -3640,10 +3640,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <button
                       type="button"
                       className="vl-live-route-check"
+                      data-wc-action="primary" data-wc-action-arrow=""
+                      aria-busy={ routeLoading || undefined }
                       disabled={ !routeFrom || !routeTo || routeLoading }
                       onClick={ () => { void checkRoute(); } }
                     >
-                      { routeLoading ? 'Checking route…' : 'Check route' }
+                      <span>{ routeLoading ? 'Checking route…' : 'Check route' }</span>
                     </button>
                     { routeError && (
                       <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>

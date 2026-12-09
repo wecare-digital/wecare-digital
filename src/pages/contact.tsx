@@ -36,7 +36,6 @@ const ContactPage: React.FC = () => (
       badgeLabel="Requests by WECARE.DIGITAL"
       frame="You can"
       words={ CYCLE_WORDS }
-      sub="For questions, changes, documents, and follow-ups."
     >
       {/* ContactLocation owns the map and postal address, including the configured
           browser-key path and the keyless fallback. Its styles stay in that component. */}

@@ -43,7 +43,7 @@ const required = [
   [read('src/components/orders/SubmitRequestForm.tsx'), 'unified-checkout-container public-auth-task-container'],
   [read('src/components/orders/OrderServiceFrame.tsx'), 'unified-checkout-container public-auth-task-container'],
   [forms, 'background: var(--public-task-field-surface);'],
-  [forms, 'border:0; border-radius:var(--public-home-surface-radius);'],
+  [forms, 'padding:0;\n  border:0; border-radius:0;\n  background:transparent; box-shadow:none;'],
   [read('src/components/cart/CartPage.tsx'), 'className="cart-sku"'],
   [read('src/components/RotatingHero.tsx'), 'font-size:var(--public-hero-size)'],
   [read('src/pages/index.tsx'), 'font-size:var(--public-hero-size)'],

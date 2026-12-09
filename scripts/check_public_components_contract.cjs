@@ -86,6 +86,8 @@ assert.doesNotMatch(read('src/content/legal/terms.ts'),/internally registered pr
 assert.ok(read('src/components/public/PublicPolicyDetails.tsx').includes('Your rights and choices'), 'Privacy-specific policy labels');
 
 const languageWidget = read('src/components/SupportWidget.tsx');
+assert.ok(languageWidget.includes("const chipLabel = ( current.split( '-' )[ 0 ] || 'en' ).toUpperCase();") && languageWidget.includes('<span className="wc-chip-label" dir="auto">{ chipLabel }</span>') && languageWidget.includes('const chipName = langs.find('), 'Widget displays the existing uppercase base code; accessible name retains the full language');
+assert.ok(!languageWidget.includes('wc-busy-mark') && languageWidget.includes('.wc-chip-label{flex:0 0 auto;white-space:nowrap;') && languageWidget.includes('max-inline-size:var(--wc-panel-width'), 'Code stays on one line, with a separate busy indicator and viewport bounds');
 assert.ok(languageWidget.includes('aria-busy={ busy || undefined }') && languageWidget.includes('.wc-panel,.wc-sweep{animation:none;transform:none}') && !languageWidget.includes('@keyframes wc-ring'), 'Translation busy indicator remains visible with zero motion in reduced-motion mode');
 assert.ok(read('src/components/WorkflowTerminal.tsx').includes("motion.addEventListener( 'change', onMotionChange )"), 'System motion preference updates pause the illustration');
 assert.ok(read('src/components/ui/ActionDisclosure.tsx').includes('data-public-disclosure-chevron=""') && policyDetails.includes('<ActionDisclosure') && read('src/styles/public-button-theme.css').includes('transition: transform var(--public-form-motion);'), 'Native policy chevron follows disclosure');
