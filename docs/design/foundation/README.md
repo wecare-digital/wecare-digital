@@ -1,5 +1,19 @@
 # WECARE.DIGITAL shared design foundation
 
+## Master index
+
+| Document | Purpose |
+| --- | --- |
+| [tokens/README.md](tokens/README.md) | Colour, type, spacing, radius, shadow, motion, layer and layout values from tokens.css and design-tokens.ts |
+| [component-inventory.md](component-inventory.md) | Version status (V6 to V13), PR tracking, remaining legacy components, gallery consolidation plan |
+| [samples/README.md](samples/README.md) | SVG archive with provenance |
+| [screenshots/README.md](screenshots/README.md) | Placeholder; screenshots must come from verified renders |
+| [acceptance/visual.md](acceptance/visual.md) | Visual checklist |
+| [acceptance/accessibility.md](acceptance/accessibility.md) | Desktop, mobile, foldable, RTL, keyboard and screen reader checklist |
+| [acceptance/seo.md](acceptance/seo.md) | Search Console, Core Web Vitals, canonical, sitemap, robots |
+
+V6 buttons (PR #3101), V7 feedback (PR #3102), and V10 Table/Pagination with V13 legal acceptance (PR #3104) are in separate unmerged PRs. V8, V9, V11 and V12 are on this branch.
+
 Owner direction, 9 December 2026: public browsing without sign-in, unified V6 actions, no standalone skip control, and contextual V7 feedback instead of floating toasts.
 
 ## Sample archive
