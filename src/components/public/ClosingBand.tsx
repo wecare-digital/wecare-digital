@@ -9,15 +9,17 @@ interface ClosingBandProps {
   points: string[];
   href: string;
   action: string;
+  /** Home supplies its own replay controller; all other bands keep their original observer. */
+  managedMotion?: boolean;
 }
 
 /** Home uses the original coordinated sequence; other bands reveal individual parts. Content is visible without JS. */
-export default function ClosingBand( { id, eyebrow, title, lead, points, href, action }: ClosingBandProps ) {
+export default function ClosingBand( { id, eyebrow, title, lead, points, href, action, managedMotion = false }: ClosingBandProps ) {
   const ref = useRef<HTMLElement | null>( null );
   useEffect( () => {
     const el = ref.current;
-    if ( el ) return observeClosingBandMotion( el, window, id === 'home-close' );
-  }, [ id ] );
+    if ( el && !managedMotion ) return observeClosingBandMotion( el, window, id === 'home-close' );
+  }, [ id, managedMotion ] );
   return <section className={ `cb ${id}` } aria-labelledby={ `${id}-title` } ref={ ref }>
     <div className={ `cb-panel ${id}-panel` }>
       <p className={ `cb-eyebrow ${id}-eyebrow` }>{ eyebrow }</p>
