@@ -16,6 +16,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import RotatingHero from '../RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutProfile, { checkoutDetailsComplete } from '../CheckoutProfile';
+import LegalAcceptanceStep, { PrivacyNotice } from '../LegalAcceptanceStep';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
@@ -296,6 +297,7 @@ type Outcome =
   | { kind: 'QUOTE_CHANGED' }
   | { kind: 'LOST' }
   | { kind: 'PROFILE_REQUIRED' }
+  | { kind: 'LEGAL_ACCEPTANCE_REQUIRED' }
   | { kind: 'DELIVERY_DETAILS_REQUIRED' }
   | { kind: 'DELIVERY_METHOD_UNAVAILABLE' }
   | { kind: 'CHECKOUT_REJECTED'; reason: string }
@@ -434,6 +436,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ pendingAttempt, setPendingAttempt ] = useState<{ id: string; basket: string } | null>( null );
   const [ notice, setNotice ] = useState<Notice>( { kind: 'none' } );
   const [ showProfile, setShowProfile ] = useState<boolean>( false );
+  // Terms and Privacy acceptance is recorded server-side; the server refuses prepare until current.
+  const [ showLegal, setShowLegal ] = useState<boolean>( false );
   const [ profileArrivalChecked, setProfileArrivalChecked ] = useState( false );
   const [ arrivalSessionMissing, setArrivalSessionMissing ] = useState( false );
   const [ checkoutAccessToken, setCheckoutAccessToken ] = useState<string>( '' );
@@ -947,6 +951,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // THE THREE READINESS REFUSALS. The server is the authority on readiness, which is why
       // 'unknown' is allowed to reach this call at all - these arms are what catch it.
       if ( status === 'PROFILE_REQUIRED' ) return { kind: 'PROFILE_REQUIRED' };
+      if ( status === 'LEGAL_ACCEPTANCE_REQUIRED' ) return { kind: 'LEGAL_ACCEPTANCE_REQUIRED' };
       if ( status === 'DELIVERY_DETAILS_REQUIRED' ) return { kind: 'DELIVERY_DETAILS_REQUIRED' };
       if ( status === 'DELIVERY_METHOD_UNAVAILABLE' ) return { kind: 'DELIVERY_METHOD_UNAVAILABLE' };
 
@@ -1289,6 +1294,15 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       if ( channel ) stashPendingAction( { kind: 'checkout', channel } );
       try { clearSession(); } catch { /* continue to the explicit sign-in route */ }
       window.location.assign( SIGN_IN_PATH );
+      return;
+    }
+
+    if ( outcome.kind === 'LEGAL_ACCEPTANCE_REQUIRED' )
+    {
+      setCheckoutAccessToken( session.accessToken );
+      setShowProfile( false );
+      setShowLegal( true );
+      setNotice( { kind: 'quiet', message: 'Review and accept the Terms and Privacy Policy to continue.' } );
       return;
     }
 
@@ -1966,7 +1980,18 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 />
               ) }
 
+              { showLegal && checkoutAccessToken && !showProfile && (
+                <LegalAcceptanceStep
+                  accessToken={ checkoutAccessToken }
+                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'quiet', message: 'Terms and Privacy accepted. Choose Checkout to continue.' } ); } }
+                  onSessionExpired={ () => { setShowLegal( false ); try { clearSession(); } catch { /* sign-in remains available */ } window.location.assign( SIGN_IN_PATH ); } }
+                  onCancel={ () => setShowLegal( false ) }
+                />
+              ) }
+
               { profileArrivalChecked && showProfile && checkoutAccessToken && (
+                <>
+                <PrivacyNotice />
                 <CheckoutProfile
                   /* `initial` is read ONCE at mount, so the editor is keyed on the mode: an
                      affordance that changes the mode gets a FRESH editor prefilled from the
@@ -2047,6 +2072,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     }
                   } }
                 />
+                </>
               ) }
 
                 </section>

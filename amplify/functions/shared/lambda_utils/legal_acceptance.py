@@ -1,0 +1,89 @@
+"""Versioned Terms and Privacy acceptance, recorded server-side.
+
+Pure helpers with no AWS import, so the handlers, checkout gate and tests share one rule.
+The frontend mirror is `src/lib/legalDocuments.ts`; a test keeps the two version lists equal.
+
+The customer identity on a record always comes from the verified session, never from the
+request body. The body may only NAME the versions the customer saw, and each must equal the
+current version or the request is refused as stale.
+
+Bump a version here and in `src/lib/legalDocuments.ts` when the published document changes in
+a way that needs fresh acceptance. Every customer is then asked again at their next checkout.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, Mapping, Optional
+
+#: Contact-row attribute holding the latest acceptance. A map, so one write replaces it whole.
+ATTRIBUTE = "legalAcceptance"
+#: Contact-row attribute holding earlier acceptances (append-only evidence trail).
+HISTORY_ATTRIBUTE = "legalAcceptanceHistory"
+#: Keep the evidence trail bounded: a document changes rarely, so this is generous.
+HISTORY_LIMIT = 20
+
+#: document id -> current version. Keep in step with src/lib/legalDocuments.ts.
+LEGAL_DOCUMENTS: Dict[str, str] = {
+    "terms": "2026-01",
+    "privacy": "2026-01",
+}
+
+SOURCE_CHECKOUT = "website_checkout"
+
+
+class StaleOrInvalidVersion(ValueError):
+    """The submitted versions are not exactly the current ones."""
+
+
+def current_versions() -> Dict[str, str]:
+    return dict(LEGAL_DOCUMENTS)
+
+
+def validate_submitted(documents: Any) -> Dict[str, str]:
+    """Return the current versions iff the caller named exactly them; else raise."""
+    if not isinstance(documents, Mapping) or set(documents) != set(LEGAL_DOCUMENTS):
+        raise StaleOrInvalidVersion("DOCUMENTS_MISMATCH")
+    for doc_id, version in LEGAL_DOCUMENTS.items():
+        if documents.get(doc_id) != version:
+            raise StaleOrInvalidVersion("VERSION_STALE")
+    return current_versions()
+
+
+def is_current(row: Optional[Mapping[str, Any]]) -> bool:
+    """True when the stored acceptance covers every document at its current version."""
+    stored = (row or {}).get(ATTRIBUTE)
+    if not isinstance(stored, Mapping):
+        return False
+    documents = stored.get("documents")
+    if not isinstance(documents, Mapping):
+        return False
+    for doc_id, version in LEGAL_DOCUMENTS.items():
+        entry = documents.get(doc_id)
+        if not isinstance(entry, Mapping) or entry.get("version") != version:
+            return False
+        if not isinstance(entry.get("acceptedAt"), int) or entry["acceptedAt"] <= 0:
+            return False
+    return bool(stored.get("customerId"))
+
+
+def build_record(*, customer_id: str, now: int, source: str = SOURCE_CHECKOUT) -> Dict[str, Any]:
+    """The stored acceptance: document id, version, timestamp and verified customer identity."""
+    if not customer_id:
+        raise ValueError("CUSTOMER_REQUIRED")
+    return {
+        "customerId": customer_id,
+        "source": source,
+        "acceptedAt": int(now),
+        "documents": {doc_id: {"version": version, "acceptedAt": int(now)}
+                      for doc_id, version in LEGAL_DOCUMENTS.items()},
+    }
+
+
+def status_payload(row: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Public view of acceptance state. Never echoes identity."""
+    accepted = is_current(row)
+    stored = (row or {}).get(ATTRIBUTE) if accepted else None
+    return {
+        "legalAccepted": accepted,
+        "legalVersions": current_versions(),
+        "legalAcceptedAt": int(stored["acceptedAt"]) if accepted and stored.get("acceptedAt") else None,
+    }

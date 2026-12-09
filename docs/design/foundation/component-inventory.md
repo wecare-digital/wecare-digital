@@ -1,21 +1,54 @@
-# Component inventory and migration tracker
+# Component inventory and migration tracking
 
-Status as of the V6/V7 foundation PR. "Done" means shipped in source; it does not mean visually accepted on devices (see acceptance/checklist.md).
+Status as of branch `feat/v8-v12-foundations-design-reference`.
 
-| Family | Canonical component | Status | Remaining |
-| --- | --- | --- | --- |
-| V6 actions | `ui/Button`, `ui/IconButton`, `PillButton`, `[data-wc-action]` CSS in `styles/public-button-theme.css` | Partial | Shop product "Open", checkout profile Edit/Cancel, auth retry/recovery, legacy Workspace native buttons |
-| V6 sizes | `data-wc-action-size` sm/md/lg (44/54/58 px labeled; 44/44/52 px icons) | Done in CSS, set by Button and IconButton | Use `size="sm"` in dense tables |
-| V6 icon set | `IconButton`: refresh, add, copy, download, edit, close, settings; `Button` icon: also copy, download, delete | Done | |
-| V6 icon tones | `data-wc-icon-tone` quiet / danger | Done | Adopt in Workspace tables |
-| V6 loading | `ActionGlyph busy` (FieldGlyph "checking") for Button and IconButton | Done | `Spinner` still used outside buttons (V11) |
-| V7 card | In-flow feedback region (PR #3098) | Merged | Continue per-operation feedback migration and device verification |
-| V7 feedback | `hooks/useActionStatus` + `Button status/statusLabels` | Primitive done; `CorsSettings` migrated | About 110 `useToastContext` call sites and public copy/quick-send hooks. Keep errors readable; legacy notifications now use the in-flow host until each caller is migrated |
-| V8 | `ui/Tabs` (`data-wc-tabs`), `.public-switch` (56x32), `.wc-check` native checkbox/radio | Styles done to the 9 Dec reference; Tabs and public switch adopted | Move Workspace native checkboxes/radios and switches to `.wc-check`/shared switch (27 files) |
-| V9 | Modal, Popover, InfoTooltip | Not started | Confirmation layout, panel surface |
-| V10 | Table, Pagination | Not started | Orders table onto `Table.tsx`; replace text arrows |
-| V11 | Spinner, FieldGlyph, EmptyState | Not started | Common progress vocabulary |
-| V12 | Landmarks, Alt+Shift+M | Done in source | Keyboard verification on devices |
-| V13 | Legal acceptance | Not implemented | Needs owner decisions, see acceptance/v13-legal-acceptance.md |
+## Where each version stands
 
-Rules: extend these components, do not create new ones. Never remove an error notification without an inline replacement that stays visible.
+| Version | Scope | Status |
+| --- | --- | --- |
+| V6 | Buttons, icon buttons, action glyphs | Merged (#3097, #3101). |
+| V7 | Contextual feedback replacing toasts | Merged (#3098, #3102, #3103). |
+| V8 | Segmented tabs, shared switch, checkbox and radio resting state | Done here (commit d7495dca9; CSS rule order fixed in ea89c0935). |
+| V9 | Modal variant/description/footer alignment, Popover RTL | Done here (commit 63593533b). |
+| V10 | Table and Pagination | Separate unmerged PR #3104. Not in this branch. |
+| V11 | InfoTooltip, Spinner label/tone, EmptyState tone/compact | Done here (commit 63593533b). Seven local empty blocks migrated. |
+| V12 | Accessibility audit | Done here (commit ea89c0935). |
+| V13 | Versioned legal acceptance | Separate unmerged PR #3104. Not in this branch. |
+
+This branch must not edit Button, IconButton, ActionGlyph, toast code, Table or Pagination, so those PRs merge without conflict.
+
+## Shared primitives (src/components/ui/)
+
+Breadcrumbs, Button, ColorField, DateField, DateTimeField, EmptyState, FieldFeedback (FieldGlyph), IconButton, InfoTooltip, KeyboardShortcuts, Modal, Pagination, Popover, Select, Spinner, Table, Tabs, TimeField, WorkspaceDataRegion, WorkspaceMetricGrid, ActionGlyph. Import through `index.ts`.
+
+## Migrated to shared EmptyState
+
+ManageData (2), ContactCleanupPanel, VaultLogs, WhatsApp templates, WABA dashboard, WhatsApp campaign.
+
+## Remaining legacy components
+
+Not yet migrated to the shared EmptyState (stage these; do not bulk delete):
+
+- Table empty rows: Voice, Sms, PayFlow, Scheduled.
+- Messaging `an-`, `cl-`, `co-`, `se-`, `au-` empty blocks.
+- Push.
+- `campaign.tsx` line 297 (`td`).
+- `templates.tsx` lines 699 and 710.
+- WhatsAppServiceLogs `sl-empty`.
+- PayFlow `pf-empty`.
+
+Other known legacy items: remaining toast call sites and older local buttons (staged by V6 and V7 PRs), and local modal markup that predates the shared Modal.
+
+Known baseline failures, not caused by this work: lint error at `src/components/LegalDocument.tsx:276`; `scripts/check_release_contracts.py` needs boto3.
+
+## Gallery consolidation
+
+Two galleries exist: `DesignReference.tsx` (Workspace platform, 20 numbered sections built partly from inline styles) and `PublicDesignReference.tsx` (public components, provider-free). They are already served from one page: `DesignReference` renders `<PublicDesignReference />` when its view toggle is set to public, and the page mounts only `DesignReference`. Users therefore have one entry point.
+
+Merging the two files into one was not done. `scripts/check_public_design_reference.cjs` asserts strings in both files, and `scripts/verify_public_design_reference.mjs` renders `PublicDesignReference` alone in a fixture, and needs Playwright, which was unavailable. A merge could not be verified.
+
+Plan:
+1. Move the shared section list (palette, typography, spacing) into one data module read by both views.
+2. Replace the inline-styled sections in `DesignReference` (buttons, forms, tabs, empty states, loading, modals) with the real components from `src/components/ui/`. Do this after PRs #3101, #3102 and #3104 merge, because they change Button, toast, Table and Pagination.
+3. Add V8, V9 and V11 demos (Tabs, switch, checkbox, radio, Modal variants, Popover RTL, InfoTooltip, Spinner, EmptyState tones).
+4. Update both contract scripts in the same change, and run the Playwright verifier where a browser exists.

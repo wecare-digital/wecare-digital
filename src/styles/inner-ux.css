@@ -543,6 +543,19 @@
   color: var(--color-text-secondary);
   max-width: 320px;
 }
+.empty-state[data-empty-compact] {
+  padding: var(--space-5) var(--space-4);
+}
+
+.empty-state[data-empty-compact] .empty-state-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.empty-state[data-empty-tone="error"] .empty-state-icon {
+  background: var(--public-status-neutral-surface);
+  color: var(--danger);
+}
 
 /* ========================================
    FORM INPUTS (Unified)
@@ -4356,4 +4369,7 @@ html {
   overflow-wrap: anywhere;
 }
 
-
+/* Modal variant and description hooks (Modal.tsx data-dialog-variant, .ui-modal-description) */
+.ui-modal-description{color:var(--text-secondary,#4b5563);font-size:.9rem;line-height:1.5}
+[data-dialog-variant="danger"]{border-top:3px solid var(--danger)}
+[data-dialog-variant="confirm"]{border-top:3px solid var(--public-brand-lime)}

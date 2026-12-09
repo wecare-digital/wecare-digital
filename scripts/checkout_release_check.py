@@ -252,6 +252,10 @@ def check_orders_history_source():
     jsx = orders.split('<style jsx>{`')[0]
     thead = re.search(r'<thead>[\s\S]*?</thead>', jsx)
     headings = re.findall(r'<th\b[^>]*>([^<]*)</th>', thead.group(0)) if thead else []
+    # Shared Table: the four columns are declared as `header: '...'` entries.
+    table_form = '<Table<TableRow>' in jsx
+    if not headings and table_form:
+        headings = re.findall(r"\{\s*key:\s*'[a-z]+',\s*header:\s*'([^']*)'", jsx)
     if [x.strip() for x in headings] != ['Order #', 'Amount', 'Status', 'Actions']:
         failures.append('orders: history must have Order #, Amount, Status and Actions columns')
     if not re.search(
@@ -260,9 +264,11 @@ def check_orders_history_source():
         re.sub(r"\{\s*/\*[\s\S]*?\*/\s*\}", "", jsx),
     ):
         failures.append('orders: date must appear under the order reference')
-    if (not re.search(r'<React\.Fragment\s+key=\{\s*rowId\s*\}>\s*<tr\s+className="ord-tr"\s*>', jsx)
-            or '<tr key={ paid.referenceId } className="ord-tr ord-service-row">' not in jsx
-            or '<OrderInvoiceChooser' not in request_page):
+    legacy_rows = (re.search(r'<React\.Fragment\s+key=\{\s*rowId\s*\}>\s*<tr\s+className="ord-tr"\s*>', jsx)
+                   and '<tr key={ paid.referenceId } className="ord-tr ord-service-row">' in jsx)
+    table_rows = (table_form and "kind: 'order'" in jsx and "kind: 'service', order, index, paid" in jsx
+                  and "row.kind === 'service' ? 'ord-tr ord-service-row'" in jsx)
+    if not (legacy_rows or table_rows) or '<OrderInvoiceChooser' not in request_page:
         failures.append('orders: static original and paid request rows plus invoice selection are required')
     if not re.search(r'<span\s+className="ord-ordno"(?=\s|>)', jsx):
         failures.append('orders: static order-number label is missing')
@@ -272,11 +278,19 @@ def check_orders_history_source():
     # The only invoice number shown in history is the authenticated unpaid
     # invoice projection, in its dedicated payable row. Other order-detail
     # fields and invoice numbers remain forbidden in this component.
-    if ("requestHref( { action: 'review-pay', invoice: due.invoiceId } )" not in jsx or
-            'dues.rows.map( due => (' not in jsx or
-            '{ due.invoiceNumber }' not in jsx):
+    legacy_due = ("requestHref( { action: 'review-pay', invoice: due.invoiceId } )" in jsx and
+                  'dues.rows.map( due => (' in jsx and '{ due.invoiceNumber }' in jsx)
+    table_due = (table_form and "requestHref( { action: 'review-pay', invoice: row.due.invoiceId } )" in jsx and
+                 "pageRows.push( { key: 'due:' + due.invoiceId, kind: 'due', due } )" in jsx and
+                 '{ row.due.invoiceNumber }' in jsx)
+    if not (legacy_due or table_due):
         failures.append('orders: verified unpaid invoice row and review link required')
     detail_guard_jsx = jsx.replace('{ due.invoiceNumber }', '', 1).replace('orderNumber={ due.invoiceNumber }', '', 1)
+    if table_form:
+        # The unpaid-invoice projection (type, search filter, label, review menu) is the only allowed use.
+        for allowed in ('due?: { invoiceId: string; invoiceNumber: string;', 'String( row.invoiceNumber )',
+                        '{ row.due.invoiceNumber }', 'orderNumber={ row.due.invoiceNumber }'):
+            detail_guard_jsx = detail_guard_jsx.replace(allowed, '', 1)
 
     forbidden = (
         ('detail component or expand state',

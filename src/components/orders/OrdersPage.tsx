@@ -15,6 +15,8 @@ import { takeCustomerMenuAction } from '../../lib/customerMenuActions';
 import { formatPaiseINR } from '../../lib/money';
 import { fetchOrders, type OrderRow, type OrdersResponse } from '../../lib/customerOrders';
 import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatusLabels';
+import Table from '../ui/Table';
+import Pagination from '../ui/Pagination';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
@@ -125,6 +127,51 @@ function dateLabel ( createdAt: number | null ): string {
 const rowKey = ( order: OrderRow, index: number ) =>
   order.referenceId || order.orderNumber || `row-${ index }`;
 
+/** Orders shown per client page. The server page (20) is loaded into these pages, then older orders on demand. */
+const ORDERS_PER_PAGE = 10;
+
+type TableRow = {
+  key: string;
+  kind: 'order' | 'service' | 'due';
+  order?: OrderRow;
+  index?: number;
+  paid?: ServicePayment;
+  due?: { invoiceId: string; invoiceNumber: string; amountPaise: number; currency: string };
+};
+
+/** The ONE ladder for the visible text, the row header's accessible name and the copy label. */
+const orderDisplayId = ( order: OrderRow ): string =>
+  order.orderNumber || order.referenceId || dateLabel( order.createdAt ) || '';
+
+/**
+ * Pure per-order display values. Invoice eligibility is unchanged: FIRST MATCH WINS, and the
+ * feature gate plus the three structural refusals are evaluated before any state is consulted.
+ */
+function orderView ( order: OrderRow ) {
+  // Deliberately NOT the display ladder: it stops at the two real identifiers and never falls
+  // through to the date, because copying a date into a support ticket is worse than no control.
+  const copyValue = order.orderNumber || order.referenceId || '';
+  const amount = order.currencyUnexpected ? '' : formatPaiseINR( order.amountPaise, order.currency );
+  const label = STATUS_LABEL[ order.status ] || publicActionText( 'blocked' );
+  const note = order.status ? ( STATUS_NOTE[ order.status ] || '' ) : 'Contact us and we will check.';
+  const invoiceCell: 'absent' | 'ineligible' | 'idle' =
+    !featureFlags.invoiceDownload ? 'absent'
+      : !INVOICE_ELIGIBLE.has( order.status ) ? 'ineligible'
+        : !order.referenceId ? 'ineligible'
+          : !Number.isInteger( order.createdAt ) || ( order.createdAt as number ) <= 0 ? 'ineligible'
+            : 'idle';
+  return { copyValue, amount, label, note, invoiceCell };
+}
+
+/** Case-insensitive match on the order number, reference, status label and visible date. */
+function orderMatches ( order: OrderRow, query: string ): boolean {
+  const needle = query.trim().toLowerCase();
+  if ( !needle ) return true;
+  const { label } = orderView( order );
+  return [ order.orderNumber, order.referenceId, label, dateLabel( order.createdAt ) ]
+    .some( value => String( value || '' ).toLowerCase().includes( needle ) );
+}
+
 /** Per-row invoice request state, never a second receipt display. */
 
 /**
@@ -188,6 +235,8 @@ export default function OrdersPage (): React.ReactElement {
   const [ rechecked, setRechecked ] = useState( false );
   const [ loadingMore, setLoadingMore ] = useState( false );
   const hasPaginatedRef = useRef( false );
+  const [ query, setQuery ] = useState( '' );
+  const [ page, setPage ] = useState( 1 );
   const [ copiedId, setCopiedId ] = useState( '' );
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
   const copyRequestId = useRef( 0 );
@@ -388,22 +437,22 @@ export default function OrdersPage (): React.ReactElement {
     return () => { live = false; window.clearTimeout( timer ); };
   }, [ view, rechecked, token ] );
 
-  const loadMore = async () => {
-    if ( !token || !cursor || loadingMore ) return;
+  const loadMore = async (): Promise<boolean> => {
+    if ( !token || !cursor || loadingMore ) return false;
     hasPaginatedRef.current = true;
     setLoadingMore( true );
     dismissAlertFor( 'pagination' );
     const outcome = await fetchOrders( token, cursor );
-    if ( !liveRef.current ) return;
+    if ( !liveRef.current ) return false;
     setLoadingMore( false );
-    if ( outcome.kind === 'expired' ) { expire(); return; }
+    if ( outcome.kind === 'expired' ) { expire(); return false; }
     if ( outcome.kind !== 'ok' )
     {
       // The rows already on screen stay, and so does the button, so a second tap retries. An
       // error view here would throw away a list the customer is reading over a pagination hiccup.
       setOrdersAlert( { source: 'pagination',
         message: publicActionText( outcome.kind === 'rate' ? 'blocked' : 'failure' ) } );
-      return;
+      return false;
     }
     const rows = outcome.data.orders || [];
     setOrders( prev => [ ...prev, ...rows ] );
@@ -411,6 +460,7 @@ export default function OrdersPage (): React.ReactElement {
     // a cursor whenever a query stops at Limit, so a customer with exactly 20 orders gets one.
     // There is no "no more orders" message, because there is nothing to tell them.
     setCursor( String( outcome.data.cursor || '' ) );
+    return true;
   };
 
   useEffect( () => {
@@ -432,6 +482,29 @@ export default function OrdersPage (): React.ReactElement {
   const signedIn = Boolean( token );
   const dues = useCustomerDues( REQUEST_SUMMARIES_URL,
     linkSettled && ( view === 'ready' || view === 'empty' ) ? token : '', expire );
+  // Client pages over the orders loaded so far. One extra page is offered while the server still
+  // holds a cursor; choosing it loads the next server page. Ownership is enforced server-side.
+  const matchingOrders = orders
+    .map( ( order, index ) => ( { order, index } ) )
+    .filter( ( { order } ) => orderMatches( order, query ) );
+  const loadedPages = Math.max( 1, Math.ceil( matchingOrders.length / ORDERS_PER_PAGE ) );
+  const totalPages = loadedPages + ( cursor ? 1 : 0 );
+  const safePage = Math.min( Math.max( 1, page ), totalPages );
+  const pageRows: TableRow[] = [];
+  for ( const { order, index } of matchingOrders.slice( ( safePage - 1 ) * ORDERS_PER_PAGE, safePage * ORDERS_PER_PAGE ) )
+  {
+    const rowId = rowKey( order, index );
+    pageRows.push( { key: rowId, kind: 'order', order, index } );
+    for ( const paid of servicePayments[ order.orderNumber ] || [] )
+      pageRows.push( { key: `${ rowId }:paid:${ paid.referenceId }`, kind: 'service', order, index, paid } );
+  }
+  if ( safePage === 1 )
+    for ( const due of dues.rows.filter( row => !query.trim() || String( row.invoiceNumber ).toLowerCase().includes( query.trim().toLowerCase() ) ) )
+      pageRows.push( { key: 'due:' + due.invoiceId, kind: 'due', due } );
+  const changePage = ( target: number ) => {
+    if ( target <= loadedPages ) { setPage( target ); return; }
+    void loadMore().then( loaded => { if ( loaded && liveRef.current ) setPage( target ); } );
+  };
   // Direct visits also fail closed: do not flash the Orders hero or table
   // while resolving the customer session or forwarding a legacy action.
   if ( !signedIn ) return <><PageMeta title="Your orders" description="Your orders, payment status and invoices in one place." path="/orders/" /><main aria-busy="true"><h1 style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Your orders</h1></main></>;
@@ -503,7 +576,7 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-main">
             <section className="ord-list" aria-labelledby="ord-history" aria-busy={ view === 'loading' || checking || dues.state === 'loading' || undefined }>
               <div className="ord-list-head">
-                <h2 className="ord-h2" id="ord-history" style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Orders</h2>
+                <h2 className="ord-h2" id="ord-history">Your orders</h2>
                 <CustomerAccountActions />
                 <button type="button" className="ord-account-action ord-signout" data-wc-action="icon"
                   aria-label="Sign out" title="Sign out" onClick={ signOut }>
@@ -511,175 +584,149 @@ export default function OrdersPage (): React.ReactElement {
                 </button>
               </div>
 
-              { /* ONE REAL TABLE AT EVERY WIDTH, with no display:block re-flow - that strips
-                   table semantics in several screen readers, which would trade the owner's
-                   "proper table" for something worse than the definition list it replaced.
-                   The 280px objection is answered by this scroll container plus the shell's
-                   minmax(0,1fr), which together keep documentElement.scrollWidth - vw at 0.
-
-                   tabIndex={0} is what lets a keyboard user scroll the region (WCAG 2.1.1). It
-                   adds one tab stop, which is the accepted cost. It is also the deliberate
-                   exception to the hairline split: a 1px border with no hover treatment at all,
-                   whose focus cue is the 3px outline. */ }
-              <div
-                className="ord-tablewrap" data-public-table-region=""
-                role="region"
-                aria-labelledby="ord-history"
-                tabIndex={ 0 }
-              >
-                <table className="ord-table">
-                  <thead>
-                    <tr>
-                      { /* Four static headings at every width. Date belongs with the
-                           order reference and Actions covers invoice and request controls. */ }
-                      <th scope="col" className="ord-th">Order #</th>
-                      <th scope="col" className="ord-th ord-th-num">Amount</th>
-                      <th scope="col" className="ord-th">Status</th>
-                      <th scope="col" className="ord-th">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    { orders.map( ( order, index ) => {
-                      // Stable React row key and independent invoice request key.
-                      const rowId = rowKey( order, index );
-                      const invoiceKey = order.referenceId;
-                      const requests = requestSummaries[ order.orderNumber ] || [];
-                      const paidRequests = servicePayments[ order.orderNumber ] || [];
-                      const requestsId = `ord-requests-${index}`;
-                      const date = dateLabel( order.createdAt );
-                      // The ONE ladder for the visible text, the row header's accessible name
-                      // and the copy button's label, so those three cannot disagree.
-                      const displayId =
-                        order.orderNumber || order.referenceId || date || '';
-                      // Deliberately NOT the same ladder: it stops at the two real identifiers
-                      // and never falls through to the date, because copying a date into a
-                      // support ticket is worse than no control at all.
-                      const copyValue = order.orderNumber || order.referenceId || '';
-                      // '' short-circuits rather than falling back to rowId: a row with no
-                      // reference has no request this could ever key.
-                      const amount = order.currencyUnexpected
-                        ? ''
-                        : formatPaiseINR( order.amountPaise, order.currency );
-                      const label = STATUS_LABEL[ order.status ] || publicActionText( 'blocked' );
-                      const note = order.status
-                        ? ( STATUS_NOTE[ order.status ] || '' )
-                        : 'Contact us and we will check.';
-                      // FIRST MATCH WINS, and the gate plus the three structural refusals are
-                      // all evaluated BEFORE any state is consulted. Computed as a word so the
-                      // ladder stays readable and the JSX stays one short chain over one value.
-                      const invoiceCell:
-                        'absent' | 'ineligible' | 'idle' =
-                          !featureFlags.invoiceDownload ? 'absent'
-                            : !INVOICE_ELIGIBLE.has( order.status ) ? 'ineligible'
-                              : !invoiceKey ? 'ineligible'
-                                : !Number.isInteger( order.createdAt )
-                                  || ( order.createdAt as number ) <= 0 ? 'ineligible'
-                                  : 'idle';
-
-                      return (
-                          <React.Fragment key={ rowId }>
-                          <tr className="ord-tr">
-                            { /* Static order label: no hidden receipt/individual-order trigger. */ }
-                            <th scope="row" className="ord-td" aria-label={ `${displayId}, ${date}` }>
-                              <span className="ord-id-line">
-                                <span className="ord-id-text">
-                                  <span className="ord-ordno" id={ `ord-id-${ index }` } data-wc-no-translate>
-                                    { displayId }
-                                  </span>
-                                  { /* Preserve the localised date, once at every viewport. */ }
-                                  <span className="ord-subdate">{ date }</span>
-                                </span>
-                                { /* The real identifier always gets a visible Copy control.
-                                     A denied or absent Clipboard API uses inline keyboard
-                                     recovery; only successful writes show the local check glyph. */ }
-                                { copyValue && (
-                                  <button
-                                    type="button"
-                                    className="ord-copy" data-public-icon-action="quiet" data-wc-action="icon"
-                                    aria-label={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
-                                    title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
-                                    onClick={ () => copyId( copyValue, index ) }
-                                  >
-                                    { copiedId === copyValue ? <FieldGlyph state="valid" /> : <OrderActionIcon name="copy_all" /> }
-                                  </button>
-                                ) }
-                              </span>
-                              { requests.length > 0 && <CustomerOrderRequests id={ requestsId } requests={ requests } /> }
-                            </th>
-                            <td className="ord-td ord-td-num">
-                              { amount
-                                // Flagged because SupportWidget rewrites text-node values, and a
-                                // regrouped or renumbered amount would make this page lie about
-                                // money. "Amount unavailable" stays unflagged prose, so it
-                                // translates.
-                                ? <span className="ord-amount" data-wc-no-translate>{ amount }</span>
-                                : 'Amount unavailable' }
-                            </td>
-                            <td className="ord-td">
-                              <span
-                                className={ STATUS_FIRM.has( order.status )
-                                  ? 'ord-status ord-status-firm'
-                                  : 'ord-status' }
-                                data-payment-state={ order.status }
-                                title={ note || undefined }
-                                aria-label={ note ? `${ label }. ${ note }` : label }
-                              >
-                                <span className="ord-status-label">{ label }</span>
-                              </span>
-                            </td>
-                            <td className="ord-td ord-invoice-cell">
-                              <span className="ord-invoice-actions">
-                              <OrderActionsMenu orderNumber={ order.orderNumber }
-                                 onInvoiceDownload={ invoiceCell === 'idle' ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
-                                 reviewPayHref={ dues.rows.length === 1 ? requestHref( { action: 'review-pay', invoice: dues.rows[0].invoiceId } ) : undefined }
-                                 onReviewPay={ dues.rows.length > 1 ? () => openRequest( { action: 'review-pay' } ) : undefined }
-                                 serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
-                                   ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku ) + ' invoice',
-                                     subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
-                                     busy: false, download: () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
-                                 onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
-                                   && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
-                                   ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
-                                 onService={ action => openRequest( { action } ) }
-                                 onResponse={ () => openRequest( { action: 'view-response', order: order.orderNumber } ) }
-                                 onRequest={ action => openRequest( action === 'vault' ? { action } : { action, order: order.orderNumber } ) } />
-                              </span>
-                            </td>
-                          </tr>
-                          { paidRequests.map( ( paid: ServicePayment ) => (
-                            <tr key={ paid.referenceId } className="ord-tr ord-service-row">
-                              <th scope="row" className="ord-td">
-                                <span className="ord-id-text">
-                                  <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
-                                  <span className="ord-subdate">{ servicePaymentLabel( paid.sku ) } · { dateLabel( paid.paidAt ) }</span>
-                                  { paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ paid.requestReference }</span> }
-                                </span>
-                              </th>
-                              <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( paid.amountPaise, paid.currency ) }</span></td>
-                              <td className="ord-td"><span className="ord-status ord-status-firm">Paid</span>
-                                { !paid.saved && <span className="ord-subdate">Saving request</span> }</td>
-                              <td className="ord-td ord-invoice-cell">
-                                { featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
-                                  && ( order.createdAt as number ) > 0 && paid.referenceId && <OrderActionsMenu invoiceOnly
-                                  orderNumber={ order.orderNumber } invoiceTarget={ paid.requestReference || paid.referenceId }
-                                  onInvoiceDownload={ () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } /> }
-                              </td>
-                            </tr>
-                          ) ) }
-                          </React.Fragment>
-                      );
-                    } ) }
-                    { dues.rows.map( due => (
-                      <tr key={ 'due:' + due.invoiceId } className="ord-tr ord-due-row">
-                        <th scope="row" className="ord-td"><span className="ord-ordno" data-wc-no-translate>{ due.invoiceNumber }</span></th>
-                        <td className="ord-td ord-td-num"><span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span></td>
-                        <td className="ord-td"><span className="ord-status">Unpaid</span></td>
-                        <td className="ord-td ord-invoice-cell"><OrderActionsMenu reviewOnly orderNumber={ due.invoiceNumber } reviewPayHref={ requestHref( { action: 'review-pay', invoice: due.invoiceId } ) } /></td>
-                      </tr>
-                    ) ) }
-                  </tbody>
-                </table>
+              <div className="ord-search">
+                <label className="ord-search-label" htmlFor="ord-search-input">Search orders</label>
+                <input id="ord-search-input" className="ord-search-input" type="search" value={ query }
+                  placeholder="Order number or status" autoComplete="off"
+                  onChange={ event => { setQuery( event.target.value ); setPage( 1 ); } } />
               </div>
+
+              { /* The shared Table renders one real table at every width; the scroll region
+                   is keyboard focusable and keeps a local overflow so the page never scrolls
+                   sideways. Rows are flattened into order, paid-service and unpaid-invoice
+                   rows, each with the same four columns. */ }
+              <Table<TableRow>
+                appearance="public"
+                ariaLabel="Your orders"
+                keyField="key"
+                regionClassName="ord-tablewrap"
+                tableClassName="ord-table"
+                rowClassName={ row => row.kind === 'service' ? 'ord-tr ord-service-row' : row.kind === 'due' ? 'ord-tr ord-due-row' : 'ord-tr' }
+                emptyMessage={ query.trim() ? 'No orders match your search.' : 'No orders yet.' }
+                data={ pageRows }
+                columns={ [
+                  { key: 'order', header: 'Order #', rowHeader: true, headerClassName: 'ord-th', cellClassName: 'ord-td',
+                    cellAriaLabel: row => row.kind === 'order' && row.order ? `${ orderDisplayId( row.order ) }, ${ dateLabel( row.order.createdAt ) }` : undefined,
+                    render: row => {
+                      if ( row.kind === 'due' && row.due )
+                        return <span className="ord-ordno" data-wc-no-translate>{ row.due.invoiceNumber }</span>;
+                      const order = row.order as OrderRow;
+                      if ( row.kind === 'service' && row.paid )
+                        return (
+                          <span className="ord-id-text">
+                            <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
+                            <span className="ord-subdate">{ servicePaymentLabel( row.paid.sku ) } · { dateLabel( row.paid.paidAt ) }</span>
+                            { row.paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ row.paid.requestReference }</span> }
+                          </span>
+                        );
+                      const index = row.index as number;
+                      const requests = requestSummaries[ order.orderNumber ] || [];
+                      const date = dateLabel( order.createdAt );
+                      const { copyValue } = orderView( order );
+                      return (
+                        <>
+                          { /* Static order label: no hidden receipt/individual-order trigger. */ }
+                          <span className="ord-id-line">
+                            <span className="ord-id-text">
+                              <span className="ord-ordno" id={ `ord-id-${ index }` } data-wc-no-translate>
+                                { orderDisplayId( order ) }
+                              </span>
+                              { /* Preserve the localised date, once at every viewport. */ }
+                              <span className="ord-subdate">{ date }</span>
+                            </span>
+                            { /* The real identifier always gets a visible Copy control.
+                                 A denied or absent Clipboard API uses inline keyboard
+                                 recovery; only successful writes show the local check glyph. */ }
+                            { copyValue && (
+                              <button
+                                type="button"
+                                className="ord-copy" data-public-icon-action="quiet" data-wc-action="icon"
+                                aria-label={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
+                                title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
+                                onClick={ () => copyId( copyValue, index ) }
+                              >
+                                { copiedId === copyValue ? <FieldGlyph state="valid" /> : <OrderActionIcon name="copy_all" /> }
+                              </button>
+                            ) }
+                          </span>
+                          { requests.length > 0 && <CustomerOrderRequests id={ `ord-requests-${ index }` } requests={ requests } /> }
+                        </>
+                      );
+                    } },
+                  { key: 'amount', header: 'Amount', headerClassName: 'ord-th ord-th-num', cellClassName: 'ord-td ord-td-num',
+                    render: row => {
+                      if ( row.kind === 'due' && row.due )
+                        return <span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( row.due.amountPaise, row.due.currency ) }</span>;
+                      if ( row.kind === 'service' && row.paid )
+                        return <span className="ord-amount" data-wc-no-translate>{ formatPaiseINR( row.paid.amountPaise, row.paid.currency ) }</span>;
+                      const { amount } = orderView( row.order as OrderRow );
+                      // Flagged because SupportWidget rewrites text-node values, and a regrouped
+                      // or renumbered amount would make this page lie about money.
+                      return amount
+                        ? <span className="ord-amount" data-wc-no-translate>{ amount }</span>
+                        : 'Amount unavailable';
+                    } },
+                  { key: 'status', header: 'Status', headerClassName: 'ord-th', cellClassName: 'ord-td',
+                    render: row => {
+                      if ( row.kind === 'due' ) return <span className="ord-status">Unpaid</span>;
+                      if ( row.kind === 'service' && row.paid )
+                        return (
+                          <>
+                            <span className="ord-status ord-status-firm">Paid</span>
+                            { !row.paid.saved && <span className="ord-subdate">Saving request</span> }
+                          </>
+                        );
+                      const order = row.order as OrderRow;
+                      const { label, note } = orderView( order );
+                      return (
+                        <span
+                          className={ STATUS_FIRM.has( order.status ) ? 'ord-status ord-status-firm' : 'ord-status' }
+                          data-payment-state={ order.status }
+                          title={ note || undefined }
+                          aria-label={ note ? `${ label }. ${ note }` : label }
+                        >
+                          <span className="ord-status-label">{ label }</span>
+                        </span>
+                      );
+                    } },
+                  { key: 'actions', header: 'Actions', headerClassName: 'ord-th', cellClassName: 'ord-td ord-invoice-cell',
+                    render: row => {
+                      if ( row.kind === 'due' && row.due )
+                        return <OrderActionsMenu reviewOnly orderNumber={ row.due.invoiceNumber } reviewPayHref={ requestHref( { action: 'review-pay', invoice: row.due.invoiceId } ) } />;
+                      const order = row.order as OrderRow;
+                      if ( row.kind === 'service' && row.paid )
+                      {
+                        const paid = row.paid;
+                        return featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
+                          && ( order.createdAt as number ) > 0 && paid.referenceId
+                          ? <OrderActionsMenu invoiceOnly
+                              orderNumber={ order.orderNumber } invoiceTarget={ paid.requestReference || paid.referenceId }
+                              onInvoiceDownload={ () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } />
+                          : null;
+                      }
+                      const { invoiceCell } = orderView( order );
+                      const paidRequests = servicePayments[ order.orderNumber ] || [];
+                      return (
+                        <span className="ord-invoice-actions">
+                          <OrderActionsMenu orderNumber={ order.orderNumber }
+                            onInvoiceDownload={ invoiceCell === 'idle' ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
+                            reviewPayHref={ dues.rows.length === 1 ? requestHref( { action: 'review-pay', invoice: dues.rows[0].invoiceId } ) : undefined }
+                            onReviewPay={ dues.rows.length > 1 ? () => openRequest( { action: 'review-pay' } ) : undefined }
+                            serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
+                              ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku ) + ' invoice',
+                                subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
+                                busy: false, download: () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
+                            onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
+                              && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
+                              ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
+                            onService={ action => openRequest( { action } ) }
+                            onResponse={ () => openRequest( { action: 'view-response', order: order.orderNumber } ) }
+                            onRequest={ action => openRequest( action === 'vault' ? { action } : { action, order: order.orderNumber } ) } />
+                        </span>
+                      );
+                    } },
+                ] }
+              />
 
               { dues.state === 'error' && (
                 <div className="ord-due-error" role="alert">
@@ -687,12 +734,10 @@ export default function OrdersPage (): React.ReactElement {
                   <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow="" onClick={ dues.retry }>Try again</button>
                 </div>
               ) }
-              { !!cursor && (
+              { totalPages > 1 && (
                 <div className="ord-pager">
-                  <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow=""
-                    onClick={ loadMore } disabled={ loadingMore }>
-                    { loadingMore ? 'Loading…' : 'Older orders' }
-                  </button>
+                  <Pagination currentPage={ safePage } totalPages={ totalPages } ariaLabel="Orders pages"
+                    onPageChange={ changePage } />
                 </div>
               ) }
             </section>
@@ -717,7 +762,7 @@ export default function OrdersPage (): React.ReactElement {
              so the site is light-only; stating it stops a browser inferring a scheme and
              recolouring form controls against a hardcoded light palette. */
           /* Keep the five-column Orders card centered within PageTopBand's wider measure.
-             On phones, fill the available gutter-safe width; only .ord-tablewrap scrolls. */
+             On phones, fill the available gutter-safe width; only :global(.ord-tablewrap) scrolls. */
           .ord-page{
             color-scheme:light;display:flex;flex-direction:column;gap:var(--public-section-gap);
             inline-size:100%;max-inline-size:1100px;min-inline-size:0;margin-inline:auto;
@@ -757,7 +802,7 @@ export default function OrdersPage (): React.ReactElement {
 
           /* One four-column Orders table at every viewport, with mobile overflow in
              the table wrapper rather than the page. No detail/receipt rows. */
-          .ord-table{
+          :global(.ord-table){
             width:100%;border-collapse:collapse;
             font-family:var(--font-sans);
           }
@@ -765,31 +810,31 @@ export default function OrdersPage (): React.ReactElement {
              children out with align-items:flex-start, so without a cap this wrapper is
              fit-content wide, and overflow lands on the DOCUMENT instead of here.
              Capping the wrapper keeps the table's scroll local at narrow widths. */
-          .ord-tablewrap{overflow-x:auto;max-inline-size:100%;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
+          :global(.ord-tablewrap){overflow-x:auto;max-inline-size:100%;border:0;border-block-start:1px solid var(--public-hairline);border-radius:0;background:transparent}
           /* Shared public table region owns the keyboard focus ring. */
 
           /* Static 1px separators; the heading strip alone may tint on hover. */
-          .ord-th{
+          :global(.ord-th){
             text-align:start;padding:14px 16px;border-block-end:1px solid var(--public-hairline);
             font-size:12px;font-weight:700;letter-spacing:0;color:var(--public-brand-green);white-space:nowrap;
             background:transparent;
           }
-          .ord-th-num{text-align:end}
-          .ord-tr{border-block-start:1px solid var(--public-hairline)}
+          :global(.ord-th-num){text-align:end}
+          :global(.ord-tr){border-block-start:1px solid var(--public-hairline)}
           /* Data rows are static and have no hover fill or click affordance. */
 
           /* text-align:start and font-weight:400 are RESETS, and required rather than tidy:
-             .ord-td is also carried by the <th scope="row"> in column 1, where the UA stylesheet
-             gives font-weight:bold;text-align:center. .ord-th's start alignment does not reach
+             :global(.ord-td) is also carried by the <th scope="row"> in column 1, where the UA stylesheet
+             gives font-weight:bold;text-align:center. :global(.ord-th)'s start alignment does not reach
              it (that class is on the column headers only), so without these two the widest cell
              on the page renders CENTRED against three start/end-aligned columns with its loose
              text in bold. "start", never "left" - the source gate forbids physical directions
              and text-align:left matches it. */
-          .ord-td{
+          :global(.ord-td){
             padding:16px;font-size:16px;line-height:1.5;color:var(--public-text);vertical-align:top;
             text-align:start;font-weight:400;
           }
-          .ord-td-num{text-align:end;font-variant-numeric:tabular-nums}
+          :global(.ord-td-num){text-align:end;font-variant-numeric:tabular-nums}
           /* Order number and date share one text column. Copy stays in its
              own aligned 44px target, without truncating the reference or
              forcing an unnecessary minimum reference lane. */
@@ -828,6 +873,15 @@ export default function OrdersPage (): React.ReactElement {
           .ord-account-action:disabled{opacity:.55;cursor:default}
           .ord-account-action[aria-busy='true']{cursor:progress}
           .ord-list .ord-h2{margin:0}
+          .ord-search{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
+          .ord-search-label{font-size:var(--public-meta-size);font-weight:700;color:var(--public-brand-green)}
+          .ord-search-input{
+            box-sizing:border-box;inline-size:100%;max-inline-size:360px;min-block-size:44px;padding:8px 12px;
+            border:1px solid var(--public-hairline);border-radius:var(--public-control-radius);
+            background:var(--public-control-surface);color:var(--public-text);font:inherit;
+            font-size:var(--public-supporting-size);
+          }
+          .ord-search-input:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:2px}
 
 
           /* The homepage is the source of truth: Inter, white, forest green and lime.
@@ -885,21 +939,21 @@ export default function OrdersPage (): React.ReactElement {
             font-weight:var(--public-card-weight);line-height:var(--public-card-leading);
             letter-spacing:var(--public-card-tracking);color:var(--public-heading);
           }
-          .ord-table{
+          :global(.ord-table){
             min-inline-size:600px;background:transparent;
             font-family:var(--font-sans);color:var(--public-body);
           }
-          .ord-tablewrap{
+          :global(.ord-tablewrap){
             border-block-start:0;overflow-x:auto;background:transparent;
           }
-          .ord-th{
+          :global(.ord-th){
             padding:10px var(--public-table-cell-inline);background:var(--public-brand-lime);
             border-block-end:1px solid var(--public-hairline);
             color:var(--public-brand-green);
             font-family:var(--font-sans);font-size:var(--public-meta-size);
             font-weight:700;
           }
-          .ord-td{
+          :global(.ord-td){
             padding:var(--public-table-cell-block) var(--public-table-cell-inline);vertical-align:middle;
             font-family:var(--font-sans);font-size:var(--public-supporting-size);
             line-height:1.4;color:var(--public-body);
@@ -912,7 +966,7 @@ export default function OrdersPage (): React.ReactElement {
             font-size:var(--public-data-size);font-weight:700;
             color:var(--public-heading);
           }
-          .ord-tr{background:transparent}
+          :global(.ord-tr){background:transparent}
           /* The approved brand accent is the default heading surface at
              every viewport; data rows remain neutral and the header is static. */
           /* Payment state stays readable as text, with one lime marker instead of
@@ -937,9 +991,9 @@ export default function OrdersPage (): React.ReactElement {
           }
           .ord-status-firm .ord-status-label{font-weight:700}
           /* One row action menu; invoice eligibility is enforced inside the menu. */
-          .ord-th:last-child,.ord-invoice-cell{inline-size:1%;white-space:nowrap}
-          .ord-th:last-child{text-align:center}
-          .ord-invoice-cell{text-align:end}
+          :global(.ord-th):last-child,:global(.ord-invoice-cell){inline-size:1%;white-space:nowrap}
+          :global(.ord-th):last-child{text-align:center}
+          :global(.ord-invoice-cell){text-align:end}
           .ord-invoice-actions{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
           .ord-unavailable{
             display:inline-flex;align-items:center;justify-content:center;
@@ -957,19 +1011,19 @@ export default function OrdersPage (): React.ReactElement {
             .ord-page{gap:16px}
             .ord-shell{gap:12px}
             .ord-list{padding:0;border-radius:var(--public-card-radius)}
-            .ord-table{min-inline-size:480px}
-            .ord-th{padding:10px 8px}
-            .ord-td{padding:8px 8px}
-            .ord-th:first-child,.ord-td:first-child{padding-inline-start:10px}
-            .ord-tablewrap{overflow-x:auto;border-inline:0;border-radius:0}
+            :global(.ord-table){min-inline-size:480px}
+            :global(.ord-th){padding:10px 8px}
+            :global(.ord-td){padding:8px 8px}
+            :global(.ord-th):first-child,:global(.ord-td):first-child{padding-inline-start:10px}
+            :global(.ord-tablewrap){overflow-x:auto;border-inline:0;border-radius:0}
           }
 
           /* Orders-specific data scale: keep the table and attached form contracts intact.
              Only the table scrolls horizontally; labels and statuses may wrap. */
           @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
             .ord-list{--ord-history-detail-size:18px}
-            .ord-page .ord-th,.ord-page .ord-subdate{font-size:16px}
-            .ord-page .ord-td,.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
+            .ord-page :global(.ord-th),.ord-page .ord-subdate{font-size:16px}
+            .ord-page :global(.ord-td),.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
             .ord-page .ord-amount{font-size:20px}
             .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px}
           }

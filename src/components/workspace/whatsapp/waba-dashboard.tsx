@@ -18,6 +18,7 @@ import { useToastContext } from '../../../contexts/ToastContext';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import EmptyState from '../../../components/ui/EmptyState';
 import * as api from '../../../api/client';
 
 interface PageProps {
@@ -347,7 +348,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                       </div>
                     ))}
                     {(!selectedWaba.phoneNumbers || selectedWaba.phoneNumbers.length === 0) && (
-                      <div className="empty-state">No phone numbers found</div>
+                      <EmptyState icon="call" title="No phone numbers found" compact />
                     )}
                   </div>
                 </div>

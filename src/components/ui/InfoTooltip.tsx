@@ -72,7 +72,11 @@ const InfoTooltip: React.FC<InfoTooltipProps> = ( { content, children, label = '
         reposition();
         const frame = window.requestAnimationFrame( reposition );
         const onScroll = () => reposition();
-        const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) { cancelClose(); setOpen( false ); } };
+        const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) {
+            cancelClose(); setOpen( false );
+            // Return focus only when it is inside the panel; hover-open must not pull focus.
+            if ( popRef.current?.contains( document.activeElement ) ) triggerRef.current?.focus( { preventScroll: true } );
+        } };
         const onDown = ( e: MouseEvent | TouchEvent ) => {
             const tgt = e.target as Node;
             if ( popRef.current?.contains( tgt ) || triggerRef.current?.contains( tgt ) ) return;
