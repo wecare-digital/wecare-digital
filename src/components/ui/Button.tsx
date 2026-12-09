@@ -3,15 +3,17 @@
  * Unified button system with variants, sizes, and optional icons
  * 
  * Variants: primary, secondary, ghost, danger
- * Sizes: sm (40px compact table), md (54px form default), lg (62px); heights come from data-wc-size tokens
+ * Sizes: sm (36px), md (44px), lg (52px)
  * Icons: Optional Notion-style icons (left position)
  */
 
 import React from 'react';
 import ActionGlyph from './ActionGlyph';
+import { FieldGlyph } from './FieldFeedback';
+import type { ActionStatus } from '../../hooks/useActionStatus';
 
 // Icon components (Notion-style, stroke-based)
-export const Icons: Record<string, React.FC<{ size: number }>> = {
+const Icons: Record<string, React.FC<{ size: number }>> = {
   refresh: ({ size }) => (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" />
@@ -51,14 +53,13 @@ export const Icons: Record<string, React.FC<{ size: number }>> = {
     </svg>
   ),
   copy: ({ size }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
     </svg>
   ),
   download: ({ size }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
     </svg>
   ),
   delete: ({ size }) => (
@@ -79,6 +80,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   iconOnly?: boolean;
   ariaLabel?: string;
   loading?: boolean;
+  /** V7 contextual result. Pair with useActionStatus; labels are caller-provided. */
+  status?: ActionStatus;
+  statusLabels?: Partial<Record<Exclude<ActionStatus, 'idle'>, string>>;
   children?: React.ReactNode;
 }
 
@@ -88,14 +92,18 @@ const Button: React.FC<ButtonProps> = ({
   icon,
   iconOnly = false,
   ariaLabel,
-  loading = false,
+  loading: loadingProp = false,
+  status = 'idle',
+  statusLabels,
   disabled = false,
   children,
   className = '',
   type = 'button',
   ...props
 }) => {
+  const loading = loadingProp || status === 'processing';
   const isDisabled = disabled || loading;
+  const statusLabel = status === 'idle' ? undefined : statusLabels?.[status];
   
   // Icon sizes based on button size
   const iconSizes: Record<ButtonSize, number> = {
@@ -122,17 +130,19 @@ const Button: React.FC<ButtonProps> = ({
       type={type}
       className={classes}
       data-wc-action={iconOnly ? 'icon' : variant === 'ghost' ? 'quiet' : variant}
-      data-wc-size={size}
-      data-wc-icon-variant={iconOnly && variant !== 'primary' && variant !== 'secondary' ? variant : undefined}
       data-public-ui=""
+      data-wc-action-size={size}
+      data-wc-action-status={status === 'idle' ? undefined : status}
       aria-busy={loading || undefined}
       disabled={isDisabled}
       aria-label={ariaLabel || undefined}
       title={ariaLabel || undefined}
       {...props}
     >
-      {!iconOnly && children && <span>{children}</span>}
-      <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>
+      {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? (status === 'failed' ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
+      {status === 'done' || status === 'failed'
+        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'unavailable'} /></span>
+        : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
     </button>
   );
 };

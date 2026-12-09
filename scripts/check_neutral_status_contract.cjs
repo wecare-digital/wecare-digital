@@ -87,24 +87,24 @@ const required = [
     "border: 1px solid var(--warning);"
   ],
   [
-    "src/contexts/ActionNotificationProvider.tsx",
-    "data-notice-tone={active.type}"
+    "src/components/ui/ActionFeedbackNotice.tsx",
+    "data-notice-tone={type}"
   ],
   [
     "src/contexts/ActionNotificationProvider.tsx",
     "const duration = (type === 'error' || type === 'warning') ? 0"
   ],
   [
-    "src/contexts/ActionNotificationProvider.tsx",
-    "active.type === 'error' || active.type === 'warning' ? 'alert' : 'status'"
+    "src/components/ui/ActionFeedbackNotice.tsx",
+    "type === 'error' || type === 'warning' ? 'alert' : 'status'"
   ],
   [
     "src/styles/inner-ux.css",
-    ".wc-action-toast[data-notice-tone=\"warning\"]"
+    "[data-wc-action-feedback][data-notice-tone=\"warning\"]"
   ],
   [
     "src/styles/inner-ux.css",
-    "--wc-toast-stripe: var(--danger);"
+    "border-inline-start:3px solid var(--danger);"
   ],
   [
     "src/styles/public-interactions.css",

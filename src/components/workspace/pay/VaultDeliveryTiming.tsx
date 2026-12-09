@@ -171,14 +171,14 @@ const VaultDeliveryTiming: React.FC = () => {
         { error && (
           <div className="vdt-read-error" role="alert">
             <p className="vdt-error">{ error }</p>
-            <button type="button" className="vdt-retry" data-wc-action="secondary" data-wc-size="sm" disabled={ loading || saving }
+            <button type="button" className="vdt-retry" data-wc-action="secondary" data-wc-action-size="sm" disabled={ loading || saving }
               onClick={ () => { setError( '' ); setRetryRead( n => n + 1 ); } }>
               Retry settings read
             </button>
           </div>
         ) }
         { message && <p className="vdt-success" role="status">{ message }</p> }
-        <button className="vdt-save" data-wc-action="secondary" data-wc-size="sm" type="button" disabled={ loading || saving || !canSave }
+        <button className="vdt-save" data-wc-action="secondary" data-wc-action-size="sm" type="button" disabled={ loading || saving || !canSave }
           onClick={ () => { void save(); } }>
           { loading ? 'Loading setting…' : saving ? 'Saving…' : 'Save delivery timing' }
         </button>

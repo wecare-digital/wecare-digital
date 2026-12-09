@@ -81,7 +81,7 @@ const PillButton: React.FC<PillButtonProps> = ( {
       { as === 'a' ? (
         <a
           className={ className }
-          data-wc-action="primary" data-wc-size="md" data-wc-action-arrow=""
+          data-wc-action="primary" data-wc-action-size="md" data-wc-action-arrow=""
           href={ href }
           onClick={ onClick }
           aria-describedby={ describedBy }
@@ -91,7 +91,7 @@ const PillButton: React.FC<PillButtonProps> = ( {
       ) : (
         <button
           className={ className }
-          data-wc-action="primary" data-wc-size="md" data-wc-action-arrow=""
+          data-wc-action="primary" data-wc-action-size="md" data-wc-action-arrow=""
           type={ type }
           onClick={ onClick }
           disabled={ disabled }

@@ -496,22 +496,22 @@ const AuthPage: React.FC = () => {
 
             { !startupError && (
               <div className="auth-actions">
-                <button className="auth-action auth-primary" data-wc-action="primary" type="submit" disabled={ busy || !step } aria-busy={ busy || undefined }>
+                <button className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" type="submit" disabled={ busy || !step } aria-busy={ busy || undefined }>
                   { busy ? 'Processing…' : step && step.phase !== 'phone' ? 'Verify' : 'Send code' }
                 </button>
                 { step && step.phase !== 'phone' && (
                   <>
-                    <button className="auth-action" data-wc-action="secondary" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
+                    <button className="auth-action" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
                       Resend code
                     </button>
-                    <button className="auth-action" data-wc-action="quiet" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'edit_phone', code: '' } ) }>
+                    <button className="auth-action" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'edit_phone', code: '' } ) }>
                       Change number
                     </button>
                   </>
                 ) }
               </div>
             ) }
-            { !step && startupError && <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" onClick={ () => { setStartupError( '' ); setStartupAttempt( n => n + 1 ); } }>Try again</button></div> }
+            { !step && startupError && <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ () => { setStartupError( '' ); setStartupAttempt( n => n + 1 ); } }>Try again</button></div> }
           </form> }
         </section>
       </RotatingHero>

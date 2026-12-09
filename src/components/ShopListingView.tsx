@@ -215,7 +215,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
                 <p className="shop-card-sku" data-wc-no-translate="true">{ listing.sku ? 'SKU: ' : 'SKU (reference): ' }<strong>{ catalogueDisplaySku(listing) }</strong></p>
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
-                  <Link className="shop-card-action" data-wc-action="primary" data-wc-size="md" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
+                  <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
                 </div> }
               </article>
             ) ) }
@@ -245,13 +245,24 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong{font-weight:600}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:12px}
-          .shop-card-actions :global(.shop-card-action){flex:1 1 100%;inline-size:100%}
+          .shop-card .shop-card-actions :global(.shop-card-action){
+            display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:56px;min-width:0;max-width:100%;width:100%;
+            text-align:center;overflow-wrap:anywhere;white-space:normal;padding:10px 12px;border:0;border-radius:var(--public-cta-radius);
+            background:var(--public-brand-lime);color:var(--public-brand-green);font:600 20px/1.3 var(--font-sans);text-decoration:none;
+          }
+          @media(hover:hover) and (pointer:fine){
+            .shop-card .shop-card-actions :global(.shop-card-action:hover){background:var(--public-button-hover);box-shadow:none}
+          }
+          .shop-card .shop-card-actions :global(.shop-card-action:active){background:var(--public-button-hover);transform:scale(.98);box-shadow:none}
+          .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--public-brand-lime)}
           @media(max-width:279px){.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
             .shop-card{border:1px solid CanvasText}
             .shop-card-name::after{background:CanvasText}
-            .shop-grid:focus-visible{outline-color:Highlight}
+            .shop-grid:focus-visible,.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}
+            .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}
           }
+          @media(prefers-reduced-motion:reduce){.shop-in :global(.shop-card-action){transition:none}.shop-in :global(.shop-card-action:active){transform:none}}
         `}</style>
       </div>
     </RotatingHero>

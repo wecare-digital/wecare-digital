@@ -407,11 +407,11 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
           <footer className={styles.footer}>
             {stage > 0 ? (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-size="sm" onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</button>
+              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</button>
             ) : (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-size="sm" onClick={onClose} disabled={saving}>Cancel</button>
+              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={onClose} disabled={saving}>Cancel</button>
             )}
-            <button type="submit" className={styles.primary} data-wc-action="primary" data-wc-size="sm" disabled={saving}>
+            <button type="submit" className={styles.primary} data-wc-action="primary" data-wc-action-size="sm" disabled={saving}>
               {saving ? 'Saving…' : pendingIdentityContactId ? 'Complete customer setup' : stage === 2 ? (editing ? 'Save changes' : 'Create contact') : 'Continue'}
               {!saving && <span aria-hidden="true">→</span>}
             </button>

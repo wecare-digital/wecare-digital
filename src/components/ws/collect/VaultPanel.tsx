@@ -254,13 +254,13 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         </label>
         { local && <p className="vc-help">{ local.name } · { ( local.size / 1024 ).toFixed( 1 ) } KB · local preview</p> }
         <div className="vc-actions">
-          <button type="button" className="vc-btn vc-primary" data-wc-action="secondary" data-wc-size="md" disabled={ !customer || !local || busy || uploadBlocked } onClick={ () => void upload() }>{ busy ? 'Checking…' : 'Upload & verify private file' }</button>
-          <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-size="md" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Reload saved files</button>
+          <button type="button" className="vc-btn vc-primary" data-wc-action="secondary" data-wc-action-size="md" disabled={ !customer || !local || busy || uploadBlocked } onClick={ () => void upload() }>{ busy ? 'Checking…' : 'Upload & verify private file' }</button>
+          <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Reload saved files</button>
         </div>
         { uploadBlocked && (
           <div className="vc-recovery">
             <p>Previous upload requires verification{ pending ? ` · ${ pending }` : '. Registration result is unknown; inspect Log before another upload.' }</p>
-            { pending && <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-size="md" disabled={ busy } onClick={ () => void recoverUpload() }>Confirm existing upload</button> }
+            { pending && <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => void recoverUpload() }>Confirm existing upload</button> }
           </div>
         ) }
         { customer && (
@@ -272,7 +272,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
                 <strong>{ file.originalFilename || file.displayName }</strong>
                 <span className="vc-meta">{ file.accessState || 'Unverified' } · { file.status } · { when( file.createdAt ) }</span>
                 <code>{ file.fileId }</code>
-                <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-size="md" disabled={ busy } onClick={ () => void chooseFile( file ) }>{ selected?.fileId === file.fileId ? 'Refresh file preview' : 'Select & preview file' }</button>
+                <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => void chooseFile( file ) }>{ selected?.fileId === file.fileId ? 'Refresh file preview' : 'Select & preview file' }</button>
               </article>
             ) ) }
           </div>
@@ -291,8 +291,8 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
           </div>
         ) }
         <div className="vc-actions">
-          <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-size="md" disabled={ busy } onClick={ () => void loadQuote().catch( e => setNotice( e.message ) ) }>Refresh live quote</button>
-          <button type="button" className="vc-btn vc-primary" data-wc-action="secondary" data-wc-size="md" disabled={ busy || !canPay || !quote } onClick={ () => void payment() }>Review &amp; send payment template</button>
+          <button type="button" className="vc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => void loadQuote().catch( e => setNotice( e.message ) ) }>Refresh live quote</button>
+          <button type="button" className="vc-btn vc-primary" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy || !canPay || !quote } onClick={ () => void payment() }>Review &amp; send payment template</button>
         </div>
         { selected && !canPay && (
           <p className="vc-help">{ !payable ? vaultPaymentBlockMessage( vaultPaymentBlock( selected, payBlocked ) ) : 'Waiting for the selected file preview. If it fails, refresh the file preview before reviewing payment.' }</p>
@@ -449,7 +449,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
       <section className="vl-card">
         <div className="vl-head">
           <h2 className="vl-h2">File, payment &amp; access Log</h2>
-          <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Refresh Log</button>
+          <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => setRefresh( n => n + 1 ) }>Refresh Log</button>
           <label className="vl-check"><input type="checkbox" checked={ history } disabled={ busy } onChange={ e => setHistory( e.target.checked ) } />Include retained history</label>
         </div>
         <p className="vl-help">{ rows.length } loaded records. Payment, template delivery and customer access are separate states.</p>
@@ -460,7 +460,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
               <p>{ file.ownerName } · { file.ownerPhoneMasked } · { file.status }</p>
               <code>{ file.fileId }</code>
               <p>Access: { file.accessState || 'Unverified' } · Downloads: { file.downloadCount } · Created: { when( file.createdAt ) }</p>
-              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void inspect( file ) }>Inspect file &amp; payment</button>
+              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void inspect( file ) }>Inspect file &amp; payment</button>
             </article>
           ) ) }
         </div>
@@ -472,14 +472,14 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
           <p className="vl-help">Payment: { invoice ? invoice.paymentStatus : selected.vaultPaymentStatus || 'Not verified' } · Access: { selected.accessState || 'Not verified' }</p>
           <p className="vl-help">Window ends: { when( selected.accessWindowEndsAt ) }. A paid file with missing receipt or delivery evidence must be reconciled; never request payment again.</p>
           <div className="vl-actions">
-            <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void filePreview() }>Preview saved private file</button>
+            <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void filePreview() }>Preview saved private file</button>
             { invoice && <>
-              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void receipt() }>View saved invoice</button>
-              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy } onClick={ () => void receipt( true ) }>Download invoice PNG</button>
+              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void receipt() }>View saved invoice</button>
+              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy } onClick={ () => void receipt( true ) }>Download invoice PNG</button>
             </> }
             { order && <Link className="vl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber || '' ) }>Open order { order.orderNumber } ↗</Link> }
             { !history && [ 'READY', 'OPEN' ].includes( selected.accessState || '' ) && (
-              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-size="sm" disabled={ busy || !!( selected.accessResendRequestId && selected.accessResendState !== 'ACCEPTED' ) } onClick={ () => void resend() }>Resend approved access link</button>
+              <button type="button" className="vl-btn" data-wc-action="secondary" data-wc-action-size="sm" disabled={ busy || !!( selected.accessResendRequestId && selected.accessResendState !== 'ACCEPTED' ) } onClick={ () => void resend() }>Resend approved access link</button>
             ) }
           </div>
 

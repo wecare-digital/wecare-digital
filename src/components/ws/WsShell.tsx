@@ -16,6 +16,7 @@
  */
 import React, { ReactNode, useState, useSyncExternalStore } from 'react';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
+import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
@@ -259,7 +260,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
 
       {/* Only business-page content remains on the right; no extra header/footer. */}
       <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
-        <div className="ws-content">{ children }</div>
+        <div className="ws-content"><ActionFeedbackSlot />{ children }</div>
       </main>
 
       {/* Mobile bottom navigation */}

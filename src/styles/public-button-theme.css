@@ -102,7 +102,7 @@
   .osf-action, .gl-btn, .eta-action, [data-public-action], [data-public-state] > button,
   .wc-policy summary
 )[aria-busy="true"] { cursor: wait; background:var(--public-action-fill);color:var(--public-brand-green);opacity:1; }
-@media (max-width: 1199px), (horizontal-viewport-segments: 2) {
+@media (max-width: 767px) {
   :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) :is(
   .auth-action, .cart-auth-action, .co-auth-action, .checkout-profile-action,
   .checkout-action, .public-auth-action, .sf-file-action-button, .sf-back-link,
@@ -326,19 +326,13 @@
   --wc-action-fill:#f3f9e0; --wc-action-glyph-fill:var(--public-brand-lime);
   --wc-action-ink:var(--public-forest-ink); --wc-action-hover:#ebf5d2;
   --wc-action-type:17px;
-  --wc-action-height:var(--public-form-control-height); /* 54px default form size */
-  --wc-icon-size:44px;
 }
-/* Distinct size tokens: sm = compact table action, md = 54px form action, lg = hero action. */
-[data-wc-size="sm"] { --wc-action-height:40px; --wc-icon-size:36px; --wc-icon-glyph:18px; --wc-action-type:15px; }
-[data-wc-size="md"] { --wc-action-height:var(--public-form-control-height); --wc-icon-size:44px; --wc-icon-glyph:20px; }
-[data-wc-size="lg"] { --wc-action-height:62px; --wc-icon-size:52px; --wc-icon-glyph:22px; --wc-action-type:18px; }
 [data-wc-action="primary"] { --wc-action-fill:var(--public-brand-lime); --wc-action-glyph-fill:#e8f5bd; --wc-action-hover:var(--public-button-hover); }
 [data-wc-action="quiet"] { --wc-action-fill:#fff; --wc-action-glyph-fill:#f3f9e0; --wc-action-hover:#f3f9e0; }
 [data-wc-action="danger"] { --wc-action-fill:#f3f4f4; --wc-action-glyph-fill:#e1e4e5; --wc-action-ink:#374151; --wc-action-hover:#e1e4e5; }
 :is(button,a)[data-wc-action]:not([data-wc-action="icon"]) {
   display:inline-flex!important; align-items:center; justify-content:space-between!important; gap:8px;
-  box-sizing:border-box; min-inline-size:0!important; max-inline-size:100%; min-block-size:var(--wc-action-height)!important;
+  box-sizing:border-box; min-inline-size:0!important; max-inline-size:100%; min-block-size:var(--public-form-control-height)!important;
   block-size:auto!important; padding:9px 10px 9px 16px!important; border:0!important; border-radius:var(--public-cta-radius)!important;
   background:var(--wc-action-fill)!important; color:var(--wc-action-ink)!important;
   font:600 var(--wc-action-type)/1.35 var(--font-sans)!important;
@@ -361,17 +355,11 @@
 }
 [data-wc-action][data-wc-action-arrow]:dir(rtl)::after { scale:-1 1; }
 :is(button,a)[data-wc-action="icon"] {
-  display:inline-grid!important; place-items:center; box-sizing:border-box; flex:0 0 var(--wc-icon-size);
-  inline-size:var(--wc-icon-size)!important; min-inline-size:var(--wc-icon-size)!important; block-size:var(--wc-icon-size)!important; min-block-size:var(--wc-icon-size)!important;
+  display:inline-grid!important; place-items:center; box-sizing:border-box; flex:0 0 44px;
+  inline-size:44px!important; min-inline-size:44px!important; block-size:44px!important; min-block-size:44px!important;
   padding:0!important; border:0!important; border-radius:50%!important; background:var(--public-brand-lime)!important;
   color:var(--public-forest-ink)!important; box-shadow:none!important;
 }
-/* Icon variants: ghost (quiet) has no lime rest fill, danger is grey like the Delete action. */
-:is(button,a)[data-wc-action="icon"] [data-wc-action-glyph] { background:transparent!important; inline-size:auto!important; block-size:auto!important; flex:none!important; }
-:is(button,a)[data-wc-action="icon"][data-wc-icon-variant="ghost"] { --wc-action-hover:var(--public-brand-lime); background:transparent!important; }
-:is(button,a)[data-wc-action="icon"][data-wc-icon-variant="danger"] { --wc-action-hover:#e1e4e5; background:#f3f4f4!important; color:#374151!important; }
-:is(button,a)[data-wc-action="icon"]:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--wc-action-hover)!important; }
-:is(button,a)[data-wc-action="icon"] svg { inline-size:var(--wc-icon-glyph,20px); block-size:var(--wc-icon-glyph,20px); }
 :is(button,a)[data-wc-action]:hover:not(:disabled):not([aria-disabled="true"]) { background:var(--wc-action-hover)!important; box-shadow:none!important; }
 :is(button,a)[data-wc-action]:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; box-shadow:none!important; }
 :is(button,a)[data-wc-action]:is(:disabled,[aria-disabled="true"]) { --wc-action-glyph-fill:#e3e7df; background:#f1f3ef!important; color:#52635a!important; opacity:1!important; cursor:not-allowed!important; }
@@ -380,8 +368,17 @@
   background-image:none!important; border:2px solid var(--public-forest-ink)!important; border-inline-end-color:transparent!important;
   animation:public-form-spin .8s linear infinite; scale:none;
 }
-/* Phone, tablet and foldable (narrow cover or dual-segment) widths share the larger label size. */
-@media(max-width:1199px), (horizontal-viewport-segments:2) { [data-wc-action]:not([data-wc-size="sm"]) { --wc-action-type:18px; } }
+/* Sizes: md is the V6 default; sm for compact tables, lg for full-width forms. */
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { min-block-size:44px!important; padding:4px 6px 4px 12px!important; --wc-action-type:15px; }
+:is(button,a)[data-wc-action][data-wc-action-size="sm"]:not([data-wc-action="icon"]) [data-wc-action-glyph] { inline-size:26px!important; block-size:26px!important; flex-basis:26px!important; }
+:is(button,a)[data-wc-action][data-wc-action-size="lg"]:not([data-wc-action="icon"]) { min-block-size:58px!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="sm"] { inline-size:44px!important; min-inline-size:44px!important; block-size:44px!important; min-block-size:44px!important; flex-basis:44px; }
+:is(button,a)[data-wc-action="icon"][data-wc-action-size="lg"] { inline-size:52px!important; min-inline-size:52px!important; block-size:52px!important; min-block-size:52px!important; flex-basis:52px; }
+/* Icon tones: quiet and destructive icon actions must not look like the lime primary. */
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"] { background:#fff!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"] { background:#f3f4f4!important; color:#374151!important; }
+:is(button,a)[data-wc-action="icon"][data-wc-icon-tone="quiet"]:hover:not(:disabled), :is(button,a)[data-wc-action="icon"][data-wc-icon-tone="danger"]:hover:not(:disabled) { background:#e1e4e5!important; }
+@media(max-width:1024px), (pointer:coarse) { [data-wc-action] { --wc-action-type:18px; } }
 @media(max-width:320px) { :is(button,a)[data-wc-action]:not([data-wc-action="icon"]) { gap:6px; padding-inline:10px 6px!important; } }
 @media(forced-colors:active) {
   :is(button,a)[data-wc-action] { border:1px solid ButtonText!important; }
@@ -391,3 +388,22 @@
 @media(prefers-reduced-motion:reduce) { [data-wc-action], [data-wc-action] *, [data-wc-action]::after { animation:none!important; transition:none!important; } }
 
 :is(button,a)[data-wc-action]:not([data-wc-action-arrow])::after { content:none!important; }
+
+/* V8 selection foundation (docs/design/foundation/samples/v8-selection-controls.svg).
+   Tabs are opt-in through the shared Tabs component; native checkbox/radio through .wc-check. */
+.tabs[data-wc-tabs] { display:flex; gap:4px; padding:4px; background:#f3f9e0!important; border:0!important; border-radius:16px; overflow-x:auto; }
+.tabs[data-wc-tabs] > .tab-btn, .layout .main-content .tabs[data-wc-tabs] > .tab-btn {
+  flex:1 1 auto; min-block-size:44px; padding:8px 18px!important; border:0!important; border-radius:12px!important;
+  background:transparent!important; color:var(--public-forest-ink,#1a3a2a)!important; font:500 17px/1.3 var(--font-sans)!important; box-shadow:none!important;
+}
+.tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover { background:#ebf5d2!important; }
+.tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important; }
+.tabs[data-wc-tabs] > .tab-btn:focus-visible { outline:2px solid var(--public-control-focus)!important; outline-offset:2px; }
+.wc-check { appearance:none; -webkit-appearance:none; inline-size:30px; block-size:30px; flex:0 0 30px; margin:0; display:inline-grid; place-items:center; box-sizing:border-box; background:#f3f9e0; border:1.5px solid #6b7f3a; border-radius:8px; cursor:pointer; }
+.wc-check[type="radio"] { border-radius:50%; inline-size:32px; block-size:32px; flex-basis:32px; }
+.wc-check:checked { background:var(--public-brand-lime,#d1f470); border-color:var(--public-brand-lime,#d1f470); }
+.wc-check[type="checkbox"]:checked::after { content:""; inline-size:16px; block-size:9px; border-inline-start:3px solid #1a3a2a; border-block-end:3px solid #1a3a2a; transform:translateY(-2px) rotate(-45deg); }
+.wc-check[type="radio"]:checked::after { content:""; inline-size:14px; block-size:14px; border-radius:50%; background:#1a3a2a; }
+.wc-check:focus-visible { outline:2px solid var(--public-control-focus); outline-offset:2px; }
+.wc-check:disabled { background:#f1f3ef; border-color:#c7cdc3; cursor:not-allowed; }
+@media(forced-colors:active) { .wc-check { border-color:ButtonText; } .wc-check:checked { background:Highlight; } }

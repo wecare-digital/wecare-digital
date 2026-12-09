@@ -142,7 +142,7 @@ export default function PublicDesignReference() {
           <div className="reference-actions">
             <IconButton appearance="public" icon="refresh" ariaLabel="Refresh public example" onClick={ () => setFeedback( 'Public icon action completed.' ) } />
             <IconButton appearance="public" variant="ghost" icon="settings" ariaLabel="Disabled public settings" disabled />
-            <IconButton appearance="public" variant="danger" icon="delete" ariaLabel="Delete public example" />
+            <IconButton appearance="public" variant="danger" icon="close" ariaLabel="Delete public example" />
             <IconButton appearance="public" icon="copy" ariaLabel="Copy public example" />
             <IconButton appearance="public" icon="refresh" ariaLabel="Refreshing public example" loading />
             <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />

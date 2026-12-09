@@ -383,7 +383,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
                 <div className="table-area">{ templatesLoading ? <div className="loading-state">Loading...</div> : (
                   <table><thead><tr><th>Template ID</th><th>Name</th><th>Content</th><th>Type</th><th>Sender</th><th>Actions</th></tr></thead><tbody>
-                    { dltTemplates.map( tpl => ( <tr key={ tpl.templateId }><td className="phone-cell">{ tpl.templateId }</td><td className="name-cell">{ tpl.name }</td><td className="content-cell" title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</td><td><span className="st-badge">{ tpl.messageType }</span></td><td>{ tpl.senderId }</td><td><button className="pick-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></td></tr> ) ) }
+                    { dltTemplates.map( tpl => ( <tr key={ tpl.templateId }><td className="phone-cell">{ tpl.templateId }</td><td className="name-cell">{ tpl.name }</td><td className="content-cell" title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</td><td><span className="st-badge">{ tpl.messageType }</span></td><td>{ tpl.senderId }</td><td><button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></td></tr> ) ) }
                     { dltTemplates.length === 0 && <tr><td colSpan={ 6 } className="empty-row">No DLT templates. Click &quot;Add Template&quot; to register one, or &quot;Seed Defaults&quot; to add WA-Alert + ivr-default.</td></tr> }
                   </tbody></table>
                 ) }</div>
@@ -396,7 +396,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             {/* ===== MODALS ===== */ }
             { showSendModal && ( <div className="modal-overlay" onClick={ () => setShowSendModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
               <h3>Send SMS (AWS)</h3>
-              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
+              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
               <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               { /* The `.form-group` caption is an UNASSOCIATED <label> - no `for`, no wrapped
                    control - so it was never a name source and the native control had no
@@ -425,7 +425,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               <h3>Create SMS Campaign</h3>
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
-              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><button type="button" className="pick-btn full-w" data-wc-action="secondary" data-wc-size="sm" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</button>
+              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><button type="button" className="pick-btn full-w" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</button>
                 { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
               </div>
               <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignContent || selectedContacts.length === 0 }>Send to { selectedContacts.length }</Button></div>

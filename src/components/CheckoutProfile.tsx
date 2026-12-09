@@ -245,7 +245,7 @@ const CheckoutProfile: React.FC<Props> = ( {
     <div className="checkout-profile-actions">
         { actionsTarget && message && !mappedFieldError && <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } /> }
         <button
-          className="checkout-profile-action checkout-profile-primary" data-wc-action="primary"
+          className="checkout-profile-action checkout-profile-primary" data-wc-action="primary" data-wc-action-arrow=""
           type="button"
           onClick={ () => { void saveProfile(); } }
           disabled={ saving || !canSave || actionDisabled }
@@ -253,7 +253,7 @@ const CheckoutProfile: React.FC<Props> = ( {
         >
           { saving && actionsTarget === undefined ? 'Saving…' : saveLabel || ( mode === 'create' || mode === 'name' ? 'Save & continue' : 'Save changes' ) }
         </button>
-        { onCancel && <button className="checkout-profile-action" data-wc-action="quiet" data-public-action-kind="quiet" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
+        { onCancel && <button className="checkout-profile-action" data-public-action-kind="quiet" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ saving } onClick={ onCancel }>Cancel</button> }
       </div>
   );
   return (

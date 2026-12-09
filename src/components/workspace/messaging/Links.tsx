@@ -434,19 +434,19 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                       <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</td>
                       <td>
                         <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
                             <CopyIcon />
                           </button>
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>
                           { lifecycle === 'ACTIVE' && (
-                            <button className="link-act-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" aria-label="Deactivate link">Off</button>
+                            <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" aria-label="Deactivate link">Off</button>
                           ) }
                           { lifecycle === 'INACTIVE' && (
-                            <button className="link-act-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" aria-label="Reactivate link">On</button>
+                            <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" aria-label="Reactivate link">On</button>
                           ) }
                           { lifecycle !== 'RETIRED' && (
-                            <button className="link-act-btn danger" data-wc-action="danger" data-wc-size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</button>
+                            <button className="link-act-btn danger" data-wc-action="danger" data-wc-action-size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</button>
                           ) }
                         </div>
                       </td>
@@ -518,7 +518,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                     <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
                     <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
-                    { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-size="sm" onClick={ generateCode } type="button">Random</button> }
+                    { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
                   </div>
                   { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
                 </label>
@@ -567,7 +567,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <DateField className="link-label" label="Expiry Date (optional)" value={ formExpiry } onChange={ setFormExpiry } layer="overlay" />
               </div>
               <div className="link-modal-footer">
-                <button className="link-cancel-btn" data-wc-action="quiet" data-wc-size="sm" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</button>
+                <button className="link-cancel-btn" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</button>
                 <Button variant="primary" onClick={ handleSave } disabled={ creating || editingRetired || !formUrl.trim() }>
                   { creating ? ( editingCode ? 'Saving...' : 'Creating...' ) : ( editingCode ? 'Save Changes' : 'Create Link' ) }
                 </Button>

@@ -13,6 +13,7 @@ import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
+import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import IconButton from '../../ui/IconButton';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Select from '../../ui/Select';
@@ -238,7 +239,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <IconButton icon="download" ariaLabel="Download" />
                             <IconButton icon="edit" ariaLabel="Edit" />
                             <IconButton icon="close" ariaLabel="Close" variant="ghost" />
-                            <IconButton icon="delete" ariaLabel="Delete" variant="danger" />
+                            <IconButton icon="close" ariaLabel="Delete" variant="danger" />
                             <IconButton icon="refresh" ariaLabel="Refreshing" loading />
                         </div>
 
@@ -433,32 +434,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
               10. TOASTS & ALERTS
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
-                        <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>10. Toasts & Alerts</h2>
-                        <div style={ { display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 420 } }>
-                            <div className="toast toast-success" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">✓</div>
-                                <span className="toast-message">Message sent successfully to +91 98765 43210</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-error" style={ { position: 'static', animation: 'none', borderColor: '#374151' } }>
-                                <div className="toast-icon" style={ { background: C.dangerLight, color: C.danger } }>!</div>
-                                <span className="toast-message">Failed to deliver — recipient blocked</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-warning" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">⚠</div>
-                                <span className="toast-message">Rate limit: 45/50 messages used this minute</span>
-                                <button className="toast-close">✕</button>
-                            </div>
-                            <div className="toast toast-info" style={ { position: 'static', animation: 'none' } }>
-                                <div className="toast-icon">ℹ</div>
-                                <span className="toast-message">New template approved by Meta</span>
-                                <button className="toast-close">✕</button>
-                            </div>
+                        <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>10. Action feedback</h2>
+                        <div style={{ display: 'grid', gap: 12, maxWidth: 560 }}>
+                          <ActionFeedbackNotice type="success" message="Changes saved." />
+                          <ActionFeedbackNotice type="error" message="Could not complete. Try again." />
+                          <ActionFeedbackNotice type="warning" message="Review the required information." />
+                          <ActionFeedbackNotice type="info" message="Processing…" />
                         </div>
-                        <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13 } }>
-                            <strong>Rules:</strong> Top-right position. Auto-dismiss: 5s success, 8s error. Max 3 visible. Slide-in from right. Always include close button.
-                        </div>
+                        <p>In-flow icon feedback; errors persist until dismissed. No floating notifications.</p>
                     </section>
 
                     {/* ═══════════════════════════════════════════════════════════════
@@ -472,7 +455,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">📭</div>
                                     <h3 className="empty-state-title">No messages yet</h3>
                                     <p className="empty-state-description">Send your first WhatsApp message to get started with customer engagement.</p>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-size="sm">Send First Message</button>
+                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Send First Message</button>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -480,7 +463,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">🔍</div>
                                     <h3 className="empty-state-title">No results found</h3>
                                     <p className="empty-state-description">Try adjusting your search or filter criteria to find what you need.</p>
-                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-size="sm">Clear Filters</button>
+                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Clear Filters</button>
                                 </div>
                             </div>
                         </div>
@@ -508,7 +491,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Button Loading */ }
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 140 } }>
                                 <h4 style={ { fontSize: 14, fontWeight: 600, marginBottom: 12 } }>Button Loading</h4>
-                                <button className="btn btn-primary btn-md btn-loading" data-wc-action="primary" data-wc-size="sm" disabled>
+                                <button className="btn btn-primary btn-md btn-loading" data-wc-action="primary" data-wc-action-size="sm" disabled>
                                     <span className="spinner" style={ { width: 16, height: 16, border: '2px solid rgba(26,26,26,0.3)', borderTop: `2px solid ${C.primary}`, borderRadius: '50%', display: 'inline-block' } } />
                                     <span className="btn-text-loading">Sending...</span>
                                 </button>
@@ -531,7 +514,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     Are you sure you want to delete <strong>Rahul Sharma</strong>? This will remove all message history and cannot be undone.
                                 </p>
                                 <div style={ { display: 'flex', gap: 12, justifyContent: 'flex-end' } }>
-                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-size="sm">Cancel</button>
+                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Cancel</button>
                                     <button className="btn btn-danger btn-md">Delete Contact</button>
                                 </div>
                             </div>
@@ -947,8 +930,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 4px' } }>An unexpected error occurred.</p>
                                 <p style={ { fontSize: 11, color: C.textMuted, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
                                 <div style={ { display: 'flex', gap: 8, justifyContent: 'center' } }>
-                                    <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-size="sm">Refresh</button>
-                                    <button className="btn btn-secondary btn-sm" data-wc-action="secondary" data-wc-size="sm">Dashboard</button>
+                                    <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Refresh</button>
+                                    <button className="btn btn-secondary btn-sm" data-wc-action="secondary" data-wc-action-size="sm">Dashboard</button>
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorBoundary</div>
                             </div>
@@ -956,7 +939,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Failed to load</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 16px' } }>Could not fetch contacts data.</p>
-                                <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-size="sm">Retry</button>
+                                <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Retry</button>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorState</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
@@ -1169,7 +1152,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</label>
                                         <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly />
                                     </div>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-size="sm" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
+                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
                                 </div>
                                 {/* Preview Side */ }
                                 <div style={ { padding: 20, background: C.bg2 } }>
@@ -1467,8 +1450,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>37. Focus &amp; Accessibility</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Keyboard focus shows a clear ring via <code style={ { background: '#f3f4f6', padding: '1px 5px', borderRadius: 4 } }>:focus-visible</code> (mouse clicks don&apos;t). Tab through these to see it.</p>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 } }>
-                            <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-size="sm">Tab to me</button>
-                            <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-size="sm">And me</button>
+                            <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Tab to me</button>
+                            <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">And me</button>
                             <input className="search-input" placeholder="And focus me" style={ { maxWidth: 200 } } readOnly />
                         </div>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 } }>
