@@ -212,7 +212,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>4. Buttons</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>13px radius, 44px min-height, 1.5px border. All interactive.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>V6 action foundation: 13px radius, 54px default height, circular glyph at right. All interactive.</p>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.1 Variants</h3>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 } }>
@@ -221,21 +221,26 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <Button variant="ghost">Ghost</Button>
                             <Button variant="danger">Danger</Button>
                             <Button variant="primary" disabled>Disabled</Button>
+                            <Button variant="primary" loading>Processing</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.2 Sizes</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
-                            <button className="btn btn-secondary btn-sm">Small 36px</button>
-                            <button className="btn btn-secondary btn-md">Medium 44px</button>
-                            <button className="btn btn-secondary btn-lg">Large 52px</button>
+                            <Button size="sm">Small 40px</Button>
+                            <Button size="md">Medium 54px</Button>
+                            <Button size="lg">Large 62px</Button>
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.3 Icon Buttons</h3>
                         <div style={ { display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 24 } }>
                             <IconButton icon="refresh" ariaLabel="Refresh" />
-                            <Button icon="create" iconOnly ariaLabel="Add" />
-                            <IconButton icon="close" ariaLabel="Close" />
-                            <button className="icon-btn icon-btn-md icon-btn-danger" aria-label="Delete">🗑</button>
+                            <IconButton icon="add" ariaLabel="Add" />
+                            <IconButton icon="copy" ariaLabel="Copy" />
+                            <IconButton icon="download" ariaLabel="Download" />
+                            <IconButton icon="edit" ariaLabel="Edit" />
+                            <IconButton icon="close" ariaLabel="Close" variant="ghost" />
+                            <IconButton icon="close" ariaLabel="Delete" variant="danger" />
+                            <IconButton icon="refresh" ariaLabel="Refreshing" loading />
                         </div>
 
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.4 Button States</h3>
@@ -450,7 +455,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">📭</div>
                                     <h3 className="empty-state-title">No messages yet</h3>
                                     <p className="empty-state-description">Send your first WhatsApp message to get started with customer engagement.</p>
-                                    <button className="btn btn-primary btn-md">Send First Message</button>
+                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Send First Message</button>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -458,7 +463,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">🔍</div>
                                     <h3 className="empty-state-title">No results found</h3>
                                     <p className="empty-state-description">Try adjusting your search or filter criteria to find what you need.</p>
-                                    <button className="btn btn-secondary btn-md">Clear Filters</button>
+                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Clear Filters</button>
                                 </div>
                             </div>
                         </div>
@@ -486,7 +491,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Button Loading */ }
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 140 } }>
                                 <h4 style={ { fontSize: 14, fontWeight: 600, marginBottom: 12 } }>Button Loading</h4>
-                                <button className="btn btn-primary btn-md btn-loading" disabled>
+                                <button className="btn btn-primary btn-md btn-loading" data-wc-action="primary" data-wc-action-size="sm" disabled>
                                     <span className="spinner" style={ { width: 16, height: 16, border: '2px solid rgba(26,26,26,0.3)', borderTop: `2px solid ${C.primary}`, borderRadius: '50%', display: 'inline-block' } } />
                                     <span className="btn-text-loading">Sending...</span>
                                 </button>
@@ -509,7 +514,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     Are you sure you want to delete <strong>Rahul Sharma</strong>? This will remove all message history and cannot be undone.
                                 </p>
                                 <div style={ { display: 'flex', gap: 12, justifyContent: 'flex-end' } }>
-                                    <button className="btn btn-secondary btn-md">Cancel</button>
+                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Cancel</button>
                                     <button className="btn btn-danger btn-md">Delete Contact</button>
                                 </div>
                             </div>
@@ -925,8 +930,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 4px' } }>An unexpected error occurred.</p>
                                 <p style={ { fontSize: 11, color: C.textMuted, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
                                 <div style={ { display: 'flex', gap: 8, justifyContent: 'center' } }>
-                                    <button className="btn btn-primary btn-sm">Refresh</button>
-                                    <button className="btn btn-secondary btn-sm">Dashboard</button>
+                                    <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Refresh</button>
+                                    <button className="btn btn-secondary btn-sm" data-wc-action="secondary" data-wc-action-size="sm">Dashboard</button>
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorBoundary</div>
                             </div>
@@ -934,7 +939,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Failed to load</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 16px' } }>Could not fetch contacts data.</p>
-                                <button className="btn btn-primary btn-sm">Retry</button>
+                                <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Retry</button>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorState</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
@@ -1147,7 +1152,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</label>
                                         <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly />
                                     </div>
-                                    <button className="btn btn-primary btn-md" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
+                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
                                 </div>
                                 {/* Preview Side */ }
                                 <div style={ { padding: 20, background: C.bg2 } }>
@@ -1445,8 +1450,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>37. Focus &amp; Accessibility</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Keyboard focus shows a clear ring via <code style={ { background: '#f3f4f6', padding: '1px 5px', borderRadius: 4 } }>:focus-visible</code> (mouse clicks don&apos;t). Tab through these to see it.</p>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 } }>
-                            <button className="btn btn-primary btn-md">Tab to me</button>
-                            <button className="btn btn-secondary btn-md">And me</button>
+                            <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Tab to me</button>
+                            <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">And me</button>
                             <input className="search-input" placeholder="And focus me" style={ { maxWidth: 200 } } readOnly />
                         </div>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 } }>

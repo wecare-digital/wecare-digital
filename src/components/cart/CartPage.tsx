@@ -1931,7 +1931,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           {isEmpty && (
             <div className="cart-empty">
               <p className="cart-body">Your cart is empty.</p>
-              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" href="/shop/">Shop</Link><Link className="cart-auth-action" href="/checkout/?active=1">Payment status</Link></div>
+              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" href="/shop/">Shop</Link><Link className="cart-auth-action" data-wc-action="secondary" href="/checkout/?active=1">Payment status</Link></div>
               { basketClaimLine }
             </div>
           )}
@@ -1941,7 +1941,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             && !checkoutAuthenticated && !redirectToSignIn && !basketClaimBusy && !quoteLoading && (
               <div>
                 <PublicNotice mode="inline" tone="error" message="Could not verify your checkout session. Try again." />
-                <button className="cart-auth-action" type="button" onClick={ () => window.location.reload() }>Try again</button>
+                <button className="cart-auth-action" data-wc-action="secondary" type="button" onClick={ () => window.location.reload() }>Try again</button>
               </div>
           ) }
 
@@ -2097,7 +2097,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       ) }
                     </div>
                     <div className="cart-row-controls">
-                      { needsSingleItem && <button className="cart-auth-action cart-select-single" type="button"
+                      { needsSingleItem && <button className="cart-auth-action cart-select-single" data-wc-action="secondary" type="button"
                         disabled={ busy || modalOpen || railTerminal || Boolean( pendingAttempt ) }
                         aria-label={ `Keep one ${item.name}` } onClick={ () => keepSingleItem( item.ref ) }>
                         { items.length === 1 ? 'Use one' : 'Keep item' }
@@ -2129,7 +2129,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   <p className="cart-status" role="status">{ quoteNotice }</p>
                   { !quoteLoading && !busy && !modalOpen && !railTerminal && !contributionNeedsReview && !items.some( needsVariantSelection ) && (
                     <div className="cart-actions">
-                      <button className="cart-auth-action" type="button" onClick={ () => setQuoteRevision( previous => previous + 1 ) }>Try again</button>
+                      <button className="cart-auth-action" data-wc-action="secondary" type="button" onClick={ () => setQuoteRevision( previous => previous + 1 ) }>Try again</button>
                     </div>
                   ) }
                 </div>
@@ -2160,7 +2160,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   rebuilds the server cart from it. */}
               { cartResetOffered && !railTerminal && (
                 <p className="cart-back">
-                  <button className="cart-auth-action" type="button" disabled={ busy }
+                  <button className="cart-auth-action" data-wc-action="secondary" type="button" disabled={ busy }
                           onClick={ startNewCart }>
                     New cart
                   </button>
@@ -2181,10 +2181,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               ) }
               { ( railTerminal || ( !editorActive && ( quoteReady || checkingSavedDetails || busy || modalOpen || pendingAttempt ) ) ) && <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
-                  ? <Link className="cart-auth-action cart-auth-primary" href="/orders/">Orders</Link>
+                  ? <Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" href="/orders/">Orders</Link>
                   : <>
                     <button
-                      className="cart-auth-action cart-auth-primary cart-pay-website"
+                      className="cart-auth-action cart-auth-primary cart-pay-website" data-wc-action="primary"
                       ref={ checkoutButton }
                       type="button"
                       onClick={ () => { void proceed( 'website' ); } }
@@ -2196,7 +2196,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   </> }
               </div> }
               { pendingAttempt && !modalOpen && !railTerminal && (
-                <div className="cart-actions"><button className="cart-auth-action" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
+                <div className="cart-actions"><button className="cart-auth-action" data-wc-action="secondary" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</button></div>
               ) }
               </div>
               </div>

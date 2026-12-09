@@ -17,10 +17,10 @@ export default function OrderDueChooser ( { dues, onClose, requestPage = false }
         return href && <div className="osf-linked" key={ due.invoiceId }>
           <strong data-wc-no-translate>{ due.invoiceNumber }</strong>
           <span data-wc-no-translate>{ formatPaiseINR( due.amountPaise, due.currency ) }</span>
-          <Link className="osf-action" href={ href }>Review &amp; Pay</Link>
+          <Link className="osf-action" data-wc-action="secondary" href={ href }>Review &amp; Pay</Link>
         </div>;
       } ) }
-      <button className="osf-action" type="button" onClick={ onClose }>Cancel</button>
+      <button className="osf-action" data-wc-action="secondary" type="button" onClick={ onClose }>Cancel</button>
     </div>
   </OrderServiceFrame>;
 }

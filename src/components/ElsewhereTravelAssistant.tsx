@@ -417,7 +417,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
                       { checkoutAvailable( result ) && (
                         <button
                           type="button"
-                          className="eta-action"
+                          className="eta-action" data-wc-action="secondary"
                           aria-label={ `Checkout ${result.title} for ${result.price}` }
                           title={ `Checkout · ${result.price}` }
                           onClick={ () => continueWith( result ) }

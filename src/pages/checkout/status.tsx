@@ -322,7 +322,7 @@ export default function CheckoutStatus (): React.ReactElement {
           { ( view === 'confirming' || view === 'failed' ) && receipt && <section aria-label="Review existing payment" className="co-receipt">
             <h2>Price breakdown</h2>
             <CheckoutReceipt quote={ receipt } />
-            { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" type="button"
+            { resumeAvailable && <div className="co-actions"><button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button"
               disabled={ resumeBusy } aria-busy={ resumeBusy } onClick={ () => { void resumePayment(); } }>
               { resumeBusy ? 'Checking payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }
             </button></div> }
@@ -336,53 +336,53 @@ export default function CheckoutStatus (): React.ReactElement {
           { view === 'paid' && (
             <div className="co-actions">
               { featureFlags.invoiceDownload && <>
-                <button className="co-auth-action co-auth-primary" type="button"
+                <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button"
                   disabled={ invoiceBusy || !invoiceIdentity } aria-busy={ invoiceBusy }
                   onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</button>
                 { !invoiceIdentity && <p className="co-note" role="status">Your invoice is not available yet.</p> }
                 { invoiceNote && <p className="co-note" role="status">{ invoiceNote }</p> }
               </> }
-              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <button className="co-auth-action" type="button" onClick={ () => window.location.reload() }>Check again</button> }
+              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <button className="co-auth-action" data-wc-action="secondary" type="button" onClick={ () => window.location.reload() }>Check again</button> }
               { vaultReturnFile && (
                 /* A full page load: /vault is rendered without the analytics tags, which a
                    client-side navigation would carry over from this page. */
-                <a className="co-auth-action co-auth-primary"
+                <a className="co-auth-action co-auth-primary" data-wc-action="primary"
                   href={ `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` }
                   onClick={ forgetVaultCheckoutReturn }>
                   Return to Vault
                 </a>
               ) }
-              <Link className="co-auth-action" href={ orderPagePath( orderNumber ) }>View orders</Link>
+              <Link className="co-auth-action" data-wc-action="secondary" href={ orderPagePath( orderNumber ) }>View orders</Link>
             </div>
           ) }
 
           { view === 'finalizing' && !stalled && (
             <div className="co-actions">
-              <Link className="co-auth-action" href="/orders/">View orders</Link>
+              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
             </div>
           ) }
 
           { stalled && ( view === 'confirming' || view === 'finalizing' || view === 'unavailable' ) && (
             <div className="co-actions">
-              <button className="co-auth-action co-auth-primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
-              <Link className="co-auth-action" href="/orders/">View orders</Link>
+              <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
+              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
             </div>
           ) }
 
           { view === 'confirming' && !stalled && <div className="co-actions">
-            <Link className="co-auth-action" href="/orders/">View orders</Link>
+            <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">View orders</Link>
           </div> }
 
           { view === 'failed' && (
             <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
+              <Link className="co-auth-action co-auth-primary" data-wc-action="primary" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
             </div>
           ) }
 
           { view === 'unavailable' && !stalled && (
             <div className="co-actions">
-              <button className="co-auth-action co-auth-primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
-              <Link className="co-auth-action" href="/orders/">Orders</Link>
+              <button className="co-auth-action co-auth-primary" data-wc-action="primary" type="button" onClick={ () => window.location.reload() }>Check payment status</button>
+              <Link className="co-auth-action" data-wc-action="secondary" href="/orders/">Orders</Link>
             </div>
           ) }
         </section>

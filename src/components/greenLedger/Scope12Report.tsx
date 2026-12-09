@@ -52,13 +52,13 @@ const Scope12Report: React.FC<Props> = ( { inv, headingRef, onDownloadJson, onDo
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ inv.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" onClick={ onEdit }>Edit entries</button>
+          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" onClick={ onDownloadJson }>Download JSON</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onPrint }>Print or save as PDF</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onEdit }>Edit entries</button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <button type="button" className="gl-btn" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
           ) ) }
         </div>
       </header>

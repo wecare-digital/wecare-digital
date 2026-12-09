@@ -226,7 +226,7 @@ export default function VaultMessageTimeline ( {
         <strong>Message order &amp; delivery log</strong>
         <span className={ styles.refreshGroup }>
           <small>IST · Recorded evidence only</small>
-          { file?.fileId && <button type="button" className={ styles.refresh }
+          { file?.fileId && <button type="button" className={ styles.refresh } data-wc-action="secondary" data-wc-action-size="sm"
             disabled={ loading } onClick={ () => { void refresh(); } }>
             { loading ? 'Checking…' : 'Refresh status' }
           </button> }

@@ -81,7 +81,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <Select ariaLabel="Status" value={ statusFilter }
                         onChange={ v => setStatusFilter( v ) }
                         options={ STATUS_FILTER_OPTIONS } style={ { width: 180 } } />
-                    <button className="sc-refresh" onClick={ load }>Refresh</button>
+                    <button className="sc-refresh" data-wc-action="secondary" data-wc-action-size="sm" onClick={ load }>Refresh</button>
                 </div>
                 <div className="sc-table-wrap">
                     <WorkspaceDataRegion label="Scheduled messages">
@@ -100,7 +100,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                                 <td className="sc-contact">{ s.contactId || '—' }</td>
                                                 <td><span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
                                                     { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }</td>
-                                                <td>{ pending ? <button className="sc-cancel" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
+                                                <td>{ pending ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
                                             </tr>
                                         );
                                     } ) }
