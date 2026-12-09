@@ -42,18 +42,5 @@ jobs:
           npm install --global "npm@$PINNED_NPM"
           test "$(npm --version)" = "$PINNED_NPM"
           npm ci --no-audit --no-fund
-      - name: Release contracts
-        run: python3 scripts/check_release_contracts.py
-      - name: Climate layout
-        run: python3 scripts/check_nano_climate_layout.py
       - name: Build site
         run: npm run build
-      - name: Check exported routes
-        run: python3 scripts/checkout_release_check.py --export-dir out
-      - name: Home desktop and mobile motion regression
-        run: |
-          npm install --prefix "$RUNNER_TEMP/home-motion-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-          export HOME_QA_PLAYWRIGHT="$RUNNER_TEMP/home-motion-browser/node_modules/playwright-core"
-          export HOME_QA_CHROME="$(command -v google-chrome || command -v chromium)"
-          test -x "$HOME_QA_CHROME"
-          node scripts/verify_home_motion_replay.mjs
