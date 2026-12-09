@@ -9,8 +9,8 @@
  */
 
 import React, { useState } from 'react';
-import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import PublicDesignReference from './PublicDesignReference';
+import ReferenceSpecimens from './ReferenceSpecimens';
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
 import Tabs from '../../ui/Tabs';
@@ -36,7 +36,6 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 // (which mirrors src/styles/tokens.css). Do NOT hardcode hex values here.
 
 const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const [ view, setView ] = useState<'public' | 'workspace'>( 'public' );
     const [ examplePage, setExamplePage ] = useState( 1 );
     const [ exampleSelection, setExampleSelection ] = useState<Set<string>>( new Set() );
     const [ microPage, setMicroPage ] = useState( 1 );
@@ -87,13 +86,15 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         </div>
                     </div>
 
-                    <div style={ { marginBottom: 32 } }>
-                        <PublicSegmentedControl<'public' | 'workspace'>
-                            label="Design reference area" value={ view } onChange={ setView }
-                            options={ [ { key: 'public', label: 'Public website' }, { key: 'workspace', label: 'Workspace' } ] }
-                        />
-                    </div>
-                    { view === 'public' ? <PublicDesignReference /> : <>
+                    <nav aria-label="Design reference sections" style={ { marginBottom: 32, display: 'flex', gap: 16, flexWrap: 'wrap' } }>
+                        <a href="#master-reference-specimens">Reference specimens</a>
+                        <a href="#master-public-components">Public components</a>
+                        <a href="#master-workspace-catalog">Workspace catalog</a>
+                    </nav>
+                    <div id="master-reference-specimens"><ReferenceSpecimens /></div>
+                    <div id="master-public-components" style={ { marginBottom: 56 } }><PublicDesignReference /></div>
+                    <div id="master-workspace-catalog">
+
                     {/* ═══════════════════════════════════════════════════════════════
               1. COLOR PALETTE
           ═══════════════════════════════════════════════════════════════ */}
@@ -1495,7 +1496,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             </div>
                         </div>
                     </section>
-                    </> }
+                    </div>
 
                 </div>
             </div>

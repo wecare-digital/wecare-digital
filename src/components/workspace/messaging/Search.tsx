@@ -1,3 +1,5 @@
+import DataLoading from '../../../components/ui/DataLoading';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Search — cross-channel search over messages + contacts (canonical MessagesTable).
  * Type a query to find matching messages (any channel) and contacts.
@@ -6,7 +8,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/ui/EmptyState';
 import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -68,7 +69,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                 </Link>
                             );
                         } ) }
-                        { contactHits.length === 0 && msgHits.length === 0 && <EmptyState compact title="No matches" /> }
+                        { contactHits.length === 0 && msgHits.length === 0 && <EmptyState icon="search" compact title="No matches" /> }
                     </>
                 ) }
             </div>

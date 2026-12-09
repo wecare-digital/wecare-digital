@@ -1,3 +1,6 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import DataLoading from '../../../components/ui/DataLoading';
+import EmptyState from '../../../components/ui/EmptyState';
 /**
  * Content Library — unified view of templates/content across channels.
  *
@@ -9,7 +12,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/ui/EmptyState';
 import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -94,7 +96,7 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <PageHeader title="Content Library" subtitle="Templates & reusable content across all channels" icon="message" />
 
                 <div className="cl-toolbar">
-                    <input className="cl-search" placeholder="Search templates…" value={ search } onChange={ e => setSearch( e.target.value ) } />
+                    <WorkspaceSearchField label="Search templates" value={ search } onChange={ setSearch } className="cl-search" />
                     { /* `.cl-filter` is dropped for the styled-jsx scoping reason: the class the
                          stylesheet expects is hashed onto this file's own JSX, never onto markup
                          a child component renders. Width is layout and stays. */ }
@@ -107,7 +109,7 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
                 <div className="cl-grid">
                     { loading ? <Spinner label="Loading…" /> :
-                        filtered.length === 0 ? <EmptyState compact title="No templates" /> :
+                        filtered.length === 0 ? <EmptyState icon="message" compact title="No templates" /> :
                             filtered.map( ( i, idx ) => {
                                 const cm = CH[ i.channel ];
                                 const sc = STATUS_COLOR[ i.status ] || { fg: colors.textMuted, bg: colors.bgSecondary };
@@ -129,7 +131,7 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             <style jsx>{ `
                 .cl-wrap { padding: 20px; max-width: 1100px; margin: 0 auto; }
                 .cl-toolbar { display: flex; gap: 10px; margin: 12px 0; flex-wrap: wrap; align-items: center; }
-                .cl-search { flex: 1; min-width: 200px; padding: 9px 14px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-md); }
+                .cl-search { flex:1; min-width:0; }
                 .cl-filter { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); background: #fff; }
                 .cl-new { padding: 9px 14px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); color: ${colors.primary}; text-decoration: none; font-weight: 600; }
                 .cl-new:hover { background: ${colors.bgHover}; }

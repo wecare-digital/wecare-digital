@@ -7,6 +7,7 @@ import ContactCleanupPanel from './ContactCleanupPanel';
 import EmptyState from '../../../components/ui/EmptyState';
 import Modal from '../../../components/ui/Modal';
 
+import Button from '../../ui/Button';
 type ReviewContact = Pick<Contact,
   'contactId' | 'customerUuid' | 'name' | 'phone' | 'email' |
   'checkoutDeliveryAddress' | 'shippingAddress' | 'addressLine1' | 'locked' | 'lockedReason'>;

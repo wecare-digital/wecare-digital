@@ -1,3 +1,5 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
+import Select from '../../../components/ui/Select';
 /**
  * Customers Management Page
  * Full CRUD with sorting, pagination, tooltips, keyboard shortcuts,
@@ -1243,14 +1245,9 @@ const Customers: React.FC<PageProps> = () => {
               <label htmlFor="contact-phone" style={S.label}>Linked WhatsApp number *</label>
               <div className="contacts-phone-control">
                 <div className="contacts-country-code">
-                  <select id="contact-country-code" aria-label="WhatsApp country calling code"
-                    style={{ ...S.input, cursor: 'pointer' }} value={formCountryCode}
-                    onChange={e => { setFormCountryCode(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
-                    onFocus={focusStyle} onBlur={blurStyle}>
-                    {COUNTRY_CODES.map(cc => (
-                      <option key={cc.code} value={cc.code}>{cc.code} — {cc.country}</option>
-                    ))}
-                  </select>
+                  <Select layer="overlay" id="contact-country-code" ariaLabel="WhatsApp country calling code" value={formCountryCode}
+                    onChange={value=>{setFormCountryCode(value);setFormError('');setDuplicateContact(null);setIdentityReconciliationRequired(false);}}
+                    options={COUNTRY_CODES.map(cc=>({value:cc.code,label:`${cc.code} — ${cc.country}`}))} />
                 </div>
                 <input id="contact-phone" style={S.input} value={formPhone}
                   onChange={e => { setFormPhone(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
@@ -1315,11 +1312,9 @@ const Customers: React.FC<PageProps> = () => {
                 {!spec.required && <span className="contacts-optional">Optional</span>}
               </label>
               {spec.key === 'country' ? (
-                <select id={`contact-${spec.key}`} style={S.input} value={formAddress.country}
-                  onChange={e => setFormAddress({ ...formAddress, country: e.target.value, countryCode: countryCodeForName(e.target.value) })}
-                  onFocus={focusStyle} onBlur={blurStyle}>
-                  {COUNTRY_OPTIONS.map(option => <option key={option.code} value={option.name}>{option.name}</option>)}
-                </select>
+                <Select layer="overlay" id={`contact-${spec.key}`} ariaLabel={spec.label} value={formAddress.country}
+                  onChange={country=>setFormAddress({...formAddress,country,countryCode:countryCodeForName(country)})}
+                  options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
               ) : (
                 <input id={`contact-${spec.key}`} style={S.input} value={formAddress[spec.key]}
                   maxLength={spec.maxLength} placeholder={spec.placeholder}
@@ -1351,14 +1346,13 @@ const Customers: React.FC<PageProps> = () => {
         </small>
       </div>
       <div className="contacts-duplicate-actions">
-        <button type="button" onClick={openExistingDuplicate} className="contacts-secondary-action">Open existing customer</button>
+        <Button variant="secondary" onClick={openExistingDuplicate}>Open existing customer</Button>
         {duplicateContact.archivedAt ? (
-          <button type="button" onClick={restoreExistingDuplicate} disabled={restoringDuplicate}
-            className="contacts-primary-action">
+          <Button variant="primary" onClick={restoreExistingDuplicate} disabled={restoringDuplicate}>
             {restoringDuplicate ? 'Restoring...' : 'Restore customer'}
-          </button>
+          </Button>
         ) : (
-          <button type="button" onClick={useExistingForPayment} className="contacts-primary-action">Use for payment</button>
+          <Button variant="primary" onClick={useExistingForPayment}>Use for payment</Button>
         )}
       </div>
     </div>
@@ -1396,18 +1390,13 @@ const Customers: React.FC<PageProps> = () => {
           </span>
 
           {/* Search */}
-          <div className="contacts-search-wrap">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-              <path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="m21 21-4.35-4.35M11 6a5 5 0 0 1 5 5m3 0a8 8 0 1 1-16 0 8 8 0 0 1 16 0"/>
-            </svg>
-            <input ref={searchInputRef} aria-label="Search customers" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Search customers..." className="contacts-search-input" onFocus={focusStyle} onBlur={blurStyle} />
-          </div>
+          <WorkspaceSearchField label="Search customers" value={searchQuery} onChange={setSearchQuery} inputRef={searchInputRef} style={{flex:"1 1 220px"}} />
 
           {/* Action buttons */}
-          <button onClick={() => { resetForm(); setShowModal(true); }} title="Add customer (N)" aria-label="Add customer" className="contacts-primary-action">
+          <Button variant="primary" onClick={() => { resetForm(); setShowModal(true); }} title="Add customer (N)" aria-label="Add customer">
             <AddUserIcon />
             <span>Add customer</span>
-          </button>
+          </Button>
           <button onClick={() => setShowImport(!showImport)} title="Import customers" aria-label="Import customers" className="contacts-icon-action">
             <UploadIcon />
           </button>
@@ -1417,9 +1406,9 @@ const Customers: React.FC<PageProps> = () => {
           <button onClick={() => loadContacts()} title="Refresh" aria-label="Refresh customers" className="contacts-icon-action">
             <RefreshIcon />
           </button>
-          <button type="button" onClick={() => setShowManageData(true)} title="Review customer data quality" className="contacts-secondary-action">
+          <Button variant="secondary" onClick={() => setShowManageData(true)} title="Review customer data quality">
             Manage data
-          </button>
+          </Button>
 
           {/* Column visibility */}
           <div style={{ position: 'relative' }}>
@@ -1771,10 +1760,10 @@ const Customers: React.FC<PageProps> = () => {
                 )}
                 {/* Actions */}
                 <div className="contacts-detail-actions">
-                  <button type="button" onClick={() => { handleEdit(detailContact); setDetailContact(null); }} className="contacts-primary-action">Edit</button>
-                  <button type="button" onClick={() => void handleArchive(detailContact.contactId, detailContact.name)} disabled={detailContact.locked || deleting} className="contacts-secondary-action">Archive</button>
-                  <button type="button" disabled className="contacts-danger-action"
-                    title="Complete contact erasure is not yet available">Delete all data — unavailable</button>
+                  <Button variant="primary" onClick={() => { handleEdit(detailContact); setDetailContact(null); }}>Edit</Button>
+                  <Button variant="secondary" onClick={() => void handleArchive(detailContact.contactId, detailContact.name)} disabled={detailContact.locked || deleting}>Archive</Button>
+                  <Button variant="danger" disabled
+                    title="Complete contact erasure is not yet available">Delete all data — unavailable</Button>
                 </div>
                 <p className="contacts-retention-note">Archive is reversible. Complete deletion must include linked DynamoDB, identity claims, S3 versions and authentication records; it is unavailable until a verified erasure workflow is approved. Financial/legal retention may prohibit deletion.</p>
 
@@ -1811,8 +1800,8 @@ const Customers: React.FC<PageProps> = () => {
           {duplicateContactCard}
           {identityReconciliationCard}
           <div className="contacts-modal-actions">
-            <button onClick={() => setShowModal(false)} className="contacts-secondary-action">Cancel</button>
-            <button onClick={handleCreate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</button>
+            <Button variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
+            <Button variant="primary" onClick={handleCreate} disabled={saving}>{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</Button>
           </div>
         </div>
       </Modal>
@@ -1826,8 +1815,8 @@ const Customers: React.FC<PageProps> = () => {
           {duplicateContactCard}
           {identityReconciliationCard}
           <div className="contacts-modal-actions">
-            <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} className="contacts-secondary-action">Cancel</button>
-            <button onClick={handleUpdate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</button>
+            <Button variant="secondary" onClick={() => { setShowEditModal(false); setEditingContact(null); }}>Cancel</Button>
+            <Button variant="primary" onClick={handleUpdate} disabled={saving}>{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</Button>
           </div>
         </div>
       </Modal>

@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Table from '../../ui/Table';
@@ -13,7 +14,7 @@ export default function FixedInvoiceItems (): React.ReactElement {
   return (
     <section className="fixed-items" aria-labelledby="fixed-items-title">
       <header><div><h2 id="fixed-items-title">Catalogue pricing <span>{ITEMS.length}</span></h2><p>Reviewed ₹49 Express register. Draft and retired products are not payable; live quotes control payments.</p></div>
-        <label>Find an item<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name or SKU" /></label>
+        <WorkspaceSearchField label="Find an item" value={search} onChange={setSearch} />
       </header>
       <Table<typeof ITEMS[number]> ariaLabel="All fixed invoice prices, scroll horizontally for more columns" caption={`${shown.length} of ${ITEMS.length} catalogue entries · amounts in INR`} keyField="slug" data={shown} emptyMessage="No items match." columns={[
         { key: 'name', header: 'Item', rowHeader: true },

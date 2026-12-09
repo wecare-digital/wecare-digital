@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 ﻿/**
  * WhatsApp Campaign Page
  */
@@ -245,7 +246,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
             <div className="contacts-header">
               <h3>Select Recipients ({ selectedContacts.length } / { filteredContacts.length })</h3>
               <div className="contacts-actions">
-                <input type="text" placeholder="Search..." value={ searchQuery } onChange={ e => setSearchQuery( e.target.value ) } />
+                <WorkspaceSearchField label="Search contacts" value={ searchQuery } onChange={ setSearchQuery } />
                 <button onClick={ handleSelectAll }>{ selectAll ? 'Deselect All' : 'Select All' }</button>
               </div>
             </div>

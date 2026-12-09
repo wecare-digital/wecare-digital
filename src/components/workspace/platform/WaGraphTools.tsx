@@ -548,10 +548,8 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
             <label style={ { ...label, marginTop: 12 } }>Body parameters (comma-separated, optional)</label>
             <input style={ input } placeholder="John, 30%, WD-123" value={ paramsText } onChange={ e => setParamsText( e.target.value ) } />
             <label style={ { ...label, marginTop: 12 } }>Fallback policy</label>
-            <select style={ input } value={ productPolicy } onChange={ e => setProductPolicy( e.target.value as 'CLOUD_API_FALLBACK' | 'STRICT' ) }>
-                <option value="CLOUD_API_FALLBACK">Cloud API fallback</option>
-                <option value="STRICT">Strict — no Cloud API fallback</option>
-            </select>
+            <Select ariaLabel="Fallback policy" value={productPolicy} onChange={value=>setProductPolicy(value as 'CLOUD_API_FALLBACK' | 'STRICT')}
+                options={[{value:'CLOUD_API_FALLBACK',label:'Cloud API fallback'},{value:'STRICT',label:'Strict — no Cloud API fallback'}]} />
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 } }>
                 <input type="checkbox" checked={ sharing } onChange={ e => setSharing( e.target.checked ) } /> Share message activity with Meta (optimizes delivery)
             </label>

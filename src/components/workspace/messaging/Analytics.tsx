@@ -1,3 +1,4 @@
+import DataLoading from '../../../components/ui/DataLoading';
 /**
  * Cross-channel Analytics — volume, direction split, delivery rate per channel,
  * computed from the canonical MessagesTable (one read, all channels).

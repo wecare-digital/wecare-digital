@@ -1,3 +1,4 @@
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 /**
  * Read-only scope review for an eventual, audited customer-erasure request.
  *
@@ -103,11 +104,7 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
       <div className={styles.body}>
         <p className={styles.intro}>Select the exact customer records to keep. Two customers with the same name
           are not automatically the same identity.</p>
-        <label className={styles.search}>
-          <span>Find contacts to preserve</span>
-          <input type="search" value={search} onChange={event => setSearch(event.target.value)}
-            placeholder="Search name, phone, or customer ID" />
-        </label>
+        <WorkspaceSearchField label="Find contacts to preserve" value={search} onChange={setSearch} />
         <ul className={styles.contacts} aria-label="Choose exact contacts to keep">
           {visible.map((contact, index) => {
             const id = contactKey(contact);

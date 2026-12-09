@@ -12,8 +12,13 @@ const browser = read('scripts/verify_public_design_reference.mjs');
 const assertions = [
   [workspace, "import( '../../../components/workspace/platform/DesignReference' )"],
   [page, "<PublicDesignReference />"],
-  [page, "label=\"Design reference area\""],
-  [page, "label: 'Workspace'"],
+  // One master reference: five reference specimens, public specimens and the Workspace catalog on one page.
+  [page, "<ReferenceSpecimens />"],
+  [page, 'id="master-workspace-catalog"'],
+  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<ContextualFeedback kind="saved" />'],
+  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<IconButton icon={ item.icon }'],
+  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<PublicSwitch checked={ false } onChange={ () => {} } disabled>'],
+  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), 'docs/design/foundation/samples/v6-buttons.svg'],
   [gallery, 'data-public-design-scope=""'],
   [gallery, '<PublicSearchDropdown'],
   [gallery, '<PublicSearchAccessories'],
