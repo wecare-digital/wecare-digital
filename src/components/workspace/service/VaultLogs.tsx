@@ -91,7 +91,7 @@ export default function VaultLogs () {
               placeholder="8100640044"
               inputMode="tel"
             />
-            <button type="button" onClick={ () => { void load( mobile ); } }>Apply</button>
+            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ () => { void load( mobile ); } }>Apply</button>
           </div>
         </div>
       </div>

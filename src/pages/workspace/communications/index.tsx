@@ -12,6 +12,7 @@ import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -367,10 +368,10 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
 
           { view === 'manage' && selected && (
             <section aria-label={ selected.label }>
-              <button type="button" className="manage-back"
+              <Button variant="ghost" size="sm" style={ { marginBottom: 6 } }
                 onClick={ () => selectedWhatsAppTool ? go( 'manage', 'whatsapp' ) : go( 'manage' ) }>
                 ← { selectedWhatsAppTool ? 'WhatsApp' : 'Manage' }
-              </button>
+              </Button>
               <div className="manage-section-head">
                 <h2>{ selectedWhatsAppTool?.label || selected.label }</h2>
                 <p>{ selectedWhatsAppTool?.detail || selected.detail }</p>
@@ -403,7 +404,6 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
         .manage-row strong{font-size:var(--text-md)}
         .manage-row small{font-size:var(--text-xs);color:var(--text-muted);line-height:1.4}
         .manage-row span:last-child{font-size:24px;color:var(--text-muted)}
-        .manage-back{min-height:44px;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:8px 0;margin-bottom:6px}
         .manage-section-head{margin-bottom:14px}
         .wa-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
         .wa-group{min-width:0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}

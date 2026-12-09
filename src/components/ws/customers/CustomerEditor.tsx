@@ -280,7 +280,7 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
               {editing ? 'Update the existing customer profile.' : 'Save a new contact to the canonical customer directory.'}
             </p>
           </div>
-          <button type="button" className={styles.close} onClick={onClose} disabled={saving} aria-label="Close customer editor">
+          <button data-wc-action="icon" type="button" className={styles.close} onClick={onClose} disabled={saving} aria-label="Close customer editor">
             <span aria-hidden="true">×</span>
           </button>
         </header>
@@ -397,7 +397,7 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
             {error && <div className={styles.error} role="alert">{error}</div>}
             {duplicate && (
-              <button type="button" className={styles.existing} onClick={() => onExisting(duplicate)}>
+              <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className={styles.existing} onClick={() => onExisting(duplicate)}>
                 View existing customer: {duplicate.name || duplicate.phone}
               </button>
             )}

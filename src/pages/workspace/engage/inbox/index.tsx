@@ -21,6 +21,7 @@ import TemplateSender from '../../../../components/TemplateSender';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
 import Modal from '../../../../components/ui/Modal';
 import Button from '../../../../components/ui/Button';
+import IconButton from '../../../../components/ui/IconButton';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../../hooks/useInboxData';
@@ -1125,7 +1126,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         { overview.legacy && <p className="ui-empty">Showing recent messages. Older history requires the updated inbox API.</p> }
                         { overview.sampled && <p className="ui-empty" role="status">Showing a limited sample while ordered Inbox indexes are unavailable. Some messages may be missing.</p> }
                         { contactFailure && <p className="ui-empty" role="status">Some contact names could not be loaded.</p> }
-                        { loadFailure && messages.length > 0 && <p className="ui-empty" role="status">{ loadFailure.message } <button type="button" className="ui-link-btn" onClick={ () => void refreshOverview() }>Retry</button></p> }
+                        { loadFailure && messages.length > 0 && <p className="ui-empty" role="status">{ loadFailure.message } <Button variant="ghost" size="sm" onClick={ () => void refreshOverview() }>Retry</Button></p> }
                         { loading ? (
                             <div className="ui-empty">Loading…</div>
                         ) : loadFailure && messages.length === 0 ? (
@@ -1152,13 +1153,13 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                      * the way back to a sign-in form is to remount it.
                                      * Reloading does that and re-runs the session check.
                                      */
-                                    <button type="button" className="ui-link-btn" onClick={ () => window.location.reload() }>
+                                    <Button variant="ghost" size="sm" onClick={ () => window.location.reload() }>
                                         Reload to sign in
-                                    </button>
+                                    </Button>
                                 ) : (
-                                    <button type="button" className="ui-link-btn" onClick={ () => { void loadData(); } }>
+                                    <Button variant="ghost" size="sm" onClick={ () => { void loadData(); } }>
                                         { loadFailure.retryable ? 'Retry' : 'Try again' }
-                                    </button>
+                                    </Button>
                                 ) }
                             </div>
                         ) : conversations.length === 0 ? (
@@ -1179,9 +1180,9 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             <>
                                                 <br />{ messages.length } message{ messages.length === 1 ? '' : 's' } on other channels.
                                                 <br />
-                                                <button type="button" className="ui-link-btn" onClick={ () => { setChannelFilter( 'ALL' ); setWabaFilter( 'ALL' ); } }>
+                                                <Button variant="ghost" size="sm" onClick={ () => { setChannelFilter( 'ALL' ); setWabaFilter( 'ALL' ); } }>
                                                     Show all channels
-                                                </button>
+                                                </Button>
                                             </>
                                         ) }
                                     </>
@@ -1209,12 +1210,12 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             );
                         } ) }
                         { overview.historyNeedsReload && (
-                            <p className="ui-empty" role="status">New activity may have left a gap in loaded conversations. <button type="button" className="ui-link-btn" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</button></p>
+                            <p className="ui-empty" role="status">New activity may have left a gap in loaded conversations. <Button variant="ghost" size="sm" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</Button></p>
                         ) }
                         { overview.hasOlder && (
-                            <button type="button" className="ui-load-more" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void refreshOverview( true ) }>
+                            <Button variant="secondary" size="sm" style={ { alignSelf: 'center' } } disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void refreshOverview( true ) }>
                                 { overview.loadingOlder ? 'Loading…' : 'Load more conversations' }
-                            </button>
+                            </Button>
                         ) }
                     </div>
 
@@ -1250,11 +1251,9 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         } ) }
                                         { selectedConv && Array.from( selectedConv.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                     </span>
-                                    <button className="ui-icon-btn" onClick={ () => loadData() } title="Refresh"><Icon name="refresh" size={ 16 } /></button>
+                                    <IconButton icon="refresh" onClick={ () => loadData() } ariaLabel="Refresh" />
                                     <button className="ui-icon-btn" onClick={ markUnread } title="Mark unread"><Icon name="mail" size={ 16 } /></button>
-                                    <button className="ui-icon-btn ui-icon-danger" disabled={ deletingContact } onClick={ deleteConversationAndContact } title="Delete conversation and contact">
-                                        { deletingContact ? 'Deleting…' : <Icon name="trash" size={ 16 } /> }
-                                    </button>
+                                    <IconButton icon="delete" variant="danger" disabled={ deletingContact } loading={ deletingContact } onClick={ deleteConversationAndContact } ariaLabel="Delete conversation and contact" />
                                     { replyChannel === 'whatsapp' && (
                                         <button className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></button>
                                     ) }
@@ -1280,16 +1279,16 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                 <div className="ui-thread-body" ref={ threadBodyRef }>
                                     { history.loading && <p className="ui-empty">Loading conversation…</p> }
                                     { history.sampled && <p className="ui-empty" role="status">Showing a limited sample of this thread. Older history is unavailable until ordered indexes are ready.</p> }
-                                    { history.failure && <p className="ui-empty" role="status">{ history.failure.message } <button type="button" className="ui-link-btn" onClick={ () => void refreshHistory() }>Retry</button></p> }
+                                    { history.failure && <p className="ui-empty" role="status">{ history.failure.message } <Button variant="ghost" size="sm" onClick={ () => void refreshHistory() }>Retry</Button></p> }
                                     { !exactContactId && <p className="ui-empty">This conversation has no saved contact. Only loaded inbox messages are shown.</p> }
                                     { history.historyNeedsReload && (
-                                        <p className="ui-empty" role="status">New messages may have left a gap in loaded history. <button type="button" className="ui-link-btn" disabled={ history.refreshing } onClick={ () => { history.reloadHistory(); setVisibleCount( 50 ); } }>Reload from latest</button></p>
+                                        <p className="ui-empty" role="status">New messages may have left a gap in loaded history. <Button variant="ghost" size="sm" disabled={ history.refreshing } onClick={ () => { history.reloadHistory(); setVisibleCount( 50 ); } }>Reload from latest</Button></p>
                                     ) }
                                     { ( thread.length > visibleCount || history.hasOlder ) && (
-                                        <button type="button" className="ui-load-more" disabled={ loadingOlder || history.loadingOlder || history.refreshing } onClick={ async () => {
+                                        <Button variant="secondary" size="sm" style={ { alignSelf: 'center' } } disabled={ loadingOlder || history.loadingOlder || history.refreshing } onClick={ async () => {
                                             if ( thread.length <= visibleCount && !await refreshHistory( true ) ) return;
                                             setVisibleCount( v => v + 100 );
-                                        } }>{ loadingOlder || history.loadingOlder ? 'Loading…' : 'Load older messages' }</button>
+                                        } }>{ loadingOlder || history.loadingOlder ? 'Loading…' : 'Load older messages' }</Button>
                                     ) }
                                     { thread.slice( -visibleCount ).map( m => {
                                         const ch = ( m.channel || 'whatsapp' ).toLowerCase();
@@ -1411,12 +1410,12 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                         } )() }
                                                     </span>
                                                     { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
-                                                        <button type="button" className="ui-msg-delete" disabled={ !!deletingMessageId }
-                                                            style={ { marginTop: 6, padding: '3px 0', border: 0, background: 'transparent', color: colors.textMuted, fontSize: 11, cursor: 'pointer' } }
+                                                        <Button variant="danger" size="sm" disabled={ !!deletingMessageId }
+                                                            style={ { marginTop: 6 } }
                                                             title="Delete this stored local message; provider or backup copies may remain"
                                                             onClick={ () => void deleteStoredMessage( m ) }>
                                                             { deletingMessageId === m.id ? 'Deleting…' : 'Delete message' }
-                                                        </button>
+                                                        </Button>
                                                     ) }
                                                 </div>
                                             </div>
@@ -1435,7 +1434,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { replyingTo && (
                                                 <div className="ui-replying">
                                                     <span className="ui-replying-text">↩ { ( replyingTo.content || '' ).slice( 0, 60 ) }</span>
-                                                    <button className="ui-replying-x" onClick={ () => setReplyingTo( null ) }>✕</button>
+                                                    <IconButton icon="close" variant="ghost" size="sm" onClick={ () => setReplyingTo( null ) } ariaLabel="Cancel reply" />
                                                 </div>
                                             ) }
                                             { replyChannel === 'whatsapp' && (
@@ -1451,10 +1450,12 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                     <Select ariaLabel="Send from" value={ selectedWaba }
                                                         onChange={ v => { setWabaOverridden( true ); setSelectedWaba( v ); } }
                                                         options={ WABA_OPTIONS } style={ WABA_SELECT_STYLE } />
-                                                    <button className="ui-tpl-btn" disabled={ !canReplyWhatsApp } onClick={ () => setShowTemplateSender( true ) }>Send template ▾</button>
+                                                    <Button variant="secondary" size="sm" style={ { marginLeft: 'auto' } } disabled={ !canReplyWhatsApp } onClick={ () => setShowTemplateSender( true ) }>Send template ▾</Button>
                                                     { canReplyWhatsApp && replyTarget.contactId && (
-                                                        <button
-                                                            className="ui-tpl-btn"
+                                                        <Button
+                                                            variant="secondary"
+                                                            size="sm"
+                                                            style={ { marginLeft: 'auto' } }
                                                             onClick={ () => {
                                                                 setPayPhone( PAYMENT_CONFIG.phoneNumberId );
                                                                 setPayUnlocked( false );
@@ -1463,7 +1464,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                             title="Create an invoice and send the approved Review and Pay template"
                                                         >
                                                             Request payment
-                                                        </button>
+                                                        </Button>
                                                     ) }
                                                 </div>
                                             ) }
@@ -1570,13 +1571,13 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                 { replyChannel === 'sms' && (
                                                     <span className="ui-fmt-hint">{ replyText.length } chars · { Math.max( 1, Math.ceil( replyText.length / 160 ) ) } seg</span>
                                                 ) }
-                                                <button className="ui-reply-btn"
+                                                <Button variant="primary" size="sm"
                                                     title={ replyChannel === 'whatsapp' && !canReplyWhatsApp
                                                         ? 'Select a saved recipient and the correct WhatsApp sender'
                                                         : 'Send reply' }
                                                     disabled={ sending || ( replyChannel === 'whatsapp' && !canReplyWhatsApp )
                                                         || ( !replyText.trim() && !( replyChannel === 'whatsapp' && mediaFiles.length > 0 ) ) }
-                                                    onClick={ handleReply }>{ sending ? 'Sending…' : 'Send' }</button>
+                                                    onClick={ handleReply }>{ sending ? 'Sending…' : 'Send' }</Button>
                                             </div>
                                             { replyChannel === 'whatsapp' && (
                                                 <input ref={ fileRef } type="file" hidden multiple accept={ MEDIA_ACCEPT } onChange={ handleMediaSelect } />
@@ -1634,7 +1635,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         options={ PAY_PHONE_OPTIONS } />
                                     { locked && (
                                         <div className="ui-pay-lock">
-                                            <button className="ui-pay-unlock" onClick={ unlockPayPhone }>Verify Admin access</button>
+                                            <Button variant="secondary" size="sm" onClick={ unlockPayPhone }>Verify Admin access</Button>
                                         </div>
                                     ) }
                                     <label className="ui-pay-label">Items</label>
@@ -1653,11 +1654,11 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                 <Select ariaLabel="GST rate" value={ it.gstRate }
                                                     onChange={ v => updatePayItem( i, 'gstRate', v ) }
                                                     options={ PAY_GST_OPTIONS } style={ PAY_GST_SELECT_STYLE } />
-                                                { payItems.length > 1 && <button type="button" className="ui-pay-rm" onClick={ () => removePayItem( i ) }>✕</button> }
+                                                { payItems.length > 1 && <IconButton icon="delete" variant="ghost" size="sm" onClick={ () => removePayItem( i ) } ariaLabel="Remove item" /> }
                                             </div>
                                         </div>
                                     ) ) }
-                                    <button type="button" className="ui-pay-additem" onClick={ addPayItem }>+ Add item</button>
+                                    <Button variant="secondary" size="sm" style={ { alignSelf: 'flex-start' } } onClick={ addPayItem }>+ Add item</Button>
                                     <div className="ui-pay-row">
                                         <div><label className="ui-pay-label">Goods type</label><span>Physical goods — confirmed delivery address required</span></div>
                                         <div><label className="ui-pay-label">Delivery (₹)</label><input className="ui-pay-in" type="number" min="0" step="0.01" value={ payDelivery } onChange={ e => setPayDelivery( e.target.value ) } /></div>
@@ -1844,11 +1845,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-msg-act { background: none; border: none; cursor: pointer; font-size: var(--text-xs); opacity: 0.5; padding: 0 2px; }
         .ui-msg-act:hover { opacity: 1; }
         .ui-msg-act:disabled { opacity: 0.2; cursor: not-allowed; }
-        .ui-load-more { align-self: center; background: #fff; border: 1px solid ${colors.border}; border-radius: 9999px; padding: 6px 16px; font-size: var(--text-xs); cursor: pointer; color: ${colors.textSecondary}; }
-        .ui-load-more:hover { background: ${colors.bgHover}; }
         .ui-replying { display: flex; align-items: center; justify-content: space-between; background: ${colors.bgSecondary}; border-left: 3px solid ${colors.primary}; border-radius: 6px; padding: 6px 10px; }
         .ui-replying-text { font-size: var(--text-xs); color: ${colors.textSecondary}; }
-        .ui-replying-x { background: none; border: none; cursor: pointer; color: ${colors.textMuted}; font-size: var(--text-xs); }
         .ui-wa-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .ui-wa-from { font-size: var(--text-xs); color: ${colors.textMuted}; }
         .ui-wa-waba { padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-xs); background: #fff; }
@@ -1883,12 +1881,9 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-pay-label { font-size: var(--text-xs); font-weight: 600; color: ${colors.textMuted}; margin-top: 2px; }
         .ui-pay-lock { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .ui-pay-lock .ui-pay-in { flex: 1; }
-        .ui-pay-unlock { background: ${colors.lime}; color: var(--accent); border: none; border-radius: 9px; padding: 8px 14px; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
         .ui-pay-err { color: #1f2937; font-size: var(--text-xs); width: 100%; }
         .ui-pay-item { display: flex; flex-direction: column; gap: 6px; border: 1px dashed ${colors.borderLight}; border-radius: 10px; padding: 8px; }
         .ui-pay-gst { max-width: 110px; }
-        .ui-pay-rm { background: #fff; border: 1px solid ${colors.border}; border-radius: 8px; padding: 0 10px; cursor: pointer; color: ${colors.textMuted}; }
-        .ui-pay-additem { align-self: flex-start; background: #f0fdf4; color: ${colors.primary}; border: 1px solid #bbf7d0; border-radius: 9px; padding: 6px 12px; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
         .ui-tpl-preview { font-size: var(--text-sm); color: ${colors.textSecondary}; background: ${colors.bgSecondary}; border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
         .ui-tpl-head { display: flex; gap: 8px; align-items: center; padding: 6px; border-bottom: 1px solid ${colors.borderLight}; }
         .ui-tpl-toggle { background: #fff; border: 1px solid ${colors.border}; border-radius: 8px; padding: 5px 10px; font-size: var(--text-xs); cursor: pointer; color: ${colors.primary}; }
@@ -1924,15 +1919,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-reply-link { font-size: var(--text-xs); color: ${colors.textMuted}; text-decoration: none; }
         .ui-reply-link:hover { color: ${colors.primary}; }
         .ui-reply-voice { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm); color: ${colors.textMuted}; width: 100%; }
-        .ui-reply-btn { background: ${colors.primary}; color: #fff; padding: 8px 18px; border: none; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-        .ui-reply-btn:hover:not(:disabled) { background: ${colors.primaryHover}; }
-        .ui-reply-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         /* Column, not row: the channel-filtered empty state is three lines and a
            button, and the original row layout laid them out side by side. Every
            single-line use of .ui-empty renders identically either way. */
         .ui-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; padding: 0 16px; text-align: center; line-height: 1.5; color: ${colors.textMuted}; font-size: var(--text-md); }
-        .ui-link-btn { background: none; border: none; padding: 0; font: inherit; color: ${colors.primary}; text-decoration: underline; cursor: pointer; }
-        .ui-link-btn:hover { color: ${colors.primaryHover}; }
         @media (max-width: 800px) {
           .ui-wrap {
             height: calc(100dvh - 56px - env(safe-area-inset-top,0px));

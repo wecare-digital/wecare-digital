@@ -10,6 +10,7 @@ import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
 import Table from '../../../components/ui/Table';
 
+import Button from '../../../components/ui/Button';
 /** Staff-readable label for every stage lambda_utils.flow_funnel records. */
 const FUNNEL_STAGE_LABELS: Record<string, string> = {
   launch_attempted: 'Launch requested (keyword or staff send)',
@@ -71,10 +72,9 @@ export default function FlowFunnel ( { flowCode, days = 7, showDays = false }: P
     <div aria-label={ `Funnel for ${flowCode}` }>
       <div style={ { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 } }>
         <strong style={ { fontSize: 13 } }>Funnel, last { days } days (UTC)</strong>
-        <button type="button" onClick={ refresh } disabled={ loading }
-          style={ { minHeight: 32, padding: '4px 10px', border: '1px solid var(--border)', borderRadius: 6, background: '#fff', cursor: 'pointer' } }>
+        <Button variant="secondary" size="sm" type="button" onClick={ refresh } disabled={ loading }>
           { loading ? 'Loading…' : 'Refresh' }
-        </button>
+        </Button>
       </div>
       { failure && <p role="alert" style={ { fontSize: 13 } }>Funnel unavailable: { failure }</p> }
       { report && !anyActivity && <p role="status" style={ { fontSize: 13, color: 'var(--text-muted)' } }>No activity recorded in this window.</p> }

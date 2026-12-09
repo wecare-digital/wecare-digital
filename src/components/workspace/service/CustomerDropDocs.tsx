@@ -16,6 +16,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import ServiceDataState from '../../../components/service/ServiceDataState';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
 import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
+import Button from '../../ui/Button';
 
 function maskedPhone(value?: string): string {
   const digits = (value || '').replace(/\D/g, '');
@@ -109,7 +110,7 @@ export default function CustomerDropDocs() {
           <h1>Drop Docs</h1>
           <p>Staff review paid website and WhatsApp Drop Docs uploads here. <strong>Staff file uploads and publication belong in Vault.</strong></p>
         </div>
-        <button type="button" onClick={() => { void refresh(); }} disabled={loading}>Refresh submissions</button>
+        <Button variant="secondary" size="sm" icon="refresh" onClick={() => { void refresh(); }} disabled={loading}>Refresh submissions</Button>
       </header>
 
       <section className="cdd-panel" aria-label="Live Drop Docs price and payable amount">
@@ -166,14 +167,14 @@ export default function CustomerDropDocs() {
                   {doc.notes && <p>{doc.notes}</p>}
                 </div>
                 <div className="cdd-record-actions">
-                  <button type="button" onClick={() => { void download(doc); }}>Download for review</button>
+                  <Button variant="secondary" size="sm" icon="download" onClick={() => { void download(doc); }}>Download for review</Button>
                   {!doc.archivedAt && doc.status !== 'approved' && (
-                    <button type="button" disabled={!!saving}
-                      onClick={() => { void review(doc, 'approved'); }}>Approve</button>
+                    <Button variant="secondary" size="sm" disabled={!!saving}
+                      onClick={() => { void review(doc, 'approved'); }}>Approve</Button>
                   )}
                   {!doc.archivedAt && doc.status !== 'rejected' && (
-                    <button type="button" disabled={!!saving}
-                      onClick={() => { void review(doc, 'rejected'); }}>Reject</button>
+                    <Button variant="secondary" size="sm" disabled={!!saving}
+                      onClick={() => { void review(doc, 'rejected'); }}>Reject</Button>
                   )}
                 </div>
               </article>
@@ -187,8 +188,6 @@ export default function CustomerDropDocs() {
         .cdd-head h1{font-size:32px;margin:3px 0 9px}
         .cdd-head p{line-height:1.55;max-width:760px;color:var(--text-muted)}
         .cdd-eyebrow{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
-        .cdd button{cursor:pointer;border:1px solid var(--border);background:var(--surface);padding:10px 13px;border-radius:9px;font-weight:650;color:var(--text)}
-        .cdd button:disabled{opacity:.5;cursor:not-allowed}
         .cdd-panel{border:1px solid var(--border);border-radius:13px;padding:18px;background:var(--surface)}
         .cdd-panel h2{font-size:19px;margin:0 0 14px}
         .cdd-panel p{color:var(--text-muted);line-height:1.5;margin:12px 0}
