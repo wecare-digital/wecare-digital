@@ -127,7 +127,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       straightFocus:parent.matches('.nav-search-field,.lgd-search-field'),focusImage:style.backgroundImage,focusSize:style.backgroundSize,
       topColor:shell.borderTopColor, topWidth:shell.borderTopWidth, underlineWidth:shell.borderBottomWidth,
       shellBackground:shell.backgroundColor, shellImage:shell.backgroundImage, shellOutline:shell.outlineWidth, shellOutlineColor:shell.outlineColor, shellOutlineStyle:shell.outlineStyle, inputColor:style.color, contentWidth:parent.clientWidth-parseFloat(shell.paddingLeft)-parseFloat(shell.paddingRight),
-      radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
+      radius:style.borderRadius, shellRadius:shell.borderRadius, hasLabelRow:!!parent.querySelector(':scope > [data-public-field-label-row]'), shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
       inputBackground:style.backgroundColor, inputUnderline:style.borderBottomColor, inputUnderlineWidth:style.borderBottomWidth,
       lime:tokenColor('--public-brand-lime'), focusInk:tokenColor('--public-search-focus-underline'),
       placeholderOpacity:getComputedStyle(el,'::placeholder').opacity, hasPlaceholder:el.hasAttribute('placeholder')};
@@ -137,7 +137,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.ok(!geometry.hasLeadingIcon, name + ': leading search icon must be absent');
   assert.ok(geometry.startPadding <= 12, name + ': reserved magnifier padding remains');
   assert.equal(geometry.radius, '10px', name + ': rounded search input');
-  assert.equal(geometry.shellRadius, '13px', name + ': rounded search shell');
+  assert.equal(geometry.shellRadius, geometry.hasLabelRow ? '13px' : '10px', name + ': rounded search shell');
   assert.equal(geometry.underlineWidth, '2px', name + ': stable frame edge');
   assert.equal(geometry.topWidth,'2px',name+': stable top edge');
   if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': focused search hint hidden');
