@@ -11,6 +11,7 @@ import {
     WabaSelector, ValidationErrorList, FlowHealthPanel, FlowPreviewCard,
     StatusBadge, useConfirmDanger, RawJsonDrawer, MetaErrorPanel, WABA_OPTIONS,
 } from '../../../components/wa';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -82,7 +83,7 @@ const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = 
                         <label style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', display: 'block', marginBottom: 4 } }>Flow ID</label>
                         <input value={ flowId } onChange={ e => setFlowId( e.target.value ) } placeholder="1234567890" style={ { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } />
                     </div>
-                    <button onClick={ load } disabled={ loading } style={ { padding: '9px 16px', background: 'var(--accent)', color: 'var(--lime)', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 700 } }>{ loading ? 'Loading…' : 'Load flow' }</button>
+                    <Button variant="primary" size="sm" onClick={ load } disabled={ loading }>{ loading ? 'Loading…' : 'Load flow' }</Button>
                 </div>
             </div>
 
@@ -102,11 +103,7 @@ const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = 
                                 <span style={ { fontSize: 'var(--text-xs)', color: '#888' } }>{ c.detail }</span>
                             </div>
                         ) ) }
-                        <button onClick={ doPublish } disabled={ !allPass || publishing } style={ {
-                            marginTop: 14, padding: '10px 18px', borderRadius: 6, border: 'none', fontWeight: 700, fontSize: 'var(--text-md)',
-                            cursor: allPass ? 'pointer' : 'not-allowed',
-                            background: allPass ? '#1a7a3a' : '#ccc', color: '#fff',
-                        } }>{ publishing ? 'Publishing…' : allPass ? 'Publish flow' : 'Resolve all items to publish' }</button>
+                        <Button variant="primary" size="md" style={ { marginTop: 14 } } onClick={ doPublish } disabled={ !allPass || publishing }>{ publishing ? 'Publishing…' : allPass ? 'Publish flow' : 'Resolve all items to publish' }</Button>
                     </div>
 
                     <ValidationErrorList errors={ validationErrors } />
