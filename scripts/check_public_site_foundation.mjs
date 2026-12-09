@@ -86,7 +86,8 @@ const luminance=value=>{assert.match(value,/^#[\da-f]{6}$/i);const linear=value.
 const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
 for(const bg of ['#ffffff',resolveA11yColor('--public-search-field-surface'),resolveA11yColor('--public-search-active-surface')])assert.ok(contrast(resolveA11yColor('--public-control-boundary'),bg)>=3,'Field boundary contrast');
 assert.ok(contrast(resolveA11yColor('--public-forest-ink'),resolveA11yColor('--public-brand-lime'))>=4.5,'Primary text contrast');
-assert.ok(foundation.includes('href="#public-content-start"')&&foundation.includes('main.focus( { preventScroll: true } )')&&foundation.includes("addEventListener( 'focusin', reveal )"),'Keyboard bypass and focus visibility');
+const bypass=read('src/hooks/useMainContentShortcut.ts');
+assert.ok(!foundation.includes('href="#public-content-start"')&&foundation.includes('useMainContentShortcut();')&&bypass.includes('main.focus( { preventScroll: true } )')&&bypass.includes("aria-keyshortcuts', 'Alt+Shift+M'")&&foundation.includes("addEventListener( 'focusin', reveal )"),'Owner-approved keyboard shortcut replaces the standalone skip control; focus visibility remains');
 assert.ok(app.includes('id="public-content-start" tabIndex={ -1 }')&&vault.includes('id="public-content-start" tabIndex={ -1 }'),'Public and Vault fallback skip target');
 const a11yAuth=read('src/pages/auth.tsx');
 assert.ok(a11yAuth.includes('autoComplete="one-time-code"')&&a11yAuth.includes('onPaste={ event =>')&&a11yAuth.includes('codeRef.current?.focus()'),'Accessible OTP without bypass');

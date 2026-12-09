@@ -71,7 +71,8 @@ assert.match(menu,/\.nav-content\{[^}]*overflow-y:auto/,'Menu content scrolls in
 assert.match(menu,/\.nav-search\{[^}]*border:0;[^}]*border-radius:var\(--public-search-field-radius\)/,'No local input underline or alternate search radius');
 assert.doesNotMatch(menu,/\.nav-search(?:\:focus-visible)?\{[^}]*border-bottom/,'Menu must not override the unified active perimeter');
 assert.ok(menu.includes('className="nav-products-more-label">More products') && menu.includes('className="nav-products-more-glyph"') && menu.includes('viewBox={ ROW_CHEVRON_VIEW_BOX }'),'Approved labelled continuation retains its original SVG');
-assert.match(menu,/\.nav-products-more\{[^}]*background:var\(--public-search-field-surface\)/,'Continuation uses the approved pale-lime surface');
+assert.ok(menu.includes('className="nav-products-more"\n                                        data-wc-action="secondary"')&&menu.includes('className="nav-products-more-glyph" data-wc-action-glyph=""'),'More products uses V6 secondary action and shared circular glyph');
+assert.match(menu,/\.nav-products-more\{width:100%\}/,'Continuation keeps full rail width; shared action owns the rest');
 assert.match(menu,/\.nav-products-cue-row\.is-hidden\{display:none\}/,'No empty continuation row on any device');
 assert.ok(read('src/styles/public-button-theme.css').includes('--public-search-radius: var(--public-search-field-radius);'),'Shared accessory radius');
 for(const token of ['--public-search-shell-radius','--public-picker-option-height','--public-picker-panel-shadow','--public-choice-radius','--public-control-surface']) assert.ok(css.includes(token),token);
