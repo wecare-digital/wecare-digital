@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { parseFiles, accessLabel, type FileRow } from '../../lib/vaultOrderDirectory';
 import ActionLink from '../ui/ActionLink';
+import Button from '../ui/Button';
 
 const URL = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/secure-files/mine';
 type Props = { token: string; onExpired: () => void; onClose: () => void };
@@ -48,8 +49,8 @@ export default function VaultOrderDirectory ( { token, onExpired, onClose }: Pro
     } ) }
     { state === 'ready' && <p className="osf-copy">This list contains up to 100 recent files. Previously issued exact-file links continue to work independently when access is valid.</p> }
     <div className="osf-actions">
-      { state === 'error' && <button type="button" className="osf-action" data-wc-action="secondary" onClick={ () => { setState( 'loading' ); setRetry( n => n + 1 ); } }>Try again</button> }
-      <button type="button" className="osf-action" data-wc-action="secondary" onClick={ onClose }>Done</button>
+      { state === 'error' && <Button variant="secondary" glyph={ false } className="osf-action" onClick={ () => { setState( 'loading' ); setRetry( n => n + 1 ); } }>Try again</Button> }
+      <Button variant="secondary" glyph={ false } className="osf-action" onClick={ onClose }>Done</Button>
     </div>
   </div>;
 }

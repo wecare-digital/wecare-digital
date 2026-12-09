@@ -30,6 +30,8 @@ import { publicActionText } from '../../lib/publicActionNotices';
 import { FieldGlyph } from '../ui/FieldFeedback';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref, requestSignInHref, type RequestSelection } from '../../lib/orderActionRoute';
+import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -550,9 +552,8 @@ export default function OrdersPage (): React.ReactElement {
 
           { view === 'error' && (
             <div className="ord-gate">
-              <button
-                type="button"
-                className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow=""
+              <Button variant="secondary"
+                className="ord-quiet"
                 onClick={ () => {
                   if ( !token ) return;
                   dismissAlertFor( 'orders' );
@@ -567,7 +568,7 @@ export default function OrdersPage (): React.ReactElement {
                 } }
               >
                 Try again
-              </button>
+              </Button>
             </div>
           ) }
 
@@ -581,10 +582,10 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history">Your orders</h2>
                 <CustomerAccountActions />
-                <button type="button" className="ord-account-action ord-signout" data-wc-action="icon"
-                  aria-label="Sign out" title="Sign out" onClick={ signOut }>
+                <IconButton className="ord-account-action ord-signout"
+                  ariaLabel="Sign out" title="Sign out" onClick={ signOut }>
                   <OrderActionIcon name="logout" />
-                </button>
+                </IconButton>
               </div>
 
               <div className="ord-search">
@@ -639,15 +640,14 @@ export default function OrdersPage (): React.ReactElement {
                                  A denied or absent Clipboard API uses inline keyboard
                                  recovery; only successful writes show the local check glyph. */ }
                             { copyValue && (
-                              <button
-                                type="button"
-                                className="ord-copy" data-public-icon-action="quiet" data-wc-action="icon"
-                                aria-label={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
+                              <IconButton variant="ghost" appearance="public"
+                                className="ord-copy"
+                                ariaLabel={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
                                 title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
                                 onClick={ () => copyId( copyValue, index ) }
                               >
                                 { copiedId === copyValue ? <FieldGlyph state="valid" /> : <OrderActionIcon name="copy_all" /> }
-                              </button>
+                              </IconButton>
                             ) }
                           </span>
                           { requests.length > 0 && <CustomerOrderRequests id={ `ord-requests-${ index }` } requests={ requests } /> }
@@ -732,7 +732,7 @@ export default function OrdersPage (): React.ReactElement {
               { dues.state === 'error' && (
                 <div className="ord-due-error" role="alert">
                   <span>Could not verify invoices.</span>
-                  <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow="" onClick={ dues.retry }>Try again</button>
+                  <Button variant="secondary" className="ord-quiet" onClick={ dues.retry }>Try again</Button>
                 </div>
               ) }
               { totalPages > 1 && (

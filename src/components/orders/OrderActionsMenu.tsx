@@ -10,6 +10,7 @@ import { orderRequestForLabel, type OrderRequestId } from '../../lib/orderReques
 import { requestHref } from '../../lib/orderActionRoute';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../../lib/navigationSearch';
 import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
+import IconButton from '../ui/IconButton';
 
 /**
  * The Orders history's per-row service navigation. Actions open the
@@ -255,11 +256,10 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
 
   return (
     <>
-      <button
+      <IconButton variant="ghost" appearance="public"
         ref={ triggerRef }
-        type="button"
-        className="orm-more" data-public-icon-action="quiet" data-wc-action="icon"
-        aria-label={ 'More actions for ' + ( invoiceTarget || orderNumber || 'this order' ) }
+        className="orm-more"
+        ariaLabel={ 'More actions for ' + ( invoiceTarget || orderNumber || 'this order' ) }
         title="More order actions"
         aria-haspopup="dialog"
         aria-expanded={ open }
@@ -276,7 +276,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
           <circle cx="12" cy="12" r="1.6" />
           <circle cx="19" cy="12" r="1.6" />
         </svg>
-      </button>
+      </IconButton>
 
       { open && position && typeof document !== 'undefined' && createPortal(
         <div ref={ panelRef } id={ panelId } className="orm-menu" data-public-overlay-panel="popover" data-public-form-picker-motion=""

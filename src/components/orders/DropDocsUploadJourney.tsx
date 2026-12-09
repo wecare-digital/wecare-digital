@@ -8,6 +8,7 @@ import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { acceptedFile, metadata, parseUploadStatus, uploadTarget, F003_CONTRACT,
   MAX_DOCS, MAX_FILE_BYTES, MAX_TOTAL_BYTES, type DocumentMetadata, type UploadStatus } from '../../lib/dropDocsUpload';
+import Button from '../ui/Button';
 
 const ENDPOINT = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 type Row = { id: number; name: string; file?: File };
@@ -357,9 +358,9 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : windowExpired && payment?.state !== 'saving' ? 'Payment failed. Documents are not published until payment is verified.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
-      { automaticReadExpired && payment?.state !== 'received' && <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</button> }
-      { payment?.state === 'pending' && <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
-      <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</button>
+      { automaticReadExpired && payment?.state !== 'received' && <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</Button> }
+      { payment?.state === 'pending' && <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
+      <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</Button>
     </div>
   </div>;
   if ( !ready ) return <>{ preview }</>;
@@ -373,7 +374,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       <h3>Documents</h3>
       { rows.map( ( row, index ) => <div key={ row.id } className="osf-fields">
         <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
-          { rows.length > 1 && <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => setRows( old => old.filter( r => r.id !== row.id ) ) }>Remove</button> }</div>
+          { rows.length > 1 && <Button variant="secondary" className="osf-action" onClick={ () => setRows( old => old.filter( r => r.id !== row.id ) ) }>Remove</Button> }</div>
         <label className="osf-field"><span>Document name</span><input type="text" placeholder=" " required maxLength={ 180 } value={ row.name } onChange={ e => updateRow( row.id, { name: e.target.value } ) } /></label>
         <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={ e => {
           const file = e.target.files?.[0];
@@ -381,10 +382,10 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           updateRow( row.id, { file, name: row.name || file?.name.replace( /\.[^.]+$/, '' ) || '' } ); setMessage( '' );
         } } /><small>PDF, JPG or PNG · Max 10 MB each · No archives</small></label>
       </div> ) }
-      <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" data-public-action-kind="secondary" disabled={ rows.length >= MAX_DOCS } onClick={ () => {
+      <Button variant="secondary" className="osf-action" disabled={ rows.length >= MAX_DOCS } onClick={ () => {
         const id = next.current++;
         setRows( old => old.length < MAX_DOCS ? [ ...old, { id, name: '' } ] : old );
-      } }>+ Add another document</button>
+      } }>+ Add another document</Button>
     </fieldset>
     <small>{ rows.length } / 50 document slots · { ( total / 1048576 ).toFixed( 2 ) } / 250 MB</small>
     { status && <div className="drop-docs-progress" aria-label="Document progress" role="group">
@@ -401,9 +402,9 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     { message && <p role="status" className="osf-notice">{ message }</p> }
     { receipt && <CheckoutReceipt quote={ receipt } itemSku="RDD9P3M7" requestSummary /> }
     <div className="osf-actions">
-      { !receipt && <button type="button" className="osf-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" aria-busy={ busy || undefined } disabled={ busy || ( !locked && !valid ) } onClick={ () => { void run(); } }>{ busy ? 'Checking documents…' : retryScan ? 'Retry / check verification' : 'Upload & review' }</button> }
-      { receipt && <button type="button" className="osf-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" aria-busy={ busy || undefined } disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>Checkout</button> }
-      <button type="button" className="osf-action" data-wc-action="quiet" data-wc-action-arrow="" data-public-action-kind="quiet" disabled={ busy } onClick={ onClose }> { locked ? 'Close' : 'Cancel' } </button>
+      { !receipt && <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || ( !locked && !valid ) } onClick={ () => { void run(); } }>{ busy ? 'Checking documents…' : retryScan ? 'Retry / check verification' : 'Upload & review' }</Button> }
+      { receipt && <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>Checkout</Button> }
+      <Button variant="ghost" className="osf-action" disabled={ busy } onClick={ onClose }> { locked ? 'Close' : 'Cancel' } </Button>
     </div>
     { locked && !receipt && <small>Keep this page open to retry this upload. Closing may require waiting for the upload window to expire.</small> }
     <style jsx>{`

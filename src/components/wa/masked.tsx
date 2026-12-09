@@ -3,6 +3,7 @@
  * Mirrors backend masking: phones/WA-IDs partially masked, secrets never shown raw.
  */
 import React, { useState } from 'react';
+import Button from '../ui/Button';
 
 export function maskTail ( value: string, keep = 4 ): string {
     if ( !value || value.length <= keep + 2 ) return '***';
@@ -19,9 +20,9 @@ export const MaskedPhone: React.FC<RevealProps> = ( { value, allowReveal = false
         <span style={ { fontFamily: 'monospace' } }>
             { shown ? value : maskTail( value, 4 ) }
             { allowReveal && (
-                <button onClick={ () => setShown( s => !s ) } style={ revealBtn } title={ shown ? 'Hide' : 'Reveal' }>
+                <Button variant="secondary" glyph={ false } onClick={ () => setShown( s => !s ) } style={ revealBtn } title={ shown ? 'Hide' : 'Reveal' }>
                     { shown ? '🙈' : '👁' }
-                </button>
+                </Button>
             ) }
         </span>
     );
@@ -45,7 +46,7 @@ export const SecretField: React.FC<{ label?: string; value?: string; allowReveal
                     { value ? ( shown ? value : '••••••••••••' ) : '(not set)' }
                 </code>
                 { allowReveal && value && (
-                    <button onClick={ () => setShown( s => !s ) } style={ revealBtn }>{ shown ? 'Hide' : 'Reveal' }</button>
+                    <Button variant="secondary" glyph={ false } onClick={ () => setShown( s => !s ) } style={ revealBtn }>{ shown ? 'Hide' : 'Reveal' }</Button>
                 ) }
             </div>
             { lastRotated && <div style={ { fontSize: 11, color: '#888', marginTop: 2 } }>Last rotated: { lastRotated }</div> }

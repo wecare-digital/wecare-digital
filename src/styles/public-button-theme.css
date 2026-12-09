@@ -454,3 +454,8 @@ label:has(> input:is([type="checkbox"],[type="radio"])) { min-inline-size:0; ove
 /* Category navigation keeps link semantics; multi-select preferences keep pressed buttons. */
 [data-public-choice-group="segments"] > [data-public-choice="segment"] { display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none; box-sizing:border-box; white-space:normal; cursor:pointer; }
 [data-public-choice-group="segments"] > [data-public-choice="segment"][aria-current="page"] { cursor:default; }
+/* Shared Button without the trailing action disc (chips, segmented choices, list-row actions). */
+:is(button,a)[data-wc-action][data-wc-action-glyph-less]:not([data-wc-action="icon"]) { justify-content:center!important; padding:9px 16px!important; text-align:center!important; }
+:is(button,a)[data-wc-action][data-wc-action-glyph-less][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { padding:4px 14px!important; }
+/* Selected state for shared Buttons used as chips or segmented choices. */
+button.btn[data-wc-action][aria-pressed="true"], button.btn[data-wc-action][aria-current="page"], button.btn[data-wc-action].is-selected { --wc-action-fill:var(--public-brand-lime); box-shadow:inset 0 -3px 0 var(--public-control-focus,#637b39)!important; font-weight:700!important; }

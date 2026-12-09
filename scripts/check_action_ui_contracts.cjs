@@ -114,8 +114,8 @@ for (const [name, pattern] of Object.entries({
   'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search(?: loaded orders| orders)?")/,
   'Orders heading': />Your orders<\/h2>/,
   'Orders row contents are vertically centered': /(?::global\(\.ord-td\)|\.ord-td)\s*\{[^}]*\bvertical-align:\s*middle\b/,
-  'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
-  'Orders focusable Copy button': /type="button"\s+className="ord-copy"/,
+  'Orders named Copy action': /(?:aria-label|ariaLabel)=\{[^}]*Copy order ID/,
+  'Orders focusable Copy button': /<IconButton[^>]*className="ord-copy"/,
   'Orders keyboard fallback': /selectText\( document\.getElementById/,
   'Orders stale clipboard suppression': /requestId !== copyRequestId\.current/,
 })) {

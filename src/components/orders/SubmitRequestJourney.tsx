@@ -8,6 +8,7 @@ import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
+import Button from '../ui/Button';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
@@ -508,8 +509,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
-        { unavailable && <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
-        <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ onDone }>Back to orders</button>
+        { unavailable && <Button variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }
+        <Button variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</Button>
       </section> }
       <style jsx>{ `
         .sr-journey{width:100%;max-width:var(--public-task-measure);min-width:0;margin:0}
