@@ -36,7 +36,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     const [ sampleChannel, setSampleChannel ] = useState( 'whatsapp' );
     const [ sampleDate, setSampleDate ] = useState( '' );
     const [ sampleTime, setSampleTime ] = useState( '09:00' );
-    const [ sampleColor, setSampleColor ] = useState( C.lime );
+    const [ sampleColor, setSampleColor ] = useState<string>( C.lime );
     // Clearly synthetic examples: never query or act on staff/customer records.
     const exampleRows = [
         { id: 'SAMPLE-01', name: 'Example A', status: 'Recorded', amount: '₹12,345.00' },
