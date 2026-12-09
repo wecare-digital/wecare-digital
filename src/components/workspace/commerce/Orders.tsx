@@ -291,7 +291,7 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
       { copy.isCopied( id ) ? 'Copied' : display }
     </button>
     <CopyAnnouncer copied={ copy.isCopied( id ) } failed={ copy.isFailed( id ) } />
-    { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger, #b91c1c)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Copy failed</small> }
+    { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Copy failed</small> }
     </>
   );
 }

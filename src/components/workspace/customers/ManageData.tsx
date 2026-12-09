@@ -6,6 +6,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import ContactCleanupPanel from './ContactCleanupPanel';
 import EmptyState from '../../../components/ui/EmptyState';
 
+import Button from '../../ui/Button';
 type ReviewContact = Pick<Contact,
   'contactId' | 'customerUuid' | 'name' | 'phone' | 'email' |
   'checkoutDeliveryAddress' | 'shippingAddress' | 'addressLine1' | 'locked' | 'lockedReason'>;
@@ -263,7 +264,7 @@ const CustomerManageData: React.FC<Props> = ( { contacts, onClose, onOpenCustome
             <h2 id="manage-data-title">Manage data</h2>
             <p>Review identity and data-quality exceptions, then merge a duplicate group through a preview-first, reviewed merge. Duplicate groups use exact normalized phone/email only; display names never trigger a merge, and nothing is ever bulk-deleted.</p>
           </div>
-          <button type="button" className="close" onClick={ onClose } aria-label="Close Manage data">×</button>
+          <Button variant="ghost" iconOnly icon="close" ariaLabel="Close Manage data" onClick={ onClose } />
         </header>
         { feedback }
 
