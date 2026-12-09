@@ -224,7 +224,8 @@ assert.ok(refTimeline.includes('className="nc-v13-forecast-rail-card"'));
 assert.ok(source.indexOf('<section className="vl-live-tools"') < source.indexOf('<VayuLokCompare key='));
 // V13.1 follows the shared white canvas and keeps semantic colours separate.
 assert.ok(page.includes('main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans)'));
-assert.ok(page.includes('font-size:var(--public-hero-size);font-weight:var(--public-hero-weight)'));
+// The hero typography is owned by the shared RotatingHero and tokens.css, not by this page.
+assert.ok(page.includes('RotatingHero') && !page.includes('--public-hero-size'));
 assert.ok(!page.includes('#faf9f4'));
 assert.ok(page.includes('--nc-weather-surface:var(--public-weather-surface)') && page.includes('--nc-weather-soft:#f4f8ff'));
 assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));

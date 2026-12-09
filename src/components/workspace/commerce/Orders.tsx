@@ -382,7 +382,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
       setDetailHistory( [] );
     }
     setSubsLoading( false );
-  }, [ toast ] );
+  }, [] );
 
   // ── Actions ──
 
