@@ -1086,7 +1086,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                               placeholder="+91..."
                             />
                           ) }
-                          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove button" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) } />
+                          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) } />
                         </div>
                       ) ) }
                       { ( card.buttons?.length || 0 ) < 2 && (

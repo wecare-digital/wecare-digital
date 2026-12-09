@@ -1086,7 +1086,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
     >
       { ( activeTab ) => (
         <div className="inner-page pf-auth-surface">
-          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Dismiss message" onClick={ () => setMsg( null ) } style={ { marginLeft: 8 } }></Button></div> }
+          { msg && <div className={ `msg-bar ${msg.type}` } style={ { margin: '0 0 16px' } }>{ msg.text }<Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close" onClick={ () => setMsg( null ) } style={ { marginLeft: 8 } }></Button></div> }
 
               <Modal isOpen={ !!( editCust ) } onClose={ () => closeEditCust() } title={ editCust?.id ? 'Edit Customer' : 'New Customer' } size="md" footer={ <>
                       <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
@@ -1457,7 +1457,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <div className="pf-side-panel">
                     <div className="pf-side-panel-header">
                       <h3>Invoice Detail</h3>
-                      <Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close invoice detail" onClick={ () => setSelInvoice( null ) } className="pf-close-btn"></Button>
+                      <Button variant="ghost" size="sm" icon="close" iconOnly ariaLabel="Close" onClick={ () => setSelInvoice( null ) } className="pf-close-btn"></Button>
                     </div>
                     <div className={ `status-badge ${badgeClass( selInvoice )}` } style={ { marginBottom: 12 } }>{ selInvoice.status }</div>
                     <div className="pf-detail-row"><span className="label">Source</span><span style={ { padding: '2px 8px', borderRadius: 12, fontSize: 'var(--text-xs)', fontWeight: 500, background: 'var(--bg-secondary)', color: 'var(--accent)' } }>{ selInvoice.entryPoint || 'manual' }</span></div>

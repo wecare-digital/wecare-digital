@@ -1694,7 +1694,7 @@ const Customers: React.FC<PageProps> = () => {
             <aside className="customer-detail-panel" style={{ width: 340, flexShrink: 0, borderLeft: '2px solid #f3f4f6', background: '#fff', overflow: 'auto', marginLeft: -2, borderRadius: '0 13px 13px 0', maxHeight: 'calc(100dvh - 180px)' }}>
               <div style={{ padding: '16px 20px', background: 'var(--bg-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #f3f4f6' }}>
                 <h3 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 600, color: '#374151' }}>Customer</h3>
-                <IconButton icon="close" size="sm" onClick={() => setDetailContact(null)} ariaLabel="Close customer details" />
+                <IconButton icon="close" size="sm" onClick={() => setDetailContact(null)} ariaLabel="Close" />
               </div>
               <div style={{ padding: 20 }}>
                 <div style={{ textAlign: 'center', marginBottom: 20 }}>

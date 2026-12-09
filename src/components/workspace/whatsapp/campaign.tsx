@@ -196,7 +196,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
       { message && (
         <div className={ 'alert alert-' + message.type }>
           { message.text }
-          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Dismiss message" onClick={ () => setMessage( null ) } />
+          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Close" onClick={ () => setMessage( null ) } />
         </div>
       ) }
 
