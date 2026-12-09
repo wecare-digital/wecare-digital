@@ -739,7 +739,7 @@ try {
             || metrics.rows !== 21 || metrics.visibleRows < 1 || metrics.left < -2 || metrics.right > metrics.viewport + 2)
             result.failures.push('Home runtime is missing, clipped or unreadable (' + label + ')');
           // Live observations may target the pre-change base; enforce reflow on the candidate export.
-          if (snapshot && (metrics.overflowBlocks || metrics.clippedText || !metrics.separatorsPreserved || metrics.activeSteps > 1 || metrics.demoLabel !== 'demo trace' || !metrics.hasProgress))
+          if (snapshot && (metrics.overflowBlocks || metrics.clippedText || !metrics.separatorsPreserved || metrics.activeSteps > 1 || metrics.demoLabel !== 'workflow trace' || !metrics.hasProgress))
             result.failures.push('Home runtime code reflow, demo label, focus or progress failed (' + label + ')');
         };
         await page.waitForTimeout(400); // allow the static row entrance animation to settle

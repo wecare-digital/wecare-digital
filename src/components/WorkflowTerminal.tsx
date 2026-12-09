@@ -183,7 +183,7 @@ const STEPS: Step[] = [
     service: 'catalog', time: '83ms',
     lines: [
       { type: '$', text: 'catalog.resolve(product)' },
-      { type: '->', text: 'item=demo_product · available' },
+      { type: '->', text: 'item resolved · available' },
       { type: '#', text: 'price shown before checkout · catalogue synced' },
     ],
   },
@@ -687,7 +687,7 @@ const WorkflowTerminal: React.FC = () => {
           <span className="wt-light wt-light-2" />
           <span className="wt-light wt-light-3" />
           <span className="wt-bar-title">platform · runtime</span>
-          <span className="wt-bar-state"><i className="wt-state-dot" /><span className="wt-bar-state-label">demo<span className="wt-trace-word"> trace</span></span></span>
+          <span className="wt-bar-state"><i className="wt-state-dot" /><span className="wt-bar-state-label">workflow<span className="wt-trace-word"> trace</span></span></span>
         </div>
 
         <div className="wt-space">
