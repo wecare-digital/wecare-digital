@@ -22,7 +22,7 @@ import { useCustomerDues } from './CustomerDues';
 import CustomerOrderRequests, { servicePaymentLabel, useCustomerOrderRequests, type ServicePayment } from './CustomerOrderRequests';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
-import { usePublicToast } from '../public/PublicToastProvider';
+import { FieldGlyph } from '../ui/FieldFeedback';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref, requestSignInHref, type RequestSelection } from '../../lib/orderActionRoute';
 
@@ -188,7 +188,8 @@ export default function OrdersPage (): React.ReactElement {
   const [ rechecked, setRechecked ] = useState( false );
   const [ loadingMore, setLoadingMore ] = useState( false );
   const hasPaginatedRef = useRef( false );
-  const { showToast } = usePublicToast();
+  const [ copiedId, setCopiedId ] = useState( '' );
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
   const copyRequestId = useRef( 0 );
   // One actionable inline failure across invoices, Orders and copy fallback.
   const [ ordersAlert, setOrdersAlert ] = useState<OrdersAlert | null>( null );
@@ -196,7 +197,7 @@ export default function OrdersPage (): React.ReactElement {
   const liveRef = useRef( true );
   useEffect( () => {
     liveRef.current = true;
-    return () => { liveRef.current = false; };
+    return () => { liveRef.current = false; if ( copyTimer.current !== null ) clearTimeout( copyTimer.current ); };
   }, [] );
 
   // Copy stays visible for every real order identifier. Clipboard availability
@@ -205,13 +206,15 @@ export default function OrdersPage (): React.ReactElement {
   // so no session or private data is exposed in the static first render.
 
   /**
-   * A real clipboard write shows ONE short global toast. If the Clipboard API
+   * A real clipboard write shows a check on that exact Copy action. If the Clipboard API
    * is unavailable or permission is denied, try selecting only the actual
    * identifier and leave a persistent keyboard-copy instruction. Never claim
    * the text was selected if the browser refused selection too.
    */
   const copyId = async ( value: string, index: number ) => {
     const requestId = ++copyRequestId.current;
+    if ( copyTimer.current !== null ) clearTimeout( copyTimer.current );
+    setCopiedId( '' );
     setOrdersAlert( current => current?.source === 'copy' ? null : current );
     try
     {
@@ -219,7 +222,8 @@ export default function OrdersPage (): React.ReactElement {
       await navigator.clipboard.writeText( value );
       // The user may have tapped another Copy or navigated away meanwhile.
       if ( !liveRef.current || requestId !== copyRequestId.current ) return;
-      showToast( 'success' );
+      setCopiedId( value );
+      copyTimer.current = setTimeout( () => { if ( liveRef.current && requestId === copyRequestId.current ) setCopiedId( '' ); }, 5000 );
     }
     catch
     {
@@ -257,6 +261,8 @@ export default function OrdersPage (): React.ReactElement {
     clearSession();
     setToken( '' );
     setLinkSettled( false );
+    ++copyRequestId.current;
+    setCopiedId( '' );
     setOrders( [] );
     setCursor( '' );
     window.location.replace( '/auth?return=/orders/' );
@@ -264,6 +270,8 @@ export default function OrdersPage (): React.ReactElement {
   const openRequest = ( selection: RequestSelection ) => { void Router.push( requestHref( selection ) ); };
 
   const signOut = () => {
+    ++copyRequestId.current;
+    setCopiedId( '' );
     clearSession();
     window.location.replace( '/auth/' );
   };
@@ -457,6 +465,7 @@ export default function OrdersPage (): React.ReactElement {
 
           {/* Exactly one persistent, contextual error. The single global
               WhatsApp-style toast belongs to PublicToastProvider, not each page. */}
+          <span data-field-feedback-announcement="" role="status" aria-live="polite" aria-atomic="true">{ copiedId ? 'Order ID copied.' : '' }</span>
           { ordersAlert && (
             <div className="ord-inline-rail">
               <PublicNotice mode="inline" tone={ ordersAlert.tone ?? 'error' } message={ ordersAlert.message } />
@@ -467,7 +476,7 @@ export default function OrdersPage (): React.ReactElement {
             <div className="ord-gate">
               <button
                 type="button"
-                className="ord-quiet"
+                className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow=""
                 onClick={ () => {
                   if ( !token ) return;
                   dismissAlertFor( 'orders' );
@@ -496,7 +505,7 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history" style={ { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' } }>Orders</h2>
                 <CustomerAccountActions />
-                <button type="button" className="ord-account-action ord-signout"
+                <button type="button" className="ord-account-action ord-signout" data-wc-action="icon"
                   aria-label="Sign out" title="Sign out" onClick={ signOut }>
                   <OrderActionIcon name="logout" />
                 </button>
@@ -582,16 +591,16 @@ export default function OrdersPage (): React.ReactElement {
                                 </span>
                                 { /* The real identifier always gets a visible Copy control.
                                      A denied or absent Clipboard API uses inline keyboard
-                                     recovery; only successful writes trigger the shared toast. */ }
+                                     recovery; only successful writes show the local check glyph. */ }
                                 { copyValue && (
                                   <button
                                     type="button"
-                                    className="ord-copy" data-public-icon-action="quiet"
-                                    aria-label={ `Copy order ID ${ copyValue }` }
-                                    title="Copy order ID"
+                                    className="ord-copy" data-public-icon-action="quiet" data-wc-action="icon"
+                                    aria-label={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
+                                    title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
                                     onClick={ () => copyId( copyValue, index ) }
                                   >
-                                    <OrderActionIcon name="copy_all" />
+                                    { copiedId === copyValue ? <FieldGlyph state="valid" /> : <OrderActionIcon name="copy_all" /> }
                                   </button>
                                 ) }
                               </span>
@@ -675,12 +684,12 @@ export default function OrdersPage (): React.ReactElement {
               { dues.state === 'error' && (
                 <div className="ord-due-error" role="alert">
                   <span>Could not verify invoices.</span>
-                  <button type="button" className="ord-quiet" onClick={ dues.retry }>Try again</button>
+                  <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow="" onClick={ dues.retry }>Try again</button>
                 </div>
               ) }
               { !!cursor && (
                 <div className="ord-pager">
-                  <button type="button" className="ord-quiet"
+                  <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow=""
                     onClick={ loadMore } disabled={ loadingMore }>
                     { loadingMore ? 'Loading…' : 'Older orders' }
                   </button>

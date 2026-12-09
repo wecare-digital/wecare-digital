@@ -219,18 +219,18 @@ export default function SubmitRequestForm ( {
       </div> }
       <div className="sr-actions">
         { received ? <>
-          <button type="button" className="sr-action auth-action" onClick={ onDone }>Done</button>
-          { canSubmitAnother && <button type="button" className="sr-action auth-action" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
+          <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onDone }>Done</button>
+          { canSubmitAnother && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</button> }
         </>
-          : starting ? <button type="button" className="sr-action auth-action" data-public-action-kind="primary" aria-busy="true" disabled>Preparing payment…</button>
+          : starting ? <button type="button" className="sr-action auth-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" aria-busy="true" disabled>Preparing payment…</button>
             : waiting ? <>
-                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
-                { onCheckPayment && <button type="button" className="sr-action auth-action" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
-                <button type="button" className="sr-action auth-action" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</button>
+                { pending && resumeAvailable && onResume && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</button> }
+                { onCheckPayment && <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</button> }
+                <button type="button" className="sr-action auth-action" data-wc-action="quiet" data-wc-action-arrow="" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</button>
               </>
               : <>
-                { quoteUnavailable ? <button type="button" className="sr-action auth-action" onClick={ onReview }>Try again</button>
-                  : <button type="button" className="sr-action auth-action" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
+                { quoteUnavailable ? <button type="button" className="sr-action auth-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onReview }>Try again</button>
+                  : <button type="button" className="sr-action auth-action" data-wc-action="primary" data-wc-action-arrow="" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</button> }
               </> }
       </div>
       <style jsx>{`

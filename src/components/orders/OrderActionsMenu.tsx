@@ -258,7 +258,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
       <button
         ref={ triggerRef }
         type="button"
-        className="orm-more" data-public-icon-action="quiet"
+        className="orm-more" data-public-icon-action="quiet" data-wc-action="icon"
         aria-label={ 'More actions for ' + ( invoiceTarget || orderNumber || 'this order' ) }
         title="More order actions"
         aria-haspopup="dialog"
