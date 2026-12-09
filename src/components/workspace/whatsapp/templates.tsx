@@ -1086,11 +1086,11 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                               placeholder="+91..."
                             />
                           ) }
-                          <button className="btn-remove" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) }>×</button>
+                          <Button variant="ghost" size="sm" iconOnly icon="close" ariaLabel="Remove button" onClick={ () => removeCarouselCardButton( cardIdx, btnIdx ) } />
                         </div>
                       ) ) }
                       { ( card.buttons?.length || 0 ) < 2 && (
-                        <button className="btn-add" onClick={ () => addCarouselCardButton( cardIdx ) }>+ Add Button</button>
+                        <Button variant="secondary" size="sm" onClick={ () => addCarouselCardButton( cardIdx ) }>+ Add Button</Button>
                       ) }
                     </div>
                   </div>

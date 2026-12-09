@@ -11,6 +11,7 @@ import { WHATSAPP_PHONES } from '../../../config/constants';
 import { RawJsonDrawer } from '../../../components/wa';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 
+import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const PHONES = [
@@ -116,9 +117,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
           <div style={ { textAlign: 'center', padding: 40, color: '#666' } }>
             <p style={ { fontSize: 'var(--text-base)', color: 'var(--accent)' } }>Profile Unavailable</p>
             <p style={ { fontSize: 'var(--text-sm)', marginTop: 8 } }>{ loadError }</p>
-            <button onClick={ () => loadProfile( selectedPhone ) } style={ { marginTop: 12, padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
+            <Button variant="secondary" size="sm" style={ { marginTop: 12 } } onClick={ () => loadProfile( selectedPhone ) }>
               Retry
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -182,10 +183,9 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <input value={ form.websites } onChange={ e => setForm( { ...form, websites: e.target.value } ) } placeholder="https://wecare.digital"
                   style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
               </div>
-              <button onClick={ handleSave } disabled={ saving }
-                style={ { padding: '10px 24px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-md)', width: 'fit-content' } }>
+              <Button variant="primary" size="md" onClick={ handleSave } disabled={ saving }>
                 { saving ? 'Saving...' : 'Save Profile' }
-              </button>
+              </Button>
               <RawJsonDrawer data={ { profile, phoneSettings, usernameState, encryptionState } } label="Raw profile + settings JSON" />
             </div>
           </>
