@@ -2,6 +2,7 @@ import React from 'react';
 import * as api from '../../../api/client';
 import type { SecureFileLog } from '../../../api/client';
 import Spinner from '../../../components/ui/Spinner';
+import EmptyState from '../../../components/ui/EmptyState';
 import VaultMessageTimeline from './VaultMessageTimeline';
 import { parseVaultJourney, type VaultRegistryJourney } from './VaultJourneyPreview';
 
@@ -98,7 +99,7 @@ export default function VaultLogs () {
       { loading && <p className="vl-loading"><Spinner /> Loading Vault logs…</p> }
 
       { !loading && !error && logs.length === 0 && (
-        <p className="vl-empty">No Vault log records found.</p>
+        <EmptyState icon="search" title="No Vault log records found" compact />
       ) }
 
       { !loading && truncated && (

@@ -7,8 +7,8 @@ const labels: Record<FieldFeedbackState,string> = {
 
 /** Presentation only. Callers provide real validation/provider states and safe, actionable copy.
  * A local valid format is never represented as a confirmed server result. */
-export function FieldGlyph( { state }: { state: FieldFeedbackState } ) {
-  return <span data-field-feedback-glyph={ state } aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+export function FieldGlyph( { state, size }: { state: FieldFeedbackState; size?: number } ) {
+  return <span data-field-feedback-glyph={ state } aria-hidden="true" style={ size ? { inlineSize: size, blockSize: size } : undefined }><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
     { state === 'valid' ? <path d="m5 12 4 4 10-10" /> :
       state === 'checking' ? <path d="M21 12a9 9 0 1 1-9-9" /> :
       state === 'readonly' ? <><rect x="6" y="10" width="12" height="10" rx="2" /><path d="M9 10V7a3 3 0 0 1 6 0v3" /></> :

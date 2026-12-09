@@ -70,6 +70,10 @@ interface EmptyStateProps {
   description?: string;
   action?: EmptyStateAction;
   className?: string;
+  /** 'error' announces as an alert; 'default' as a status. */
+  tone?: 'default' | 'error';
+  /** Tighter spacing for use inside cards and panels. */
+  compact?: boolean;
 }
 
 const EmptyState: React.FC<EmptyStateProps> = ({
@@ -78,12 +82,14 @@ const EmptyState: React.FC<EmptyStateProps> = ({
   description,
   action,
   className = '',
+  tone = 'default',
+  compact = false,
 }) => {
   const IconComponent = EmptyIcons[icon] || EmptyIcons.default;
 
   return (
-    <div className={`empty-state ${className}`}>
-      <div className="empty-state-icon">
+    <div className={`empty-state ${className}`} role={tone === 'error' ? 'alert' : 'status'} data-empty-tone={tone === 'error' ? 'error' : undefined} data-empty-compact={compact ? '' : undefined}>
+      <div className="empty-state-icon" aria-hidden="true">
         <IconComponent size={48} />
       </div>
       <h3 className="empty-state-title">{title}</h3>

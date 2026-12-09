@@ -22,6 +22,7 @@ import { useToastContext } from '../../../contexts/ToastContext';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../../components/ui/Button';
 import Select from '../../../components/ui/Select';
+import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
 import * as api from '../../../api/client';
 
@@ -574,7 +575,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
             { loading ? (
               <>{ Array.from( { length: 6 } ).map( ( _, i ) => <SkeletonCard key={ i } /> ) }</>
             ) : filteredTemplates.length === 0 ? (
-              <div className="empty-state">No templates found</div>
+              <EmptyState icon="message" title="No templates found" compact />
             ) : (
               filteredTemplates.map( ( template ) => (
                 <div key={ template.name } className="template-card">

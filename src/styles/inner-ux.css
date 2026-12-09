@@ -543,6 +543,19 @@
   color: var(--color-text-secondary);
   max-width: 320px;
 }
+.empty-state[data-empty-compact] {
+  padding: var(--space-5) var(--space-4);
+}
+
+.empty-state[data-empty-compact] .empty-state-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.empty-state[data-empty-tone="error"] .empty-state-icon {
+  background: #fef2f2;
+  color: var(--color-danger, #b91c1c);
+}
 
 /* ========================================
    FORM INPUTS (Unified)
