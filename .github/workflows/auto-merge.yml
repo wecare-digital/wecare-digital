@@ -3,8 +3,8 @@ name: Auto-merge
 # CI check ("Public release regression checks") has passed on the PR head.
 # - Draft PRs are marked ready and merged too (owner decision, 8 Dec 2026).
 # - QA-only branches/PRs never auto-merge, even if the required check passes.
-# - No holds for release PRs (owner decision, 9 Dec 2026): a `do-not-merge`
-#   label is removed automatically. Close a release PR to stop it merging.
+# - Hold: a PR labelled `do-not-merge` is never merged (owner decision,
+#   9 Dec 2026, reverting the same-day auto-removal). Remove the label to release.
 # - PRs that change .github/workflows/ are merged manually (a PR must not be
 #   able to authorise changes to its own merge/CI workflows).
 # - A sweep every 15 minutes merges anything a completed CI run missed.
@@ -71,8 +71,7 @@ jobs:
               echo "::notice::#$number changes workflows; merge it manually."; continue
             fi
             if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
-              gh pr edit "$number" --repo "$repo" --remove-label do-not-merge >/dev/null
-              echo "#$number: do-not-merge label removed"
+              echo "#$number: do-not-merge label; held"; continue
             fi
             if jq -e '.isDraft' <<<"$pr" >/dev/null; then
               gh pr ready "$number" --repo "$repo"
