@@ -295,10 +295,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>
                                 <div style={ { display: 'flex', gap: 16, alignItems: 'center' } }>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" defaultChecked style={ { accentColor: C.primary } } /> WhatsApp</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" style={ { accentColor: C.primary } } /> SMS</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" defaultChecked style={ { accentColor: C.primary } } /> Active</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" style={ { accentColor: C.primary } } /> Inactive</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" defaultChecked /> WhatsApp</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="checkbox" className="wc-check" /> SMS</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" defaultChecked /> Active</label>
+                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><input type="radio" name="ch" className="wc-check" /> Inactive</label>
                                 </div>
                             </div>
                         </div>
@@ -435,8 +435,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>10. Action feedback</h2>
                         <div style={{ display: 'grid', gap: 12, maxWidth: 560 }}>
-                          <ActionFeedbackNotice type="success" message="Changes saved." />
-                          <ActionFeedbackNotice type="error" message="Could not complete. Try again." />
+                          <ActionFeedbackNotice type="success" message="Saved successfully" />
+                          <ActionFeedbackNotice type="error" message="Retry request" />
                           <ActionFeedbackNotice type="warning" message="Review the required information." />
                           <ActionFeedbackNotice type="info" message="Processing…" />
                         </div>

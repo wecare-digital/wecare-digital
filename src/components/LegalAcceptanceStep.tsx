@@ -52,7 +52,7 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
       <h2 id={ `${ checkId }-title` } style={ { margin: 0, fontSize: 'var(--public-card-size)' } }>Review Terms and Privacy</h2>
       <ol data-legal-steps="" style={ { margin: 0, paddingInlineStart: 20, fontSize: 'var(--public-meta-size)' } }>
         { CHECKOUT_LEGAL_STEPS.map( ( label, index ) => (
-          <li key={ label } aria-current={ index === 2 || index === 3 ? 'step' : undefined }>{ label }</li>
+          <li key={ label } aria-current={ index === 2 ? 'step' : undefined }>{ label }</li>
         ) ) }
       </ol>
       <p style={ { margin: 0 } }>
@@ -60,7 +60,7 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
         and <a href={ LEGAL_DOCUMENTS.privacy.href } target="_blank" rel="noopener noreferrer">{ LEGAL_DOCUMENTS.privacy.label }</a>, then confirm to continue.
       </p>
       <label htmlFor={ checkId } style={ { display: 'flex', gap: 8, alignItems: 'flex-start', minHeight: 44 } }>
-        <input id={ checkId } type="checkbox" checked={ checked } onChange={ event => setChecked( event.target.checked ) } />
+        <input id={ checkId } type="checkbox" className="wc-check" checked={ checked } onChange={ event => setChecked( event.target.checked ) } />
         <span>I have read and accept the Terms and Privacy Policy.</span>
       </label>
       { error && <p role="alert" style={ { margin: 0 } }>{ error }</p> }
