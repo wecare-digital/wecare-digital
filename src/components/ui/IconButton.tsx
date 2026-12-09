@@ -81,16 +81,26 @@ const IconButton: React.FC<IconButtonProps> = ({
   variant = 'default',
   appearance = 'workspace',
   className = '',
+  onClick,
   ...props
 }) => {
   const IconComponent = icons[icon];
-  const isDisabled = disabled || loading;
+  // A busy action stays focusable (aria-disabled + aria-busy) so keyboard and
+  // screen-reader users keep their place; clicks and form submits are swallowed.
+  const isDisabled = disabled;
+  const busyBlocked = loading && !disabled;
+  const handleClick: React.MouseEventHandler<HTMLButtonElement> = event => {
+    if (busyBlocked) { event.preventDefault(); return; }
+    onClick?.(event);
+  };
 
   return (
     <button
       type="button"
       className={`icon-btn icon-btn-${size} icon-btn-${variant} ${loading ? 'icon-btn-loading' : ''} ${className}`}
       disabled={isDisabled}
+      aria-disabled={busyBlocked || undefined}
+      onClick={handleClick}
       aria-label={ariaLabel}
       data-wc-action="icon"
       data-wc-action-size={size}

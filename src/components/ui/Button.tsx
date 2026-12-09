@@ -99,10 +99,18 @@ const Button: React.FC<ButtonProps> = ({
   children,
   className = '',
   type = 'button',
+  onClick,
   ...props
 }) => {
   const loading = loadingProp || status === 'processing';
-  const isDisabled = disabled || loading;
+  // A busy action stays focusable (aria-disabled + aria-busy) so keyboard and
+  // screen-reader users keep their place; clicks and form submits are swallowed.
+  const isDisabled = disabled;
+  const busyBlocked = loading && !disabled;
+  const handleClick: React.MouseEventHandler<HTMLButtonElement> = event => {
+    if (busyBlocked) { event.preventDefault(); return; }
+    onClick?.(event);
+  };
   const statusLabel = status === 'idle' ? undefined : statusLabels?.[status];
   
   // Icon sizes based on button size
@@ -136,6 +144,8 @@ const Button: React.FC<ButtonProps> = ({
       data-wc-action-status={status === 'idle' ? undefined : status}
       aria-busy={loading || undefined}
       disabled={isDisabled}
+      aria-disabled={busyBlocked || undefined}
+      onClick={handleClick}
       aria-label={ariaLabel || undefined}
       title={ariaLabel || undefined}
       {...props}
