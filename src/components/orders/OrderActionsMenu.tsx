@@ -11,6 +11,7 @@ import { requestHref } from '../../lib/orderActionRoute';
 import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../../lib/navigationSearch';
 import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
 import IconButton from '../ui/IconButton';
+import Button from '../ui/Button';
 
 /**
  * The Orders history's per-row service navigation. Actions open the
@@ -340,14 +341,14 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               </div>
             ) }
             { other.map( action => action.localAction ? (
-              <button type="button" key={ action.label } className="orm-item orm-local-action"
+              <Button variant="bare" key={ action.label } className="orm-item orm-local-action"
                 aria-label={ action.label } onClick={ () => { setOpen( false ); setSearch( '' ); action.localAction?.(); } }>
                 <svg className="orm-icon" viewBox={ ICONS[ action.icon ].viewBox } aria-hidden="true"><path d={ ICONS[ action.icon ].path } /></svg>
                 <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
-              </button>
+              </Button>
             ) : action.label === 'View Response' ? (
-              <button type="button" key={ action.label } className="orm-item orm-local-action"
+              <Button variant="bare" key={ action.label } className="orm-item orm-local-action"
                 onClick={ () => {
                   setOpen( false );
                   setSearch( '' );
@@ -362,7 +363,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true">
                   <path d={ CHEVRON_PATH } />
                 </svg>
-              </button>
+              </Button>
             ) : (
               <a key={ action.label } href={ actionHref( action ) } className="orm-item" aria-label={ action.label === 'Review & Pay' ? action.label : undefined }
                 onClick={ event => onNavigate( event, action ) }>
@@ -383,7 +384,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
               <div className="orm-family-title"><OrderActionIcon name="download" /><span>Invoice</span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
               </div>
-              { invoices.map( action => <button type="button" key={ action.id } className="orm-item orm-child orm-local-action"
+              { invoices.map( action => <Button variant="bare" key={ action.id } className="orm-item orm-child orm-local-action"
                 aria-label={ action.label + ( action.id !== 'original' && action.id !== 'all' ? ' ' + action.subtitle : '' ) }
                 disabled={ action.disabled }
                 onClick={ () => {
@@ -396,7 +397,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 </svg>
                 <span className="orm-copy"><span className="orm-title">{ action.label }</span><span className="orm-sub">{ action.subtitle }</span></span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
-              </button> ) }
+              </Button> ) }
             </div> }
             { count === 0 && (
               <p className="orm-empty" role="status">No matching actions.</p>

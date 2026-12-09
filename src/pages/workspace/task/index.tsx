@@ -191,7 +191,7 @@ const TasksPage: React.FC<PageProps> = () => {
                  * SHAPE (a), design 5.2 and 1.7(b). The external <label> bound by id is GONE,
                  * along with the id itself, and Select renders the visible span and the
                  * aria-labelledby wiring instead. Keeping them would have left this control
-                 * announcing only "Everyone" or a person's name: the trigger is a <button>,
+                 * announcing only "Everyone" or a person's name: the trigger is a button,
                  * and per HTML-AAM a button takes its accessible name from its CONTENTS, so an
                  * external label bound by id is not a name source for it the way it is for a
                  * native control. One component now owns the association instead of two lines

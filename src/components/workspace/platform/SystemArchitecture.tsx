@@ -14,6 +14,7 @@ import Table from '../../ui/Table';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../ui/Button';
+import Tabs from '../../ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -1434,30 +1435,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
 
         {/* Tab Bar */ }
         <div style={ { overflowX: 'auto', marginBottom: 20, paddingBottom: 2 } }>
-          <div style={ { display: 'flex', gap: 4, minWidth: 'max-content' } } role="tablist">
-            { TABS.map( tab => (
-              <button
-                key={ tab.id }
-                role="tab"
-                aria-selected={ activeTab === tab.id }
-                onClick={ () => setActiveTab( tab.id ) }
-                style={ {
-                  padding: '8px 16px',
-                  borderRadius: C.radius,
-                  border: `2px solid ${activeTab === tab.id ? C.bgDark : 'transparent'}`,
-                  background: activeTab === tab.id ? C.bgDark : 'transparent',
-                  color: activeTab === tab.id ? C.lime : C.textMuted,
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s',
-                } }
-              >
-                { tab.label }
-              </button>
-            ) ) }
-          </div>
+          <Tabs items={ TABS } activeTab={ activeTab } onChange={ setActiveTab } variant="sub" />
         </div>
 
         {/* Tab Content */ }

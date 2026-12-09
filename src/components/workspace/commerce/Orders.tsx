@@ -642,7 +642,7 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             <label style={ labelStyle }>Customer Name<input type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) } style={ inputStyle } /></label>
             <label style={ labelStyle }>Phone *<input type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..." style={ inputStyle } /></label>
             { /* SHAPE (a), design 5.2: the wrapping <label> is gone and Select owns the pair.
-                 A <button> is a labelable element too, so leaving the wrapper would have
+                 A button is a labelable element too, so leaving the wrapper would have
                  computed the name by walking its subtree, and a label
                  forwards clicks to its control, which can double-activate a button. */ }
             <Select label="Storefront" value={ createForm.channel }

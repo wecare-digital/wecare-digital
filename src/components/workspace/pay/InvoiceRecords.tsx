@@ -281,8 +281,8 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
                  is dropped, and the control points at it with `labelledBy`. Shape (a) would
                  have moved the caption into the component, and `.ir-fg label` gives it a 14px
                  muted grey that `.ui-field-label` does not render - the two captions in this
-                 filter row would then disagree. The `for` goes because the trigger is a
-                 <button>, which takes its accessible name from its contents, so a `for`
+                 filter row would then disagree. The `for` goes because the trigger is
+                 a button, which takes its accessible name from its contents, so a `for`
                  pointing at it is misleading rather than harmful. */ }
             <label id="ir-st-label">Payment status</label>
             <Select labelledBy="ir-st-label" id="ir-st" value={ statusFilter }

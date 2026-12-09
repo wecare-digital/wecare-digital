@@ -643,7 +643,7 @@ const WorkflowTerminal: React.FC = () => {
       {/* THE PAUSE CONTROL SITS OUTSIDE .wt-window ON PURPOSE, and the purpose is not layout.
           The window carries aria-hidden="true" because a screen reader should not receive
           twenty-one nodes appearing on timers - the static .wt-sr paragraph above is what it
-          gets instead. A <button> placed inside that subtree would still be in the tab order
+          gets instead. A button placed inside that subtree would still be in the tab order
           while absent from the accessibility tree: reachable by keyboard, announced as nothing.
           So the control is a sibling and is positioned over the title bar with CSS.
 

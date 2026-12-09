@@ -2103,7 +2103,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                          * lost silently. CartCheckout.test.tsx resolves this control by the EXACT
                          * string, which is the test standing in front of a wrong-amount order.
                          *
-                         * The wrapping <label> is gone: a <button role="combobox"> inside a
+                         * The wrapping <label> is gone: a button with role="combobox" inside a
                          * <label> still associates, so the name would be computed by walking the
                          * label subtree and would come out as the caption plus the trigger text.
                          *
