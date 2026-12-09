@@ -89,6 +89,8 @@ try{
     // restore both English text and document language/direction.
     const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:true});
     let translations=0,privateTextSent=false,failedBengali=false;
+    let releaseAlbanian;
+    const albanianGate=new Promise(resolve=>{releaseAlbanian=resolve;});
     const fixtureCors={'access-control-allow-origin':origin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'content-type'};
     try{
       await context.route('**/*',async route=>{
@@ -102,10 +104,11 @@ try{
           privateTextSent ||= body.texts.some(text=>text.includes('QA-PROTECTED-CUSTOMER')||text.includes('QA-PRIVATE-INPUT'));
           translations++;
           if(body.targetLanguage==='bn'){failedBengali=true;return route.fulfill({status:503,headers:fixtureCors,json:{error:'synthetic failure'}});}
-          assert.ok(['ar','hi'].includes(body.targetLanguage));
+          assert.ok(['ar','hi','sq'].includes(body.targetLanguage));
+          if(body.targetLanguage==='sq')await albanianGate;
           assert.ok(body.texts.every(text=>Buffer.byteLength(text,'utf8')<=8500));
           assert.ok(body.texts.length<=30&&body.texts.reduce((n,t)=>n+Buffer.byteLength(t,'utf8'),0)<=20000);
-          const map=body.targetLanguage==='ar'?{'Translation probe label':'اختبار الترجمة','Translation probe placeholder':'نص تجريبي'}:{'Translation probe label':'अनुवाद परीक्षण','Translation probe placeholder':'परीक्षण पाठ'};
+          const map=body.targetLanguage==='sq'?{}:body.targetLanguage==='ar'?{'Translation probe label':'اختبار الترجمة','Translation probe placeholder':'نص تجريبي'}:{'Translation probe label':'अनुवाद परीक्षण','Translation probe placeholder':'परीक्षण पाठ'};
           return route.fulfill({headers:fixtureCors,json:{translations:body.texts.map(text=>({translatedText:map[text]||text}))}});
         }
         return url.origin===origin.origin&&['GET','HEAD'].includes(method)?route.continue():route.abort();
@@ -129,8 +132,35 @@ try{
         await panel.getByRole('combobox',{name:'Search language'}).fill(name);
         await panel.locator('.wc-row').filter({hasText:name}).first().click();
       };
+      const label=chip.locator('.wc-chip-label');
+      const assertFullName=async expected=>{
+        assert.equal(await label.textContent(),expected);
+        await page.waitForFunction(()=>{
+          const bar=document.querySelector('.wc-langbar'),pill=bar?.querySelector('.wc-pill'),chip=pill?.querySelector('.wc-chip'),label=chip?.querySelector('.wc-chip-label'),wa=pill?.querySelector('.wc-wa');
+          if(!pill||!label||!wa)return false;
+          const p=pill.getBoundingClientRect(),c=chip.getBoundingClientRect(),l=label.getBoundingClientRect(),w=wa.getBoundingClientRect(),v=window.visualViewport;
+          const x=v?.offsetLeft||0,width=v?.width||document.documentElement.clientWidth;
+          const range=document.createRange();range.selectNodeContents(label);
+          return p.left>=x-1&&p.right<=x+width+1&&l.left>=c.left-1&&l.right<=c.right+1&&w.width>=44&&w.height>=44&&c.width>=44&&c.height>=44&&
+            [...range.getClientRects()].every(r=>r.left>=l.left-1&&r.right<=l.right+1&&r.top>=l.top-1&&r.bottom<=l.bottom+1)&&
+            getComputedStyle(label).textOverflow!=='ellipsis';
+        },null,{timeout:5000});
+      };
+      try{
+        await choose('Albanian');
+        await page.waitForFunction(()=>document.querySelector('.wc-chip')?.getAttribute('aria-busy')==='true');
+        for(const width of [390,280,160]){
+          await page.setViewportSize({width,height:844});
+          await assertFullName('Albanian');
+          assert.equal(await chip.locator('.wc-sweep').count(),1,'Busy indicator remains separate from the full language name');
+        }
+      }finally{releaseAlbanian();await page.setViewportSize({width:390,height:844});}
+      await page.waitForFunction(()=>document.documentElement.lang==='sq'&&document.querySelector('.wc-chip')?.getAttribute('aria-busy')!=='true');
+      await assertFullName('Albanian');
+      assert.equal(await chip.locator('.wc-sweep').count(),0);
       await choose('Arabic');
       await page.waitForFunction(()=>document.documentElement.lang==='ar'&&document.documentElement.dir==='rtl');
+      await assertFullName('Arabic');
       const probe=page.locator('#qa-translation-probe');
       assert.equal(await probe.locator('span').first().textContent(),'اختبار الترجمة');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'نص تجريبي');
@@ -149,6 +179,7 @@ try{
       await choose('Bengali');
       await page.waitForFunction(()=>document.documentElement.lang==='en'&&document.documentElement.dir==='ltr'&&document.querySelector('.wc-pill .wc-chip')?.getAttribute('aria-disabled')!=='true');
       assert.equal(failedBengali,true,'Recovery must follow the synthetic Bengali failure');
+      await assertFullName('English');
       assert.equal(await probe.locator('span').first().textContent(),'Translation probe label');
       assert.equal(await probe.locator('input').getAttribute('placeholder'),'Translation probe placeholder');
       assert.equal(await probe.locator('input').inputValue(),'QA-PRIVATE-INPUT');
