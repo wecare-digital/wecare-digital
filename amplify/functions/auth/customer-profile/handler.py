@@ -954,7 +954,39 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
 
     now = int(time.time())
     record = legal_acceptance.build_record(customer_id=identity_session.customer_id, now=now)
-    # Mandatory audit BEFORE the write, as with other customer-initiated records here.
+    previous = owned.get(legal_acceptance.ATTRIBUTE)
+    history = list(owned.get(legal_acceptance.HISTORY_ATTRIBUTE) or [])
+    if isinstance(previous, dict):
+        history.append(previous)
+    history = history[-legal_acceptance.HISTORY_LIMIT:]
+    # The write is conditioned on the owner, a live row, and the acceptance this request read.
+    # A concurrent recording or a stale index read therefore fails the condition instead of
+    # overwriting the history list with an older copy.
+    values = {":record": record, ":history": history, ":now": now,
+              ":owner": identity_session.customer_id, ":null": None}
+    prior_at = previous.get("acceptedAt") if isinstance(previous, dict) else None
+    if isinstance(prior_at, int):
+        prior_check = "#a.acceptedAt = :prior"
+        values[":prior"] = prior_at
+    else:
+        prior_check = "attribute_not_exists(#a)"
+    try:
+        _table(CONTACTS_TABLE).update_item(
+            Key={"id": contact_key.resolve(owned)},
+            UpdateExpression="SET #a = :record, #h = :history, updatedAt = :now",
+            ConditionExpression=("checkoutCustomerId = :owner AND "
+                                 "(attribute_not_exists(deletedAt) OR deletedAt = :null) AND "
+                                 + prior_check),
+            ExpressionAttributeNames={"#a": legal_acceptance.ATTRIBUTE,
+                                      "#h": legal_acceptance.HISTORY_ATTRIBUTE},
+            ExpressionAttributeValues=values,
+        )
+    except Exception as exc:  # noqa: BLE001
+        _log_profile_error(exc, "legal_acceptance_write")
+        return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+    # Audit AFTER the write so the trail never names an acceptance that was not stored. The
+    # stored record is itself the evidence, so a failed audit is logged with a marker rather
+    # than undoing the acceptance (a retry would write nothing and never audit it again).
     audit_id = record_audit(
         action="customer.legal_acceptance.recorded",
         actor=identity_session.customer_id,
@@ -963,25 +995,8 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
         details={"source": record["source"], "documents": legal_acceptance.current_versions()},
     )
     if not audit_id:
-        return _no_store(cors_response(503, {"error": "AUDIT_UNAVAILABLE"}, origin))
-    previous = owned.get(legal_acceptance.ATTRIBUTE)
-    history = list(owned.get(legal_acceptance.HISTORY_ATTRIBUTE) or [])
-    if isinstance(previous, dict):
-        history.append(previous)
-    history = history[-legal_acceptance.HISTORY_LIMIT:]
-    try:
-        _table(CONTACTS_TABLE).update_item(
-            Key={"id": contact_key.resolve(owned)},
-            UpdateExpression="SET #a = :record, #h = :history, updatedAt = :now",
-            ConditionExpression="checkoutCustomerId = :owner",
-            ExpressionAttributeNames={"#a": legal_acceptance.ATTRIBUTE,
-                                      "#h": legal_acceptance.HISTORY_ATTRIBUTE},
-            ExpressionAttributeValues={":record": record, ":history": history, ":now": now,
-                                       ":owner": identity_session.customer_id},
-        )
-    except Exception as exc:  # noqa: BLE001
-        _log_profile_error(exc, "legal_acceptance_write")
-        return _no_store(cors_response(500, {"error": "INTERNAL_ERROR"}, origin))
+        logger.error(json.dumps({"event": "legal_acceptance_audit_missing",
+                                 "acceptedAt": now}))
     merged = dict(owned)
     merged[legal_acceptance.ATTRIBUTE] = record
     return _no_store(cors_response(200, legal_acceptance.status_payload(merged), origin))

@@ -15,8 +15,11 @@ assert.match(menu, /path === '\/orders' \|\| path === '\/orders\/request' \|\| p
 
 const checkout = read('amplify/functions/ecommerce/checkout/handler.py');
 const prepare = checkout.slice(checkout.indexOf('def _website_prepare'));
-assert.ok(prepare.indexOf('PROFILE_REQUIRED') < prepare.indexOf('LEGAL_ACCEPTANCE_REQUIRED'), 'Legal gate follows customer information');
-assert.ok(prepare.indexOf('LEGAL_ACCEPTANCE_REQUIRED') < prepare.indexOf('ATTRIBUTION, read once'), 'Legal gate precedes pricing and writes');
+assert.ok(prepare.indexOf('PROFILE_REQUIRED') < prepare.indexOf('_legal_accepted('), 'Legal gate follows customer information');
+assert.ok(prepare.indexOf('_legal_accepted(') < prepare.indexOf('ATTRIBUTION, read once'), 'Legal gate precedes pricing and writes');
+assert.match(checkout, /def _legal_accepted[\s\S]*?ConsistentRead=True/, 'Gate re-reads the contact consistently');
+const gated = (checkout.match(/_legal_accepted\(identity, /g) || []).length;
+assert.ok(gated >= 5, 'Prepare, F003 payment, F004 prepare/start and generic create all apply the gate');
 
 const profile = read('amplify/functions/auth/customer-profile/handler.py');
 assert.ok(/def _legal_acceptance/.test(profile) && /customer_id=identity_session\.customer_id/.test(profile), 'Identity comes from the verified session');

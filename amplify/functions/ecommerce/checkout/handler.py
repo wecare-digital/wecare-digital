@@ -1139,6 +1139,34 @@ def _checkout_profile(identity: customer_auth.CustomerIdentity) -> Optional[Dict
         return item
     return None
 
+def _legal_accepted(identity, profile) -> bool:
+    """Whether the verified owner has accepted the current Terms and Privacy versions.
+
+    The phone-index row is eventually consistent, so a customer who has only just accepted could
+    be refused again. Accept the fast answer when it already says yes; otherwise re-read the row
+    by key with a consistent read, as `_verified_dues_owner` does, and check ownership again.
+    """
+    if legal_acceptance.is_current(profile):
+        return True
+    contact_id = contact_key.resolve(profile) if profile else None
+    if not contact_id:
+        return False
+    row = _table(CONTACTS_TABLE).get_item(
+        Key={"id": contact_id}, ConsistentRead=True).get("Item") or {}
+    if (row.get("deletedAt") is not None or not identity.customer_id
+            or row.get("checkoutCustomerId") != identity.customer_id):
+        return False
+    return legal_acceptance.is_current(row)
+
+
+def _legal_required_body() -> Dict[str, Any]:
+    return {
+        "error": "LEGAL_ACCEPTANCE_REQUIRED",
+        "legalVersions": legal_acceptance.current_versions(),
+        "message": "Review and accept the Terms and Privacy Policy to continue checkout.",
+    }
+
+
 def _verified_dues_owner(identity):
     # The profile lookup uses an eventually consistent index. Re-read the owner.
     candidate = customer_dues.owner_from_contact(_checkout_profile(identity), identity)
@@ -2501,12 +2529,8 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         }, origin)
     # Terms and Privacy at their current versions must be recorded server-side before any
     # transaction is prepared. Checked after profile completeness and before pricing or writes.
-    if not legal_acceptance.is_current(profile):
-        return cors_response(409, {
-            "error": "LEGAL_ACCEPTANCE_REQUIRED",
-            "legalVersions": legal_acceptance.current_versions(),
-            "message": "Review and accept the Terms and Privacy Policy to continue checkout.",
-        }, origin)
+    if not _legal_accepted(identity, profile):
+        return cors_response(409, _legal_required_body(), origin)
 
     # Actual shipping retains the independent channel-specific delivery gate.
     # Only shipping orders receive frozen delivery fields.
@@ -3411,6 +3435,8 @@ def _website_f003_payment(identity, body, origin, action):
         if not profile or not str(profile.get("name") or
                                    f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
             return answer(409, {"error": "PROFILE_REQUIRED"})
+        if not _legal_accepted(identity, profile):
+            return answer(409, _legal_required_body())
         cid, phone = contact_key.resolve(profile), _profile_phone(identity)
         invoice_lines = _website_invoice_lines(snapshot)
         service_paise = service_requests.native_service_line_paise(snapshot, line_items)
@@ -3695,6 +3721,8 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
     if not profile or not str(profile.get("name") or
                               f'{profile.get("firstName") or ""} {profile.get("lastName") or ""}').strip():
         return answer(409, {"error": "PROFILE_REQUIRED"})
+    if not _legal_accepted(identity, profile):
+        return answer(409, _legal_required_body())
     now = int(time.time())
     try:
         # Distinct requests for the same SKU must not share the generic cart's
@@ -3925,6 +3953,8 @@ def _create(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
                     "error": "PROFILE_REQUIRED",
                     "message": "Add your name to continue checkout.",
                 }, origin)
+            if not _legal_accepted(identity, cart_profile):
+                return cors_response(409, _legal_required_body(), origin)
 
         # A contribution or non-Vault request-service basket has no shipment. Requiring a delivery address
         # for it made the native WhatsApp rail stricter than the website rail and blocked signed-in

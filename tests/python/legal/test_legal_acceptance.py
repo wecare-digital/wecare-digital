@@ -197,8 +197,39 @@ def test_status_read_does_not_write(handler, monkeypatch):
     assert table.updates == [] and audits == []
 
 
-def test_audit_unavailable_blocks_write(handler, monkeypatch):
+def test_audit_unavailable_keeps_acceptance_and_logs_marker(handler, monkeypatch):
     table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
     monkeypatch.setattr(handler, "record_audit", lambda **kw: None)
+    logged = []
+    monkeypatch.setattr(handler.logger, "error", lambda message, *a, **k: logged.append(message))
     status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
-    assert status == 503 and table.updates == []
+    assert status == 200 and body["legalAccepted"] is True and len(table.updates) == 1
+    assert any("legal_acceptance_audit_missing" in m for m in logged)
+
+
+def test_failed_write_leaves_no_audit_entry(handler, monkeypatch):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+
+    def boom(**kwargs):
+        raise RuntimeError("write failed")
+
+    table.update_item = boom
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 500 and audits == []
+
+
+def test_write_condition_covers_owner_soft_delete_and_prior_acceptance(handler, monkeypatch):
+    first, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    cond = first.updates[0]["ConditionExpression"]
+    assert "checkoutCustomerId = :owner" in cond and "deletedAt" in cond
+    assert "attribute_not_exists(#a)" in cond
+
+    old = {"customerId": OWNER, "acceptedAt": 50, "documents": {"terms": {"version": "2025-01",
+           "acceptedAt": 50}, "privacy": {"version": "2025-01", "acceptedAt": 50}}}
+    second, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER, la.ATTRIBUTE: old})
+    _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    update = second.updates[0]
+    assert "#a.acceptedAt = :prior" in update["ConditionExpression"]
+    assert update["ExpressionAttributeValues"][":prior"] == 50
+    assert update["ExpressionAttributeValues"][":history"] == [old]
