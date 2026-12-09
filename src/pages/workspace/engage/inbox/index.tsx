@@ -1117,7 +1117,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         { overview.legacy && <p className="ui-empty">Showing recent messages. Older history requires the updated inbox API.</p> }
                         { overview.sampled && <p className="ui-empty" role="status">Showing a limited sample while ordered Inbox indexes are unavailable. Some messages may be missing.</p> }
                         { contactFailure && <p className="ui-empty" role="status">Some contact names could not be loaded.</p> }
-                        { loadFailure && messages.length > 0 && <p className="ui-empty" role="status">{ loadFailure.message } <button type="button" className="ui-link-btn" onClick={ () => void refreshOverview() }>Retry</button></p> }
+                        { loadFailure && messages.length > 0 && <p className="ui-empty" role="status">{ loadFailure.message } <button type="button" className="ui-link-btn" data-wc-action="quiet" data-wc-size="sm" onClick={ () => void refreshOverview() }>Retry</button></p> }
                         { loading ? (
                             <div className="ui-empty">Loading…</div>
                         ) : loadFailure && messages.length === 0 ? (

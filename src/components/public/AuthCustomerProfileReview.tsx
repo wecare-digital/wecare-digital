@@ -54,11 +54,11 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
   if ( state.kind === 'loading' ) return <p role="status">Loading customer details…</p>;
   if ( state.kind === 'expired' ) return <>
     <PublicNotice mode="inline" tone="error" message="Your sign-in has expired. Sign in again to continue." />
-    <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { clearSession(); window.location.reload(); } }>Sign in again</button></div>
+    <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" onClick={ () => { clearSession(); window.location.reload(); } }>Sign in again</button></div>
   </>;
   if ( state.kind === 'failed' ) return <>
     <PublicNotice mode="inline" tone="error" message="We could not load your customer details. Try again." />
-    <div className="auth-actions"><button type="button" className="auth-action auth-primary" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
+    <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
   </>;
   return <>
     <CheckoutProfile key={ revision } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"

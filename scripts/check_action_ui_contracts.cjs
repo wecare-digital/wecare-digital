@@ -539,4 +539,9 @@ console.log('Action UI gate passed: imports, Orders targets, six public notices,
   assert.match(themeCss, /data-wc-icon-variant="ghost"\][^{]*\{[^}]*background:transparent/, 'Quiet icon variant must not be lime at rest');
   assert.match(themeCss, /data-wc-icon-variant="danger"\][^{]*\{[^}]*background:#f3f4f4/, 'Danger icon variant must be grey');
   assert.match(themeCss, /@media\s*\(max-width:\s*1199px\),\s*\(horizontal-viewport-segments:\s*2\)/, 'Responsive action font rule must cover tablet and foldable');
+  for (const file of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx']) {
+    for (const tag of read(file).match(/<button[^>]*auth-action[^>]*>/g) || []) {
+      assert.match(tag, /data-wc-action="(primary|secondary|quiet)"/, file + ' auth action button must carry data-wc-action: ' + tag);
+    }
+  }
 }

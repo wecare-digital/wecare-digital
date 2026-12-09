@@ -267,14 +267,14 @@ const InboxView: React.FC = () => {
         { overview.legacy && <p className="ib-note">Showing recent messages. Older history requires the updated inbox API.</p> }
         { overview.sampled && <p className="ib-note" role="status">Showing a limited sample while ordered Inbox indexes are unavailable. Some messages may be missing.</p> }
         { ( contactFailure || ( failure && messages.length > 0 ) ) && (
-          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <button type="button" className="ib-ghost" onClick={ () => void load() }>Retry</button></p>
+          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-size="sm" onClick={ () => void load() }>Retry</button></p>
         ) }
         { loading ? (
           <p className="ib-note">Loading conversations…</p>
         ) : failure && messages.length === 0 ? (
           <div className="ib-error" role="alert">
             <p>{ failure.message || 'The inbox could not be loaded.' }</p>
-            <button type="button" className="ib-ghost" onClick={ () => void load() }>Retry</button>
+            <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-size="sm" onClick={ () => void load() }>Retry</button>
           </div>
         ) : filtered.length === 0 ? (
           <p className="ib-note">{ query ? 'No conversations match your search.' : 'No conversations yet.' }</p>
@@ -339,7 +339,7 @@ const InboxView: React.FC = () => {
             <div className="ib-bubbles" data-wc-no-translate="true">
               { history.loading && <p className="ib-note">Loading conversation…</p> }
               { history.sampled && <p className="ib-note" role="status">Showing a limited sample of this thread. Older history is unavailable until ordered indexes are ready.</p> }
-              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <button type="button" className="ib-ghost" onClick={ () => void history.refresh() }>Retry</button></p> }
+              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-size="sm" onClick={ () => void history.refresh() }>Retry</button></p> }
               { history.historyNeedsReload && (
                 <p className="ib-note" role="status">New messages may have left a gap in loaded history. <button type="button" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</button></p>
               ) }

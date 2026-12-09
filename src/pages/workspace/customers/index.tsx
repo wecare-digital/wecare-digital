@@ -15,6 +15,7 @@ import * as api from '../../../api/client';
 import { DIAL_CODES } from '../../../lib/dialCodes';
 import { contactPhoneE164, contactPhoneMatchKey } from '../../../lib/contactPhone';
 import { SETUP_INCOMPLETE_MESSAGE, completeCustomerSetup, ensureCustomerSetup, partialCreateContactId, type CustomerSetupOutcome } from '../../../lib/customer-setup';
+import Button from '../../../components/ui/Button';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import {
   ADDRESS_FIELDS, EMPTY_ADDRESS_FIELDS, addressComplete, addressPayload, formatAddress,
@@ -1507,7 +1508,7 @@ const Customers: React.FC<PageProps> = () => {
                 */}
                 <p style={{ fontSize: 'var(--text-md)', color: '#374151', marginBottom: 4 }}>Couldn’t load contacts</p>
                 <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 12 }}>The server returned an error, so nothing is shown here. No contact was changed or deleted. Try again — if it keeps happening, note the time and report it.</p>
-                <button onClick={() => loadContacts()} style={{ padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 13, fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
+                <Button size="sm" variant="secondary" onClick={() => loadContacts()}>Retry</Button>
               </div>
             ) : filteredSorted.length === 0 ? (
               <div style={{ padding: 48, textAlign: 'center' }}>
@@ -1652,7 +1653,7 @@ const Customers: React.FC<PageProps> = () => {
             {loading ? <div style={{ padding: 24 }}><SkeletonTable rows={5} /></div> : loadError ? (
               <div style={{ padding: 48, textAlign: 'center' }}>
                 <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)', marginBottom: 8 }}>Failed to load contacts</p>
-                <button onClick={() => loadContacts()} style={{ padding: '8px 16px', background: 'var(--lime)', color: 'var(--accent)', border: 'none', borderRadius: 13, fontSize: 'var(--text-sm)', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
+                <Button size="sm" variant="secondary" onClick={() => loadContacts()}>Retry</Button>
               </div>
             ) : filteredSorted.length === 0 ? (
               <div style={{ padding: 48, textAlign: 'center' }}>
