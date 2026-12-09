@@ -7,6 +7,7 @@
  * Classes are gl- prefixed; shared screen and print rules live in GreenLedgerStyles.tsx.
  */
 import React from 'react';
+import FieldFeedbackFrame from '../ui/FieldFeedback';
 import type { FieldOption, FieldSpec } from '../../lib/greenLedger/fields';
 
 export const domId = ( key: string ): string => `gl-${ key.replace( /[^a-zA-Z0-9_-]/g, '-' ) }`;
@@ -24,16 +25,15 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
   const errId = `${ id }-error`;
   return (
     <div className={ `gl-field${ error ? ' has-error' : '' }` }>
-      <div className="public-outlined-field">
+      <FieldFeedbackFrame state={ error ? 'invalid' : undefined } message={ error } id={ errId }>
+      <div className="public-outlined-field" data-public-integrated-field="">
         <label htmlFor={ id } className="gl-label">
         { labelOverride ?? spec.label }
         { spec.unit ? <span className="gl-unit"> ({ spec.unit })</span> : null }
       </label>
         { children( { id, 'aria-invalid': Boolean( error ), 'aria-describedby': error ? errId : undefined } ) }
       </div>
-      { error ? (
-        <p id={ errId } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { error }</p>
-      ) : null }
+      </FieldFeedbackFrame>
       <details className="gl-help">
         <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
         <p>{ spec.help }</p>

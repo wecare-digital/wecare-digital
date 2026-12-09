@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import IconButton from '../../ui/IconButton';
 import Modal from '../../ui/Modal';
 import InfoTooltip from '../../ui/InfoTooltip';
@@ -39,6 +40,9 @@ export default function PublicDesignReference() {
   const [ direction, setDirection ] = useState<'ltr' | 'rtl'>( 'ltr' );
   const [ width, setWidth ] = useState<'auto' | 'phone' | 'tablet'>( 'auto' );
   const [ sampleName, setSampleName ] = useState( '' );
+  const [ sampleEmail, setSampleEmail ] = useState( '' );
+  const [ sampleEmailTouched, setSampleEmailTouched ] = useState( false );
+  const emailFormatValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test( sampleEmail.trim() );
   const [ sampleNote, setSampleNote ] = useState( '' );
   const [ sampleDialog, setSampleDialog ] = useState( false );
   const [ sampleFile, setSampleFile ] = useState( 0 );
@@ -118,6 +122,12 @@ export default function PublicDesignReference() {
               <label htmlFor="reference-note">Sample note</label>
               <textarea id="reference-note" placeholder=" " data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
             </div>
+            <FieldFeedbackFrame state={ sampleEmailTouched && sampleEmail ? emailFormatValid ? 'valid' : 'invalid' : undefined } message={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'Enter a valid email address.' : undefined } label={ emailFormatValid ? 'Email format valid' : undefined } id="reference-email-error">
+              <div className="public-outlined-field" data-public-integrated-field="">
+                <label htmlFor="reference-email">Sample email</label>
+                <input id="reference-email" data-public-form-field="" type="email" autoComplete="off" value={ sampleEmail } aria-invalid={ sampleEmailTouched && !!sampleEmail && !emailFormatValid } aria-describedby={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'reference-email-error' : undefined } onChange={ e => { setSampleEmail( e.currentTarget.value ); setSampleEmailTouched( false ); } } onBlur={ () => setSampleEmailTouched( true ) } />
+              </div>
+            </FieldFeedbackFrame>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
             <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
           </div>

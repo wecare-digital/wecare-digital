@@ -3,6 +3,7 @@ import Head from 'next/head';
 import RotatingHero from '../components/RotatingHero';
 import { PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import PublicNotice from '../components/public/PublicNotice';
+import FieldFeedbackFrame from '../components/ui/FieldFeedback';
 import { DEFAULT_DIAL_CODE, DIAL_CODES, isValidNationalLength } from '../lib/dialCodes';
 import { rankNavigation } from '../lib/navigationSearch';
 import { PublicSearchAccessories, PublicSearchLabel } from '../components/PublicSearchControls';
@@ -61,6 +62,7 @@ const AuthPage: React.FC = () => {
   const [ code, setCode ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
   const [ error, setError ] = useState( '' );
+  const fieldError = error === 'Enter a valid WhatsApp number for the selected country.' || error === 'Enter or paste the complete six-digit code.';
   const [ feedback, setFeedback ] = useState<string>( '' );
   const [ countryOpen, setCountryOpen ] = useState( false );
   const [ countryQuery, setCountryQuery ] = useState( '' );
@@ -361,6 +363,7 @@ const AuthPage: React.FC = () => {
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
           { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
             { ( !step || step.phase === 'phone' ) && (
+              <FieldFeedbackFrame state={ busy ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
               <div className="public-outlined-field" data-public-outline-static="" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
@@ -445,14 +448,16 @@ const AuthPage: React.FC = () => {
                     } }
                     disabled={ busy }
                     aria-required="true"
-                    aria-invalid={ Boolean( error ) }
+                    aria-invalid={ fieldError }
                     aria-describedby={ error ? 'auth-error' : undefined }
                   />
                 </div>
               </div>
+              </FieldFeedbackFrame>
             ) }
 
             { step && step.phase !== 'phone' && (
+              <FieldFeedbackFrame state={ busy ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
               <div className="public-outlined-field" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
@@ -477,15 +482,16 @@ const AuthPage: React.FC = () => {
                   } }
                   disabled={ busy }
                   aria-required="true"
-                  aria-invalid={ Boolean( error ) }
+                  aria-invalid={ fieldError }
                   aria-describedby={ error ? 'auth-code-help auth-error' : 'auth-code-help' }
                 />
                 <p id="auth-code-help" className="auth-code-help">Enter or paste the six-digit code from WhatsApp.</p>
               </div>
+              </FieldFeedbackFrame>
             ) }
 
             { startupError && <PublicNotice mode="inline" tone="error" message={ startupError } /> }
-            { error && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }
+            { error && !fieldError && <PublicNotice id="auth-error" mode="inline" tone="error" message={ error } /> }
             { !error && feedback && <PublicNotice mode="inline" tone="info" message={ feedback } /> }
 
             { !startupError && (
@@ -522,7 +528,7 @@ const AuthPage: React.FC = () => {
         .country-trigger{min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer}
         .country-trigger[aria-expanded='true']{background:var(--public-lime-tint)}
         @media(hover:hover) and (pointer:fine){.country-trigger:not(:disabled):hover{background:var(--public-hover-surface)}}
-        .country-arrow{color:var(--public-nav-arrow)}
+        .country-arrow{display:grid;place-items:center;inline-size:30px;block-size:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink);flex:none}
         .country-arrow svg{display:block;flex:none}
         .country-trigger[aria-expanded='true'] .country-arrow{transform:rotate(180deg)}
         .country-trigger:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px;z-index:2}
@@ -544,7 +550,7 @@ const AuthPage: React.FC = () => {
         .country-row{width:100%;box-sizing:border-box;min-height:48px;padding:10px 10px;border:0;border-inline-start:2px solid transparent;border-radius:var(--public-hover-radius);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start;color:var(--public-brand-green);font:600 var(--public-supporting-size)/1.3 var(--font-sans);touch-action:manipulation;cursor:pointer}
         .country-row>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:normal}
         .country-row>span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
-        .auth-code-help{margin:0;font-size:var(--public-supporting-size);line-height:1.4;color:var(--public-muted)}
+        .auth-code-help{position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         .auth-country-count{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .country-empty{margin:0;padding:18px 14px;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
         @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)}}

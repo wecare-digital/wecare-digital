@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import PublicNotice from './public/PublicNotice';
+import FieldFeedbackFrame from './ui/FieldFeedback';
 import { publicActionText } from '../lib/publicActionNotices';
 
 import AddressFields, {
@@ -132,6 +133,8 @@ const CheckoutProfile: React.FC<Props> = ( {
     ( subscribeCopy || ( firstName.length > 0 && firstName.length <= 100 && lastName.length <= 100 ) ) );
   const emailValid = !showEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( email.trim() );
   const allDetailsValid = !requireAllDetails || Boolean( firstName && lastName && companyName.trim() && designation.trim() );
+  const mappedAddressError = showAddress && ['addressLine1','addressLine2','locality','city','state','postalCode','country','countryCode'].includes( addressField );
+  const mappedFieldError = ( showProfile && nameRejected ) || mappedAddressError;
   const canSave = profileValid && emailValid && allDetailsValid && ( !includeAddress || addressDraftValid( address, requireAllDetails ) );
 
   const saveProfile = async (): Promise<void> => {
@@ -240,7 +243,7 @@ const CheckoutProfile: React.FC<Props> = ( {
 
   const actions = (
     <div className="checkout-profile-actions">
-        { actionsTarget && message && <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } /> }
+        { actionsTarget && message && !mappedFieldError && <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } /> }
         <button
           className="checkout-profile-action checkout-profile-primary"
           type="button"
@@ -259,7 +262,8 @@ const CheckoutProfile: React.FC<Props> = ( {
       { showProfile && (
         <div className="checkout-profile-grid">
           { subscribeCopy ? (
-            <label className="span-2" data-public-integrated-field="">
+            <FieldFeedbackFrame wide state={ nameRejected ? 'invalid' : undefined } message={ nameRejected ? message : undefined } id={ noticeId }>
+<label className="span-2" data-public-integrated-field="">
               <span>Full name</span>
               <input
                 placeholder="John Doe"
@@ -273,8 +277,10 @@ const CheckoutProfile: React.FC<Props> = ( {
                 aria-required="true"
               />
             </label>
+</FieldFeedbackFrame>
           ) : <>
-            <label data-public-integrated-field="">
+            <FieldFeedbackFrame state={ nameRejected ? 'invalid' : undefined } message={ nameRejected ? message : undefined } id={ noticeId }>
+<label data-public-integrated-field="">
               <span>First name</span>
               <input
                 placeholder="John"
@@ -289,6 +295,7 @@ const CheckoutProfile: React.FC<Props> = ( {
                 aria-required="true"
               />
             </label>
+</FieldFeedbackFrame>
             <label data-public-integrated-field="">
               <span>Last name</span>
               <input
@@ -353,7 +360,8 @@ const CheckoutProfile: React.FC<Props> = ( {
 
       { showEmail && (
         <div className="checkout-profile-grid">
-          <label className="span-2" data-public-integrated-field="">
+          <FieldFeedbackFrame wide state={ email.trim() && emailValid ? 'valid' : undefined } label="Email format valid">
+<label className="span-2" data-public-integrated-field="">
             <span>Email</span>
             <input
               placeholder=" "
@@ -366,6 +374,7 @@ const CheckoutProfile: React.FC<Props> = ( {
               aria-required="true"
             />
           </label>
+</FieldFeedbackFrame>
         </div>
       ) }
 
@@ -379,10 +388,11 @@ const CheckoutProfile: React.FC<Props> = ( {
           disabled={ saving }
           invalidField={ addressField }
           errorDescriptionId={ message ? noticeId : undefined }
+          fieldErrorMessage={ mappedAddressError ? message : undefined }
         />
       ) }
 
-      { message && actionsTarget === undefined && (
+      { message && !mappedFieldError && actionsTarget === undefined && (
         <PublicNotice id={ noticeId } mode="inline" tone="error" message={ message } />
       ) }
 

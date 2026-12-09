@@ -47,3 +47,11 @@ assert.match(read("src/styles/public-commerce-foundation.css"), /\[data-public-i
 assert.match(read("src/components/ui/Select.tsx"), /PublicSearchLabel/, "Public select search label");
 assert.match(read("src/components/CheckoutProfile.tsx"), /data-public-integrated-field/, "Checkout integrated fields");
 assert.match(read("src/components/AddressFields.tsx"), /data-public-integrated-field/, "Address integrated fields");
+
+assert.match(read("src/pages/auth.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/CheckoutProfile.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/AddressFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/greenLedger/FormFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/orders/SubmitRequestForm.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-frame\]/, 'Shared real field feedback');
