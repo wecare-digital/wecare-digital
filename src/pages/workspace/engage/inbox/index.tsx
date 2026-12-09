@@ -19,7 +19,7 @@ import ContactCardBubble from '../../../../components/ContactCardBubble';
 import LocationSendComposer from '../../../../components/LocationSendComposer';
 import TemplateSender from '../../../../components/TemplateSender';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
-import { useToastContext } from '../../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../../hooks/useInboxData';
 import { inboxConversationKey, mergeInboxMessages } from '../../../../lib/inbox-feed';
@@ -315,7 +315,7 @@ const fmtTime = ( ts: string | number ) => {
 };
 
 const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirm = useConfirm();
     const [ selected, setSelected ] = useState<string | null>( null );
     // Seeded from the `channel` prop, else `?channel=`. Lowercased because the
@@ -1093,6 +1093,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
 
                 <PageHeader title="Unified Inbox" subtitle="All channels in one place — WhatsApp, SMS, Email, RCS, Voice" icon="message" />
 
+                { !( canReplyWhatsApp && composer && replyTarget.contactId ) && feedback }
+
                 <div className="ui-toolbar">
                     <WorkspaceSearchField label="Search conversations" value={search} onChange={setSearch} style={{flex:"1 1 180px"}} />
                     { /* The first control migrated in this file, in batch 2b. Four of the six
@@ -1591,6 +1593,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
             { canReplyWhatsApp && composer && replyTarget.contactId && (
                 <div className="ui-modal-backdrop" onClick={ () => setComposer( null ) }>
                     <div className="ui-modal" onClick={ e => e.stopPropagation() }>
+                        { feedback }
                         { composer === 'location' && (
                             <LocationSendComposer contactId={ replyTarget.contactId } phoneNumberId={ selectedWaba }
                                 onClose={ () => setComposer( null ) }

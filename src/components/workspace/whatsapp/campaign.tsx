@@ -6,7 +6,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import { SkeletonTable } from '../../../components/Skeleton';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES, API_BASE } from '../../../config/constants';
 import Button from '../../../components/ui/Button';
@@ -60,7 +60,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
   const [ contacts, setContacts ] = useState<api.Contact[]>( [] );
   const [ templates, setTemplates ] = useState<Template[]>( [] );
   const [ campaigns, setCampaigns ] = useState<CampaignLog[]>( [] );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [ campaignName, setCampaignName ] = useState( '' );
   const [ selectedTemplate, setSelectedTemplate ] = useState( '' );
   const [ selectedWaba, setSelectedWaba ] = useState( WHATSAPP_PHONES.primary.id );
@@ -178,6 +178,7 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
 
   const content = (
     <div className="inner-page campaign-page">
+      { feedback }
       <div className="page-header">
         <h2>WhatsApp Campaign</h2>
         <Button variant="secondary" icon="refresh" onClick={ loadData } disabled={ loading } loading={ loading }>Refresh</Button>

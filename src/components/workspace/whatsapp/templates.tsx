@@ -20,7 +20,7 @@ import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import { SkeletonCard } from '../../../components/Skeleton';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../../components/ui/Button';
 import Select from '../../../components/ui/Select';
@@ -51,7 +51,7 @@ import {
 
 const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
   const router = useRouter();
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ loading, setLoading ] = useState( true );
   const [ templates, setTemplates ] = useState<api.WhatsAppTemplate[]>( [] );
@@ -501,6 +501,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
   const content = (
     <>
       <div className={ `page template-management ${embedded ? 'embedded' : ''}` }>
+        { !( selectedTemplate || showCreateModal || showCarouselModal ) && feedback }
         { !embedded && (
           <PageHeader
             title="WA Template"
@@ -747,6 +748,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 <button className="close-btn" onClick={ () => setSelectedTemplate( null ) }>×</button>
               </div>
               <div className="modal-body">
+                { feedback }
                 <div className="detail-row">
                   <span className="label">Status:</span>
                   <span
@@ -792,6 +794,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 <button className="close-btn" onClick={ () => setShowCreateModal( false ) }>×</button>
               </div>
               <div className="modal-body">
+                { feedback }
                 <div className="form-group">
                   <label>Template Name</label>
                   <input
@@ -937,6 +940,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                 <button className="close-btn" onClick={ () => setShowCarouselModal( false ) }>×</button>
               </div>
               <div className="modal-body">
+                { feedback }
                 <div className="carousel-info">
                   <span className="info-icon">Info:</span>
                   <span>Carousel templates display up to 10 scrollable cards with images/videos and buttons.</span>

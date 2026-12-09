@@ -95,7 +95,7 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
   const content = (
     <>
-            { feedback }
+      { feedback }
       <SEO title="Webhooks" description="WhatsApp Webhook Management" noindex />
       <div className="inner-page-container" style={ { background: '#fff' } }>
         <h2 style={ { margin: '0 0 16px', fontSize: 20 } }>WhatsApp Webhooks</h2>

@@ -35,7 +35,7 @@ import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; serviceKind?: string; }
@@ -103,7 +103,7 @@ export function invoiceTotalsByCurrency(invoices: api.Invoice[]): Record<string,
 const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, serviceKind } ) => {
   const loadRequest = useRef( 0 );
   const logRequest = useRef( 0 );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const router = useRouter();
   const [ invoices, setInvoices ] = useState<api.Invoice[]>( [] );
   const [ loading, setLoading ] = useState( true );
@@ -237,6 +237,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
 
   const content = (
     <div className="ir-page">
+      { feedback }
       <div className="ir-inner">
         { serviceKind && (
           <header className="ir-head">

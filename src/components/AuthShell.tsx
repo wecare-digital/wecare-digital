@@ -47,7 +47,6 @@ import AuthBrandHeader from './AuthBrand';
 import Header from './Header';
 import Footer from './Footer';
 import PublicShare from './PublicShare';
-import PublicToastProvider from './public/PublicToastProvider';
 import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import SupportWidget from './SupportWidget';
 import ErrorBoundary from './ErrorBoundary';
@@ -196,7 +195,7 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
   if ( isAuthed ) return <>{ children }</>;
 
   return (
-    <PublicToastProvider>
+    <>
       <Header />
       <div className="ag-shell">
         <div className="ag-centre">
@@ -333,7 +332,7 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
           }
         }
       `}</style>
-    </PublicToastProvider>
+    </>
   );
 };
 

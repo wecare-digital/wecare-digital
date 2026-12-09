@@ -15,7 +15,6 @@ import Header from '../Header';
 import BrandBadge from '../BrandBadge';
 import Footer from '../Footer';
 import PublicShare from '../PublicShare';
-import PublicToastProvider from '../public/PublicToastProvider';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import WsNotionTheme from './WsNotionTheme';
 
@@ -78,7 +77,7 @@ const WsAuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => 
   return (
     <div className="wsauth-shell ws-notion-auth" data-wsauth-signin={ route === 'signIn' ? 'true' : undefined }>
       <WsNotionTheme />
-      <PublicToastProvider>
+      <>
         <Header />
         <div className="wsauth-site">
           <main className="wsauth-login-main" aria-label="WECARE.DIGITAL workspace sign in">
@@ -93,7 +92,7 @@ const WsAuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => 
           </div>
           <Footer />
         </div>
-      </PublicToastProvider>
+      </>
     </div>
   );
 };

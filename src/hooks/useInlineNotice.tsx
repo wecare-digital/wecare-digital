@@ -1,7 +1,7 @@
 /**
- * Inline replacement for the floating Workspace toast.
+ * Inline replacement for the retired floating toast.
  *
- * Same call shape as useToastContext (success/error/warning/info) but the
+ * Call shape success/error/warning/info; the
  * message is rendered in place by the `feedback` node, next to the controls
  * of the screen that raised it. Errors and warnings persist (role=alert)
  * until the next action or an explicit dismiss; success and info auto-clear

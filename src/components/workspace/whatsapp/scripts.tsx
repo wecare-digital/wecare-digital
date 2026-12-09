@@ -1,4 +1,3 @@
-import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 /**
  * WhatsApp Scripts — Content library for all automated messages.
  * Configured form routes and supported responses are listed here
@@ -122,7 +121,7 @@ const ScriptsPageBody: React.FC<Props> = () => {
 
   return (
     <div style={{ padding: '12px 0' }}>
-      {feedback}
+      { feedback }
       <div style={{ marginBottom: 12 }}>
         <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', margin: '0 0 8px' }}>
           Every automated message the bot sends. Use this to review content, check consistency, and improve copy.
@@ -135,7 +134,8 @@ const ScriptsPageBody: React.FC<Props> = () => {
               fontSize: 'var(--text-xs)', fontWeight: 500, cursor: 'pointer',
             }}>{c}</button>
           ))}
-          <WorkspaceSearchField label="Search scripts" value={search} onChange={setSearch} style={{marginInlineStart:"auto",width:"min(100%, 280px)"}} />
+          <input placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)}
+                 style={{ padding: '4px 10px', border: '1px solid #d1d5db', borderRadius: 4, fontSize: 'var(--text-xs)', marginLeft: 'auto', width: 160 }} />
           <span style={{ fontSize: 'var(--text-xs)', color: '#9ca3af' }}>{filtered.length} scripts</span>
         </div>
       </div>

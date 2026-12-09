@@ -89,8 +89,6 @@ const orderActions = read('src/components/orders/OrderActionsMenu.tsx');
 const tokens = read('src/styles/tokens.css');
 const css = read('src/styles/inner-ux.css');
 const app = read('src/pages/_app.tsx');
-const publicAdapter = read('src/components/public/PublicToastProvider.tsx');
-const workspaceAdapter = read('src/contexts/ToastContext.tsx');
 const provider = read('src/contexts/ActionNotificationProvider.tsx');
 const copyHook = read('src/hooks/useActionCopy.ts');
 const staffOrders = read('src/components/workspace/commerce/Orders.tsx');
@@ -133,13 +131,11 @@ assert.match(css, /\[data-wc-unified-action-notice-host\]\s*\{[^}]*position:stat
 assert.doesNotMatch(css, /\.wc-action-toast-host\s*\{/, 'No floating toast host');
 assert.ok(provider.includes('createPortal(notice, target.node)') && read('src/components/ui/ActionFeedbackNotice.tsx').includes('<ContextualFeedback') && read('src/components/ui/ContextualFeedback.tsx').includes('FieldGlyph'), 'Shared feedback slot and glyph');
 for (const route of ['src/pages/_app.tsx','src/components/WorkspaceShell.tsx','src/components/ws/WsShell.tsx','src/components/AuthShell.tsx','src/components/ws/WsAuthShell.tsx','src/components/ui/Modal.tsx']) assert.match(read(route), /<ActionFeedbackSlot\b/, 'Missing in-flow feedback outlet: ' + route);
-assert.equal((app.match(/<PublicToastProvider>/g) || []).length, 1, 'Expected exactly one public provider');
-assert.equal((app.match(/<ToastProvider>/g) || []).length, 1, 'Expected exactly one Workspace provider');
+assert.doesNotMatch(app, /<(?:PublicToastProvider|ToastProvider)\b/, 'No toast provider is mounted');
 assert.equal((provider.match(/data-wc-unified-action-notice-host="true"/g) || []).length, 1, 'Expected one toast host');
-assert.match(publicAdapter, /String\(kind\) === 'whatsappFailed'/, 'Unconfirmed WhatsApp must never show a floating toast');
 
 // /vault/?file=<id> is an exact-file private flow, not a public toast surface.
-// _app must render this route BEFORE its global PublicToastProvider mount.
+// _app renders this route before the global public page tree.
 // Vault uses actions and accessible control labels instead of inline notices.
 const vaultRoute = read('src/pages/vault.tsx');
 const vaultPage = read('src/components/get/GetPage.tsx');
@@ -147,8 +143,8 @@ const vaultEarlyExit = app.match(
   /if\s*\(\s*router\.pathname === '\/404' \|\| router\.pathname === '\/vault'\s*\)[\s\S]*?\n  \}/
 );
 assert.ok(vaultEarlyExit, 'Vault must bypass the global public toast provider');
-assert.ok(app.indexOf(vaultEarlyExit[0]) < app.indexOf('<PublicToastProvider>'),
-  'Vault no-toast branch must be evaluated before the public toast mount');
+assert.ok(app.indexOf(vaultEarlyExit[0]) < app.indexOf('// Public page'),
+  'Vault no-toast branch must be evaluated before the public page mount');
 // Permit only the route-conditional stylesheet in Head; the actual page
 // remains a direct child of ErrorBoundary and /404 still gets no stylesheet.
 const vaultHead = /\{\s*router\.pathname === '\/vault'\s*&&\s*\(\s*<Head>\s*(?:\{\/\*[^]*?\*\/\}\s*)?<link\s+rel="stylesheet"\s+href=\{\s*GLOBAL_PUBLIC_STYLESHEET\s*\}\s+key="global-css"\s*\/>\s*<\/Head>\s*\)\s*\}/;
@@ -254,7 +250,6 @@ assert.match(vaultChrome, /url=\{\s*SAFE_VAULT_SHARE_URL\s*\}/,
 assert.doesNotMatch(vaultChrome, /(?:targetFileId|router\.query|fileParam|window\.location\.href)/,
   'Shared public actions must not read or publish private file identifiers');
 
-assert.match(workspaceAdapter, /actions\.show\(type, message\)/, 'Workspace must use shared validated host');
 assert.match(copyHook, /await navigator\.clipboard\.writeText\( ?value ?\)/, 'Copy success must await the clipboard');
 assert.doesNotMatch(copyHook, /useOptionalPublicToast|useOptionalToastContext|showToast/, 'Copy feedback is contextual, never a floating toast');
 assert.match(provider, /const duration = \(type === 'error' \|\| type === 'warning'\) \? 0/, 'Errors and warnings must be persistent');

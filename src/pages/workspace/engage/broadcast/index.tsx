@@ -9,7 +9,7 @@ import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import PageHeader from '../../../../components/PageHeader';
 import SEO from '../../../../components/SEO';
-import { useToastContext } from '../../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import * as api from '../../../../api/client';
 import { colors } from '../../../../lib/design-tokens';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
@@ -83,7 +83,7 @@ const broadcastSafeTemplate = ( t: api.WhatsAppTemplate ): boolean => {
 };
 
 const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ channel, setChannel ] = useState<Channel>( 'sms' );
     const [ contacts, setContacts ] = useState<api.Contact[]>( [] );
     const [ selected, setSelected ] = useState<Set<string>>( new Set() );
@@ -170,6 +170,7 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
 
     const content_ = (
         <>
+            { feedback }
             <div className="bc-wrap">
                 <PageHeader title="Broadcast" subtitle="Send a campaign across any channel — one composer" icon="message" />
 

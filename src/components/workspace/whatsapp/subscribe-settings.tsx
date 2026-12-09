@@ -258,7 +258,7 @@ export default function SubscribeSettings () {
   };
 
   return <section aria-label="F001 Subscribe control surface">
-      {feedback}
+    { feedback }
     <h3 style={ { marginBottom: 4 } }>{ CONTRACT.flowNumber } · { CONTRACT.label }</h3>
     <p style={ { marginTop: 0 } }>
       Saves a customer&apos;s WECARE.DIGITAL profile (name, profile name, organization, job title and one address) on their

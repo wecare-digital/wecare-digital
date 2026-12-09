@@ -9,7 +9,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Spinner from '../../../components/ui/Spinner';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import DateTimeField from '../../../components/ui/DateTimeField';
@@ -47,7 +47,7 @@ const ACCOUNT_SELECT_STYLE: React.CSSProperties = { flex: '0 0 320px' };
 const FIELD_SELECT_STYLE: React.CSSProperties = { marginTop: 4 };
 
 export default function WAGraphTools ( { signOut, user, embedded }: PageProps ) {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirm = useConfirm();
     const [ tab, setTab ] = useState<Tab>( 'Schedules' );
     const [ phoneIdx, setPhoneIdx ] = useState( 0 );
@@ -88,6 +88,8 @@ export default function WAGraphTools ( { signOut, user, embedded }: PageProps ) 
                         } }>{ t }</button>
                     ) ) }
                 </div>
+
+                { feedback }
 
                 { tab === 'Schedules' && <SchedulesTab wabaId={ phone.wabaId } toast={ toast } /> }
                 { tab === 'Commerce' && <CommerceTab phoneId={ phone.phoneId } toast={ toast } /> }

@@ -11,7 +11,7 @@ import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
 import { SkeletonTable } from '../../../components/Skeleton';
 import CustomerManageData from '../../../components/workspace/customers/ManageData';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 import { DIAL_CODES } from '../../../lib/dialCodes';
@@ -286,7 +286,7 @@ const Customers: React.FC<PageProps> = () => {
   const [identityReconciliationRequired, setIdentityReconciliationRequired] = useState(false);
   const [restoringDuplicate, setRestoringDuplicate] = useState(false);
   const [showImport, setShowImport] = useState(false);
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   
   // Mobile detection
@@ -1379,6 +1379,7 @@ const Customers: React.FC<PageProps> = () => {
           <h1>Customers</h1>
           <p>F001 Subscribe profile, canonical address, identity and customer history in one record.</p>
         </header>
+        {!showModal && !(showEditModal && editingContact) && feedback}
 
         {/* Toolbar */}
         <div className="contacts-auth-toolbar">
@@ -1800,6 +1801,7 @@ const Customers: React.FC<PageProps> = () => {
               <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Add Customer</h2>
               <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
             </div>
+            {feedback}
             {renderContactForm(false)}
             {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
             {duplicateContactCard}
@@ -1820,6 +1822,7 @@ const Customers: React.FC<PageProps> = () => {
               <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Edit Customer</h2>
               <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
             </div>
+            {feedback}
             {renderContactForm(true)}
             {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
             {duplicateContactCard}

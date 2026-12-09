@@ -2,14 +2,14 @@ import React from 'react';
 import * as api from '../../../api/client';
 import { isOrderNumber } from '../../../lib/paymentVocabulary';
 import { openExternal } from '../../../lib/capacitor';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 
 function when ( value: number ) {
   return new Date( value * 1000 ).toLocaleString( 'en-IN', { dateStyle: 'medium', timeStyle: 'short' } );
 }
 
 export default function WebsiteDropDocsOrders () {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [number, setNumber] = React.useState( '' );
   const [page, setPage] = React.useState<api.DropDocsOrderPage | null>( null );
   const [loading, setLoading] = React.useState( false );
@@ -74,6 +74,7 @@ export default function WebsiteDropDocsOrders () {
 
   return <section className="website-dd" aria-label="Website Drop Docs by order">
     <h2>Website Drop Docs</h2>
+    { feedback }
     <p>Search by the existing order number. Only verified paid website files and published customer responses are shown.</p>
     <form onSubmit={ event => { event.preventDefault(); replyKey.current = null; setReply( '' ); void load( number.trim().toUpperCase() ); } }>
       <label>Order number<input value={ number } onChange={ e => setNumber( e.target.value.toUpperCase() ) } placeholder="WD-ORD-…" disabled={ loading || saving } /></label>

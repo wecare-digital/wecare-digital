@@ -27,7 +27,7 @@ import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import React from 'react';
 import type { Message, ConversationMeta } from '../../../api/client';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../hooks/useInboxData';
 import { inboxConversationKey, mergeInboxMessages } from '../../../lib/inbox-feed';
@@ -94,7 +94,7 @@ function previewText ( m: Message ): string {
 }
 
 const InboxView: React.FC = () => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
 
   const [ query, setQuery ] = React.useState( '' );
@@ -366,6 +366,8 @@ const InboxView: React.FC = () => {
                 );
               } ) }
             </div>
+
+            { feedback }
 
             { canSend ? (
               <form

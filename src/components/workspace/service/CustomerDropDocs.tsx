@@ -12,7 +12,7 @@ import * as api from '../../../api/client';
 import type { ApiFailure, Document as ServiceDocument } from '../../../api/client';
 import { openExternal } from '../../../lib/capacitor';
 import { fetchServicePrices, rupeesFromPaise, type ServicePrice } from '../../../lib/servicePricing';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import ServiceDataState from '../../../components/service/ServiceDataState';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
 import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
@@ -35,7 +35,7 @@ function when(ts?: number): string {
 }
 
 export default function CustomerDropDocs() {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [rows, setRows] = React.useState<ServiceDocument[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [failure, setFailure] = React.useState<ApiFailure | null>(null);
@@ -102,6 +102,7 @@ export default function CustomerDropDocs() {
 
   return (
     <section className="cdd">
+      { feedback }
       <header className="cdd-head">
         <div>
           <p className="cdd-eyebrow">Service / Drop Docs / Customer uploads</p>

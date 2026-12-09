@@ -165,7 +165,7 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
 
     const body = (
         <div style={ { maxWidth: 1000, margin: '0 auto', padding: embedded ? 0 : 20 } }>
-      {feedback}
+            { feedback }
             <h1 style={ { fontSize: 22, fontWeight: 800, marginBottom: 4 } }>Ads that Click to WhatsApp</h1>
             <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginBottom: 16 } }>
                 Create ads that open a WhatsApp chat with your business. Ads are created <b>paused</b> — nothing

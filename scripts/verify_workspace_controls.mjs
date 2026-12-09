@@ -199,7 +199,6 @@ async function verifyCatalogEditor({browser,root,output}){
   const stubs={
     '../../../components/Layout':'export default function Layout(){throw Error("Unexpected shell mount");}',
     '../../../components/SEO':'export default function SEO(){return null;}',
-    '../../../contexts/ToastContext':'const toast={error(){},success(){}};export const useToastContext=()=>toast;',
     '../../../contexts/ConfirmContext':'export const useConfirm=()=>()=>{throw Error("Unexpected confirmation");};',
     '../../../lib/canonicalFlows':'export const publishedFlowById=()=>undefined;',
     '../../../lib/metaPixel':'export const metaRetailerId=()=>"";',

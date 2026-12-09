@@ -40,7 +40,7 @@ import Pagination from '../../../../components/ui/Pagination';
 import InfoTooltip from '../../../../components/ui/InfoTooltip';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
 import { describeWaError } from '../../../../lib/wa-errors';
-import { useToastContext } from '../../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import * as api from '../../../../api/client';
 
 export type LogChannel = 'whatsapp' | 'sms' | 'email' | 'voice' | 'rcs';
@@ -140,7 +140,7 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
   const [ statusFilter, setStatusFilter ] = useState<string>( 'all' );
   const [ page, setPage ] = useState( 1 );
   const [ deletingId, setDeletingId ] = useState<string | null>( null );
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
 
   // A prop beats a query param beats "all". The prop is a hub presetting its own
   // channel, so it must not be overridden by a stale URL.
@@ -276,6 +276,7 @@ const MessageLogsPage: React.FC<PageProps> = ( { channel, embedded } ) => {
 
   const content = (
     <>
+      { feedback }
       <div className="logs-page">
         { !embedded && (
           <PageHeader

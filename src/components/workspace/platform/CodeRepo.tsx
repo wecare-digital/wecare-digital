@@ -7,7 +7,6 @@ import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import * as api from '../../../api/client';
 

@@ -10,7 +10,7 @@ import React from 'react';
 import { useRouter } from 'next/router';
 import type { Contact } from '../../../api/client';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { contactDeliveryAddress } from '../../../lib/address-format';
 import CustomerManageData from '../../workspace/customers/ManageData';
@@ -205,7 +205,7 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
 
 const CustomerList: React.FC = () => {
   const router = useRouter();
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
 
   const [contacts, setContacts] = React.useState<Contact[]>([]);
@@ -489,6 +489,8 @@ const CustomerList: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {feedback}
 
       {!loadError && (
         <div className={styles.stats} aria-label="Customer directory summary">

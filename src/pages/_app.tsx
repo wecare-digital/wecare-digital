@@ -92,10 +92,8 @@ import ErrorBoundary from '../components/ErrorBoundary';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import PublicShare from '../components/PublicShare';
-import PublicToastProvider from '../components/public/PublicToastProvider';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
 import PublicPolicyDetails from '../components/public/PublicPolicyDetails';
-import { ToastProvider } from '../contexts/ToastContext';
 import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
 import { VERIFICATION } from '../config/analytics';
@@ -792,7 +790,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
   {
     return (
       <ErrorBoundary>
-        <PublicToastProvider>
         {/* THE ICON IS OUTSIDE THE `!isContentPublic` GATE BELOW, DELIBERATELY.
             These two tags used to sit inside that gate, and the gate itself is correct: /blog,
             its three paginated variants and /post/[slug] declare their own title, description,
@@ -1053,7 +1050,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
             makes that safe. Three mounts total: here, AuthGate in AuthShell.tsx, and the
             authenticated branch. */}
         { !focusedCheckout && <ErrorBoundary fallback={ null }><SupportWidget /></ErrorBoundary> }
-        </PublicToastProvider>
       </ErrorBoundary>
     );
   }
@@ -1144,7 +1140,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
             : routedPage;
 
           return (
-            <ToastProvider>
               <ConfirmProvider>
                 { authenticatedPage }
                 {/* THE SAME COMBINED WIDGET AS THE PUBLIC PAGES, so contact and
@@ -1160,7 +1155,6 @@ export default function App ( { Component, pageProps }: AppProps ) {
                     The retired legacy AI widget is no longer mounted. */}
                 <ErrorBoundary fallback={ null }><SupportWidget /></ErrorBoundary>
               </ConfirmProvider>
-            </ToastProvider>
           );
         } }
       </Shell>

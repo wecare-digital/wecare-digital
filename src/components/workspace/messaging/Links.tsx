@@ -11,7 +11,7 @@ import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
 import DateField from '../../ui/DateField';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 
@@ -133,7 +133,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
   const [ analyticsCode, setAnalyticsCode ] = useState<string | null>( null );
   const [ analyticsData, setAnalyticsData ] = useState<any>( null );
 
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const copyAction = useActionCopy();
   const confirm = useConfirm();
 
@@ -384,6 +384,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
   const content = (
       <div className="link-page">
+        { !showForm && feedback }
         <div className="link-page-header">
           <div>
             <h1>Link</h1>
@@ -488,6 +489,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <button className="link-modal-close" onClick={ () => { setShowForm( false ); resetForm(); } } aria-label="Close">&times;</button>
               </div>
               <div className="link-modal-body">
+                { feedback }
                 <label className="link-label">
                   Destination URL <span style={ { color: '#374151' } }>*</span>
                   <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />

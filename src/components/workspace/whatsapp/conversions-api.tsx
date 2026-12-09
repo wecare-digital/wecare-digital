@@ -121,7 +121,7 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
 
     const body = (
         <div style={ { maxWidth: 980, margin: '0 auto', padding: embedded ? 0 : 20 } }>
-      {feedback}
+            { feedback }
             <h1 style={ { fontSize: 22, fontWeight: 800, marginBottom: 4 } }>Conversions API — Click to WhatsApp</h1>
             <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginBottom: 18 } }>
                 Log in-thread conversion events (Purchase, Lead, …) back to Meta so Click-to-WhatsApp ad
