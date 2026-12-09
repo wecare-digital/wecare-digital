@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
 import type { LegalSection } from '../content/legal/types';
@@ -66,7 +66,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
   const searchId = useId();
   const indexId = useId();
   const dialogId = useId();
-  const dialogRef = useRef<HTMLDialogElement>( null );
+  const dialogRef = useRef<HTMLDialogElement | null>( null );
+  // Mirrors dialogRef so render can read the element without touching a ref.
+  const [ dialogEl, setDialogEl ] = useState<HTMLDialogElement | null>( null );
+  const setDialogNode = useCallback( ( node: HTMLDialogElement | null ) => { dialogRef.current = node; setDialogEl( node ); }, [] );
   const shortcutRef = useRef<HTMLButtonElement>( null );
   const openGroupsRef = useRef<string[]>( [] );
   const restoreFocusRef = useRef( false );
@@ -258,8 +261,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
 
   // A single navigation tree moves into the native dialog. The measured slot
   // keeps the original document geometry while the dialog is open.
-  const placeContents = ( contents: React.ReactElement ) => panelOpen && dialogRef.current
-    ? createPortal( contents, dialogRef.current ) : contents;
+  const placeContents = ( contents: React.ReactElement ) => panelOpen && dialogEl
+    ? createPortal( contents, dialogEl ) : contents;
 
   return (
     <div className="lgd">
@@ -337,7 +340,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       </nav> ) }
       </div>
 
-      <dialog ref={ dialogRef } id={ dialogId } className="lgd-contents-dialog" aria-label="Page contents"
+      <dialog ref={ setDialogNode } id={ dialogId } className="lgd-contents-dialog" aria-label="Page contents"
         onCancel={ event => { event.preventDefault(); closePanel(); } }
         onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
         <button type="button" className="lgd-close-panel" aria-label="Close" onClick={ () => closePanel() }>

@@ -38,6 +38,8 @@ interface TableProps<T> {
   regionClassName?: string;
   tableClassName?: string;
   rowClassName?: (item: T) => string | undefined;
+  /** Optional pointer shortcut for opening a row. Keep a keyboard path inside the row too. */
+  onRowClick?: (item: T) => void;
 }
 
 function Table<T extends Record<string, any>>({
@@ -55,6 +57,7 @@ function Table<T extends Record<string, any>>({
   regionClassName,
   tableClassName,
   rowClassName,
+  onRowClick,
 }: TableProps<T>) {
   const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
@@ -88,7 +91,7 @@ function Table<T extends Record<string, any>>({
               <tr><td colSpan={columns.length + (selectable ? 1 : 0)} style={emptyStyle}><EmptyState title={emptyMessage} compact /></td></tr>
             ) : (
               data.map(item => (
-                <tr key={String(item[keyField])} className={rowClassName?.(item)} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb' }}>
+                <tr key={String(item[keyField])} className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle}>
                       <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} className="wc-check" />
