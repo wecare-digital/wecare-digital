@@ -3,6 +3,7 @@ import Link from 'next/link';
 import OutgoingMessageContent from './OutgoingMessageContent';
 import Table from '../../ui/Table';
 import * as api from '../../../api/client';
+import Button from '../../ui/Button';
 import {FRAMEWORK_TEMPLATES, FRAMEWORK_INPUTS, FRAMEWORK_GAPS, frameworkStages,
   frameworkCounts, type FrameworkSection, type TemplateRole} from '../../../lib/paymentFramework';
 
@@ -71,9 +72,9 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
             <strong>{counts.messages} planned outgoing template messages</strong>.
             Processing and Completed reuse one template. Failures and optional resends can change actual counts.</p>
         </div>
-        <button type="button" onClick={() => setRefresh(current => current + 1)} disabled={loading}>
+        <Button variant="secondary" size="sm" type="button" onClick={() => setRefresh(current => current + 1)} disabled={loading}>
           {loading ? 'Checking references…' : 'Refresh template and timing checks'}
-        </button>
+        </Button>
       </header>
       <p className="pf-status" role="status">Source-defined framework · {checkedAt ? `lookups checked ${checkedAt} IST` : 'live lookups pending'}.
         {' '}Template approval lookup does not prove a customer send, delivery or payment.</p>

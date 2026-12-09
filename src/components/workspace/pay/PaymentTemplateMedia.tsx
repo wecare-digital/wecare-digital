@@ -8,6 +8,7 @@
 import React from 'react';
 import * as api from '../../../api/client';
 import type { ServicePaymentTemplates } from '../../../lib/servicePricing';
+import Button from '../../ui/Button';
 
 interface Props {
   templates?: ServicePaymentTemplates | null;
@@ -69,9 +70,9 @@ const PaymentTemplateMedia: React.FC<Props> = ( { templates, serviceLabel, signe
       </div>
       { signedPreview && (
         <div className="payment-media-signed">
-          <button type="button" disabled={ loading } onClick={ () => { void refreshSignedPreview(); } }>
+          <Button variant="secondary" size="sm" type="button" disabled={ loading } onClick={ () => { void refreshSignedPreview(); } }>
             { loading ? 'Loading signed S3 media…' : signed ? 'Refresh 60-second S3 preview' : 'Preview approved S3 header and item image' }
-          </button>
+          </Button>
           <small>{ signed ? 'Signed preview valid for up to 60 seconds; never forwarded to customers.' : 'The approved source images remain read-only.' }</small>
           { error && <small role="alert">{ error }</small> }
         </div>
