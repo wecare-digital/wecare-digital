@@ -27,7 +27,7 @@ ManageData (2), ContactCleanupPanel, VaultLogs, WhatsApp templates, WABA dashboa
 
 ## Remaining legacy components
 
-Migrated the listed Voice, SMS, PayFlow, Scheduled, Analytics, Content, Search, Automation, Push, campaign, templates and WhatsAppServiceLogs empty/loading cases to shared EmptyState/DataLoading. Migrated Voice, SMS, PayFlow, Content and campaign search fields to WorkspaceSearchField with unchanged string callback semantics. Shared Table now uses the same data states.
+Migrated the listed Voice, SMS, PayFlow, Scheduled, Analytics, Content, Search, Automation, Push, campaign, templates and WhatsAppServiceLogs empty/loading cases to shared EmptyState/DataLoading. Shared Table uses the same data states. PR #3109 also migrates 13 controlled dropdowns and 23 search fields; operation callbacks and search refs are preserved.
 
 Other known legacy items: remaining toast call sites and older local buttons (staged by V6 and V7 PRs), and local modal markup that predates the shared Modal.
 
@@ -47,3 +47,6 @@ Plan:
 
 ## Follow-up
 V7 shared in-flow notice now uses a two-line message/status and trailing glyph. Design gallery native selection samples and legal acceptance checkbox use the shared selection foundation. Remaining operation-specific migrations and browser acceptance are not marked complete.
+
+## Gallery consolidation (this PR)
+`DesignReference` is now one master page: Reference specimens, Public components, Workspace catalog. The view toggle was removed.

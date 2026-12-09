@@ -812,9 +812,10 @@
 @media(max-width:767px) { .wc-public-feedback-slot:not(:empty) { padding-block-start:calc(96px + var(--safe-top,0px)); } }
 [data-wc-action-feedback-slot="dialog"] { min-width:0; padding-inline:16px; }
 [data-wc-unified-action-notice-host] { position:static; min-inline-size:0; max-inline-size:100%; margin:8px 0; }
-/* Compatibility feedback uses the same card, including neutral urgent accents. */
+/* Reference 2: every outcome is the same pale green card; the status line and glyph carry the meaning. */
 [data-wc-action-feedback][data-notice-tone="warning"],
-[data-wc-action-feedback][data-notice-tone="error"] { border-inline-start:3px solid var(--danger); }
+[data-wc-action-feedback][data-notice-tone="error"] { background:var(--public-status-surface, #f3f9e0); }
+@media(forced-colors:active) { [data-wc-action-feedback][data-notice-tone="warning"], [data-wc-action-feedback][data-notice-tone="error"] { background:Canvas; } }
 .wc-contextual-feedback__glyph [data-field-feedback-glyph] { background:transparent!important; color:inherit!important; }
 
 /* ========================================
