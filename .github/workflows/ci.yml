@@ -2,6 +2,9 @@ name: CI
 # One job, one required check. Branch protection on wecare.digital requires the
 # job name "Public release regression checks"; keep it unchanged.
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
+# Kept minimal by owner decision (9 Dec 2026): pinned install and type-checked
+# production build only. Amplify retains release contracts, exported-route and
+# production credential checks. Browser regressions remain available on demand.
 on:
   pull_request:
     branches: [wecare.digital]
