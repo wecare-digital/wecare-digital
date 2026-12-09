@@ -1,5 +1,6 @@
 import React from 'react';
 import BrandMark from './BrandMark';
+import { HOME_HERO_PALETTE } from '../lib/publicHeroRotation';
 
 interface BrandBadgeProps {
   /** Page/product identity; not an action or a status. */
@@ -7,9 +8,8 @@ interface BrandBadgeProps {
 }
 
 /**
- * The canonical public hero eyebrow. Keep the established first-party lime/forest
- * pair; neither a new product hue nor the rotating headline's current colour is
- * needed here. The mark and type share the same ink.
+ * The canonical eyebrow: unchanged lime/forest resting state, with a finite
+ * arrival through Home's existing colour pairs. No new palette or label.
  *
  * This component owns its paint (styled-jsx cannot reach a composite child).
  * A dedicated shrinkable label lets long names reflow at narrow widths and zoom
@@ -17,7 +17,13 @@ interface BrandBadgeProps {
  * outside the badge. Brand labels remain intact through LanguageBar translation.
  */
 const BrandBadge: React.FC<BrandBadgeProps> = ( { label } ) => (
-  <span className="brand-badge" data-wc-no-translate="true">
+  <span className="brand-badge" data-wc-no-translate="true"
+    style={ {
+      '--brand-badge-amber': HOME_HERO_PALETTE[0].tint,
+      '--brand-badge-purple': HOME_HERO_PALETTE[1].tint,
+      '--brand-badge-green': HOME_HERO_PALETTE[2].tint,
+      '--brand-badge-blue': HOME_HERO_PALETTE[3].tint,
+    } as React.CSSProperties }>
     <BrandMark />
     <span className="brand-badge-label">{ label }</span>
     <style jsx>{ `
@@ -35,6 +41,16 @@ const BrandBadge: React.FC<BrandBadgeProps> = ( { label } ) => (
         letter-spacing:inherit;text-align:center;overflow-wrap:anywhere;
       }
       @media(min-width:768px){.brand-badge{font-size:18px}}
+      @media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+        .brand-badge{animation:brand-badge-colour-enter 1.2s ease-in-out both}
+        @keyframes brand-badge-colour-enter{
+          0%{background-color:var(--brand-badge-amber)}
+          25%{background-color:var(--brand-badge-purple)}
+          50%{background-color:var(--brand-badge-green)}
+          75%{background-color:var(--brand-badge-blue)}
+          100%{background-color:var(--public-brand-lime)}
+        }
+      }
     ` }</style>
   </span>
 );
