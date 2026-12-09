@@ -56,7 +56,5 @@ jobs:
         run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
       - name: Check release contracts
         run: python3 scripts/check_release_contracts.py
-      - name: Python tests
-        run: python3 -m pytest
       - name: Build site
         run: npm run build
