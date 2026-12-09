@@ -115,20 +115,21 @@ export async function listFlowSubmissions(){return [];}
       await page.mouse.move(0,0);
       for(const [name,field] of [['select',filter],['date',standaloneDate]]){
         await field.waitFor();
+        assert.equal(await field.evaluate(el=>getComputedStyle(el.closest('[data-shared-field]')).backgroundColor),'rgb(243, 249, 224)',name+' integrated resting surface');
         const rest=await fieldSkin(field);
-        assert.equal(rest.background,'rgba(209, 244, 112, 0.22)',name+' resting tint');
-        assert.equal(rest.radius,'6px',name+' resting radius');
+        assert.equal(rest.background,'rgba(0, 0, 0, 0)',name+' transparent value surface inside V4 field');
+        assert.equal(rest.radius,'13px',name+' resting radius');
         assert.equal(rest.border,'0px 0px 0px 0px',name+' resting border');
         await field.focus();await focused(field);
         const active=await fieldSkin(field);
-        assert.equal(active.background,'rgb(209, 244, 112)',name+' focus tint');
+        assert.equal(active.background,'rgba(0, 0, 0, 0)',name+' active value surface inside V4 field');
         assert.equal(active.border,'0px 0px 0px 0px',name+' focus border');
         assert.equal(active.shadow,'none',name+' no focus glow');
         assert.equal(active.outline,'none',name+' normal non-perimeter focus');
         assert.ok(active.image.includes('linear-gradient(rgb(26, 58, 42), rgb(26, 58, 42))'),name+' visible ink mark');
-        assert.ok(active.size.includes('3px 16px'),name+' mark size');
-        assert.ok(scenario.rtl ? /right 4px|calc\(100% - 4px\)/.test(active.position) : /(?:left )?4px/.test(active.position),name+' logical-start mark: '+active.position);
-        if(name==='select')assert.ok(active.image.includes('url('),name+' retains existing arrow');
+        assert.ok(active.size.includes('24px 2px'),name+' mark size');
+        assert.ok(scenario.rtl ? /right 12px|calc\(100% - 12px\)/.test(active.position) : /(?:left )?12px/.test(active.position),name+' logical-start mark: '+active.position);
+        if(name==='select')assert.equal(await field.locator('.public-lime-arrow').count(),1,name+' circular arrow');
         assert.ok(Math.abs(rest.width-active.width)<1&&Math.abs(rest.height-active.height)<1,name+' focus geometry');
         await opener.focus();
         assert.equal((await fieldSkin(field)).background,rest.background,name+' blur restores tint');

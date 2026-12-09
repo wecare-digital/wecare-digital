@@ -44,8 +44,9 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
-import { PublicSearchAccessories, PublicSearchLabel } from '../PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from '../PublicSearchControls';
 import { PublicLimeArrow } from '../PublicSearchDropdown';
+import { FieldGlyph } from './FieldFeedback';
 import { rankPickerOptions } from '../../lib/navigationSearch';
 
 export type SelectOption = { value: string; label: string; disabled?: boolean };
@@ -381,7 +382,7 @@ const Select: React.FC<SelectProps> = ( {
         : ( labelledBy ?? ( label ? labelId : undefined ) );
 
     return (
-        <div className={ [ 'ui-field', publicMenu && 'public-form-select', className ].filter( Boolean ).join( ' ' ) } style={ style }>
+        <div className={ [ 'ui-field', publicMenu && 'public-form-select', className ].filter( Boolean ).join( ' ' ) } style={ style } data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }>
             { label !== undefined && (
                 /*
                  * The visible label the component OWNS. 18 selects in 13 files sit inside a
@@ -425,7 +426,7 @@ const Select: React.FC<SelectProps> = ( {
                 <span className={ selected ? 'ui-select-value' : 'ui-select-placeholder' }>
                     { triggerText }
                 </span>
-                { publicMenu && <PublicLimeArrow direction={ open && !isDisabled ? 'up' : 'down' } /> }
+                { invalid && <FieldGlyph state="invalid" /> }<PublicLimeArrow direction={ open && !isDisabled ? 'up' : 'down' } />
             </button>
 
             { /* So a native <form> submission and new FormData( form ) still see the field.
@@ -481,7 +482,7 @@ const Select: React.FC<SelectProps> = ( {
                                     ref={ element => { optionRefs.current[ index ] = element; } }
                                     onClick={ () => { if ( !option.disabled ) commit( option.value ); } }
                                 >
-                                    { option.label }
+                                    <span className="shared-option-label">{ option.label }</span><PublicResultCheck selected={ index === selectedIndex } />
                                 </li>
                             );
                         } );

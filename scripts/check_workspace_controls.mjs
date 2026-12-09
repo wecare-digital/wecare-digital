@@ -56,3 +56,16 @@ const browserFixture=read('scripts/verify_workspace_controls.mjs');
 assert.ok(browserFixture.includes('visible high-contrast outline'));
 assert.ok(browserFixture.includes('focus geometry'));
 console.log('Workspace control contracts passed: stale-search guards, keyboard, scoped picker geometry, and unchanged value signatures.');
+
+// V4/V5 shared foundation: new coverage, no changes to value contracts.
+assert.ok(read("src/components/ui/Select.tsx").includes("data-shared-field="),"src/components/ui/Select.tsx data-shared-field=");
+assert.ok(read("src/components/ui/DateField.tsx").includes("data-shared-field="),"src/components/ui/DateField.tsx data-shared-field=");
+assert.ok(read("src/components/ui/TimeField.tsx").includes("data-shared-field="),"src/components/ui/TimeField.tsx data-shared-field=");
+assert.ok(read("src/components/ui/DateTimeField.tsx").includes("data-shared-field="),"src/components/ui/DateTimeField.tsx data-shared-field=");
+assert.ok(read("src/components/ui/ColorField.tsx").includes("data-shared-field="),"src/components/ui/ColorField.tsx data-shared-field=");
+assert.ok(read("src/components/ui/Select.tsx").includes("<PublicResultCheck selected="),"src/components/ui/Select.tsx <PublicResultCheck selected=");
+assert.ok(read("src/components/SearchModal.tsx").includes("<PublicSearchLabel>"),"src/components/SearchModal.tsx <PublicSearchLabel>");
+assert.ok(read("src/components/workspace/messaging/Search.tsx").includes("<PublicSearchLabel>"),"src/components/workspace/messaging/Search.tsx <PublicSearchLabel>");
+assert.ok(read("src/styles/workspace-shell.css").includes("/* V4 labelled staff forms */"),"src/styles/workspace-shell.css /* V4 labelled staff forms */");
+assert.ok(read("src/styles/public-commerce-foundation.css").includes("/* V4 shared picker foundation */"),"src/styles/public-commerce-foundation.css /* V4 shared picker foundation */");
+assert.ok(read("src/components/workspace/platform/DesignReference.tsx").includes("<FieldFeedbackFrame"),"src/components/workspace/platform/DesignReference.tsx <FieldFeedbackFrame");

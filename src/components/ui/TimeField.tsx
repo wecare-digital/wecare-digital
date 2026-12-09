@@ -130,6 +130,7 @@ const TimeField: React.FC<TimeFieldProps> = ( {
         <div
             className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) }
             style={ style }
+            data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }
             role="group"
             id={ id }
             aria-label={ ariaLabel }

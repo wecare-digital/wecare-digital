@@ -9,6 +9,9 @@ import { getAllNavItems } from '../config/navigation';
 import * as api from '../api/client';
 import { lockScroll, unlockScroll } from '../lib/scrollLock';
 import SearchClearButton from './SearchClearButton';
+import { PublicSearchLabel } from './PublicSearchControls';
+import { PublicLimeArrow } from './PublicSearchDropdown';
+import { FieldGlyph } from './ui/FieldFeedback';
 import { workspaceResultIndex, workspaceSearchIsCurrent } from '../lib/workspaceControlContracts';
 
 interface SearchResult {
@@ -323,6 +326,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       <div ref={ modalRef } className="search-modal" role="dialog" aria-modal="true" aria-label="Search workspace"
         onKeyDown={ handleDialogKey } onClick={ e => e.stopPropagation() }>
         <div className="search-input-wrapper">
+          <PublicSearchLabel>Search workspace</PublicSearchLabel>
 
           {/* Universal search is backed by the operational APIs below; the optional
               contacts/messages props are only an immediate local fast-path. */}
@@ -333,7 +337,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             onChange={ e => changeQuery( e.target.value ) }
             autoComplete="off" spellCheck={ false }
             onKeyDown={ handleKeyDown }
-            placeholder="Search customer, order, invoice, payment, service or link…"
             role="combobox"
             aria-expanded={ results.length > 0 }
             aria-autocomplete="list"
@@ -345,7 +348,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           <button type="button" className="search-close" aria-label="Close search" onClick={ dismiss }>Close</button>
         </div>
 
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
         <div className="search-results" id={ listId } role="listbox" aria-label="Search results" aria-busy={ searching } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
@@ -357,14 +360,14 @@ const SearchModal: React.FC<SearchModalProps> = ( {
                 onClick={ () => activate( result ) }
                 onMouseEnter={ () => setSelectedIndex( index ) }
               >
-                <div className="search-result-icon">{ result.icon }</div>
+                
                 <div className="search-result-info">
                   <div className="search-result-title">{ result.title }</div>
                   { result.subtitle && (
                     <div className="search-result-subtitle">{ result.subtitle }</div>
                   ) }
                 </div>
-                <div className="search-result-type">{ result.type }</div>
+                <div className="search-result-type">{ result.type }</div><PublicLimeArrow direction="right" />
               </div>
             ) ) }
         </div>
@@ -420,6 +423,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           border-radius:var(--public-search-field-radius);
           background:var(--public-search-field-surface);
         }
+        .search-overlay .search-input-wrapper > [data-public-field-label-row]{grid-column:1/-1}
+        .search-overlay .search-input-wrapper:focus-within > [data-public-field-label-row] > [data-public-field-label]{background:var(--public-brand-lime)}
         .search-overlay .search-input-wrapper:focus-within{
           background:var(--public-search-active-surface);
           border-color:var(--public-brand-lime);
@@ -477,7 +482,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           min-height:62px;
           padding:10px 12px;
           display:grid;
-          grid-template-columns:40px minmax(0,1fr) auto;
+          grid-template-columns:minmax(0,1fr) minmax(0,30%) 30px;
           align-items:center;
           gap:12px;
           border:1px solid transparent;
@@ -594,10 +599,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           }
           .search-overlay .search-result-item{
             min-height:68px;
-            grid-template-columns:40px minmax(0,1fr);
+            grid-template-columns:minmax(0,1fr) 30px;
           }
           .search-overlay .search-result-type{
-            grid-column:2;
+            grid-column:1;
+            grid-row:2;
             justify-self:start;
             margin-top:2px;
           }
@@ -606,6 +612,13 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           }
         }
 
+        .search-overlay .search-result-type{white-space:normal;overflow-wrap:anywhere;background:transparent;text-align:end}
+        .search-overlay .search-status{display:flex;align-items:center;gap:8px}
+        .search-overlay .search-input-wrapper{border-radius:13px;row-gap:0;padding-block-start:0}
+        .search-overlay .search-input-wrapper .public-search-clear{border:0;border-radius:50%;background:var(--public-brand-lime);background-clip:content-box;padding:6px}
+        .search-overlay .search-input-wrapper .public-search-clear svg{width:18px;height:18px}
+        @media(max-width:640px){.search-overlay .search-result-item > .public-lime-arrow{grid-column:2;grid-row:1/3}}
+        @media(forced-colors:none){.search-overlay .search-input-wrapper input:focus-visible{box-shadow:none!important;background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink));background-size:24px 2px;background-position:4px calc(100% - 3px);background-repeat:no-repeat}.search-overlay :is(.search-close,.public-search-clear):focus-visible{outline:0!important;background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink));background-size:16px 2px;background-position:center calc(100% - 4px);background-repeat:no-repeat}}
         @media(max-width:340px){
           .search-overlay .search-input-wrapper{gap:4px;padding-inline:8px}
           .search-overlay .search-close{font-size:12px}

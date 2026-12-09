@@ -46,6 +46,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import Popover, { type PopoverDismissReason, type PopoverLayer } from './Popover';
+import { FieldGlyph } from './FieldFeedback';
 import { useSyncedDraft } from './useSyncedDraft';
 
 type DateFieldBaseProps = {
@@ -374,14 +375,14 @@ const DateField: React.FC<DateFieldProps> = ( {
     const monthLabel = `${ MONTHS[ view.month - 1 ] } ${ view.year }`;
 
     return (
-        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style }>
+        <div className={ [ 'ui-field', className ].filter( Boolean ).join( ' ' ) } style={ style } data-shared-field="" data-shared-label={ label !== undefined ? 'true' : undefined }>
             { label !== undefined && (
                 <label
                     className="ui-field-label"
                     id={ ariaLabel ? undefined : labelId }
                     htmlFor={ id }
                 >
-                    { label }
+                    { label } <span className="shared-date-format" aria-hidden="true">(DD/MM/YYYY)</span>
                 </label>
             ) }
 
@@ -396,7 +397,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                     value={ text }
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder="DD/MM/YYYY"
+                    placeholder={ label !== undefined ? undefined : "DD/MM/YYYY" }
                     disabled={ disabled }
                     required={ required || undefined }
                     aria-label={ ariaLabel }
@@ -410,6 +411,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                         if ( e.key === 'Enter' ) { e.preventDefault(); commitText(); }
                     } }
                 />
+                { invalid && <FieldGlyph state="invalid" /> }
                 <button
                     ref={ triggerRef }
                     type="button"
