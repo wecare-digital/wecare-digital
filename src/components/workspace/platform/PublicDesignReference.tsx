@@ -135,7 +135,7 @@ export default function PublicDesignReference() {
               </div>
             </FieldFeedbackFrame>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
-            <button type="button" data-public-action="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</button>
+            <button type="button" data-public-action="" data-wc-action="primary" data-wc-action-arrow="" disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }><span>Submit sample</span></button>
           </div>
         </section>
         <section className="reference-section" aria-labelledby="ref-shared-title">
@@ -147,14 +147,14 @@ export default function PublicDesignReference() {
             <IconButton appearance="public" icon="copy" ariaLabel="Copy public example" />
             <IconButton appearance="public" icon="refresh" ariaLabel="Refreshing public example" loading />
             <InfoTooltip appearance="public" label="About this sample" content="This is a local sample. No request is sent." />
-            <button type="button" data-public-action="" onClick={ () => setSampleDialog( true ) }>Open sample dialog</button>
+            <button type="button" data-public-action="" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => setSampleDialog( true ) }><span>Open sample dialog</span></button>
           </div>
           <Modal appearance="public" isOpen={ sampleDialog } onClose={ closeSampleDialog } title="Sample dialog"
-            footer={ <button type="button" data-public-action="" onClick={ closeSampleDialog }>Done</button> }>
+            footer={ <button type="button" data-public-action="" data-wc-action="primary" data-wc-action-arrow="" onClick={ closeSampleDialog }><span>Done</span></button> }>
             <p>Shared dialog, keyboard focus and scroll lock. This is not a real customer request.</p>
           </Modal>
           <details>
-            <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Sample details</summary>
+            <summary data-public-action="" data-public-disclosure="action" data-wc-action="secondary"><span>Sample details</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></summary>
             <p className="reference-meta">Native disclosure with no request or external service.</p>
           </details>
           <div className="reference-form">

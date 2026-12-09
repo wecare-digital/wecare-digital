@@ -3452,6 +3452,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       <span className="nc-v10-field-label">From</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>{ 'Search place' }</PublicSearchLabel>
                         <input
                           id="vl-live-world-from"
                           type="search"
@@ -3506,6 +3507,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       <span className="nc-v10-field-label">To</span>
                       
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
+                        <PublicSearchLabel>{ 'Search place' }</PublicSearchLabel>
                         <input
                           id="vl-live-world-to"
                           type="search"
@@ -3679,10 +3681,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     <button
                       type="button"
                       className="vl-live-route-check"
+                      data-wc-action="primary" data-wc-action-arrow=""
+                      aria-busy={ routeLoading || undefined }
                       disabled={ !routeFrom || !routeTo || routeLoading }
                       onClick={ () => { void checkRoute(); } }
                     >
-                      { routeLoading ? 'Checking route…' : 'Check route' }
+                      <span>{ routeLoading ? 'Checking route…' : 'Check route' }</span>
                     </button>
                     { routeError && (
                       <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>

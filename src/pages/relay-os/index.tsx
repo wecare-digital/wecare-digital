@@ -496,8 +496,8 @@ response = requests.post(
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>
               </div>
               <div className="api-wa-row">
-                <a className="api-wa-link" href="https://wa.me/message/APDM5HUWH26SG1" target="_blank" rel="noopener noreferrer">
-                  Open demo in WhatsApp <span aria-hidden="true">↗</span>
+                <a className="api-wa-link" data-wc-action="primary" data-wc-action-arrow="" href="https://wa.me/message/APDM5HUWH26SG1" target="_blank" rel="noopener noreferrer">
+                  <span>Open demo in WhatsApp</span>
                 </a>
               </div>
             </div>

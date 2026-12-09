@@ -597,7 +597,7 @@ const ContactLocation: React.FC = () => {
             { mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
             { mapStatus === 'failed' && <>
               <p className="cl-map-status" role="status">Map could not load. Trying the basic map.</p>
-              <button type="button" className="cl-cta cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</button>
+              <button type="button" className="cl-cta cl-map-retry" data-wc-action="secondary" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }><span>Try again</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" /></svg></span></button>
             </> }
           </div>
         ) }
@@ -620,8 +620,8 @@ const ContactLocation: React.FC = () => {
           <p className="cl-label">Email</p>
           <p className="cl-value"><a className="cl-link" href={ `mailto:${EMAIL}` }>{ EMAIL }</a></p>
 
-          <a className="cl-cta" href={ DIRECTIONS_URL } target="_blank" rel="noopener noreferrer">
-            Get directions
+          <a className="cl-cta" data-wc-action="primary" data-wc-action-arrow="" href={ DIRECTIONS_URL } target="_blank" rel="noopener noreferrer">
+            <span>Get directions</span>
           </a>
         </div>
       </div>
@@ -808,20 +808,8 @@ const ContactLocation: React.FC = () => {
 
         /* Full-strength lime with #1a3a2a type: the contract's own-surface pairing, and
            the single actionable surface in this section. */
-        .cl-cta{
-          display:inline-flex;align-items:center;min-height:var(--public-cta-height);margin-top:28px;
-          padding:0 26px;border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
-          background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-          transition:background-color .2s,transform .2s,box-shadow .2s;
-        }
-        .cl-cta:hover{background:#fff;transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-        .cl-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
-
-        @media(prefers-reduced-motion:reduce){
-          .cl-cta{transition:none}
-          .cl-cta:hover{transform:none}
-        }
-
+        /* Visuals come from the shared V6 action ([data-wc-action]); only placement is local. */
+        .cl-cta{margin-top:28px}
         @media(max-width:899px){
           /* One column below 900px. Keep the existing 16:9 tablet treatment;
              portrait phones receive their own taller map viewport below. */

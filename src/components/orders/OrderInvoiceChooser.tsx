@@ -88,16 +88,17 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
     </fieldset>
-    { !paymentsReady && <p role="status">Request invoices have not been loaded. <button data-public-action="" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</button></p> }
+    { !paymentsReady && <p role="status">Request invoices have not been loaded. <button data-public-action="" data-wc-action="secondary" data-wc-action-size="sm" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }><span>Refresh</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" /></svg></span></button></p> }
     { current === 'none' && <p role="status">This invoice is not available yet. Check again later.</p> }
     { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this invoice. Try again.</p> }
     { bulkError && <p role="alert">{ bulkError }</p> }
     <div className="oic-actions">
-      <button data-public-action="" type="button" disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
-        { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</button>
+      <button data-public-action="" data-wc-action="primary" aria-busy={ current === 'busy' || undefined } type="button" disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
+        <span>{ current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span></button>
       <button data-public-action="" type="button" disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
-        onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</button>
-      <button data-public-action="" type="button" onClick={ onClose }>Cancel</button>
+        data-wc-action="secondary" aria-busy={ bulkBusy || undefined }
+        onClick={ () => void downloadAll() }><span>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg></span></button>
+      <button data-public-action="" data-wc-action="quiet" type="button" onClick={ onClose }><span>Cancel</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M18 6 6 18M6 6l12 12" /></svg></span></button>
     </div>
     <style jsx>{`
       .oic{width:min(100%,560px);margin:0 auto 24px;box-sizing:border-box;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px);border:0;border-radius:0;background:transparent;color:var(--public-text);overflow-wrap:anywhere}

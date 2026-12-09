@@ -40,6 +40,7 @@ import Link from 'next/link';
 import SEO from '../SEO';
 import RotatingHero from '../RotatingHero';
 import CustomerVaultChrome from '../public/CustomerVaultChrome';
+import ActionGlyph from '../ui/ActionGlyph';
 import { publicActionText, publicApiFailureText } from '../../lib/publicActionNotices';
 import type { CycleWord } from '../RotatingHero';
 import { homeHeroWords } from '../../lib/publicHeroRotation';
@@ -528,14 +529,14 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                         <div className="sf-load-error">
                             <button type="button" className="sf-file-action-button sf-secondary-btn" data-wc-action="secondary"
                                 onClick={ () => { window.location.reload(); } }
-                                aria-label={ error ? 'Retry file access. ' + error : 'Retry file access' }>Try again</button>
+                                aria-label={ error ? 'Retry file access. ' + error : 'Retry file access' }><span>Try again</span><ActionGlyph><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" /></svg></ActionGlyph></button>
                         </div>
                     ) }
                     { stage === 'files' && (
                         <div className="sf-form">
                             { files.length === 0 && (
                                 <div className="sf-empty-state">
-                                    <Link className="sf-back-link" data-wc-action="secondary" href="/orders/">Back to Orders</Link>
+                                    <Link className="sf-back-link" data-wc-action="secondary" href="/orders/"><span>Back to Orders</span><span data-wc-action-glyph="" aria-hidden="true"><svg data-wc-direction-arrow="" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M19 12H5m6-6-6 6 6 6" /></svg></span></Link>
                                 </div>
                             ) }
 
@@ -585,9 +586,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 ? 'Payment verified. Your 24-hour access begins with your first download. Download file.'
                                                                 : 'Download file' }
                                                     >
-                                                        { working === file.fileId ? 'Preparing…'
+                                                        <span>{ working === file.fileId ? 'Preparing…'
                                                             : feedback?.source === 'download' && feedback.kind === 'error'
-                                                                ? 'Retry download' : 'Download' }
+                                                                ? 'Retry download' : 'Download' }</span>
+                                                        <ActionGlyph busy={ working === file.fileId }>{ feedback?.source === 'download' && feedback.kind === 'error' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" /></svg> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14" /></svg> }</ActionGlyph>
                                                     </button>
                                                 </div>
                                             </>
@@ -596,14 +598,14 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                 <button type="button"
                                                     className="sf-file-action-button sf-download-button sf-expired-button" data-wc-action="secondary"
                                                     disabled>
-                                                    { fileStatusLabel( state ) }
+                                                    <span>{ fileStatusLabel( state ) }</span><ActionGlyph />
                                                 </button>
                                             </div>
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
                                                 <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary"
                                                     disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
-                                                    { fileStatusLabel( state ) }
+                                                    <span>{ fileStatusLabel( state ) }</span><ActionGlyph />
                                                 </button>
                                             </div>
                                         ) : state === 'UNPAID' ? (
@@ -631,9 +633,10 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 aria-label={ feedback?.source === 'website' && feedback.kind === 'error'
                                                                     ? feedback.message + ' Review website checkout.'
                                                                     : undefined }>
-                                                                { working === file.fileId ? 'Preparing cart…'
+                                                                <span>{ working === file.fileId ? 'Preparing cart…'
                                                                     : payablePrice === null ? 'Price unavailable'
-                                                                        : 'Continue to checkout' }
+                                                                        : 'Continue to checkout' }</span>
+                                                                <ActionGlyph busy={ working === file.fileId } />
                                                             </button>
                                                         </div>
                                                     </div>

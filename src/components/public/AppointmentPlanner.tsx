@@ -190,7 +190,7 @@ export default function AppointmentPlanner (): React.ReactElement {
       <p><strong>Status:</strong> Awaiting review</p>
       <p>WECARE will review your preferences and contact you about the next steps. Your appointment is confirmed only when the hospital accepts it and the details are shared with you.</p>
       <p>No payment was collected for this submission.</p>
-      <div className={ styles.actions }><button data-public-action="" type="button" onClick={ () => { pending.current = null; setReceipt( null ); setForm( EMPTY ); setError( '' ); } }>Start another request</button></div>
+      <div className={ styles.actions }><button data-public-action="" data-wc-action="secondary" data-wc-action-arrow="" type="button" onClick={ () => { pending.current = null; setReceipt( null ); setForm( EMPTY ); setError( '' ); } }><span>Start another request</span></button></div>
     </div> : <form method="post" onSubmit={ event => { void submit( event ); } }>
       <fieldset className={ styles.requestFields } disabled={ busy || uncertain }>
         <legend>Hospital and appointment preferences</legend>
@@ -220,15 +220,15 @@ export default function AppointmentPlanner (): React.ReactElement {
         </div>
       </fieldset>
       { error && !preferredDateError && <PublicNotice mode="inline" tone="error" message={ error } /> }
-      { uncertain ? <div className={ styles.actions }><button data-public-action="" type="button" disabled={ busy } onClick={ () => { void submit(); } }>{ busy ? 'Checking request…' : 'Retry the same request' }</button></div>
-        : <div className={ styles.actions }><button data-public-action="" type="submit" disabled={ busy }>{ busy ? 'Submitting…' : 'Submit request' }</button></div> }
+      { uncertain ? <div className={ styles.actions }><button data-public-action="" data-wc-action="primary" data-wc-action-arrow="" aria-busy={ busy || undefined } type="button" disabled={ busy } onClick={ () => { void submit(); } }><span>{ busy ? 'Checking request…' : 'Retry the same request' }</span></button></div>
+        : <div className={ styles.actions }><button data-public-action="" data-wc-action="primary" data-wc-action-arrow="" aria-busy={ busy || undefined } type="submit" disabled={ busy }><span>{ busy ? 'Submitting…' : 'Submit request' }</span></button></div> }
       <p className={ styles.help }>Submission is free. We explain any service charges before you agree to paid assistance. Hospital acceptance is required for an appointment.</p>
     </form> }
     { signInOpened && <p role="status" className={ styles.help }>Complete WhatsApp sign-in in the opened tab, then return here. Your form stays filled; you can submit your request or view history after signing in.</p> }
     { needsSignIn && <section className={ styles.panel } aria-labelledby="ay-signin-title">
       <h3 id="ay-signin-title" ref={ signInHeading } tabIndex={ -1 }>Sign in to submit your request</h3>
       <p>If sign-in did not open, use the link below. Your form stays open here. Return after signing in to submit your request or view history.</p>
-      <div className={ styles.actions }><a data-public-action="" className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer">Sign in with WhatsApp (new tab)</a></div>
+      <div className={ styles.actions }><a data-public-action="" data-wc-action="primary" data-wc-action-arrow="" className={ styles.signInLink } href={ AUTH_URL } target="_blank" rel="noopener noreferrer"><span>Sign in with WhatsApp (new tab)</span></a></div>
     </section> }
     <section className={ styles.panel } aria-labelledby="ay-history">
       <h3 id="ay-history">Your submitted requests</h3>
@@ -236,8 +236,8 @@ export default function AppointmentPlanner (): React.ReactElement {
       { historyLoaded && !history.length && !historyError && <p className={ styles.help }>Your submitted requests will appear here for 30 days.</p> }
       <ul className={ styles.requestList }>{ history.map( item => <li key={ item.requestId }><span className={ styles.reference }>{ item.requestId }</span><br />Awaiting review · { new Date( item.createdAt * 1000 ).toLocaleDateString( 'en-IN', { timeZone: 'Asia/Kolkata' } ) }</li> ) }</ul>
       <div className={ styles.actions }>
-        { nextAfter && <button data-public-action="" type="button" disabled={ busy } onClick={ () => { void loadHistory( true ); } }>Show more requests</button> }
-        <button data-public-action="" type="button" disabled={ busy } onClick={ () => { void loadHistory(); } }>{ historyLoaded ? 'Refresh request history' : 'View my submitted requests' }</button>
+        { nextAfter && <button data-public-action="" data-wc-action="secondary" type="button" disabled={ busy } onClick={ () => { void loadHistory( true ); } }><span>Show more requests</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></button> }
+        <button data-public-action="" data-wc-action="secondary" type="button" disabled={ busy } onClick={ () => { void loadHistory(); } }><span>{ historyLoaded ? 'Refresh request history' : 'View my submitted requests' }</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="M2 10s2.005-2.732 3.634-4.362A9 9 0 1 1 12 21a9.004 9.004 0 0 1-8.648-6.5M2 10V4m0 6h6" /></svg></span></button>
       </div>
     </section>
   </section>;

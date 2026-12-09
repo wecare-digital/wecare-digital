@@ -36,7 +36,7 @@ const Shell: React.FC<ShellProps> = ( { idBase, spec, labelOverride, error, chil
       </div>
       </FieldFeedbackFrame>
       <details className="gl-help">
-        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
+        <summary data-public-action="" data-public-disclosure="action" data-wc-action="secondary"><span>Why do we need this?</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></summary>
         <p>{ spec.help }</p>
       </details>
     </div>
@@ -109,7 +109,7 @@ export const CheckboxField: React.FC<CheckProps> = ( { idBase, spec, checked, on
         <label htmlFor={ id } className="gl-label">{ spec.label }</label>
       </div>
       <details className="gl-help">
-        <summary data-public-action="" data-public-disclosure="action" data-public-disclosure-chevron="">Why do we need this?</summary>
+        <summary data-public-action="" data-public-disclosure="action" data-wc-action="secondary"><span>Why do we need this?</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></summary>
         <p>{ spec.help }</p>
       </details>
     </div>

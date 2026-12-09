@@ -26,8 +26,8 @@ const required = [
   ['src/components/orders/OrderActionsMenu.tsx', 'data-public-overlay-panel="popover"'],
   ['src/components/orders/OrderActionsMenu.tsx', 'authCountryPanelGeometry('],
   ['src/components/orders/OrderActionsMenu.tsx', 'window.visualViewport'],
-  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action" data-public-disclosure-chevron="">Policy details</summary>'],
-  ['src/components/greenLedger/FormFields.tsx', 'data-public-disclosure-chevron=""'],
+  ['src/components/public/PolicyDetails.tsx', '<summary data-public-disclosure="action" data-wc-action="secondary"><span>Policy details</span><span data-wc-action-glyph="" aria-hidden="true">'],
+  ['src/components/greenLedger/FormFields.tsx', 'data-public-disclosure="action" data-wc-action="secondary"'],
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
   ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
   ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
@@ -86,7 +86,7 @@ assert.ok(read('src/components/public/PublicPolicyDetails.tsx').includes('Your r
 const languageWidget = read('src/components/SupportWidget.tsx');
 assert.ok(languageWidget.includes('aria-busy={ busy || undefined }') && languageWidget.includes('.wc-panel,.wc-sweep{animation:none;transform:none}') && !languageWidget.includes('@keyframes wc-ring'), 'Translation busy indicator remains visible with zero motion in reduced-motion mode');
 assert.ok(read('src/components/WorkflowTerminal.tsx').includes("motion.addEventListener( 'change', onMotionChange )"), 'System motion preference updates pause the illustration');
-assert.ok(policyDetails.includes('data-public-disclosure-chevron=""') && read('src/styles/public-button-theme.css').includes('transition: transform var(--public-form-motion);'), 'Native policy chevron follows disclosure');
+assert.ok(policyDetails.includes('data-wc-action-glyph=""') && read('src/styles/public-button-theme.css').includes('details[open] > summary[data-wc-action] [data-wc-action-glyph] svg { transform:rotate(180deg); }'), 'Native policy chevron follows disclosure');
 const dropDocs = read('src/components/orders/DropDocsUploadJourney.tsx');
 assert.ok(dropDocs.includes('aria-label="Documents submitted for checking"') && dropDocs.includes('aria-label="Documents security verified"') && dropDocs.includes('status?.documents.filter( d => d.verified ).length'), 'Document meters reflect actual upload acknowledgements and server verification');
 assert.ok(!read('src/components/Header.tsx').includes('transition:opacity .2s,transform .2s,visibility 0s'), 'No fading navigation panel');

@@ -29,7 +29,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   labels = ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations', 'Important information'],
 } ) => (
   <details className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) }>
-    <summary data-public-disclosure="action" data-public-disclosure-chevron="">Policy details</summary>
+    <summary data-public-disclosure="action" data-wc-action="secondary"><span>Policy details</span><span data-wc-action-glyph="" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d="m6 9 6 6 6-6" /></svg></span></summary>
     <div className="wc-policy-body">
       <table className="wc-policy-table" aria-label="Policy details">
         <tbody>
@@ -82,7 +82,14 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       .wc-policy-table p{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
       .wc-policy-table p+p{margin-block-start:10px}
       @keyframes wc-policy-open{from{transform:translateY(4px)}to{transform:translateY(0)}}
-      @media(max-width:767px){.wc-policy-table :is(th,td){padding:10px 8px;font-size:var(--public-supporting-size)}}
+      /* Phones keep the Home reading scale (--public-body-size, 22px there); rows stack
+         label-over-text instead of shrinking type to fit two narrow columns. */
+      @media(max-width:767px){
+        .wc-policy-table,.wc-policy-table :is(tbody,tfoot,tr,th,td){display:block;inline-size:auto}
+        .wc-policy-table th{width:auto;border-block-end:0;padding:12px var(--public-table-cell-inline) 4px}
+        .wc-policy-table td{padding:4px var(--public-table-cell-inline) 14px;background:var(--policy-tint);border-inline-start:3px solid var(--policy-accent)}
+        .wc-policy-table tfoot td{border-inline-start:0}
+      }
       @media(forced-colors:active){.wc-policy-table :is(th,td){background:Canvas;color:CanvasText;border-block-end-color:CanvasText}.wc-policy-table th{border-inline-start-color:CanvasText}}
       @media(prefers-reduced-motion:reduce){.wc-policy[open] .wc-policy-body{animation:none}}
     `}</style>

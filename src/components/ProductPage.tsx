@@ -176,11 +176,11 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             A second non-commerce CTA remains supported for the few routes that explicitly define it. */}
         { !checkoutOwnedByBuyBox && (
           <div className="pdp-ctas">
-            <a className="pdp-cta" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
-              { product.ctaLabel }
+            <a className="pdp-cta" data-wc-action="primary" data-wc-action-arrow="" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
+              <span>{ product.ctaLabel }</span>
             </a>
             { product.ctaHref2 && product.ctaLabel2 && (
-              <a className="pdp-cta" href={ product.ctaHref2 }>{ product.ctaLabel2 }</a>
+              <a className="pdp-cta" data-wc-action="secondary" data-wc-action-arrow="" href={ product.ctaHref2 }><span>{ product.ctaLabel2 }</span></a>
             ) }
           </div>
         ) }
