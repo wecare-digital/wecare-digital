@@ -183,7 +183,7 @@ const STEPS: Step[] = [
     service: 'catalog', time: '83ms',
     lines: [
       { type: '$', text: 'catalog.resolve(product)' },
-      { type: '->', text: 'item=demo_product · available' },
+      { type: '->', text: 'item resolved · available' },
       { type: '#', text: 'price shown before checkout · catalogue synced' },
     ],
   },
@@ -627,7 +627,7 @@ const WorkflowTerminal: React.FC = () => {
       </p>
 
       {/* dir="ltr" LOCKS THE TERMINAL, and it is a correctness fix rather than a preference.
-          This panel draws literal machine output - a shell prompt, "platform · runtime",
+          This panel draws literal machine output - a shell prompt, "platform",
           an "ai >" decision thread, "503 provider_unavailable". None of that is prose and
           none of it is left-to-right by convention: it is left-to-right by SYNTAX. With the
           document mirrored for an Arabic reader the flex rows inside reversed, so the window
@@ -686,8 +686,8 @@ const WorkflowTerminal: React.FC = () => {
           <span className="wt-light wt-light-1" />
           <span className="wt-light wt-light-2" />
           <span className="wt-light wt-light-3" />
-          <span className="wt-bar-title">platform · runtime</span>
-          <span className="wt-bar-state"><i className="wt-state-dot" /><span className="wt-bar-state-label">demo<span className="wt-trace-word"> trace</span></span></span>
+          <span className="wt-bar-title">platform</span>
+          <span className="wt-bar-state"><i className="wt-state-dot" /></span>
         </div>
 
         <div className="wt-space">
@@ -888,7 +888,7 @@ const WorkflowTerminal: React.FC = () => {
            warm value on the page so it cannot be confused with the lime accent.
            RIGHT PADDING RESERVES THE PAUSE BUTTON'S FOOTPRINT. .wt-play is absolutely
            positioned, so it is out of flow and would sit on top of .wt-bar-state - 64px is the
-           button's own width plus a gap, so the state text ends before the control begins. */
+           button's own width plus a gap, so the status dot ends before the control begins. */
         .wt-bar{height:47px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 64px 0 15px;background:#3b271a;border-bottom:1px solid rgba(209,244,112,.30)}
         .wt-light{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
         /* THREE COLOURS, measured on this bar (#3b271a): amber 6.92:1, purple 2.99:1,
@@ -906,8 +906,8 @@ const WorkflowTerminal: React.FC = () => {
         /* min-width/overflow/ellipsis: when the bar has no room, which only happens at 200% zoom
            on a phone, the title truncates with an ellipsis instead of being cut mid-letter. */
         .wt-bar-title{margin-left:8px;color:rgba(255,255,255,.88);font-size:15px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.86);font-size:14.5px;white-space:nowrap}
-        /* GREEN "live trace" dot. #3da35a is the third light's own value, so no new colour
+        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.86);font-size:15px;white-space:nowrap}
+        /* GREEN status dot. #3da35a is the third light's own value, so no new colour
            enters, and green for a live status is the one hue here that already means
            "healthy/running". Measured on this bar's #3b271a: 4.42:1, well clear of 3:1 on a
            6px decorative dot inside an aria-hidden window. */
@@ -1033,7 +1033,7 @@ const WorkflowTerminal: React.FC = () => {
         .wt-prompt{flex:0 0 auto;color:rgba(255,255,255,.70)}
         .wt-call-text{color:#fff;font-size:16px}
         /* The cumulative elapsed clock. Muted but readable at .70 (~8:1 on #000), right of the call. */
-        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:rgba(255,255,255,.70);font-size:14.5px}
+        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:rgba(255,255,255,.70);font-size:16px}
         /* THE RETURN VALUE. Readable white at .82 (~16:1 on #000) - this is body content, the
            result of the call, so it clears AA comfortably. The "->" glyph takes the step hue. */
         .wt-return .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
@@ -1104,15 +1104,15 @@ const WorkflowTerminal: React.FC = () => {
         .wt-lane-detail{color:rgba(255,255,255,.74);font-size:14.5px;line-height:1.45}
 
         /* THE FOOTER - the ONLY count, and it is live. Running shows the lime dot + "running"
-           on the left and the live "N / 21" counter on the right. It now sits at 15px desktop
-           and 16px on phones so progress is as readable as the trace rather than looking like
+           on the left and the live "N / 21" counter on the right. It matches the call and time
+           type size (16px desktop, 18px on Home phones), so progress does not look like
            tiny terminal chrome (N = the shown state, frozen while
            paused). Done replaces both with a single CSS-tick + the locked complete string; the
            row height grows to fit it and the text wraps on a narrow panel.
            color raised to .86 by OPACITY ONLY so the footer reads as deliberate chrome rather
            than near-invisible grey - still a muted white BELOW the solid-#fff step content.
            .86 on #000 is ~17:1, well past AA. */
-        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;gap:12px;background:#000;border-top:1px solid rgba(209,244,112,.30);color:rgba(255,255,255,.86);font-size:15px}
+        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;gap:12px;background:#000;border-top:1px solid rgba(209,244,112,.30);color:rgba(255,255,255,.86);font-size:16px}
         .wt-foot-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
         .wt-foot-tick{color:#d1f470;font-weight:700}
         /* The running dot STAYS LIME, deliberately: it reports live state on the BLACK footer,
@@ -1133,7 +1133,7 @@ const WorkflowTerminal: React.FC = () => {
           .wt-space{padding:20px 12px 20px}
 
           /* One stable chrome row on phones. The header itself never scrolls. Decorative
-             traffic lights and the redundant "live trace" words yield on mobile; the green
+             traffic lights yield on mobile; the green
              status dot remains beside the title on normal phones, while the footer still says
              "running" in words. The right padding reserves the accessible Pause/Play control. */
           .wt-bar{
@@ -1159,8 +1159,6 @@ const WorkflowTerminal: React.FC = () => {
             margin-left:auto;
             gap:0;
           }
-          .wt-bar-state-label{font-size:12px}
-          .wt-trace-word{display:none}
           .wt-state-dot{width:7px;height:7px}
 
           /* Pause/Play remains a sibling of the aria-hidden terminal for accessibility, but
@@ -1197,7 +1195,7 @@ const WorkflowTerminal: React.FC = () => {
           .wt-line{line-height:1.5;gap:8px}
           .wt-code{gap:5px}
           .wt-call-text{font-size:16px}
-          .wt-time{font-size:14.5px}
+          .wt-time{font-size:16px}
           .wt-return .wt-line-text{font-size:15.5px}
           .wt-note .wt-line-text,.wt-sub .wt-line-text{font-size:15px}
           .wt-error .wt-line-text{font-size:15.5px}
@@ -1206,7 +1204,7 @@ const WorkflowTerminal: React.FC = () => {
           .wt-rollup-item{font-size:15px}
           .wt-lane-name{font-size:15.5px}
           .wt-lane-detail{font-size:14.5px}
-          .wt-foot{font-size:15px;padding-inline:12px;gap:8px;flex-wrap:wrap}
+          .wt-foot{font-size:16px;padding-inline:12px;gap:8px;flex-wrap:wrap}
           .wt-step{padding-left:25px;padding-bottom:22px}
           .wt-lanes{grid-template-columns:1fr}
           .wt-call{align-items:baseline;gap:4px 10px}

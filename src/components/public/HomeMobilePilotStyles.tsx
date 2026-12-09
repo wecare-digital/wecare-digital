@@ -10,9 +10,9 @@ export default function HomeMobilePilotStyles() {
   main.home-shell .home-flow-list strong{font-size:var(--public-feature-heading-size)}
   main.home-shell .cb.home-close .home-close-cta{font-size:var(--public-enlarged-cta-size);white-space:normal}
   main.home-shell .cb.home-close .home-close-eyebrow{font-size:16px}
-  main.home-shell .wt-wrap .wt-request,main.home-shell .wt-wrap .wt-call-text{font-size:18px}
+  main.home-shell .wt-wrap .wt-request,main.home-shell .wt-wrap .wt-call-text,main.home-shell .wt-wrap .wt-time,main.home-shell .wt-wrap .wt-foot{font-size:18px}
   main.home-shell .wt-wrap .wt-line-text,main.home-shell .wt-wrap .wt-ai-text,main.home-shell .wt-wrap .wt-lane-name,main.home-shell .wt-wrap .wt-rollup-item{font-size:17px}
-  main.home-shell .wt-wrap .wt-time,main.home-shell .wt-wrap .wt-ai-tag,main.home-shell .wt-wrap .wt-lane-detail,main.home-shell .wt-wrap .wt-foot{font-size:16px}
+  main.home-shell .wt-wrap .wt-ai-tag,main.home-shell .wt-wrap .wt-lane-detail{font-size:16px}
   main.home-shell .wt-wrap .wt-bar-title{font-size:clamp(16px,4.5vw,18px)}
   .public-action-tail .public-share .ps-kicker{font-size:19px;line-height:1.25;white-space:normal}
   footer.ft-footer .ft-tagline{font-size:20px;line-height:1.5}
