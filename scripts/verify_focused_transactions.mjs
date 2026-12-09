@@ -671,17 +671,19 @@ try{
         const panel=page.locator(selector);
         await panel.waitFor();
         const geometry=await panel.evaluate(el=>{
-          const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();
+          const s=getComputedStyle(el),r=el.getBoundingClientRect(),parent=el.parentElement,p=parent.getBoundingClientRect(),ps=getComputedStyle(parent);
+          const available=parent.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
+          const expected=Math.min(parseFloat(s.getPropertyValue('--public-task-measure')),available);
           const controls=[...el.querySelectorAll('input:not([type="hidden"]),button,a,select')].filter(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden' && !n.closest('.country-panel'));
           return {surface:[s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderTopLeftRadius],width:r.width,left:r.left,right:r.right,
-            parentLeft:p.left,parentRight:p.right,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
+            parentLeft:p.left,parentRight:p.right,expected,viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
             padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],controlsFit:controls.every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1;})};
         });
         assert.equal(geometry.surface[0],'rgba(0, 0, 0, 0)','Task layout has no outer background');
         assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
         assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
         assert.deepEqual(geometry.padding,['0px','0px','0px','0px'],'No outer card padding');
-        assert.ok(geometry.width<=720&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1);
+        assert.ok(Math.abs(geometry.width-geometry.expected)<=2&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1,'Task fills the available column up to the canonical measure');
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');
         if(hinge)assert.ok(geometry.right<=359,'Task remains in the left pane, not across the hinge');

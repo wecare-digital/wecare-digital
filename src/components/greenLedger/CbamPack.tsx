@@ -164,7 +164,7 @@ const CbamPackTool: React.FC = () => {
 
   return (
     <div className="gl-wrap">
-      <section className="gl-intro" aria-labelledby="gl-intro-heading">
+      <section className="gl-intro public-unboxed-surface" aria-labelledby="gl-intro-heading">
         <h2 id="gl-intro-heading">Prepare the data your EU buyer asks for</h2>
         <p>
           EU buyers of steel, aluminium, cement, fertiliser and similar goods ask their non-EU suppliers for installation and production data.
@@ -196,7 +196,7 @@ const CbamPackTool: React.FC = () => {
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
+      <form className="gl-form gl-no-print public-unboxed-surface" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
         <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Your data</h2>
         <p className="gl-hint">Every field is optional. A blank field is listed as UNKNOWN with what to collect. Use plain digits and a point for decimals, for example 1250 or 0.5. Dates are written YYYY-MM-DD.</p>
 

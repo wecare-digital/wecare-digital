@@ -240,7 +240,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 ## Branch tracker: feat/foundation-legacy-migration
 | Item | State |
 |---|---|
-| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Original raster images are not in the repository and were not recreated |
+| Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. All five raster originals and their checksum manifest are archived under `samples/originals/`; see the README for provenance |
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
 | Ratchet | Recomputed: tables 0, toggles 9, raw buttons 445, checkboxes 2 |
@@ -257,3 +257,7 @@ Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue
 ## Public correction closure
 
 #3124–#3126 unified World time labels, Contact, policy disclosure and mobile policy text, product/appointment/checkout actions, Orders policy, map/swap controls, legal contents and travel actions; Nano Climate hero SKU removed. This follow-up covers Contact operation feedback, Vault safe contextual recovery, Green Ledger help and consent checkboxes, and shared CTA role tokens. Do not mark the remaining raw-control census, live browser acceptance, Search Console or payment/ownership end-to-end tests passed without evidence.
+
+### Container and control follow-up (9 December 2026)
+
+The previous 445 raw-button matches are a regression upper bound, not 445 defects. The original-invoice actions (5), disabled Vault states (2), and non-payment request Submit/Cancel (2) now use Button while preserving the existing visible labels and disabled/click semantics. Recompute the ratchet after a full source census; do not count arbitrary native or specialist controls as defects. The customer task measure is 720px. Arogya Yatra's parent and policy column use that token, and Checkout status no longer owns legacy card CSS. The wide Travel and Green Ledger forms share the unboxed surface but preserve their existing content width, inner controls, reports, tabs and functional boundaries. Authenticated Workspace and real payment/device acceptance remain separate.

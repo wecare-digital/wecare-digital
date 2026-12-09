@@ -25,7 +25,7 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-wrap p,.gl-page .gl-wrap li{overflow-wrap:anywhere}
         .gl-page .gl-wrap a{color:var(--gl-forest);text-decoration:underline;text-underline-offset:3px}
         .gl-page .gl-list{padding-left:22px;margin:12px 0}
-        .gl-page .gl-intro,.gl-page .gl-form{background:transparent;border:0;border-radius:0;padding:0;margin-bottom:var(--space-6)}
+        .gl-page .gl-intro,.gl-page .gl-form{margin-bottom:var(--space-6)}
         .gl-page .gl-hint{color:var(--gl-muted);font-size:var(--public-supporting-size);margin:6px 0 0}
         .gl-page .gl-fieldset{min-inline-size:0;border:0;border-block-start:1px solid var(--public-card-hairline);border-radius:0;margin:var(--space-6) 0;padding:var(--space-4) 0}
         .gl-page .gl-fieldset legend{font-weight:700;color:var(--public-brand-green);padding:0 var(--space-2) 0 0;font-size:var(--public-card-size)}

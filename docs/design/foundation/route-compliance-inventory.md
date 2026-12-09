@@ -46,3 +46,10 @@ The CTA role applies to actions with visible text. When measuring the first acti
 ## Workspace
 
 `/ws/*` and `/workspace/*` use `WorkspaceShell` and `workspace-shell.css`, which reads the same enlarged roles on phones. Each kept raw `<button>`, checkbox and toggle is recorded with its reason in [component-inventory.md](component-inventory.md).
+
+## Container coverage and exceptions
+
+- **Task measure:** `--public-task-measure: 720px`; the `public-auth-task-container` class applies to the existing semantic element, not a new wrapper. Terms and Privacy use the same reading measure. Auth/OTP/registration, customer profile/address (parent), Vault, checkout loading/review/recovery/status, original invoice, order service frame, invoice chooser, request and request loading, appointment and legal acceptance use this layout. No outer card tint, border, radius, padding or shadow.
+- **Wide form:** `public-unboxed-surface` shares the same outer appearance; Elsewhere Travel Assistant retains its 940px specialist width and tabs/response panel, and all four Green Ledger tools retain their existing responsive content measure and report/table geometry. No new width or color was introduced.
+- **Exceptions:** Orders history is a table, not a task form; keep its functional table boundary. Preserve Home ClosingBand, map frames, Nano Climate data panels, inner Vault payment choice, product/catalogue cards, contents rail, modals/popovers, floating widget and Workspace dashboard density. Review authenticated Workspace form shells individually rather than applying a blanket 720px reset.
+- **Evidence:** source contracts check the known consumers, the appointment parent width and removal of obsolete Checkout status/Travel outer skin. The focused transaction browser suite must check actual available width, not merely a ceiling. No physical-device or authenticated production verification is implied.

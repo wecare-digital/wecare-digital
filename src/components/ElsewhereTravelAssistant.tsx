@@ -331,7 +331,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
   ].filter( Boolean ).join( ' · ' );
 
   return (
-    <section className="eta-shell" aria-label="Elsewhere travel assistant">
+    <section className="eta-shell public-unboxed-surface" aria-label="Elsewhere travel assistant">
       <h2 className="eta-sr-only">Plan travel with Elsewhere</h2>
 
       <nav className="eta-tabs" aria-label="Travel services" role="tablist">
@@ -494,8 +494,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
       <style jsx>{`
         .eta-shell{
           width:min(940px,100%);margin:0 auto;min-width:0;overflow:hidden;
-          border:1px solid var(--public-hairline);border-radius:24px;
-          background:var(--public-bg);box-shadow:0 18px 54px rgba(0,0,0,.08);
           color:var(--public-text);font-family:var(--font-sans);
         }
         .eta-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
@@ -635,7 +633,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
           }
         }
         @media(max-width:720px){
-          .eta-shell{border-radius:22px}
           .eta-tabs{
             display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
             -webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;scrollbar-width:none;

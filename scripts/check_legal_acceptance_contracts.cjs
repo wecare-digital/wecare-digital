@@ -43,3 +43,7 @@ for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomer
   assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
 console.log('Legal acceptance and Orders view gate contracts passed.');
+
+// Rejected acceptance cannot be re-submitted against stale documents/profile.
+assert.ok(acceptance.includes("result.kind === 'stale' || result.kind === 'profile-required' || result.kind === 'expired'") && acceptance.includes('setTermsAccepted( false );') && acceptance.includes('setPrivacyAcknowledged( false );') && acceptance.includes('setRefreshRequired( true );'), 'Refresh-required failures clear both confirmations');
+assert.ok(acceptance.includes('if ( refreshRequired ) return;') && acceptance.includes('onClick={ () => window.location.reload() }>Try again</Button>'), 'Explicit recovery reloads existing gates, without additional explanatory copy');

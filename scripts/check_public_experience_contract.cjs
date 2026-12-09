@@ -168,3 +168,16 @@ assert.ok(optimizedHeaders.includes('pattern: "/fonts/InterVariable-4.1.woff2"')
 assert.ok(forms.includes('background-size:24px 2px;')&&forms.includes('border-style:dashed;background-color:var(--public-form-active-surface)')&&forms.includes('border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&forms.includes('box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(theme.includes('public-form-spin')&&theme.includes('transform: scale(.98)')&&theme.includes('background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
 assert.ok(read('src/pages/auth.tsx').includes("'Verify' : 'Send code'")&&read('src/pages/auth.tsx').includes('aria-busy={ busy || undefined }'),'Clear auth action and genuine busy indication');
+
+// Every ordinary public customer task uses the Terms/Privacy measure; specialist
+// forms share the unboxed surface without inheriting its narrow width.
+for (const file of ['src/pages/auth.tsx','src/pages/checkout/index.tsx','src/pages/checkout/status.tsx','src/components/cart/CartPage.tsx','src/components/cart/CheckoutActive.tsx','src/components/cart/CheckoutDue.tsx','src/components/cart/CheckoutRequest.tsx','src/components/get/GetPage.tsx','src/components/orders/OrderServiceFrame.tsx','src/components/orders/OrderInvoiceChooser.tsx','src/components/orders/SubmitRequestForm.tsx','src/components/orders/SubmitRequestJourney.tsx','src/components/public/AppointmentPlanner.tsx','src/components/LegalAcceptanceStep.tsx']) assert.ok(read(file).includes('public-auth-task-container'), file + ': canonical task surface');
+const ay = read('src/pages/elsewhere/arogya-yatra.tsx');
+assert.ok(ay.includes('grid-template-columns:minmax(0,var(--public-task-measure))') && ay.includes('.ay-policies{max-width:var(--public-task-measure)'), 'Appointment parent and policy column use the shared measure');
+assert.doesNotMatch(ay, /560px/, 'No obsolete narrower appointment column');
+assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /\\.co-card\\{[^}]*\\b(?:width|padding|border|border-radius|box-shadow|background)\\s*:/, 'Checkout status does not own an independent card');
+assert.ok(forms.includes('.public-unboxed-surface,') && forms.includes('min-height:var(--public-cta-height)') && forms.includes('min-block-size:var(--public-cta-height)'), 'Shared unboxed role and canonical CTA height');
+for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) assert.ok(read('src/components/greenLedger/' + name + '.tsx').includes('className="gl-form gl-no-print public-unboxed-surface"'), name + ': wide form adopts unboxed surface');
+const travel = read('src/components/ElsewhereTravelAssistant.tsx');
+assert.ok(travel.includes('className="eta-shell public-unboxed-surface"') && travel.includes('width:min(940px,100%)'), 'Travel keeps its existing specialist width but no decorative outer card');
+assert.doesNotMatch(travel, /\\.eta-shell\\s*\\{[^}]*\\b(?:border|border-radius|box-shadow|background)\\s*:/, 'Travel outer appearance is shared');

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ConsentField from '../ui/ConsentField';
+import Button from '../ui/Button';
 import LegalAcceptanceStep from '../LegalAcceptanceStep';
 import Radio from '../ui/Radio';
 
@@ -141,8 +142,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     { !track && !referral && <p className="osf-copy">Tap Submit idea to send it to our team.</p> }
     { notice && <p className="osf-notice" role="alert">{ notice }</p> }
     <div className="osf-actions">
-      <button type="submit" className="osf-action" data-wc-action="secondary" disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</button>
-      <button type="button" className="osf-action" data-wc-action="secondary" disabled={ locked } onClick={ onClose }>Cancel</button>
+      <Button type="submit" variant="secondary" className="osf-action" loading={ phase === 'pending' } disabled={ !valid || phase === 'pending' }>{ phase === 'pending' ? 'Submitting…' : phase === 'retry' ? 'Retry same submission' : submitLabel }</Button>
+      <Button type="button" variant="secondary" className="osf-action" disabled={ locked } onClick={ onClose }>Cancel</Button>
     </div>
   </form>;
 }

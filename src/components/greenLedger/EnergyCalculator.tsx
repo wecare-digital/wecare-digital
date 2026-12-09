@@ -171,7 +171,7 @@ const EnergyCalculator: React.FC = () => {
 
   return (
     <div className="gl-wrap" data-gl-tool="energy">
-      <section className="gl-intro" aria-labelledby="gl-intro-heading">
+      <section className="gl-intro public-unboxed-surface" aria-labelledby="gl-intro-heading">
         <h2 id="gl-intro-heading">Estimate the energy and cost saving of a plant measure</h2>
         <p>
           Enter the energy a site uses before and after a measure, such as a more efficient motor, and the tool works out the yearly saving,
@@ -199,7 +199,7 @@ const EnergyCalculator: React.FC = () => {
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
+      <form className="gl-form gl-no-print public-unboxed-surface" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
         <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Your figures</h2>
         <p className="gl-hint">Fields are optional. A blank field makes only the results that need it UNKNOWN, and the report lists what is missing. Use the plain digits and a point for decimals, for example 25000 or 0.5.</p>
 
