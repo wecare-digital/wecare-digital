@@ -55,10 +55,10 @@ for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','
  assert.ok(staffCss.includes(marker),'Missing staff stylesheet marker: '+marker);
 }
 const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
-for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","data-workspace-table-region","ariaLabel=\"Invoice records pagination\""])assert.ok(invoices.includes(exact),exact);
+for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(invoices.includes(exact),exact);
 assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');
 const logs=read('src/pages/workspace/engage/logs/index.tsx');
-assert.equal((logs.match(/colSpan=\{ lockedChannel \? 6 : 7 \}/g)||[]).length,2);
+assert.ok(logs.includes('<Table<any> ariaLabel="Message logs"')&&logs.includes('emptyMessage="No messages found"')&&logs.includes('...( lockedChannel ? [] :'));
 const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
 assert.ok(callsSrc.includes("<Table<CDRRecord>")&&callsSrc.includes("key: 'duration', header: 'Duration', align: 'end'"));
 console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');

@@ -462,10 +462,11 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
             <div style={ { overflowX: 'auto' } }>
               <Table<any> ariaLabel="Flow submissions" keyField="submissionId" data={ submissions } onRowClick={ ( s: any ) => setExpandedSub( expandedSub === s.submissionId ? null : s.submissionId ) }
                 renderExpandedRow={ ( s: any ) => {
-                  if ( expandedSub !== s.submissionId ) return null;
+                  const isOpen = expandedSub === s.submissionId;
+                  if ( !isOpen ) return null;
                   const d = s as any;
-                  const referral = internalStaff ? staffReferralResponse( s ) : null;
-                  const websiteRequest = internalStaff ? staffWebsiteRequestDetail( s ) : null;
+                  const referral = isOpen && internalStaff ? staffReferralResponse( s ) : null;
+                  const websiteRequest = isOpen && internalStaff ? staffWebsiteRequestDetail( s ) : null;
                   const attachments: any[] = Array.isArray( d.attachments ) ? d.attachments : [];
                   const addrParts = [ d.shippingAddress || d.addressLine1, d.landmark, d.city, d.state, d.postalCode || d.pin ]
                     .filter( Boolean );

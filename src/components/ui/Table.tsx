@@ -58,6 +58,12 @@ interface TableProps<T> {
   loadingMessage?: string;
   /** Optional visible table caption. */
   caption?: React.ReactNode;
+  captionClassName?: string;
+  /** Keeps the header row for assistive technology but hides it visually (key/value tables). */
+  hideHeader?: boolean;
+  /** Optional footer cell content rendered in a tfoot row spanning every column. */
+  footer?: React.ReactNode;
+  footerClassName?: string;
 }
 
 function Table<T extends Record<string, any>>({
@@ -81,6 +87,10 @@ function Table<T extends Record<string, any>>({
   stateClassName,
   loadingMessage = 'Loading...',
   caption,
+  captionClassName,
+  hideHeader = false,
+  footer,
+  footerClassName,
 }: TableProps<T>) {
   const publicAppearance = appearance === 'public';
   const allSelected = data.length > 0 && data.every(item => selectedIds.has(String(item[keyField])));
@@ -92,8 +102,8 @@ function Table<T extends Record<string, any>>({
     <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
       <div data-workspace-table-region={publicAppearance ? undefined : ''} data-public-table-region={publicAppearance ? '' : undefined} role="region" className={regionClassName} aria-label={ariaLabel} tabIndex={0} style={{ overflowX: 'auto' }}>
         <table className={tableClassName} data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={publicAppearance ? undefined : loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
-          {caption ? <caption>{caption}</caption> : null}
-          <thead>
+          {caption ? <caption className={captionClassName}>{caption}</caption> : null}
+          <thead style={hideHeader ? visuallyHidden : undefined}>
             <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
               {selectable && (
                 <th scope="col" style={publicAppearance ? undefined : thStyle}>
@@ -138,6 +148,7 @@ function Table<T extends Record<string, any>>({
               })
             )}
           </tbody>
+          {footer ? <tfoot className={footerClassName}><tr><td colSpan={columns.length + (selectable ? 1 : 0)}>{footer}</td></tr></tfoot> : null}
         </table>
       </div>
     </div>
@@ -151,6 +162,10 @@ const thStyle: React.CSSProperties = {
 
 const tdStyle: React.CSSProperties = {
   padding: '12px 16px', fontSize: '14px',
+};
+
+const visuallyHidden: React.CSSProperties = {
+  position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0,
 };
 
 const sortButtonStyle: React.CSSProperties = {
