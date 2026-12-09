@@ -211,7 +211,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
                   <label className="cc-field"><span>GST %</span>
                     <input type="number" min="0" max="100" step="0.01" inputMode="decimal" value={ line.gstRate } onChange={ e => update( index, 'gstRate', e.target.value ) } />
                   </label>
-                  <button type="button" className="cc-remove" disabled={ lines.length === 1 } aria-label={ `Remove item ${ index + 1 }` } onClick={ () => setLines( rows => rows.filter( ( _, n ) => n !== index ) ) }>×</button>
+                  <button data-wc-action="icon" data-wc-icon-tone="danger" type="button" className="cc-remove" disabled={ lines.length === 1 } aria-label={ `Remove item ${ index + 1 }` } onClick={ () => setLines( rows => rows.filter( ( _, n ) => n !== index ) ) }>×</button>
                 </div>
               </div>
             ) ) }

@@ -64,6 +64,7 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { useActionCopy } from '../../hooks/useActionCopy';
+import Button from '../ui/Button';
 // Configures Amplify before this module's first Auth call; see lib/amplifyConfig.ts.
 import '../../lib/amplifyConfig';
 import {
@@ -324,10 +325,9 @@ const TotpSetup: React.FC = () => {
           stated once, in the list. */}
 
       { ( stage === 'idle' || stage === 'error' || stage === 'done' ) && (
-        <button className="ts-pill" type="button" data-public-ui
-          onClick={ () => void begin() }>
+        <Button variant="primary" onClick={ () => void begin() }>
           { enrolled ? 'Replace authenticator app' : 'Add authenticator app' }
-        </button>
+        </Button>
       ) }
 
       { ( stage === 'enrolling' || stage === 'verifying' ) && (
@@ -345,11 +345,11 @@ const TotpSetup: React.FC = () => {
             Treat this key like a password. Anyone holding it can generate your
             codes. It is shown once and this screen does not store it.
           </p>
-          <button className="ts-pill" type="button" data-public-ui
+          <Button variant="secondary" icon="copy"
             aria-live="polite"
             onClick={ () => void copySecret() }>
             { copyAction.isCopied( secret ) ? 'Done.' : 'Copy key' }
-          </button>
+          </Button>
 
           <label className="ts-label ts-label-field" htmlFor="ts-code">
             Then enter the 6-digit code your app shows
@@ -375,15 +375,13 @@ const TotpSetup: React.FC = () => {
             <span>Make this my default sign-in code instead of email</span>
           </label>
 
-          <button
-            className="ts-pill"
-            type="button"
-            data-public-ui
+          <Button
+            variant="primary"
             disabled={ stage === 'verifying' || normaliseCode( code ).length !== 6 }
             onClick={ () => void confirm() }
           >
             { stage === 'verifying' ? 'Confirming…' : 'Confirm and turn on' }
-          </button>
+          </Button>
         </div>
       ) }
 
@@ -418,28 +416,26 @@ const TotpSetup: React.FC = () => {
                     would only produce an error. The "Not registered" badge is the
                     explanation. */}
                 { on && !isDefault && (
-                  <button
-                    className="ts-pill ts-pill-sm"
-                    type="button"
-                    data-public-ui
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={ () => void setDefaultFactor( f.key ) }
                   >
                     Make default
-                  </button>
+                  </Button>
                 ) }
               </div>
             );
           } ) }
 
-          <button
-            className="ts-pill ts-pill-sm"
-            type="button"
-            data-public-ui
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={ askEveryTime }
             onClick={ () => void setDefaultFactor( null ) }
           >
             { askEveryTime ? 'Currently asking each time' : 'Ask me each time' }
-          </button>
+          </Button>
         </div>
       ) }
 
@@ -488,21 +484,6 @@ const TotpSetup: React.FC = () => {
         /* Negative state is NOT a second lime tint: a static neutral hairline,
            because it is not one of our surfaces, it is the absence of one. */
         .ts-mark-off{background:#fff;border:1px solid #e5e7eb;color:rgba(0,0,0,.54)}
-
-        /* ===== .pill, verbatim. 2px is legal because there IS a hover. ===== */
-        .ts-pill{
-          display:inline-flex;align-items:center;justify-content:center;
-          font-family:inherit;padding:14px 28px;border:2px solid #e5e7eb;
-          background:#fff;border-radius:50px;font-size:17px;font-weight:600;
-          color:rgba(0,0,0,.898);cursor:pointer;transition:all .25s;
-          margin:0 0 4px;box-shadow:none;min-height:0;
-        }
-        .ts-pill:hover:not(:disabled){
-          border-color:#d1f470;color:var(--text,#1a1a1a);transform:translateY(-2px);
-          box-shadow:0 4px 12px rgba(0,0,0,.12);
-        }
-        .ts-pill:focus-visible{outline:none;border-color:#d1f470;box-shadow:0 0 0 3px var(--text,#1a1a1a)}
-        .ts-pill:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 
         .ts-steps{margin-top:6px}
         .ts-link{color:var(--text,#1a1a1a);text-decoration:underline}
@@ -575,10 +556,6 @@ const TotpSetup: React.FC = () => {
           font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.125px;
           color:rgba(0,0,0,.898);
         }
-        /* The pill, one rung down. Same border, colour and hover; only the
-           padding and size change, because a row control at full 14px/28px
-           would dominate the row it sits in. */
-        .ts-pill-sm{padding:10px 20px;font-size:15px;margin:0;flex:0 0 auto}
 
         @media(max-width:767px){
           .ts-card{padding:26px 20px;border-radius:16px}
@@ -586,8 +563,7 @@ const TotpSetup: React.FC = () => {
         }
 
         @media(prefers-reduced-motion:reduce){
-          .ts-pill,.ts-code{transition:none}
-          .ts-pill:hover:not(:disabled){transform:none}
+          .ts-code{transition:none}
         }
       `}</style>
     </section>

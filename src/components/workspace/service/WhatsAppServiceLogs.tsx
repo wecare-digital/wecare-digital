@@ -80,7 +80,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
           <p>Subscribe, Leave Review and Referral sends, delivery updates and submitted Flow answers.</p>
         </div>
         <div className="sl-actions">
-          <button type="button" onClick={ () => void reload() } disabled={ loading }>
+          <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ () => void reload() } disabled={ loading }>
             { loading ? 'Loading…' : 'Refresh' }
           </button>
           <Link href="/workspace/engage/inbox?channel=whatsapp">Open full Inbox</Link>

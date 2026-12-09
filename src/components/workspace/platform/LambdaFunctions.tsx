@@ -9,6 +9,7 @@ import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import React, { useState, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
+import Button from '../../ui/Button';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { verifyAdminAccess } from '../../../api/client';
 
@@ -137,13 +138,13 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
           </div>
           <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
             { !editMode ? (
-              <button onClick={ handleUnlock } style={ { padding: '8px 16px', background: 'var(--bg-secondary)', border: '1.5px solid var(--lime)', borderRadius: 13, fontSize: 'var(--text-sm)', cursor: 'pointer', color: 'var(--text-muted)' } }>
+              <Button variant="secondary" size="sm" onClick={ handleUnlock }>
                 🔒 Read Only
-              </button>
+              </Button>
             ) : (
-              <button onClick={ () => setEditMode( false ) } style={ { padding: '8px 16px', background: 'var(--lime)', border: '1.5px solid var(--accent)', borderRadius: 13, fontSize: 'var(--text-sm)', cursor: 'pointer', color: 'var(--accent)', fontWeight: 600 } }>
+              <Button variant="primary" size="sm" onClick={ () => setEditMode( false ) }>
                 🔓 Edit Mode
-              </button>
+              </Button>
             ) }
           </div>
         </div>
@@ -266,7 +267,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
         { filtered.length === 0 && (
           <div style={ { padding: 48, textAlign: 'center' } }>
             <p style={ { fontSize: 'var(--text-md)', color: 'var(--text-muted)' } }>No functions match your search</p>
-            <button onClick={ () => { setSearch( '' ); setCategory( 'All' ); } } style={ { marginTop: 8, fontSize: 'var(--text-sm)', color: 'var(--accent)', background: 'none', border: 'none', cursor: 'pointer' } }>Clear filters</button>
+            <Button variant="ghost" size="sm" onClick={ () => { setSearch( '' ); setCategory( 'All' ); } }>Clear filters</Button>
           </div>
         ) }
       </div>

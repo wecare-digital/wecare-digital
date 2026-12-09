@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import { isOrderNumber } from '../../../lib/paymentVocabulary';
 import { openExternal } from '../../../lib/capacitor';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
+import Button from '../../ui/Button';
 
 function when ( value: number ) {
   return new Date( value * 1000 ).toLocaleString( 'en-IN', { dateStyle: 'medium', timeStyle: 'short' } );
@@ -78,7 +79,7 @@ export default function WebsiteDropDocsOrders () {
     <p>Search by the existing order number. Only verified paid website files and published customer responses are shown.</p>
     <form onSubmit={ event => { event.preventDefault(); replyKey.current = null; setReply( '' ); void load( number.trim().toUpperCase() ); } }>
       <label>Order number<input value={ number } onChange={ e => setNumber( e.target.value.toUpperCase() ) } placeholder="WD-ORD-…" disabled={ loading || saving } /></label>
-      <button type="submit" disabled={ loading || saving || !isOrderNumber( number.trim() ) }>Find documents</button>
+      <Button type="submit" variant="primary" disabled={ loading || saving || !isOrderNumber( number.trim() ) }>Find documents</Button>
     </form>
     { loading && <p role="status">Checking order…</p> }
     { error && <p role="alert">{ error }</p> }
@@ -91,14 +92,14 @@ export default function WebsiteDropDocsOrders () {
         <small>Status: { doc.status }</small>
         { doc.note && <p>{ doc.note }</p> }
         <div className="actions">
-          <button type="button" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</button>
-          <button type="button" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</button>
-          <button type="button" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</button>
+          <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</Button>
+          <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</Button>
+          <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</Button>
         </div>
       </article> ) }
       <div className="actions">
-        { cursor && <button type="button" disabled={ saving || loading } onClick={ () => void load( page.orderNumber ) }>Newest documents</button> }
-        { page.nextCursor && <button type="button" disabled={ saving || loading } onClick={ () => void load( page.orderNumber, page.nextCursor || undefined ) }>Older documents</button> }
+        { cursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber ) }>Newest documents</Button> }
+        { page.nextCursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber, page.nextCursor || undefined ) }>Older documents</Button> }
       </div>
       <h3>Customer responses</h3>
       { page.responses.map( ( response, index ) => <article key={ `${response.postedAt}-${index}` }>
@@ -107,7 +108,7 @@ export default function WebsiteDropDocsOrders () {
       { page.documents.length > 0 && <form onSubmit={ e => { e.preventDefault(); void publish(); } }>
         <label>Add response<textarea value={ reply } maxLength={ 500 } rows={ 4 } disabled={ saving || loading } onChange={ e => setReply( e.target.value ) } placeholder="Response visible to the customer" /></label>
         <small>{ reply.length } / 500</small>
-        <button type="submit" disabled={ saving || loading || !reply.trim() }>Publish response</button>
+        <Button type="submit" variant="primary" disabled={ saving || loading || !reply.trim() }>Publish response</Button>
       </form> }
     </> }
     <style jsx>{`
@@ -115,12 +116,10 @@ export default function WebsiteDropDocsOrders () {
       .website-dd h2,.website-dd h3,.website-dd p{margin:0}
       .website-dd form,.website-dd label,.website-dd article{display:grid;gap:8px;min-width:0}
       .website-dd input,.website-dd textarea{border:0;border-radius:6px;background:var(--bg-secondary);color:var(--text);padding:12px;font:inherit;width:100%;box-sizing:border-box}
-      .website-dd input:focus-visible,.website-dd textarea:focus-visible,.website-dd button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      .website-dd input:focus-visible,.website-dd textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
       .website-dd article{padding:12px;background:var(--bg-secondary);border-radius:6px;overflow-wrap:anywhere}
       .website-dd small{color:var(--text-muted)}
       .website-dd .actions{display:flex;flex-wrap:wrap;gap:8px}
-      .website-dd button{border:0;border-radius:6px;padding:10px 13px;cursor:pointer;background:var(--bg-secondary);color:var(--text);font:inherit;font-weight:600}
-      .website-dd button:disabled{opacity:.6;cursor:not-allowed}
     `}</style>
   </section>;
 }
