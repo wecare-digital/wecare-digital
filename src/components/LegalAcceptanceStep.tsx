@@ -46,8 +46,8 @@ export default function LegalAcceptanceStep ( { accessToken, onAccepted, onSessi
   };
 
   return (
-    <section data-legal-acceptance="" aria-labelledby={ `${ checkId }-title` }
-      style={ { display: 'flex', flexDirection: 'column', gap: 12, padding: 16, border: '1px solid var(--public-hairline)', borderRadius: 'var(--public-card-radius)' } }>
+    <section className="public-auth-task-container" data-legal-acceptance="" aria-labelledby={ `${ checkId }-title` }
+      style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <h2 id={ `${ checkId }-title` } style={ { margin: 0, fontSize: 'var(--public-card-size)' } }>Review Terms and Privacy</h2>
       <ol data-legal-steps="" style={ { margin: 0, paddingInlineStart: 20, fontSize: 'var(--public-meta-size)' } }>
         { CHECKOUT_LEGAL_STEPS.map( ( label, index ) => (

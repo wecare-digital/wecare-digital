@@ -23,7 +23,7 @@ export function createHeroRotationClock (
 }
 
 // Home is the sole palette authority for every rotating public headline.
-const HOME_HERO_PALETTE = [
+export const HOME_HERO_PALETTE = [
   { tint: '#fef3c7', dot: '#f0a818' },
   { tint: '#ede9fe', dot: '#9849e8' },
   { tint: '#e0f7c8', dot: '#3da35a' },

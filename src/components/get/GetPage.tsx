@@ -520,7 +520,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 mobileFoundation
                 compact
             >
-                <div className="sf-card">
+                <div className="sf-card public-auth-task-container">
                     <div className="sf-card-overview">
                         <span className="sf-vault-icon" aria-hidden="true">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -679,14 +679,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                    renders the shared header, policy, Stay connected, footer and support widget
                    after Vault's ownership lookup. A full-viewport panel would push that footer down. */
 
-                /* /auth is the one sign-in screen. After it returns here, Vault uses the same
-                   card language: 560px measure, lime top rule, 24px radius and quiet lift. */
-                .sf-card{
-                  width:100%;max-width:560px;margin:0;padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
-                  border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);
-                  border-radius:24px;background:var(--public-bg);box-shadow:0 14px 38px rgba(0,0,0,.08);
-                  box-sizing:border-box;margin-top:-16px;
-                }
+                /* Vault uses the same unboxed task layout as Auth and requests. */
                 .sf-card-overview{display:flex;align-items:center;gap:14px;padding-bottom:20px;margin-bottom:24px;
                   border-bottom:1px solid var(--public-hairline)}
                 .sf-vault-icon{display:grid;place-items:center;flex:0 0 auto;width:50px;height:50px;
@@ -742,7 +735,6 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 .sf-empty-state{display:grid;justify-items:start;gap:16px}
 
                 @media(max-width:767px){
-                  .sf-card{padding:28px 20px max(30px,env(safe-area-inset-bottom));border-radius:20px;margin-top:-8px}
                   .sf-file-name{font-size:var(--public-mobile-card-size)}
                   .sf-file-meta{
                     font-size:var(--public-mobile-supporting-size);

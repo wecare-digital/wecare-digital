@@ -49,7 +49,7 @@
 
 /* One quiet panel surface, with no decorative shadows. Keep each component's
  * content and layout responsibility, including Orders' real scrollable table. */
-:root:has([data-public-auth-button-theme="active"]) :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.co-card,.sf-card,.ord-list) {
+:root:has([data-public-auth-button-theme="active"]) :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.ord-list) {
   box-sizing: border-box;
   min-inline-size: 0;
   max-inline-size: 100%;
@@ -58,10 +58,6 @@
   background: var(--public-bg);
   box-shadow: none;
   overflow-wrap: anywhere;
-}
-:root:has([data-public-auth-button-theme="active"]) :is(.co-card,.sf-card) {
-  margin-block-start: 0;
-  border-block-start: 3px solid var(--public-brand-lime);
 }
 :root:has([data-public-auth-button-theme="active"]) .cart-review-grid {
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
@@ -221,7 +217,7 @@
   :root:has([data-public-auth-button-theme="active"]) .cart-row-controls {
     flex-shrink: 1;
   }
-  :root:has([data-public-auth-button-theme="active"]) :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.co-card,.sf-card,.sf-payment-option) {
+  :root:has([data-public-auth-button-theme="active"]) :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.sf-payment-option) {
     padding-inline: var(--public-card-padding-reflow);
   }
 }
@@ -249,26 +245,16 @@
   }
 }
 
-/* Existing service checkout routes retain their compact, unboxed dimensions. */
-:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container {
-  width:min(100%,560px); max-width:100%; margin:0;
-  padding:clamp(28px,4vw,36px) clamp(24px,4.5vw,40px) clamp(30px,4.5vw,40px);
-  border:0; border-radius:0; background:transparent; box-shadow:none;
-  box-sizing:border-box; min-width:0;
-}
+/* Existing service checkout routes share the Terms/Privacy task layout below. */
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .cart-review-grid {grid-template-columns:minmax(0,1fr)}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-customer-summary,.cart-order-summary,.cart-quote,.sr-pricing,.sr-linked) {border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container .receipt-total {background:transparent;border-radius:0;border-top:1px solid var(--public-hairline);padding-inline:4px}
 :root:has([data-public-auth-button-theme="active"]) .unified-checkout-container :is(.cart-auth-action,.co-auth-action,.sr-action) {border-radius:var(--public-action-radius);min-height:52px}
-@media(min-width:768px) and (max-width:1024px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:min(100%,540px)}}
-@media(max-width:767px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{width:100%;padding:28px 20px max(30px,env(safe-area-inset-bottom))}}
-@media(max-width:359px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:16px}}
-@media(max-width:279px){:root:has([data-public-auth-button-theme="active"]) .unified-checkout-container{padding-inline:10px}}
-/* Shared unboxed layout for public auth, checkout and requests.
- * Keep the readable form measure and the existing field/action styling. */
+/* Terms/Privacy reading-column geometry for public task forms and Vault.
+ * Page shells own gutters; fields, cards with a real function, and actions own their skins. */
 .public-auth-task-container,
 :root:has([data-public-auth-button-theme="active"]) .public-auth-task-container {
-  width:min(100%,680px); max-width:100%; min-width:0; margin:0;
+  width:min(100%,var(--public-task-measure)); max-width:100%; min-width:0; margin:0;
   padding:0;
   border:0; border-radius:0;
   background:transparent; box-shadow:none;
