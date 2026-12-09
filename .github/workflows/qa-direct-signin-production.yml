@@ -1,0 +1,38 @@
+name: QA - production direct sign-in (isolated)
+# Temporary QA-only branch. Never merges, deploys, or accesses production credentials.
+on:
+  push:
+    branches: [qa/direct-signin-production-20261209]
+permissions:
+  contents: read
+concurrency:
+  group: qa-direct-signin-production-20261209
+  cancel-in-progress: true
+jobs:
+  synthetic-browser:
+    name: Production sign-in browser smoke (synthetic only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install isolated browser test dependency
+        run: npm install --prefix "$RUNNER_TEMP/direct-signin-browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Test deployed UI across desktop, mobile, and WhatsApp user-agent emulation
+        run: |
+          export QA_PLAYWRIGHT="$RUNNER_TEMP/direct-signin-browser/node_modules/playwright-core"
+          export QA_CHROME="$(command -v google-chrome || command -v chromium)"
+          export QA_OUTPUT="$RUNNER_TEMP/direct-signin-qa"
+          test -x "$QA_CHROME"
+          node scripts/qa_direct_signin_production.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: direct-signin-production-evidence
+          path: ${{ runner.temp }}/direct-signin-qa/
+          if-no-files-found: warn
+          retention-days: 7
