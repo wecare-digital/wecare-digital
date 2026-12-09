@@ -26,6 +26,9 @@ export { default as Pagination } from './Pagination';
 
 export { default as Table } from './Table';
 
+export { default as PolicyTable } from './PolicyTable';
+export type { PolicyTableProps, PolicyTableRow } from './PolicyTable';
+
 /**
  * Layer 2 - our own menus. Popover is the positioning-and-dismissal primitive; Select is the
  * first consumer. Preserve native selection semantics and use the shared primitive

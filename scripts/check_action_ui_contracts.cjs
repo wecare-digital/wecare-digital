@@ -580,3 +580,9 @@ assert.match(sharedSwitchSource, /role="switch" aria-checked=\{ checked \}/, 'Sw
 for (const file of ['src/components/PublicSelectionControls.tsx', 'src/components/workspace/pay/VaultWorkbench.tsx']) {
   assert.doesNotMatch(read(file), /role="switch"/, 'No local switch implementation: ' + file);
 }
+const policyTable = read('src/components/ui/PolicyTable.tsx');
+assert.match(uiIndex, /export \{ default as PolicyTable \} from '\.\/PolicyTable'/, 'PolicyTable is exported from ui');
+assert.match(policyTable, /@media\(max-width:767px\)\{\.wc-policy-table,[^}]*display:block/, 'Policy rows stack on phones');
+assert.match(policyTable, /font-size:var\(--public-body-size\)/, 'Policy rows keep Home body typography');
+assert.match(read('src/components/public/PolicyDetails.tsx'), /<PolicyTable\b/, 'PolicyDetails uses the shared PolicyTable');
+assert.doesNotMatch(read('src/components/public/PolicyDetails.tsx'), /<table\b/, 'No local policy table markup');

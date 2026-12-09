@@ -143,17 +143,19 @@ PUBLIC_TOKEN_CONSUMERS = {
     SRC / "pages/index.tsx": (
         "--public-hero-size", "--public-section-size", "--public-body-size", "--public-card-size",
         "--public-content-max", "--public-mobile-hero-size", "--public-mobile-section-size",
-        "--public-mobile-card-size", "--public-mobile-cta-font-size", "--public-mobile-page-gutter",
+        "--public-mobile-card-size", "--public-mobile-page-gutter",
         "--public-mobile-section-gap", "--public-mobile-hero-top",
     ),
-    SRC / "styles/tokens.css": ("--public-mobile-form-font-size", "--tap-min"),
+    # Phone CTA type is owned by tokens.css (--public-responsive-cta-size), not restated by Home.
+    SRC / "styles/tokens.css": ("--public-mobile-form-font-size", "--public-mobile-cta-font-size", "--tap-min"),
     SRC / "components/RotatingHero.tsx": (
         "--public-hero-size", "--public-body-size", "--public-content-max", "--public-copy-max",
         "--public-mobile-hero-size", "--public-mobile-hero-top", "--public-mobile-page-gutter",
         "--public-mobile-section-gap",
     ),
     SRC / "components/public/ClosingBand.tsx": ("--public-section-size", "--public-body-size", "--public-cta-height"),
-    SRC / "components/public/PolicyDetails.tsx": ("--public-body-size", "--public-hairline", "--public-brand-green"),
+    SRC / "components/public/PolicyDetails.tsx": ("--public-hairline", "--public-brand-green"),
+    SRC / "components/ui/PolicyTable.tsx": ("--public-body-size",),
     SRC / "components/public/PublicPolicyDetails.tsx": ("--public-content-max", "--public-responsive-gutter", "--public-page-bottom"),
     SRC / "components/PillButton.tsx": ("--public-cta-height", "--public-brand-green", "--public-brand-lime"),
     SRC / "components/ProductPage.tsx": ("--public-section-size", "--public-body-size", "--public-card-size", "--public-cta-height"),
