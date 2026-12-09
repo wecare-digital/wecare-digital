@@ -19,7 +19,9 @@ Use the canonical primitives below; preserve native semantics and confirmed oper
 
 ## Shared primitives (src/components/ui/)
 
-Breadcrumbs, Button, ColorField, DateField, DateTimeField, EmptyState, FieldFeedback (FieldGlyph), IconButton, InfoTooltip, KeyboardShortcuts, Modal, Pagination, Popover, Select, Spinner, Table, Tabs, TimeField, WorkspaceDataRegion, WorkspaceMetricGrid, ActionGlyph. Import through `index.ts`.
+ActionDisclosure, ActionLink, Breadcrumbs, Button, Checkbox, ColorField, ConsentField, Radio, DateField, DateTimeField, EmptyState, FieldFeedback (FieldGlyph), IconButton, InfoTooltip, KeyboardShortcuts, Modal, Pagination, Popover, Select, Spinner, Table, Tabs, TimeField, WorkspaceDataRegion, WorkspaceMetricGrid, ActionGlyph, plus `Switch` (re-export of `PublicSwitch`) and the `useAsyncAction` hook. Import through `index.ts`. New components add no visible copy: labels, summaries and statements come from the caller.
+
+See [route-compliance-inventory.md](route-compliance-inventory.md) for the per-route list and approved exceptions.
 
 ## Legacy migration status (measured by `node scripts/check_foundation_legacy_ratchet.cjs`)
 
@@ -31,11 +33,11 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Raw `<table` tags | 90 | 1 |
 | Local overlay/backdrop classes | 21 | 0 |
 | Local `*-empty` blocks (pf, sc, an, cl, co, se, au, sl, ir) | 13 | 0 |
-| Local spinner keyframes | not measured | 1 |
+| Local spinner keyframes | not measured | 0 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 13 |
-| Raw `<button` tags (ratchet only) | 796 | See current config baseline |
-| `type="checkbox"` inputs (ratchet only) | 44 | 39 |
+| Raw `<button` tags (ratchet only) | 796 | 703 |
+| `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
 
@@ -54,8 +56,10 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 - Search inputs left as they are: `ws/WsShell.tsx` sidebar search (own shell styling, expanding results and keyboard handling), `TemplateSender.tsx` media-library search (Enter triggers a server load, which `WorkspaceSearchField` does not forward), `workspace/messaging/Search.tsx` (already uses the shared `data-public-search-field` skin and accessories directly), and the public Header, SearchModal, Blog and VayuLok search fields (public skin, covered by `check_unified_search_skin.cjs`).
 - Local toggle/switch class names (13): `RotatingPill` (rp-toggle), `WsShell` (ws-sidebar-toggle), `Header` (nav-section-toggle), `TemplateSender` (recip-mode-toggle, schedule-toggle), `PayFlow` (pf-advanced-toggle), `VayuLokLive` (vl-live-air-toggle), `BlogIndexView` (category-switch), `pages/workspace/service/index.tsx` (service-switch), `PublicSelectionControls` (public-switch). Most are tab or disclosure buttons, not switches.
-- Raw checkboxes without `.wc-check`: `ReferenceSpecimens` (specimen), `greenLedger/FormFields` (`gl-checkbox`), `WebsiteNonpaymentJourney`, `AppointmentPlanner`, `TotpSetup` (public consent styles) and the `ui/Table` internals.
-- Raw `<button>` (see current ratchet baseline): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
+- Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
+- Search location fields: the World time and Route city searches in `VayuLokLive.tsx` were not extracted into a shared `SearchableLocationField`. Their state, Places lookup and combobox keyboard handling live in a 5,000-line component, and their styles are styled-jsx scoped to it, so moving the markup would drop the styles. They keep the public search skin (`data-public-search-field`) and stay as is.
+- Typography roles: owned by `tokens.css`. Page-local re-declarations of the enlarged body, form and CTA sizes were removed from `PublicPageFoundation`, `HomeMobilePilotStyles`, `ClosingBand`, `pages/index.tsx` and `ProductPage`. Nano Climate and compare inputs read `--public-mobile-form-font-size`.
+- Raw `<button>` (703, kept; no button is marked as migrated without a visual check): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
 - The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
