@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import Spinner from '../../../components/ui/Spinner';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { StatusBadge, MaskedPhone } from '../../../components/wa';
@@ -52,7 +52,7 @@ const NEW_REGISTRY_ROW: Partial<api.FlowRegistryItem> = {
 };
 
 function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const { role, loading: roleLoading } = useUserRole();
   const internalStaff = !roleLoading && ( role === 'Admin' || role === 'Operator' || role === 'Viewer' );
   // Registry Meta status is populated only by a verified provider sync.
@@ -257,6 +257,7 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
 
   return (
     <div style={ { padding: embedded ? 0 : '1.5rem' } }>
+        { feedback }
       { !embedded && <h2 style={ { marginBottom: '1rem' } }>Flows Hub</h2> }
 
       {/* The dedicated Responses route is read-only. Registry and operational actions stay in the existing full hub. */}

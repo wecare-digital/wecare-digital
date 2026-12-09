@@ -8,13 +8,13 @@ import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ loading, setLoading ] = useState( true );
     const [ saving, setSaving ] = useState( false );
     const [ status, setStatus ] = useState<api.CorsStatus | null>( null );
@@ -91,6 +91,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
 
     const body = (
         <div style={ { padding: 24, maxWidth: 860 } }>
+            { feedback }
                 <h2 style={ { margin: '0 0 6px', color: 'var(--accent)' } }>CORS Manager</h2>
                 <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginTop: 0 } }>
                     Control which website/app origins may call the APIs. Core origins (dashboard + native app) are always

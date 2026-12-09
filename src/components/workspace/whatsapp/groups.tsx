@@ -10,7 +10,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
@@ -50,7 +50,7 @@ const JOIN_APPROVAL_OPTIONS: SelectOption[] = [
 const SETTING_SELECT_STYLE: React.CSSProperties = { flex: '0 0 200px' };
 
 const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const copy = useActionCopy();
   const confirm = useConfirm();
   const confirmDanger = useConfirmDanger();
@@ -132,6 +132,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
 
   const content = (
     <>
+        { feedback }
       <SEO title="WhatsApp Groups" description="Manage WhatsApp Groups" noindex />
       <div className="inner-page-container" style={ { background: '#fff' } }>
         <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 } }>

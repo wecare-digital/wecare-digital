@@ -139,6 +139,8 @@ export function ActionNotificationProvider({
   return (
     <ActionContext.Provider value={api}>
       {children}
+      {/* Floating host kept only for callers not yet migrated to inline feedback
+          (see docs/v7-contextual-feedback-migration.md). Remove when none remain. */}
       <div
         className={`wc-action-toast-host${isWorkspace ? ' wc-action-toast-host--workspace' : ' wc-public-toast-host'}`}
         data-wc-public-toast-host={isWorkspace ? undefined : 'true'}
