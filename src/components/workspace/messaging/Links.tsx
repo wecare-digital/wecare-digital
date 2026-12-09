@@ -434,8 +434,8 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                       <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</td>
                       <td>
                         <div className="link-actions">
-                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
-                            <CopyIcon />
+                          <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Copied' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Link copied' : copyAction.isFailed( l.shortUrl ) ? 'Copy failed' : 'Copy link' } aria-live="polite">
+                            { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
                           </button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>

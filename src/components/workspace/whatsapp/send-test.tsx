@@ -6,7 +6,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -43,7 +43,7 @@ const tabBtn = ( active: boolean ): React.CSSProperties => ( { padding: '8px 14p
 const selectLayout: React.CSSProperties = { marginTop: 4, marginBottom: 10 };
 
 const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ phoneIdx, setPhoneIdx ] = useState( 0 );
     const [ to, setTo ] = useState( '' );
     const [ tab, setTab ] = useState<SendTab>( 'text' );
@@ -226,6 +226,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
 
     const content = (
         <div style={ { maxWidth: 820, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="WhatsApp Send Test Console" description="Send live WhatsApp test messages and validate templates/TTL." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>Send Test Console</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>Send live test messages and validate templates/TTL against the deployed WhatsApp Business API.</p>

@@ -1,6 +1,6 @@
 /**
  * Copy-to-clipboard controls for WhatsApp/Meta diagnostics.
- * One global action notice (no separate "✓ Copied" label or local timer).
+ * Contextual feedback: the button label swaps to Copied (no floating toast).
  * The fbtrace_id never appears in a notification or a backend request.
  */
 import React from 'react';
@@ -17,7 +17,7 @@ export const CopyToClipboardButton: React.FC<{
       fontSize: size === 'sm' ? 11 : 13,
       padding: size === 'sm' ? '2px 8px' : '6px 12px',
     }}>
-      {label}
+      {copy.isCopied(text) ? 'Copied' : copy.isFailed(text) ? 'Copy failed' : label}
     </button>
   );
 };

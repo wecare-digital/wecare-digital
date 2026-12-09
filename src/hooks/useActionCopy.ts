@@ -1,35 +1,44 @@
 /**
- * One Copy success/failure owner for public pages and Workspace.
+ * One Copy owner for public pages and Workspace.
  *
- * Clipboard writes are awaited. There is no independent Copied label, local
- * timer, second live region, fallback success claim or unhandled Promise.
- * Select-and-keyboard-copy recovery remains in order-specific call sites that
- * provide a visible selectable identifier.
+ * Clipboard writes are awaited. Feedback is contextual: the returned function
+ * carries `isCopied(value)` and `isFailed(value)` so the calling control can swap its own
+ * label (Copy -> Copied) with no floating toast. The function still resolves a
+ * boolean for existing call sites. Select-and-keyboard-copy recovery remains in
+ * order-specific call sites that provide a visible selectable identifier.
  */
-import { useCallback } from 'react';
-import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
-import { useOptionalToastContext } from '../contexts/ToastContext';
-import { publicActionText } from '../lib/publicActionNotices';
+import { useCallback, useMemo, useState } from 'react';
+import { CONTEXTUAL_SUCCESS_MS, useContextualFeedback } from './useContextualFeedback';
 
-export function useActionCopy(): (value: string) => Promise<boolean> {
-  const publicToast = useOptionalPublicToast();
-  const workspaceToast = useOptionalToastContext();
+export interface ActionCopy {
+  ( value: string ): Promise<boolean>;
+  /** True while the given value was just copied (auto-reverts). */
+  isCopied: ( value: string ) => boolean;
+  /** True while the given value just failed to copy (auto-reverts). */
+  isFailed: ( value: string ) => boolean;
+}
 
-  return useCallback(async (value: string): Promise<boolean> => {
-    try {
-      if (typeof value !== 'string' || !value.trim()
+export function useActionCopy(): ActionCopy {
+  const { status, run } = useContextualFeedback( { errorResetMs: CONTEXTUAL_SUCCESS_MS } );
+  const [ copiedValue, setCopiedValue ] = useState( '' );
+
+  const copy = useCallback( async ( value: string ): Promise<boolean> => {
+    setCopiedValue( value );
+    return run( async () => {
+      if ( typeof value !== 'string' || !value.trim()
         || typeof navigator === 'undefined'
-        || typeof navigator.clipboard?.writeText !== 'function') {
-        throw new Error('Clipboard unavailable');
+        || typeof navigator.clipboard?.writeText !== 'function' ) {
+        throw new Error( 'Clipboard unavailable' );
       }
-      await navigator.clipboard.writeText(value);
-      if (publicToast) publicToast.showToast('success');
-      else workspaceToast?.success(publicActionText('success'));
-      return true;
-    } catch {
-      if (publicToast) publicToast.showToast('failure');
-      else workspaceToast?.error(publicActionText('failure'));
-      return false;
-    }
-  }, [publicToast, workspaceToast]);
+      await navigator.clipboard.writeText( value );
+    } );
+  }, [ run ] );
+
+  return useMemo( () => Object.assign(
+    ( value: string ) => copy( value ),
+    {
+      isCopied: ( value: string ) => status === 'success' && copiedValue === value,
+      isFailed: ( value: string ) => status === 'error' && copiedValue === value,
+    },
+  ), [ copy, status, copiedValue ] );
 }

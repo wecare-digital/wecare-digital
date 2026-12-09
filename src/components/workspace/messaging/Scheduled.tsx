@@ -8,7 +8,7 @@ import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -36,7 +36,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
 const fmt = ( iso: string ) => { const d = new Date( iso ); return isNaN( d.getTime() ) ? iso : d.toLocaleString( 'en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } ); };
 
 const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ items, setItems ] = useState<api.ScheduledMessage[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ loadError, setLoadError ] = useState( false );
@@ -71,6 +71,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="sc-wrap">
                 <PageHeader title="Scheduled" subtitle="Upcoming scheduled sends across channels" icon="message" />
                 <div className="sc-toolbar">

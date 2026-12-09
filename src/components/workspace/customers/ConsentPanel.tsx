@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 
 /**
@@ -44,7 +44,7 @@ function fmtWhen ( at?: number ): string {
 interface Props { contactId: string; }
 
 const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const [ view, setView ] = useState<api.ConsentView | null>( null );
   const [ loading, setLoading ] = useState( false );
@@ -95,6 +95,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
 
   return (
     <div className="consent-panel">
+        { feedback }
       <div className="cp-head">
         <h4>Consent &amp; permissions</h4>
         <p>Evidence-based. Each channel shows its current state and the proof behind it. Recording appends to history — it never flips a boolean.</p>

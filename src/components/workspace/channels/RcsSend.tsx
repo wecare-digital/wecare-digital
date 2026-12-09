@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
 
@@ -24,7 +24,7 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
     const [ templates, setTemplates ] = useState<any[]>( [] );
     const [ templatesLoading, setTemplatesLoading ] = useState( true );
     const [ templatesError, setTemplatesError ] = useState( false );
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
 
     useEffect( () => {
         let active = true;
@@ -84,6 +84,7 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
 
     return (
         <div style={ { padding: '16px', maxWidth: 600 } }>
+            { feedback }
             <div style={ { background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: 12, marginBottom: 16, fontSize: 'var(--text-sm)' } }>
                 <strong>RCS Channel</strong> — Project: c8114d03 | App: 01KQSB792X | Bot: WECARE.DIGITAL (Transactional)
             </div>
