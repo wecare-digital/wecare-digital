@@ -176,11 +176,11 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             A second non-commerce CTA remains supported for the few routes that explicitly define it. */}
         { !checkoutOwnedByBuyBox && (
           <div className="pdp-ctas">
-            <a className="pdp-cta" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
+            <a className="pdp-cta" data-wc-action="primary" data-wc-action-arrow="" href={ whatsappServiceLink( product.slug ) || product.ctaHref }>
               { product.ctaLabel }
             </a>
             { product.ctaHref2 && product.ctaLabel2 && (
-              <a className="pdp-cta" href={ product.ctaHref2 }>{ product.ctaLabel2 }</a>
+              <a className="pdp-cta" data-wc-action="secondary" data-wc-action-arrow="" href={ product.ctaHref2 }>{ product.ctaLabel2 }</a>
             ) }
           </div>
         ) }
@@ -261,16 +261,8 @@ const ProductPage: React.FC<ProductPageProps> = ( {
              contributed no height, so moving the margin up one level is a no-op for single-CTA
              pages (RequestNotes.test.ts pins this). gap:12px separates a two-CTA pair. */
           .pdp-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:30px}
-          /* Full-strength #d1f470 with #1a3a2a type - the contract's own-surface pairing -
-             and 2px because the hairline rule is that 2px means hoverable. */
-          .pdp-cta{
-            display:inline-flex;align-items:center;justify-content:center;min-height:var(--public-cta-height);max-width:100%;min-width:0;text-align:center;overflow-wrap:anywhere;
-            padding:8px clamp(8px,6vw,26px);border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
-            background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-            transition:background-color .2s,transform .2s,box-shadow .2s;
-          }
-          .pdp-cta:hover{background:#fff;transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-          .pdp-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
+          /* Product CTAs are shared V6 actions (data-wc-action); only layout is local. */
+          .pdp-cta{max-width:100%}
           @media(max-width:767px){
             .pdp.uses-mobile-foundation .pdp-h2{font-size:var(--public-mobile-section-size)}
             .pdp.uses-mobile-foundation .pdp-point-t{font-size:var(--public-feature-heading-size)}

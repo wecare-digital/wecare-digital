@@ -36,6 +36,8 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
+import ActionGlyph from '../ui/ActionGlyph';
+import { Icons as ActionIcons } from '../ui/Button';
 import Link from 'next/link';
 import SEO from '../SEO';
 import RotatingHero from '../RotatingHero';
@@ -528,14 +530,14 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                         <div className="sf-load-error">
                             <button type="button" className="sf-file-action-button sf-secondary-btn" data-wc-action="secondary"
                                 onClick={ () => { window.location.reload(); } }
-                                aria-label={ error ? 'Retry file access. ' + error : 'Retry file access' }>Try again</button>
+                                aria-label={ error ? 'Retry file access. ' + error : 'Retry file access' }><span>Try again</span><ActionGlyph><ActionIcons.refresh size={ 18 } /></ActionGlyph></button>
                         </div>
                     ) }
                     { stage === 'files' && (
                         <div className="sf-form">
                             { files.length === 0 && (
                                 <div className="sf-empty-state">
-                                    <Link className="sf-back-link" data-wc-action="secondary" href="/orders/">Back to Orders</Link>
+                                    <Link className="sf-back-link" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">Back to Orders</Link>
                                 </div>
                             ) }
 
@@ -585,23 +587,27 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 ? 'Payment verified. Your 24-hour access begins with your first download. Download file.'
                                                                 : 'Download file' }
                                                     >
-                                                        { working === file.fileId ? 'Preparing…'
+                                                        <span>{ working === file.fileId ? 'Preparing…'
                                                             : feedback?.source === 'download' && feedback.kind === 'error'
-                                                                ? 'Retry download' : 'Download' }
+                                                                ? 'Retry download' : 'Download' }</span>
+                                                        <ActionGlyph busy={ working === file.fileId }>
+                                                            { feedback?.source === 'download' && feedback.kind === 'error'
+                                                                ? <ActionIcons.refresh size={ 18 } /> : <ActionIcons.download size={ 18 } /> }
+                                                        </ActionGlyph>
                                                     </button>
                                                 </div>
                                             </>
                                         ) : state === 'EXPIRED' ? (
                                             <div className="sf-file-action">
                                                 <button type="button"
-                                                    className="sf-file-action-button sf-download-button sf-expired-button" data-wc-action="secondary"
+                                                    className="sf-file-action-button sf-download-button sf-expired-button" data-wc-action="secondary" data-wc-action-arrow=""
                                                     disabled>
                                                     { fileStatusLabel( state ) }
                                                 </button>
                                             </div>
                                         ) : state === 'PAID_UNVERIFIED' ? (
                                             <div className="sf-file-action">
-                                                <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary"
+                                                <button type="button" className="sf-file-action-button sf-download-button" data-wc-action="secondary" data-wc-action-arrow=""
                                                     disabled aria-label="Payment recorded. Confirming access. No additional payment is needed.">
                                                     { fileStatusLabel( state ) }
                                                 </button>
@@ -624,7 +630,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                                                                 { vaultLinePrice !== null && <span className="sf-choice-tag">Recommended</span> }
                                                             </div>
                                                             <span>Review the final amount before paying.</span>
-                                                            <button type="button" className="sf-file-action-button" data-wc-action="secondary"
+                                                            <button type="button" className="sf-file-action-button" data-wc-action="primary" data-wc-action-arrow=""
                                                                 onClick={ () => { void handleWebsiteCheckout( file ); } }
                                                                 disabled={ working === file.fileId || vaultLinePrice === null }
                                                                 aria-busy={ working === file.fileId }

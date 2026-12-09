@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { mapScriptAction } from './VayuLokMapLifecycle';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
+import Button from './ui/Button';
 
 /**
  * The map and address block on /contact/.
@@ -597,7 +598,7 @@ const ContactLocation: React.FC = () => {
             { mapStatus === 'loading' && <p className="cl-map-status" role="status">Loading map…</p> }
             { mapStatus === 'failed' && <>
               <p className="cl-map-status" role="status">Map could not load. Trying the basic map.</p>
-              <button type="button" className="cl-cta cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</button>
+              <Button variant="secondary" icon="refresh" className="cl-map-retry" onClick={ () => { setMapStatus( 'loading' ); setMapAttempt( n => n + 1 ); } }>Try again</Button>
             </> }
           </div>
         ) }
@@ -620,7 +621,7 @@ const ContactLocation: React.FC = () => {
           <p className="cl-label">Email</p>
           <p className="cl-value"><a className="cl-link" href={ `mailto:${EMAIL}` }>{ EMAIL }</a></p>
 
-          <a className="cl-cta" href={ DIRECTIONS_URL } target="_blank" rel="noopener noreferrer">
+          <a className="cl-cta" data-wc-action="primary" data-wc-action-arrow="" href={ DIRECTIONS_URL } target="_blank" rel="noopener noreferrer">
             Get directions
           </a>
         </div>
@@ -683,7 +684,6 @@ const ContactLocation: React.FC = () => {
         .cl-map:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
         .cl-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:block}
         .cl-map-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:16px 0 0}
-        .cl-map-actions .cl-map-retry{margin-top:0;cursor:pointer;font-family:inherit}
         .cl-map-status{flex-basis:100%;margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
         /* bottom:26px leaves Google's attribution strip uncovered and clickable. Raise
            this and you are disabling a licence condition. */
@@ -806,22 +806,8 @@ const ContactLocation: React.FC = () => {
         .cl-link{color:var(--public-brand-green);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
         .cl-link:hover{background:var(--public-lime-tint)}
 
-        /* Full-strength lime with #1a3a2a type: the contract's own-surface pairing, and
-           the single actionable surface in this section. */
-        .cl-cta{
-          display:inline-flex;align-items:center;min-height:var(--public-cta-height);margin-top:28px;
-          padding:0 26px;border:var(--public-cta-border) solid var(--public-brand-green);border-radius:var(--public-cta-radius);
-          background:var(--public-brand-lime);color:var(--public-brand-green);font-size:var(--public-cta-font-size);font-weight:var(--public-cta-font-weight);text-decoration:none;
-          transition:background-color .2s,transform .2s,box-shadow .2s;
-        }
-        .cl-cta:hover{background:#fff;transform:translateY(-2px);box-shadow:var(--public-lift-shadow)}
-        .cl-cta:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:3px}
-
-        @media(prefers-reduced-motion:reduce){
-          .cl-cta{transition:none}
-          .cl-cta:hover{transform:none}
-        }
-
+        /* Get directions is the shared V6 primary action (data-wc-action); only its placement is local. */
+        .cl-cta{margin-top:28px}
         @media(max-width:899px){
           /* One column below 900px. Keep the existing 16:9 tablet treatment;
              portrait phones receive their own taller map viewport below. */

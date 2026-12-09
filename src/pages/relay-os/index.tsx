@@ -496,8 +496,8 @@ response = requests.post(
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>
               </div>
               <div className="api-wa-row">
-                <a className="api-wa-link" href="https://wa.me/message/APDM5HUWH26SG1" target="_blank" rel="noopener noreferrer">
-                  Open demo in WhatsApp <span aria-hidden="true">↗</span>
+                <a className="api-wa-link" data-wc-action="primary" data-wc-action-arrow="" href="https://wa.me/message/APDM5HUWH26SG1" target="_blank" rel="noopener noreferrer">
+                  Open demo in WhatsApp
                 </a>
               </div>
             </div>
@@ -1016,9 +1016,8 @@ response = requests.post(
              46-50px and the shared Checkout action is 52px). It is already an inline-flex with centred
              content, so min-height grows the hit box without moving the underlined label; the
              text treatment the tests pin (17px/600, underline, lime hover) is unchanged. */
-          .api-wa-link{display:inline-flex;align-items:center;gap:5px;width:max-content;min-height:var(--tap-min);margin-inline-start:-10px;padding:8px 10px;border-radius:10px;color:var(--public-brand-green);font-size:17px;font-weight:600;line-height:1.4;letter-spacing:-.05px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;transition:background-color .18s,color .18s,transform .18s,box-shadow .18s,text-decoration-color .18s}
-          .api-wa-link:hover{background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
-          .api-wa-link:focus-visible{background:var(--public-brand-lime);color:var(--public-brand-green);text-decoration-color:transparent;outline:3px solid var(--public-brand-green);outline-offset:3px}
+          /* Shared V6 primary action (data-wc-action); only layout is local. */
+          .api-wa-link{width:max-content;max-width:100%}
           @media(prefers-reduced-motion:reduce){
             .api-wa-link{transition:none}
             .api-wa-link:hover{transform:none}
@@ -1247,7 +1246,7 @@ response = requests.post(
             .pp-tab{padding:14px 24px}
             .code-block{font-size:14px;padding:18px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.7}
             .api-wa-row{justify-content:flex-start}
-            .api-wa-link{margin-inline-start:-8px;padding:8px}
+            .api-wa-link{max-width:100%}
             
             
           }

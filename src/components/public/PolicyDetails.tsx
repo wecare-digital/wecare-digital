@@ -29,7 +29,7 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   labels = ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations', 'Important information'],
 } ) => (
   <details className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) }>
-    <summary data-public-disclosure="action" data-public-disclosure-chevron="">Policy details</summary>
+    <summary data-public-disclosure="action" data-public-disclosure-chevron="" data-wc-action="secondary">Policy details</summary>
     <div className="wc-policy-body">
       <table className="wc-policy-table" aria-label="Policy details">
         <tbody>
@@ -82,7 +82,8 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
       .wc-policy-table p{margin:0;font:inherit;letter-spacing:inherit;color:inherit}
       .wc-policy-table p+p{margin-block-start:10px}
       @keyframes wc-policy-open{from{transform:translateY(4px)}to{transform:translateY(0)}}
-      @media(max-width:767px){.wc-policy-table :is(th,td){padding:10px 8px;font-size:var(--public-supporting-size)}}
+      /* Phones keep Home's body size: rows stack (label above text) instead of shrinking type to fit two columns. */
+      @media(max-width:767px){.wc-policy-table,.wc-policy-table :is(tbody,tfoot,tr){display:block}.wc-policy-table :is(th,td){display:block;width:auto;padding:12px 14px}.wc-policy-table tbody th{border-block-end:0;padding-block-end:6px}}
       @media(forced-colors:active){.wc-policy-table :is(th,td){background:Canvas;color:CanvasText;border-block-end-color:CanvasText}.wc-policy-table th{border-inline-start-color:CanvasText}}
       @media(prefers-reduced-motion:reduce){.wc-policy[open] .wc-policy-body{animation:none}}
     `}</style>
