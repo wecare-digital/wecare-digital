@@ -96,7 +96,7 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
     <Modal isOpen onClose={onClose} title="Review permanent deletion scope" size="lg"
       footer={<>
         <button type="button" className={styles.cancel} data-wc-action="quiet" data-wc-action-size="sm" onClick={onClose}>Close review</button>
-        <button type="button" className={styles.disabledDelete} disabled
+        <button data-wc-action="danger" data-wc-action-arrow="" type="button" className={styles.disabledDelete} disabled
           title="Requires Operator approval, MFA, legal retention review, and audited cross-service erasure">
           Delete candidates — approval required
         </button>

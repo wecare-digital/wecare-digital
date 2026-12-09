@@ -13,6 +13,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import Table from '../../ui/Table';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
+import Button from '../../ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -1421,9 +1422,9 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
             </p>
           </div>
           <div style={ { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } }>
-            <button onClick={ refresh } title="Refresh now" style={ { padding: '6px 12px', borderRadius: C.radius, border: `2px solid ${C.border}`, background: C.bg, color: C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 } }>
-              ↻ Refresh
-            </button>
+            <Button variant="secondary" size="sm" icon="refresh" onClick={ refresh } title="Refresh now">
+              Refresh
+            </Button>
             <button onClick={ toggleAutoRefresh } title={ isAutoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh' } style={ { padding: '6px 12px', borderRadius: C.radius, border: `2px solid ${isAutoRefresh ? C.borderActive : C.border}`, background: isAutoRefresh ? C.bgDark : C.bg, color: isAutoRefresh ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
               { isAutoRefresh ? '⏱ Auto' : '⏸ Paused' }
             </button>
