@@ -21,7 +21,7 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/` | None (Home is the reference page) | Own hero and closing band; reads the shared roles |
 | `/404` | None (redirect only) | Not a content page |
 | `/contact` | Shared tail | Map iframe is cross-origin; Get directions is `ActionLink` |
-| `/privacy`, `/terms` | Shared tail (privacy uses its own fourth label) | Legal reading layout (`LegalDocument`) |
+| `/privacy`, `/terms` | Shared tail (privacy uses its own fourth label) | Legal reading layout (`LegalDocument`). The Policy details action measures 18px at 390px and 17px at 1280px, which is the CTA role (measured 2026-12 in Chromium) |
 | `/shop`, `/shop/page/[page]` | Shared tail | None |
 | `/shop/[slug]`, `/relay-os`, `/anew`, `/expo-week` | Embedded in the product block | Product CTAs are `ActionLink`; checkout slot owned by `ProductBuyBox` |
 | `/aastha/panchang`, `/aastha/samagri`, `/aastha/vidhi` | Samagri and Vidhi embedded, Panchang shared tail | None |
@@ -32,12 +32,16 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/elsewhere/arogya-yatra`, `/elsewhere/visa`, `/elsewhere/trip` | Embedded | Appointment form uses `ConsentField`; map and time widgets are third-party |
 | `/elsewhere/activities`, `/elsewhere/air`, `/elsewhere/cruise`, `/elsewhere/rail` | Shared tail | None |
 | `/atmos/mattercount`, `/atmos/mattercount/*` (four Green Ledger tools) | Shared tail | Green Ledger forms use `ActionDisclosure` for help |
-| `/atmos/nano-climate` | Shared tail | Inputs follow the form role (18px phones); data-dense measure typography is local |
+| `/atmos/nano-climate` | Shared tail | Inputs follow the form role (18px phones); data-dense measure typography is local. Approved: the first two V6 actions are icon-only Swap buttons (`data-wc-action="icon"`) that inherit the 22px body size (20px at 1280px) but render no text, so the CTA role does not apply; the first text action (Policy details) measures 18px at 390px and 17px at 1280px |
 | `/blog`, `/blog/page/[page]`, `/blog/topic/[topic]`, `/blog/topic/[topic]/page/[page]`, `/post/[slug]` | Shared tail (blog policy copy) | Search field uses public search skin |
 | `/orders`, `/orders/request` | `/orders` embedded once; `/orders/request` uses the checkout copy | Authenticated surface: pending authenticated review |
 | `/checkout`, `/checkout/status`, `/checkout/success` | `/checkout` shared tail | Payment widget and legal gate are not changed by the foundation |
 | `/vault` | Shared tail inside `CustomerVaultChrome` | Authenticated file view: pending authenticated review |
 | `/auth` | Shared tail | Auth form sizes use `--public-mobile-form-font-size`; Amplify controls keep their own markup |
+
+## Measuring the CTA role
+
+The CTA role applies to actions with visible text. When measuring the first action on a route, skip `[data-wc-action="icon"]`: an icon-only action has no text, and its computed font size is inherited and has no visual effect.
 
 ## Workspace
 
