@@ -2,8 +2,8 @@
 verbatim as ZipFile code in release-automation.json; change both together.
 
 - Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.
-- Amplify job FAILED on wecare.digital -> retry it once automatically (any reason;
-  flaky failures recover, a real code failure fails again and emails once).
+- Amplify job FAILED on wecare.digital -> retry it once per commit (any reason;
+  flaky failures recover, a real code failure fails again and emails once, no third try).
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
@@ -44,22 +44,33 @@ def start_release(reason):
     print("started", build["id"], reason)
 
 
+def alert_failed_job(job_id, commit, reasons):
+    sns.publish(TopicArn=TOPIC, Subject=f"Amplify job {job_id} FAILED again; not retrying"[:100],
+                Message=f"Amplify job {job_id} on {BRANCH} failed for commit {commit}.\n"
+                        f"An automatic retry for this commit already ran, so no more are started.\n"
+                        f"Status reasons: {reasons[:500]}\n"
+                        f"https://us-east-1.console.aws.amazon.com/amplify/apps/{APP}/branches/{BRANCH}/deployments")
+    print("alerted failed job", job_id, commit)
 def maybe_retry(job_id):
-    latest = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=1)["jobSummaries"][0]
-    if latest["jobId"] != job_id:
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=50)["jobSummaries"]
+    if jobs[0]["jobId"] != job_id:
         print("newer job exists; no retry")
         return
     job = amplify.get_job(appId=APP, branchName=BRANCH, jobId=job_id)["job"]
-    if job["summary"].get("jobType") == "RETRY":
-        print("job is already a retry; not retrying again")
-        return
+    commit = job["summary"].get("commitId")
     reasons = " ".join((s.get("statusReason") or "") for s in job.get("steps", [])).lower()
+    # GetJob does not return jobType/jobReason for retried jobs, so the limit is
+    # counted per commit: the first job of a commit may be retried once, any later
+    # failed job for the same commit only sends an alert.
+    same_commit = [j for j in jobs if j.get("commitId") == commit]
+    if not commit or len(same_commit) > 1:
+        print("commit already retried; not retrying again", job_id, commit, len(same_commit))
+        alert_failed_job(job_id, commit, reasons)
+        return
     print("retrying failed job", job_id, "transient" if any(w in reasons for w in TRANSIENT) else "non-transient", reasons[:300])
     new = amplify.start_job(appId=APP, branchName=BRANCH, jobType="RETRY", jobId=job_id,
                             jobReason=f"auto-retry of job {job_id}")
     print("retried", job_id, "as", new["jobSummary"]["jobId"])
-
-
 def handler(event, _context):
     if event.get("source") == "aws.amplify":
         detail = event.get("detail", {})
