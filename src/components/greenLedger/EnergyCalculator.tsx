@@ -267,14 +267,14 @@ const EnergyCalculator: React.FC = () => {
                 <SelectField idBase={ key( 'baseline_basis' ) } spec={ L( 'baseline_basis' ) } value={ line.baseline_basis } options={ L( 'baseline_basis' ).options ?? [] } onChange={ ( v ) => setLine( line.id, { baseline_basis: v === 'METERED' || v === 'BILLED' || v === 'ESTIMATED' ? v : '' } ) } error={ errorFor( key( 'baseline_basis' ) ) } />
               </div>
               { form.lines.length > 1 ? (
-                <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeLine( line.id ) }>Remove energy line { index + 1 }</button>
+                <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeLine( line.id ) }>Remove energy line { index + 1 }</button>
               ) : null }
             </fieldset>
           );
         } ) }
 
         <div className="gl-actions">
-          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ addLine } disabled={ form.lines.length >= MAX_UI_LINES }>Add another energy line</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ addLine } disabled={ form.lines.length >= MAX_UI_LINES }>Add another energy line</button>
         </div>
 
         <fieldset className="gl-fieldset">
@@ -287,8 +287,8 @@ const EnergyCalculator: React.FC = () => {
         </fieldset>
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary">{ report ? 'Calculate again' : 'Calculate estimate' }</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onClear }>Clear the form</button>
+          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="">{ report ? 'Calculate again' : 'Calculate estimate' }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClear }>Clear the form</button>
         </div>
       </form>
 

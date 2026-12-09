@@ -235,12 +235,12 @@ const CbamPackTool: React.FC = () => {
                 <TextField idBase={ key( 'quantity_produced' ) } spec={ PR( 'quantity_produced' ) } value={ p.quantity_produced } onChange={ ( v ) => patch( 'products', p.id, { quantity_produced: v } ) } error={ errorFor( key( 'quantity_produced' ) ) } />
                 <TextField idBase={ key( 'quantity_to_eu' ) } spec={ PR( 'quantity_to_eu' ) } value={ p.quantity_to_eu } onChange={ ( v ) => patch( 'products', p.id, { quantity_to_eu: v } ) } error={ errorFor( key( 'quantity_to_eu' ) ) } />
               </div>
-              <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeRow( 'products', p.id ) }>Remove product { index + 1 }</button>
+              <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeRow( 'products', p.id ) }>Remove product { index + 1 }</button>
             </fieldset>
           );
         } ) }
         <div className="gl-actions">
-          <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ form.products.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, products: [ ...f.products, emptyProduct( nextRowId( 'P', f.products ) ) ] } ) ) }>Add a product</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ form.products.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, products: [ ...f.products, emptyProduct( nextRowId( 'P', f.products ) ) ] } ) ) }>Add a product</button>
         </div>
 
         { form.energy.map( ( r, index ) => {
@@ -257,12 +257,12 @@ const CbamPackTool: React.FC = () => {
                 <SelectField idBase={ key( 'unit' ) } spec={ EN( 'unit' ) } value={ r.unit } options={ EN( 'unit' ).options ?? [] } onChange={ ( v ) => patch( 'energy', r.id, { unit: v } ) } error={ errorFor( key( 'unit' ) ) } />
                 <TextField idBase={ key( 'source_note' ) } spec={ EN( 'source_note' ) } value={ r.source_note } onChange={ ( v ) => patch( 'energy', r.id, { source_note: v } ) } error={ errorFor( key( 'source_note' ) ) } />
               </div>
-              <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeRow( 'energy', r.id ) }>Remove energy row { index + 1 }</button>
+              <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeRow( 'energy', r.id ) }>Remove energy row { index + 1 }</button>
             </fieldset>
           );
         } ) }
         <div className="gl-actions">
-          <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ form.energy.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, energy: [ ...f.energy, emptyEnergyRow( nextRowId( 'E', f.energy ) ) ] } ) ) }>Add an energy row</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ form.energy.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, energy: [ ...f.energy, emptyEnergyRow( nextRowId( 'E', f.energy ) ) ] } ) ) }>Add an energy row</button>
         </div>
 
         <fieldset className="gl-fieldset">
@@ -287,7 +287,7 @@ const CbamPackTool: React.FC = () => {
                 <SelectField idBase={ key( 'unit' ) } spec={ PC( 'unit' ) } value={ r.unit } options={ PC( 'unit' ).options ?? [] } onChange={ ( v ) => patch( 'precursors', r.id, { unit: v } ) } error={ errorFor( key( 'unit' ) ) } />
                 <TextField idBase={ key( 'origin_note' ) } spec={ PC( 'origin_note' ) } value={ r.origin_note } onChange={ ( v ) => patch( 'precursors', r.id, { origin_note: v } ) } error={ errorFor( key( 'origin_note' ) ) } />
               </div>
-              <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ () => removeRow( 'precursors', r.id ) }>Remove precursor { index + 1 }</button>
+              <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => removeRow( 'precursors', r.id ) }>Remove precursor { index + 1 }</button>
             </fieldset>
           );
         } ) }
@@ -298,7 +298,7 @@ const CbamPackTool: React.FC = () => {
             <CheckboxField idBase="no_precursors" spec={ O( 'no_precursors' ) } checked={ form.no_precursors } onChange={ ( v ) => setTop( 'no_precursors', v ) } />
           </div>
           <div className="gl-actions">
-            <button type="button" className="gl-btn" data-wc-action="secondary" disabled={ form.precursors.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, precursors: [ ...f.precursors, emptyPrecursor( nextRowId( 'R', f.precursors ) ) ] } ) ) }>Add a precursor</button>
+            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" disabled={ form.precursors.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, precursors: [ ...f.precursors, emptyPrecursor( nextRowId( 'R', f.precursors ) ) ] } ) ) }>Add a precursor</button>
           </div>
         </fieldset>
 
@@ -316,8 +316,8 @@ const CbamPackTool: React.FC = () => {
         </fieldset>
 
         <div className="gl-actions">
-          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary">{ pack ? 'Build the data list again' : 'Build the data list' }</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" onClick={ onClear }>Clear the form</button>
+          <button type="submit" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="">{ pack ? 'Build the data list again' : 'Build the data list' }</button>
+          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClear }>Clear the form</button>
         </div>
       </form>
 

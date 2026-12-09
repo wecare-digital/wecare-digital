@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
+import IconButton from './ui/IconButton';
 import ActionGlyph from './ui/ActionGlyph';
 import { publicActionText } from '../lib/publicActionNotices';
 import { symbol, type MaterialSymbol } from '../config/materialSymbols';
@@ -418,7 +419,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
                       { checkoutAvailable( result ) && (
                         <button
                           type="button"
-                          className="eta-action" data-wc-action="secondary"
+                          className="eta-action" data-wc-action="secondary" data-wc-action-arrow=""
                           aria-label={ `Checkout ${result.title} for ${result.price}` }
                           title={ `Checkout · ${result.price}` }
                           onClick={ () => continueWith( result ) }
@@ -461,23 +462,10 @@ const ElsewhereTravelAssistant: React.FC = () => {
             <div className="eta-tools">
               <span className="eta-keyhint">⌘ / Ctrl + Enter</span>
               { query.trim() && (
-                <button className="eta-clear" data-wc-action="icon" type="button" aria-label="Clear message" title="Clear message" onClick={ () => setQuery( '' ) }>
-                  <span className="eta-material" aria-hidden="true">{ symbol( 'close' ) }</span>
-                </button>
+                <IconButton icon="close" variant="ghost" appearance="public" ariaLabel="Clear message" tooltip="Clear message" onClick={ () => setQuery( '' ) } />
               ) }
               <span className="eta-mic-slot"><VoiceSearchMic onTranscript={ appendVoice } ariaLabel="Search by voice" showUnsupportedState /></span>
-              <button
-                className="eta-send" data-wc-action="icon" aria-busy={ status === 'loading' }
-                type="button"
-                aria-label="Send"
-                title="Send"
-                disabled={ !canSubmit || status === 'loading' }
-                onClick={ () => { void submit(); } }
-              >
-                <ActionGlyph busy={ status === 'loading' }><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg></ActionGlyph>
-              </button>
+              <IconButton icon="send" appearance="public" ariaLabel="Send" tooltip="Send" loading={ status === 'loading' } disabled={ !canSubmit } onClick={ () => { void submit(); } } />
             </div>
           </div>
         </div>
@@ -592,7 +580,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
           display:inline-flex;align-items:center;gap:8px;width:max-content;max-width:100%;min-height:var(--tap-min);box-sizing:border-box;
           /* Shared Submit Request labelled-action theme. */
         }
-        .eta-checkout-icon{flex:0 0 auto}
         .eta-action-icon{
           width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.8;
           stroke-linecap:round;stroke-linejoin:round;opacity:.86;
@@ -612,23 +599,11 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-hint{color:var(--public-muted);font-size:15px;font-weight:400;line-height:1.35;letter-spacing:var(--public-body-tracking)}
         .eta-tools{display:flex;align-items:center;gap:2px;margin-inline-start:auto}
         .eta-keyhint{margin-inline-end:4px;color:var(--public-muted);font-size:12px}
-        .eta-clear{
-          display:grid;place-items:center;width:46px;height:46px;min-width:46px;min-height:46px;padding:0;border:0;border-radius:0;background:transparent;color:#7a8278;cursor:pointer;
-          touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .14s ease,color .14s ease;
-        }
-        .eta-clear:active{background:var(--public-lime-tint);color:var(--public-brand-green)}
         .eta-material{font-family:'Material Symbols Rounded';font-size:21px;font-weight:500;line-height:1;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
         .eta-mic-slot{position:relative;display:block;width:46px;height:46px;flex:0 0 46px}
         .eta-mic-slot :global(.voice-search-mic){
           border-radius:var(--public-search-mic-radius);touch-action:manipulation;-webkit-tap-highlight-color:transparent;
         }
-        .eta-send{
-          display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;
-          background:var(--public-brand-lime);color:var(--public-brand-green);cursor:pointer;box-shadow:0 4px 18px rgba(209,244,112,.14);
-          touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .14s ease,box-shadow .14s ease;
-        }
-        .eta-send:not(:disabled):active{background:var(--lime-hover);box-shadow:inset 0 0 0 2px rgba(0,0,0,.10)}
-        .eta-send:disabled{background:#e4e8dd;color:#8b9288;box-shadow:none;cursor:not-allowed}
         .eta-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
         .eta-chip{
           flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
@@ -646,18 +621,16 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-loading-line{position:relative;width:34px;height:3px;flex:0 0 34px;overflow:hidden;border-radius:999px;background:var(--public-lime-tint)}
         .eta-loading-line::after{content:'';position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:var(--public-brand-lime);animation:eta-loading 1.15s ease-in-out infinite}
         @keyframes eta-loading{0%{transform:translateX(-120%)}50%{transform:translateX(70%)}100%{transform:translateX(240%)}}
-        .eta-tab:focus-visible,.eta-clear:focus-visible,.eta-send:focus-visible,.eta-chip:focus-visible,.eta-action:focus-visible{
+        .eta-tab:focus-visible,.eta-chip:focus-visible,.eta-action:focus-visible{
           outline:3px solid var(--public-brand-green);outline-offset:3px;
         }
         @media(hover:hover) and (pointer:fine){
           .eta-tab:hover::before{background:rgba(239,249,207,.78)}
           .eta-chip:hover{border-color:var(--public-brand-lime);background:var(--public-lime-tint);transform:none;box-shadow:none}
-          .eta-clear:hover{background:var(--public-lime-tint);color:var(--public-brand-green)}
-          .eta-send:not(:disabled):hover{background:var(--lime-hover)}
         }
         @media(hover:none) and (pointer:coarse){
           .eta-mic-slot :global(.voice-search-mic:active){background:var(--public-lime-tint)}
-          .eta-action:active,.eta-chip:active,.eta-send:not(:disabled):active,.eta-clear:active{
+          .eta-action:active,.eta-chip:active{
             filter:saturate(1.04);
           }
         }
@@ -696,7 +669,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-actions{gap:6px}
         }
         @media(prefers-reduced-motion:reduce){
-          .eta-tab,.eta-tab::before,.eta-result,.eta-chip,.eta-action,.eta-clear,.eta-send,.eta-composer{transition:none}
+          .eta-tab,.eta-tab::before,.eta-result,.eta-chip,.eta-action,.eta-composer{transition:none}
           .eta-action:hover{transform:none;box-shadow:none}
           .eta-loading-line::after{width:100%;transform:none;animation:none}
         }

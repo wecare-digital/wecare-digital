@@ -6,6 +6,7 @@ import RotatingHero from '../../components/RotatingHero';
 import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { orderPagePath } from '../../lib/orderPage';
+import Spinner from '../../components/ui/Spinner';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
 import ContextualFeedback from '../../components/ui/ContextualFeedback';
 import Button from '../../components/ui/Button';

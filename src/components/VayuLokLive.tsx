@@ -18,6 +18,7 @@ import VayuLokLocationActions from './VayuLokLocationActions';
 import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
+import IconButton from './ui/IconButton';
 import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
 import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
@@ -3441,7 +3442,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
                 <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><button type="button" className="nc-v10-swap" data-wc-action="icon" onClick={ swapWorldPlaces } aria-label="Swap displayed time zones" title="Swap displayed time zones"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" /></svg></button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><IconButton icon="swap" appearance="public" onClick={ swapWorldPlaces } ariaLabel="Swap displayed time zones" /></div>
                   <div className="nc-v10-utility-pair">
                     <div className="nc-v10-utility-pane">
                       <div className="vl-live-search-field vl-live-world-search" data-public-search-field="compact">
@@ -3556,7 +3557,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   ) }
                 </section>
                 <section className="nc-v10-utility" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><button type="button" className="nc-v10-swap" data-wc-action="icon" onClick={ swapFxPair } aria-label="Swap currencies" title="Swap currencies"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4" /></svg></button></div>
+                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><IconButton icon="swap" appearance="public" onClick={ swapFxPair } ariaLabel="Swap currencies" /></div>
                   <div className="nc-v10-utility-pair" aria-label="Currency pair">
                     <div className="nc-v10-utility-pane">
                       <div className="nc-v10-fx-picker">
@@ -3663,7 +3664,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           ) }
                           </div>
                           { slot === 'route-from' && (
-                            <button type="button" className="vl-live-route-swap" onClick={ swapRoutePlaces } aria-label="Swap route places">⇄</button>
+                            <IconButton icon="swap" appearance="public" onClick={ swapRoutePlaces } ariaLabel="Swap route places" />
                           ) }
                         </React.Fragment>
                       );
@@ -5402,7 +5403,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v10-utility{min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--public-brand-green)}
         .nc-v10-utility-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
         .nc-v10-utility-head h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:700;letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
-        .nc-v10-swap{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;background:var(--public-brand-lime);color:var(--public-brand-green);border:0;border-radius:50%;font-size:24px;font-weight:600;padding:0;cursor:pointer}
         .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
         .nc-v10-utility-pane{min-width:0;position:relative}
         .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
@@ -5531,7 +5531,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head{align-items:center}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{display:flex;align-items:center;gap:10px}.nc-v10-utility-head h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--public-brand-green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head .nc-v10-swap{background:var(--public-brand-lime);color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}

@@ -747,7 +747,6 @@ export default function OrdersPage (): React.ReactElement {
             </div>
           ) }
           <div className="ord-policy-section"><PolicyDetails { ...ORDERS_POLICY_DETAILS } /></div>
-
         </div>
 
         <style jsx>{`

@@ -58,7 +58,7 @@ The UI uses no red. Failure is charcoal, success is forest green, and warning is
 | TS `fontWeight` | normal 400, medium 500, semibold 600, bold 700 |
 | TS `lineHeight` | tight 1.15, normal 1.5, relaxed 1.6 |
 
-Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw, 40px)`, body 20px, card 22px, supporting 16px, data 17px, meta 14px. Phone deltas: hero 40px, section 32px, card 24px, CTA 18px. Enlarged-text roles: body 22px, form 18px, CTA 20px.
+Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw, 40px)`, body 20px, card 22px, supporting 16px, data 17px, meta 14px. Phone deltas: hero 40px, section 32px, card 24px, CTA 18px. Enlarged-text roles: body 22px, form 18px, CTA 18px (the value Home renders; V6 actions and the public token agree).
 
 ## Spacing, radius, shadow
 

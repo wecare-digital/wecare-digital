@@ -113,7 +113,9 @@ assert.match(legalSearch,/\.lgd-search-field\s*>\s*input\[type="search"\]:focus-
 assert.match(legalSearch,/@media\s*\(max-width:1099px\)\s*\{[^{}]*\.lgd-toc-list\s*\{[^}]*max-height:[^;]+;[^}]*overflow-y:auto/,"Legal list remains independently scrollable on narrow screens");
 
 assert.ok(legalSearch.includes('aria-controls={ indexId }') && legalSearch.includes('onClick={ openIndex }'),'Floating shortcut opens the one real index');
-assert.match(legalSearch,/\.lgd-return-to-contents\s*\{[^}]*position:fixed;[^}]*background:var\(--public-brand-lime\);color:#484c50/,'Floating contents control uses lime background and contrasting neutral glyph on all widths');
+assert.match(legalSearch,/\.lgd-return-to-contents\s*\{[^}]*position:fixed;/,'Floating contents control stays fixed on all widths');
+assert.match(legalSearch,/className="lgd-return-to-contents"[^>]*[\s\S]{0,400}data-wc-action="icon"/,'Floating contents control is a V6 icon action (circular lime surface from the shared theme)');
+assert.match(legalSearch,/<IconButton icon="close" appearance="public" className="lgd-close-panel"/,'Contents dialog close is the shared IconButton');
 assert.match(legalSearch,/\.lgd-toc-link,\.lgd-toc-group-summary\s*\{[^}]*min-height:var\(--public-picker-option-height\)/,'Index uses the language-picker row height');
 
 assert.doesNotMatch(legalSearch, /<h2>Index<\/h2>|\{ sections\.length \} clauses|aria-label="(?:Find a legal clause|Legal clause index|Matching clauses|Open legal section search)"/, 'No internal terminology in contents controls');
