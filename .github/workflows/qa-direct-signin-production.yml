@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        engine: [firefox, webkit]
+        engine: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -74,7 +74,7 @@ jobs:
       - name: Audit pinned live public routes and accessibility
         env:
           PUBLIC_QA_BASE: https://wecare.digital/
-          PUBLIC_QA_REVISION: ec74bcbb2ec31ed4a93443478d719ef0dfe4876a
+          PUBLIC_QA_REVISION: 92ff1978d15df8ba739af3e81e6fe13ac08237f1
           PUBLIC_QA_ENGINE: ${{ matrix.engine }}
           PUBLIC_QA_PROFILE: ${{ matrix.profile }}
           PUBLIC_QA_ROUTE_SUBSET: critical

@@ -14,7 +14,7 @@ const origin=new URL('https://wecare.digital/');
 const out=process.env.QA_OUTPUT || '/tmp/direct-signin-qa';
 await mkdir(out,{recursive:true});
 // Pin this QA-only run to the independently verified deployed revision, not branch HEAD.
-const allowedRevisions=new Set(['ec74bcbb2ec31ed4a93443478d719ef0dfe4876a']);
+const allowedRevisions=new Set(['92ff1978d15df8ba739af3e81e6fe13ac08237f1']);
 async function fingerprint(){
   const r=await fetch(new URL('/revision.txt',origin),{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)});
   assert.equal(r.status,200,'Live revision endpoint');

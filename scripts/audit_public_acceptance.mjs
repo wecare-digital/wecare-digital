@@ -499,7 +499,9 @@ try {
           const cards=[...document.querySelectorAll('.shop-grid .shop-card')].map(el=>({
             href:el.querySelector('.shop-card-action')?.getAttribute('href')||null,
             sku:el.getAttribute('data-shop-sku'),displaySku:el.getAttribute('data-shop-display-sku'),visibleSku:el.querySelector('.shop-card-sku strong')?.textContent||null,
-            fill:getComputedStyle(el).backgroundColor,accent:el.querySelector('.shop-card-action')?getComputedStyle(el.querySelector('.shop-card-action')).backgroundColor:null,
+            fill:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopColor,
+            titleAccent:el.querySelector('.shop-card-name')?getComputedStyle(el.querySelector('.shop-card-name'),'::after').backgroundColor:null,
+            actionFill:el.querySelector('.shop-card-action')?getComputedStyle(el.querySelector('.shop-card-action')).backgroundColor:null,
           }));
           const menu=[...document.querySelectorAll('.nav-group')].flatMap(group=>{
             const heading=group.querySelector(':scope > .nav-group-label')?.textContent?.trim();
@@ -509,12 +511,16 @@ try {
           return {cards,menu:[...new Set(menu)]};
         });
         const fills=['rgb(254, 243, 199)','rgb(237, 233, 254)','rgb(224, 247, 200)','rgb(219, 234, 254)','rgba(209, 244, 112, 0.22)'];
-        const accents=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
+        // The approved catalogue retains its five-colour fills and borders;
+        // all heading accents and active Open links use the shared lime.
+        const borders=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
+        const lime='rgb(209, 244, 112)';
         result.shopCatalogue={count:shop.cards.length,menuCount:shop.menu.length,skuCount:shop.cards.filter(c=>c.displaySku).length,commerceSkuCount:shop.cards.filter(c=>c.sku).length};
         if (!shop.menu.length||JSON.stringify(shop.cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href))!==JSON.stringify(shop.menu))result.failures.push('Shop differs from product/request/partner menu order');
         if (shop.cards.at(-1)?.href!=='/shop/contribute/'||shop.cards.filter(c=>c.href==='/shop/contribute/').length!==1)result.failures.push('Contribute must be unique and last');
         if(shop.cards.filter(c=>c.href==='/atmos/mattercount/').length!==1||shop.cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'))result.failures.push('MatterCount must be one parent card, not separate tool cards');
-        if(shop.cards.some((c,i)=>c.fill!==fills[i%5]||(c.href&&c.accent!==accents[i%5])))result.failures.push('Shop five-colour sequence is interrupted');
+        if(shop.cards.some((c,i)=>c.fill!==fills[i%5]||c.border!==borders[i%5]))result.failures.push('Shop five-colour fill/border sequence is interrupted');
+        if(shop.cards.some(c=>c.titleAccent!==lime||(c.href&&c.actionFill!==lime)))result.failures.push('Shop heading accent or Open action differs from approved lime');
         if(shop.cards.some(c=>c.visibleSku!==c.displaySku||!/^[A-Z0-9]{8}$/.test(c.displaySku||'')||(c.sku?c.displaySku!==c.sku||c.displaySku.startsWith('Z'):!c.displaySku.startsWith('Z')))||new Set(shop.cards.map(c=>c.displaySku)).size!==shop.cards.length)result.failures.push('Shop visible SKU differs from authoritative or reserved reference code');
         if(shop.cards.findIndex(c=>c.href==='/elsewhere/air/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Air must immediately follow Trip');
       }
