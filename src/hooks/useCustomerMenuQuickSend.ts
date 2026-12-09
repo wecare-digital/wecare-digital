@@ -20,8 +20,6 @@ let quickSendInFlight = false;
 export function useCustomerMenuQuickSend () {
   const [ error, setError ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
-  // Accepted by Meta (not delivered). The trigger shows this inline.
-  const [ accepted, setAccepted ] = useState( false );
   const mounted = useRef( false );
 
   useEffect( () => {
@@ -74,7 +72,7 @@ export function useCustomerMenuQuickSend () {
         }
         if ( outcome.kind === 'accepted' ) {
           // Accepted by Meta is not delivered, read, or Flow completed.
-          setAccepted( true );
+          // No inline confirmation is rendered until a trigger consumes it.
           return;
         }
         // Ambiguous and blocked results remain visible until dismissal;
@@ -92,5 +90,5 @@ export function useCustomerMenuQuickSend () {
     return true;
   }, [] );
 
-  return { start, error, busy, accepted, acceptedMessage: customerMenuNotice( 'accepted' ).message, dismissError };
+  return { start, error, busy, dismissError };
 }

@@ -3,7 +3,8 @@
  * control that triggered it (label swap) instead of a floating toast.
  *
  * - success reverts to idle after a short delay (role=status, polite)
- * - error and pending persist until the next attempt or reset (role=alert)
+ * - error and pending persist until the next attempt or reset (role=alert),
+ *   unless `errorResetMs` is set, which reverts an error to idle after that delay
  * - a result that arrives after a newer run, reset or unmount is ignored
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -26,7 +27,7 @@ export function contextualLabel( control: ContextualControl, status: ContextualS
 
 export const CONTEXTUAL_SUCCESS_MS = 4000;
 
-export function useContextualFeedback( { resetMs = CONTEXTUAL_SUCCESS_MS }: { resetMs?: number } = {} ) {
+export function useContextualFeedback( { resetMs = CONTEXTUAL_SUCCESS_MS, errorResetMs }: { resetMs?: number; errorResetMs?: number } = {} ) {
   const [ status, setStatusState ] = useState<ContextualStatus>( 'idle' );
   const runId = useRef( 0 );
   const timer = useRef<ReturnType<typeof setTimeout> | null>( null );
@@ -43,13 +44,14 @@ export function useContextualFeedback( { resetMs = CONTEXTUAL_SUCCESS_MS }: { re
     if ( !mounted.current ) return;
     clearTimer();
     setStatusState( next );
-    if ( next === 'success' ) {
+    const delay = next === 'success' ? resetMs : next === 'error' ? errorResetMs : undefined;
+    if ( delay !== undefined ) {
       const id = runId.current;
       timer.current = setTimeout( () => {
         if ( mounted.current && runId.current === id ) setStatusState( 'idle' );
-      }, resetMs );
+      }, delay );
     }
-  }, [ resetMs ] );
+  }, [ resetMs, errorResetMs ] );
 
   const reset = useCallback( () => { runId.current += 1; apply( 'idle' ); }, [ apply ] );
   const setStatus = useCallback( ( next: ContextualStatus ) => { runId.current += 1; apply( next ); }, [ apply ] );

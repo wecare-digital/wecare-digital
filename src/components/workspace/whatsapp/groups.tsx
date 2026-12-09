@@ -257,7 +257,7 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
               { inviteLink ? (
                 <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
                   <code style={ { fontSize: 'var(--text-xs)', background: '#f3f4f6', padding: '4px 8px', borderRadius: 4, wordBreak: 'break-all' } }>{ inviteLink }</code>
-                  <button type="button" onClick={ () => { void copy( inviteLink ); } } style={ pill( false ) } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Copied' : copy.failed ? 'Copy failed' : 'Copy' }</button>
+                  <button type="button" onClick={ () => { void copy( inviteLink ); } } style={ pill( false ) } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Copied' : copy.isFailed( inviteLink ) ? 'Copy failed' : 'Copy' }</button>
                   <button onClick={ async () => { if ( await confirm( 'Reset link?' ) ) { const l = await api.resetGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Reset' ); } } } }
                     style={ { ...pill( false ), color: '#374151', borderColor: '#9ca3af' } }>Reset</button>
                 </div>

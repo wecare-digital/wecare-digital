@@ -110,6 +110,13 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const reconcileQueued = useRef( false );
   // Persistent inline payment failure (role=alert). Cleared only by a new attempt.
   const [ gatewayFailed, setGatewayFailed ] = useState( false );
+  const gatewayAlertRef = useRef<HTMLParagraphElement>( null );
+  // The pay control can be below the fold on phones; bring the failure into view.
+  useEffect( () => {
+    if ( gatewayFailed && typeof gatewayAlertRef.current?.scrollIntoView === 'function' ) {
+      gatewayAlertRef.current.scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
+    }
+  }, [ gatewayFailed ] );
   const mounted = useRef( false );
   const checking = useRef( false );
   const starting = useRef( false );
@@ -486,7 +493,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
 
   return (
     <div className="sr-journey">
-      { gatewayFailed && <p className="sr-journey-alert" role="alert" aria-live="assertive">
+      { gatewayFailed && <p ref={ gatewayAlertRef } className="sr-journey-alert" role="alert" aria-live="assertive">
         Payment could not be started. Check your connection and try again. You have not been charged.
       </p> }
       { ready ? <>

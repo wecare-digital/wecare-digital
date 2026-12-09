@@ -11,13 +11,13 @@ export const CopyToClipboardButton: React.FC<{
 }> = ({ text, label = 'Copy', size = 'sm' }) => {
   const copy = useActionCopy();
   return (
-    <button type="button" aria-live="polite" onClick={() => { void copy(text); }} style={{
+    <button type="button" onClick={() => { void copy(text); }} style={{
       border: '1px solid #d0d0d0', background: '#fff', color: '#333',
       borderRadius: 6, cursor: 'pointer', fontWeight: 600,
       fontSize: size === 'sm' ? 11 : 13,
       padding: size === 'sm' ? '2px 8px' : '6px 12px',
     }}>
-      {copy.isCopied(text) ? 'Copied' : copy.failed ? 'Copy failed' : label}
+      {copy.isCopied(text) ? 'Copied' : copy.isFailed(text) ? 'Copy failed' : label}
     </button>
   );
 };

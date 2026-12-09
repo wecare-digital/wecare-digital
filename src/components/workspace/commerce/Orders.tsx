@@ -7,6 +7,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/router';
 import MaybeLayout from '../../../components/MaybeLayout';
+import { CopyAnnouncer } from '../../ui/ContextualFeedback';
 import SEO, { PAGE_SEO } from '../../../components/SEO';
 import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
@@ -272,12 +273,12 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
     void copy( id );
   };
   return (
+    <>
     <button
       type="button"
       onClick={ handleCopy }
-      aria-live="polite"
       aria-label={ `Copy full order ID ${id}` }
-      title={ `Copy order ID: ${id}` }
+      title={ copy.isFailed( id ) ? `Copy failed. Select the order ID to copy it: ${id}` : `Copy order ID: ${id}` }
       style={ {
         fontFamily: 'monospace', fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)',
         cursor: 'pointer', border: 0, borderBottom: '1px dashed #9ca3af',
@@ -285,8 +286,11 @@ function CopyableId ( { id, short }: { id: string; short?: string } ) {
         whiteSpace: 'nowrap',
       } }
     >
-      { copy.isCopied( id ) ? 'Copied' : copy.failed ? 'Copy failed' : display }
+      { copy.isCopied( id ) ? 'Copied' : display }
     </button>
+    <CopyAnnouncer copied={ copy.isCopied( id ) } failed={ copy.isFailed( id ) } />
+    { copy.isFailed( id ) && <small aria-hidden="true" style={ { color: 'var(--danger, #b91c1c)', fontSize: 'var(--text-xs)', marginInlineStart: 6 } }>Copy failed</small> }
+    </>
   );
 }
 
