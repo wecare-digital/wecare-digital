@@ -38,3 +38,12 @@ assert.match(read("src/components/Header.tsx"), /className="nav-result-family"/,
 assert.match(read("src/components/Header.tsx"), /className="nav-result-arrow"/, "circular navigation glyph");
 assert.match(read("src/styles/public-interactions.css"), /border:2px solid transparent;/, "transparent idle perimeter");
 assert.match(read("src/components/PublicSearchControls.tsx"), /showUnsupportedState/, "visible unavailable microphone");
+
+assert.match(read("src/components/BlogSearch.tsx"), /PublicSearchLabel/, "Blog and Shop search label");
+assert.match(read("src/components/LegalDocument.tsx"), /PublicSearchLabel/, "Legal contents search label");
+assert.match(read("src/pages/auth.tsx"), /data-public-integrated-field/, "Sign-in integrated field");
+assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /data-public-integrated-field/, "Master form specimen");
+assert.match(read("src/styles/public-commerce-foundation.css"), /\[data-public-integrated-field\]\[data-public-integrated-field\]/, "Shared integrated form styling");
+assert.match(read("src/components/ui/Select.tsx"), /PublicSearchLabel/, "Public select search label");
+assert.match(read("src/components/CheckoutProfile.tsx"), /data-public-integrated-field/, "Checkout integrated fields");
+assert.match(read("src/components/AddressFields.tsx"), /data-public-integrated-field/, "Address integrated fields");

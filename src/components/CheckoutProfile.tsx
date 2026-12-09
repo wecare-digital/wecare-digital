@@ -259,7 +259,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       { showProfile && (
         <div className="checkout-profile-grid">
           { subscribeCopy ? (
-            <label className="span-2">
+            <label className="span-2" data-public-integrated-field="">
               <span>Full name</span>
               <input
                 placeholder="John Doe"
@@ -274,7 +274,7 @@ const CheckoutProfile: React.FC<Props> = ( {
               />
             </label>
           ) : <>
-            <label>
+            <label data-public-integrated-field="">
               <span>First name</span>
               <input
                 placeholder="John"
@@ -289,7 +289,7 @@ const CheckoutProfile: React.FC<Props> = ( {
                 aria-required="true"
               />
             </label>
-            <label>
+            <label data-public-integrated-field="">
               <span>Last name</span>
               <input
                 placeholder="Doe"
@@ -318,7 +318,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             { subscribeCopy && <small>Optional — for your WECARE.DIGITAL profile</small> }
           </label>
 
-          <label>
+          <label data-public-integrated-field="">
             <span>Organization</span>
             <input
               placeholder=" "
@@ -333,7 +333,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             { subscribeCopy && <small>Optional</small> }
           </label>
 
-          <label>
+          <label data-public-integrated-field="">
             <span>Job title</span>
             <input
               placeholder=" "
@@ -353,7 +353,7 @@ const CheckoutProfile: React.FC<Props> = ( {
 
       { showEmail && (
         <div className="checkout-profile-grid">
-          <label className="span-2">
+          <label className="span-2" data-public-integrated-field="">
             <span>Email</span>
             <input
               placeholder=" "

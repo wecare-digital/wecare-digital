@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { AirState, PlaceState, SearchResult, WeatherState } from './VayuLokLive.types';
 import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLive.helpers';
 import { localCityResults } from './VayuLokLocalCities';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
 import PublicSearchDropdown from './PublicSearchDropdown';
 import VayuLokAttribution from './VayuLokAttribution';
@@ -135,6 +135,7 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
           <div className="nc-compare-search-block"><label htmlFor="nc-compare-target" className="nc-compare-label">{ result ? 'Change second location' : 'Second location' }</label>
           <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
             <div className="nc-compare-search-field" data-public-search-field="compact">
+              <PublicSearchLabel>{ 'Search second location' }</PublicSearchLabel>
               <input id="nc-compare-target" type="search" role="combobox" value={ search }
                 aria-autocomplete="list" aria-expanded={ optionsOpen && options.length > 0 }
                 aria-controls={ optionsOpen && options.length ? 'nc-compare-results' : undefined }

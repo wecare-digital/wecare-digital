@@ -30,3 +30,5 @@ Preserve the existing search and form dimensions, resting paint, typography, lab
 ## 2026-12-09: Approved V4/V5 rollout
 
 V4: permanent integrated tonal label (#e3efc6, focused brand lime), empty visual input, pale-lime surface, transparent resting perimeter, circular clear and mic badges with existing 44–46px touch targets. V5 navigation uses title, aligned family and circular arrow, without visible overlapping descriptions; accessible descriptions, exact destinations, multilingual ranking and current-page semantics are retained. Unsupported speech is visibly disabled, not simulated. Reduced motion and forced-colour focus remain intact.
+
+First rollout also migrates Blog/Shop, legal contents, order actions, climate search (except world-time placeholders carrying selected locations), language/country and public select search, auth and checkout/address labelled inputs, and the public Design Reference. Existing critical validation notices remain intact until their field-specific status mapping is reviewed. Workspace-specific controls and remaining specialized forms require their own migrations, not blanket DOM or provider changes.

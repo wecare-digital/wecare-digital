@@ -10,7 +10,7 @@ import BlogHero from './BlogHero';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../lib/publicHeroRotation';
 import Breadcrumbs from './Breadcrumbs';
 import RssIcon from './RssIcon';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { PublicProgressSlider } from './PublicProgress';
 import { usePublicShelf } from './public/usePublicShelf';
 
@@ -119,6 +119,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           activeCategory && activeCategory !== defaultCategory ? streamBase : undefined
         ).map( ( { name, href } ) => ( { label: name, href } ) ) } />
         <div className="blog-search" data-public-search-field="standard">
+              <PublicSearchLabel>{ 'Search posts' }</PublicSearchLabel>
           <label className="blog-search-sr" htmlFor="blog-q">Search the blog</label>
           <input id="blog-q" type="search" maxLength={ 120 } autoComplete="off"
             placeholder="Search posts" value={ query }

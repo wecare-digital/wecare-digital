@@ -9,7 +9,7 @@ import { rankBlogContent } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import BlogTags from './BlogTags';
 import RssIcon from './RssIcon';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { publicActionText } from '../lib/publicActionNotices';
 
 /** Anew's editorial shelf. Keep the crawlable seed and fetch the full shared blog
@@ -121,6 +121,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
       {/* Live search across the loaded blog archive with the shared voice control. */}
       <div className="pbp-search" data-public-search-field="standard">
+              <PublicSearchLabel>{ 'Search posts' }</PublicSearchLabel>
         <label className="pbp-sr" htmlFor="pbp-q">Search the blog</label>
         <input
           id="pbp-q"

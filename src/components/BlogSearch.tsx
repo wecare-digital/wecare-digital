@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { PublicSearchAccessories } from './PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 
 interface BlogSearchProps {
   /**
@@ -111,6 +111,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
       <form ref={ formRef } className="bs-form" role="search" action={ action } method="get">
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
         <div className="bs-field" data-public-search-field="standard">
+              <PublicSearchLabel>{ placeholder }</PublicSearchLabel>
           <input
             ref={ inputRef }
             id={ inputId }

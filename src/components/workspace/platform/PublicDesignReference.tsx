@@ -4,7 +4,7 @@ import Modal from '../../ui/Modal';
 import InfoTooltip from '../../ui/InfoTooltip';
 import Table from '../../ui/Table';
 import PublicSearchDropdown from '../../PublicSearchDropdown';
-import { PublicSearchAccessories } from '../../PublicSearchControls';
+import { PublicSearchAccessories, PublicSearchLabel } from '../../PublicSearchControls';
 import { PublicSegmentedControl, PublicSwitch } from '../../PublicSelectionControls';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
@@ -108,13 +108,13 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-form-title">
           <h3 id="ref-form-title">Submit Request form foundation</h3>
-          <p>Public forms use Material 3 outlined fields with floating labels and a lime active label. Home buttons and specialized controls remain unchanged.</p>
+          <p>Integrated V4 tonal labels and circular field accessories. Existing validation and provider states remain authoritative.</p>
           <div className="reference-form">
-            <div className="public-outlined-field">
+            <div className="public-outlined-field" data-public-integrated-field="">
               <label htmlFor="reference-name">Sample name</label>
               <input id="reference-name" placeholder=" " data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
             </div>
-            <div className="public-outlined-field">
+            <div className="public-outlined-field" data-public-integrated-field="">
               <label htmlFor="reference-note">Sample note</label>
               <textarea id="reference-note" placeholder=" " data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
             </div>
@@ -149,8 +149,9 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>
-          <label htmlFor="reference-search">Search sample measurements</label>
+          <label className="sr-only" htmlFor="reference-search">Search sample measurements</label>
           <div className="reference-search" data-public-search-field="standard">
+              <PublicSearchLabel>{ 'Search sample measurements' }</PublicSearchLabel>
             <input id="reference-search" type="search" autoComplete="off" placeholder="Search measurements" value={ query } onChange={ e => setQuery( e.currentTarget.value ) } onKeyDown={ e => { if ( e.key === 'Escape' && !e.nativeEvent.isComposing ) setQuery( '' ); } } />
             <PublicSearchAccessories query={ query } onClear={ () => setQuery( '' ) } previewVoice />
           </div>

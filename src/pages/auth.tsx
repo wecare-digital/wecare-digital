@@ -5,7 +5,7 @@ import { PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
 import PublicNotice from '../components/public/PublicNotice';
 import { DEFAULT_DIAL_CODE, DIAL_CODES, isValidNationalLength } from '../lib/dialCodes';
 import { rankNavigation } from '../lib/navigationSearch';
-import SearchClearButton from '../components/SearchClearButton';
+import { PublicSearchAccessories, PublicSearchLabel } from '../components/PublicSearchControls';
 import { authStateQuery } from '../lib/authStateQuery';
 import { authCountryPanelGeometry } from '../lib/authCountryPanelGeometry';
 import { publicActionText, publicApiFailureText } from '../lib/publicActionNotices';
@@ -361,7 +361,7 @@ const AuthPage: React.FC = () => {
         <section className="auth-card public-auth-task-container" aria-label={ review ? 'Review customer details' : 'Sign in' }>
           { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
             { ( !step || step.phase === 'phone' ) && (
-              <div className="public-outlined-field" data-public-outline-static="">
+              <div className="public-outlined-field" data-public-outline-static="" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
                   <div className="country-picker" ref={ countryRef }
@@ -389,6 +389,7 @@ const AuthPage: React.FC = () => {
                       <div className="country-panel" data-public-form-picker-motion="" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
                         <span className="auth-country-count" role="status" aria-live="polite" aria-atomic="true">{ countries.length } { countries.length === 1 ? 'country' : 'countries' } found</span>
                         <div className="country-search" data-public-picker-search="">
+              <PublicSearchLabel>{ 'Search countries' }</PublicSearchLabel>
                           <input
                             ref={ countrySearchRef }
                             type="search"
@@ -402,7 +403,7 @@ const AuthPage: React.FC = () => {
                             enterKeyHint="search"
                             onChange={ event => setCountryQuery( event.target.value ) }
                           />
-                          <SearchClearButton query={ countryQuery } placement="inline" onClear={ () => setCountryQuery( '' ) } />
+                          <PublicSearchAccessories query={ countryQuery } inline onClear={ () => setCountryQuery( '' ) } onTranscript={ value => setCountryQuery( value.slice( 0, 120 ) ) } />
                         </div>
                         { countries.length === 0 && (
                           <p className="country-empty" role="status">No countries found.</p>
@@ -452,7 +453,7 @@ const AuthPage: React.FC = () => {
             ) }
 
             { step && step.phase !== 'phone' && (
-              <div className="public-outlined-field">
+              <div className="public-outlined-field" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
                   ref={ codeRef }

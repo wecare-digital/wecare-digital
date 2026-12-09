@@ -123,7 +123,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
       <legend className="sr-only">{ required ? 'Address details' : 'Address (optional)' }</legend>
 
       <div className="address-grid">
-        <label className="span-2">
+        <label className="span-2" data-public-integrated-field="">
           <span>Street address</span>
           <input
             placeholder=" "
@@ -138,7 +138,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           />
         </label>
 
-        <label className="span-2">
+        <label className="span-2" data-public-integrated-field="">
           <span>Apartment / suite / unit</span>
           <input
             placeholder=" "
@@ -153,7 +153,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           />
         </label>
 
-        <label className="span-2">
+        <label className="span-2" data-public-integrated-field="">
           <span>Landmark / neighborhood</span>
           <input
             placeholder=" "
@@ -168,7 +168,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           />
         </label>
 
-        <label>
+        <label data-public-integrated-field="">
           <span>City</span>
           <input
             placeholder=" "
@@ -199,7 +199,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
             ] }
           />
         ) : (
-          <label>
+          <label data-public-integrated-field="">
             <span>State / region</span>
             <input
               placeholder=" "
@@ -215,7 +215,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
           </label>
         ) }
 
-        <label>
+        <label data-public-integrated-field="">
           <span>Postal code</span>
           <input
             placeholder=" "
