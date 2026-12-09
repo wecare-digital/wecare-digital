@@ -10,6 +10,7 @@ import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
 import Modal from '../../ui/Modal';
+import Table from '../../ui/Table';
 import DateField from '../../ui/DateField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
@@ -410,32 +411,52 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           ) : links.length === 0 ? (
             <div style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>No links yet. Create your first short link.</div>
           ) : (
-            <table className="link-table" role="table" aria-label="Short links">
-              <thead>
-                <tr><th>Short URL</th><th>Destination</th><th>Title</th><th>Related</th><th>Status</th><th>Clicks</th><th>Deep Link</th><th>Created</th><th>Actions</th></tr>
-              </thead>
-              <tbody>
-                { links.map( l => {
-                  const lifecycle = resolveLifecycle( l );
-                  const paint = LIFECYCLE_PAINT[ lifecycle ];
+            <Table<ShortLink>
+              ariaLabel="Short links"
+              tableClassName="link-table"
+              keyField="shortCode"
+              data={ links }
+              expandedRowClassName="link-analytics-row"
+              renderExpandedRow={ ( l ) => analyticsCode === l.shortCode && analyticsData ? (
+                <div style={ { background: 'var(--bg-secondary)', padding: 12 } }>
+                  <div style={ { fontSize: 'var(--text-xs)', color: '#374151' } }>
+                          <strong>Recent Clicks ({ ( analyticsData.recentClicks || [] ).length })</strong>
+                          { ( analyticsData.recentClicks || [] ).length === 0 ? <p style={ { color: '#9ca3af' } }>No clicks yet</p> : (
+                            <div style={ { display: 'grid', gap: 4, marginTop: 6 } }>
+                              { ( analyticsData.recentClicks || [] ).slice( 0, 10 ).map( ( c: any, i: number ) => (
+                                <div key={ i } style={ { display: 'flex', gap: 12, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
+                                  <span>{ new Date( c.clickedAt ).toLocaleString() }</span>
+                                  <span>{ c.platform }</span>
+                                  <span>{ c.sourceIp }</span>
+                                </div>
+                              ) ) }
+                            </div>
+                          ) }
+                        </div>
+                </div>
+              ) : null }
+              columns={ [
+                { key: 'shortUrl', header: 'Short URL', render: l => <a href={ l.shortUrl } target="_blank" rel="noopener noreferrer" className="link-short-a">{ l.shortUrl.replace( 'https://', '' ) }</a> },
+                { key: 'originalUrl', header: 'Destination', render: l => <div style={ { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.originalUrl }</div> },
+                { key: 'title', header: 'Title', render: l => <span style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</span> },
+                { key: 'related', header: 'Related', render: l => {
                   const related = ( l.relatedType as RelatedType ) || 'general';
                   return (
-                  <React.Fragment key={ l.shortCode }>
-                    <tr>
-                      <td><a href={ l.shortUrl } target="_blank" rel="noopener noreferrer" className="link-short-a">{ l.shortUrl.replace( 'https://', '' ) }</a></td>
-                      <td style={ { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.originalUrl }</td>
-                      <td style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ l.title }</td>
-                      <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                        { related === 'general'
-                          ? <span style={ { color: '#9ca3af' } }>General</span>
-                          : <span>{ RELATED_LABEL[ related ] }{ l.relatedId ? <span style={ { color: '#9ca3af' } }> · { l.relatedId }</span> : null }</span> }
-                      </td>
-                      <td><span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: paint.color } }>{ paint.label }</span></td>
-                      <td style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.clicks }</td>
-                      <td>{ l.deepLink ? <span className="link-deep-badge">iOS + Android</span> : <span style={ { color: '#9ca3af', fontSize: 'var(--text-xs)' } }>No</span> }</td>
-                      <td style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</td>
-                      <td>
-                        <div className="link-actions">
+                    <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
+                      { related === 'general'
+                        ? <span style={ { color: '#9ca3af' } }>General</span>
+                        : <span>{ RELATED_LABEL[ related ] }{ l.relatedId ? <span style={ { color: '#9ca3af' } }> · { l.relatedId }</span> : null }</span> }
+                    </span>
+                  );
+                } },
+                { key: 'status', header: 'Status', render: l => { const paint = LIFECYCLE_PAINT[ resolveLifecycle( l ) ]; return <span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: paint.color } }>{ paint.label }</span>; } },
+                { key: 'clicks', header: 'Clicks', render: l => <span style={ { fontWeight: 600, color: 'var(--accent)' } }>{ l.clicks }</span> },
+                { key: 'deepLink', header: 'Deep Link', render: l => l.deepLink ? <span className="link-deep-badge">iOS + Android</span> : <span style={ { color: '#9ca3af', fontSize: 'var(--text-xs)' } }>No</span> },
+                { key: 'createdAt', header: 'Created', render: l => <span style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ l.createdAt ? new Date( l.createdAt ).toLocaleDateString() : '-' }</span> },
+                { key: 'actions', header: 'Actions', render: l => {
+                  const lifecycle = resolveLifecycle( l );
+                  return (
+                    <div className="link-actions">
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Copied' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Link copied' : copyAction.isFailed( l.shortUrl ) ? 'Copy failed' : 'Copy link' } aria-live="polite">
                             { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
                           </button>
@@ -451,31 +472,9 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                             <button className="link-act-btn danger" data-wc-action="danger" data-wc-action-size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</button>
                           ) }
                         </div>
-                      </td>
-                    </tr>
-                    { analyticsCode === l.shortCode && analyticsData && (
-                      <tr><td colSpan={ 9 } style={ { background: 'var(--bg-secondary)', padding: 12 } }>
-                        <div style={ { fontSize: 'var(--text-xs)', color: '#374151' } }>
-                          <strong>Recent Clicks ({ ( analyticsData.recentClicks || [] ).length })</strong>
-                          { ( analyticsData.recentClicks || [] ).length === 0 ? <p style={ { color: '#9ca3af' } }>No clicks yet</p> : (
-                            <div style={ { display: 'grid', gap: 4, marginTop: 6 } }>
-                              { ( analyticsData.recentClicks || [] ).slice( 0, 10 ).map( ( c: any, i: number ) => (
-                                <div key={ i } style={ { display: 'flex', gap: 12, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
-                                  <span>{ new Date( c.clickedAt ).toLocaleString() }</span>
-                                  <span>{ c.platform }</span>
-                                  <span>{ c.sourceIp }</span>
-                                </div>
-                              ) ) }
-                            </div>
-                          ) }
-                        </div>
-                      </td></tr>
-                    ) }
-                  </React.Fragment>
                   );
-                } ) }
-              </tbody>
-            </table>
+                } },
+              ] } />
           ) }
         </div>
 

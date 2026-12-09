@@ -32,6 +32,7 @@ import { useRouter } from 'next/router';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
+import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -294,74 +295,20 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           </div>
         </div>
 
-        <div className="ir-table-wrap" data-workspace-table-frame="" data-workspace-table-region="" role="region" aria-label="Invoice records" tabIndex={ 0 }>
-          <table className="ir-table" data-workspace-table="" aria-label="Invoice records" aria-busy={ loading }>
-            <thead>
-              <tr>
-                <th scope="col">Invoice</th>
-                <th scope="col">Customer</th>
-                <th scope="col" data-workspace-align="end">Total</th>
-                <th scope="col">Payment</th>
-                <th scope="col">Raised</th>
-                <th scope="col">Paid</th>
-                <th scope="col" aria-label="Delivery" />
-              </tr>
-            </thead>
-            <tbody>
-              { loading ? (
-                <tr><td colSpan={ 7 } className="ir-state">Loading…</td></tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={ 7 } className="ir-state">
-                    { invoices.length === 0
-                      ? 'No invoices have been raised yet.'
-                      : 'Nothing matches these filters.' }
-                  </td>
-                </tr>
-              ) : rows.map( ( inv ) => {
-                const p = paint( inv.paymentStatus );
-                return (
-                  <React.Fragment key={ inv.invoiceId }>
-                    <tr>
-                      <td className="ir-mono">{ inv.invoiceNumber || inv.invoiceId }</td>
-                      <td>
-                        <div className="ir-cust">{ inv.customerName || '—' }</div>
-                        <div className="ir-muted">
-                          { inv.customerPhone
-                            ? `…${String( inv.customerPhone ).slice( -4 )}`
-                            : inv.customerEmail || '' }
-                        </div>
-                        { /* The public customer id, IN FULL, directly beneath a phone masked to
-                             its last four. The asymmetry is the whole value of this cell: the
-                             masked suffix is ambiguous (the owner-nominated QA number and a
-                             business number share `0044`), so a support agent quoting it is
-                             guessing — while the uuid is exact, opaque and safe to read aloud.
-                             Omitted entirely for an invoice that has none, so a blank is a blank
-                             rather than an em dash standing in for an identifier. */ }
-                        { inv.customerUuid && (
-                          <div className="ir-muted ir-mono" data-wc-no-translate
-                            title="Customer ID">{ inv.customerUuid }</div>
-                        ) }
-                      </td>
-                      <td className="ir-total" data-workspace-align="end">{ money( inv.total, inv.currency ) }</td>
-                      <td>
-                        <span className="ir-badge"
-                          style={ { background: p.bg, color: p.fg } }>
-                          { inv.paymentStatus || 'unknown' }
-                        </span>
-                      </td>
-                      <td className="ir-when">{ when( inv.createdAt ) }</td>
-                      <td className="ir-when">{ when( inv.paidAt ) }</td>
-                      <td>
-                        <button type="button" className="ir-pill"
-                          onClick={ () => showLog( inv.invoiceId ) }>
-                          { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
-                        </button>
-                      </td>
-                    </tr>
-                    { openLog === inv.invoiceId && (
-                      <tr className="ir-log-row">
-                        <td colSpan={ 7 }>
+        <Table<api.Invoice>
+          ariaLabel="Invoice records"
+          tableClassName="ir-table"
+          stateClassName="ir-state"
+          loading={ loading }
+          loadingMessage="Loading…"
+          keyField="invoiceId"
+          data={ rows }
+          emptyMessage={ invoices.length === 0
+            ? 'No invoices have been raised yet.'
+            : 'Nothing matches these filters.' }
+          expandedRowClassName="ir-log-row"
+          renderExpandedRow={ ( inv ) => openLog === inv.invoiceId ? (
+            <>
                           { logLoading ? (
                             <span className="ir-muted">Loading invoice-scoped evidence…</span>
                           ) : (
@@ -413,15 +360,48 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
                               ) }
                             </>
                           ) }
-                        </td>
-                      </tr>
-                    ) }
-                  </React.Fragment>
-                );
-              } ) }
-            </tbody>
-          </table>
-        </div>
+            </>
+          ) : null }
+          columns={ [
+            { key: 'invoiceNumber', header: 'Invoice', cellClassName: 'ir-mono', render: ( inv ) => inv.invoiceNumber || inv.invoiceId },
+            { key: 'customerName', header: 'Customer', render: ( inv ) => (
+              <>
+                <div className="ir-cust">{ inv.customerName || '—' }</div>
+                        <div className="ir-muted">
+                          { inv.customerPhone
+                            ? `…${String( inv.customerPhone ).slice( -4 )}`
+                            : inv.customerEmail || '' }
+                        </div>
+                        { /* The public customer id, IN FULL, directly beneath a phone masked to
+                             its last four. The asymmetry is the whole value of this cell: the
+                             masked suffix is ambiguous (the owner-nominated QA number and a
+                             business number share `0044`), so a support agent quoting it is
+                             guessing — while the uuid is exact, opaque and safe to read aloud.
+                             Omitted entirely for an invoice that has none, so a blank is a blank
+                             rather than an em dash standing in for an identifier. */ }
+                { inv.customerUuid && (
+                          <div className="ir-muted ir-mono" data-wc-no-translate
+                            title="Customer ID">{ inv.customerUuid }</div>
+                        ) }
+              </>
+            ) },
+            { key: 'total', header: 'Total', align: 'end', cellClassName: 'ir-total', render: ( inv ) => money( inv.total, inv.currency ) },
+            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => {
+              const p = paint( inv.paymentStatus );
+              return (
+                <span className="ir-badge" style={ { background: p.bg, color: p.fg } }>
+                  { inv.paymentStatus || 'unknown' }
+                </span>
+              );
+            } },
+            { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
+            { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
+            { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
+              <button type="button" className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
+                { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
+              </button>
+            ) },
+          ] } />
 
         { totalPages > 1 && (
           <Pagination currentPage={ page } totalPages={ totalPages }
