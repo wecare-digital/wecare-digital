@@ -120,7 +120,7 @@ const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="an-wrap">
                 <PageHeader title="Analytics" subtitle="Cross-channel volume, mix & delivery — from the unified table" icon="message" />
-                { loading ? <DataLoading className="an-empty" /> : (
+                { loading ? <DataLoading panel /> : (
                     <>
                         <div className="an-cards">
                             <div className="an-card"><div className="an-num">{ stats.total }</div><div className="an-lbl">Total messages</div></div>
@@ -195,7 +195,6 @@ const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .an-bar-fill { height: 100%; border-radius: 9999px; min-width: 2px; }
                 .an-bar-val { font-size: var(--text-xs); color: ${colors.text}; white-space: nowrap; }
                 .an-bar-sub { color: ${colors.textMuted}; }
-                .an-empty { text-align: center; padding: 40px; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );

@@ -50,7 +50,7 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
-                { loading ? <DataLoading className="co-empty" /> : (
+                { loading ? <DataLoading panel /> : (
                     <>
                         <div className="co-total">Estimated total: <strong>₹{ totalCost.toFixed( 2 ) }</strong> <span className="co-total-sub">({ messages.length } messages)</span></div>
                         <div className="co-table-wrap">
@@ -84,7 +84,6 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .co-rate { width: 90px; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-sm); }
                 .co-cost { font-weight: 700; }
                 .co-note { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 12px; }
-                .co-empty { text-align: center; padding: 40px; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );
