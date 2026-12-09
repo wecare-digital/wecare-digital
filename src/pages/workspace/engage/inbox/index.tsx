@@ -1522,7 +1522,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             />
                                             { showEmoji && (
                                                 <div className="ui-emoji-pop">
-                                                    <input className="ui-emoji-search" placeholder="Search emoji (smile, heart, money, car…)" value={ emojiSearch } onChange={ e => setEmojiSearch( e.target.value ) } autoFocus />
+                                                    <WorkspaceSearchField label="Search emoji" value={emojiSearch} onChange={setEmojiSearch} autoFocus style={{width:"100%"}} />
                                                     <div className="ui-emoji-scroll">
                                                         { searchEmojiCategories( emojiSearch ).map( cat => (
                                                             <div key={ cat.name } className="ui-emoji-cat">
