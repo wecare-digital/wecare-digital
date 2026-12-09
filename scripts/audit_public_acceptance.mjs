@@ -132,11 +132,22 @@ try {
 if (!snapshot) routes.unshift(...missingPublicPaths(origin, randomUUID(), process.argv.slice(2))
   .map(path => ({path, name:'Missing public URL', kind:'missing'})));
 else if (process.argv.length > 2) throw new Error('Historical URL probes require live observation');
+// Isolated QA branch only: retain the complete sitemap inventory validation,
+ // while bounding the number of live browser route visits and provider traffic.
+ const qaSubset = process.env.PUBLIC_QA_ROUTE_SUBSET === 'critical';
+ if (qaSubset) {
+   const selected = new Set(['/','/terms/','/privacy/','/shop/','/blog/','/contact/','/auth/','/checkout/','/orders/']);
+   const samples = routes.filter(r => r.sample && r.name === 'Blog article').slice(0,1);
+   const missing = engine === 'chromium' && profileName === 'desktop' ? routes.filter(r => r.kind === 'missing').slice(0,1) : [];
+   const bounded = [...missing,...routes.filter(r=>selected.has(r.path)),...samples];
+   routes.splice(0,routes.length,...bounded);
+ }
 let browser = await playwright[engine].launch({ headless: true });
 const report = {
   origin: origin.origin, mode: snapshot ? 'immutable-export' : 'live-observation', engine, browser: browser.version(), profile: profileName, viewport: profile,
   revisionLabel: process.env.PUBLIC_QA_REVISION || null, startRevision, endRevision: null, startFingerprint, endFingerprint: null, inventoryIssues, results: [],
   limitations: ['Anonymous public HTML only; protected routes need authorized fixtures.',
+    ...(qaSubset?['Critical-route sample; external providers and unapproved API reads blocked. Lab timings are restricted-network observations.']:[]),
     'Writes blocked, service workers disabled, no user transactions. Live Nano Climate permits only the observed Maps viewport metadata POST, with a per-page cap and no redirects.',
     'Axe automated rules do not certify WCAG; keyboard, native devices and screen readers require manual evidence.',
     'Initial metrics are observed after load and font readiness, before scripted interaction; later observations are reported separately.',
@@ -276,7 +287,9 @@ try {
             headers:{'access-control-allow-origin':origin.origin,'cache-control':'no-store'},
             body:JSON.stringify({languages:[{code:'en',name:'English'},{code:'hi',name:'Hindi'},{code:'ar',name:'Arabic'}]})});
         }
-        if (snapshot && url.origin !== origin.origin) return route.abort();
+        if ((snapshot || qaSubset) && url.origin !== origin.origin) return route.abort();
+        if (qaSubset && /(?:analytics|telemetry|beacon|pixel)(?:\/|$)/i.test(url.pathname)) return route.abort();
+        if (qaSubset && url.pathname.startsWith('/api/') && !['/api/site-language/languages','/api/ecommerce/service-prices'].includes(url.pathname)) return route.abort();
         if (snapshot && url.pathname === '/auth/state') {
           return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
             phase:'phone',csrf:'qa-csrf',message:'',website:true,returnPath:url.searchParams.get('return')||'/',clientName:'WECARE.DIGITAL'
