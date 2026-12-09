@@ -13,7 +13,7 @@ interface CheckoutActionProps {
 const CheckoutAction: React.FC<CheckoutActionProps> = ( {
   children, disabled = false, busy = false, onClick, ariaLabel,
 } ) => (
-  <Button variant="secondary" className="checkout-action" style={ { width: 'max-content', maxWidth: '100%' } }
+  <Button variant="primary" className="checkout-action" style={ { width: 'max-content', maxWidth: '100%' } }
     loading={ busy } disabled={ disabled } onClick={ onClick } ariaLabel={ busy ? undefined : ariaLabel }>
     { busy ? 'One moment…' : children }
   </Button>

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Button from '../ui/Button';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
 import CustomerOrderRequests, { type CustomerRequest } from './CustomerOrderRequests';
 import OrderServiceFrame from './OrderServiceFrame';
@@ -109,8 +110,8 @@ function SubscribeForm ( { token, onExpired, onClose, editing = false }: { token
         onReady={ () => setState( 'saved' ) } onSessionExpired={ onExpired } onCancel={ onClose } />
     </> }
     { state !== 'ready' && <div className="osf-actions">
-      { state === 'error' && <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</button> }
-      <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClose }>{ state === 'saved' ? 'Done' : 'Cancel' }</button>
+      { state === 'error' && <Button type="button" className="osf-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</Button> }
+      <Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>{ state === 'saved' ? 'Done' : 'Cancel' }</Button>
     </div> }
   </OrderServiceFrame>;
 }
@@ -134,7 +135,7 @@ function DropDocsPreviewFields (): React.ReactElement {
           <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
       </fieldset>
     </div> ) }
-    <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled={ ids.length >= 50 } onClick={ () => { const id = next.current++; setIds( old => old.length < 50 ? [ ...old, id ] : old ); } }>+ Add another document</button>
+    <Button type="button" className="osf-action" variant="secondary" disabled={ ids.length >= 50 } onClick={ () => { const id = next.current++; setIds( old => old.length < 50 ? [ ...old, id ] : old ); } }>+ Add another document</Button>
     <small>{ ids.length } / 50 document slots · Max 250 MB total</small>
     <style jsx>{`
       .drop-docs-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -156,7 +157,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   const [ chosen, setChosen ] = useState( orderNumber || '' );
   const linked = orderNumbers.includes( chosen ) ? chosen : '';
   const flow = FLOWS[ action ];
-  const close = <button type="button" className="osf-action" data-wc-action="quiet" data-wc-action-arrow="" onClick={ onClose }>Cancel</button>;
+  const close = <Button type="button" className="osf-action" variant="ghost" onClick={ onClose }>Cancel</Button>;
   if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } onClose={ onClose } editing={ action === 'customer-information' } />;
   if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" heading="Give back" description="Review your contribution before continuing to website checkout.">
     <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
@@ -176,7 +177,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
           { type: 'Consent', name: 'permission_confirmed', label: 'I confirm this person agreed to share their details with WECARE.DIGITAL for this referral.', required: true },
         ] } />
         <p className="osf-notice" role="status">Referral is not available on the website yet. No details have been collected.</p>
-        <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="primary" data-wc-action-arrow="" disabled>Submit referral</button>{ close }</div>
+        <div className="osf-actions"><Button type="button" className="osf-action" variant="primary" disabled>Submit referral</Button>{ close }</div>
       </> } />
   </OrderServiceFrame>;
   if ( action === 'view-response' ) {
@@ -188,7 +189,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
         : <p role="status">Responses are not available. Refresh My Orders and try again.</p> }
       { linked && trackUnavailable?.[ linked ] && <p role="alert">Tracking replies are temporarily unavailable. Refresh Orders to try again.</p> }
       { linked && <DropDocsOrderHistory key={ linked } token={ token } orderNumber={ linked } /> }
-      <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onClose }>Done</button></div>
+      <div className="osf-actions"><Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>Done</Button></div>
     </OrderServiceFrame>;
   }
   if ( action === 'drop-docs' ) return <OrderServiceFrame title="Drop Docs" heading="Upload documents" iconLabel="Drop Docs" orderNumber={ linked || undefined }>
@@ -197,7 +198,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     <DropDocsUploadJourney key={ token + ':' + linked } token={ token } orderNumber={ linked } onExpired={ onExpired } onClose={ onClose }
       preview={ <><DropDocsPreviewFields />
         <p className="osf-notice" role="status">Website upload and payment are not available yet. This preview does not collect files or details.</p>
-        <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="primary" data-wc-action-arrow="" disabled>Review &amp; Pay</button>{ close }</div></> } />
+        <div className="osf-actions"><Button type="button" className="osf-action" variant="primary" disabled>Review &amp; Pay</Button>{ close }</div></> } />
   </OrderServiceFrame>;
   const screens = flow?.screens.filter( screen => screen.id !== 'SELECT_TARGET' && screen.fields.length > 0 ) || [];
   const target = flow?.screens.find( screen => screen.id === 'SELECT_TARGET' );
@@ -213,7 +214,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
         onExpired={ onExpired } onClose={ onClose } preview={ <>
           <SourceSections screens={ screens } />
           <p className="osf-notice" role="status">Website submission is not available yet. No details have been collected.</p>
-          <div className="osf-actions"><button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled>{ track ? 'Submit request' : 'Submit idea' }</button>{ close }</div>
+          <div className="osf-actions"><Button type="button" className="osf-action" variant="secondary" disabled>{ track ? 'Submit request' : 'Submit idea' }</Button>{ close }</div>
         </> } />
     </OrderServiceFrame>;
   }
@@ -232,7 +233,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
       ? 'Website submission and payment for this service are not available yet. No payment has been created.'
       : 'Website submission is not available yet. The fields above are a preview; no details have been collected.' }</p>
     <div className="osf-actions">
-      <button type="button" className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" disabled>{ paid ? 'Review & Pay' : 'Submit request' }</button>
+      <Button type="button" className="osf-action" variant="secondary" disabled>{ paid ? 'Review & Pay' : 'Submit request' }</Button>
       { close }
     </div>
   </OrderServiceFrame>;

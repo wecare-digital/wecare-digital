@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Button from '../components/ui/Button';
 import Head from 'next/head';
 import RotatingHero from '../components/RotatingHero';
 import { PUBLIC_TASK_HERO_WORDS } from '../lib/publicHeroRotation';
@@ -496,22 +497,22 @@ const AuthPage: React.FC = () => {
 
             { !startupError && (
               <div className="auth-actions">
-                <button className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" type="submit" disabled={ busy || !step } aria-busy={ busy || undefined }>
+                <Button className="auth-action auth-primary" variant="primary" type="submit" disabled={ busy || !step } loading={ busy }>
                   { busy ? 'Processing…' : step && step.phase !== 'phone' ? 'Verify' : 'Send code' }
-                </button>
+                </Button>
                 { step && step.phase !== 'phone' && (
                   <>
-                    <button className="auth-action" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
+                    <Button className="auth-action" variant="ghost" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'resend', code: '' } ) }>
                       Resend code
-                    </button>
-                    <button className="auth-action" data-wc-action="quiet" data-wc-action-arrow="" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'edit_phone', code: '' } ) }>
+                    </Button>
+                    <Button className="auth-action" variant="ghost" type="button" disabled={ busy } onClick={ () => void submitStep( { action: 'edit_phone', code: '' } ) }>
                       Change number
-                    </button>
+                    </Button>
                   </>
                 ) }
               </div>
             ) }
-            { !step && startupError && <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ () => { setStartupError( '' ); setStartupAttempt( n => n + 1 ); } }>Try again</button></div> }
+            { !step && startupError && <div className="auth-actions"><Button type="button" className="auth-action auth-primary" variant="primary" onClick={ () => { setStartupError( '' ); setStartupAttempt( n => n + 1 ); } }>Try again</Button></div> }
           </form> }
         </section>
       </RotatingHero>
