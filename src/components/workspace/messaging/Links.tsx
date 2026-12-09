@@ -9,6 +9,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
+import Modal from '../../ui/Modal';
 import DateField from '../../ui/DateField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useActionCopy } from '../../../hooks/useActionCopy';
@@ -480,102 +481,94 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
         {/* Create / Edit Modal */ }
         { showForm && (
-          <div className="link-modal-overlay" onClick={ () => { setShowForm( false ); resetForm(); } } role="dialog" aria-modal="true" aria-label={ editingCode ? 'Edit short link' : 'Create short link' }>
-            <div className="link-modal" onClick={ e => e.stopPropagation() }>
-              <div className="link-modal-bar" />
-              <div className="link-modal-header">
-                <h2>{ editingCode ? 'Edit Short Link' : 'Create Short Link' }</h2>
-                <button className="link-modal-close" onClick={ () => { setShowForm( false ); resetForm(); } } aria-label="Close">&times;</button>
-              </div>
-              <div className="link-modal-body">
-                { feedback }
+          <Modal isOpen onClose={ () => { setShowForm( false ); resetForm(); } } title={ editingCode ? 'Edit Short Link' : 'Create Short Link' } size="md" footer={ <>
+            <Button variant="ghost" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</Button>
+            <Button variant="primary" onClick={ handleSave } disabled={ creating || editingRetired || !formUrl.trim() }>
+              { creating ? ( editingCode ? 'Saving...' : 'Creating...' ) : ( editingCode ? 'Save Changes' : 'Create Link' ) }
+            </Button>
+          </> }>
+            { feedback }
+            <div className="link-modal-body">
+            <label className="link-label">
+              Destination URL <span style={ { color: '#374151' } }>*</span>
+              <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
+            </label>
+            <label className="link-label">
+              Title
+              <input className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
+            </label>
+            <label className="link-label">
+              Purpose
+              <input className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
+            </label>
+            <div className="link-deep-fields">
+              <label className="link-label">
+                Attach to record
+                <select className="link-input" value={ formRelatedType } onChange={ e => setFormRelatedType( e.target.value as RelatedType ) }>
+                  { RELATED_OPTIONS.map( o => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
+                </select>
+              </label>
+              { formRelatedType !== 'general' && (
                 <label className="link-label">
-                  Destination URL <span style={ { color: '#374151' } }>*</span>
-                  <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
+                  { RELATED_LABEL[ formRelatedType ] } ID
+                  <input className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
                 </label>
-                <label className="link-label">
-                  Title
-                  <input className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
-                </label>
-                <label className="link-label">
-                  Purpose
-                  <input className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
-                </label>
-                <div className="link-deep-fields">
-                  <label className="link-label">
-                    Attach to record
-                    <select className="link-input" value={ formRelatedType } onChange={ e => setFormRelatedType( e.target.value as RelatedType ) }>
-                      { RELATED_OPTIONS.map( o => <option key={ o.value } value={ o.value }>{ o.label }</option> ) }
-                    </select>
-                  </label>
-                  { formRelatedType !== 'general' && (
-                    <label className="link-label">
-                      { RELATED_LABEL[ formRelatedType ] } ID
-                      <input className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
-                    </label>
-                  ) }
-                </div>
-                <label className="link-label">
-                  { editingCode ? 'Short Code' : 'Custom Code (optional)' }
-                  <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
-                    <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
-                    <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
-                    { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
-                  </div>
-                  { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
-                </label>
-
-                <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-                  <input type="checkbox" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
-                  <span>Active (link redirects when enabled)</span>
-                </label>
-
-                <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
-                  <input type="checkbox" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
-                  <span>Enable Deep Link (iOS / Android)</span>
-                </label>
-
-                { formDeepLink && (
-                  <div className="link-deep-fields">
-                    <label className="link-label">
-                      iOS App URL
-                      <input className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
-                    </label>
-                    <label className="link-label">
-                      Android App URL
-                      <input className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
-                    </label>
-                  </div>
-                ) }
-
-                { /* THE URL SHORTENER's expiry date, and the one date input an earlier revision
-                     of the plan attributed to `pay/link`. There is no date input anywhere under
-                     src/pages/workspace/pay/, and nothing in that directory is edited by this
-                     batch. SHAPE (a): the wrapping <label className="link-label"> is gone, for
-                     the reason DateField's header gives - a <label> around a text box plus a
-                     trigger button names itself by walking both and double-activates the button
-                     on a click. `.link-label` moves to the field wrapper - it is a global class
-                     in flex-layout.css rather than styled-jsx, so it still applies - which keeps
-                     the 13px type and the column layout the other seven fields have. ISO in, ISO
-                     out, so `formExpiry` reaches handleSave unchanged.
-
-                     layer="overlay" IS REQUIRED, not a precaution. This field is only ever
-                     rendered inside `.link-modal-overlay`, which is position:fixed inset:0 at
-                     `z-index: 9999` (flex-layout.css:329-337), and the Popover portals to
-                     document.body - so at its default 1500 the calendar paints BEHIND both the
-                     veil and the opaque `.link-modal`, hidden rather than merely dimmed, in the
-                     one place this control exists. 10001 clears the overlay and still loses to
-                     the 10002 toast band, which is the ordering design 5.1 picked. */ }
-                <DateField className="link-label" label="Expiry Date (optional)" value={ formExpiry } onChange={ setFormExpiry } layer="overlay" />
-              </div>
-              <div className="link-modal-footer">
-                <button className="link-cancel-btn" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => { setShowForm( false ); resetForm(); } }>Cancel</button>
-                <Button variant="primary" onClick={ handleSave } disabled={ creating || editingRetired || !formUrl.trim() }>
-                  { creating ? ( editingCode ? 'Saving...' : 'Creating...' ) : ( editingCode ? 'Save Changes' : 'Create Link' ) }
-                </Button>
-              </div>
+              ) }
             </div>
-          </div>
+            <label className="link-label">
+              { editingCode ? 'Short Code' : 'Custom Code (optional)' }
+              <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
+                <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
+                <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
+                { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
+              </div>
+              { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
+            </label>
+
+            <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
+              <input type="checkbox" checked={ formActive } onChange={ e => setFormActive( e.target.checked ) } />
+              <span>Active (link redirects when enabled)</span>
+            </label>
+
+            <label className="link-label" style={ { flexDirection: 'row', alignItems: 'center', gap: 8 } }>
+              <input type="checkbox" checked={ formDeepLink } onChange={ e => setFormDeepLink( e.target.checked ) } />
+              <span>Enable Deep Link (iOS / Android)</span>
+            </label>
+
+            { formDeepLink && (
+              <div className="link-deep-fields">
+                <label className="link-label">
+                  iOS App URL
+                  <input className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
+                </label>
+                <label className="link-label">
+                  Android App URL
+                  <input className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
+                </label>
+              </div>
+            ) }
+
+            { /* THE URL SHORTENER's expiry date, and the one date input an earlier revision
+                 of the plan attributed to `pay/link`. There is no date input anywhere under
+                 src/pages/workspace/pay/, and nothing in that directory is edited by this
+                 batch. SHAPE (a): the wrapping <label className="link-label"> is gone, for
+                 the reason DateField's header gives - a <label> around a text box plus a
+                 trigger button names itself by walking both and double-activates the button
+                 on a click. `.link-label` moves to the field wrapper - it is a global class
+                 in flex-layout.css rather than styled-jsx, so it still applies - which keeps
+                 the 13px type and the column layout the other seven fields have. ISO in, ISO
+                 out, so `formExpiry` reaches handleSave unchanged.
+
+                 layer="overlay" IS REQUIRED, not a precaution. This field is only ever
+                 rendered inside `.link-modal-overlay`, which is position:fixed inset:0 at
+                 `z-index: 9999` (flex-layout.css:329-337), and the Popover portals to
+                 document.body - so at its default 1500 the calendar paints BEHIND both the
+                 veil and the opaque `.link-modal`, hidden rather than merely dimmed, in the
+                 one place this control exists. 10001 clears the overlay and still loses to
+                 the 10002 toast band, which is the ordering design 5.1 picked. */ }
+            <DateField className="link-label" label="Expiry Date (optional)" value={ formExpiry } onChange={ setFormExpiry } layer="overlay" />
+            </div>
+          </Modal>
         ) }
 
       </div>

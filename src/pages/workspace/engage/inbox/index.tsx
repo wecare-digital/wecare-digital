@@ -18,6 +18,7 @@ import ContactCardBubble from '../../../../components/ContactCardBubble';
 import LocationSendComposer from '../../../../components/LocationSendComposer';
 import TemplateSender from '../../../../components/TemplateSender';
 import Select, { type SelectOption } from '../../../../components/ui/Select';
+import Modal from '../../../../components/ui/Modal';
 import { useInlineNotice } from '../../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../../hooks/useInboxData';
@@ -220,6 +221,8 @@ const SMS_TYPE_SELECT_STYLE: React.CSSProperties = { flex: '0 0 160px' };
  * replaced - the GST values stay STRINGS because `payItems[].gstRate` is a string and the
  * panel's own `parseInt` does the only conversion there is. No arithmetic is introduced here.
  */
+const COMPOSER_TITLES = { contact: 'Send contact card', location: 'Send location', pay: 'Request payment', tts: 'Send voice note (text-to-speech)' } as const;
+
 const PAY_PHONE_OPTIONS: SelectOption[] = PAYMENT_PHONES.map( p => ( {
     value: p.id,
     label: `${ p.display } (${ p.name })${ p.paymentProtected ? ' [Protected]' : '' }`,
@@ -1590,8 +1593,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
             </div>
 
             { canReplyWhatsApp && composer && replyTarget.contactId && (
-                <div className="ui-modal-backdrop" onClick={ () => setComposer( null ) }>
-                    <div className="ui-modal" onClick={ e => e.stopPropagation() }>
+                <Modal isOpen onClose={ () => setComposer( null ) } size="md" title={ COMPOSER_TITLES[ composer ] }>
+                    <div className="ui-modal">
                         { feedback }
                         { composer === 'location' && (
                             <LocationSendComposer contactId={ replyTarget.contactId } phoneNumberId={ selectedWaba }
@@ -1613,7 +1616,6 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             const grand = subtotal + gst + ( parseFloat( payDelivery ) || 0 );
                             return (
                                 <div className="ui-pay">
-                                    <div className="ui-pay-title">Request payment</div>
                                     { /* TWO STATEMENTS, IN THIS ORDER, AND THE SECOND ONE IS THE
                                          WHOLE REASON THIS SITE IS NAMED IN THE BATCH. Changing
                                          the sender RE-LOCKS the admin-verification gate: a
@@ -1695,7 +1697,6 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             );
                             return (
                                 <div className="ui-pay">
-                                    <div className="ui-pay-title">Send voice note (text-to-speech)</div>
                                     <textarea className="ui-pay-in" rows={ 3 } placeholder="Text to speak…" value={ ttsText } onChange={ e => setTtsText( e.target.value ) } />
                                     <div className="ui-pay-row">
                                         <div style={ { flex: 1 } }>
@@ -1725,7 +1726,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             );
                         } )() }
                     </div>
-                </div>
+                </Modal>
             ) }
 
             { canReplyWhatsApp && showTemplateSender && replyChannel === 'whatsapp' && (
@@ -1873,10 +1874,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-quick-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; border: 1px solid ${colors.border}; border-radius: 10px; padding: 4px; }
         .ui-quick-item { text-align: left; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 6px 10px; font-size: var(--text-sm); color: ${colors.text}; cursor: pointer; }
         .ui-quick-item:hover { background: ${colors.bgActive}; }
-        .ui-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1410; padding: 20px; }
-        .ui-modal { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+        .ui-modal { min-width: 0; }
         .ui-pay { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-        .ui-pay-title { font-size: var(--text-base); font-weight: 700; color: ${colors.text}; }
         .ui-pay-in { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-md); font-family: inherit; }
         .ui-pay-in:focus { outline: none; border-color: ${colors.primary}; box-shadow: ${shadow.focus}; }
         .ui-pay-row { display: flex; gap: 10px; }

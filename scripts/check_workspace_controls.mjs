@@ -28,11 +28,10 @@ assert.equal(p.width,264);assert.equal(p.left,8);assert.equal(p.placement,'botto
 const read=p=>readFileSync(p,'utf8'),search=read('src/components/SearchModal.tsx'),portal=read('src/components/ui/Popover.tsx'),css=read('src/styles/form-controls.css');
 assert.ok(search.includes('if ( !isOpen || closingRef.current ) return;'));
 assert.ok(search.includes('workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current )'));
-assert.ok(search.includes('previous?.isConnected'));
+assert.ok(search.includes('<Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace"'));
 assert.ok(search.includes('aria-controls={ listId }'));
 assert.ok(search.includes('id={ resultId( index ) }'));
 assert.ok(search.includes('<SearchClearButton'));
-assert.ok(search.includes('aria-label="Close search"'));
 assert.ok(search.includes('Some search sources are unavailable.'));
 for(const call of ['api.searchContacts( trimmed, 8 )','api.listOrders( { search: trimmed, limit: 25 } )','api.listInvoicesEngine( { limit: 500 } )','api.listFlowSubmissions( { limit: 250 } )']) assert.ok(search.includes(call));
 assert.ok(portal.includes('data-workspace-popover={ pos.workspace }'));

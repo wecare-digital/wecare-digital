@@ -16,6 +16,7 @@ import { DIAL_CODES } from '../../../lib/dialCodes';
 import { contactPhoneE164, contactPhoneMatchKey } from '../../../lib/contactPhone';
 import { SETUP_INCOMPLETE_MESSAGE, completeCustomerSetup, ensureCustomerSetup, partialCreateContactId, type CustomerSetupOutcome } from '../../../lib/customer-setup';
 import Button from '../../../components/ui/Button';
+import Modal from '../../../components/ui/Modal';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import {
   ADDRESS_FIELDS, EMPTY_ADDRESS_FIELDS, addressComplete, addressPayload, formatAddress,
@@ -1803,47 +1804,35 @@ const Customers: React.FC<PageProps> = () => {
         )}
       </div>
 
-      {/* Add Customer Modal — Fix #10: accessibility */}
-      {showModal && (
-        <div className="customer-modal-overlay" role="dialog" aria-modal="true" aria-label="Add Customer" style={{ position: 'fixed', inset: 0, background: 'rgba(11,21,16,0.48)', backdropFilter: 'blur(2px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }} onClick={() => setShowModal(false)}>
-          <div className="customer-modal-panel contacts-auth-modal contacts-workspace-form-v2" style={{ width: 760, maxWidth: 'calc(100vw - 32px)', maxHeight: '88dvh', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
-            <div className="contacts-modal-head">
-              <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Add Customer</h2>
-              <button onClick={() => setShowModal(false)} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
-            </div>
-            {feedback}
-            {renderContactForm(false)}
-            {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
-            {duplicateContactCard}
-            {identityReconciliationCard}
-            <div className="contacts-modal-actions">
-              <button onClick={() => setShowModal(false)} className="contacts-secondary-action">Cancel</button>
-              <button onClick={handleCreate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</button>
-            </div>
+      {/* Add Customer Modal */}
+      <Modal isOpen={showModal} onClose={() => setShowModal(false)} title="Add Customer" size="xl">
+        <div className="contacts-auth-modal contacts-workspace-form-v2 contacts-modal-embedded">
+          {feedback}
+          {renderContactForm(false)}
+          {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
+          {duplicateContactCard}
+          {identityReconciliationCard}
+          <div className="contacts-modal-actions">
+            <button onClick={() => setShowModal(false)} className="contacts-secondary-action">Cancel</button>
+            <button onClick={handleCreate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Complete customer setup' : 'Create customer'}</button>
           </div>
         </div>
-      )}
+      </Modal>
 
-      {/* Edit Customer Modal — Fix #10: accessibility */}
-      {showEditModal && editingContact && (
-        <div className="customer-modal-overlay" role="dialog" aria-modal="true" aria-label="Edit Customer" style={{ position: 'fixed', inset: 0, background: 'rgba(11,21,16,0.48)', backdropFilter: 'blur(2px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }} onClick={() => { setShowEditModal(false); setEditingContact(null); }}>
-          <div className="customer-modal-panel contacts-auth-modal contacts-workspace-form-v2" style={{ width: 760, maxWidth: 'calc(100vw - 32px)', maxHeight: '88dvh', overflow: 'hidden', background: '#fff', display: 'flex', flexDirection: 'column' }} onClick={e => e.stopPropagation()}>
-            <div className="contacts-modal-head">
-              <h2 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 'var(--public-card-size)', fontWeight: 700, lineHeight: 'var(--public-card-leading)', letterSpacing: 'var(--public-card-tracking)', color: 'var(--public-text)' }}>Edit Customer</h2>
-              <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} aria-label="Close" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}><CloseIcon /></button>
-            </div>
-            {feedback}
-            {renderContactForm(true)}
-            {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
-            {duplicateContactCard}
-            {identityReconciliationCard}
-            <div className="contacts-modal-actions">
-              <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} className="contacts-secondary-action">Cancel</button>
-              <button onClick={handleUpdate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</button>
-            </div>
+      {/* Edit Customer Modal */}
+      <Modal isOpen={showEditModal && !!editingContact} onClose={() => { setShowEditModal(false); setEditingContact(null); }} title="Edit Customer" size="xl">
+        <div className="contacts-auth-modal contacts-workspace-form-v2 contacts-modal-embedded">
+          {feedback}
+          {renderContactForm(true)}
+          {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
+          {duplicateContactCard}
+          {identityReconciliationCard}
+          <div className="contacts-modal-actions">
+            <button onClick={() => { setShowEditModal(false); setEditingContact(null); }} className="contacts-secondary-action">Cancel</button>
+            <button onClick={handleUpdate} disabled={saving} className="contacts-primary-action">{saving ? 'Saving...' : setupContactId ? 'Save & complete customer setup' : 'Update customer'}</button>
           </div>
         </div>
-      )}
+      </Modal>
 
 
       {showManageData && (
@@ -1923,19 +1912,6 @@ const Customers: React.FC<PageProps> = () => {
       z-index:1100;width:auto !important;max-width:none !important;max-height:none !important;
       margin:0 !important;border:1px solid var(--border) !important;border-radius:16px !important;
       box-shadow:0 20px 60px rgba(26,26,26,.2);overscroll-behavior:contain;
-    }
-    .workspace-shell .customer-modal-overlay{
-      align-items:flex-end !important;
-      padding:
-        max(8px,env(safe-area-inset-top,0px))
-        max(8px,env(safe-area-inset-right,0px))
-        max(8px,env(safe-area-inset-bottom,0px))
-        max(8px,env(safe-area-inset-left,0px));
-    }
-    .workspace-shell .customer-modal-panel{
-      width:100% !important;max-width:100% !important;
-      max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
-      border-radius:16px 16px 0 0 !important;
     }
     .workspace-shell .customer-page-btn{
       min-width:0 !important;min-height:0 !important;
