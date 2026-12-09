@@ -456,16 +456,16 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           background:#fff;border:1px solid var(--border);border-radius:13px;
           overflow:hidden;margin:0 0 16px;
         }
-        .ir-table{width:100%;border-collapse:collapse}
-        .ir-table th{
+        .ir-table-wrap :global(.ir-table){width:100%;border-collapse:collapse}
+        .ir-table-wrap :global(.ir-table th){
           background:#fafafa;padding:11px 16px;text-align:left;font-size:var(--text-md);
           font-weight:600;color:rgba(0,0,0,.54);border-bottom:1px solid var(--border);
         }
-        .ir-table td{
+        .ir-table-wrap :global(.ir-table td){
           padding:11px 16px;border-bottom:1px solid var(--border);font-size:var(--text-md);
           color:rgba(0,0,0,.898);
         }
-        .ir-table tr:last-child td{border-bottom:none}
+        .ir-table-wrap :global(.ir-table tr:last-child td){border-bottom:none}
         .ir-mono,:global(.ir-table .ir-mono){font-family:'SF Mono',Monaco,Consolas,monospace;font-size:var(--text-sm)}
         .ir-cust{font-weight:500}
         .ir-total,:global(.ir-table .ir-total){font-weight:600;white-space:nowrap}

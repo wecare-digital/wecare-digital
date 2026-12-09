@@ -27,15 +27,15 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 | Metric | Before | Now |
 | --- | --- | --- |
-| Files with raw `<table` (outside ui/) | 46 | 2 |
-| Raw `<table` tags | 90 | 2 |
+| Files with raw `<table` (outside ui/) | 46 | 1 |
+| Raw `<table` tags | 90 | 1 |
 | Local overlay/backdrop classes | 21 | 0 |
 | Local `*-empty` blocks (pf, sc, an, cl, co, se, au, sl, ir) | 13 | 0 |
 | Local spinner keyframes | not measured | 1 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 13 |
-| Raw `<button` tags (ratchet only) | 796 | 767 |
-| `type="checkbox"` inputs (ratchet only) | 44 | 42, of which 36 carry `.wc-check` |
+| Raw `<button` tags (ratchet only) | 796 | 752 |
+| `type="checkbox"` inputs (ratchet only) | 44 | 39 |
 
 ### Migrated
 
@@ -46,17 +46,16 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 - Checkboxes: every Workspace, `ws` and `pages/workspace` checkbox now has `.wc-check` (the selection foundation from form-controls.css). Inline `accentColor`/size overrides were dropped in customers/index and CorsSettings.
 - Buttons: inbox payment and voice-note composers (Cancel, Send) and the broadcast Send button use `ui/Button` (`ui-pay-cancel`, `ui-pay-send`, `bc-send` styles removed). Vault tab switch uses `ui/Tabs`; Vault history uses `.ui-switch`; Scheduled uses `Button`. No raw `tab-btn` buttons remain outside `ui/Tabs`.
 
-### Remaining raw `<table` files (2, intentional)
+### Remaining raw `<table` files (1, intentional)
 
 - `src/components/public/PolicyDetails.tsx`: public legal policy table with its own responsive reading layout.
-- `src/components/workspace/platform/ReferenceSpecimens.tsx`: design reference specimen that must show raw markup.
 
 ### Remaining other items
 
 - Search inputs left as they are: `ws/WsShell.tsx` sidebar search (own shell styling, expanding results and keyboard handling), `TemplateSender.tsx` media-library search (Enter triggers a server load, which `WorkspaceSearchField` does not forward), `workspace/messaging/Search.tsx` (already uses the shared `data-public-search-field` skin and accessories directly), and the public Header, SearchModal, Blog and VayuLok search fields (public skin, covered by `check_unified_search_skin.cjs`).
 - Local toggle/switch class names (13): `RotatingPill` (rp-toggle), `WsShell` (ws-sidebar-toggle), `Header` (nav-section-toggle), `TemplateSender` (recip-mode-toggle, schedule-toggle), `PayFlow` (pf-advanced-toggle), `VayuLokLive` (vl-live-air-toggle), `BlogIndexView` (category-switch), `pages/workspace/service/index.tsx` (service-switch), `PublicSelectionControls` (public-switch). Most are tab or disclosure buttons, not switches.
 - Raw checkboxes without `.wc-check`: `ReferenceSpecimens` (specimen), `greenLedger/FormFields` (`gl-checkbox`), `WebsiteNonpaymentJourney`, `AppointmentPlanner`, `TotpSetup` (public consent styles) and the `ui/Table` internals.
-- Raw `<button` (767 tags): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
+- Raw `<button` (752 tags): mostly chat composer tools in `pages/workspace/engage/inbox` (`ui-tool-btn`, `ui-icon-btn`, `ui-conv`), customers/index, calling, PagesManager, groups, send-test, VaultPanel and CustomerList. These have bespoke layout (emoji grid, conversation rows, row actions) and were not migrated without a visual check. Largest counts first: inbox 37, customers 27, calling 27, PagesManager 26, CustomerList 21, groups 20.
 - Local spinner keyframes (1): `pages/checkout/status.tsx` (`co-spin`).
 
 

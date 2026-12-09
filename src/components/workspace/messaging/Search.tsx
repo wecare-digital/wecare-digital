@@ -47,7 +47,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             <div className="se-wrap">
                 <PageHeader title="Search" subtitle="Find messages & contacts across every channel" icon="message" />
                 <div className="se-search" data-public-search-field="standard"><PublicSearchLabel>Search messages and contacts</PublicSearchLabel><input className="se-input" type="search" aria-label="Search messages and contacts" autoFocus value={ q } onChange={ e => setQ( e.target.value ) } /><PublicSearchAccessories query={ q } onClear={ () => setQ( '' ) } inline /></div>
-                { loading && <Spinner label="Building index…" /> }
+                { loading && <DataLoading label="Building index…" panel /> }
                 { !loading && query && (
                     <>
                         <div className="se-section">Contacts ({ contactHits.length })</div>
@@ -88,7 +88,6 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .se-badge { font-size: var(--text-xs); font-weight: 700; padding: 2px 8px; border-radius: 9999px; text-transform: capitalize; }
                 .se-row-title { font-size: var(--text-md); color: ${colors.text}; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: normal; overflow-wrap:anywhere; min-width:0; }
                 .se-row-sub { font-size: var(--text-xs); color: ${colors.textMuted}; text-transform: capitalize; }
-                .se-empty { text-align: center; padding: 30px; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );

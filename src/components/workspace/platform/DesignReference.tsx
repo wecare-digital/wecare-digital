@@ -62,7 +62,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     } );
     const body = (
             <div className="inner-page" style={ { padding: 0, overflow: 'auto', background: '#fff' } }>
-                <div style={ { maxWidth: 1400, margin: '0 auto', padding: '32px 24px' } }>
+                <div style={ { width: '100%', minWidth: 0, maxWidth: 1400, boxSizing: 'border-box', margin: '0 auto', padding: '32px clamp(12px, 4vw, 24px)' } }>
 
                     {/* ═══════════════════════════════════════════════════════════════
               HEADER
@@ -91,7 +91,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <a href="#master-public-components">Public components</a>
                         <a href="#master-workspace-catalog">Workspace catalog</a>
                     </nav>
-                    <div id="master-reference-specimens"><ReferenceSpecimens /></div>
+                    <div id="master-reference-specimens" style={ { minWidth: 0, maxWidth: '100%', scrollMarginBlockStart: '112px' } }><ReferenceSpecimens /></div>
                     <div id="master-public-components" style={ { marginBottom: 56 } }><PublicDesignReference /></div>
                     <div id="master-workspace-catalog">
 

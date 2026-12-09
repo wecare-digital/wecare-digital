@@ -1525,9 +1525,11 @@ const Customers: React.FC<PageProps> = () => {
                 )}
               </div>
             ) : (
-              <div style={{ maxHeight: 'calc(100vh - 240px)', overflow: 'auto' }}>
+              <div>
 <Table<api.Contact>
                   ariaLabel="Customers"
+                  regionClassName="contacts-table-region"
+                  tableClassName="contacts-table"
                   keyField="contactId"
                   data={paginatedContacts}
                   selectable

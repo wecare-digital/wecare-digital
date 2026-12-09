@@ -585,8 +585,11 @@ export default function OrdersPage (): React.ReactElement {
                 </button>
               </div>
 
-              <WorkspaceSearchField className="ord-search" id="ord-search-input" label="Search orders" value={ query } autoComplete="off"
-                onChange={ value => { setQuery( value ); setPage( 1 ); } } />
+              <div className="ord-search">
+                <WorkspaceSearchField id="ord-search-input" label="Search orders" value={ query }
+                  placeholder="Order number or status" autoComplete="off" style={ { maxInlineSize: 360 } }
+                  onChange={ value => { setQuery( value ); setPage( 1 ); } } />
+              </div>
 
               { /* The shared Table renders one real table at every width; the scroll region
                    is keyboard focusable and keeps a local overflow so the page never scrolls
@@ -870,7 +873,7 @@ export default function OrdersPage (): React.ReactElement {
           .ord-account-action:disabled{opacity:.55;cursor:default}
           .ord-account-action[aria-busy='true']{cursor:progress}
           .ord-list .ord-h2{margin:0}
-          .ord-search{margin:0 14px 10px;max-inline-size:360px}
+          .ord-search{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
 
 
           /* The homepage is the source of truth: Inter, white, forest green and lime.

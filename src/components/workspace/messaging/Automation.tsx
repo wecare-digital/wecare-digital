@@ -96,8 +96,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="au-list">
-                    { loading ? <Spinner label="Loading…" /> :
-                        rules.length === 0 ? <EmptyState compact title="No rules yet" /> :
+                    { loading ? <DataLoading panel /> :
+                        rules.length === 0 ? <EmptyState title="No rules yet" compact /> :
                             rules.map( r => (
                                 <div key={ r.id } className={ `au-rule ${r.enabled ? '' : 'off'}` }>
                                     <div className="au-rule-main">
@@ -134,7 +134,6 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .au-toggle { padding: 5px 14px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-xs); cursor: pointer; }
                 .au-toggle.on { background: ${colors.lime}; border-color: ${colors.lime}; color: ${colors.primary}; font-weight: 700; }
                 .au-del { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 9px; font-size: var(--text-xs); cursor: pointer; }
-                .au-empty { text-align: center; padding: 30px; color: ${colors.textMuted}; }
             ` }</style>
         </>
     );

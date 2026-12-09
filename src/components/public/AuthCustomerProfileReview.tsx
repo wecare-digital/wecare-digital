@@ -3,6 +3,8 @@ import CheckoutProfile, { checkoutDetailsComplete, type CheckoutProfileValue } f
 import { clearSession, getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
 import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import PublicNotice from './PublicNotice';
+import { PrivacyNotice } from '../LegalAcceptanceStep';
+import DataLoading from '../ui/DataLoading';
 import { isOrderHistoryDestination } from '../../lib/customerMenuDestination';
 
 type Props = { destination: string; skipComplete: boolean };
@@ -58,7 +60,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
     void load();
     return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); };
   }, [ destination, revision, skipComplete ] );
-  if ( state.kind === 'loading' ) return <p role="status">Loading customer details…</p>;
+  if ( state.kind === 'loading' ) return <DataLoading label="Loading customer details…" />;
   if ( state.kind === 'expired' ) return <>
     <PublicNotice mode="inline" tone="error" message="Your sign-in has expired. Sign in again to continue." />
     <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ () => { clearSession(); window.location.reload(); } }>Sign in again</button></div>
@@ -68,6 +70,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
     <div className="auth-actions"><button type="button" className="auth-action auth-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ () => { setNotice( '' ); setRevision( n => n + 1 ); } }>Try again</button></div>
   </>;
   return <>
+    <PrivacyNotice purpose="account" />
     <CheckoutProfile key={ revision } accessToken={ state.token } initial={ state.profile ?? undefined } mode="create"
       requireAllDetails patchOptionalDetails regionLabel="Customer details" saveLabel="Save & continue"
       onSessionExpired={ () => setState( { kind: 'expired' } ) }
