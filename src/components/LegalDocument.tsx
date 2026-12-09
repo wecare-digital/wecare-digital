@@ -21,13 +21,9 @@ import { CONTENTS_ICON, CONTENTS_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VI
  * actually gets opened. Native disclosure groups make nested sections reachable
  * without flattening every sub-clause into a long menu. The operative text stays visible.
  *
- * TYPE COMES OFF THE DESIGN CONTRACT, with one deliberate exception. The contract pins
- * exactly one body level at 20px/400 for marketing pages. That is too large for 42,000
- * characters of clauses: at 20px this document runs to a scroll depth nobody reaches.
- * Body here is 17px on a 68-character measure, which is inside the 45-75 the rest of
- * the site holds to. Headings still use the contract's rungs, so the page reads as part
- * of the same family. This is the one place a smaller body level is justified and it is
- * confined to this component.
+ * Operative legal content uses the shared Home body and heading tokens.
+ * The contents navigation may retain compact metadata sizing. The text
+ * measure, rather than a smaller policy body font, controls readability.
  */
 
 interface LegalDocumentProps {
@@ -343,11 +339,11 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
       <dialog ref={ setDialogNode } id={ dialogId } className="lgd-contents-dialog" aria-label="Page contents"
         onCancel={ event => { event.preventDefault(); closePanel(); } }
         onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
-        <button type="button" className="lgd-close-panel" aria-label="Close" onClick={ () => closePanel() }>
+        <button type="button" className="lgd-close-panel" data-wc-action="icon" aria-label="Close" onClick={ () => closePanel() }>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </dialog>
-      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex }>
+      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" data-wc-action="icon" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex }>
         <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
       </button> }
 

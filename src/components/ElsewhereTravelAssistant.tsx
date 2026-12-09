@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
+import ActionGlyph from './ui/ActionGlyph';
 import { publicActionText } from '../lib/publicActionNotices';
 import { symbol, type MaterialSymbol } from '../config/materialSymbols';
 
@@ -422,8 +423,8 @@ const ElsewhereTravelAssistant: React.FC = () => {
                           title={ `Checkout · ${result.price}` }
                           onClick={ () => continueWith( result ) }
                         >
-                          <span className="eta-material eta-checkout-icon" aria-hidden="true">{ symbol( 'shopping_cart_checkout' ) }</span>
                           <span className="eta-action-label">Checkout</span>
+                          <ActionGlyph />
                         </button>
                       ) }
                     </div>
@@ -460,22 +461,22 @@ const ElsewhereTravelAssistant: React.FC = () => {
             <div className="eta-tools">
               <span className="eta-keyhint">⌘ / Ctrl + Enter</span>
               { query.trim() && (
-                <button className="eta-clear" type="button" aria-label="Clear message" title="Clear message" onClick={ () => setQuery( '' ) }>
+                <button className="eta-clear" data-wc-action="icon" type="button" aria-label="Clear message" title="Clear message" onClick={ () => setQuery( '' ) }>
                   <span className="eta-material" aria-hidden="true">{ symbol( 'close' ) }</span>
                 </button>
               ) }
               <span className="eta-mic-slot"><VoiceSearchMic onTranscript={ appendVoice } ariaLabel="Search by voice" showUnsupportedState /></span>
               <button
-                className="eta-send"
+                className="eta-send" data-wc-action="icon" aria-busy={ status === 'loading' }
                 type="button"
                 aria-label="Send"
                 title="Send"
                 disabled={ !canSubmit || status === 'loading' }
                 onClick={ () => { void submit(); } }
               >
-                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <ActionGlyph busy={ status === 'loading' }><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
                   <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
+                </svg></ActionGlyph>
               </button>
             </div>
           </div>

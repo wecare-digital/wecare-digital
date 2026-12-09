@@ -158,9 +158,12 @@ try {
             return {
               documentWidth: document.documentElement.clientWidth,
               scrollWidth: document.documentElement.scrollWidth,
-              icons: [...document.querySelectorAll('.pbb .checkout-action-icon')].map(icon => {
-                const w = icon.getBoundingClientRect().width;
-                return icon.tagName.toLowerCase() === 'svg' && w >= 19 && w <= 21 && inside(icon);
+              icons: [...document.querySelectorAll('.pbb .checkout-action [data-wc-action-glyph]')].map(glyph => {
+                const r = glyph.getBoundingClientRect(), button = glyph.closest('button');
+                const svg = glyph.querySelector('svg');
+                return Math.abs(r.width - 32) <= 1 && Math.abs(r.height - 32) <= 1
+                  && Boolean(svg && inside(svg, glyph) && inside(glyph, button))
+                  && getComputedStyle(glyph).borderRadius === '50%';
               }),
               checkoutFits: [...document.querySelectorAll('.cart-in')].some(el => inside(el)) && !document.querySelector('.cart-progress'),
               signedOutCheckoutFits: [...document.querySelectorAll('.auth-card')].some(el => inside(el))

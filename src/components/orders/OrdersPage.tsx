@@ -18,6 +18,8 @@ import { PAYMENT_STATUS_LABEL, PAYMENT_STATUS_NOTE } from '../../lib/orderStatus
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
 import WorkspaceSearchField from '../ui/WorkspaceSearchField';
+import PolicyDetails from '../public/PolicyDetails';
+import { ORDERS_POLICY_DETAILS } from '../../content/publicPolicyDetails';
 import OrderActionIcon from './OrderActionIcon';
 import OrderActionsMenu from './OrderActionsMenu';
 import CustomerAccountActions from './CustomerAccountActions';
@@ -744,6 +746,7 @@ export default function OrdersPage (): React.ReactElement {
               </div>
             </div>
           ) }
+          <div className="ord-policy-section"><PolicyDetails { ...ORDERS_POLICY_DETAILS } /></div>
 
         </div>
 
