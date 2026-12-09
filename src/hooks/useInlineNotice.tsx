@@ -47,8 +47,15 @@ export function useInlineNotice() {
     info: ( m: string ) => show( 'info', m ),
   } ), [ show ] );
 
+  const dismiss = useCallback(() => {
+    ++seq.current;
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    setNotice(null);
+  }, []);
+
   const feedback = notice
     ? <ContextualFeedback key={ notice.id } kind={ notice.type === 'success' ? 'saved' : notice.type === 'info' ? 'info' : 'retry' }
+      type={notice.type} onDismiss={dismiss}
       title={ notice.text } subtitle={ notice.type === 'success' ? 'Success' : notice.type === 'info' ? 'Notice' : notice.type === 'warning' ? 'Check and retry' : 'Action required' } />
     : null;
 

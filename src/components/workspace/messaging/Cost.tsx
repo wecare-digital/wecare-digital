@@ -1,3 +1,4 @@
+import DataLoading from '../../../components/ui/DataLoading';
 /**
  * Cost & Usage — estimated per-channel spend from message volume × an editable rate card.
  * Read-only (no backend); rates are adjustable inline for what-if estimates.
@@ -6,7 +7,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -23,7 +24,7 @@ const CH_META: Record<string, { label: string; fg: string; bg: string }> = {
 };
 
 const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ messages, setMessages ] = useState<api.Message[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ rates, setRates ] = useState<Record<string, number>>( DEFAULT_RATES );
@@ -43,9 +44,10 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
-                { loading ? <div className="co-empty">Loading…</div> : (
+                { loading ? <DataLoading className="co-empty" /> : (
                     <>
                         <div className="co-total">Estimated total: <strong>₹{ totalCost.toFixed( 2 ) }</strong> <span className="co-total-sub">({ messages.length } messages)</span></div>
                         <div className="co-table-wrap">
