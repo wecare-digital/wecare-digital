@@ -97,6 +97,15 @@ console.log('Shared public controls contract passed.');
 
 // Legal search retains the actual clause index, not a second outer toggle or curved focus shadow.
 const legalSearch=read('src/components/LegalDocument.tsx');
+assert.match(legalSearch,/@media\(max-width:279px\)\s*\{\s*\.lgd-toc-search \.lgd-search-field > input\[type="search"\]\{flex:1 1 0;min-width:0\}/,'Prevent intermediate-width wrapping below the normal 280px fold layout');
+
+assert.match(legalSearch,/@media\(max-width:239px\)\s*\{[\s\S]*?\.lgd-toc\{--lgd-toc-pad-inline:2px\}[\s\S]*?\.lgd-toc-search \.lgd-search-field > input\[type="search"\]\{flex:1 1 0;min-width:0;padding-inline:2px\}/,'Ultra-narrow legal search keeps full-size accessories and shrinks its input without changing regular widths');
+assert.match(legalSearch,/margin-left:max\(-8px,calc\(var\(--safe-left,0px\) - var\(--public-safe-gutter-left\)\)\)/,'Legal reflow respects left safe area');
+assert.match(legalSearch,/margin-right:max\(-8px,calc\(var\(--safe-right,0px\) - var\(--public-safe-gutter-right\)\)\)/,'Legal reflow respects right safe area');
+assert.equal((legalSearch.match(/grid-template-columns:4\.75rem minmax\(0,1fr\)/g)||[]).length,2,'Long legal clause numbers fit desktop and mobile columns');
+assert.match(read('src/pages/auth.tsx'),/\.phone-control>input,\.code-control\{[^}]*background-color:transparent/,'Auth input preserves shared focus background image');
+assert.doesNotMatch(read('src/pages/auth.tsx'),/\.phone-control>input,\.code-control\{[^}]*\bbackground:transparent/,'Do not reset the shared authentication focus indicator');
+
 assert.doesNotMatch(legalSearch,/<summary[^>]*className="lgd-toc-summary"/,"No top-level Contents/Show/Hide toggle");
 assert.doesNotMatch(legalSearch,/<details className="lgd-contents"|tocRef\.current\.open/,"Legal index never depends on an outer disclosure");
 assert.match(legalSearch,/\.lgd-search-field\s*>\s*input\[type="search"\]:focus-visible\s*\{[^}]*box-shadow:none!important;[^}]*background-size:24px 2px/,"Short straight legal search keyboard indicator");

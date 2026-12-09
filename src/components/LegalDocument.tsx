@@ -573,7 +573,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         /* Separate the number and title into aligned columns; a real gap remains
            even for longer clause numbers, and wrapped titles keep their alignment. */
         .lgd-h2,.lgd-h3{
-          display:grid;grid-template-columns:4.25rem minmax(0,1fr);
+          display:grid;grid-template-columns:4.75rem minmax(0,1fr);
           column-gap:12px;align-items:baseline;text-align:start;font-style:normal;
           transform:none;
         }
@@ -598,7 +598,30 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           .lgd-section{scroll-margin-top:112px}
           .lgd-h2{font-size:var(--public-mobile-section-size)}
           .lgd-h3{font-size:var(--public-mobile-card-size)}
-          .lgd-h2,.lgd-h3{grid-template-columns:4.25rem minmax(0,1fr);column-gap:8px}
+          .lgd-h2,.lgd-h3{grid-template-columns:4.75rem minmax(0,1fr);column-gap:8px}
+        }
+        /* The 160px stress viewport has room for both full-size actions, but
+           only if the input can shrink rather than reserve a 64px flex basis.
+           Reclaim up to 8px of the ordinary page gutter on each side, never a
+           safe-area inset. Normal phone/desktop search geometry stays unchanged. */
+        @media(max-width:279px){
+          .lgd-toc-search .lgd-search-field > input[type="search"]{flex:1 1 0;min-width:0}
+        }
+        @media(max-width:239px){
+          .lgd-toc-slot{
+            margin-left:max(-8px,calc(var(--safe-left,0px) - var(--public-safe-gutter-left)));
+            margin-right:max(-8px,calc(var(--safe-right,0px) - var(--public-safe-gutter-right)));
+          }
+          .lgd-toc{--lgd-toc-pad-inline:2px}
+          .lgd-toc-search .lgd-search-field > input[type="search"]{flex:1 1 0;min-width:0;padding-inline:2px}
+          @media(forced-colors:none){
+            .lgd-toc-search .lgd-search-field > input[type="search"]:focus-visible{
+              background-position:2px calc(100% - 3px)!important;
+            }
+            :global([dir='rtl']) .lgd-toc-search .lgd-search-field > input[type="search"]:focus-visible{
+              background-position:calc(100% - 2px) calc(100% - 3px)!important;
+            }
+          }
         }
       `}</style>
     </div>

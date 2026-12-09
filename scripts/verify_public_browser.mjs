@@ -74,6 +74,11 @@ const expected = new Map(publicPages.map(({ path, name }) => [
 for (const [path, eyebrow] of [
   ['/get-kosh', 'GetKosh by WECARE.DIGITAL'],
   ['/udyam-bids', 'UdyamBids by WECARE.DIGITAL'],
+  // MatterCount tools share the product eyebrow (badgeLabel since #2688/#2807).
+  ['/atmos/mattercount/energy-calculator', 'MatterCount by WECARE.DIGITAL'],
+  ['/atmos/mattercount/cbam-supplier-pack', 'MatterCount by WECARE.DIGITAL'],
+  ['/atmos/mattercount/permit-tracker', 'MatterCount by WECARE.DIGITAL'],
+  ['/atmos/mattercount/scope-1-2-inventory', 'MatterCount by WECARE.DIGITAL'],
   ['/auth', null],
   ['/checkout', null],
 ]) expected.set(path, eyebrow);
@@ -521,6 +526,8 @@ try {
           if (route.path === '/' && normalizedRoute && !menuOnly && !baselineOnly && !interactionsOnly) await installHeroTrace(page);
           const response = await page.goto(new URL(route.path, origin).href, {waitUntil: 'domcontentloaded', timeout: 30000});
           assert.ok(response && response.ok(), name + ': non-success response');
+          // Signed-out /orders/ redirects client-side; settle it before reading the page.
+          if (route.path === '/orders/') await page.waitForURL(url => url.pathname.replace(/\/$/, '') === '/auth' && url.searchParams.get('return') === '/orders/', {timeout: 15000});
           await page.locator('h1').first().waitFor({state: 'attached'});
           await page.evaluate(() => document.fonts.ready);
           const dimensions = await page.evaluate(() => ({
@@ -577,7 +584,7 @@ try {
             const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
             assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
-            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||c.actionFill==='rgb(209, 244, 112)')),name+': shared Header mark with transparent base and matching card/heading colour and shared lime action');
+            assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent==='rgb(209, 244, 112)'&&(!c.href||c.actionFill==='rgb(209, 244, 112)')),name+': shared Header mark with transparent base and matching card colour, lime heading accent and shared lime action');
             assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, price or Checkout controls');
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=55&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
@@ -879,7 +886,7 @@ try {
                 titleOffset: t.left - heading.getBoundingClientRect().left,
               };
             }));
-            assert.equal(headings.length, route.name === 'terms' ? 65 : 40, name + ': missing legal headings');
+            assert.equal(headings.length, route.name === 'terms' ? 66 : 40, name + ': missing legal headings');
             for (const heading of headings) {
               assert.ok(heading.ok, name + ': number spacing or heading style ' + JSON.stringify(heading));
               assert.ok(Math.abs(heading.titleOffset - headings[0].titleOffset) <= 1,

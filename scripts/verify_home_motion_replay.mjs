@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Actual browser regression against the built static export. No remote requests.
 import assert from 'node:assert/strict';
+import { verifyAuthLegalControls } from './verify_auth_legal_controls.mjs';
 import {createServer} from 'node:http';
 import {readFile,stat,realpath} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
@@ -134,4 +135,5 @@ try{
     }finally{await noJS.close();}
   }
   console.log('PASS: Home animation timing, gentle fade, controlled replay, reduced motion and desktop/mobile typography and control regression.');
+  await verifyAuthLegalControls(contextFor, origin);
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
