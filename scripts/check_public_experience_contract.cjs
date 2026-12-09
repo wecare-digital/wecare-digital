@@ -88,7 +88,7 @@ console.log('Public experience source contract passed (' + (required.length + 11
 
 assert.ok(read('src/pages/orders/request.tsx').includes('<RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation'), 'Paid request checkout must share the fold-aware Home hero');
 assert.ok(read('src/content/checkoutHero.ts').includes('...CHECKOUT_REVIEW_HERO') && read('src/content/checkoutHero.ts').includes("frame: 'Your request, ready to'"), 'Request hero inherits the four Checkout words and Home rhythm');
-assert.ok(read('src/components/orders/SubmitRequestForm.tsx').includes('>Checkout</button>') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');
+assert.ok((read('src/components/orders/SubmitRequestForm.tsx').match(/>Checkout<\/Button>/g) || []).length === 1 && read('src/components/orders/SubmitRequestForm.tsx').includes('onClick={ pay } disabled={ !price || !noteValid || !canPay }') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');
 
 assert.ok(!theme.includes('.wc-policy > summary[data-public-disclosure="action"]') && read('src/components/public/PolicyDetails.tsx').includes('--public-action-fill:var(--public-policy-surface);'), 'Policy Details uses shared borderless action geometry with secondary fill');
 assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-required-note'), 'No extra customer details instruction');
@@ -179,4 +179,4 @@ assert.ok(optimizedHeaders.includes('pattern: "/fonts/InterVariable-4.1.woff2"')
 
 assert.ok(forms.includes('background-size:24px 2px;')&&forms.includes('border-style:dashed;background-color:var(--public-form-active-surface)')&&forms.includes('border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&forms.includes('box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(theme.includes('public-form-spin')&&theme.includes('transform: scale(.98)')&&theme.includes('background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
-assert.ok(read('src/pages/auth.tsx').includes("'Verify' : 'Send code'")&&read('src/pages/auth.tsx').includes('aria-busy={ busy || undefined }'),'Clear auth action and genuine busy indication');
+assert.ok(read('src/pages/auth.tsx').includes("'Verify' : 'Send code'")&&read('src/pages/auth.tsx').includes('loading={ busy }') && read('src/components/ui/Button.tsx').includes('aria-busy='),'Clear auth action and genuine busy indication');
