@@ -155,3 +155,37 @@ Ten routes at 280, 390, 768 and 1280 px, left-to-right and right-to-left (`dir=r
 ## Checks
 
 `npx tsc --noEmit`, `npm run lint` (0 errors, warnings under the existing budget), `npx next build`, `scripts/check_release_contracts.py`, and `pytest` pass.
+
+## Status after the added-wording and foundation pass
+
+Branch `fix/remove-added-wording-foundation-gaps`, on top of `fix/public-page-compliance` (`6fd6b56ad`).
+
+### Complete (source and local render)
+
+- Added wording removed and audited: [2026-12-added-wording-audit.md](2026-12-added-wording-audit.md). Contact map messages, Green Ledger help, EmptyState and Modal descriptions and contextual status lines were re-checked against `0ef924902`; no added wording remains in `src/` or `content/`.
+- Shared foundation additions (no visible copy of their own): `ActionLink`, `ActionDisclosure`, `Radio`, `ConsentField`, `useAsyncAction`, and `Switch` exported beside them from `src/components/ui/index.ts`.
+- Typography roles (body 22 px, form 18 px, CTA 18 px on phones) are owned by `tokens.css`; page-local copies were removed.
+- Foundation ratchet lowered: raw `<button` 724 to 703, raw checkbox inputs 39 to 2, local spinner keyframes 1 to 0. The other metrics were already at their floor or unchanged (tables 1/1, toggles 13).
+- Route inventory: [../design/foundation/route-compliance-inventory.md](../design/foundation/route-compliance-inventory.md).
+
+### Build and checks
+
+`npm run typecheck`, `npm run lint` (0 errors), `npx next build`, `scripts/check_release_contracts.py` and `pytest` pass. `node scripts/check_*` passes except six scripts that also fail on the base commit: `check_layout_overflow`, `check_green_ledger_ui`, `check_lint_warning_ratchet`, `check_nano_climate_presentation`, `check_nano_climate_refinement`, `check_public_qa_revision`.
+
+### CI on GitHub (read with `gh run list`, REST)
+
+The latest `CI` run for `fix/public-page-compliance` (run 48322383252, 14:19 UTC 9 Dec) completed with success. This branch has not been pushed, so it has no run yet. Other open branches show the foundation ratchet moving to 470 raw buttons (`chore/lock-foundation-ratchet`); this branch's baseline of 703 will need to be merged down to that number when the branches combine.
+
+### Local render check (Playwright Chromium headless shell 1255, `next dev`)
+
+Ten routes, 390 px and 1280 px, HTTP 200, no horizontal overflow, no page errors: `/`, `/contact/`, `/shop/`, `/privacy/`, `/atmos/nano-climate/`, `/atmos/mattercount/energy-calculator/`, `/elsewhere/arogya-yatra/`, `/orders/request/`, `/blog/`, `/relay-os/`. At 390 px body text measures 22 px and form fields 18 px on every route with a form; the first V6 action measures 18 px except `/privacy/` (17 px, a small-size action) and `/atmos/nano-climate/` (22 px, a local Nano Climate action that is outside the CTA role and still to be reviewed). At 1280 px body is 20 px and CTA 17 px. Screenshots were not committed.
+
+### Pending (not verifiable here)
+
+- Authenticated Orders, Vault, checkout and legal-acceptance journeys.
+- Live production comparison after deploy.
+- WebKit, physical foldable and phone devices.
+- Screen readers.
+- Search Console and Core Web Vitals.
+- Extraction of the World time city search into a shared field (judged unsafe, see component-inventory.md).
+- Remaining 703 raw `<button>` tags in Workspace; each needs a visual check before migration.
