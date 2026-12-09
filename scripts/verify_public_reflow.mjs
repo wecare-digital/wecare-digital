@@ -60,8 +60,11 @@ try {
           const target = new URL(path, base);
           const response = await page.goto(target.href, {waitUntil: 'domcontentloaded', timeout: 30000});
           assert.ok(response?.ok(), `${name}: non-success page response`);
-          assert.equal(new URL(page.url()).pathname, target.pathname, `${name}: wrong route`);
-          const content = target.searchParams.has('test') || target.searchParams.has('contribute') ? '.cart-signin .cart-auth-action'
+          const selectedCheckout = target.searchParams.has('test') || target.searchParams.has('contribute');
+          if (selectedCheckout) {
+            await page.waitForURL(url=>url.pathname.replace(/\/$/,'')==='/auth'&&url.searchParams.get('return')==='/checkout/');
+          } else assert.equal(new URL(page.url()).pathname, target.pathname, `${name}: wrong route`);
+          const content = selectedCheckout ? '.auth-card'
             : target.pathname === '/atmos/nano-climate/' ? '.vl-live-air-context'
             : productRoutes.includes(path) ? '.pbb .checkout-action' : '.cart-in';
           await page.locator(content).first().waitFor({state: 'visible'});
@@ -160,8 +163,8 @@ try {
                 return icon.tagName.toLowerCase() === 'svg' && w >= 19 && w <= 21 && inside(icon);
               }),
               checkoutFits: [...document.querySelectorAll('.cart-in')].some(el => inside(el)) && !document.querySelector('.cart-progress'),
-              signedOutCheckoutFits: [...document.querySelectorAll('.cart-signin .cart-auth-action')].some(control => inside(control, control.closest('.cart-in')))
-                && !document.querySelector('.cart-review-grid,.cart-row,.cart-quote,.cart-pay-website'),
+              signedOutCheckoutFits: [...document.querySelectorAll('.auth-card')].some(el => inside(el))
+                && !document.querySelector('.cart-in,.cart-review-grid,.cart-row,.cart-quote,.cart-pay-website'),
               climate,
             };
           });
@@ -169,10 +172,10 @@ try {
           assert.ok(metrics.scrollWidth <= width + 2, `${name}: document is ${metrics.scrollWidth}px wide`);
           if (productRoutes.includes(path)) assert.ok(metrics.icons.length && metrics.icons.every(Boolean),
             `${name}: missing or out-of-bounds Checkout icon with fonts disabled`);
-          if (path.startsWith('/checkout/')) assert.ok(metrics.checkoutFits,
+          if (path.startsWith('/checkout/') && !selectedCheckout) assert.ok(metrics.checkoutFits,
             `${name}: single-page checkout does not fit`);
-          if (target.searchParams.has('test') || target.searchParams.has('contribute')) assert.ok(metrics.signedOutCheckoutFits,
-            `${name}: signed-out checkout must fit and expose only sign-in`);
+          if (selectedCheckout) assert.ok(metrics.signedOutCheckoutFits,
+            `${name}: signed-out checkout must redirect directly to the sign-in form`);
           if (path === '/atmos/nano-climate/') {
             assert.ok(metrics.climate, `${name}: Nano Climate layout missing`);
             for (const [section, passed] of Object.entries(metrics.climate)) {

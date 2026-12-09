@@ -162,13 +162,14 @@ export default function CheckoutStatus (): React.ReactElement {
     invoiceInFlight.current = true;
     setInvoiceBusy( true );
     setInvoiceNote( '' );
+    const attemptId = attemptIdFromUrl();
     try {
       const session = getSession() || await restoreSession();
-      if ( !session ) { setInvoiceNote( 'Sign in to download your invoice from Orders.' ); return; }
+      if ( !session ) { redirectStatusAuth( attemptId ); return; }
       const outcome = await fetchInvoiceUrl( session.accessToken, invoiceIdentity.referenceId, invoiceIdentity.createdAt );
       if ( outcome.kind === 'ok' ) { triggerDownload( outcome.url ); return; }
-      setInvoiceNote( outcome.kind === 'expired' ? 'Sign in to download your invoice from Orders.'
-        : outcome.kind === 'none' ? 'Your invoice is not available yet. Check again later.'
+      if ( outcome.kind === 'expired' ) { redirectStatusAuth( attemptId ); return; }
+      setInvoiceNote( outcome.kind === 'none' ? 'Your invoice is not available yet. Check again later.'
         : outcome.kind === 'rate' ? 'Please wait a moment before trying again.'
         : 'Could not download your invoice. Please try again.' );
     } catch { setInvoiceNote( 'Could not download your invoice. Please try again.' ); }

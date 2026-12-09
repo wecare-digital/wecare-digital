@@ -50,6 +50,9 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
   const [ busy, setBusy ] = useState( false );
   const [ windowExpired, setWindowExpired ] = useState( false );
   const [ revision, setRevision ] = useState( 0 );
+  useEffect( () => {
+    if ( state === 'signed-out' ) window.location.replace( requestPage ? requestSignInHref( { action: 'review-pay', invoice: invoiceId } ) : '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) );
+  }, [ state, requestPage, invoiceId ] );
   const mounted = useRef( false );
   const operation = useRef( false );
   const callback = useRef( false );
@@ -250,7 +253,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
     <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { frame: "Invoice", words: PUBLIC_TASK_HERO_WORDS.invoice, decorativeRotation: true } ) } compact mobileFoundation>
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
-        { state === 'signed-out' && <Link className="checkout-action" href={ requestPage ? requestSignInHref( { action: 'review-pay', invoice: invoiceId } ) : '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) }>Sign in</Link> }
+        { state === 'signed-out' && <p role="status">Opening sign in…</p> }
         { state === 'error' && <><p role="alert">This invoice could not be verified.</p><button type="button" className="checkout-action" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button></> }
         { state === 'ready' && review && <>
           <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>

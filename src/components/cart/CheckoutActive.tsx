@@ -1,5 +1,4 @@
 import Head from 'next/head';
-import Link from 'next/link';
 import Router from 'next/router';
 import React, { useEffect, useState } from 'react';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
@@ -18,6 +17,9 @@ type Active = { state?: unknown; paymentAttemptId?: unknown; orderNumber?: unkno
 export default function CheckoutActive (): React.ReactElement {
   const [ state, setState ] = useState<State>( 'loading' );
   const [ revision, setRevision ] = useState( 0 );
+  useEffect( () => {
+    if ( state === 'signed-out' ) window.location.replace( '/auth?return=/checkout/#active=1' );
+  }, [ state ] );
   useEffect( () => {
     let live = true;
     const controller = new AbortController();
@@ -75,9 +77,8 @@ export default function CheckoutActive (): React.ReactElement {
     <RotatingHero ariaLabel="Payment recovery" frame="Payment status" decorativeRotation words={ PUBLIC_TASK_HERO_WORDS.paymentRecovery } compact mobileFoundation>
       <section className="co-card unified-checkout-container" aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
-        : state === 'signed-out' ? 'Sign in to check your payments.'
+        : state === 'signed-out' ? 'Opening sign in…'
         : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>
-      { state === 'signed-out' && <Link className="checkout-action" href="/auth?return=/checkout/#active=1">Sign in</Link> }
       { ( state === 'review' || state === 'error' ) && <button className="checkout-action" type="button" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</button> }
       </section>
     </RotatingHero>
