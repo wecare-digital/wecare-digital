@@ -14,6 +14,10 @@ const nextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
   output: process.env.NODE_ENV === 'production' ? 'export' : undefined,
+  // The public blog client paces each static worker at four starts/second.
+  // Bound worker count so fast concurrent builds leave shared API capacity
+  // available for customer and messaging routes.
+  experimental: { cpus: 3 },
   // Pin the workspace root to this folder so Turbopack doesn't walk up to the
   // parent dir's stray package-lock.json / node_modules (the repo is nested
   // inside another npm project on some dev machines). On CI the repo is
