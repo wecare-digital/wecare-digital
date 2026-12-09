@@ -780,183 +780,53 @@
 
 
 /* ========================================
-   TOAST (one shared visual and position rule)
+   CONTEXTUAL FEEDBACK (inline, on the triggering control)
    ======================================== */
-/* Public and Workspace share the same action-toast host and visual tokens.
-   Align the notice with the right edge of the public content measure rather
-   than pinning it to the extreme viewport corner. The header and Workspace
-   action-bar offsets are unchanged. */
-.wc-action-toast-host {
-  --wc-toast-action-band-height: 0px;
-  position: fixed;
-  z-index: 1350;
-  top: max(
-    calc(var(--wc-toast-header-height) + var(--wc-toast-action-band-height) + var(--wc-toast-top-gap)),
-    calc(env(safe-area-inset-top, 0px) + 8px)
-  );
-  right: max(
-    var(--public-page-gutter, 24px),
-    calc((100vw - var(--public-content-max, 1300px)) / 2 + var(--public-page-gutter, 24px)),
-    env(safe-area-inset-right, 0px)
-  );
-  left: auto;
-  transform: none;
-  bottom: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 8px;
-  max-width: calc(100vw - 24px);
-  pointer-events: none;
+.wc-contextual-feedback {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
+  min-block-size:54px; padding:8px 10px 8px 12px; margin-block:8px;
+  background:#f3f9e0; border:0; border-radius:var(--public-cta-radius);
+  color:var(--public-forest-ink); overflow-wrap:anywhere;
 }
-
-.wc-action-toast-host--workspace {
-  --wc-toast-action-band-height: 64px;
-  z-index: 10002;
-}
-
-/* A single source of truth for toast appearance: do not restyle this
-   separately in PublicNotice.tsx or the legacy .toast class. */
-.wc-action-toast {
-  box-sizing: border-box;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  width: fit-content;
-  min-width: min(264px, calc(100vw - 32px));
-  min-height: 48px;
-  max-width: min(var(--wc-toast-max-width), calc(100vw - 32px));
-  margin: 0;
-  padding: var(--wc-toast-padding);
-  border: 0;
-  border-inline-start: var(--wc-toast-stripe-width) solid var(--wc-toast-stripe);
-  border-radius: var(--wc-toast-radius);
-  background: var(--wc-toast-surface);
-  color: var(--wc-toast-ink);
-  font-family: var(--font-sans);
-  font-size: var(--wc-toast-type-size);
+.wc-contextual-feedback__text { display:flex; flex:1; flex-direction:column; gap:3px; min-inline-size:0; }
+.wc-contextual-feedback__text strong { font:600 17px/1.3 var(--font-sans); }
+.wc-contextual-feedback__text small { font:400 14px/1.35 var(--font-sans); color:var(--warning); }
+.wc-contextual-feedback__glyph { display:inline-grid; place-items:center; flex:0 0 32px; inline-size:32px; block-size:32px; border-radius:50%; background:var(--public-brand-lime); color:var(--public-forest-ink); }
+.wc-contextual-feedback__glyph > svg { inline-size:19px; block-size:19px; }
+@media(max-width:1024px), (pointer:coarse) { .wc-contextual-feedback__text strong { font-size:18px; } }
+@media(forced-colors:active) { .wc-contextual-feedback { background:Canvas;color:CanvasText;border:1px solid CanvasText; } .wc-contextual-feedback__text small { color:CanvasText; } .wc-contextual-feedback__glyph { background:ButtonFace;color:ButtonText;border:1px solid ButtonText; } }
+.wc-contextual-inline:not(:empty) {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-size: 12px;
   font-weight: 600;
-  line-height: 1.35;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  max-height: 180px;
-  max-height: min(180px, 40vh, calc(100vh - var(--wc-toast-header-height) - var(--wc-toast-action-band-height, 0px) - 20px));
-  max-height: min(180px, 40dvh, calc(100dvh - var(--wc-toast-header-height) - var(--wc-toast-action-band-height, 0px) - 20px));
-  box-shadow: 0 8px 24px rgba(26, 26, 26, 0.14);
-  pointer-events: none;
+  vertical-align: middle;
 }
+.wc-contextual-inline[data-contextual-status="error"] { color: var(--danger); }
 
-/* Workspace action toasts alone are interactive and keep their accessible
-   dismiss control. Public action toasts remain non-blocking. */
-.toast {
-  animation: toast-enter 0.2s ease;
-  pointer-events: auto;
+/* V7: action results stay within the registered page or dialog flow. */
+[data-wc-action-feedback-slot]:empty { display:none; }
+[data-wc-action-feedback-slot="page"] { box-sizing:border-box; max-width:var(--public-content-max,1300px); margin-inline:auto; min-width:0; }
+.wc-public-feedback-slot:not(:empty) { padding-block-start:calc(var(--wc-toast-header-height,112px) + var(--safe-top,0px)); padding-inline:var(--public-responsive-gutter,16px); }
+@media(max-width:767px) { .wc-public-feedback-slot:not(:empty) { padding-block-start:calc(96px + var(--safe-top,0px)); } }
+[data-wc-action-feedback-slot="dialog"] { min-width:0; padding-inline:16px; }
+[data-wc-unified-action-notice-host] { position:static; min-inline-size:0; max-inline-size:100%; margin:8px 0; }
+[data-wc-action-feedback] {
+  display:flex; align-items:center; gap:10px; min-width:0; box-sizing:border-box;
+  padding:8px 10px; border:0; border-radius:var(--public-cta-radius);
+  background:#f3f9e0; color:var(--public-forest-ink);
+  font:600 var(--public-supporting-size,16px)/1.4 var(--font-sans);
+  overflow-wrap:anywhere;
 }
-
-.toast-exit {
-  animation: toast-exit 0.2s ease forwards;
+[data-wc-action-feedback] > span[role] { flex:1; min-width:0; }
+[data-wc-action-feedback][data-notice-tone="warning"], [data-wc-action-feedback][data-notice-tone="error"], [data-wc-action-feedback][data-notice-tone="info"] {
+  background:var(--public-status-neutral-surface); color:var(--public-forest-ink);
 }
-
-@keyframes toast-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes toast-exit {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-.toast-message {
-  flex: 1;
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  color: inherit;
-}
-
-/* The visible toast has no status glyph or checkmark. Keyboard/screen-reader
-   users can still dismiss Workspace feedback on focus, or hover with a mouse. */
-.toast-close {
-  position: absolute;
-  inset-block-start: 2px;
-  inset-inline-end: 2px;
-  background: transparent;
-  border: 0;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--wc-toast-ink);
-  font-size: 13px;
-  line-height: 1;
-  opacity: 0;
-  pointer-events: none;
-}
-.toast:hover .toast-close,
-.toast:focus-within .toast-close {
-  opacity: 1;
-  pointer-events: auto;
-}
-.toast-close:focus-visible {
-  outline: 2px solid var(--wc-toast-ink);
-  outline-offset: 2px;
-}
-
-@media (max-width: 767px) {
-  .wc-action-toast-host {
-    --wc-toast-header-height: 96px;
-    left: max(var(--public-mobile-page-gutter, 16px), env(safe-area-inset-left, 0px));
-    right: max(var(--public-mobile-page-gutter, 16px), env(safe-area-inset-right, 0px));
-    width: auto;
-    max-width: none;
-  }
-  .wc-action-toast-host--workspace {
-    --wc-toast-action-band-height: 58px;
-  }
-  .wc-action-toast {
-    max-width: 100%;
-    padding: var(--wc-toast-mobile-padding);
-    border-inline-start-width: var(--wc-toast-mobile-stripe-width);
-    border-radius: var(--wc-toast-mobile-radius);
-    font-size: var(--wc-toast-mobile-type-size);
-  }
-}
-
-/* The Workspace action band may wrap on extremely narrow devices. */
-@media (max-width: 279px) {
-  .wc-action-toast-host--workspace {
-    --wc-toast-action-band-height: 112px;
-  }
-}
-
-/* Touch users cannot hover to discover a persistent Workspace error close.
-   Give the button a visible target without changing public non-blocking toasts. */
-@media (hover: none) {
-  .wc-action-toast.toast { padding-inline-end: 50px; }
-  .toast-close {
-    inset-block-start: 5px;
-    inset-inline-end: 5px;
-    min-inline-size: 38px;
-    min-block-size: 38px;
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .toast, .toast-exit { animation: none; }
-}
-@media (forced-colors: active) {
-  .wc-action-toast {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid CanvasText;
-    border-inline-start-width: 3px;
-  }
-}
+[data-wc-action-feedback][data-notice-tone="error"] { border-inline-start:3px solid var(--danger); }
+[data-wc-action-feedback-info] { display:inline-grid; place-items:center; flex:0 0 32px; inline-size:32px; block-size:32px; border-radius:50%; background:var(--public-brand-lime); color:var(--public-forest-ink); }
+[data-wc-action-feedback-info] svg { inline-size:19px; block-size:19px; }
+@media(forced-colors:active) { [data-wc-action-feedback] { background:Canvas; color:CanvasText; border:1px solid CanvasText; } }
 
 /* ========================================
    RESPONSIVE - MOBILE (max-width: 480px)
@@ -4497,20 +4367,6 @@ html {
   color: var(--public-muted, #6e7782);
   font: 400 var(--public-supporting-size, 14px)/1.5 var(--font-sans, sans-serif);
   overflow-wrap: anywhere;
-}
-
-/* Shared notification geometry remains unchanged. Only non-success paint differs. */
-.wc-action-toast[data-notice-tone="error"],
-.wc-action-toast[data-notice-tone="warning"],
-.wc-action-toast[data-notice-tone="info"],
-.wc-action-toast.tone-error,
-.wc-action-toast.tone-info {
-  --wc-toast-surface: var(--wc-toast-neutral-surface);
-  --wc-toast-stripe: var(--wc-toast-neutral-stripe);
-  --wc-toast-ink: var(--wc-toast-neutral-ink);
-}
-.wc-action-toast[data-notice-tone="error"], .wc-action-toast.tone-error {
-  --wc-toast-stripe: var(--danger);
 }
 
 /* Modal variant and description hooks (Modal.tsx data-dialog-variant, .ui-modal-description) */

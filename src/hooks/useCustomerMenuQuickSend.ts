@@ -8,9 +8,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { customerMenuNotice } from '../lib/customerMenuNotices';
 import { useOptionalPublicToast } from '../components/public/PublicToastProvider';
 import { useOptionalToastContext } from '../contexts/ToastContext';
-import { customerMenuNotice } from '../lib/customerMenuNotices';
 import { sendCustomerMenuAction, takeCustomerMenuAction } from '../lib/customerMenuActions';
 import { requestHref, requestSignInHref } from '../lib/orderActionRoute';
 import type { CustomerMenuAction } from '../lib/customerMenuActions';
@@ -20,8 +20,8 @@ import type { CustomerMenuAction } from '../lib/customerMenuActions';
 let quickSendInFlight = false;
 
 export function useCustomerMenuQuickSend () {
-  const publicToast = useOptionalPublicToast();
-  const workspaceToast = useOptionalToastContext();
+  const publicNotice = useOptionalPublicToast();
+  const workspaceNotice = useOptionalToastContext();
   const [ error, setError ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
   const mounted = useRef( false );
@@ -41,8 +41,6 @@ export function useCustomerMenuQuickSend () {
     quickSendInFlight = true;
     setBusy( true );
     setError( '' );
-    const pendingToast = publicToast?.showToast( 'processing', { durationMs: 0 } ) || 0;
-    if ( !publicToast ) workspaceToast?.info( customerMenuNotice( 'pending' ).message );
 
     void ( async () => {
       try {
@@ -56,7 +54,6 @@ export function useCustomerMenuQuickSend () {
           // not extend the existing direct-send boundary to restored sessions:
           // continue to the selected website form, without an intermediate Orders page.
           const restored = await restoreSession().catch( () => null );
-          publicToast?.hideToast( pendingToast );
           if ( !mounted.current ) return;
           void takeCustomerMenuAction();
           window.location.assign( restored ? requestHref( selection ) : requestSignInHref( selection ) );
@@ -72,7 +69,6 @@ export function useCustomerMenuQuickSend () {
           // A 401 is a definitive *authorization refusal*, not Meta acceptance.
           // Clear the unusable token BEFORE the direct Auth handoff. No
           // automatic retry or replay of the failed invitation.
-          publicToast?.hideToast( pendingToast );
           clearSession();
           void takeCustomerMenuAction();
           window.location.assign( requestSignInHref( selection ) );
@@ -80,17 +76,16 @@ export function useCustomerMenuQuickSend () {
         }
         if ( outcome.kind === 'accepted' ) {
           // Accepted by Meta is not delivered, read, or Flow completed.
-          if ( publicToast ) publicToast.showToast( 'whatsappAccepted', { ownerId: pendingToast } );
-          else workspaceToast?.success( customerMenuNotice( 'accepted' ).message );
+          // Keep confirmed outcomes visible through the existing in-flow region.
+          if ( publicNotice ) publicNotice.showToast( 'whatsappAccepted' );
+          else workspaceNotice?.success( customerMenuNotice( 'accepted' ).message );
           return;
         }
         // Ambiguous and blocked results remain visible until dismissal;
-        // WhatsApp failures are never self-clearing success-style toasts.
-        publicToast?.hideToast( pendingToast );
+        // WhatsApp failures are never self-clearing success-style notices.
         setError( customerMenuNotice( outcome.kind ).message );
       } catch {
         if ( mounted.current ) {
-          publicToast?.hideToast( pendingToast );
           setError( customerMenuNotice( 'failed' ).message );
         }
       } finally {
@@ -99,7 +94,7 @@ export function useCustomerMenuQuickSend () {
       }
     } )();
     return true;
-  }, [ publicToast, workspaceToast ] );
+  }, [ publicNotice, workspaceNotice ] );
 
   return { start, error, busy, dismissError };
 }

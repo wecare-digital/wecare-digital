@@ -48,6 +48,7 @@ import Header from './Header';
 import Footer from './Footer';
 import PublicShare from './PublicShare';
 import PublicToastProvider from './public/PublicToastProvider';
+import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import SupportWidget from './SupportWidget';
 import ErrorBoundary from './ErrorBoundary';
 
@@ -199,6 +200,7 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
       <Header />
       <div className="ag-shell">
         <div className="ag-centre">
+          <ActionFeedbackSlot />
           { children }
         </div>
         <div className="ag-public-share"><ErrorBoundary fallback={ null }><PublicShare /></ErrorBoundary></div>

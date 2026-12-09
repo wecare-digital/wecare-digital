@@ -113,3 +113,5 @@ Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw,
 | `--public-card-hairline` | `#e5e8dd` |
 
 Toast tokens (`--wc-toast-*`) belong to the V7 feedback work in PR #3102 and are not described here.
+
+V6: labeled actions 54px high (sm 44px, lg 58px), icon targets at least 44px (44/52 for sm/lg), type 17px desktop and 18px at 1024px and below or on coarse pointers.

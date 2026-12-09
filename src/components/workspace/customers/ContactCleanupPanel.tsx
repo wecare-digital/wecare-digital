@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import * as api from '../../../api/client';
 import type { ContactCleanupKeep, ContactCleanupScanResult } from '../../../api/client';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUserRole } from '../../../hooks/useUserRole';
 import EmptyState from '../../../components/ui/EmptyState';
@@ -40,7 +40,7 @@ interface Props {
 }
 
 const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
   const { role } = useUserRole();
   const canArchive = role === 'Admin';
@@ -137,6 +137,7 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
 
   return (
     <section className="review-section cleanup" aria-labelledby="cleanup-title">
+        { feedback }
       <h3 id="cleanup-title">Clean up contacts</h3>
       <p>
         Finds junk contacts with no paid messages, invoices, payment links, lock or operator hold.

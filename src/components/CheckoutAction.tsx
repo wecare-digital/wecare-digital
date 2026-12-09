@@ -19,7 +19,7 @@ const CheckoutAction: React.FC<CheckoutActionProps> = ( {
   <>
     <button
       type="button"
-      className="checkout-action"
+      className="checkout-action" data-wc-action="secondary"
       onClick={ onClick }
       disabled={ disabled }
       aria-busy={ busy }

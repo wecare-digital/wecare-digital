@@ -8,15 +8,17 @@ import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
+import { useActionStatus } from '../../../hooks/useActionStatus';
 import * as api from '../../../api/client';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ loading, setLoading ] = useState( true );
     const [ saving, setSaving ] = useState( false );
+    const applyStatus = useActionStatus();
     const [ status, setStatus ] = useState<api.CorsStatus | null>( null );
     const [ selected, setSelected ] = useState<string[]>( [] );
     const [ customInput, setCustomInput ] = useState( '' );
@@ -67,30 +69,33 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
         setSaving( true );
         try
         {
-            const res = await api.applyCors( { origins: selected } );
-            if ( res?.success )
-            {
-                toast.success( `Applied ${res.allowOrigins.length} allowed origins` );
-                await load();
-            } else
+            // Success is reported on the Apply button itself; failures stay as readable notifications.
+            await applyStatus.execute( async () => {
+                const res = await api.applyCors( { origins: selected } );
+                if ( !res?.success ) throw new Error( 'partial' );
+            } );
+            await load();
+        } catch ( err: any )
+        {
+            if ( err?.message === 'partial' )
             {
                 toast.error( 'Failed to apply CORS (partial or error) — check status below' );
                 await load();
+            } else
+            {
+                toast.error( 'Apply could not be confirmed. Reload to check status before retrying.' );
             }
-        } catch ( err: any )
-        {
-            toast.error( 'Apply could not be confirmed. Reload to check status before retrying.' );
         } finally
         {
             setSaving( false );
         }
     };
-
     // Union of recommended + any custom/current already selected, for the checklist.
     const allOrigins = Array.from( new Set( [ ...( status?.recommendedOrigins || [] ), ...selected ] ) );
 
     const body = (
         <div style={ { padding: 24, maxWidth: 860 } }>
+            { feedback }
                 <h2 style={ { margin: '0 0 6px', color: 'var(--accent)' } }>CORS Manager</h2>
                 <p style={ { color: 'var(--text-muted)', fontSize: 'var(--text-md)', marginTop: 0 } }>
                     Control which website/app origins may call the APIs. Core origins (dashboard + native app) are always
@@ -142,7 +147,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                         </div>
 
                         <div style={ { marginTop: 20, display: 'flex', gap: 10, alignItems: 'center' } }>
-                            <Button variant="primary" size="md" onClick={ apply } loading={ saving }>Apply to APIs</Button>
+                            <Button variant="primary" size="md" onClick={ apply } loading={ saving } status={ applyStatus.status } statusLabels={ { processing: 'Applying', done: 'Applied', failed: 'Not applied' } }>Apply to APIs</Button>
                             <Button variant="ghost" size="md" onClick={ load } disabled={ saving }>Reload</Button>
                         </div>
                     </>

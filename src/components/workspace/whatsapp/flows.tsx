@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import { publishedFlowById } from '../../../lib/canonicalFlows';
@@ -16,7 +16,7 @@ const statusColor = (status: string): string =>
   status === 'PUBLISHED' ? 'var(--accent)' : status === 'THROTTLED' ? 'var(--warning)' : '#374151';
 
 const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => {
-  const toast = useToastContext();
+  const { toast, feedback } = useInlineNotice();
   const [flows, setFlows] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -68,6 +68,7 @@ const FlowsPage: React.FC<PageProps> = ({ signOut, user, embedded = false }) => 
 
   const content = (
     <>
+        { feedback }
       <SEO title="WhatsApp Flows" description="Retained WhatsApp Flow status" noindex />
       <div className="inner-page-container" style={{ background: '#fff' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>

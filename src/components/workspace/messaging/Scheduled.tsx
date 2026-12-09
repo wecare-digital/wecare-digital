@@ -8,7 +8,7 @@ import PageHeader from '../../../components/PageHeader';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 
@@ -36,7 +36,7 @@ const STATUS_FILTER_OPTIONS: SelectOption[] = [
 const fmt = ( iso: string ) => { const d = new Date( iso ); return isNaN( d.getTime() ) ? iso : d.toLocaleString( 'en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' } ); };
 
 const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const [ items, setItems ] = useState<api.ScheduledMessage[]>( [] );
     const [ loading, setLoading ] = useState( true );
     const [ loadError, setLoadError ] = useState( false );
@@ -71,6 +71,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
     const content = (
         <>
+            { feedback }
             <div className="sc-wrap">
                 <PageHeader title="Scheduled" subtitle="Upcoming scheduled sends across channels" icon="message" />
                 <div className="sc-toolbar">
@@ -81,7 +82,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <Select ariaLabel="Status" value={ statusFilter }
                         onChange={ v => setStatusFilter( v ) }
                         options={ STATUS_FILTER_OPTIONS } style={ { width: 180 } } />
-                    <button className="sc-refresh" onClick={ load }>Refresh</button>
+                    <button className="sc-refresh" data-wc-action="secondary" data-wc-action-size="sm" onClick={ load }>Refresh</button>
                 </div>
                 <div className="sc-table-wrap">
                     <WorkspaceDataRegion label="Scheduled messages">
@@ -100,7 +101,7 @@ const ScheduledPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                                 <td className="sc-contact">{ s.contactId || '—' }</td>
                                                 <td><span className="sc-status" style={ { color: sc.fg, background: sc.bg } }>{ s.status === 'DISPATCH_UNKNOWN' ? 'Needs delivery review' : s.status === 'DISPATCHING' ? 'Sending' : s.status || '—' }</span>
                                                     { ( s.status === 'DISPATCH_UNKNOWN' || s.status === 'DISPATCHING' ) && <div>Verify delivery before scheduling again.</div> }</td>
-                                                <td>{ pending ? <button className="sc-cancel" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
+                                                <td>{ pending ? <button className="sc-cancel" data-wc-action="quiet" data-wc-action-size="sm" disabled={ cancelling === s.scheduledId } onClick={ () => cancel( s.scheduledId ) }>{ cancelling === s.scheduledId ? '…' : 'Cancel' }</button> : '' }</td>
                                             </tr>
                                         );
                                     } ) }

@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import EmbeddedSignupPanel from '../../../components/EmbeddedSignupPanel';
-import { useToastContext } from '../../../contexts/ToastContext';
+import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { authFetch } from '../../../api/client';
 import { API_BASE } from '../../../config/constants';
@@ -36,7 +36,7 @@ const tag = ( c: string ): React.CSSProperties => ( { display: 'inline-block', p
 const btnDanger: React.CSSProperties = { padding: '6px 12px', background: '#374151', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontSize: 'var(--text-sm)' };
 
 const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
-    const toast = useToastContext();
+    const { toast, feedback } = useInlineNotice();
     const confirm = useConfirm();
     const [ tenants, setTenants ] = useState<Tenant[]>( [] );
     const [ loading, setLoading ] = useState( true );
@@ -129,6 +129,7 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
 
     const content = (
         <div style={ { maxWidth: 960, margin: '0 auto', padding: 16 } }>
+            { feedback }
             <SEO title="Connected Accounts" description="Manage onboarded WhatsApp Business Accounts." noindex />
             <h1 style={ { fontSize: 22, fontWeight: 700, marginBottom: 4 } }>Connected Accounts</h1>
             <p style={ { color: '#777', fontSize: 'var(--text-sm)', marginBottom: 16 } }>

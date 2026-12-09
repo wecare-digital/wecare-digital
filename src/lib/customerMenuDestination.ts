@@ -26,6 +26,11 @@ export function requiresCustomerMenuAuth ( href: string ): boolean {
   return path === '/orders' || path === '/orders/request' || path === '/checkout';
 }
 
+/** Only bare order history: never request, checkout, or a fragment action. */
+export function isOrderHistoryDestination ( href: string ): boolean {
+  return href === '/orders' || href === '/orders/';
+}
+
 export function menuAuthHref ( href: string ): string | null {
   const destination = menuDestination( href );
   if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;
@@ -61,6 +66,7 @@ export async function resolveMenuNavigation ( href: string, signIn: string ): Pr
         const { restoreSession, restoreRejectedSession, getSession } = await import( './customerAuth' );
         let session = await restoreSession();
         if ( !session || controller.signal.aborted ) return signIn;
+        if ( isOrderHistoryDestination( destination ) && getSession()?.accessToken === session.accessToken ) return destination;
         const { readCustomerProfile, profileFrom } = await import( './customerProfile' );
         let result = await readCustomerProfile( session.accessToken, controller.signal );
         if ( result.kind === 'expired' && !controller.signal.aborted ) {

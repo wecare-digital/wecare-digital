@@ -6,8 +6,8 @@ Status as of branch `feat/v8-v12-foundations-design-reference`.
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| V6 | Buttons, icon buttons, action glyphs | Separate unmerged PR #3101. Not in this branch. |
-| V7 | Contextual feedback replacing toasts | Separate unmerged PR #3102. Not in this branch. |
+| V6 | Buttons, icon buttons, action glyphs | Merged (#3097, #3101). |
+| V7 | Contextual feedback replacing toasts | Merged (#3098, #3102, #3103). |
 | V8 | Segmented tabs, shared switch, checkbox and radio resting state | Done here (commit d7495dca9; CSS rule order fixed in ea89c0935). |
 | V9 | Modal variant/description/footer alignment, Popover RTL | Done here (commit 63593533b). |
 | V10 | Table and Pagination | Separate unmerged PR #3104. Not in this branch. |

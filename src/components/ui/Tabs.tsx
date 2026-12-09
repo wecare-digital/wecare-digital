@@ -64,6 +64,7 @@ const Tabs: React.FC<TabsProps> = ({
   return (
     <div
       ref={tabsRef}
+      data-wc-tabs=""
       className={`tabs tabs-${variant} ${className}`}
       role="tablist"
       aria-orientation="horizontal"

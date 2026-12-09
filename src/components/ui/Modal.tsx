@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useId } from 'react';
 import { lockScroll, unlockScroll } from '../../lib/scrollLock';
 import IconButton from './IconButton';
+import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import { dialogTabStops, trapDialogTab } from '../../lib/dialogKeyboard';
 
 // Open dialogs own focus in stack order; closing a child must not unlock its parent.
@@ -141,6 +142,7 @@ const Modal: React.FC<ModalProps> = ({
           {description && <p id={descriptionId} className="ui-modal-description" style={{ margin: '0 0 12px' }}>{description}</p>}
           {children}
         </div>
+        <ActionFeedbackSlot kind="dialog" />
         {footer && <div className="ui-modal-footer" data-workspace-dialog-footer={publicAppearance ? undefined : ''} data-footer-align={footerAlign} style={{ ...footerStyle, justifyContent: footerJustify[footerAlign] }}>{footer}</div>}
       </div>
       <style jsx global>{`

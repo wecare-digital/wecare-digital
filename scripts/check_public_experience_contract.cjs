@@ -101,6 +101,11 @@ assert.ok(read('src/lib/customerMenuDestination.ts').includes('PUBLIC_NAV_COLUMN
 assert.ok(read('src/components/cart/CartPage.tsx').includes('profileArrivalChecked') && read('src/components/cart/CartPage.tsx').includes('setShowProfile( true )'), 'Checkout preloads the shared editor');
 
 const menuAccess = read('src/lib/customerMenuDestination.ts');
+assert.ok(menuAccess.includes("return href === '/orders' || href === '/orders/';"), 'Only bare order history skips profile completion');
+assert.ok(menuAccess.includes('isOrderHistoryDestination( destination ) && getSession()?.accessToken === session.accessToken') && menuAccess.includes('checkoutDetailsComplete( profile )'), 'History still requires a restored matching session; transaction destinations still require complete profile');
+assert.ok(read('src/components/public/AuthCustomerProfileReview.tsx').includes('isOrderHistoryDestination( destination ) && getSession()?.accessToken === session.accessToken'), 'Post-auth read-only history does not require address');
+assert.ok(read('src/components/ShopListingView.tsx').includes('className="shop-card-action" data-wc-action="primary"'), 'Shop uses shared V6 actions');
+assert.ok(read('src/components/CheckoutProfile.tsx').includes('checkout-profile-primary" data-wc-action="primary"'), 'Profile uses shared V6 actions');
 assert.ok(menuAccess.includes('if ( !destination || !requiresCustomerMenuAuth( destination ) ) return null;') && menuAccess.includes("path === '/orders' || path === '/orders/request' || path === '/checkout'"), 'Gate only owned order/request and checkout menu navigation; public pages remain reachable');
 assert.ok(menuAccess.includes("[ '/terms/', '/privacy/' ]") && menuAccess.includes('!link.external'), 'Retain original legal and external exemptions');
 assert.ok(menuAccess.includes("query.getAll( 'menu' ).length !== 1") && menuAccess.includes("query.getAll( 'return' ).length !== 1") && menuAccess.includes("query.get( 'return' ) !== backendReturn"), 'Only the exact canonical menu return is accepted');
