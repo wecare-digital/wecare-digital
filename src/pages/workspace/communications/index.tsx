@@ -241,11 +241,11 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
               <h3>{ group.title }</h3>
               <div className="manage-list">
                 { group.items.map( ( item ) => (
-                  <button key={ item.id } type="button" className="manage-row"
+                  <Button variant="bare" key={ item.id } className="manage-row"
                     onClick={ () => go( 'manage', 'whatsapp', item.id ) }>
                     <span><strong>{ item.label }</strong><small>{ item.detail }</small></span>
                     <span aria-hidden="true">›</span>
-                  </button>
+                  </Button>
                 ) ) }
               </div>
             </section>
@@ -326,12 +326,12 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
         </header>
 
         <nav className="comms-tabs" aria-label="Communications">
-          <button type="button" className={ view === 'inbox' ? 'active' : '' }
+          <Button variant={ view === 'inbox' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'inbox' ? 'active' : '' }
             aria-current={ view === 'inbox' ? 'page' : undefined }
-            onClick={ () => go( 'inbox' ) }>Inbox</button>
-          <button type="button" className={ view === 'manage' ? 'active' : '' }
+            onClick={ () => go( 'inbox' ) }>Inbox</Button>
+          <Button variant={ view === 'manage' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'manage' ? 'active' : '' }
             aria-current={ view === 'manage' ? 'page' : undefined }
-            onClick={ () => go( 'manage' ) }>Manage</button>
+            onClick={ () => go( 'manage' ) }>Manage</Button>
         </nav>
 
         <Suspense fallback={ <div className="comms-loading">Loading…</div> }>
@@ -351,14 +351,14 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
                   </div>
                   <div className="manage-list">
                     { group.items.map( ( item ) => (
-                      <button key={ item.id } type="button" className="manage-row"
+                      <Button variant="bare" key={ item.id } className="manage-row"
                         onClick={ () => openManageItem( item.id ) }>
                         <span>
                           <strong>{ item.label }</strong>
                           <small>{ item.detail }</small>
                         </span>
                         <span aria-hidden="true">›</span>
-                      </button>
+                      </Button>
                     ) ) }
                   </div>
                 </div>

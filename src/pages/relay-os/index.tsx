@@ -14,6 +14,7 @@ import RotatingHero from '../../components/RotatingHero';
 import { homeHeroWords } from '../../lib/publicHeroRotation';
 import { productPolicyCopy } from '../../content/productCommerce';
 import { productCheckoutLine } from '../../config/productCheckout';
+import Button from '../../components/ui/Button';
 
 const GRAHAK_POLICY = productPolicyCopy( 'grahak-os', 'Relay OS' );
 const GRAHAK_CHECKOUT = productCheckoutLine( 'grahak-os' );
@@ -490,7 +491,7 @@ response = requests.post(
               <div className="api-demo">
                 <div className="code-tabs">
                   {codeExamples.map((c, i) => (
-                    <button key={i} type="button" aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</button>
+                    <Button variant="bare" key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
                   ))}
                 </div>
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>

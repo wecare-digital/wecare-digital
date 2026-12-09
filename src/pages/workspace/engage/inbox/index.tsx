@@ -1191,7 +1191,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         ) : conversations.map( c => {
                             const m = chMeta( c.lastChannel );
                             return (
-                                <button key={ c.contactId } className={ `ui-conv ${selected === c.contactId ? 'active' : ''} ${unreadIds.has( c.contactId ) ? 'unread' : ''}` } onClick={ () => setSelected( c.contactId ) }>
+                                <Button variant="bare" key={ c.contactId } className={ `ui-conv ${selected === c.contactId ? 'active' : ''} ${unreadIds.has( c.contactId ) ? 'unread' : ''}` } onClick={ () => setSelected( c.contactId ) }>
                                     <div className="ui-conv-top">
                                         <span className="ui-conv-name">{ unreadIds.has( c.contactId ) && <span className="ui-unread-dot" /> }{ c.name }</span>
                                         <span className="ui-conv-time">{ fmtTime( c.lastTs ) }</span>
@@ -1206,7 +1206,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { Array.from( c.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                         </span>
                                     </div>
-                                </button>
+                                </Button>
                             );
                         } ) }
                         { overview.historyNeedsReload && (
@@ -1225,7 +1225,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         ) : (
                             <>
                                 <div className="ui-thread-head">
-                                    <button className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations">←</button>
+                                    <Button variant="bare" className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations">←</Button>
                                     <span className="ui-avatar">{ ( selectedConv?.name || contactNames[ selected ] || '?' ).trim().slice( 0, 2 ).toUpperCase() }</span>
                                     <div className="ui-thread-id">
                                         <span className="ui-thread-name">{ selectedConv?.name || contactNames[ selected ] || selected }</span>
@@ -1252,10 +1252,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         { selectedConv && Array.from( selectedConv.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                     </span>
                                     <IconButton icon="refresh" onClick={ () => loadData() } ariaLabel="Refresh" />
-                                    <button className="ui-icon-btn" onClick={ markUnread } title="Mark unread"><Icon name="mail" size={ 16 } /></button>
+                                    <Button variant="bare" className="ui-icon-btn" onClick={ markUnread } title="Mark unread"><Icon name="mail" size={ 16 } /></Button>
                                     <IconButton icon="delete" variant="danger" disabled={ deletingContact } loading={ deletingContact } onClick={ deleteConversationAndContact } ariaLabel="Delete conversation and contact" />
                                     { replyChannel === 'whatsapp' && (
-                                        <button className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></button>
+                                        <Button variant="bare" className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></Button>
                                     ) }
                                 </div>
                                 { selectedContact && (
@@ -1471,17 +1471,17 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { replyChannel === 'rcs' && (
                                                 <div className="ui-wa-bar">
                                                     <span className="ui-wa-from" style={ { color: chMeta( 'rcs' ).fg } }>RCS · { replyTarget.phone || '—' }</span>
-                                                    <button className="ui-tpl-btn" onClick={ () => setShowRcsTemplates( s => !s ) }>RCS templates ▾</button>
+                                                    <Button variant="secondary" glyph={ false } className="ui-tpl-btn" onClick={ () => setShowRcsTemplates( s => !s ) }>RCS templates ▾</Button>
                                                 </div>
                                             ) }
                                             { showRcsTemplates && replyChannel === 'rcs' && (
                                                 <div className="ui-tpl-list">
                                                     { rcsTemplates.length === 0 ? <div className="ui-tpl-empty">No RCS templates</div> :
                                                         rcsTemplates.map( ( t: any, i: number ) => (
-                                                            <button key={ t.name || t.id || i } className="ui-tpl-item" disabled={ sending } onClick={ () => handleSendRcsTemplate( t.name || t.id ) }>
+                                                            <Button variant="bare" key={ t.name || t.id || i } className="ui-tpl-item" disabled={ sending } onClick={ () => handleSendRcsTemplate( t.name || t.id ) }>
                                                                 <span className="ui-tpl-name">{ t.name || t.id }</span>
                                                                 <span className="ui-tpl-cat">{ t.type || 'rcs' }</span>
-                                                            </button>
+                                                            </Button>
                                                         ) ) }
                                                 </div>
                                             ) }
@@ -1510,7 +1510,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                         <span key={ i } className="ui-media-chip">
                                                             <span className="ui-media-name">{ f.name }</span>
                                                             <span className="ui-media-size">{ formatBytes( f.size ) }</span>
-                                                            <button type="button" className="ui-media-x" onClick={ () => removeMediaAt( i ) }>✕</button>
+                                                            <Button variant="bare" className="ui-media-x" onClick={ () => removeMediaAt( i ) }>✕</Button>
                                                         </span>
                                                     ) ) }
                                                 </div>
@@ -1532,7 +1532,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                                 <div className="ui-emoji-cat-label">{ cat.name }</div>
                                                                 <div className="ui-emoji-grid">
                                                                     { cat.emojis.map( ( em, i ) => (
-                                                                        <button key={ cat.name + i } type="button" className="ui-emoji" onClick={ () => setReplyText( t => t + em ) }>{ em }</button>
+                                                                        <Button variant="bare" key={ cat.name + i } className="ui-emoji" onClick={ () => setReplyText( t => t + em ) }>{ em }</Button>
                                                                     ) ) }
                                                                 </div>
                                                             </div>
@@ -1543,24 +1543,24 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { showQuick && (
                                                 <div className="ui-quick-list">
                                                     { quickReplies.map( ( q, i ) => (
-                                                        <button key={ i } type="button" className="ui-quick-item" onClick={ () => { setReplyText( q ); setShowQuick( false ); } }>{ q.slice( 0, 80 ) }</button>
+                                                        <Button variant="bare" key={ i } className="ui-quick-item" onClick={ () => { setReplyText( q ); setShowQuick( false ); } }>{ q.slice( 0, 80 ) }</Button>
                                                     ) ) }
                                                 </div>
                                             ) }
                                             <div className="ui-tools">
-                                                <button type="button" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji"><Icon name="emoji" /></button>
+                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji"><Icon name="emoji" /></Button>
                                                 { quickReplies.length > 0 && (
-                                                    <button type="button" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies"><Icon name="chat" /></button>
+                                                    <Button variant="bare" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies"><Icon name="chat" /></Button>
                                                 ) }
                                                 { replyChannel === 'whatsapp' && canReplyWhatsApp && (
                                                     <>
-                                                        <button type="button" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)"><Icon name="attach" /></button>
+                                                        <Button variant="bare" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)"><Icon name="attach" /></Button>
                                                         { replyTarget.contactId && (
                                                             <>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location"><Icon name="pin" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card"><Icon name="user" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)"><Icon name="mic" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment"><Icon name="pay" /></button>
+                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location"><Icon name="pin" /></Button>
+                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card"><Icon name="user" /></Button>
+                                                                <Button variant="bare" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)"><Icon name="mic" /></Button>
+                                                                <Button variant="bare" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment"><Icon name="pay" /></Button>
                                                             </>
                                                         ) }
                                                     </>

@@ -173,16 +173,15 @@ const TasksPage: React.FC<PageProps> = () => {
 
           <div className="tk-cards">
             { STATUSES.map( ( s ) => (
-              <button
+              <Button variant="bare"
                 key={ s.id }
-                type="button"
                 className={ statusFilter === s.id ? 'tk-card tk-card-on' : 'tk-card' }
                 onClick={ () => setStatusFilter( statusFilter === s.id ? 'all' : s.id ) }
               >
                 <span className="tk-card-n">{ counts[ s.id ] ?? 0 }</span>
                 <span className="tk-card-l">{ s.label }</span>
                 <span className="tk-card-h">{ s.hint }</span>
-              </button>
+              </Button>
             ) ) }
           </div>
 

@@ -20,6 +20,7 @@ import WsShell from '../../../components/ws/WsShell';
 import PushOptIn from '../../../components/PushOptIn';
 import FreshStartPanel from '../../../components/ws/settings/FreshStartPanel';
 import dynamic from 'next/dynamic';
+import Button from '../../../components/ui/Button';
 // Loaded only on this page and only in the browser: it calls Cognito with the signed-in user's
 // own tokens, so there is nothing to prerender.
 const TotpSetup = dynamic( () => import( '../../../components/security/TotpSetup' ), { ssr: false } );
@@ -56,12 +57,12 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           <FreshStartPanel />
 
           {/* Mobile fallback: on desktop Sign out is always in the sidebar foot. */}
-          <button type="button" className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
+          <Button variant="bare" className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 4h4v16h-4" /><path d="M10 12H3" /><path d="m6 8-4 4 4 4" />
             </svg>
             Sign out
-          </button>
+          </Button>
         </section>
 
         <style jsx>{`

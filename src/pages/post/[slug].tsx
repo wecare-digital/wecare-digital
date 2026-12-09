@@ -24,6 +24,7 @@ import { PublicSearchAccessories, PublicSearchLabel } from '../../components/Pub
 import { PublicProgressSlider } from '../../components/PublicProgress';
 import { usePublicShelf } from '../../components/public/usePublicShelf';
 import { cleanReadingText, readingSections, readingContents, type ReadingNode as RicosNode } from '../../lib/blog-reading';
+import Button from '../../components/ui/Button';
 
 /**
  * EVERY FIELD BELOW `post` IS OPTIONAL, and that is not defensiveness - it is what keeps

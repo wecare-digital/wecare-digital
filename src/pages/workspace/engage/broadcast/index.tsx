@@ -180,9 +180,9 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                 <div className="bc-step-label">1 · Channel</div>
                 <div className="bc-channels">
                     { ( Object.keys( CH_META ) as Channel[] ).map( ch => (
-                        <button key={ ch } className={ `bc-ch ${channel === ch ? 'active' : ''}` }
+                        <Button variant={ channel === ch ? 'primary' : 'secondary' } glyph={ false } key={ ch } className={ `bc-ch ${channel === ch ? 'active' : ''}` }
                             style={ channel === ch ? { color: CH_META[ ch ].fg, background: CH_META[ ch ].bg, borderColor: CH_META[ ch ].fg } : {} }
-                            onClick={ () => setChannel( ch ) }>{ CH_META[ ch ].label }</button>
+                            onClick={ () => setChannel( ch ) }>{ CH_META[ ch ].label }</Button>
                     ) ) }
                 </div>
 

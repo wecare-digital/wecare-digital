@@ -18,6 +18,7 @@ import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
 import { canonicalMenuDestination, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
+import Button from '../components/ui/Button';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
 
@@ -373,10 +374,9 @@ const AuthPage: React.FC = () => {
                     onBlur={ event => {
                       if ( countryOpen && event.relatedTarget && !event.currentTarget.contains( event.relatedTarget as Node ) ) closeCountryPicker();
                     } }>
-                    <button
+                    <Button variant="bare"
                       ref={ countryTriggerRef }
                       className="country-trigger"
-                      type="button"
                       aria-haspopup="listbox"
                       aria-expanded={ countryOpen }
                       aria-controls={ countryOpen ? 'auth-country-list' : undefined }
@@ -388,7 +388,7 @@ const AuthPage: React.FC = () => {
                       <span className="country-arrow" aria-hidden="true">
                         <svg viewBox="0 0 16 16" width="16" height="16" focusable="false"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
                       </span>
-                    </button>
+                    </Button>
                     { countryOpen && (
                       <div className="country-panel" data-public-form-picker-motion="" data-public-picker-panel="" style={ countryPanelStyle ?? { visibility: 'hidden' } }>
                         <span className="auth-country-count" role="status" aria-live="polite" aria-atomic="true">{ countries.length } { countries.length === 1 ? 'country' : 'countries' } found</span>
@@ -414,9 +414,8 @@ const AuthPage: React.FC = () => {
                         ) }
                         <div id="auth-country-list" className="country-list" role="listbox" aria-label="Country code">
                           { countries.map( item => (
-                            <button
+                            <Button variant="bare"
                               key={ item.code }
-                              type="button"
                               className="country-row"
                               role="option"
                               tabIndex={ -1 }
@@ -424,7 +423,7 @@ const AuthPage: React.FC = () => {
                               onClick={ () => selectCountry( item.code ) }
                             >
                               <span>{ item.country }</span><span>{ item.code }</span>
-                            </button>
+                            </Button>
                           ) ) }
                         </div>
                       </div>

@@ -11,6 +11,7 @@ import React, { Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 type View = 'orders' | 'catalog';
@@ -58,12 +59,12 @@ const CommercePage: React.FC<PageProps> = ( { signOut, user } ) => {
         </header>
 
         <nav className="commerce-tabs" aria-label="Commerce">
-          <button type="button" className={ view === 'orders' ? 'active' : '' }
+          <Button variant={ view === 'orders' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'orders' ? 'active' : '' }
             aria-current={ view === 'orders' ? 'page' : undefined }
-            onClick={ () => go( 'orders' ) }>Orders</button>
-          <button type="button" className={ view === 'catalog' ? 'active' : '' }
+            onClick={ () => go( 'orders' ) }>Orders</Button>
+          <Button variant={ view === 'catalog' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'catalog' ? 'active' : '' }
             aria-current={ view === 'catalog' ? 'page' : undefined }
-            onClick={ () => go( 'catalog' ) }>Catalog</button>
+            onClick={ () => go( 'catalog' ) }>Catalog</Button>
         </nav>
 
         <Suspense fallback={ <div className="commerce-loading">Loading…</div> }>

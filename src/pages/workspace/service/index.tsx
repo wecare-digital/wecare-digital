@@ -29,6 +29,7 @@ import {
   serviceWorkspaceView, type ServiceWorkspaceView,
 } from '../../../lib/serviceWorkspaceRoutes';
 import ServicePriceOverview from '../../../components/workspace/service/ServicePriceOverview';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -245,21 +246,21 @@ export default function ServicePage({ signOut, user }: PageProps) {
 
       <nav className="service-switch" aria-label="Service workspace">
         {SERVICE_WORKSPACE_VIEWS.filter(view => view !== 'vault').map(view => (
-          <button key={view} type="button" aria-pressed={active === view}
+          <Button variant={ active === view ? 'primary' : 'secondary' } glyph={ false } key={view} aria-pressed={active === view}
             className={active === view ? 'active' : ''}
             onClick={() => go(view)}>
             {VIEW_LABELS[view]}
-          </button>
+          </Button>
         ))}
       </nav>
 
       <nav className="service-tabs" aria-label={VIEW_LABELS[active] + ' operations'}>
         {TABS[active].map(item => (
-          <button key={item.id} type="button" aria-pressed={tab === item.id}
+          <Button variant="bare" key={item.id} aria-pressed={tab === item.id}
             className={tab === item.id ? 'active' : ''}
             onClick={() => go(active, item.id)}>
             {item.label}
-          </button>
+          </Button>
         ))}
       </nav>
 

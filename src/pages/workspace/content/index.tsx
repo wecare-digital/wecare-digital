@@ -13,6 +13,7 @@ import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import ShortLinks from '../../../components/workspace/content/ShortLinks';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 type View = 'blog' | 'seo' | 'links';
@@ -82,22 +83,20 @@ const ContentPage: React.FC<PageProps> = ( { signOut, user } ) => {
             { active === 'seo' && (
               <section className="content-mode">
                 <nav className="content-subtabs" aria-label="SEO">
-                  <button
-                    type="button"
+                  <Button variant="bare"
                     className={ seoArea === 'tools' ? 'active' : '' }
                     aria-current={ seoArea === 'tools' ? 'page' : undefined }
                     onClick={ () => go( 'seo', 'tools' ) }
                   >
                     Tools
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button variant={ seoArea === 'pages' ? 'primary' : 'secondary' } glyph={ false }
                     className={ seoArea === 'pages' ? 'active' : '' }
                     aria-current={ seoArea === 'pages' ? 'page' : undefined }
                     onClick={ () => go( 'seo', 'pages' ) }
                   >
                     Pages
-                  </button>
+                  </Button>
                 </nav>
                 { seoArea === 'tools'
                   ? <SeoTools signOut={ signOut } user={ user } embedded />
