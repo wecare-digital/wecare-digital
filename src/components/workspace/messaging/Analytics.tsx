@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
@@ -117,7 +119,7 @@ const AnalyticsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="an-wrap">
                 <PageHeader title="Analytics" subtitle="Cross-channel volume, mix & delivery — from the unified table" icon="message" />
-                { loading ? <div className="an-empty">Loading…</div> : (
+                { loading ? <Spinner label="Loading…" /> : (
                     <>
                         <div className="an-cards">
                             <div className="an-card"><div className="an-num">{ stats.total }</div><div className="an-lbl">Total messages</div></div>

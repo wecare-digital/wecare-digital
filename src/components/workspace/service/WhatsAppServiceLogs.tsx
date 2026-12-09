@@ -9,6 +9,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import * as api from '../../../api/client';
+import EmptyState from '../../ui/EmptyState';
 import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
 
@@ -90,9 +91,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
       </p>
       { error && <p role="alert" className="sl-error">{ error }</p> }
       { !loading && !error && ordered.length === 0 && (
-        <p role="status" className="sl-empty">
-          No matching sends or responses in the latest 2,000 WhatsApp messages.
-        </p>
+        <EmptyState compact icon="message" title="No matching sends or responses in the latest 2,000 WhatsApp messages." />
       ) }
       { ordered.length > 0 && (
         <Table

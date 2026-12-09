@@ -5,6 +5,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import Table from '../../../components/ui/Table';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -47,7 +49,7 @@ const CostPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             { feedback }
             <div className="co-wrap">
                 <PageHeader title="Cost & Usage" subtitle="Estimated per-channel spend — adjust rates for what-if" icon="payment" />
-                { loading ? <div className="co-empty">Loading…</div> : (
+                { loading ? <Spinner label="Loading…" /> : (
                     <>
                         <div className="co-total">Estimated total: <strong>₹{ totalCost.toFixed( 2 ) }</strong> <span className="co-total-sub">({ messages.length } messages)</span></div>
                         <div className="co-table-wrap">

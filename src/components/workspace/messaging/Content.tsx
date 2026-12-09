@@ -9,6 +9,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -104,8 +106,8 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="cl-grid">
-                    { loading ? <div className="cl-empty">Loading…</div> :
-                        filtered.length === 0 ? <div className="cl-empty">No templates</div> :
+                    { loading ? <Spinner label="Loading…" /> :
+                        filtered.length === 0 ? <EmptyState compact title="No templates" /> :
                             filtered.map( ( i, idx ) => {
                                 const cm = CH[ i.channel ];
                                 const sc = STATUS_COLOR[ i.status ] || { fg: colors.textMuted, bg: colors.bgSecondary };

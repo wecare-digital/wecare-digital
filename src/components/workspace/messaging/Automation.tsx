@@ -6,6 +6,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
@@ -93,8 +95,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 <div className="au-list">
-                    { loading ? <div className="au-empty">Loading…</div> :
-                        rules.length === 0 ? <div className="au-empty">No rules yet</div> :
+                    { loading ? <Spinner label="Loading…" /> :
+                        rules.length === 0 ? <EmptyState compact title="No rules yet" /> :
                             rules.map( r => (
                                 <div key={ r.id } className={ `au-rule ${r.enabled ? '' : 'off'}` }>
                                     <div className="au-rule-main">

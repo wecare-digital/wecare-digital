@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
+import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -222,33 +223,27 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             ) }
 
             {/* ===== MODALS ===== */ }
-            { showCallModal && ( <div className="modal-overlay" onClick={ () => setShowCallModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showCallModal ) } onClose={ () => setShowCallModal( false ) } title="Make Voice Call (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowCallModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleMakeCall } loading={ calling } disabled={ !callPhone }>Call</Button></> }>
               { feedback }
-              <h3>Make Voice Call (AWS)</h3>
               <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
               <div className="form-group"><label>Message (TTS)</label><textarea value={ callMessage } onChange={ e => setCallMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowCallModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleMakeCall } loading={ calling } disabled={ !callPhone }>Call</Button></div>
-            </div></div> ) }
+            </Modal>
 
-            { showCampaignModal && ( <div className="modal-overlay" onClick={ () => setShowCampaignModal( false ) }><div className="modal-content campaign-modal" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showCampaignModal ) } onClose={ () => setShowCampaignModal( false ) } title="Create Voice Campaign" size="md" footer={ <><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignMessage || selectedContacts.length === 0 }>Call { selectedContacts.length }</Button></> }>
               { feedback }
-              <h3>Create Voice Campaign</h3>
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Voice Message (TTS) *</label><textarea value={ campaignMessage } onChange={ e => setCampaignMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } /></div>
               <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><button type="button" className="pick-btn full-w" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</button>
                 { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
               </div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignMessage || selectedContacts.length === 0 }>Call { selectedContacts.length }</Button></div>
-            </div></div> ) }
+            </Modal>
 
-            { showContactPicker && ( <div className="modal-overlay" onClick={ () => setShowContactPicker( null ) }><div className="modal-content contact-picker" onClick={ e => e.stopPropagation() }>
-              <h3>Select Contact{ showContactPicker === 'campaign' ? 's' : '' }</h3>
+            <Modal isOpen={ !!( showContactPicker ) } onClose={ () => setShowContactPicker( null ) } title={ `Select Contact${ showContactPicker === 'campaign' ? 's' : '' }` } size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></> }>
               <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></div>
-            </div></div> ) }
+            </Modal>
           </>
         ) }
       </PageShell>
@@ -285,10 +280,6 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .st-badge.initiated, .st-badge.sent { background: #eff6ff; color: #1d4ed8; }
         .st-badge.failed { background: var(--bg-secondary); color: var(--accent); }
         .empty-row { text-align: center; color: var(--text-muted); padding: 30px !important; }
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
-        .modal-content { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
-        .modal-content.campaign-modal { max-width: 480px; }
-        .modal-content h3 { margin: 0 0 16px 0; color: var(--text); }
         .form-group { margin-bottom: 14px; }
         .form-group label { display: block; font-size: var(--text-xs); font-weight: 500; margin-bottom: 5px; color: #374151; }
         .form-group input, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: var(--text-sm); font-family: inherit; box-sizing: border-box; }
@@ -298,7 +289,6 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
         .pick-btn:hover { background: var(--bg-secondary); }
         .pick-btn.full-w { width: 100%; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
         .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
@@ -318,12 +308,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           .controls-row { flex-direction: column; align-items: stretch; }
           .v-search { width: 100%; }
           .filter-tabs { flex-wrap: wrap; }
-          .modal-overlay { align-items: flex-end; padding: 0; }
-          .modal-content { max-width: 100%; border-radius: 16px 16px 0 0; max-height: 85vh; }
-          .modal-content.campaign-modal { max-width: 100%; }
           .contact-picker { max-width: 100%; }
-          .modal-actions { flex-direction: column; }
-          .modal-actions button { width: 100%; }
           .hide-mobile { display: none; }
           th, td { padding: 8px 10px; font-size: var(--text-xs); }
         }

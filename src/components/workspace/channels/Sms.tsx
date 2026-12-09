@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import PageShell, { ShellTab } from '../../../components/PageShell';
+import Modal from '../../../components/ui/Modal';
 import Button from '../../../components/ui/Button';
 import Pagination from '../../../components/ui/Pagination';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -397,9 +398,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             ) }
 
             {/* ===== MODALS ===== */ }
-            { showSendModal && ( <div className="modal-overlay" onClick={ () => setShowSendModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showSendModal ) } onClose={ () => setShowSendModal( false ) } title="Send SMS (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowSendModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendSms } loading={ sending } disabled={ !sendPhone || !sendContent }>Send</Button></> }>
               { feedback }
-              <h3>Send SMS (AWS)</h3>
               <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
               <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               { /* The `.form-group` caption is an UNASSOCIATED <label> - no `for`, no wrapped
@@ -422,49 +422,40 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   Non-India destination · routes via <code>us-east-1</code> · no DLT fields applied
                 </div>
               ) : null }
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowSendModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendSms } loading={ sending } disabled={ !sendPhone || !sendContent }>Send</Button></div>
-            </div></div> ) }
+            </Modal>
 
-            { showCampaignModal && ( <div className="modal-overlay" onClick={ () => setShowCampaignModal( false ) }><div className="modal-content campaign-modal" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showCampaignModal ) } onClose={ () => setShowCampaignModal( false ) } title="Create SMS Campaign" size="md" footer={ <><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignContent || selectedContacts.length === 0 }>Send to { selectedContacts.length }</Button></> }>
               { feedback }
-              <h3>Create SMS Campaign</h3>
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><button type="button" className="pick-btn full-w" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</button>
                 { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
               </div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignContent || selectedContacts.length === 0 }>Send to { selectedContacts.length }</Button></div>
-            </div></div> ) }
+            </Modal>
 
-            { showTemplateModal && ( <div className="modal-overlay" onClick={ () => setShowTemplateModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showTemplateModal ) } onClose={ () => setShowTemplateModal( false ) } title="Add DLT Template" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleCreateTemplate } loading={ tplSaving } disabled={ !tplId || !tplContent }>Save</Button></> }>
               { feedback }
-              <h3>Add DLT Template</h3>
               <div className="form-group"><label>Template ID (DLT) *</label><input type="text" value={ tplId } onChange={ e => setTplId( e.target.value ) } placeholder="DLT Template ID from portal" /></div>
               <div className="form-group"><label>Name</label><input type="text" value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="e.g. Customer-Service IVR" /></div>
               <div className="form-group"><label>Content *</label><textarea value={ tplContent } onChange={ e => setTplContent( e.target.value ) } placeholder="Template text with {#var#} placeholders" rows={ 4 } /></div>
               <div className="form-group"><label>Message Type</label><Select ariaLabel="DLT message type" value={ tplMessageType } onChange={ v => setTplMessageType( v ) } options={ TPL_MESSAGE_TYPE_OPTIONS } /></div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleCreateTemplate } loading={ tplSaving } disabled={ !tplId || !tplContent }>Save</Button></div>
-            </div></div> ) }
+            </Modal>
 
             {/* Edit DLT Template Modal */ }
-            { showEditTemplateModal && editingTemplate && ( <div className="modal-overlay" onClick={ () => setShowEditTemplateModal( false ) }><div className="modal-content" onClick={ e => e.stopPropagation() }>
+            <Modal isOpen={ !!( showEditTemplateModal && editingTemplate ) } onClose={ () => setShowEditTemplateModal( false ) } title="Edit DLT Template" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowEditTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleUpdateTemplate } loading={ editTplSaving } disabled={ !editTplContent }>Update</Button></> }>
               { feedback }
-              <h3>Edit DLT Template</h3>
-              <div className="form-group"><label>Template ID</label><input type="text" value={ editingTemplate.templateId } disabled style={ { background: '#f3f4f6' } } /></div>
+              <div className="form-group"><label>Template ID</label><input type="text" value={ editingTemplate?.templateId ?? '' } disabled style={ { background: '#f3f4f6' } } /></div>
               <div className="form-group"><label>Name</label><input type="text" value={ editTplName } onChange={ e => setEditTplName( e.target.value ) } /></div>
               <div className="form-group"><label>Content *</label><textarea value={ editTplContent } onChange={ e => setEditTplContent( e.target.value ) } rows={ 4 } /></div>
               <div className="form-group"><label>Message Type</label><Select ariaLabel="DLT message type" value={ editTplMessageType } onChange={ v => setEditTplMessageType( v ) } options={ TPL_MESSAGE_TYPE_OPTIONS } /></div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowEditTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleUpdateTemplate } loading={ editTplSaving } disabled={ !editTplContent }>Update</Button></div>
-            </div></div> ) }
+            </Modal>
 
-            { showContactPicker && ( <div className="modal-overlay" onClick={ () => setShowContactPicker( null ) }><div className="modal-content contact-picker" onClick={ e => e.stopPropagation() }>
-              <h3>Select Contact{ showContactPicker === 'campaign' ? 's' : '' }</h3>
+            <Modal isOpen={ !!( showContactPicker ) } onClose={ () => setShowContactPicker( null ) } title={ `Select Contact${ showContactPicker === 'campaign' ? 's' : '' }` } size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></> }>
               <input type="text" placeholder="Search..." value={ contactSearch } onChange={ e => setContactSearch( e.target.value ) } className="contact-search" />
               <div className="contact-list">{ loadingContacts ? <div className="loading-state">Loading...</div> : filteredContacts.length === 0 ? <div className="loading-state">No contacts</div> : (
                 filteredContacts.slice( 0, 50 ).map( contact => ( <div key={ contact.contactId } className={ `contact-row ${selectedContacts.includes( contact.contactId ) ? 'selected' : ''}` } onClick={ () => selectContact( contact ) }><div className="contact-avatar">{ contact.name.charAt( 0 ).toUpperCase() }</div><div className="contact-details"><div className="c-name">{ contact.name }</div><div className="c-phone">{ contact.phone }</div></div>{ showContactPicker === 'campaign' && selectedContacts.includes( contact.contactId ) && <span className="check">?</span> }</div> ) )
               ) }</div>
-              <div className="modal-actions"><Button variant="secondary" onClick={ () => setShowContactPicker( null ) }>{ showContactPicker === 'campaign' ? 'Done' : 'Cancel' }</Button></div>
-            </div></div> ) }
+            </Modal>
           </>
         ) }
       </PageShell>
@@ -500,10 +491,6 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .st-badge.sent, .st-badge.delivered { background: var(--bg-secondary); color: var(--accent); }
         .st-badge.failed { background: var(--bg-secondary); color: var(--accent); }
         .empty-row { text-align: center; color: var(--text-muted); padding: 30px !important; }
-        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
-        .modal-content { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; }
-        .modal-content.campaign-modal { max-width: 480px; }
-        .modal-content h3 { margin: 0 0 16px 0; color: var(--text); }
         .form-group { margin-bottom: 14px; }
         .form-group label { display: block; font-size: var(--text-xs); font-weight: 500; margin-bottom: 5px; color: #374151; }
         .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: var(--text-sm); font-family: inherit; box-sizing: border-box; }
@@ -517,7 +504,6 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
         .pick-btn:hover { background: var(--bg-secondary); }
         .pick-btn.full-w { width: 100%; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
         .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
@@ -537,12 +523,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           .controls-row { flex-direction: column; align-items: stretch; }
           .sms-search { width: 100%; }
           .filter-tabs { flex-wrap: wrap; }
-          .modal-overlay { align-items: flex-end; padding: 0; }
-          .modal-content { max-width: 100%; border-radius: 16px 16px 0 0; max-height: 85vh; }
-          .modal-content.campaign-modal { max-width: 100%; }
           .contact-picker { max-width: 100%; }
-          .modal-actions { flex-direction: column; }
-          .modal-actions button { width: 100%; }
           .hide-mobile { display: none; }
           th, td { padding: 8px 10px; font-size: var(--text-xs); }
         }

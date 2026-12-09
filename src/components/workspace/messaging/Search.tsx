@@ -6,6 +6,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import Spinner from '../../../components/ui/Spinner';
 import SEO from '../../../components/SEO';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
@@ -44,7 +46,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             <div className="se-wrap">
                 <PageHeader title="Search" subtitle="Find messages & contacts across every channel" icon="message" />
                 <div className="se-search" data-public-search-field="standard"><PublicSearchLabel>Search messages and contacts</PublicSearchLabel><input className="se-input" type="search" aria-label="Search messages and contacts" autoFocus value={ q } onChange={ e => setQ( e.target.value ) } /><PublicSearchAccessories query={ q } onClear={ () => setQ( '' ) } inline /></div>
-                { loading && <div className="se-empty">Building index…</div> }
+                { loading && <Spinner label="Building index…" /> }
                 { !loading && query && (
                     <>
                         <div className="se-section">Contacts ({ contactHits.length })</div>
@@ -66,7 +68,7 @@ const SearchPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                 </Link>
                             );
                         } ) }
-                        { contactHits.length === 0 && msgHits.length === 0 && <div className="se-empty">No matches</div> }
+                        { contactHits.length === 0 && msgHits.length === 0 && <EmptyState compact title="No matches" /> }
                     </>
                 ) }
             </div>
