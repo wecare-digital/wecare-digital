@@ -999,7 +999,15 @@ try {
           if (route.name === 'atmos-nano-climate') {
             for (const side of ['from', 'to']) {
               const field = page.locator('#vl-live-world-' + side);
-              const clear = field.locator('..').getByRole('button', {name: 'Clear search', exact: true});
+              const shell = field.locator('..');
+              const clear = shell.getByRole('button', {name: 'Clear search', exact: true});
+              await field.evaluate(el => el.blur());
+              assert.equal(await shell.locator('[data-public-field-label]').count(), 1, name + ': one integrated World time label');
+              assert.equal((await shell.locator('[data-public-field-label]').innerText()).trim(), side === 'from' ? 'From' : 'To', name + ': permanent World time label');
+              assert.equal(await shell.locator('..').locator(':scope > .nc-v10-field-label').count(), 0, name + ': no duplicate external World time label');
+              assert.equal(await field.inputValue(), '', name + ': selected city is not a pending search query');
+              assert.ok(await field.getAttribute('placeholder'), name + ': selected city is present at rest');
+              assert.equal(await field.evaluate(el => getComputedStyle(el,'::placeholder').opacity), '1', name + ': selected city visible at rest');
               await field.fill('London');
               await clear.waitFor({state: 'visible', timeout: 10000});
               await assertSharedSearchGeometry(field, name + '-world-' + side);
@@ -1010,6 +1018,8 @@ try {
               await field.press('Escape');
               assert.equal(await field.inputValue(), '');
               await clear.waitFor({state: 'hidden'});
+              await field.evaluate(el => el.blur());
+              assert.equal(await field.evaluate(el => getComputedStyle(el,'::placeholder').opacity), '1', name + ': selected city returns after clearing search');
             }
           }
           if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
