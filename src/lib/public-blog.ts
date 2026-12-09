@@ -1,4 +1,5 @@
 import blogMerges from '../../config/blog-merges.json';
+import { createPacedRequestGate, retryAfterMs } from './public-blog-request-gate';
 
 export interface PublicBlogPost {
   id: string;
@@ -187,32 +188,14 @@ const BASE_BACKOFF_MS = 400;
 const MAX_BACKOFF_MS = 15000;
 
 /**
- * In-flight request ceiling PER BUILD PROCESS.
- *
- * Next renders with multiple workers, so this is not a global limit and does not pretend to be.
- * Keep the per-process ceiling intentionally low: the build has previously failed after repeated
- * HTTP 429 responses while prerendering individual posts. With three render workers, a ceiling of
- * two keeps the aggregate burst near six instead of eighteen while still allowing useful overlap.
+ * Each worker starts at most four requests per second, with at most two active.
+ * next.config.js caps Next's static workers at three, so normal prerendering
+ * contributes roughly 12 starts/second per build rather than a burst limited
+ * only by network speed. Independent builds are not globally coordinated.
+ * The stage's 100 rps / 200 burst limit remains unchanged for other callers.
  */
-const MAX_IN_FLIGHT = 2;
-let inFlight = 0;
-const waiting: Array<() => void> = [];
-
-async function acquire (): Promise<void> {
-  if ( inFlight < MAX_IN_FLIGHT )
-  {
-    inFlight += 1;
-    return;
-  }
-  await new Promise<void>( ( resolve ) => waiting.push( resolve ) );
-  inFlight += 1;
-}
-
-function release (): void {
-  inFlight -= 1;
-  const next = waiting.shift();
-  if ( next ) next();
-}
+const requestGate = createPacedRequestGate( { maxInFlight: 2, minIntervalMs: 250 } );
+const MAX_RETRY_AFTER_MS = 120000;
 
 const sleep = ( ms: number ): Promise<void> =>
   new Promise( ( resolve ) => setTimeout( resolve, ms ) );
@@ -225,12 +208,24 @@ type Attempt =
   | { kind: 'fatal'; reason: string };
 
 async function attemptJson ( url: string ): Promise<Attempt> {
-  await acquire();
+  return requestGate.run( async (): Promise<Attempt> => {
   try
   {
     const response = await fetch( url, { headers: { Accept: 'application/json' } } );
     if ( response.status === 404 ) return { kind: 'absent' };
     if ( response.ok ) return { kind: 'ok', body: await response.json() };
+    if ( response.status === 429 )
+    {
+      const delay = retryAfterMs( response.headers.get( 'Retry-After' ) ) ?? 0;
+      if ( delay > MAX_RETRY_AFTER_MS )
+      {
+        requestGate.defer( MAX_RETRY_AFTER_MS );
+        return { kind: 'fatal', reason: 'HTTP 429 Retry-After exceeds build retry budget' };
+      }
+      // Apply the cooldown before the next queued request is admitted. The
+      // individual retry still uses the bounded jittered backoff below.
+      requestGate.defer( Math.max( 1000, delay ) );
+    }
     if ( RETRYABLE_STATUS.has( response.status ) )
     {
       return { kind: 'retry', reason: `HTTP ${ response.status }`, throttled: response.status === 429 };
@@ -240,10 +235,8 @@ async function attemptJson ( url: string ): Promise<Attempt> {
   {
     // A network error, a DNS failure or an aborted socket. All transient in shape.
     return { kind: 'retry', reason: error?.name || 'network error', throttled: false };
-  } finally
-  {
-    release();
   }
+  } );
 }
 
 /**
@@ -392,5 +385,9 @@ async function fetchPost ( slug: string ): Promise<PublicBlogPost | null> {
   // `null` here is a 404 and nothing else, so /post/[slug] can safely turn it into
   // notFound. Every other failure has already thrown.
   if ( body === null ) return null;
-  return body?.ok && body.post ? body.post : null;
+  if ( !body?.ok || !body.post || body.post.slug !== slug )
+  {
+    throw new Error( `post ${ slug }: invalid public post response` );
+  }
+  return body.post;
 }
