@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import LegalAcceptanceStep from '../LegalAcceptanceStep';
+import LegalAcceptanceStep, { PrivacyNotice } from '../LegalAcceptanceStep';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
 type Props = { service: Service; token: string; orderNumber: string; onExpired: () => void; onClose: () => void; preview: React.ReactNode };
@@ -112,6 +112,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
   return <form className="osf-fields" onSubmit={ submit }>
+    <PrivacyNotice purpose="request" />
     { track ? <p className="osf-copy">Add any tracking reference or delivery details you have.</p>
       : referral ? <fieldset className="osf-fields" disabled={ locked }>
         <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>
