@@ -71,6 +71,10 @@ const components = [
   'src/components/VayuLokLive.helpers.ts',
   'src/components/VayuLokLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
+  'src/components/SearchMatchText.tsx',
+  'src/lib/navigationSearch.ts',
+  'src/components/ui/DataLoading.tsx',
+  'src/components/ui/EmptyState.tsx',
 ];
 const { writeGlobalStyles, globalStylesheetUrls } = await import('./generate-global-css.cjs').then(module => module.default);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
