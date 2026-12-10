@@ -895,8 +895,10 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
               activeTab={ bulkMode ? 'bulk' : 'single' }
               onChange={ id => setBulkMode( id === 'bulk' ) }
               variant="sub"
+              idPrefix="ts-recipient-mode"
             />
 
+            <div role="tabpanel" id="ts-recipient-mode-panel" aria-labelledby={ `ts-recipient-mode-tab-${ bulkMode ? 'bulk' : 'single' }` }>
             { !bulkMode ? (
               <>
                 <label>Send to (new number)</label>
@@ -948,6 +950,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                 <span className="manual-hint">One number per line, or a CSV with numbers (country code first column). Extra CSV columns become template variables { '{{1}}' },{ '{{2}}' }… per row; otherwise the variables above apply to everyone. Each number auto-creates a contact.</span>
               </>
             ) }
+            </div>
           </div>
         ) }
 
@@ -1314,7 +1317,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           border-radius: 8px;
           background: #f0fdf4;
         }
-        .manual-recipient > label {
+        .manual-recipient > [role="tabpanel"] { display: flex; flex-direction: column; gap: 6px; }
+        .manual-recipient > label,
+        .manual-recipient > [role="tabpanel"] > label {
           font-size: 13px;
           font-weight: 600;
           color: #1a1a1a;

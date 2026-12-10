@@ -18,6 +18,8 @@ interface TabsProps {
   onChange: (tabId: string) => void;
   variant?: 'main' | 'sub';
   className?: string;
+  /** When set, each tab gets id `${idPrefix}-tab-<id>` and aria-controls `${idPrefix}-panel`; render the panel with role="tabpanel" and those ids. */
+  idPrefix?: string;
 }
 
 const Tabs: React.FC<TabsProps> = ({
@@ -26,6 +28,7 @@ const Tabs: React.FC<TabsProps> = ({
   onChange,
   variant = 'main',
   className = '',
+  idPrefix,
 }) => {
   const tabsRef = useRef<HTMLDivElement>(null);
   const focusableTab = items.find(i => i.id === activeTab && !i.disabled)?.id ?? items.find(i => !i.disabled)?.id;
@@ -80,6 +83,8 @@ const Tabs: React.FC<TabsProps> = ({
           aria-selected={activeTab === item.id}
           tabIndex={focusableTab === item.id ? 0 : -1}
           data-tab-id={item.id}
+          id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
+          aria-controls={idPrefix ? `${idPrefix}-panel` : undefined}
           className={`tab-btn ${activeTab === item.id ? 'active' : ''}`}
           onClick={() => handleClick(item.id, item.disabled)}
           onKeyDown={(e) => handleKeyDown(e, index)}

@@ -286,8 +286,24 @@ The two remaining `type="checkbox"` matches are CSS selectors inside style strin
 | Rule | Consumers | Result |
 | --- | --- | --- |
 | `form-controls.css` `select ...` (`--control-radius !important`, ~92), checkbox (`--radius-sm`, ~543), radio and `.tabs .tab-btn` (`--radius-full`, ~548, ~1260) | Every non-`data-ui-raw`, non-`data-public-ui` native select, checkbox, radio and shared tabs | Kept. These are the shared foundation reading tokens, not conflicts. |
-| `inner-pages.css` `select, .filter-select` `border-radius: 8px !important` (~255) | Workspace selects. The shared select rule has higher specificity and already gives `--control-radius` (8px). | Deleted. No rendered change. |
-| `inner-pages.css` content buttons, tab buttons, text inputs and textareas, the no-icon button borders and its `@supports` fallback (13px, ~160, ~212, ~278, ~550, ~555, ~562) | Workspace `.layout .main-content` native buttons, `.btn`, `.tab-btn`, text inputs and textareas | Literal 13px replaced by `var(--control-radius)` (8px in Workspace; 13px under the public button theme). Workspace controls now follow the one token. |
+| `inner-pages.css` `select, .filter-select` `border-radius: 8px !important` (~255) | Workspace selects | Restored to its original value (identical to `--control-radius`, so no rendered change). |
+| `inner-pages.css` content buttons, tab buttons, text inputs and textareas, the no-icon button borders and its `@supports` fallback (13px, ~160, ~212, ~278, ~550, ~555, ~562) | Workspace `.layout .main-content` native buttons, `.btn`, `.tab-btn`, text inputs and textareas | Kept at the literal 13px. The reference geometry is 54px high and 13px radius (`docs/design/foundation/README.md` V6, `acceptance/visual.md`, `verify_public_design_reference.mjs` asserts `13px`). `--control-radius` (8px, `tokens.css:605`) is the compact native-field token, not the labelled-action radius, so the earlier swap was reverted. The two no-icon button border rules also exclude `.btn`, so the shared `Button` (`.btn`, `data-public-ui`) is never restyled by them. |
 | `inner-pages.css` cards, dialer keys, stat cards, badges (12px, 13px, 16px, 999px) | Cards and panels, not controls | Kept. Not control radius. |
 
-Browser and device checks were not rerun for this change; contract scripts, lint, typecheck and build were.
+### `!important` audit (`inner-pages.css` 420, `form-controls.css` 74)
+
+Counts are `grep -c '!important'`. No rule was deleted wholesale, because removing one needs a rendered check of every consumer.
+
+- Shared `Button`, `Tabs`, `Switch` and every `[data-public-ui]` element are excluded from the legacy `inner-pages.css` button, input and select rules by `:not([data-public-ui])` (and `:not(.btn)` on the no-icon border rules), so the migration controls its own geometry.
+- `form-controls.css` rules are all documented in place (see the "THE !important POLICY" comment at the top of the file). Kept because each must beat an external `!important` (`layout.css:1920-1928`, `inner-pages.css`, call-site outlines): appearance resets, border longhands, radius, focus ring `box-shadow`, tick/dot/dash images, sr-only helpers and the `forced-colors` rules. Outline and size declarations that do not need to win carry no `!important`.
+- `inner-pages.css` rules are Workspace-skin overrides of the Lime theme on legacy markup (`.layout .main-content` buttons, inputs, tabs, cards, dialer keys). Kept until the owning screens are migrated, then removed per screen.
+
+### Raw `<button>` classification
+
+No `data-ui-raw` attributes were added. `data-ui-raw` is the opt-out for OS-drawn native `select`, date and checkbox controls in `form-controls.css`; it does not apply to buttons, so tagging 229 buttons would not change any rule. The classification table above plus `config/foundation-legacy-ratchet.json` (`rawButtonTags` 229, enforced by `check_foundation_legacy_ratchet.cjs`) are the guard.
+
+### TemplateSender recipient mode and schedule
+
+The Single/Bulk toggle is `Tabs` with the new optional `idPrefix`, and its content is a `role="tabpanel"` wired with `aria-controls` and `aria-labelledby`. `Switch` renders the label inside the `role="switch"` button, so clicking the label toggles it.
+
+Browser and device checks of authenticated Workspace screens were not run; contract scripts, lint, typecheck, build and the 83 scenarios were.
