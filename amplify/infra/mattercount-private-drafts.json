@@ -1,0 +1,211 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "MatterCount isolated private draft storage foundation; no public API or binary uploads.",
+  "Parameters": {
+    "ExistingBucket": {
+      "Type": "String",
+      "Default": "wecare-digital-get",
+      "AllowedValues": [
+        "wecare-digital-get"
+      ]
+    },
+    "StoragePrefix": {
+      "Type": "String",
+      "Default": "secure/u/mattercount/assessments/v1/",
+      "AllowedValues": [
+        "secure/u/mattercount/assessments/v1/"
+      ]
+    }
+  },
+  "Resources": {
+    "Index": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "TableName": "wecare-mattercount",
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "owner",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "snapshot",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "owner",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "snapshot",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true
+        },
+        "DeletionProtectionEnabled": true,
+        "Tags": [
+          {
+            "Key": "Application",
+            "Value": "MatterCount"
+          }
+        ]
+      }
+    },
+    "Logs": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/wecare-mattercount",
+        "RetentionInDays": 14
+      }
+    },
+    "RuntimeRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "RoleName": "wecare-mattercount-runtime",
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "MatterCountPrivateDrafts",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:GetItem",
+                    "dynamodb:PutItem",
+                    "dynamodb:Query"
+                  ],
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "Index",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${ExistingBucket}/${StoragePrefix}*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:s3:::${ExistingBucket}/${StoragePrefix}*"
+                  },
+                  "Condition": {
+                    "StringEquals": {
+                      "s3:if-none-match": "*"
+                    }
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-mattercount:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Function": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": "Logs",
+      "Properties": {
+        "FunctionName": "wecare-mattercount",
+        "Description": "Private IAM-only storage for unverified MatterCount draft snapshots; no public API.",
+        "Runtime": "python3.12",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "RuntimeRole",
+            "Arn"
+          ]
+        },
+        "MemorySize": 256,
+        "Timeout": 20,
+        "ReservedConcurrentExecutions": 5,
+        "Architectures": [
+          "arm64"
+        ],
+        "Environment": {
+          "Variables": {
+            "BUCKET": {
+              "Ref": "ExistingBucket"
+            },
+            "PREFIX": {
+              "Ref": "StoragePrefix"
+            },
+            "TABLE": {
+              "Ref": "Index"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "\"\"\"Private MatterCount draft storage, IAM-only; no HTTP ingress.\nownerSub must come from a future trusted customer-auth adapter, never a browser.\nThis layer stores unverified case drafts; no server calculations or binary uploads.\n\"\"\"\nimport hashlib\nimport json\nimport os\nimport re\nimport uuid\nfrom datetime import datetime, timezone\nimport boto3\nfrom botocore.exceptions import ClientError\n\ns3 = boto3.client(\"s3\")\ndb = boto3.client(\"dynamodb\")\nBUCKET = os.environ[\"BUCKET\"]\nPREFIX = os.environ[\"PREFIX\"]\nTABLE = os.environ[\"TABLE\"]\nMAX_BYTES = 4_000_000\nOWNER = re.compile(r\"[A-Za-z0-9._:@-]{1,200}\\Z\")\n\ndef response(code, **data):\n    return {\"status\": code, **data}\n\ndef uuid_id(value):\n    if not isinstance(value, str) or len(value) != 36:\n        raise ValueError(\"Invalid ID\")\n    parsed = uuid.UUID(value)\n    if parsed.version != 4 or str(parsed) != value:\n        raise ValueError(\"Invalid ID\")\n    return value\n\ndef owner_key(value):\n    if not isinstance(value, str) or not OWNER.fullmatch(value):\n        raise ValueError(\"Invalid owner\")\n    return hashlib.sha256(value.encode(\"utf-8\")).hexdigest()\n\ndef key(owner, case_id, snapshot):\n    return {\"owner\":{\"S\":owner}, \"snapshot\":{\"S\":case_id+\"#\"+snapshot}}\n\ndef get_index(k):\n    return db.get_item(TableName=TABLE, Key=k, ConsistentRead=True).get(\"Item\")\n\ndef summary(item):\n    return {\"caseId\":item[\"caseId\"][\"S\"], \"snapshotId\":item[\"snapshotId\"][\"S\"], \"savedAt\":item[\"savedAt\"][\"S\"], \"sha256\":item[\"sha256\"][\"S\"], \"verification\":\"UNVERIFIED_DRAFT\"}\n\ndef draft_bytes(draft):\n    if not isinstance(draft, dict) or draft.get(\"schemaVersion\") != \"mattercount-case/1\":\n        raise ValueError(\"Invalid case schema\")\n    versions = draft.get(\"versions\")\n    if not isinstance(versions,list) or not 1 <= len(versions) <= 100:\n        raise ValueError(\"Invalid versions\")\n    for v in versions:\n        if not isinstance(v,dict) or not isinstance(v.get(\"record\"),dict) or v[\"record\"].get(\"schemaVersion\") != \"gl-energy-assessment/1\":\n            raise ValueError(\"Invalid assessment schema\")\n    for name in (\"title\",\"siteLabel\"):\n        if not isinstance(draft.get(name),str) or len(draft[name]) > 120:\n            raise ValueError(\"Invalid case metadata\")\n    body = json.dumps(draft,ensure_ascii=False,allow_nan=False,sort_keys=True,separators=(\",\",\":\")).encode(\"utf-8\")\n    if len(body) > MAX_BYTES:\n        raise ValueError(\"Case too large\")\n    return body\n\ndef handler(event, context):\n    if not isinstance(event,dict) or any(k in event for k in (\"requestContext\",\"httpMethod\",\"rawPath\",\"headers\")):\n        return response(403,error=\"INTERNAL_ONLY\")\n    op = event.get(\"operation\")\n    if op == \"health\":\n        return response(200,service=\"mattercount\",mode=\"PRIVATE_DRAFT_STORAGE\",publicIngress=False,serverRecomputation=False,binaryUploads=False)\n    try:\n        owner = owner_key(event.get(\"ownerSub\"))\n        if op == \"listDrafts\":\n            args = {\"TableName\":TABLE,\"KeyConditionExpression\":\"#o = :o\",\"ExpressionAttributeNames\":{\"#o\":\"owner\"},\"ExpressionAttributeValues\":{\":o\":{\"S\":owner}},\"ConsistentRead\":True,\"Limit\":20}\n            after = event.get(\"after\")\n            if after is not None:\n                if not isinstance(after,str) or after.count(\"#\") != 1:\n                    raise ValueError(\"Invalid cursor\")\n                a,b = after.split(\"#\")\n                args[\"ExclusiveStartKey\"] = key(owner,uuid_id(a),uuid_id(b))\n            page = db.query(**args)\n            return response(200,drafts=[summary(i) for i in page.get(\"Items\",[])],after=page.get(\"LastEvaluatedKey\",{}).get(\"snapshot\",{}).get(\"S\"))\n        if op not in (\"saveDraft\",\"getDraft\"):\n            return response(400,error=\"UNKNOWN_OPERATION\")\n        case_id = uuid_id(event.get(\"caseId\"))\n        snapshot = uuid_id(event.get(\"snapshotId\"))\n        k = key(owner,case_id,snapshot)\n        object_key = f\"{PREFIX}{owner}/{case_id}/versions/{snapshot}.json\"\n        existing = get_index(k)\n        if op == \"getDraft\":\n            if not existing:\n                return response(404,error=\"NOT_FOUND\")\n            obj = s3.get_object(Bucket=BUCKET,Key=object_key)\n            body = obj[\"Body\"].read(MAX_BYTES+1)\n            if len(body) > MAX_BYTES or hashlib.sha256(body).hexdigest() != existing[\"sha256\"][\"S\"]:\n                return response(500,error=\"INTEGRITY_FAILURE\")\n            return response(200,**summary(existing),draft=json.loads(body))\n        body = draft_bytes(event.get(\"draft\"))\n        digest = hashlib.sha256(body).hexdigest()\n        if existing:\n            if existing[\"sha256\"][\"S\"] != digest:\n                return response(409,error=\"SNAPSHOT_CONFLICT\")\n            return response(200,**summary(existing))\n        try:\n            s3.put_object(Bucket=BUCKET,Key=object_key,Body=body,ContentType=\"application/json\",ServerSideEncryption=\"AES256\",IfNoneMatch=\"*\")\n        except ClientError as e:\n            if e.response[\"Error\"][\"Code\"] not in (\"PreconditionFailed\",\"412\"):\n                raise\n            obj = s3.get_object(Bucket=BUCKET,Key=object_key)\n            previous = obj[\"Body\"].read(MAX_BYTES+1)\n            if len(previous) > MAX_BYTES or hashlib.sha256(previous).hexdigest() != digest:\n                return response(409,error=\"SNAPSHOT_CONFLICT\")\n        item = {**k,\"caseId\":{\"S\":case_id},\"snapshotId\":{\"S\":snapshot},\"sha256\":{\"S\":digest},\"savedAt\":{\"S\":datetime.now(timezone.utc).isoformat()}}\n        try:\n            db.put_item(TableName=TABLE,Item=item,ConditionExpression=\"attribute_not_exists(#o)\",ExpressionAttributeNames={\"#o\":\"owner\"})\n        except ClientError as e:\n            if e.response[\"Error\"][\"Code\"] != \"ConditionalCheckFailedException\":\n                raise\n            item = get_index(k)\n            if not item or item[\"sha256\"][\"S\"] != digest:\n                return response(409,error=\"SNAPSHOT_CONFLICT\")\n            return response(200,**summary(item))\n        return response(201,**summary(item))\n    except (ValueError,TypeError,OverflowError,RecursionError):\n        return response(400,error=\"INVALID_DRAFT_REQUEST\")\n    except ClientError:\n        return response(503,error=\"STORAGE_UNAVAILABLE\")\n"
+        },
+        "Tags": [
+          {
+            "Key": "Application",
+            "Value": "MatterCount"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "FunctionName": {
+      "Value": {
+        "Ref": "Function"
+      }
+    },
+    "TableName": {
+      "Value": {
+        "Ref": "Index"
+      }
+    },
+    "RuntimeRoleArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "RuntimeRole",
+          "Arn"
+        ]
+      }
+    },
+    "StoragePrefix": {
+      "Value": {
+        "Ref": "StoragePrefix"
+      }
+    }
+  }
+}
