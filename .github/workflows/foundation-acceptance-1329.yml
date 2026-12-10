@@ -1,5 +1,5 @@
-name: Exact production foundation acceptance
-# QA-only push. Test the exact production source, not the workflow commit.
+name: Exact candidate foundation acceptance
+# QA-only push. Test the exact application candidate, not the workflow commit.
 on:
   push:
     branches: [qa/foundation-acceptance-1329]
@@ -9,7 +9,7 @@ concurrency:
   group: foundation-acceptance-1329
   cancel-in-progress: false
 env:
-  PUBLIC_QA_REVISION: '982d4cebfbbe7184f42ca782a5e6e036a4690fdc'
+  PUBLIC_QA_REVISION: '0804faa658b9d0c0284f987d66cf26949e649e7c'
   NEXT_TELEMETRY_DISABLED: '1'
   NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
 jobs:
@@ -68,7 +68,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/wc-public-qa"
           npm install --prefix "$RUNNER_TEMP/wc-public-qa" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
           node -e "const {chromium}=require(process.env.RUNNER_TEMP+'/wc-public-qa/node_modules/playwright'); (async()=>{const b=await chromium.launch({headless:true}); console.log('Preinstalled Chromium',b.version()); await b.close()})().catch(e=>{console.error(e);process.exit(1)})"
-      - name: Build pinned production source
+      - name: Build pinned candidate source
         run: npm run build
       - name: Run both acceptance suites and retain per-case evidence
         run: |
@@ -97,12 +97,12 @@ jobs:
           test "$task" -eq 0
           test "$adoption" -eq 0
           test "$(find "$PUBLIC_QA_OUTPUT" -name 'task-*.png' | wc -l)" -eq 40
-          test "$(find "$PUBLIC_QA_OUTPUT" -name 'adoption-*.png' | wc -l)" -eq 43
+          test "$(find "$PUBLIC_QA_OUTPUT" -name 'adoption-*.png' | wc -l)" -eq 49
       - name: Retain synthetic acceptance evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: foundation-1329-evidence
+          name: foundation-remaining-3152-evidence
           path: qa-evidence/
           if-no-files-found: warn
           retention-days: 14
