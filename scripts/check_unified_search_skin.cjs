@@ -47,6 +47,7 @@ assert.ok(has(actionTheme, sharedAccessory+':is(:disabled,[aria-disabled="true"]
 assert.ok(has(actionTheme, sharedAccessory+':focus-visible { background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;'), 'Shared accessories retain the contrasting focus mark');
 console.log('Unified search skin source contract passed.');
 
+assert.ok(has(css, ':is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]):has(> button[data-voice-search-mic="true"]) > input:not([data-public-selected-placeholder])::placeholder {opacity:1!important;color:var(--public-forest-ink);font-weight:var(--public-body-weight)}'), 'Approved voice search prompt visible at rest and when focused; selected city excluded');
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
 assert.ok(has(css, '.voice-search-waves i {display:block; inline-size:4px; block-size:16px; border-radius:4px; background:#b2d94c; animation:public-voice-wave 1.2s ease-in-out infinite}'), 'Approved Option B listening waveform colour, original size, shape and motion');
 assert.ok(has(css, '.voice-search-waves i:nth-child(2) {block-size:22px; animation-delay:-.25s}') && has(css, '.voice-search-waves i:nth-child(3) {animation-delay:-.5s}') && has(css, '@media(prefers-reduced-motion:reduce){.voice-search-waves i{animation:none}}'), 'Keep waveform geometry, staggered movement and reduced-motion behavior');
@@ -88,4 +89,4 @@ for (const [side, label] of [['from', 'From'], ['to', 'To']]) {
 const locationField = read('src/components/ui/SearchableLocationField.tsx');
 assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');
 assert.ok(has(locationField, "data-public-selected-placeholder={ selectedPlaceholder ? '' : undefined }"), 'Shared location field marks the selected city placeholder');
-assert.match(css, /input\[data-public-selected-placeholder\]:not\(:focus\)::placeholder\s*\{opacity:1!important/, 'Only idle selected-location hints override the integrated-label placeholder rule');
+assert.match(css, /input\[data-public-selected-placeholder\]:not\(:focus\)::placeholder\s*\{opacity:1!important/, 'Selected-location hints remain visible only while idle');
