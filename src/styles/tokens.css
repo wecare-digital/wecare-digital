@@ -262,7 +262,7 @@
   --public-action-disabled-glyph-fill: #e3e7df;
   --public-action-danger-fill: #f3f4f4;
   --public-action-danger-glyph-fill: #e1e4e5;
-  --public-policy-surface: #e3f7a3;
+  --public-policy-surface: var(--public-action-primary-glyph-fill); /* reversed Checkout pair */
   --public-policy-note-surface: #f3f5f0; /* quiet fourth policy section */
   --public-policy-note-edge: var(--public-card-hairline);
   --public-button-hover: var(--lime-hover);
