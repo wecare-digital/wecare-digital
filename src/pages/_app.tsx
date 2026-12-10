@@ -394,6 +394,7 @@ const PUBLIC_PAGE_META: Record<string, {
   '/atmos/mattercount/energy-calculator': { name: 'MatterCount energy saving calculator', type: 'WebPage', description: 'A free energy saving estimate that runs in your browser.' },
   '/atmos/mattercount/cbam-supplier-pack': { name: 'MatterCount CBAM supplier pack', type: 'WebPage', description: 'A free draft data list for exporters to EU buyers that runs in your browser.' },
   '/atmos/mattercount/permit-tracker': { name: 'MatterCount permit tracker', type: 'WebPage', description: 'A free register of your permits, limits and renewal dates that runs in your browser.' },
+  '/atmos/mattercount/cases': { name: 'MatterCount cases', type: 'WebPage', description: 'A free case file that keeps an energy assessment with its evidence, checks and versions in your browser.' },
   '/atmos/mattercount/scope-1-2-inventory': { name: 'MatterCount Scope 1 and 2 inventory', type: 'WebPage', description: 'A free inventory of your fuel and purchased energy data with completeness and period checks that runs in your browser.' },
   '/contact': { name: 'Contact', type: 'ContactPage', description: 'Submit, amend or track a request, drop documents, or leave a review.' },
   '/terms': { name: 'Terms', type: 'WebPage', description: 'Terms of service.' },

@@ -91,6 +91,10 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     ...MATTERCOUNT_FREE_POLICY,
     disclaimer: 'This inventory organises activity data. Emissions remain unknown without reviewed factors; the output is not a verified inventory or compliance certification.',
   },
+  '/atmos/mattercount/cases': {
+    ...MATTERCOUNT_FREE_POLICY,
+    disclaimer: 'Case files stay on your device. Checks you mark are your own statements, not an independent review, and emissions remain unknown without reviewed factors.',
+  },
   '/elsewhere/air': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
     returns: 'Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
