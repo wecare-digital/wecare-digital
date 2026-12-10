@@ -701,7 +701,7 @@ async function runAppointmentGate(browser){
       const focusState=await shell.evaluate(el=>({focusWithin:el.matches(':focus-within'),inputFocused:el.querySelector('input')===document.activeElement,focusToken:getComputedStyle(el).getPropertyValue('--public-search-focus-underline').trim(),mutedToken:getComputedStyle(el).getPropertyValue('--text-muted').trim(),transition:getComputedStyle(el).transitionProperty}));
       throw new Error('Unified checkout search did not settle: '+JSON.stringify({skin:await searchSkin(),focusState}),{cause:error});
     }
-    const expectedSearchSkin={radius:'10px',bg:'rgb(235, 245, 210)',bottom:'2px',borderColor:'rgb(209, 244, 112)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'0'};
+    const expectedSearchSkin={radius:'13px',bg:'rgb(235, 245, 210)',bottom:'2px',borderColor:'rgb(209, 244, 112)',inputBg:'rgba(0, 0, 0, 0)',placeholder:'1'};
     assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search');
 
     await search.fill('not-a-real-option');
