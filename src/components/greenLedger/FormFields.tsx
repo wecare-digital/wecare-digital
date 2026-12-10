@@ -60,7 +60,8 @@ export const TextField: React.FC<TextProps> = ( { idBase, spec, value, onChange,
       { ( aria ) => (
         <input
           { ...aria }
-          className="gl-input" data-public-form-field=""
+          className="gl-input" data-public-form-field="" data-public-neutral-placeholder=""
+          placeholder={ labelOverride ?? spec.label }
           type="text"
           inputMode={ spec.kind === 'integer' ? 'numeric' : numeric ? 'decimal' : 'text' }
           autoComplete="off"
