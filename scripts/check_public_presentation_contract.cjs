@@ -230,7 +230,7 @@ assert.ok(!postCss.includes('opacity:0;') && !postCss.includes('visibility:hidde
 assert.ok(read('scripts/audit_export_copy.mjs').includes('blogRows.push(auditPostHtml(html,path))'),'Every exported article is statically audited during normal build');
 const shop = read('src/components/ShopListingView.tsx');
 assert.ok(shop.includes('data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
-assert.ok(shop.includes('data-shop-display-sku={ catalogueDisplaySku(listing) }') && shop.includes('<strong>{ catalogueDisplaySku(listing) }</strong>') && shop.includes("'SKU (reference): '"), 'Every card has a display code; browse references are visibly distinct from commerce SKUs');
+assert.ok(shop.includes('data-shop-display-sku={ registeredShopSku(listing) }') && shop.includes('{ registeredShopSku(listing) && <p className="shop-card-sku"') && shop.includes('<strong>{ registeredShopSku(listing) }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
 assert.ok(shop.includes('cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE )'), 'Palette reflows against the complete current shelf');
 for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-price"','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');
