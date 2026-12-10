@@ -10,6 +10,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../Layout';
 import SEO from '../../SEO';
 import Button from '../../ui/Button';
+import { CopyAnnouncer } from '../../ui/ContextualFeedback';
+import { FieldGlyph } from '../../ui/FieldFeedback';
 import Modal from '../../ui/Modal';
 import Table from '../../ui/Table';
 import DateField from '../../ui/DateField';
@@ -459,19 +461,20 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   const lifecycle = resolveLifecycle( l );
                   return (
                     <div className="link-actions">
-                          <Button variant="secondary" size="sm" className="link-act-btn" onClick={ () => { void copyAction( l.shortUrl ); } } title={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : 'Copy' } aria-label={ copyAction.isCopied( l.shortUrl ) ? 'Done.' : copyAction.isFailed( l.shortUrl ) ? "Couldn't complete. Try again." : 'Copy link' } aria-live="polite">
-                            { copyAction.isCopied( l.shortUrl ) ? <span aria-hidden="true">{ '\u2713' }</span> : <CopyIcon /> }
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => { void copyAction( l.shortUrl ); } } title="Copy" aria-label="Copy link">
+                            { copyAction.isCopied( l.shortUrl ) ? <FieldGlyph state="valid" /> : copyAction.isFailed( l.shortUrl ) ? <FieldGlyph state="invalid" /> : <CopyIcon /> }
                           </Button>
-                          <Button variant="secondary" size="sm" className="link-act-btn" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></Button>
-                          <Button variant="secondary" size="sm" className="link-act-btn" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></Button>
+                          <CopyAnnouncer copied={ copyAction.isCopied( l.shortUrl ) } failed={ copyAction.isFailed( l.shortUrl ) } />
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></Button>
+                          <Button variant="secondary" size="sm" glyph={ false } className="link-act-btn" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></Button>
                           { lifecycle === 'ACTIVE' && (
-                            <Button variant="secondary" size="sm" className="link-act-btn" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" aria-label="Deactivate link">Off</Button>
+                            <Button size="sm" variant="secondary" className="link-act-btn" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" ariaLabel="Deactivate link">Off</Button>
                           ) }
                           { lifecycle === 'INACTIVE' && (
-                            <Button variant="secondary" size="sm" className="link-act-btn" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" aria-label="Reactivate link">On</Button>
+                            <Button size="sm" variant="secondary" className="link-act-btn" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" ariaLabel="Reactivate link">On</Button>
                           ) }
                           { lifecycle !== 'RETIRED' && (
-                            <Button variant="danger" size="sm" className="link-act-btn danger" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</Button>
+                            <Button size="sm" variant="danger" className="link-act-btn danger" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" ariaLabel="Retire link">Retire</Button>
                           ) }
                         </div>
                   );
@@ -520,7 +523,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                 <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
                 <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
-                { !editingCode && <Button variant="secondary" size="sm" className="link-gen-btn" onClick={ generateCode }>Random</Button> }
+                { !editingCode && <Button size="sm" variant="secondary" className="link-gen-btn" onClick={ generateCode }>Random</Button> }
               </div>
               { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
             </label>

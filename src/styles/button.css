@@ -28,7 +28,7 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: var(--legacy-action-radius,999px);
   transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   outline: none;
   box-sizing: border-box;

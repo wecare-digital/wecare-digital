@@ -339,12 +339,11 @@ const ElsewhereTravelAssistant: React.FC = () => {
           const active = item === mode;
           const itemConfig = MODES[ item ];
           return (
-            <button
+            <Button variant="bare"
               key={ item }
               id={ 'elsewhere-travel-tab-' + item }
               ref={ node => { tabRefs.current[ item ] = node; } }
               className={ active ? 'eta-tab active' : 'eta-tab' }
-              type="button"
               role="tab"
               aria-selected={ active }
               aria-controls="elsewhere-travel-panel"
@@ -354,7 +353,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
             >
               <span className="eta-tab-icon" aria-hidden="true">{ itemConfig.icon }</span>
               <span>{ itemConfig.label }</span>
-            </button>
+            </Button>
           );
         } ) }
       </nav>
@@ -472,16 +471,15 @@ const ElsewhereTravelAssistant: React.FC = () => {
           { config.chips.map( chip => {
             const active = preferences.includes( chip );
             return (
-              <button
+              <Button variant="bare"
                 key={ chip }
                 data-public-choice="pill"
-                type="button"
                 aria-pressed={ active }
                 onClick={ () => togglePreference( chip ) }
               >
                 { active && <span aria-hidden="true">✓</span> }
                 { chip }
-              </button>
+              </Button>
             );
           } ) }
         </div>
@@ -499,7 +497,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
           display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
           padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0;box-sizing:border-box;
         }
-        .eta-tab{
+        .eta-tabs > :global(.eta-tab){
           position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;
           min-width:0;min-height:48px;padding:6px clamp(8px,1.2vw,14px);border:0;border-radius:13px;
           background:transparent;color:var(--public-heading);white-space:nowrap;
@@ -507,16 +505,16 @@ const ElsewhereTravelAssistant: React.FC = () => {
           cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
           transition:background-color .12s ease;
         }
-        .eta-tab::before{content:'';position:absolute;inset:6px 7px;border-radius:10px;background:transparent;transition:background .16s ease;z-index:-1}
-        .eta-tab:active::before{background:rgba(239,249,207,.92)}
-        .eta-tab.active::after{content:'';position:absolute;left:50%;bottom:4px;width:18px;height:2px;transform:translateX(-50%);border-radius:999px;background:#111512;opacity:.78}
+        .eta-tabs > :global(.eta-tab)::before{content:'';position:absolute;inset:6px 7px;border-radius:10px;background:transparent;transition:background .16s ease;z-index:-1}
+        .eta-tabs > :global(.eta-tab:active)::before{background:rgba(239,249,207,.92)}
+        .eta-tabs > :global(.eta-tab.active)::after{content:'';position:absolute;left:50%;bottom:4px;width:18px;height:2px;transform:translateX(-50%);border-radius:999px;background:#111512;opacity:.78}
         .eta-tab-icon{
           width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;
           background:rgba(17,21,18,.06);color:#111512;
           font-family:'Material Symbols Rounded';font-size:19px;font-weight:500;line-height:1;
           font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;
         }
-        .eta-tab.active .eta-tab-icon{background:rgba(17,21,18,.09)}
+        .eta-tabs > :global(.eta-tab.active) .eta-tab-icon{background:rgba(17,21,18,.09)}
         .eta-panel{min-width:0;padding:0;margin-block-start:var(--public-card-padding)}
         .eta-response-view{
           min-height:180px;max-height:460px;max-height:min(48dvh,460px);overflow-y:auto;overflow-x:hidden;
@@ -605,11 +603,11 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-loading-line{position:relative;width:34px;height:3px;flex:0 0 34px;overflow:hidden;border-radius:999px;background:var(--public-lime-tint)}
         .eta-loading-line::after{content:'';position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:var(--public-brand-lime);animation:eta-loading 1.15s ease-in-out infinite}
         @keyframes eta-loading{0%{transform:translateX(-120%)}50%{transform:translateX(70%)}100%{transform:translateX(240%)}}
-        .eta-tab:focus-visible,.eta-action:focus-visible{
+        .eta-tabs > :global(.eta-tab:focus-visible),.eta-action:focus-visible{
           outline:3px solid var(--public-brand-green);outline-offset:3px;
         }
         @media(hover:hover) and (pointer:fine){
-          .eta-tab:hover::before{background:rgba(239,249,207,.78)}
+          .eta-tabs > :global(.eta-tab:hover)::before{background:rgba(239,249,207,.78)}
         }
         @media(hover:none) and (pointer:coarse){
           .eta-mic-slot :global(.voice-search-mic:active){background:var(--public-lime-tint)}
@@ -624,7 +622,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
             touch-action:pan-x;padding:6px;border-radius:22px 22px 0 0;
           }
           .eta-tabs::-webkit-scrollbar{display:none}
-          .eta-tab{
+          .eta-tabs > :global(.eta-tab){
             flex:0 0 auto;min-width:max-content;min-height:var(--tap-min);
             padding:8px 14px;gap:8px;scroll-snap-align:center;
             white-space:nowrap;overflow-wrap:normal;text-align:center;
@@ -644,13 +642,13 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-result{grid-template-columns:1fr;padding:var(--public-card-padding-mobile)}.eta-result h3{font-size:var(--public-mobile-card-size)}.eta-desc{font-size:var(--public-body-size)}.eta-result-side{align-items:flex-start;text-align:start}.eta-checkout{align-items:flex-start}.eta-actions{align-items:flex-start;margin-inline-start:0}
         }
         @media(max-width:380px){
-          .eta-tab{padding-inline:12px}
+          .eta-tabs > :global(.eta-tab){padding-inline:12px}
           .eta-keyhint{display:none}
           .eta-result{padding-inline:var(--public-mobile-page-gutter)}
           .eta-actions{gap:6px}
         }
         @media(prefers-reduced-motion:reduce){
-          .eta-tab,.eta-tab::before,.eta-result,.eta-action,.eta-composer{transition:none}
+          .eta-tabs > :global(.eta-tab),.eta-tabs > :global(.eta-tab)::before,.eta-result,.eta-action,.eta-composer{transition:none}
           .eta-action:hover{transform:none;box-shadow:none}
           .eta-loading-line::after{width:100%;transform:none;animation:none}
         }

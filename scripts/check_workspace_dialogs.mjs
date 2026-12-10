@@ -30,7 +30,7 @@ assert.ok(confirm.includes('if (!resolve) return;'));
 assert.ok(confirm.includes('inputValue === dialog.confirmInput'));
 assert.ok(confirm.includes('inputValue.trim() : null'));
 assert.ok(confirm.includes('htmlFor={CONFIRM_FIELD_ID}'));
-assert.equal((confirm.match(/<button type="button" data-confirm-action/g)||[]).length,2);
+assert.equal((confirm.match(/<Button [^>]*data-confirm-action/g)||[]).length,2);
 assert.doesNotMatch(confirm,/if\s*\(e\.key === 'Enter' && canConfirm\)/);
 const modal=read('src/components/ui/Modal.tsx');
 assert.ok(modal.includes('}, [isOpen]);'));

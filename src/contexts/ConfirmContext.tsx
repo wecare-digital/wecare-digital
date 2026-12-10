@@ -21,6 +21,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef, useEffect, ReactNode } from 'react';
 import { isConfirmFieldEnter, trapDialogTab } from '../lib/dialogKeyboard';
 import { lockScroll, unlockScroll } from '../lib/scrollLock';
+import Button from '../components/ui/Button';
 
 interface ConfirmOptions {
   title?: string;
@@ -366,7 +367,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
               display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap',
               padding: '12px 20px', background: 'var(--public-bg, #fff)', borderTop: '1px solid var(--public-hairline)',
             }}>
-              <button type="button" data-confirm-action="" data-wc-action="quiet" data-wc-action-arrow="" data-wc-action-glyph-kind="close"
+              <Button variant="ghost" icon="close" data-confirm-action=""
                 onClick={() => handleClose(false)}
                 autoFocus={!dialog.confirmInput && !promptOpts}
                 style={{
@@ -376,9 +377,8 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                 }}
               >
                 {dialog.cancelText}
-              </button>
-              <button type="button" data-confirm-action="" data-wc-action={dialog.danger ? "danger" : "primary"}
-                data-wc-action-arrow="" onClick={() => handleClose(true)}
+              </Button>
+              <Button variant={dialog.danger ? 'danger' : 'primary'} data-confirm-action="" onClick={() => handleClose(true)}
                 disabled={!canConfirm}
                 style={{
                   minHeight: '44px', minWidth: '44px', maxWidth: '100%', overflowWrap: 'anywhere', padding: '7px 16px', border: 'none', borderRadius: 'var(--public-control-radius)',
@@ -389,7 +389,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                 }}
               >
                 {dialog.confirmText}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

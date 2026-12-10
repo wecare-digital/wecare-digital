@@ -210,3 +210,44 @@ Twelve routes at 390 px and 1280 px, HTTP 200, no horizontal overflow: `/`, `/co
 ### Follow-up after the 9 December container audit
 
 The earlier source-only completion did not detect the 560px Arogya Yatra parent grid, the duplicate checkout-status card skin, or the stale 14px browser assertion. The follow-up replaces these with the common 720px measure and tests the available width, not just an upper bound. Travel and four Green Ledger tools share the unboxed skin without changing their existing width roles. Eleven ordinary actions move to Button; ordinary transaction actions use the 54px token. The owner-approved Orders table border and functional inner panels stay. The prior 445 raw-button baseline is reduced by the eleven directly counted migrations; full authenticated consumer and device acceptance remains open. The historical lint and design-drift counts above are not new measurements. The added loopback Chromium smoke checks layout from the exact built export; it is not a substitute for authenticated fixtures, physical devices, assistive technology or live SEO acceptance. No runtime evidence is claimed until CI executes.
+
+## Status on `fix/audit-remaining-items`, 10 December 2026
+
+Rebased on `origin/wecare.digital` at `982d4cebf` (includes #3147, #3148 and #3149). #3147 is deployed as Amplify build 1327 (`d24e42b0e`). This section records what this branch verified locally; it is not production acceptance.
+
+### Status table
+
+| Item | Status | Evidence |
+|---|---|---|
+| V6 Button, IconButton and ActionLink adoption | Complete for this pass | Raw buttons 434 on `wecare.digital` before this branch, 29 before the rebase, 15 now. The 15 are specialist Nano Climate controls (12), the crash fallback (2) and the `PageShell` icon tabs (1). 68 structural controls use `Button variant="bare"`. Each is listed with its reason in [component-inventory.md](../design/foundation/component-inventory.md). |
+| Elsewhere travel tabs and preference chips | Complete | Tabs and chips moved to the shared `Button`. Tab rules reach the component through the stamped `.eta-tabs` parent. Computed styles in the static export: active tab underline 18 x 2 px, tab height 44 px at 390 px and 48 px at 1280 px, chips 44 px with the shared selection role. |
+| Checkout primary variant | Complete | `CheckoutAction.tsx` renders `Button variant="primary"` (arrived from #3149) and `check_action_ui_contracts.cjs` asserts it. No pricing, cart or payment logic changed. The Elsewhere result Checkout stays `secondary` because it does not use `CheckoutAction`. |
+| Unlabelled remove glyphs (inbox media, SMS and Voice recipient tags) | Kept bare | The original markup has no aria-label or title. Moving them to `IconButton` needs a new accessible name, which needs approval. |
+| PublicShare Contribute and Share dock triggers | Kept bare | They have accessible names, but `IconButton` changed the approved dock circle in Chromium (48 to 44 px, rest fill to lime, glyph 25 to 22 px), so the migration was reverted. |
+| Required CI pytest step and Chromium layout smoke | Not restored | #3147 removed the browser gate on purpose ("keep required check minimal (no browser gate, ubuntu-latest); browser task-container check stays runnable locally"). #3148 removed pytest on purpose ("drop pytest step from required check to speed up PR builds"). Both checks were run locally for this branch. |
+| Blog and pill simplification | Pending | Needs owner approval because it changes approved editorial visuals. |
+| Blog and editorial unification | Pending | Needs owner approval, same reason. |
+| Legacy `--radius-btn: 999px` override removal | Pending | Needs a check of every remaining consumer and owner approval. Not changed. |
+| 2px vs 3px focus ring | Pending | The foundation documentation says 3px and the V6 CSS uses 2px. Needs accessibility testing and owner approval. Not changed. |
+| Exact-revision Chromium acceptance on the deployed build | Pending | The local check below ran on this branch's export, not on the deployed revision. |
+| Live production comparison | Pending | After deploy. |
+| Signed-in Orders, Vault, checkout and legal acceptance | Pending | Needs a signed-in customer and live backend. |
+| WebKit and Firefox | Pending | Only Chromium is available here. |
+| Physical phones and foldables | Pending | Not available here. |
+| Screen readers | Pending | Not available here. |
+| Search Console | Pending | Not accessible here. |
+| Core Web Vitals | Pending | Needs field data. |
+
+### Ratchet (`config/foundation-legacy-ratchet.json`)
+
+| Metric | Before this branch | Now |
+|---|---|---|
+| rawButtonTags | 434 | 15 |
+| bareButtonUses | not measured | 68 |
+| localToggleClasses | 9 | 8 |
+| rawCheckboxInputs | 2 | 2 (CSS selector strings, not inputs) |
+| rawTableFiles, localSpinnerKeyframes, localOverlayClasses, localEmptyClasses | 0 | 0 |
+
+### Checks run on this branch
+
+`npx tsc --noEmit`, `npm run lint` (0 errors, 230 warnings), `node scripts/check_lint_warning_ratchet.mjs`, `scripts/check_release_contracts.py`, `pytest` (83 passed) and `npx next build --webpack` (after `node scripts/generate-vendor-css.js`) pass. `check_layout_overflow.cjs` with Playwright Chromium on the static export found no horizontal overflow or clipping at 390 px and 1280 px, LTR and RTL, on `/`, `/elsewhere/activities/`, `/anew/`, `/blog/`, one `/post/` article, `/auth/`, `/orders/request/`, `/shop/`, `/relay-os/`, `/checkout/` and `/get/`. Screenshots were not committed.

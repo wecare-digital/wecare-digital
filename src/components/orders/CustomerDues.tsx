@@ -33,10 +33,7 @@ export function useCustomerDues ( endpoint: string, token: string, onExpired: ()
   const [ revision, setRevision ] = useState( 0 );
   const [ result, setResult ] = useState<Result>( { token: '', revision: -1, state: 'idle', rows: [] } );
   useEffect( () => {
-    if ( !token ) {
-      setResult( { token: '', revision: -1, state: 'idle', rows: [] } );
-      return undefined;
-    }
+    if ( !token ) return undefined;
     const run = new AbortController();
     const finish = ( state: State, rows: Due[] = [] ) => {
       if ( !run.signal.aborted ) setResult( { token, revision, state, rows } );
@@ -56,7 +53,7 @@ export function useCustomerDues ( endpoint: string, token: string, onExpired: ()
         finish( rows === null ? 'error' : 'ready', rows || [] );
       } catch { finish( 'error' ); }
     } )();
-    return () => run.abort();
+    return () => { run.abort(); setResult( { token: '', revision: -1, state: 'idle', rows: [] } ); };
   }, [ endpoint, token, revision ] );
   const current = token && result.token === token && result.revision === revision;
   return {

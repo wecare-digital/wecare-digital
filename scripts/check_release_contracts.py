@@ -8,6 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKS = (
+    "check_ci_minimal.cjs",
     "check_gitignore_safety.cjs",
     "check_action_ui_contracts.cjs",
     "check_contextual_feedback.cjs",

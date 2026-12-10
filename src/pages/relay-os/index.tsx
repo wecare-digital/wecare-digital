@@ -14,6 +14,7 @@ import RotatingHero from '../../components/RotatingHero';
 import { homeHeroWords } from '../../lib/publicHeroRotation';
 import { productPolicyCopy } from '../../content/productCommerce';
 import { productCheckoutLine } from '../../config/productCheckout';
+import Button from '../../components/ui/Button';
 
 const GRAHAK_POLICY = productPolicyCopy( 'grahak-os', 'Relay OS' );
 const GRAHAK_CHECKOUT = productCheckoutLine( 'grahak-os' );
@@ -490,7 +491,7 @@ response = requests.post(
               <div className="api-demo">
                 <div className="code-tabs">
                   {codeExamples.map((c, i) => (
-                    <button key={i} type="button" aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</button>
+                    <Button data-wcs="pages-relay-os-index" variant={ activeCode === i ? 'primary' : 'secondary' } glyph={ false } key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
                   ))}
                 </div>
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>
@@ -1061,14 +1062,14 @@ response = requests.post(
              with centred content, so the box grows without moving the label, and the
              mobile breakpoints below (which raise padding to 14px and 12px) were already
              past 44px and are left untouched. */
-          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;padding:10px 20px;min-height:var(--tap-min);border:none;border-radius:var(--public-hover-radius);font-size:17px;font-weight:600;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
+          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;padding:10px 20px;min-height:var(--tap-min);border:none;border-radius:var(--public-hover-radius);font-size:17px;font-weight:600;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s} :global([data-wcs="pages-relay-os-index"].pp-tab){display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;padding:10px 20px;min-height:var(--tap-min);border:none;border-radius:var(--public-hover-radius);font-size:17px;font-weight:600;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
           /* Opaque neutral text stays legible on the black editor. Unlike light
              public actions, these tabs own their dark-surface color states. */
-          .pp-tab:hover{color:#fff;background:transparent}
-          .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
-          .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px}
+          .pp-tab:hover{color:#fff;background:transparent} :global([data-wcs="pages-relay-os-index"].pp-tab:hover){color:#fff;background:transparent}
+          .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none} :global([data-wcs="pages-relay-os-index"].pp-tab.active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
+          .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px} :global([data-wcs="pages-relay-os-index"].pp-tab:focus-visible){outline:3px solid var(--public-brand-lime);outline-offset:2px}
           @media(prefers-reduced-motion:reduce){.pp-tab{transition:none}}
-          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight}}
+          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText} :global([data-wcs="pages-relay-os-index"].pp-tab.active){background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight} :global([data-wcs="pages-relay-os-index"].pp-tab:focus-visible){outline-color:Highlight}}
           /* The editor-pane stroke, carried over from the hero's .code-body, where the
              comment calls it the detail that stops a dark panel reading as a flat
              rectangle. It was the last thing separating these two panels visually:
@@ -1243,7 +1244,7 @@ response = requests.post(
             .api-demo{border-radius:14px;max-width:100%;margin:0}
             .api-steps-list{max-width:100%}
             .code-tabs{padding:16px;gap:10px;justify-content:flex-start;flex-wrap:wrap}
-            .pp-tab{padding:14px 24px}
+            .pp-tab{padding:14px 24px} :global([data-wcs="pages-relay-os-index"].pp-tab){padding:14px 24px}
             .code-block{font-size:14px;padding:18px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.7}
             .api-wa-row{justify-content:flex-start}
             .api-wa-link{max-width:100%}
@@ -1277,7 +1278,7 @@ response = requests.post(
             .api-info h2{text-align:start}
             .api-desc{text-align:start}
             .code-tabs{gap:8px;padding:14px}
-            .pp-tab{padding:12px 20px}
+            .pp-tab{padding:12px 20px} :global([data-wcs="pages-relay-os-index"].pp-tab){padding:12px 20px}
             .code-block{font-size:14px;padding:16px;min-height:auto;text-align:left;white-space:pre-wrap;word-break:break-word;overflow-x:visible;line-height:1.65}
             
             
@@ -1339,7 +1340,7 @@ response = requests.post(
           .pill,.pp-pill{font-size:17px}
           .api-info h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking)}
           .api-desc{font-size:var(--public-body-size);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking)}
-          .pp-tab{font-size:17px}
+          .pp-tab{font-size:17px} :global([data-wcs="pages-relay-os-index"].pp-tab){font-size:17px}
           
           /* ========== REDUCED MOTION ========== */
           @media(prefers-reduced-motion:reduce){

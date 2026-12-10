@@ -74,7 +74,8 @@ const icons: Record<string, React.FC> = {
 };
 
 interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  icon: 'swap' | 'send' | 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
+  /** Optional when children supply a custom glyph (decorative; the aria-label names the action). */
+  icon?: 'swap' | 'send' | 'refresh' | 'close' | 'settings' | 'add' | 'copy' | 'download' | 'edit' | 'delete';
   ariaLabel: string;
   tooltip?: string;
   size?: IconButtonSize;
@@ -83,7 +84,7 @@ interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> 
   appearance?: 'workspace' | 'public';
 }
 
-const IconButton: React.FC<IconButtonProps> = ({
+const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
   icon,
   ariaLabel,
   tooltip,
@@ -94,9 +95,10 @@ const IconButton: React.FC<IconButtonProps> = ({
   appearance = 'workspace',
   className = '',
   onClick,
+  children,
   ...props
-}) => {
-  const IconComponent = icons[icon];
+}, ref) => {
+  const IconComponent = icon ? icons[icon] : null;
   // A busy action stays focusable (aria-disabled + aria-busy) so keyboard and
   // screen-reader users keep their place; clicks and form submits are swallowed.
   const isDisabled = disabled;
@@ -108,6 +110,7 @@ const IconButton: React.FC<IconButtonProps> = ({
 
   return (
     <button
+      ref={ref}
       type="button"
       className={`icon-btn icon-btn-${size} icon-btn-${variant} ${loading ? 'icon-btn-loading' : ''} ${className}`}
       disabled={isDisabled}
@@ -120,12 +123,13 @@ const IconButton: React.FC<IconButtonProps> = ({
       data-public-ui=""
       aria-busy={loading || undefined}
       data-public-icon-action={appearance === 'public' ? (variant === 'ghost' ? 'quiet' : 'surface') : undefined}
-      title={tooltip || ariaLabel}
+      title={tooltip}
       {...props}
     >
-      <ActionGlyph busy={loading}><IconComponent /></ActionGlyph>
+      <ActionGlyph busy={loading}>{children ?? (IconComponent ? <IconComponent /> : null)}</ActionGlyph>
     </button>
   );
-};
+});
+IconButton.displayName = 'IconButton';
 
 export default IconButton;

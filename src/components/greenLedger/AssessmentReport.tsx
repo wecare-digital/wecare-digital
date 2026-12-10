@@ -55,10 +55,10 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         </dl>
         <p>{ h.registryText }</p>
         <div className="gl-actions gl-no-print">
-          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onDownloadCsv }>Download CSV</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print view</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit inputs and rerun</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onDownloadCsv }>Download CSV</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print view</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit inputs and rerun</Button>
         </div>
       </header>
 

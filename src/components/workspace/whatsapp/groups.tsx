@@ -18,6 +18,7 @@ import { MaskedWaId, useConfirmDanger } from '../../../components/wa';
 import { WHATSAPP_PHONES } from '../../../config/constants';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import Button from '../../../components/ui/Button';
+import { CopyAnnouncer } from '../../ui/ContextualFeedback';
 import Tabs from '../../../components/ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -256,7 +257,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
               { inviteLink ? (
                 <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
                   <code style={ { fontSize: 'var(--text-xs)', background: '#f3f4f6', padding: '4px 8px', borderRadius: 4, wordBreak: 'break-all' } }>{ inviteLink }</code>
-                  <Button variant="secondary" size="sm" type="button" onClick={ () => { void copy( inviteLink ); } } aria-live="polite">{ copy.isCopied( inviteLink ) ? 'Done.' : copy.isFailed( inviteLink ) ? "Couldn't complete. Try again." : 'Copy' }</Button>
+                  <Button variant="secondary" size="sm" type="button" status={ copy.isCopied( inviteLink ) ? 'done' : copy.isFailed( inviteLink ) ? 'failed' : 'idle' } onClick={ () => { void copy( inviteLink ); } }>Copy</Button>
+                  <CopyAnnouncer copied={ copy.isCopied( inviteLink ) } failed={ copy.isFailed( inviteLink ) } />
                   <Button variant="secondary" size="sm" onClick={ async () => { if ( await confirm( 'Reset link?' ) ) { const l = await api.resetGroupInviteLink( sel.id ); if ( l ) { setInviteLink( l ); toast.success( 'Reset' ); } } } }
                    >Reset</Button>
                 </div>

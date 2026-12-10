@@ -44,13 +44,13 @@ const Scope12Report: React.FC<Props> = ( { inv, headingRef, onDownloadJson, onDo
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ inv.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
+            <Button variant="secondary" className="gl-btn" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
       </header>

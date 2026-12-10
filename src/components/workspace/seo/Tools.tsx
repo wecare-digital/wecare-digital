@@ -175,7 +175,7 @@ const SEOTools: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                 <div style={{ fontSize: 'var(--text-md)', fontWeight: 600 }}>{t.icon} {t.label}</div>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>{t.desc}</div>
               </div>
-              <Button variant="primary" size="sm"
+              <Button variant="primary" size="sm" glyph={ false }
                 className="btn btn-primary"
                 onClick={t.action}
                 disabled={!!running}
@@ -191,7 +191,7 @@ const SEOTools: React.FC<PageProps> = ({ signOut, user, embedded }) => {
           <div className="card" style={{ padding: 16 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, margin: 0 }}>Output</h3>
-              <Button variant="secondary" size="sm" className="btn btn-secondary" onClick={clearLog} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
+              <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary" onClick={clearLog} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
             </div>
             <pre style={{
               background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8,

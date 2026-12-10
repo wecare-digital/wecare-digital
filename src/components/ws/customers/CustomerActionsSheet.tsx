@@ -221,16 +221,15 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
             { CLEARABLE_FIELDS.map( f => {
               const value = ( contact[ f.key ] as unknown as string ) || '';
               return (
-                <button
+                <Button data-wcs="components-ws-customers-customeractionssheet" variant="bare"
                   key={ String( f.key ) }
-                  type="button"
                   className="cas-field"
                   disabled={ busy || !value }
                   onClick={ () => clearField( f.key, f.label ) }
                 >
                   <span className="cas-field-label">{ f.label }</span>
                   <span className="cas-field-value">{ value || '—' }</span>
-                </button>
+                </Button>
               );
             } ) }
           </div>
@@ -239,13 +238,13 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
         <div className="cas-group">
           <h3 className="cas-group-title">Danger</h3>
           <div className="cas-actions">
-            <Button variant="secondary" size="sm" className="cas-btn" disabled={ busy } onClick={ openMessages }>
+            <Button data-wcs="components-ws-customers-customeractionssheet" variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy } onClick={ openMessages }>
               View and delete messages
             </Button>
-            <Button variant="secondary" size="sm" className="cas-btn" disabled={ busy || locked } onClick={ archive }>
+            <Button data-wcs="components-ws-customers-customeractionssheet" variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy || locked } onClick={ archive }>
               Block / archive
             </Button>
-            <Button variant="danger" size="sm" className="cas-btn cas-danger" disabled={ busy }
+            <Button data-wcs="components-ws-customers-customeractionssheet" variant="danger" size="sm" glyph={ false } className="cas-btn cas-danger" disabled={ busy }
               onClick={ () => setShowDeleteForm( value => !value ) }
               aria-expanded={ showDeleteForm }>
               Delete contact and release identity…
@@ -253,11 +252,11 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
             { showDeleteForm && (
               <div className="cas-deletion-form">
                 <p className="cas-hint">Only an eligible contact with no linked conversations, payments or provider identity can be removed. Two different Admin accounts with MFA must review. Audit records remain retained.</p>
-                <Button variant="secondary" size="sm" className="cas-btn" disabled={ busy }
+                <Button data-wcs="components-ws-customers-customeractionssheet" variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy }
                   onClick={ () => void prepareDeletion() }>
                   1. Check eligibility and prepare case
                 </Button>
-                <Button variant="secondary" size="sm" className="cas-btn" disabled={ busy || !caseId.trim() }
+                <Button data-wcs="components-ws-customers-customeractionssheet" variant="secondary" size="sm" glyph={ false } className="cas-btn" disabled={ busy || !caseId.trim() }
                   onClick={ () => void approveDeletion() }>
                   2. Approve as a different administrator
                 </Button>
@@ -274,7 +273,7 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
                   <input value={ approvalToken } readOnly
                     type="password" placeholder="Provided after second review" autoComplete="off" />
                 </label>
-                <Button variant="danger" size="sm" className="cas-btn cas-danger"
+                <Button data-wcs="components-ws-customers-customeractionssheet" variant="danger" size="sm" glyph={ false } className="cas-btn cas-danger"
                   disabled={ busy || !caseId.trim() || !/^[a-f0-9]{64}$/.test( manifestSha256 ) || approvalToken.length < 24 }
                   onClick={ () => void requestDeletion() }>
                   { busy ? 'Checking deletion…' : '3. Delete approved contact and release identity' }
@@ -311,10 +310,16 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
           padding:10px 14px; text-align:left;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
           background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; cursor:pointer;
+        } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-field){
+          display:flex; align-items:center; justify-content:space-between; gap:12px;
+          width:100%; min-height:var(--tap-min,44px); box-sizing:border-box;
+          padding:10px 14px; text-align:left;
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
+          background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; cursor:pointer;
         }
-        .cas-field:hover:not(:disabled){ border-color:var(--danger,#374151); color:var(--danger,#374151); }
-        .cas-field:disabled{ opacity:0.5; cursor:not-allowed; }
-        .cas-field:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .cas-field:hover:not(:disabled){ border-color:var(--danger,#374151); color:var(--danger,#374151); } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-field:hover:not(:disabled)){ border-color:var(--danger,#374151); color:var(--danger,#374151); }
+        .cas-field:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-field:disabled){ opacity:0.5; cursor:not-allowed; }
+        .cas-field:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-field:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
         .cas-field-label{ flex:0 0 auto; font-weight:600; font-size:14px; }
         .cas-field-value{
           flex:1 1 auto; min-width:0; text-align:right;
@@ -334,14 +339,22 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
           background:var(--surface,#fff); color:var(--text,#1a1a1a);
           font:inherit; font-weight:700; font-size:14px; cursor:pointer;
+        } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-btn){
+          width:100%; min-height:var(--tap-min,44px); box-sizing:border-box;
+          padding:12px 16px;
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
+          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          font:inherit; font-weight:700; font-size:14px; cursor:pointer;
         }
-        .cas-btn:hover:not(:disabled){ background:var(--bg-hover,#f5f5f5); }
-        .cas-btn:disabled{ opacity:0.5; cursor:not-allowed; }
-        .cas-btn:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .cas-btn:hover:not(:disabled){ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-btn:hover:not(:disabled)){ background:var(--bg-hover,#f5f5f5); }
+        .cas-btn:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-btn:disabled){ opacity:0.5; cursor:not-allowed; }
+        .cas-btn:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-btn:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
         .cas-danger{
           border-color:var(--danger,#374151); color:var(--danger,#374151);
+        } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-danger){
+          border-color:var(--danger,#374151); color:var(--danger,#374151);
         }
-        .cas-danger:hover:not(:disabled){ background:var(--danger-bg,#f5f5f5); }
+        .cas-danger:hover:not(:disabled){ background:var(--danger-bg,#f5f5f5); } :global([data-wcs="components-ws-customers-customeractionssheet"].cas-danger:hover:not(:disabled)){ background:var(--danger-bg,#f5f5f5); }
 
       ` }</style>
     </Modal>

@@ -38,10 +38,10 @@ const CbamReport: React.FC<Props> = ( { pack, headingRef, onDownloadJson, onDown
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ pack.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onDownloadCsv }>Download CSV</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onDownloadCsv }>Download CSV</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit entries</Button>
         </div>
       </header>
 

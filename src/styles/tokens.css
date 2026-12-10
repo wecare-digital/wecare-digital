@@ -603,7 +603,7 @@
    * whole point of this change is to leave that 13px scale in place for cards/panels while the
    * controls move to 8px. */
   --control-radius: 8px;
-  /* NOT var(--radius-btn): that resolves to 999px, a full pill (tokens.css:322-326). */
+  /* Fields use their own control geometry, independently of labelled actions. */
   --control-border-w: 1px;                  /* Notion-style thin border (was 2px) */
   --control-border: var(--border);          /* #e5e7eb */
   --control-border-hover: var(--lime);      /* #d1f470 - tokens.css:59. Was hardcoded twice */
@@ -691,14 +691,12 @@ body {
  * import order stops being load-bearing:
  *   - the border was 1.5px here and 2px in button.css. Now 2px in both.
  *   - the mobile override below hardcoded `border-radius:12px`, which is the one declaration
- *     that bypassed the token entirely. It now reads var(--radius-btn), so a button cannot be
+ *     that bypassed the token entirely. It now reads the legacy action radius, so a button cannot be
  *     a pill on desktop and a rounded rectangle on a phone.
  *
- * NOTE --radius-btn RESOLVES TO 999px, NOT THE 13px DECLARED ABOVE. src/styles/inner-ux.css
- * redeclares it on :root and is imported later, so every consumer of this token already gets
- * the home CTA's full pill. The 13px above is therefore a dead default kept for the one case
- * where inner-ux.css is not loaded. Do not "correct" the 13px by changing consumers to match
- * it - measure first.
+ * Canonical --radius-btn remains 13px. Legacy .btn selectors retain their historical
+ * full-pill geometry when inner-ux.css is loaded through --legacy-action-radius.
+ * Do not remove that compatibility role until remaining authenticated consumers are measured.
  * ======================================== */
 
 /* Base shared styles */
@@ -718,7 +716,7 @@ body {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border-radius: var(--radius-btn);
+  border-radius: var(--legacy-action-radius,var(--radius-btn));
   transition: all var(--transition-normal);
   background: #fff;
   color: var(--accent);
@@ -740,7 +738,7 @@ body {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  border-radius: var(--radius-btn);
+  border-radius: var(--legacy-action-radius,var(--radius-btn));
   transition: all var(--transition-normal);
   background: #d1f470;
   color: var(--accent);
@@ -901,11 +899,11 @@ textarea:focus {
   .btn-outline {
     padding: 10px 16px;
     font-size: var(--text-sm);
-    /* var(--radius-btn), NOT the literal 12px this read before. 12px was the only place in
+    /* The legacy action radius, not the literal 12px this read before. 12px was the only place in
        the button system that bypassed the token, so a button was a full pill on a desktop
        and a rounded rectangle on a phone - the same control, two shapes, decided by a
        breakpoint. It lost to button.css's 999px today purely on import order. */
-    border-radius: var(--radius-btn);
+    border-radius: var(--legacy-action-radius,var(--radius-btn));
   }
 }
 

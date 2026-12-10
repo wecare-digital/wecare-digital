@@ -63,19 +63,19 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ reg.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onDownloadIcs }>Download calendar file (.ics)</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</Button>
-          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onDownloadIcs }>Download calendar file (.ics)</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
+            <Button variant="secondary" className="gl-btn" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
         { onNotify ? (
           <div className="gl-no-print">
-            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onNotify }>Turn on browser notifications</Button>
+            <Button variant="secondary" className="gl-btn" onClick={ onNotify }>Turn on browser notifications</Button>
             <p className="gl-hint">{ notifyText ?? 'Optional. Your browser will ask first. The notice only counts items from your entries. Nothing is sent anywhere.' }</p>
           </div>
         ) : null }

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
 import MaybeLayout from '../../../components/MaybeLayout';
 import SubscribeSettings from './subscribe-settings';
+import Button from '../../ui/Button';
 
 interface Props { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -29,8 +30,8 @@ const AutoResponsePageBody: React.FC<Props> = () => {
   return (
     <div>
       <div role="group" aria-label="WhatsApp settings" style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-        <button type="button" aria-pressed={tab === 'triggers'} onClick={() => setTab('triggers')}>Historical keyword mappings</button>
-        <button type="button" aria-pressed={tab === 'subscribe'} onClick={() => setTab('subscribe')}>Subscribe</button>
+        <Button variant="secondary" glyph={ false } aria-pressed={tab === 'triggers'} onClick={() => setTab('triggers')}>Historical keyword mappings</Button>
+        <Button variant="secondary" glyph={ false } aria-pressed={tab === 'subscribe'} onClick={() => setTab('subscribe')}>Subscribe</Button>
       </div>
       {tab === 'subscribe' ? <SubscribeSettings /> : (
         <section aria-label="Historical keyword mappings">

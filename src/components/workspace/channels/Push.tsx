@@ -8,6 +8,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '../../../components/Layout';
 import PageShell, { ShellTab } from '../../../components/PageShell';
 import Button from '../../../components/ui/Button';
+import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import Table from '../../../components/ui/Table';
 import { API_BASE } from '../../../config/constants';
 import { authFetch } from '../../../api/client';
@@ -195,25 +196,22 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 {/* Platform selector */ }
                 <div className="push-field">
                   <label>Platform</label>
-                  <div className="push-platform-btns">
-                    { ( [ 'all', 'ios', 'android' ] as const ).map( p => (
-                      <button key={ p } className={ `push-plat-btn ${pushPlatform === p ? 'active' : ''}` } onClick={ () => setPushPlatform( p ) }>
+                  <PublicSegmentedControl appearance="segments" label="Platform" value={ pushPlatform } onChange={ setPushPlatform }
+                    options={ ( [ 'all', 'ios', 'android' ] as const ).map( p => ({
+                      key: p, label: <>
                         { p === 'ios' && <AppleIcon size={ 14 } /> }
                         { p === 'android' && <AndroidIcon size={ 14 } /> }
                         { p === 'all' && <BellIcon size={ 14 } /> }
                         <span>{ p === 'all' ? 'All' : p === 'ios' ? 'iOS' : 'Android' }</span>
-                      </button>
-                    ) ) }
-                  </div>
+                      </>
+                    }) ) } />
                 </div>
 
                 {/* Target */ }
                 <div className="push-field">
                   <label>Target</label>
-                  <div className="push-platform-btns">
-                    <button className={ `push-plat-btn ${pushTarget === 'broadcast' ? 'active' : ''}` } onClick={ () => setPushTarget( 'broadcast' ) }>Broadcast (All)</button>
-                    <button className={ `push-plat-btn ${pushTarget === 'user' ? 'active' : ''}` } onClick={ () => setPushTarget( 'user' ) }>Specific User</button>
-                  </div>
+                  <PublicSegmentedControl appearance="segments" label="Target" value={ pushTarget } onChange={ setPushTarget }
+                    options={ [ { key: 'broadcast', label: 'Broadcast (All)' }, { key: 'user', label: 'Specific User' } ] as const } />
                 </div>
 
                 { pushTarget === 'user' && (
@@ -367,10 +365,6 @@ const pushStyles = `
 .push-field input,.push-field textarea,.push-field select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:var(--text-md);color:var(--text);background:#fff;min-height:44px;font-family:inherit;box-sizing:border-box}
 .push-field input:focus,.push-field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(209,244,112,.3)}
 .push-field textarea{resize:vertical}
-.push-platform-btns{display:flex;gap:6px;flex-wrap:wrap}
-.push-plat-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1.5px solid var(--border);border-radius:10px;background:#fff;font-size:var(--text-sm);font-weight:500;color:var(--text-muted);cursor:pointer;min-height:44px;font-family:inherit;transition:all .15s}
-.push-plat-btn:hover{border-color:var(--lime);color:var(--accent)}
-.push-plat-btn.active{background:var(--lime);border-color:var(--accent);color:var(--accent);font-weight:600}
 .push-preview{margin:16px 0 8px;padding:16px;background:#f3f4f6;border-radius:10px}
 .push-preview-label{font-size:var(--text-xs);font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
 .push-preview-card{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -400,7 +394,7 @@ const pushStyles = `
 .push-info-box strong{display:block;color:var(--accent);margin-bottom:4px}
 .push-info-box p{margin:0 0 6px;line-height:1.5}
 .push-info-box ul{margin:4px 0 0 16px;padding:0;line-height:1.6}
-@media(max-width:768px){.push-stats{grid-template-columns:1fr}.push-config-grid{grid-template-columns:1fr}.push-platform-btns{flex-wrap:wrap}}
+@media(max-width:768px){.push-stats{grid-template-columns:1fr}.push-config-grid{grid-template-columns:1fr}}
 `;
 if ( typeof document !== 'undefined' ) { const id = 'push-page-styles'; if ( !document.getElementById( id ) ) { const el = document.createElement( 'style' ); el.id = id; el.textContent = pushStyles; document.head.appendChild( el ) } }
 

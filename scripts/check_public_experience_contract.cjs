@@ -88,7 +88,7 @@ console.log('Public experience source contract passed (' + (required.length + 11
 
 assert.ok(read('src/pages/orders/request.tsx').includes('<RotatingHero { ...CHECKOUT_REQUEST_HERO } compact mobileFoundation'), 'Paid request checkout must share the fold-aware Home hero');
 assert.ok(read('src/content/checkoutHero.ts').includes('...CHECKOUT_REVIEW_HERO') && read('src/content/checkoutHero.ts').includes("frame: 'Your request, ready to'"), 'Request hero inherits the four Checkout words and Home rhythm');
-assert.ok((read('src/components/orders/SubmitRequestForm.tsx').match(/>Checkout<\/Button>/g) || []).length === 1 && read('src/components/orders/SubmitRequestForm.tsx').includes('onClick={ pay } disabled={ !price || !noteValid || !canPay }') && read('src/components/orders/DropDocsUploadJourney.tsx').includes('>Checkout</button>'), 'Paid requests use a single Checkout payment action');
+assert.ok((read('src/components/orders/SubmitRequestForm.tsx').match(/>Checkout<\/Button>/g) || []).length === 1 && read('src/components/orders/SubmitRequestForm.tsx').includes('onClick={ pay } disabled={ !price || !noteValid || !canPay }') && />Checkout<\/Button>/.test(read('src/components/orders/DropDocsUploadJourney.tsx')), 'Paid requests use a single Checkout payment action');
 
 assert.ok(!theme.includes('.wc-policy > summary[data-public-disclosure="action"]') && read('src/components/public/PolicyDetails.tsx').includes('--public-action-fill:var(--public-policy-surface);'), 'Policy Details uses shared borderless action geometry with secondary fill');
 assert.ok(!read('src/components/CheckoutProfile.tsx').includes('checkout-required-note'), 'No extra customer details instruction');

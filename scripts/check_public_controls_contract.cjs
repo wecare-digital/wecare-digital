@@ -116,12 +116,12 @@ assert.match(legalSearch,/@media\s*\(max-width:1099px\)\s*\{[^{}]*\.lgd-toc-list
 
 assert.ok(legalSearch.includes('aria-controls={ indexId }') && legalSearch.includes('onClick={ openIndex }'),'Floating shortcut opens the one real index');
 assert.match(legalSearch,/\.lgd-return-to-contents\s*\{[^}]*position:fixed;/,'Floating contents control stays fixed on all widths');
-assert.match(legalSearch,/className="lgd-return-to-contents"[^>]*[\s\S]{0,400}data-wc-action="icon"/,'Floating contents control is a V6 icon action (circular lime surface from the shared theme)');
+assert.match(legalSearch,/<IconButton[^>]*className="lgd-return-to-contents"|className="lgd-return-to-contents"[^>]*[\s\S]{0,400}data-wc-action="icon"/,'Floating contents control is a V6 icon action (circular lime surface from the shared theme)');
 assert.match(legalSearch,/<IconButton icon="close" appearance="public" className="lgd-close-panel"/,'Contents dialog close is the shared IconButton');
 assert.match(legalSearch,/\.lgd-toc-link,\.lgd-toc-group-summary\s*\{[^}]*min-height:var\(--public-picker-option-height\)/,'Index uses the language-picker row height');
 
 assert.doesNotMatch(legalSearch, /<h2>Index<\/h2>|\{ sections\.length \} clauses|aria-label="(?:Find a legal clause|Legal clause index|Matching clauses|Open legal section search)"/, 'No internal terminology in contents controls');
-assert.ok(legalSearch.includes('aria-label="Search this page"') && legalSearch.includes('aria-label="Open page contents"'), 'Plain-language accessible controls');
+assert.ok(legalSearch.includes('aria-label="Search this page"') && /(?:aria-label|ariaLabel)="Open page contents"/.test(legalSearch), 'Plain-language accessible controls');
 
 assert.ok(legalSearch.includes('createPortal( contents, dialogEl )') && legalSearch.includes('dialog.showModal()') && legalSearch.includes('onCancel='), 'One contents list in a native modal with dismissal');
 assert.match(legalSearch,/\.lgd-contents-dialog\[open\][^}]*position:fixed/, 'Floating contents dialog');
@@ -130,3 +130,9 @@ assert.ok(legalSearch.includes('SearchMatchText') && legalSearch.includes('close
 assert.ok(blog.includes('data-public-choice-group="segments"'), 'Blog categories use V8 segments with real links');
 assert.ok(read('src/components/ProductBlogPanel.tsx').includes('<PublicSegmentedControl appearance="segments"'), 'Anew uses shared V8 selection');
 assert.ok(read('src/components/ElsewhereTravelAssistant.tsx').includes('data-public-choice-group="pills" role="group"'), 'Travel preferences share functional choice styling');
+
+{
+  const pushSource=read('src/components/workspace/channels/Push.tsx');
+  assert.ok(pushSource.includes('<PublicSegmentedControl appearance="segments" label="Platform" value={ pushPlatform } onChange={ setPushPlatform }') && pushSource.includes('<PublicSegmentedControl appearance="segments" label="Target" value={ pushTarget } onChange={ setPushTarget }'),'Push platform and audience share V8 selection semantics');
+  assert.ok(!pushSource.includes('push-plat-btn'),'No local push selection paint');
+}

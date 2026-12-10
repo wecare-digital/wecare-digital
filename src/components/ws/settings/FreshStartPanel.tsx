@@ -64,7 +64,7 @@ const FreshStartPanel: React.FC = () => {
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
-        <Button variant="secondary" size="sm" className="fs-btn" onClick={ loadPreview } disabled={ phase === 'loading' }>
+        <Button data-wcs="components-ws-settings-freshstartpanel" variant="secondary" size="sm" glyph={ false } className="fs-btn" onClick={ loadPreview } disabled={ phase === 'loading' }>
           { phase === 'loading' ? 'Checking every table…' : 'Preview what would be deleted' }
         </Button>
       ) }
@@ -97,10 +97,10 @@ const FreshStartPanel: React.FC = () => {
               <input id="fs-phrase" className="fs-input" value={ phrase } onChange={ e => setPhrase( e.target.value ) }
                 autoComplete="off" spellCheck={ false } />
               <div className="fs-actions">
-                <Button variant="danger" size="sm" className="fs-btn fs-danger" onClick={ apply } disabled={ !canApply }>
+                <Button data-wcs="components-ws-settings-freshstartpanel" variant="danger" size="sm" glyph={ false } className="fs-btn fs-danger" onClick={ apply } disabled={ !canApply }>
                   { phase === 'applying' ? 'Deleting…' : `Delete ${ preview.deleteRowTotal + preview.deleteObjectTotal } items` }
                 </Button>
-                <Button variant="secondary" size="sm" className="fs-btn" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</Button>
+                <Button data-wcs="components-ws-settings-freshstartpanel" variant="secondary" size="sm" glyph={ false } className="fs-btn" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } } disabled={ phase === 'applying' }>Cancel</Button>
               </div>
             </>
           ) }
@@ -137,10 +137,10 @@ const FreshStartPanel: React.FC = () => {
         .fs-label{ display:block; margin-bottom:6px; font-size:13px; color:var(--text-secondary,#374151); }
         .fs-input{ width:100%; max-width:240px; min-height:var(--tap-min,44px); padding:8px 10px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); font-size:15px; }
         .fs-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-        .fs-btn{ min-height:var(--tap-min,44px); padding:10px 16px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font-size:14px; font-weight:600; cursor:pointer; }
-        .fs-btn:disabled{ opacity:.55; cursor:not-allowed; }
-        .fs-btn:focus-visible,.fs-input:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
-        .fs-danger{ background:#b42318; border-color:#b42318; color:#fff; }
+        .fs-btn{ min-height:var(--tap-min,44px); padding:10px 16px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font-size:14px; font-weight:600; cursor:pointer; } :global([data-wcs="components-ws-settings-freshstartpanel"].fs-btn){ min-height:var(--tap-min,44px); padding:10px 16px; border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); background:var(--surface,#fff); color:var(--text,#1a1a1a); font-size:14px; font-weight:600; cursor:pointer; }
+        .fs-btn:disabled{ opacity:.55; cursor:not-allowed; } :global([data-wcs="components-ws-settings-freshstartpanel"].fs-btn:disabled){ opacity:.55; cursor:not-allowed; }
+        .fs-btn:focus-visible,.fs-input:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-settings-freshstartpanel"].fs-btn:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .fs-danger{ background:#b42318; border-color:#b42318; color:#fff; } :global([data-wcs="components-ws-settings-freshstartpanel"].fs-danger){ background:#b42318; border-color:#b42318; color:#fff; }
       `}</style>
     </section>
   );

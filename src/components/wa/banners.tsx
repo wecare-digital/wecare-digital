@@ -42,7 +42,7 @@ export const LastSyncIndicator: React.FC<{ at?: number | string; onSync?: () => 
     <div style={ { display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#777' } }>
         <span>Last sync: { timeAgo( at ) }</span>
         { onSync && (
-            <Button variant="secondary" size="sm" data-wc-action-arrow="" onClick={ onSync } disabled={ syncing } style={ {
+            <Button variant="secondary" size="sm" onClick={ onSync } disabled={ syncing } style={ {
                 border: '1px solid #d0d0d0', background: '#fff', borderRadius: 6, cursor: 'pointer',
                 fontSize: 12, padding: '3px 10px', fontWeight: 600,
             } }>{ syncing ? 'Syncing…' : '↻ Sync' }</Button>

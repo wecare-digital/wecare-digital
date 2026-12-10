@@ -205,7 +205,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
             data-progress-ready={ canScrollShelf ? 'true' : undefined }
           >
             { visible.map( listing => (
-              <article key={ listing.slug } className="shop-card" data-public-shelf-card=""
+              <article key={ listing.slug } className="shop-card" data-public-shelf-card="" data-public-shelf-palette="commerce"
                 data-shop-discovery={ listing.discoveryStatus || undefined }
                 data-shop-sku={ listing.displaySku || listing.sku }
                 data-shop-display-sku={ catalogueDisplaySku(listing) }
@@ -235,7 +235,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
           .shop-card{
             flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding);
-            background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime));
           }
           .shop-card-mark{display:flex;align-items:center;justify-content:flex-start;width:44px;max-width:100%;flex:none;background:transparent}
           .shop-card-mark :global(.brand-lockup img){display:block;max-width:100%;height:auto;width:44px;aspect-ratio:1;object-fit:contain;background:transparent}
@@ -257,7 +256,6 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;background:var(--public-brand-lime)}
           @media(max-width:279px){.shop-card-name{font-size:20px}.shop-card-tag{font-size:16px}}
           @media(forced-colors:active){
-            .shop-card{border:1px solid CanvasText}
             .shop-card-name::after{background:CanvasText}
             .shop-grid:focus-visible,.shop-card .shop-card-actions :global(.shop-card-action:focus-visible){outline-color:Highlight}
             .shop-card .shop-card-actions :global(.shop-card-action){border:1px solid ButtonText}

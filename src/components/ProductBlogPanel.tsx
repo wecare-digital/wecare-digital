@@ -147,7 +147,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
             aria-label={ heading } onScroll={ measureShelf }
             data-progress-ready={ canScrollShelf ? 'true' : undefined }>
             { filtered.map( card => (
-              <li key={ card.slug } className="pbp-card" data-public-shelf-card=""
+              <li key={ card.slug } className="pbp-card" data-public-shelf-card="" data-public-shelf-palette="editorial"
                 style={ { '--blog-card-fill': cardPaletteBySlug.get( card.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( card.slug )?.accent } as React.CSSProperties }>
                 <Link className="pbp-link" href={ `/post/${card.slug}/` } prefetch={ false }>
                   <h3 className="pbp-title"><SearchMatchText text={ card.title } query={ query } /></h3>
@@ -229,7 +229,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
 
         .pbp-empty{margin:0}
 
-        .pbp-card{flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding);background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))}
+        .pbp-card{flex-direction:column;gap:12px;padding:var(--public-shelf-card-padding)}
         .pbp-nav{display:flex;flex-direction:column}
         .pbp-card :global(.pbp-link){display:flex;flex-direction:column;gap:12px;min-height:44px;padding:0;text-decoration:none;color:var(--public-brand-green)}
         .pbp-card :global(.pbp-link:hover){text-decoration:underline;text-underline-offset:3px}
@@ -240,7 +240,7 @@ const ProductBlogPanel: React.FC<ProductBlogPanelProps> = ( { cards: initialCard
         .pbp-title::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:8px;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime))}
         .pbp-excerpt{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
         @media(max-width:767px){.pbp-h{font-size:var(--public-mobile-section-size)}.pbp-title{font-size:var(--public-mobile-card-size)}.pbp-search input{font-size:var(--public-mobile-form-font-size)}}
-        @media(forced-colors:active){.pbp-card{border:1px solid CanvasText}.pbp-title::after{background:CanvasText}.pbp-track:focus-visible,.pbp-card :global(.pbp-link:focus-visible){outline-color:Highlight}}
+        @media(forced-colors:active){.pbp-title::after{background:CanvasText}.pbp-track:focus-visible,.pbp-card :global(.pbp-link:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){
           .pbp-search input,.pbp :global(.pbp-browse){transition:none}
         }

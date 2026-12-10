@@ -16,6 +16,7 @@ import FIXED_ITEMS from '../../../content/invoicePresets.json';
 import { DEFAULT_GSTIN } from '../../../config/constants';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import { SERVICE_CHOICES, type ServiceChoice } from '../../../config/services';
+import { publicActionText } from '../../../lib/publicActionNotices';
 import { fetchServicePrices, rupeesFromPaise, type ServicePrice } from '../../../lib/servicePricing';
 import { SETUP_INCOMPLETE_MESSAGE, completeCustomerSetup, ensureCustomerSetup, partialCreateContactId, type CustomerSetupOutcome } from '../../../lib/customer-setup';
 import {
@@ -1290,9 +1291,9 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                         </div>
                       ) ) }
                     </div>
-                    <button type="button" className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
+                    <Button variant="ghost" glyph={ false } className="pf-advanced-toggle" onClick={ () => setShowAdvancedTax( value => !value ) } aria-expanded={ showAdvancedTax }>
                       { showAdvancedTax ? 'Hide advanced tax details' : 'Advanced tax details' }
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="pf-composer-card">
@@ -1415,7 +1416,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
             <div className="pf-tab-body">
               <div className="pf-filter-bar">
                 { STATUS_FILTERS.map( f => (
-                  <button key={ f.id } className={ `btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}` } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</button>
+                  <Button variant={ statusFilter === f.id ? 'primary' : 'secondary' } size="sm" glyph={ false } key={ f.id } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</Button>
                 ) ) }
                 <div style={ { flex: 1 } } />
                 <Button variant="secondary" size="sm" icon="refresh" loading={ invLoading } onClick={ loadInvoices }>Refresh</Button>
@@ -1664,7 +1665,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                    have been an input whose value is discarded on the next load, which is worse
                    than no control at all. The read-only Brand field that replaced it is gone
                    too (owner instruction 2026-10-25). */ }
-              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); let saved = true; try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { saved = false; } setTimeout( () => { setConfigSaving( false ); showMsg( saved ? 'Config saved' : "Couldn't complete. Try again.", saved ? 'success' : 'error' ); }, 300 ); } }>Save Config</Button>
+              <Button variant="primary" size="sm" loading={ configSaving } onClick={ () => { setConfigSaving( true ); let saved = true; try { localStorage.setItem( CFG_KEY, JSON.stringify( config ) ); } catch { saved = false; } setTimeout( () => { setConfigSaving( false ); showMsg( saved ? 'Config saved' : publicActionText( 'failure' ), saved ? 'success' : 'error' ); }, 300 ); } }>Save Config</Button>
             </div>
           ) }
 

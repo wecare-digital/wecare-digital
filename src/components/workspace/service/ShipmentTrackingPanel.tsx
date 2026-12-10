@@ -85,7 +85,7 @@ export default function ShipmentTrackingPanel() {
           placeholder="Order or tracking number"
           style={{minHeight:44,minWidth:0,flex:'1 1 250px',padding:10,
             border:'1px solid var(--border)',borderRadius:10}} />
-        <Button variant="secondary" size="sm" data-wc-action-arrow="" onClick={() => {void load();}} disabled={loading}>
+        <Button variant="secondary" size="sm" onClick={() => {void load();}} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </Button>
       </div>
@@ -100,7 +100,7 @@ export default function ShipmentTrackingPanel() {
             { key: 'fulfilment', header: 'Fulfilment', render: (order: any) => order.fulfillmentStatus || order.orderStatus || order.status || 'Unverified' },
             { key: 'carrier', header: 'Carrier', render: (order: any) => order.carrierName || 'Not recorded' },
             { key: 'tracking', header: 'Tracking number', render: (order: any) => order.trackingNumber || 'Not recorded' },
-            { key: 'details', header: 'Details', render: (order: any) => <Button variant="secondary" size="sm" data-wc-action-arrow="" disabled={detailLoading}
+            { key: 'details', header: 'Details', render: (order: any) => <Button variant="secondary" size="sm" disabled={detailLoading}
               onClick={() => {void lookup(order);}}>View evidence</Button> },
           ]} />
         </div>

@@ -344,9 +344,9 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
                 <div className="controls-row">
                   <div className="filter-tabs">
-                    <button className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ messages.length })</button>
-                    <button className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>? In ({ inboundCount })</button>
-                    <button className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>? Out ({ outboundCount })</button>
+                    <Button data-wcs="components-workspace-channels-sms" variant={ directionFilter === 'all' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'all' ? 'active' : '' } onClick={ () => setDirectionFilter( 'all' ) }>All ({ messages.length })</Button>
+                    <Button data-wcs="components-workspace-channels-sms" variant={ directionFilter === 'inbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'inbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'inbound' ) }>? In ({ inboundCount })</Button>
+                    <Button data-wcs="components-workspace-channels-sms" variant={ directionFilter === 'outbound' ? 'primary' : 'secondary' } glyph={ false } className={ directionFilter === 'outbound' ? 'active' : '' } onClick={ () => setDirectionFilter( 'outbound' ) }>? Out ({ outboundCount })</Button>
                   </div>
                   <WorkspaceSearchField label="Search messages" value={ searchQuery } onChange={ setSearchQuery } className="sms-search" />
                   <Pagination currentPage={ page } totalPages={ totalPages } onPageChange={ setPage } />
@@ -403,7 +403,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     { key: 'content', header: 'Content', cellClassName: 'content-cell', render: tpl => <span title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</span> },
                     { key: 'messageType', header: 'Type', render: tpl => <span className="st-badge">{ tpl.messageType }</span> },
                     { key: 'senderId', header: 'Sender' },
-                    { key: 'actions', header: 'Actions', render: tpl => <><Button variant="secondary" size="sm" className="pick-btn" onClick={ () => handleEditTemplate( tpl ) }>Edit</Button> <Button variant="secondary" size="sm" className="pick-btn" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</Button></> },
+                    { key: 'actions', header: 'Actions', render: tpl => <><Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn" onClick={ () => handleEditTemplate( tpl ) }>Edit</Button> <Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</Button></> },
                   ] } />
                 ) }</div>
                 <div style={ { padding: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid #f3f4f6', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
@@ -415,7 +415,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             {/* ===== MODALS ===== */ }
             <Modal isOpen={ !!( showSendModal ) } onClose={ () => setShowSendModal( false ) } title="Send SMS (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowSendModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendSms } loading={ sending } disabled={ !sendPhone || !sendContent }>Send</Button></> }>
               { feedback }
-              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><Button variant="secondary" size="sm" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
+              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
               <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               { /* The `.form-group` caption is an UNASSOCIATED <label> - no `for`, no wrapped
                    control - so it was never a name source and the native control had no
@@ -443,8 +443,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               { feedback }
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
-              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button variant="secondary" size="sm" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
-                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
+              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
+                { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <Button data-wcs="components-workspace-channels-sms" variant="bare" onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</Button></span> : null; } ) }</div> ) }
               </div>
             </Modal>
 
@@ -484,8 +484,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .region-badge { background: #f3f4f6; color: var(--text-muted); padding: 3px 8px; border-radius: 4px; font-size: var(--text-xs); }
         .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
         .filter-tabs { display: flex; gap: 4px; }
-        .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
-        .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); }
+        .filter-tabs button { padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; } .filter-tabs :global(button[data-wcs="components-workspace-channels-sms"]){ padding: 6px 12px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-size: var(--text-xs); min-height: 44px; }
+        .filter-tabs button.active { background: var(--lime); color: var(--accent); border-color: var(--accent); } .filter-tabs :global(button[data-wcs="components-workspace-channels-sms"].active){ background: var(--lime); color: var(--accent); border-color: var(--accent); }
         .sms-search { width: min(100%, 320px); }
 
         .table-area { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: auto; }
@@ -513,12 +513,12 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .form-group.half { flex: 1; }
         .checkbox-label { display: flex !important; align-items: center; gap: 6px; cursor: pointer; }
         .checkbox-label input[type="checkbox"] { width: auto; margin: 0; }
-        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
-        .pick-btn:hover { background: var(--bg-secondary); }
-        .pick-btn.full-w { width: 100%; }
+        .pick-btn { padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; } :global([data-wcs="components-workspace-channels-sms"].pick-btn){ padding: 8px 12px; background: var(--bg-secondary); border: 1px solid var(--accent); border-radius: 8px; color: #1a1a1a; font-size: var(--text-xs); cursor: pointer; }
+        .pick-btn:hover { background: var(--bg-secondary); } :global([data-wcs="components-workspace-channels-sms"].pick-btn:hover){ background: var(--bg-secondary); }
+        .pick-btn.full-w { width: 100%; } :global([data-wcs="components-workspace-channels-sms"].pick-btn.full-w){ width: 100%; }
         .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
         .tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #f3f4f6; border-radius: 4px; font-size: var(--text-xs); }
-        .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
+        .tag button { background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; } .tag :global(button[data-wcs="components-workspace-channels-sms"]){ background: none; border: none; cursor: pointer; font-size: var(--text-md); padding: 0; }
         .contact-picker { max-width: 360px; }
         .contact-search { width:100%; margin-bottom:10px; }
         .contact-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
@@ -541,9 +541,9 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         }
         @media (max-width: 480px) {
           .tab-header-actions { width: 100%; }
-          .tab-header-actions button { flex: 1; }
+          .tab-header-actions button { flex: 1; } .tab-header-actions :global(button[data-wcs="components-workspace-channels-sms"]){ flex: 1; }
           .filter-tabs { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
-          .filter-tabs button { flex-shrink: 0; }
+          .filter-tabs button { flex-shrink: 0; } .filter-tabs :global(button[data-wcs="components-workspace-channels-sms"]){ flex-shrink: 0; }
         }
       `}</style>
     </>

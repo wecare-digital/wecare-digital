@@ -20,6 +20,7 @@ import CustomerEditor from './CustomerEditor';
 import styles from './CustomerList.module.css';
 import Checkbox from '../../ui/Checkbox';
 import Button from '../../ui/Button';
+import IconButton from '../../ui/IconButton';
 
 type ViewFilter = 'all' | 'address' | 'incomplete' | 'unnamed' | 'unverified';
 const MAX_BULK = 100; // Bound each deliberately confirmed operation; never fire unbounded writes.
@@ -131,9 +132,9 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
       <aside className={styles.detailsPanel} role="dialog" aria-modal="true" aria-labelledby="wsc-detail-name">
         <header className={styles.detailsTop}>
           <div><p className={styles.overline}>Customer record</p><p className={styles.detailHint}>Canonical contact details</p></div>
-          <button data-wc-action="icon" ref={closeRef} type="button" className={styles.iconButton} onClick={onClose} aria-label="Close customer details">
+          <IconButton ref={closeRef} className={styles.iconButton} onClick={onClose} ariaLabel="Close customer details">
             <CloseGlyph />
-          </button>
+          </IconButton>
         </header>
         <div className={styles.detailsScroll} data-wc-no-translate="true">
           <div className={styles.personHero}>
@@ -195,9 +196,9 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
           </section>
         </div>
         <footer className={styles.detailsFooter}>
-          <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={onActions}
+          <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={onActions}
             disabled={!identityId(contact)}>More actions</Button>
-          <Button variant="primary" size="sm" className={styles.primaryButton} onClick={onEdit}
+          <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={onEdit}
             disabled={!identityId(contact)}>Edit contact <ArrowGlyph /></Button>
         </footer>
       </aside>
@@ -484,9 +485,9 @@ const CustomerList: React.FC = () => {
           <p className={styles.description}>One place for customer profiles, WhatsApp identities and delivery details.</p>
         </div>
         <div className={styles.headingButtons}>
-          <button data-wc-action="icon" type="button" className={styles.iconButton} onClick={() => void load()} disabled={loading || bulkBusy}
-            aria-label="Refresh customers" title="Refresh customers"><RefreshGlyph /></button>
-          <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => { endSelection(); setEditorFor('new'); }} disabled={bulkBusy}>
+          <IconButton className={styles.iconButton} onClick={() => void load()} disabled={loading || bulkBusy}
+            ariaLabel="Refresh customers" title="Refresh customers"><RefreshGlyph /></IconButton>
+          <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={() => { endSelection(); setEditorFor('new'); }} disabled={bulkBusy}>
             <PlusGlyph /> Create contact
           </Button>
         </div>
@@ -498,10 +499,10 @@ const CustomerList: React.FC = () => {
         <div className={styles.stats} aria-label="Customer directory summary">
           <div className={styles.statCard}><span>All contacts</span><strong>{loading ? '—' : total}</strong><small>Active customer records</small></div>
           <div className={styles.statCard}><span>With address</span><strong>{loading ? '—' : withAddress}</strong><small>Delivery details saved</small></div>
-          <button type="button" className={styles.statAction} onClick={reviewUnnamed}
+          <Button variant="bare" className={styles.statAction} onClick={reviewUnnamed}
             disabled={loading || bulkBusy} aria-label={'Review ' + unnamed + ' unnamed customer records'}>
             <span>Unnamed customers</span><strong>{loading ? '—' : unnamed}</strong><small>Review and clean up</small>
-          </button>
+          </Button>
         </div>
       )}
 
@@ -509,14 +510,14 @@ const CustomerList: React.FC = () => {
         <div className={styles.toolbar}>
           <WorkspaceSearchField label="Search customers" value={search} onChange={setSearch} disabled={bulkBusy} inputRef={searchRef} autoComplete="off" style={{flex:"1 1 200px"}} /><kbd aria-hidden="true">/</kbd>
           <div className={styles.utilityButtons}>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={exportVisible}
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={exportVisible}
               disabled={loading || bulkBusy || loadError !== '' || visible.length === 0}>Export CSV</Button>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton} disabled={bulkBusy}
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} disabled={bulkBusy}
               onClick={() => setManageOpen(true)}>Manage data</Button>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton}
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton}
               disabled={loading || bulkBusy || Boolean(loadError)}
               onClick={() => setErasureReviewOpen(true)}>Review deletion scope</Button>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton}
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton}
               disabled={loading || total === 0 || bulkBusy}
               onClick={() => selecting ? endSelection() : setSelecting(true)}>
               {selecting ? 'Done' : 'Select'}
@@ -526,16 +527,16 @@ const CustomerList: React.FC = () => {
 
         <div className={styles.filterBar}>
           <div className={styles.tabs} role="group" aria-label="Filter customers">
-            <button type="button" className={filter === 'all' ? styles.activeTab : styles.tab}
-              disabled={bulkBusy} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span>{total}</span></button>
-            <button type="button" className={filter === 'unnamed' ? styles.activeTab : styles.tab}
-              disabled={bulkBusy} aria-pressed={filter === 'unnamed'} onClick={() => setFilter('unnamed')}>Unnamed <span>{unnamed}</span></button>
-            <button type="button" className={filter === 'unverified' ? styles.activeTab : styles.tab}
-              disabled={bulkBusy} aria-pressed={filter === 'unverified'} onClick={() => setFilter('unverified')}>Unverified <span>{unverified}</span></button>
-            <button type="button" className={filter === 'address' ? styles.activeTab : styles.tab}
-              disabled={bulkBusy} aria-pressed={filter === 'address'} onClick={() => setFilter('address')}>With address <span>{withAddress}</span></button>
-            <button type="button" className={filter === 'incomplete' ? styles.activeTab : styles.tab}
-              disabled={bulkBusy} aria-pressed={filter === 'incomplete'} onClick={() => setFilter('incomplete')}>Needs details <span>{incomplete}</span></button>
+            <Button variant="secondary" glyph={ false } className={filter === 'all' ? styles.activeTab : styles.tab}
+              disabled={bulkBusy} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All <span>{total}</span></Button>
+            <Button variant="secondary" glyph={ false } className={filter === 'unnamed' ? styles.activeTab : styles.tab}
+              disabled={bulkBusy} aria-pressed={filter === 'unnamed'} onClick={() => setFilter('unnamed')}>Unnamed <span>{unnamed}</span></Button>
+            <Button variant="secondary" glyph={ false } className={filter === 'unverified' ? styles.activeTab : styles.tab}
+              disabled={bulkBusy} aria-pressed={filter === 'unverified'} onClick={() => setFilter('unverified')}>Unverified <span>{unverified}</span></Button>
+            <Button variant="secondary" glyph={ false } className={filter === 'address' ? styles.activeTab : styles.tab}
+              disabled={bulkBusy} aria-pressed={filter === 'address'} onClick={() => setFilter('address')}>With address <span>{withAddress}</span></Button>
+            <Button variant="secondary" glyph={ false } className={filter === 'incomplete' ? styles.activeTab : styles.tab}
+              disabled={bulkBusy} aria-pressed={filter === 'incomplete'} onClick={() => setFilter('incomplete')}>Needs details <span>{incomplete}</span></Button>
           </div>
           <label className={styles.sortControl}>
             <span>Sort</span>
@@ -558,7 +559,7 @@ const CustomerList: React.FC = () => {
                 <small>{protectedVisible} protected or unidentified record(s) cannot be bulk-selected.</small>
               )}
             </div>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton}
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton}
               disabled={bulkBusy || selectableVisible.length === 0} onClick={selectEligible}>
               Select {Math.min(selectableVisible.length, MAX_BULK)} eligible
             </Button>
@@ -584,7 +585,7 @@ const CustomerList: React.FC = () => {
           <div className={styles.stateMessage} role="alert">
             <h2>Could not load customers</h2>
             <p>{loadError}</p>
-            <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={() => void load()}>Retry</Button>
+            <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={() => void load()}>Retry</Button>
           </div>
         ) : visible.length === 0 ? (
           <div className={styles.stateMessage}>
@@ -592,8 +593,8 @@ const CustomerList: React.FC = () => {
             <h2>{search || filter !== 'all' ? 'No matching customers' : 'Your customer directory is empty'}</h2>
             <p>{search || filter !== 'all' ? 'Try another search or filter.' : 'Create your first contact to begin.'}</p>
             {search || filter !== 'all'
-              ? <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>
-              : <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => setEditorFor('new')}><PlusGlyph />Create contact</Button>}
+              ? <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>
+              : <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={() => setEditorFor('new')}><PlusGlyph />Create contact</Button>}
           </div>
         ) : (
           <ul className={styles.customerList} aria-label="Customers" data-wc-no-translate="true">
@@ -609,7 +610,7 @@ const CustomerList: React.FC = () => {
                       title={isBulkEligible(contact) ? 'Select for reviewed cleanup' : 'Protected: review individually'} />
                   </label>
                 )}
-                <button type="button" className={styles.rowMain} onClick={() => openDetails(contact)}
+                <Button variant="bare" className={styles.rowMain} onClick={() => openDetails(contact)}
                   aria-label={(selecting ? 'Select ' : 'View ') + displayName(contact)}>
                   <span className={styles.personCell}>
                     <span className={styles.avatar} aria-hidden="true">{initials(contact)}</span>
@@ -639,7 +640,7 @@ const CustomerList: React.FC = () => {
                     <span>{formatUpdated(contact.updatedAt)}</span>
                     <ArrowGlyph />
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -664,7 +665,7 @@ const CustomerList: React.FC = () => {
               : 'Archive keeps customer history. Permanent erasure is unavailable.'}</small>
           </div>
           <div className={styles.bulkActions}>
-            <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => void bulkArchive()}
+            <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={() => void bulkArchive()}
               disabled={bulkBusy}>{bulkBusy ? 'Archiving…' : 'Archive selected'}</Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import Button from '../../ui/Button';
 import Select from '../../ui/Select';
 /**
  * A staff-side editor for the canonical F001 Subscribe profile.
@@ -15,7 +16,7 @@ import {
 } from '../../../lib/address-format';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import styles from './CustomerEditor.module.css';
-import Button from '../../ui/Button';
+import IconButton from '../../ui/IconButton';
 
 interface Props {
   contact?: Contact | null;
@@ -281,9 +282,9 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
               {editing ? 'Update the existing customer profile.' : 'Save a new contact to the canonical customer directory.'}
             </p>
           </div>
-          <button data-wc-action="icon" type="button" className={styles.close} onClick={onClose} disabled={saving} aria-label="Close customer editor">
+          <IconButton className={styles.close} onClick={onClose} disabled={saving} ariaLabel="Close customer editor">
             <span aria-hidden="true">×</span>
-          </button>
+          </IconButton>
         </header>
 
         <nav className={styles.progress} aria-label="Form progress">
@@ -398,7 +399,7 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
             {error && <div className={styles.error} role="alert">{error}</div>}
             {duplicate && (
-              <Button variant="secondary" size="sm" data-wc-action-arrow="" className={styles.existing} onClick={() => onExisting(duplicate)}>
+              <Button size="sm" variant="secondary" className={styles.existing} onClick={() => onExisting(duplicate)}>
                 View existing customer: {duplicate.name || duplicate.phone}
               </Button>
             )}
@@ -406,13 +407,12 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
           <footer className={styles.footer}>
             {stage > 0 ? (
-              <Button variant="secondary" size="sm" className={styles.secondary} onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</Button>
+              <Button size="sm" variant="secondary" className={styles.secondary} onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</Button>
             ) : (
-              <Button variant="secondary" size="sm" className={styles.secondary} onClick={onClose} disabled={saving}>Cancel</Button>
+              <Button size="sm" variant="secondary" className={styles.secondary} onClick={onClose} disabled={saving}>Cancel</Button>
             )}
-            <Button variant="primary" size="sm" type="submit" className={styles.primary} disabled={saving}>
+            <Button type="submit" size="sm" variant="primary" className={styles.primary} disabled={saving}>
               {saving ? 'Saving…' : pendingIdentityContactId ? 'Complete customer setup' : stage === 2 ? (editing ? 'Save changes' : 'Create contact') : 'Continue'}
-              {!saving && <span aria-hidden="true">→</span>}
             </Button>
           </footer>
         </form>
