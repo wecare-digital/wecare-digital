@@ -9,6 +9,10 @@ export interface TabItem {
   id: string;
   label: string;
   count?: number;
+  icon?: React.ReactNode;
+  accessibleLabel?: string;
+  tabId?: string;
+  panelId?: string;
   disabled?: boolean;
 }
 
@@ -16,8 +20,9 @@ interface TabsProps {
   items: TabItem[];
   activeTab: string;
   onChange: (tabId: string) => void;
-  variant?: 'main' | 'sub';
+  variant?: 'main' | 'sub' | 'band';
   className?: string;
+  ariaLabel?: string;
 }
 
 const Tabs: React.FC<TabsProps> = ({
@@ -26,6 +31,7 @@ const Tabs: React.FC<TabsProps> = ({
   onChange,
   variant = 'main',
   className = '',
+  ariaLabel,
 }) => {
   const tabsRef = useRef<HTMLDivElement>(null);
   const focusableTab = items.find(i => i.id === activeTab && !i.disabled)?.id ?? items.find(i => !i.disabled)?.id;
@@ -68,15 +74,19 @@ const Tabs: React.FC<TabsProps> = ({
     <div
       ref={tabsRef}
       data-wc-tabs=""
-      className={`tabs tabs-${variant} ${className}`}
+      className={`${variant === 'band' ? 'tabs-band' : `tabs tabs-${variant}`} ${className}`}
       role="tablist"
       aria-orientation="horizontal"
+      aria-label={ariaLabel}
     >
       {items.map((item, index) => (
         <button
           key={item.id}
           type="button"
           role="tab"
+          id={item.tabId}
+          aria-label={item.accessibleLabel}
+          aria-controls={item.panelId}
           aria-selected={activeTab === item.id}
           tabIndex={focusableTab === item.id ? 0 : -1}
           data-tab-id={item.id}
@@ -86,7 +96,8 @@ const Tabs: React.FC<TabsProps> = ({
           onKeyDown={(e) => handleKeyDown(e, index)}
           disabled={item.disabled || false}
         >
-          {item.label}
+          {item.icon}
+          {item.icon ? <span>{item.label}</span> : item.label}
           {item.count !== undefined && (
             <span className="tab-count">({item.count})</span>
           )}

@@ -16,6 +16,7 @@
  */
 import React from 'react';
 import ActionLink from '../ui/ActionLink';
+import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import Button from '../ui/Button';
 import ContextualFeedback from '../ui/ContextualFeedback';
 import Select from '../ui/Select';
@@ -52,7 +53,7 @@ const NoticeView: React.FC<{ notice: Notice }> = ( { notice } ) => notice
 
 const emptyDraft = { fileName: '', locator: '', passage: '', fieldId: '' };
 
-const CasesWorkspace: React.FC = () => {
+const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCalculator } ) => {
   const [ title, setTitle ] = React.useState( '' );
   const [ site, setSite ] = React.useState( '' );
   const [ model, setModel ] = React.useState<ReportModel | null>( null );
@@ -223,16 +224,7 @@ const CasesWorkspace: React.FC = () => {
   return (
     <div className="gl-wrap" data-gl-tool="cases">
       <GreenLedgerStyles />
-      <section className="gl-intro" aria-labelledby="mc-cases-heading">
-        <h2 id="mc-cases-heading">Keep an assessment with its evidence</h2>
-        <p>Start from a file exported by the free energy calculator, record the documents each figure rests on, mark what you have checked and save numbered versions.</p>
-        <ul className="gl-list">
-          <li>Free. No login, no email and no payment.</li>
-          <li>Everything stays on your device. The case is saved as a file you download, and nothing you enter is sent to a server. The site&apos;s general page analytics still apply, as on every page.</li>
-          <li>Every figure is recomputed from its inputs each time you open a case.</li>
-          <li>A blank field is UNKNOWN, never 0. Emissions are UNKNOWN in this version.</li>
-          <li>&quot;Confirmed&quot; is your own statement. Nobody else has reviewed it.</li>
-        </ul>
+      <section className="gl-intro" aria-label="Open a case">
         <div className="gl-grid gl-no-print">
           <div className="gl-field">
             <label htmlFor="mc-start" className="gl-label">New case from a calculator file (JSON)</label>
@@ -244,7 +236,7 @@ const CasesWorkspace: React.FC = () => {
           </div>
         </div>
         <div className="gl-actions gl-no-print">
-          <ActionLink variant="secondary" href="/atmos/mattercount/energy-calculator/">Open the energy calculator</ActionLink>
+          <ActionLink variant="secondary" href={ MATTERCOUNT_TOOLS[ 0 ].href } onClick={ event => { if ( onOpenCalculator && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey ) { event.preventDefault(); onOpenCalculator(); } } }>Open the energy calculator</ActionLink>
         </div>
         { !model ? <NoticeView notice={ notice } /> : null }
       </section>
@@ -282,7 +274,7 @@ const CasesWorkspace: React.FC = () => {
           ) : null }
 
           <fieldset className="gl-fieldset"><legend>3. Evidence</legend>
-            <p className="gl-hint">Record each document a figure rests on. A chosen file is read in your browser only to compute its checksum. The checksum shows the file has not changed since you recorded it. It does not show the document is genuine.</p>
+            <p className="gl-hint">Files stay on this device. A checksum checks for changes.</p>
             <div className="gl-grid">
               <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-file">Choose a file (optional)</label>
                 <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } />
@@ -332,7 +324,7 @@ const CasesWorkspace: React.FC = () => {
           </fieldset>
 
           <fieldset className="gl-fieldset"><legend>5. Save and issue</legend>
-            <p className="gl-hint">Saving adds a numbered version and downloads your case file. Keep that file: it is the only copy. Marking the latest version as issued records your decision to treat it as final. It is not a review by anyone else.</p>
+            <p className="gl-hint">Keep the downloaded case file. Issuing records your own decision.</p>
             <div className="gl-actions">
               <Button variant="primary" onClick={ onSaveVersion }>Save version and download</Button>
               <Button variant="secondary" onClick={ onIssue } disabled={ !latest || dirty || latestIssued || openVersion !== latest.version }>Mark latest version as issued</Button>

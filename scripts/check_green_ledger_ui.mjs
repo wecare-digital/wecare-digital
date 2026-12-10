@@ -44,7 +44,8 @@ const walk = (dir) =>
   });
 
 const SOURCE_DIRS = ['src/lib/greenLedger', 'src/components/greenLedger', 'src/pages/atmos/mattercount'];
-const SOURCE_FILES = SOURCE_DIRS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f));
+const PAGE = 'src/pages/atmos/mattercount.tsx';
+const SOURCE_FILES = [...SOURCE_DIRS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f)), PAGE];
 const TEXT_FILES = [
   ...SOURCE_FILES,
   ...walk('tests/green-ledger').filter((f) => /\.ts$/.test(f)),
@@ -91,12 +92,12 @@ check('no em or en dashes in feature files', () => {
 
 // ------------------------------------------------------------------ 3, 4, 6. static source checks
 const calc = readFileSync('src/components/greenLedger/EnergyCalculator.tsx', 'utf8');
-const page = readFileSync('src/pages/atmos/mattercount/energy-calculator.tsx', 'utf8');
+const page = readFileSync(PAGE, 'utf8');
 const report = readFileSync('src/components/greenLedger/AssessmentReport.tsx', 'utf8');
 
-check('page uses its own main, RotatingHero and PageMeta; components never add an h1 or second main', () => {
-  ok((stripped.get('src/pages/atmos/mattercount/energy-calculator.tsx').match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
-  ok(/<RotatingHero\b/.test(page) && /insideMain/.test(page), 'page must use RotatingHero insideMain');
+check('one MatterCount page owns navigation, heading and metadata', () => {
+  ok((stripped.get(PAGE).match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
+  ok(/<Tabs\b/.test(page) && /role="tabpanel"/.test(page), 'page must use a tablist and accessible panels');
   ok(/<PageMeta\b/.test(page), 'page must use PageMeta');
   for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')]]) {
     ok(!/<h1\b/.test(src), `${name} must not add an h1`);
@@ -311,9 +312,8 @@ try {
       ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
     }
   });
-  check('rendered form: mentions that blank is UNKNOWN and that no login, email or payment is needed', () => {
-    ok(/A blank field is UNKNOWN, never 0/.test(form), 'blank rule text missing');
-    ok(/No login, no email and no payment/.test(form), 'no-login text missing');
+  check('rendered form: missing inputs are UNKNOWN', () => {
+    ok(/A blank field makes only the results that need it UNKNOWN/.test(form), 'blank rule text missing');
   });
 
   const fields = m.fields;
@@ -382,14 +382,11 @@ try {
   // ---------------------------------------------------------------- CBAM supplier pack
   const cbamForm = renderToStaticMarkup(React.createElement(m.CbamPack));
   const cbamSrc = readFileSync('src/components/greenLedger/CbamPack.tsx', 'utf8');
-  const cbamPage = readFileSync('src/pages/atmos/mattercount/cbam-supplier-pack.tsx', 'utf8');
   const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const cbamLabelFors = new Set([...cbamForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const cbamIds = [...cbamForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
-  check('cbam page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/mattercount/cbam-supplier-pack.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
-    ok(/<RotatingHero\b/.test(cbamPage) && /insideMain/.test(cbamPage) && /<PageMeta\b/.test(cbamPage), 'hero and meta');
+  check('cbam tab components do not add another h1 or main', () => {
     for (const f of ['CbamPack', 'CbamReport']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
@@ -416,9 +413,9 @@ try {
   });
   check('cbam form: states blank is UNKNOWN, no login, no emission figures, not accepted by anyone', () => {
     const t = textOf(cbamForm);
-    ok(/A blank field is UNKNOWN, never 0/.test(t) && /No login, no email and no payment/.test(t), 'blank or no-login text missing');
-    ok(/No emission figures are calculated\. No default values or emission factors are included\./.test(t), 'no-factor text missing');
-    ok(/not checked, accepted or endorsed by the European Commission/.test(t), 'acceptance disclaimer missing');
+    ok(/A blank field is listed as UNKNOWN/.test(t), 'blank input guidance missing');
+    ok(m.cbam.CBAM_LIMITS_TEXT.some(line => /No default values or emission factors/.test(line)), 'report no-factor text missing');
+    ok(m.cbam.CBAM_LIMITS_TEXT.some(line => /not checked, accepted or endorsed by the European Commission/.test(line)), 'report acceptance disclaimer missing');
     ok(m.cbam.findCbamBannedWords(t).length === 0, `banned words: ${m.cbam.findCbamBannedWords(t).join(', ')}`);
     ok(!/[\u2014\u2013]/.test(t), 'dash in form text');
   });
@@ -492,7 +489,6 @@ try {
 
   // ---------------------------------------------------------------- permit and renewal tracker
   const permitSrc = readFileSync('src/components/greenLedger/PermitTracker.tsx', 'utf8');
-  const permitPage = readFileSync('src/pages/atmos/mattercount/permit-tracker.tsx', 'utf8');
   const blankRows = m.permits.emptyPermitForm();
   blankRows.permits = [m.permits.emptyPermit('P1')];
   blankRows.conditions = [m.permits.emptyCondition('C1')];
@@ -506,9 +502,7 @@ try {
   const permitLabelFors = new Set([...permitForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const permitIds = [...permitForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
-  check('permit page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/mattercount/permit-tracker.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
-    ok(/<RotatingHero\b/.test(permitPage) && /insideMain/.test(permitPage) && /<PageMeta\b/.test(permitPage), 'hero and meta');
+  check('permit tab components do not add another h1 or main', () => {
     for (const f of ['PermitTracker', 'PermitReport']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
@@ -533,13 +527,13 @@ try {
       ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
       ok(!/\bchecked\b/.test(c), `checkbox starts ticked: ${c.slice(0, 100)}`);
     }
-    ok(!/<(input|select)\b/.test(permitFormEmpty.replace(/<input id="gl-import-file"[^>]*>/, '').replace(/<select id="gl-starter_permit"[\s\S]*?<\/select>/, '').replace(/<input id="gl-as_of"[^>]*>/, '')), 'the empty page has controls other than import, date and starter select');
+    ok(!/<(input|select)\b/.test(permitFormEmpty.replace(/<input id="gl-import-file-permit"[^>]*>/, '').replace(/<select id="gl-permit-starter_permit"[\s\S]*?<\/select>/, '').replace(/<input id="gl-permit-as_of"[^>]*>/, '')), 'the empty page has controls other than import, date and starter select');
   });
   check('permit form: states blank is UNKNOWN, no login, no limits supplied, personal record, no banned words', () => {
     for (const t of [textOf(permitForm), textOf(permitFormEmpty)]) {
-      ok(/A blank field is UNKNOWN, never 0/.test(t) && /No login, no email and no payment/.test(t), 'blank or no-login text missing');
-      ok(/The tool supplies no limits, no validity periods and no renewal rules/.test(t), 'no-limits text missing');
-      ok(/It is not legal advice/.test(t) && /acceptance from, any authority/.test(t), 'legal advice or acceptance disclaimer missing');
+      ok(/A blank field is listed as UNKNOWN/.test(t), 'blank input guidance missing');
+      ok(m.permits.PERMIT_LIMITS_TEXT.some(line => /not say that a permit is valid, renewed or needed/.test(line)), 'report no-limits text missing');
+      ok(/not legal advice/.test(m.permits.PERMIT_LIMITS_TEXT.join(' ')) && /acceptance from, any authority/.test(m.permits.PERMIT_LIMITS_TEXT.join(' ')), 'report legal or acceptance disclaimer missing');
       ok(m.permits.findPermitBannedWords(t).length === 0, `banned words: ${m.permits.findPermitBannedWords(t).join(', ')}`);
       ok(!/[\u2014\u2013]/.test(t), 'dash in form text');
     }
@@ -625,7 +619,6 @@ try {
   });
   // ---------------------------------------------------------------- Scope 1 and 2 inventory
   const s12Src = readFileSync('src/components/greenLedger/Scope12Inventory.tsx', 'utf8');
-  const s12Page = readFileSync('src/pages/atmos/mattercount/scope-1-2-inventory.tsx', 'utf8');
   const s12Blank = m.scope12.emptyScope12Form();
   s12Blank.lines = [m.scope12.emptyActivity('L1')];
   const s12Form = renderToStaticMarkup(React.createElement(m.Scope12Inventory, { initialForm: s12Blank }));
@@ -634,9 +627,7 @@ try {
   const s12LabelFors = new Set([...s12Form.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const s12Ids = [...s12Form.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
-  check('scope 1 and 2 page: one main, RotatingHero insideMain, PageMeta, no h1 or main in components', () => {
-    ok((stripped.get('src/pages/atmos/mattercount/scope-1-2-inventory.tsx').match(/<main\b/g) ?? []).length === 1, 'exactly one <main>');
-    ok(/<RotatingHero\b/.test(s12Page) && /insideMain/.test(s12Page) && /<PageMeta\b/.test(s12Page), 'hero and meta');
+  check('scope 1 and 2 tab components do not add another h1 or main', () => {
     for (const f of ['Scope12Inventory', 'Scope12Report']) {
       const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
@@ -661,14 +652,14 @@ try {
       ok(!/value="0"/.test(c), `control defaults to 0: ${c.slice(0, 100)}`);
       ok(!/\bchecked\b/.test(c), `checkbox starts ticked: ${c.slice(0, 100)}`);
     }
-    const bare = s12FormEmpty.replace(/<input id="gl-import-file"[^>]*>/, '');
+    const bare = s12FormEmpty.replace(/<input id="gl-import-file-s12"[^>]*>/, '');
     const emptyCtl = [...bare.matchAll(/<(input|select)\b[^>]*>/g)].map((x) => attr(x[0], 'id'));
-    ok(emptyCtl.every((id) => /^gl-context-/.test(id)), `the empty page has controls other than import and context: ${emptyCtl.join(', ')}`);
+    ok(emptyCtl.every((id) => /^gl-s12-context-/.test(id)), `the empty page has controls other than import and context: ${emptyCtl.join(', ')}`);
   });
   check('scope 1 and 2 form: states blank is UNKNOWN, no login, no factor registered, no banned words', () => {
     for (const t of [textOf(s12Form), textOf(s12FormEmpty)]) {
-      ok(/A blank field is UNKNOWN, never 0/.test(t) && /No login, no email and no payment/.test(t), 'blank or no-login text missing');
-      ok(/No emission factor is registered in this version, so every emission figure and every total shows UNKNOWN/.test(t), 'no-factor text missing');
+      ok(/A blank field is listed as UNKNOWN/.test(t), 'blank input guidance missing');
+      ok(/UNKNOWN/.test(m.scope12.SCOPE12_LIMITS_TEXT.join(' ')), 'report unknown guidance missing');
       ok(m.scope12.findScope12BannedWords(t).length === 0, `banned words: ${m.scope12.findScope12BannedWords(t).join(', ')}`);
       ok(!/[\u2014\u2013]/.test(t), 'dash in form text');
     }

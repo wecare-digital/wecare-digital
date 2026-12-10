@@ -32,7 +32,6 @@ import {
   parsePermitImport,
   permitFileName,
   permitLabel,
-  PERMIT_LIMITS_TEXT,
 } from '../../lib/greenLedger/permits';
 import type { CsvTable, PermitError, PermitForm, PermitRegister, TableName } from '../../lib/greenLedger/permits';
 import { ACTION_FIELDS, CHECKLIST_FIELDS, CONDITION_FIELDS, MEASUREMENT_FIELDS, PARAMETER_FIELDS, PERMIT_FIELDS, STARTER_CHECKLIST } from '../../lib/greenLedger/permitFields';
@@ -149,7 +148,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
 
   const errorFor = ( key: string ): string | undefined => errors.find( ( e ) => e.field === key )?.message;
   const focusField = ( key: string ): void => {
-    ( document.getElementById( domId( key ) ) ?? formHeadingRef.current )?.focus();
+    ( document.getElementById( domId( `permit.${ key }` ) ) ?? formHeadingRef.current )?.focus();
   };
 
   const onImport = ( e: React.ChangeEvent<HTMLInputElement> ): void => {
@@ -222,12 +221,12 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
   const field = ( table: TableName, rowId: string, spec: FieldSpec, value: string | boolean, links?: readonly FieldOption[] ): React.ReactNode => {
     const key = `${ table }.${ rowId }.${ spec.id }`;
     if ( spec.kind === 'checkbox' ) {
-      return <CheckboxField key={ key } idBase={ key } spec={ spec } checked={ value === true } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } />;
+      return <CheckboxField key={ key } idBase={ `permit.${ key }` } spec={ spec } checked={ value === true } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } />;
     }
     if ( spec.kind === 'select' ) {
-      return <SelectField key={ key } idBase={ key } spec={ spec } value={ String( value ) } options={ spec.options ?? links ?? [ CHOOSE ] } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } error={ errorFor( key ) } />;
+      return <SelectField key={ key } idBase={ `permit.${ key }` } spec={ spec } value={ String( value ) } options={ spec.options ?? links ?? [ CHOOSE ] } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } error={ errorFor( key ) } />;
     }
-    return <TextField key={ key } idBase={ key } spec={ spec } value={ String( value ) } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } error={ errorFor( key ) } />;
+    return <TextField key={ key } idBase={ `permit.${ key }` } spec={ spec } value={ String( value ) } onChange={ ( v ) => patch( table, rowId, { [ spec.id ]: v } ) } error={ errorFor( key ) } />;
   };
 
   const section = (
@@ -262,23 +261,11 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
 
   return (
     <div className="gl-wrap">
-      <section className="gl-intro" aria-labelledby="gl-intro-heading">
-        <h2 id="gl-intro-heading">Keep track of your permits, limits and renewal dates</h2>
-        <p>
-          List each permit or consent you hold, copy its dates and limits from the document, and add your own measurements.
-          The tool counts days, shows which renewals are near, compares your numbers with the limits you typed, and lists what is still unknown.
-        </p>
-        <ul className="gl-list">
-          <li>Free. No login, no email and no payment.</li>
-          <li>The register is built in your browser. { PRODUCT_NAME } does not send what you type to a server and does not store it. Save a file if you want to keep it. The site&apos;s general page analytics still apply, and they never include what you type.</li>
-          <li>A blank field is UNKNOWN, never 0. Type 0 only when the value really is zero.</li>
-          <li>The tool supplies no limits, no validity periods and no renewal rules. Every date and limit comes from you.</li>
-          { PERMIT_LIMITS_TEXT.slice( 0, 2 ).map( ( t ) => <li key={ t }>{ t }</li> ) }
-        </ul>
+      <section className="gl-intro" aria-label="Import permit register">
         <div className="gl-import gl-no-print">
-          <label htmlFor="gl-import-file" className="gl-label">Open a saved register (JSON file)</label>
-          <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
-          <p className="gl-hint">The file is read in your browser. Files with unknown fields, or changed after they were saved, are refused.</p>
+          <label htmlFor="gl-import-file-permit" className="gl-label">Open a saved register (JSON file)</label>
+          <input id="gl-import-file-permit" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+
         </div>
         { notice ? (
           <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
@@ -290,17 +277,17 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
-        <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Your permits</h2>
+      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-permit">
+        <h2 id="gl-form-heading-permit" tabIndex={ -1 } ref={ formHeadingRef }>Your permits</h2>
         <p className="gl-hint">Every field is optional. A blank field is listed as UNKNOWN. Use plain digits and a point for decimals, for example 100 or 0.5. Dates are written YYYY-MM-DD.</p>
 
         { errors.length > 0 ? (
-          <div className="gl-error-summary" role="alert" tabIndex={ -1 } ref={ summaryRef } aria-labelledby="gl-error-summary-heading">
-            <h3 id="gl-error-summary-heading">There { errors.length === 1 ? 'is 1 problem' : `are ${ errors.length } problems` } with your entries</h3>
+          <div className="gl-error-summary" role="alert" tabIndex={ -1 } ref={ summaryRef } aria-labelledby="gl-error-summary-heading-permit">
+            <h3 id="gl-error-summary-heading-permit">There { errors.length === 1 ? 'is 1 problem' : `are ${ errors.length } problems` } with your entries</h3>
             <ul>
               { errors.map( ( e, i ) => (
                 <li key={ `${ e.field }-${ i }` }>
-                  <a href={ `#${ domId( e.field ) }` } onClick={ ( ev ) => { ev.preventDefault(); focusField( e.field ); } }>{ e.message }</a>
+                  <a href={ `#${ domId( `permit.${ e.field }` ) }` } onClick={ ( ev ) => { ev.preventDefault(); focusField( e.field ); } }>{ e.message }</a>
                 </li>
               ) ) }
             </ul>
@@ -310,7 +297,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         <fieldset className="gl-fieldset">
           <legend>Date to count from</legend>
           <div className="gl-grid">
-            <TextField idBase="as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ setAsOf } error={ errorFor( 'as_of' ) } />
+            <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ setAsOf } error={ errorFor( 'as_of' ) } />
           </div>
         </fieldset>
 
@@ -324,7 +311,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
           <legend>Renewal steps</legend>
           <p className="gl-hint">Write your own steps, or add the starter steps and edit them. The starter steps are plain reminders and state no legal requirement.</p>
           <div className="gl-grid">
-            <SelectField idBase="starter_permit" spec={ STARTER_SPEC } value={ starterPermit } options={ permitOptions } onChange={ setStarterPermit } />
+            <SelectField idBase="permit.starter_permit" spec={ STARTER_SPEC } value={ starterPermit } options={ permitOptions } onChange={ setStarterPermit } />
           </div>
           <div className="gl-actions">
             <Button type="button" className="gl-btn" variant="secondary" onClick={ addStarter }>Add starter steps</Button>

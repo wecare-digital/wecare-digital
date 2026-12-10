@@ -75,11 +75,6 @@ const expected = new Map(publicPages.map(({ path, name }) => [
 for (const [path, eyebrow] of [
   ['/get-kosh', 'GetKosh by WECARE.DIGITAL'],
   ['/udyam-bids', 'UdyamBids by WECARE.DIGITAL'],
-  // MatterCount tools share the product eyebrow (badgeLabel since #2688/#2807).
-  ['/atmos/mattercount/energy-calculator', 'MatterCount by WECARE.DIGITAL'],
-  ['/atmos/mattercount/cbam-supplier-pack', 'MatterCount by WECARE.DIGITAL'],
-  ['/atmos/mattercount/permit-tracker', 'MatterCount by WECARE.DIGITAL'],
-  ['/atmos/mattercount/scope-1-2-inventory', 'MatterCount by WECARE.DIGITAL'],
   ['/auth', null],
   ['/checkout', null],
 ]) expected.set(path, eyebrow);
