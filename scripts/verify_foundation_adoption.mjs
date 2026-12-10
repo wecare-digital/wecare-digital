@@ -135,9 +135,9 @@ async function categories(page,kind){
   assert.equal(await selected.count(),1);
   const states=await children.evaluateAll(nodes=>nodes.map(el=>({tag:el.tagName,selected:el.matches('[aria-current="page"],[aria-pressed="true"]'),radius:getComputedStyle(el).borderTopLeftRadius,height:el.getBoundingClientRect().height,fill:getComputedStyle(el).backgroundColor,edge:getComputedStyle(el).boxShadow})));
   for(const state of states){
-    assert.equal(state.radius,'12px');
+    assert.equal(state.radius,'8px');
     assert.ok(state.height>=43.5);
-    if(state.selected)assert.equal(state.fill,'rgb(209, 244, 112)');
+    if(state.selected){assert.equal(state.fill,'rgb(209, 244, 112)');assert.equal(state.edge,'none','selected segment has the approved clean fill');}
     if(kind==='blog'&&!state.selected)assert.equal(state.tag,'A','URL categories remain links');
     if(kind==='anew')assert.equal(state.tag,'BUTTON');
   }

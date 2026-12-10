@@ -16,7 +16,7 @@ const assertions = [
   // One master reference: five reference specimens, public specimens and the Workspace catalog on one page.
   [page, "<ReferenceSpecimens />"],
   [page, 'id="master-workspace-catalog"'],
-  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<ContextualFeedback kind="saved" />'],
+  [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<ContextualFeedback kind="saved" title="Saved successfully" subtitle="Success" />'],
   [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<IconButton icon={ item.icon }'],
   [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), '<Switch checked={ false } onChange={ () => {} } disabled>'],
   [read('src/components/workspace/platform/ReferenceSpecimens.tsx'), 'docs/design/foundation/samples/v6-buttons.svg'],

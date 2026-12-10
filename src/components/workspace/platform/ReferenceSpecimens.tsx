@@ -51,10 +51,10 @@ export default function ReferenceSpecimens() {
 
       <h3 id="ref-2">Reference 2: contextual feedback</h3>
       <div className="ref-stack" data-reference="feedback">
-        <ContextualFeedback kind="saved" />
-        <ContextualFeedback kind="processing" />
-        <ContextualFeedback kind="retry" />
-        <ContextualFeedback kind="copied" />
+        <ContextualFeedback kind="saved" title="Saved successfully" subtitle="Success" />
+        <ContextualFeedback kind="processing" title="Processing request" subtitle="In progress" />
+        <ContextualFeedback kind="retry" title="Retry request" subtitle="Action required" />
+        <ContextualFeedback kind="copied" title="Copy order number" subtitle="Copied" />
       </div>
       <p className="ref-caption">Notification renderer used by every action (ActionNotificationProvider)</p>
       <div className="ref-stack" data-reference="feedback-notice">
