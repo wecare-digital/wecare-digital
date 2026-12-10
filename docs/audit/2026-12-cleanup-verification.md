@@ -56,14 +56,14 @@ Fresh `npm run build` (exit 0), the exact `out/` export served by `scripts/serve
 
 - Live AWS or deployed backend behaviour (authenticated, payment, Lambda package match). The route auth audit reads the gateway through the sandbox role and does not prove the production account state.
 - Real devices, WebKit, Firefox, physical foldables, screen readers (NVDA, VoiceOver, TalkBack, Narrator), 200% text and 400% zoom.
-- Axe and the full multi-browser acceptance suite, `npm run qa:public-design` (needs `playwright` in the repo), `check_layout_overflow.cjs`, `audit_public_acceptance.mjs`.
+- Axe results from `qa:public-design` (the script stops before its first accessibility pass, see Fresh audit), multi-browser acceptance (Firefox, WebKit), and `audit_public_acceptance.mjs` profiles other than desktop or routes beyond the 10-route critical subset.
 - Authenticated Workspace screens in a browser (behind sign-in; covered only by source contracts and build).
 - Field Core Web Vitals, Search Console, live `robots.txt`.
 - Amplify deployment 1329 (see Baseline).
 
 ### Observations
 
-- Logo images render as broken-image placeholders in the captures. The QA server serves a static export without the CDN, so this is not confirmed as a defect or as an artefact; check on a deployed build.
+- Logo images render as broken-image placeholders in the captures. Cause found: `BrandLockup.tsx` uses the absolute CDN URL `https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg` (it returns HTTP 200 live), and the QA scripts abort every request outside `https://127.0.0.1:4173` (`context.route` in `verify_foundation_adoption.mjs` and `verify_public_task_containers.mjs`). This is a harness artefact, not a product defect. No code change.
 
 ### Remaining
 
@@ -80,3 +80,39 @@ Fresh `npm run build` (exit 0), the exact `out/` export served by `scripts/serve
 - **`TemplateSender`:** `Switch` renders the label inside the button, so the label is clickable. The Single/Bulk toggle renders `Tabs variant="sub"` (`role="tablist"`) without a tabpanel. This is a known semantic gap and is not screen-reader tested.
 - **229 raw buttons:** no `data-ui-raw` attributes were added. The ratchet (`config/foundation-legacy-ratchet.json`) and the classification table in `component-inventory.md` are the only guards.
 - **Workspace in a browser:** still not rendered. Needs sign-in or a synthetic-data harness.
+
+## Fresh audit (FEAT-002)
+
+Run on Node 24 with Playwright and `@axe-core/playwright` installed in `/projects/sandbox/qa-deps` and symlinked into the untracked `node_modules`. Nothing was added to `package.json`.
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | 0 errors, 249 warnings |
+| `npm run typecheck` | pass |
+| `check_release_contracts.py` (venv interpreter) | pass, 0 failures |
+| `npm run build` | pass (sitemap 1525 URLs, blog archive 1424 posts, 0 failures) |
+| `verify_public_task_containers.mjs` | 40 of 40 pass |
+| `verify_foundation_adoption.mjs` | 43 of 43 pass |
+| `check_layout_overflow.cjs` | pass: 9 routes (`/`, `/anew/`, `/blog/`, `/contact/`, `/elsewhere/visa/`, `/relay-os/`, `/dastavez/drafting/`, `/auth/`, `/expo-week/`), widths 280 to 1024, LTR and RTL, no overflow or clipping |
+| `audit_public_acceptance.mjs` (snapshot, desktop, critical subset) | first run 7 failures, all "Policy details lighter Checkout action mismatch"; rerun 9 automated-pass, 1 gated (`/orders/`) |
+| `npm run qa:public-design` | FAILS, stale script, not a product regression (see below) |
+| `audit_route_auth.py` | 0 OPEN, 0 DANGLING, 1 UNRESOLVED (see below) |
+
+### Fixes made
+
+- `verify_public_design_reference.mjs`: the fixture copy list lacked four transitive imports (`SearchMatchText`, `navigationSearch`, `DataLoading`, `EmptyState`), so the fixture build failed type checking. Added them. Search frame radius expectation changed from 10px to 13px to match the approved V4 labelled field (`public-interactions.css`).
+- `audit_public_acceptance.mjs`: Policy details now renders through the V6 `ActionDisclosure`, which uses the secondary action fill `#f3f9e0` (`rgb(243, 249, 224)`). The check still expected the older `#e3f7a3`. Updated the expectation. This is a script change, not a design change.
+
+### Not fixed
+
+- `qa:public-design` still fails at "Idle placeholder visible" (line 194). V4 integrated labels hide the placeholder at rest, so the assertion predates the approved design. The same radius assertion also failed at the PR merge base `982d4cebf`, so this drift is not from this branch. Later assertions were never reached, so the script gives no accessibility or screenshot evidence. It needs a rewrite against V4/V6, which is outside this cleanup.
+- `verify_public_browser.mjs` line 823 and `check_public_components_contract.cjs` still reference `#e3f7a3` for the Policy action. `PolicyDetails.tsx` still sets `--public-action-fill` from `--public-policy-surface`, which the V6 `ActionDisclosure` no longer reads. Not run, not changed. Review before removing the dead variable.
+- `GET /esg/v1/health` (function `wecare-esg-materiality`): no handler source exists in this repository (searched `amplify/` and `scripts/`; only mentioned in this document and the deploy tooling for other functions). Its auth cannot be verified here, and adding it to the public allowlist without seeing the code would hide a possible hole. Needs the owner of that function to confirm it is a read-only health probe and then add it to `EXPECTED_PUBLIC_ROUTES` with a reason, or give it a gateway authorizer.
+
+### CI decision
+
+`.github/workflows/ci.yml` is unchanged (job name "Public release regression checks" kept). Browser suites were not added to the required job. They need Playwright and `@axe-core/playwright`, which are not dependencies of the repo, a Chromium download, a TLS loopback server with a pinned revision, and roughly 10 minutes of extra runtime. `qa:public-design` would fail the required check today. Add them as a separate non-required workflow once the design script is repaired and the dependencies are pinned in a lockfile.
+
+### Screenshots
+
+Regenerated 81 PNGs in `/projects/sandbox/qa-out/shots`. Viewed: Anew 280 RTL, Relay OS 1440 LTR (plus earlier Auth 390 LTR, Blog 390 LTR, Elsewhere Visa 280 RTL). No overflow or control regressions seen. The fixed header and footer appear mid-page in full-page captures, which is a capture artefact. The remaining captures were checked only by script assertions.
