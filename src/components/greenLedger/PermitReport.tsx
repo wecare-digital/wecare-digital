@@ -8,6 +8,7 @@ import { CSV_TABLES, PERMIT_LIMITS_TEXT, PERMIT_SCHEMA_VERSION, RENEWAL_STATE_TE
 import GlTable from './GlTable';
 import type { CsvTable, PermitRegister } from '../../lib/greenLedger/permits';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import Button from '../ui/Button';
 
 const Unknown: React.FC = () => <span className="gl-unknown"><span aria-hidden="true">⚠ </span>UNKNOWN</span>;
 const Val: React.FC<{ text: string | null | undefined }> = ( { text } ) => ( text ? <>{ text }</> : <Unknown /> );
@@ -62,19 +63,19 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ reg.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onDownloadIcs }>Download calendar file (.ics)</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</button>
+          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onDownloadIcs }>Download calendar file (.ics)</Button>
+          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
+            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
         { onNotify ? (
           <div className="gl-no-print">
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onNotify }>Turn on browser notifications</button>
+            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onNotify }>Turn on browser notifications</Button>
             <p className="gl-hint">{ notifyText ?? 'Optional. Your browser will ask first. The notice only counts items from your entries. Nothing is sent anywhere.' }</p>
           </div>
         ) : null }

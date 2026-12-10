@@ -31,6 +31,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useInboxContactDirectory, useInboxMessageFeed } from '../../../hooks/useInboxData';
 import { inboxConversationKey, mergeInboxMessages } from '../../../lib/inbox-feed';
+import Button from '../../ui/Button';
 
 interface Conversation {
   key: string;
@@ -254,14 +255,14 @@ const InboxView: React.FC = () => {
         { overview.legacy && <p className="ib-note">Showing recent messages. Older history requires the updated inbox API.</p> }
         { overview.sampled && <p className="ib-note" role="status">Showing a limited sample while ordered Inbox indexes are unavailable. Some messages may be missing.</p> }
         { ( contactFailure || ( failure && messages.length > 0 ) ) && (
-          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => void load() }>Retry</button></p>
+          <p className="ib-note" role="status">{ failure?.message || 'Some contact names could not be loaded.' } <Button variant="ghost" size="sm" className="ib-ghost" onClick={ () => void load() }>Retry</Button></p>
         ) }
         { loading ? (
           <p className="ib-note">Loading conversations…</p>
         ) : failure && messages.length === 0 ? (
           <div className="ib-error" role="alert">
             <p>{ failure.message || 'The inbox could not be loaded.' }</p>
-            <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => void load() }>Retry</button>
+            <Button variant="ghost" size="sm" className="ib-ghost" onClick={ () => void load() }>Retry</Button>
           </div>
         ) : filtered.length === 0 ? (
           <p className="ib-note">{ query ? 'No conversations match your search.' : 'No conversations yet.' }</p>
@@ -292,12 +293,12 @@ const InboxView: React.FC = () => {
           </ul>
         ) }
         { overview.historyNeedsReload && (
-          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</button></p>
+          <p className="ib-note" role="status">New activity may have left a gap in loaded conversations. <Button variant="ghost" size="sm" data-wc-action-arrow="" className="ib-ghost" disabled={ overview.refreshing } onClick={ overview.reloadHistory }>Reload from latest</Button></p>
         ) }
         { overview.hasOlder && (
-          <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
+          <Button variant="ghost" size="sm" data-wc-action-arrow="" className="ib-ghost" disabled={ overview.loadingOlder || overview.refreshing } onClick={ () => void overview.refresh( true ) }>
             { overview.loadingOlder ? 'Loading…' : 'Load more conversations' }
-          </button>
+          </Button>
         ) }
       </div>
 
@@ -326,14 +327,14 @@ const InboxView: React.FC = () => {
             <div className="ib-bubbles" data-wc-no-translate="true">
               { history.loading && <p className="ib-note">Loading conversation…</p> }
               { history.sampled && <p className="ib-note" role="status">Showing a limited sample of this thread. Older history is unavailable until ordered indexes are ready.</p> }
-              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <button type="button" className="ib-ghost" data-wc-action="quiet" data-wc-action-size="sm" onClick={ () => void history.refresh() }>Retry</button></p> }
+              { history.failure && <p className="ib-note" role="status">{ history.failure.message } <Button variant="ghost" size="sm" className="ib-ghost" onClick={ () => void history.refresh() }>Retry</Button></p> }
               { history.historyNeedsReload && (
-                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</button></p>
+                <p className="ib-note" role="status">New messages may have left a gap in loaded history. <Button variant="ghost" size="sm" data-wc-action-arrow="" className="ib-ghost" disabled={ history.refreshing } onClick={ history.reloadHistory }>Reload from latest</Button></p>
               ) }
               { history.hasOlder && (
-                <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
+                <Button variant="ghost" size="sm" data-wc-action-arrow="" className="ib-ghost" disabled={ history.loadingOlder || history.refreshing } onClick={ () => void history.refresh( true ) }>
                   { history.loadingOlder ? 'Loading…' : 'Load older messages' }
-                </button>
+                </Button>
               ) }
               { !selectedConv.contactId && <p className="ib-note">This conversation has no saved contact. Only loaded inbox messages are shown.</p> }
               { thread.map( m => {
@@ -355,11 +356,11 @@ const InboxView: React.FC = () => {
                         { m.channel !== selectedConv.channel ? ` · ${ CHANNEL_LABEL[ m.channel ] }` : '' }
                       </span>
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
-                        <button data-wc-action="danger" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="ib-ghost" disabled={ !!deletingMessageId }
+                        <Button variant="danger" size="sm" data-wc-action-arrow="" className="ib-ghost" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
                           onClick={ () => void deleteStoredMessage( m ) }>
                           { deletingMessageId === m.id ? 'Deleting…' : 'Delete message' }
-                        </button>
+                        </Button>
                       ) }
                     </div>
                   </div>

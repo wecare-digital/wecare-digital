@@ -443,7 +443,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">📭</div>
                                     <h3 className="empty-state-title">No messages yet</h3>
                                     <p className="empty-state-description">Send your first WhatsApp message to get started with customer engagement.</p>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Send First Message</button>
+                                    <Button variant="primary" size="sm" className="btn btn-primary btn-md">Send First Message</Button>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -451,7 +451,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div className="empty-state-icon">🔍</div>
                                     <h3 className="empty-state-title">No results found</h3>
                                     <p className="empty-state-description">Try adjusting your search or filter criteria to find what you need.</p>
-                                    <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">Clear Filters</button>
+                                    <Button variant="secondary" size="sm" className="btn btn-secondary btn-md">Clear Filters</Button>
                                 </div>
                             </div>
                         </div>
@@ -870,8 +870,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 4px' } }>An unexpected error occurred.</p>
                                 <p style={ { fontSize: 11, color: C.textMuted, fontFamily: 'monospace', margin: '0 0 16px' } }>ERR-ABC123</p>
                                 <div style={ { display: 'flex', gap: 8, justifyContent: 'center' } }>
-                                    <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Refresh</button>
-                                    <button className="btn btn-secondary btn-sm" data-wc-action="secondary" data-wc-action-size="sm">Dashboard</button>
+                                    <Button variant="primary" size="sm" className="btn btn-primary btn-sm">Refresh</Button>
+                                    <Button variant="secondary" size="sm" className="btn btn-secondary btn-sm">Dashboard</Button>
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorBoundary</div>
                             </div>
@@ -879,7 +879,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { fontSize: 36, marginBottom: 12 } }>⚠️</div>
                                 <h4 style={ { margin: '0 0 8px', fontSize: 16, fontWeight: 600 } }>Failed to load</h4>
                                 <p style={ { fontSize: 13, color: C.text2, margin: '0 0 16px' } }>Could not fetch contacts data.</p>
-                                <button className="btn btn-primary btn-sm" data-wc-action="primary" data-wc-action-size="sm">Retry</button>
+                                <Button variant="primary" size="sm" className="btn btn-primary btn-sm">Retry</Button>
                                 <div style={ { marginTop: 12, fontSize: 11, color: C.textMuted } }>ErrorState</div>
                             </div>
                             <div className="inner-card" style={ { textAlign: 'center', padding: 32 } }>
@@ -1083,7 +1083,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</label>
                                         <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly />
                                     </div>
-                                    <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm" style={ { width: '100%' } }>Generate & Send via WhatsApp</button>
+                                    <Button variant="primary" size="sm" className="btn btn-primary btn-md" style={ { width: '100%' } }>Generate & Send via WhatsApp</Button>
                                 </div>
                                 {/* Preview Side */ }
                                 <div style={ { padding: 20, background: C.bg2 } }>
@@ -1371,8 +1371,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>37. Focus &amp; Accessibility</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Keyboard focus shows a clear ring via <code style={ { background: '#f3f4f6', padding: '1px 5px', borderRadius: 4 } }>:focus-visible</code> (mouse clicks don&apos;t). Tab through these to see it.</p>
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 } }>
-                            <button className="btn btn-primary btn-md" data-wc-action="primary" data-wc-action-size="sm">Tab to me</button>
-                            <button className="btn btn-secondary btn-md" data-wc-action="secondary" data-wc-action-size="sm">And me</button>
+                            <Button variant="primary" size="sm" className="btn btn-primary btn-md">Tab to me</Button>
+                            <Button variant="secondary" size="sm" className="btn btn-secondary btn-md">And me</Button>
                             <input className="search-input" placeholder="And focus me" style={ { maxWidth: 200 } } readOnly />
                         </div>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 } }>

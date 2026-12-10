@@ -19,6 +19,7 @@ import ErasureScopeReview from './ErasureScopeReview';
 import CustomerEditor from './CustomerEditor';
 import styles from './CustomerList.module.css';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 type ViewFilter = 'all' | 'address' | 'incomplete' | 'unnamed' | 'unverified';
 const MAX_BULK = 100; // Bound each deliberately confirmed operation; never fire unbounded writes.
@@ -194,10 +195,10 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
           </section>
         </div>
         <footer className={styles.detailsFooter}>
-          <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" onClick={onActions}
-            disabled={!identityId(contact)}>More actions</button>
-          <button type="button" className={styles.primaryButton} data-wc-action="primary" data-wc-action-size="sm" onClick={onEdit}
-            disabled={!identityId(contact)}>Edit contact <ArrowGlyph /></button>
+          <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={onActions}
+            disabled={!identityId(contact)}>More actions</Button>
+          <Button variant="primary" size="sm" className={styles.primaryButton} onClick={onEdit}
+            disabled={!identityId(contact)}>Edit contact <ArrowGlyph /></Button>
         </footer>
       </aside>
     </div>
@@ -485,9 +486,9 @@ const CustomerList: React.FC = () => {
         <div className={styles.headingButtons}>
           <button data-wc-action="icon" type="button" className={styles.iconButton} onClick={() => void load()} disabled={loading || bulkBusy}
             aria-label="Refresh customers" title="Refresh customers"><RefreshGlyph /></button>
-          <button type="button" className={styles.primaryButton} data-wc-action="primary" data-wc-action-size="sm" onClick={() => { endSelection(); setEditorFor('new'); }} disabled={bulkBusy}>
+          <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => { endSelection(); setEditorFor('new'); }} disabled={bulkBusy}>
             <PlusGlyph /> Create contact
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -508,18 +509,18 @@ const CustomerList: React.FC = () => {
         <div className={styles.toolbar}>
           <WorkspaceSearchField label="Search customers" value={search} onChange={setSearch} disabled={bulkBusy} inputRef={searchRef} autoComplete="off" style={{flex:"1 1 200px"}} /><kbd aria-hidden="true">/</kbd>
           <div className={styles.utilityButtons}>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" onClick={exportVisible}
-              disabled={loading || bulkBusy || loadError !== '' || visible.length === 0}>Export CSV</button>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" disabled={bulkBusy}
-              onClick={() => setManageOpen(true)}>Manage data</button>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm"
+            <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={exportVisible}
+              disabled={loading || bulkBusy || loadError !== '' || visible.length === 0}>Export CSV</Button>
+            <Button variant="secondary" size="sm" className={styles.secondaryButton} disabled={bulkBusy}
+              onClick={() => setManageOpen(true)}>Manage data</Button>
+            <Button variant="secondary" size="sm" className={styles.secondaryButton}
               disabled={loading || bulkBusy || Boolean(loadError)}
-              onClick={() => setErasureReviewOpen(true)}>Review deletion scope</button>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm"
+              onClick={() => setErasureReviewOpen(true)}>Review deletion scope</Button>
+            <Button variant="secondary" size="sm" className={styles.secondaryButton}
               disabled={loading || total === 0 || bulkBusy}
               onClick={() => selecting ? endSelection() : setSelecting(true)}>
               {selecting ? 'Done' : 'Select'}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -557,10 +558,10 @@ const CustomerList: React.FC = () => {
                 <small>{protectedVisible} protected or unidentified record(s) cannot be bulk-selected.</small>
               )}
             </div>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm"
+            <Button variant="secondary" size="sm" className={styles.secondaryButton}
               disabled={bulkBusy || selectableVisible.length === 0} onClick={selectEligible}>
               Select {Math.min(selectableVisible.length, MAX_BULK)} eligible
-            </button>
+            </Button>
           </div>
         )}
 
@@ -583,7 +584,7 @@ const CustomerList: React.FC = () => {
           <div className={styles.stateMessage} role="alert">
             <h2>Could not load customers</h2>
             <p>{loadError}</p>
-            <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" onClick={() => void load()}>Retry</button>
+            <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={() => void load()}>Retry</Button>
           </div>
         ) : visible.length === 0 ? (
           <div className={styles.stateMessage}>
@@ -591,8 +592,8 @@ const CustomerList: React.FC = () => {
             <h2>{search || filter !== 'all' ? 'No matching customers' : 'Your customer directory is empty'}</h2>
             <p>{search || filter !== 'all' ? 'Try another search or filter.' : 'Create your first contact to begin.'}</p>
             {search || filter !== 'all'
-              ? <button type="button" className={styles.secondaryButton} data-wc-action="secondary" data-wc-action-size="sm" onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</button>
-              : <button type="button" className={styles.primaryButton} data-wc-action="primary" data-wc-action-size="sm" onClick={() => setEditorFor('new')}><PlusGlyph />Create contact</button>}
+              ? <Button variant="secondary" size="sm" className={styles.secondaryButton} onClick={() => { setSearch(''); setFilter('all'); }}>Clear filters</Button>
+              : <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => setEditorFor('new')}><PlusGlyph />Create contact</Button>}
           </div>
         ) : (
           <ul className={styles.customerList} aria-label="Customers" data-wc-no-translate="true">
@@ -663,8 +664,8 @@ const CustomerList: React.FC = () => {
               : 'Archive keeps customer history. Permanent erasure is unavailable.'}</small>
           </div>
           <div className={styles.bulkActions}>
-            <button type="button" className={styles.primaryButton} data-wc-action="primary" data-wc-action-size="sm" onClick={() => void bulkArchive()}
-              disabled={bulkBusy}>{bulkBusy ? 'Archiving…' : 'Archive selected'}</button>
+            <Button variant="primary" size="sm" className={styles.primaryButton} onClick={() => void bulkArchive()}
+              disabled={bulkBusy}>{bulkBusy ? 'Archiving…' : 'Archive selected'}</Button>
           </div>
         </div>
       )}

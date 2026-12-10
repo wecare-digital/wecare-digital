@@ -164,7 +164,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
               {sitePages.length} site | {products.length} products | {SYSTEM_PAGES.length} system | {auditStats.applied} applied | {auditStats.pending} review | {siteNoSeo + prodNoSeo} missing SEO
             </p>
           </div>
-          <button className="btn btn-primary" data-wc-action="primary" data-wc-action-size="sm" onClick={() => { fetchSitePages(); fetchProducts(); fetchAudits(); }} disabled={loading} style={{ fontSize: 'var(--text-sm)' }}>{loading ? 'Loading...' : 'Refresh All'}</button>
+          <Button variant="primary" size="sm" className="btn btn-primary" onClick={() => { fetchSitePages(); fetchProducts(); fetchAudits(); }} disabled={loading} style={{ fontSize: 'var(--text-sm)' }}>{loading ? 'Loading...' : 'Refresh All'}</Button>
         </div>
 
         {/* Tabs */}
@@ -189,7 +189,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         {log.length > 0 && (<div className="card" style={{ padding: 16, marginTop: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, margin: 0 }}>Activity</h3>
-            <button className="btn btn-secondary" data-wc-action="secondary" data-wc-action-size="sm" onClick={() => setLog([])} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</button>
+            <Button variant="secondary" size="sm" className="btn btn-secondary" onClick={() => setLog([])} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
           </div>
           <pre style={{ background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', lineHeight: 1.6, maxHeight: 200, overflowY: 'auto', fontFamily: 'Consolas, Monaco, monospace', whiteSpace: 'pre-wrap' }}>{log.join('\n')}</pre>
         </div>)}

@@ -12,6 +12,7 @@ import type { Contact } from '../../../api/client';
 import Modal from '../../ui/Modal';
 import styles from './ErasureScopeReview.module.css';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 interface Props {
   contacts: Contact[];
@@ -96,11 +97,11 @@ const ErasureScopeReview: React.FC<Props> = ({ contacts, onClose }) => {
   return (
     <Modal isOpen onClose={onClose} title="Review permanent deletion scope" size="lg"
       footer={<>
-        <button type="button" className={styles.cancel} data-wc-action="quiet" data-wc-action-size="sm" onClick={onClose}>Close review</button>
-        <button data-wc-action="danger" data-wc-action-arrow="" type="button" className={styles.disabledDelete} disabled
+        <Button variant="ghost" size="sm" className={styles.cancel} onClick={onClose}>Close review</Button>
+        <Button variant="danger" size="md" data-wc-action-arrow="" className={styles.disabledDelete} disabled
           title="Requires Operator approval, MFA, legal retention review, and audited cross-service erasure">
           Delete candidates — approval required
-        </button>
+        </Button>
       </>}>
       <div className={styles.body}>
         <p className={styles.intro}>Select the exact customer records to keep. Two customers with the same name

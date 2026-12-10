@@ -16,7 +16,8 @@ import TimeField from './ui/TimeField';
 import Button from './ui/Button';
 import DataLoading from './ui/DataLoading';
 import EmptyState from './ui/EmptyState';
-import Checkbox from './ui/Checkbox';
+import Switch from './ui/Switch';
+import Tabs from './ui/Tabs';
 
 /* The template category filter's rows, hoisted. 'all' is the filter's own sentinel and was
    its first <option>, so it stays first and keeps its value and its text. */
@@ -889,18 +890,12 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         {/* Manual recipient entry — single new number OR bulk CSV broadcast */ }
         { manualMode && (
           <div className="manual-recipient">
-            <div className="recip-mode-toggle">
-              <button
-                type="button"
-                className={ `mode-pill ${!bulkMode ? 'active' : ''}` }
-                onClick={ () => setBulkMode( false ) }
-              >Single number</button>
-              <button
-                type="button"
-                className={ `mode-pill ${bulkMode ? 'active' : ''}` }
-                onClick={ () => setBulkMode( true ) }
-              >Bulk (CSV)</button>
-            </div>
+            <Tabs
+              items={ [ { id: 'single', label: 'Single number' }, { id: 'bulk', label: 'Bulk (CSV)' } ] }
+              activeTab={ bulkMode ? 'bulk' : 'single' }
+              onChange={ id => setBulkMode( id === 'bulk' ) }
+              variant="sub"
+            />
 
             { !bulkMode ? (
               <>
@@ -1234,13 +1229,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
 
             {/* Schedule Option */ }
             <div className="schedule-section">
-              <label className="schedule-toggle">
-                <Checkbox
-                  checked={ scheduleMode }
-                  onChange={ ( e ) => setScheduleMode( e.target.checked ) }
-                />
-                <span>Schedule for later</span>
-              </label>
+              <Switch appearance="workspace" checked={ scheduleMode } onChange={ setScheduleMode }>Schedule for later</Switch>
 
               { /* The schedule pair, ours now. Both were unlabelled - two bare inputs in a
                    row - so each takes an `ariaLabel` and the schedule finally reads as
@@ -1338,19 +1327,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .manual-phone-input:focus { outline: none; border-color: #1a1a1a; }
         .manual-hint { font-size: 11px; color: #6b7280; line-height: 1.4; }
-        .recip-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
-        .mode-pill {
-          flex: 1;
-          padding: 7px 10px;
-          font-size: 12px;
-          font-weight: 600;
-          border: 1px solid #cbd5d0;
-          border-radius: 8px;
-          background: #fff;
-          color: #1a1a1a;
-          cursor: pointer;
-        }
-        .mode-pill.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
         .csv-upload-btn {
           display: inline-block;
           padding: 9px 12px;
@@ -1647,17 +1623,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           margin-top: 16px;
           padding-top: 16px;
           border-top: 1px solid #eee;
-        }
-        .schedule-toggle {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          font-size: 14px;
-        }
-        .schedule-toggle input {
-          width: 18px;
-          height: 18px;
         }
         .schedule-inputs {
           display: flex;

@@ -6,6 +6,7 @@
 import React from 'react';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
+import Button from '../../ui/Button';
 
 const when = (seconds?: number): string => seconds
   ? new Date(seconds < 1e12 ? seconds * 1000 : seconds).toLocaleString('en-IN', {
@@ -84,9 +85,9 @@ export default function ShipmentTrackingPanel() {
           placeholder="Order or tracking number"
           style={{minHeight:44,minWidth:0,flex:'1 1 250px',padding:10,
             border:'1px solid var(--border)',borderRadius:10}} />
-        <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={() => {void load();}} disabled={loading}>
+        <Button variant="secondary" size="sm" data-wc-action-arrow="" onClick={() => {void load();}} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
-        </button>
+        </Button>
       </div>
       {error && <p role="alert">{error}</p>}
       {loading && <p role="status">Reading orders…</p>}
@@ -99,8 +100,8 @@ export default function ShipmentTrackingPanel() {
             { key: 'fulfilment', header: 'Fulfilment', render: (order: any) => order.fulfillmentStatus || order.orderStatus || order.status || 'Unverified' },
             { key: 'carrier', header: 'Carrier', render: (order: any) => order.carrierName || 'Not recorded' },
             { key: 'tracking', header: 'Tracking number', render: (order: any) => order.trackingNumber || 'Not recorded' },
-            { key: 'details', header: 'Details', render: (order: any) => <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" disabled={detailLoading}
-              onClick={() => {void lookup(order);}}>View evidence</button> },
+            { key: 'details', header: 'Details', render: (order: any) => <Button variant="secondary" size="sm" data-wc-action-arrow="" disabled={detailLoading}
+              onClick={() => {void lookup(order);}}>View evidence</Button> },
           ]} />
         </div>
       )}

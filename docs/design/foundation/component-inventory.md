@@ -35,8 +35,8 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local `*-empty` blocks (pf, sc, an, cl, co, se, au, sl, ir) | 13 | 0 |
 | Local spinner keyframes | not measured | 0 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
-| Local toggle/switch classes | 15 | 9 |
-| Raw `<button` tags (ratchet only) | 796 | 434 |
+| Local toggle/switch classes | 15 | 7 |
+| Raw `<button` tags (ratchet only) | 796 | 229 |
 | `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
@@ -256,3 +256,38 @@ Nano Climate has permanent From/To labels and no visible hero SKU; the catalogue
 #3124–#3126 unified World time labels, Contact, policy disclosure and mobile policy text, product/appointment/checkout actions, Orders policy, map/swap controls, legal contents and travel actions; Nano Climate hero SKU removed. This follow-up covers Contact operation feedback, Vault safe contextual recovery, Green Ledger help and consent checkboxes, and shared CTA role tokens. Do not mark the remaining raw-control census, live browser acceptance, Search Console or payment/ownership end-to-end tests passed without evidence.
 
 The public layout follow-up migrates five AppointmentPlanner actions, three WebsiteNonpaymentJourney actions, two disabled Vault actions and one Travel checkout action to Button. Their native type, handlers, disabled/busy states, labels and provider/ownership boundaries are retained. Remaining native tabs, menus, specialist controls and Workspace rows are not indiscriminately restyled. Authenticated and device acceptance is still required.
+
+## Foundation cleanup, FEAT-002 (V6/V7/V8 adoption, no new foundation)
+
+Raw `<button` tags went from 359 to 229. Local toggle classes went from 9 to 7. No token or foundation file was added.
+
+### Migrated
+
+- 128 raw buttons that already carried `data-wc-action="primary|secondary|quiet|danger"` and `data-wc-action-size` now render through `ui/Button` (`variant` primary, secondary, ghost for quiet, danger; same `size`). `type="button"` is the Button default. Handlers, `disabled` guards, `aria-*` and class names are unchanged. Files under `ws/*`, `workspace/*`, `pages/workspace/*`, Green Ledger, `WorkspaceShell` and `wa/banners`. Public and orders components with source-string contracts (`Header` menu, `VayuLokLive`, `CheckoutIdentityCard`, `orders/*`, `public/*`) were deliberately not converted; `check_public_controls_contract.cjs` asserts their raw `data-wc-action` markup.
+- `TemplateSender`: the Single/Bulk recipient pills use `ui/Tabs` (sub variant); "Schedule for later" uses `ui/Switch` (workspace appearance). The local `.mode-pill`, `.recip-mode-toggle` and `.schedule-toggle` rules were removed. `bulkMode` and `scheduleMode` state are unchanged.
+- Editorial (blog archive, topic and article surfaces): the category segments already use `data-public-choice="segment"` links, search status uses `ContextualFeedback`, and retries use `ui/Button`. No raw `<button>` exists in `BlogIndexView`, `BlogSearch`, `BlogTags`, `BlogHero`, `BlogIndexHead` or `ProductBlogPanel`, so nothing further was migrated there.
+
+### Remaining 229 raw buttons, classification
+
+| Class | Files (count) | Decision |
+| --- | --- | --- |
+| Contract-guarded public and orders markup | `Header`, `VayuLokLive`, `CheckoutIdentityCard`, `orders/*` (about 26 tags with `data-wc-action`), `public/*` | Keep. Already on the V6 skin through `data-wc-action`; source contracts assert the raw markup. |
+| Specialist functional: row/card/stat buttons that are the whole clickable surface | `ws/customers/CustomerList` (rowMain, statAction, filter chips with `aria-pressed`), `workspace/engage/inbox`, `ws/inbox/InboxView`, `pages/workspace/customers`, `OrderActionsMenu` | Keep. Their layout is the component; a Button skin would change it. |
+| Specialist functional: map, timeline, chart and picker controls | `VayuLokLive`, `VayuLokUiPrimitives`, `VayuLokAirTimeline`, `VayuLokWeatherTimeline`, `VayuLokReferenceTimeline`, `VayuLokPollutantInfo`, `VayuLokLocationActions`, `VayuLokCompare` | Keep. Part of the Nano Climate presentation components. |
+| Native semantic: disclosure, menu, dismiss, mic, clear, share | `Header`, `WorkspaceShell`, `ws/WsShell`, `SettingsGear`, `PublicShare`, `SupportWidget`, `PublicSearchDropdown`, `SearchClearButton`, `VoiceSearchMic`, `RotatingPill`, `PushOptIn`, `ConfirmContext` (contract-guarded markup), `ErrorBoundary`, `PageShell`, `LegalDocument` | Keep. Their semantics (`aria-expanded`, `role="menuitem"`) must not change. |
+| Developer reference and architecture tools | `platform/DesignReference`, `PublicDesignReference`, `SystemArchitecture`, `LambdaFunctions`, `WaGraphTools` | Keep. Specimens render raw controls on purpose. |
+| Eligible but unskinned (no `data-wc-action`), small counts | remaining `workspace/*`, `pages/workspace/*`, `ws/*` files with 1 to 4 each | Follow-up. Each needs a visual variant decision, not a mechanical change. |
+| Public task | `public/SavedAppointmentDrafts`, `ContactMessageComposer`, `ElsewhereTravelAssistant`, `PublicSelectionControls`, `VaultJourneyPreview` | Keep. Selection controls and a stage stepper. |
+
+The two remaining `type="checkbox"` matches are CSS selectors inside style strings (`WorkspaceShell`, `channels/Sms`), not inputs. The remaining seven toggle-class matches are navigation or disclosure (`category-switch`, `nav-section-toggle`, `rp-toggle`, `vl-live-air-toggle` tablist, `pf-advanced-toggle` disclosure, `ws-sidebar-toggle`, `service-switch` nav), not binary settings.
+
+### Radius overrides
+
+| Rule | Consumers | Result |
+| --- | --- | --- |
+| `form-controls.css` `select ...` (`--control-radius !important`, ~92), checkbox (`--radius-sm`, ~543), radio and `.tabs .tab-btn` (`--radius-full`, ~548, ~1260) | Every non-`data-ui-raw`, non-`data-public-ui` native select, checkbox, radio and shared tabs | Kept. These are the shared foundation reading tokens, not conflicts. |
+| `inner-pages.css` `select, .filter-select` `border-radius: 8px !important` (~255) | Workspace selects. The shared select rule has higher specificity and already gives `--control-radius` (8px). | Deleted. No rendered change. |
+| `inner-pages.css` content buttons, tab buttons, text inputs and textareas, the no-icon button borders and its `@supports` fallback (13px, ~160, ~212, ~278, ~550, ~555, ~562) | Workspace `.layout .main-content` native buttons, `.btn`, `.tab-btn`, text inputs and textareas | Literal 13px replaced by `var(--control-radius)` (8px in Workspace; 13px under the public button theme). Workspace controls now follow the one token. |
+| `inner-pages.css` cards, dialer keys, stat cards, badges (12px, 13px, 16px, 999px) | Cards and panels, not controls | Kept. Not control radius. |
+
+Browser and device checks were not rerun for this change; contract scripts, lint, typecheck and build were.

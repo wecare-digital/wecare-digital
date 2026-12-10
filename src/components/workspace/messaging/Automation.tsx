@@ -14,6 +14,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Button from '../../ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -92,7 +93,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                         ) }
                     </div>
                     <textarea className="au-textarea" placeholder="Auto-reply text…" value={ draft.actionValue } onChange={ e => setDraft( d => ( { ...d, actionValue: e.target.value } ) ) } rows={ 3 } />
-                    <button data-wc-action="primary" data-wc-action-arrow="" className="au-create" disabled={ saving } onClick={ create }>{ saving ? 'Saving…' : '+ Create rule' }</button>
+                    <Button variant="primary" size="md" data-wc-action-arrow="" className="au-create" disabled={ saving } onClick={ create }>{ saving ? 'Saving…' : '+ Create rule' }</Button>
                 </div>
 
                 <div className="au-list">
@@ -109,7 +110,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                     </div>
                                     <div className="au-rule-actions">
                                         <button className={ `au-toggle ${r.enabled ? 'on' : ''}` } onClick={ () => toggle( r ) }>{ r.enabled ? 'On' : 'Off' }</button>
-                                        <button data-wc-action="danger" data-wc-action-size="sm" data-wc-action-arrow="" className="au-del" onClick={ () => remove( r.id ) }>Delete</button>
+                                        <Button variant="danger" size="sm" data-wc-action-arrow="" className="au-del" onClick={ () => remove( r.id ) }>Delete</Button>
                                     </div>
                                 </div>
                             ) ) }

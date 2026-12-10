@@ -12,6 +12,7 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
+import Button from '../../ui/Button';
 
 const TEMPLATE_NAMES = new Set( [ 'service_details', 'wecare_leave_review', 'wecare_referal_update' ] );
 const FLOW_CODES = new Set( [
@@ -80,9 +81,9 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
           <p>Subscribe, Leave Review and Referral sends, delivery updates and submitted Flow answers.</p>
         </div>
         <div className="sl-actions">
-          <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ () => void reload() } disabled={ loading }>
+          <Button variant="secondary" size="sm" data-wc-action-arrow="" onClick={ () => void reload() } disabled={ loading }>
             { loading ? 'Loading…' : 'Refresh' }
-          </button>
+          </Button>
           <Link href="/workspace/engage/inbox?channel=whatsapp">Open full Inbox</Link>
         </div>
       </div>

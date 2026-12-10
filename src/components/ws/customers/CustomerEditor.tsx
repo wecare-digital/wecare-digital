@@ -15,6 +15,7 @@ import {
 } from '../../../lib/address-format';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import styles from './CustomerEditor.module.css';
+import Button from '../../ui/Button';
 
 interface Props {
   contact?: Contact | null;
@@ -397,22 +398,22 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
 
             {error && <div className={styles.error} role="alert">{error}</div>}
             {duplicate && (
-              <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className={styles.existing} onClick={() => onExisting(duplicate)}>
+              <Button variant="secondary" size="sm" data-wc-action-arrow="" className={styles.existing} onClick={() => onExisting(duplicate)}>
                 View existing customer: {duplicate.name || duplicate.phone}
-              </button>
+              </Button>
             )}
           </div>
 
           <footer className={styles.footer}>
             {stage > 0 ? (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</button>
+              <Button variant="secondary" size="sm" className={styles.secondary} onClick={() => { setStage(stage - 1); setError(''); }} disabled={saving || !!pendingIdentityContactId}>Back</Button>
             ) : (
-              <button type="button" className={styles.secondary} data-wc-action="secondary" data-wc-action-size="sm" onClick={onClose} disabled={saving}>Cancel</button>
+              <Button variant="secondary" size="sm" className={styles.secondary} onClick={onClose} disabled={saving}>Cancel</Button>
             )}
-            <button type="submit" className={styles.primary} data-wc-action="primary" data-wc-action-size="sm" disabled={saving}>
+            <Button variant="primary" size="sm" type="submit" className={styles.primary} disabled={saving}>
               {saving ? 'Saving…' : pendingIdentityContactId ? 'Complete customer setup' : stage === 2 ? (editing ? 'Save changes' : 'Create contact') : 'Continue'}
               {!saving && <span aria-hidden="true">→</span>}
-            </button>
+            </Button>
           </footer>
         </form>
       </section>

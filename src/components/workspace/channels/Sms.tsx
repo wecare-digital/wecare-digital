@@ -403,7 +403,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     { key: 'content', header: 'Content', cellClassName: 'content-cell', render: tpl => <span title={ tpl.content }>{ tpl.content?.substring( 0, 60 ) }{ tpl.content?.length > 60 ? '...' : '' }</span> },
                     { key: 'messageType', header: 'Type', render: tpl => <span className="st-badge">{ tpl.messageType }</span> },
                     { key: 'senderId', header: 'Sender' },
-                    { key: 'actions', header: 'Actions', render: tpl => <><button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleEditTemplate( tpl ) }>Edit</button> <button className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</button></> },
+                    { key: 'actions', header: 'Actions', render: tpl => <><Button variant="secondary" size="sm" className="pick-btn" onClick={ () => handleEditTemplate( tpl ) }>Edit</Button> <Button variant="secondary" size="sm" className="pick-btn" onClick={ () => handleDeleteTemplate( tpl.templateId ) }>Delete</Button></> },
                   ] } />
                 ) }</div>
                 <div style={ { padding: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid #f3f4f6', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>
@@ -415,7 +415,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             {/* ===== MODALS ===== */ }
             <Modal isOpen={ !!( showSendModal ) } onClose={ () => setShowSendModal( false ) } title="Send SMS (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowSendModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendSms } loading={ sending } disabled={ !sendPhone || !sendContent }>Send</Button></> }>
               { feedback }
-              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><button type="button" className="pick-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</button></div></div>
+              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><Button variant="secondary" size="sm" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
               <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
               { /* The `.form-group` caption is an UNASSOCIATED <label> - no `for`, no wrapped
                    control - so it was never a name source and the native control had no
@@ -443,7 +443,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               { feedback }
               <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
               <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
-              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><button type="button" className="pick-btn full-w" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</button>
+              <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button variant="secondary" size="sm" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
                 { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <button onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</button></span> : null; } ) }</div> ) }
               </div>
             </Modal>

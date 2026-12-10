@@ -9,6 +9,7 @@ import * as api from '../../../api/client';
 import type { SecureFile, VaultMessageDeliveryLog, VaultMessageDeliveryEvidence } from '../../../api/client';
 import type { VaultRegistryJourney } from './VaultJourneyPreview';
 import styles from './VaultMessageTimeline.module.css';
+import Button from '../../ui/Button';
 
 interface VaultMessageStep {
   index: number;
@@ -226,10 +227,10 @@ export default function VaultMessageTimeline ( {
         <strong>Message order &amp; delivery log</strong>
         <span className={ styles.refreshGroup }>
           <small>IST · Recorded evidence only</small>
-          { file?.fileId && <button type="button" className={ styles.refresh } data-wc-action="secondary" data-wc-action-size="sm"
+          { file?.fileId && <Button variant="secondary" size="sm" className={ styles.refresh }
             disabled={ loading } onClick={ () => { void refresh(); } }>
             { loading ? 'Checking…' : 'Refresh status' }
-          </button> }
+          </Button> }
         </span>
       </div>
       <ol className={ styles.timeline }>

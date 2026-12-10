@@ -19,6 +19,7 @@ import PushOptIn from './PushOptIn';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useUserRole, isPartnerAllowed } from '../hooks/useUserRole';
 import { Breadcrumbs, KeyboardShortcuts, useKeyboardShortcutsModal } from './ui';
+import Button from './ui/Button';
 
 export const WorkspaceShellContext = createContext( false );
 
@@ -128,9 +129,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                     </div>
                     <PushOptIn />
                     { onSignOut && (
-                      <button data-wc-action="quiet" data-wc-action-size="sm" data-wc-action-arrow="" type="button" className="profile-signout" onClick={ onSignOut }>
+                      <Button variant="ghost" size="sm" data-wc-action-arrow="" className="profile-signout" onClick={ onSignOut }>
                         Sign out
-                      </button>
+                      </Button>
                     ) }
                   </section>
                 </>

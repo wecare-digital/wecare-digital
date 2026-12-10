@@ -23,6 +23,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import PaymentCustomerPicker from '../../workspace/pay/PaymentCustomerPicker';
 import type { WsCollectPreview } from './preview';
+import Button from '../../ui/Button';
 
 const PENDING_KEY = 'wecare.collect.pending-create.v1';
 
@@ -183,7 +184,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
         <div className="cc-recovery" role="status">
           <strong>Creation needs reconciliation</strong>
           <p>Reference: <code>{ pending }</code></p>
-          <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => void recover() }>Check saved invoice</button>
+          <Button variant="secondary" size="md" className="cc-btn" disabled={ busy } onClick={ () => void recover() }>Check saved invoice</Button>
         </div>
       ) }
 
@@ -217,7 +218,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
             ) ) }
           </div>
 
-          <button type="button" className="cc-btn cc-add" data-wc-action="secondary" data-wc-action-size="md" onClick={ () => setLines( rows => [ ...rows, blankCollectLine() ] ) }>＋ Add item</button>
+          <Button variant="secondary" size="md" className="cc-btn cc-add" onClick={ () => setLines( rows => [ ...rows, blankCollectLine() ] ) }>＋ Add item</Button>
 
           <div className="cc-express">
             <label className="cc-field" htmlFor="ws-collect-express">
@@ -262,14 +263,14 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
         ) }
 
         <div className="cc-actions">
-          <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy || !!pending || !request } onClick={ () => setPreviewRevision( n => n + 1 ) }>Refresh server preview</button>
-          <button type="button" className="cc-btn cc-primary" data-wc-action="secondary" data-wc-action-size="md" disabled={ !ready || busy || !!pending || !!created } onClick={ () => void create() }>{ busy ? 'Checking…' : 'Confirm invoice & send template' }</button>
+          <Button variant="secondary" size="md" className="cc-btn" disabled={ busy || !!pending || !request } onClick={ () => setPreviewRevision( n => n + 1 ) }>Refresh server preview</Button>
+          <Button variant="secondary" size="md" className="cc-btn cc-primary" disabled={ !ready || busy || !!pending || !!created } onClick={ () => void create() }>{ busy ? 'Checking…' : 'Confirm invoice & send template' }</Button>
         </div>
 
         { created && (
           <div className="cc-done" role="status">
             <p>Saved invoice <strong>{ created.invoiceNumber }</strong>. Review payment, receipt and order evidence in Log.</p>
-            <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" onClick={ resetForm }>New custom invoice</button>
+            <Button variant="secondary" size="md" className="cc-btn" onClick={ resetForm }>New custom invoice</Button>
           </div>
         ) }
         { notice && <p className="cc-notice" role="status">{ notice }</p> }

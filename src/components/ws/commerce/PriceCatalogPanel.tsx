@@ -10,6 +10,7 @@ import {
   fetchServiceWorkspacePrices, rupeesFromPaise,
   type ServicePrice, type ServiceWorkspacePriceSlug,
 } from '../../../lib/servicePricing';
+import Button from '../../ui/Button';
 
 interface Item {
   slug: ServiceWorkspacePriceSlug;
@@ -93,10 +94,10 @@ const PriceCatalogPanel: React.FC = () => {
         <section className="pc-table" aria-label="Service database">
           <div className="pc-toolbar">
             <WorkspaceSearchField label="Search services or SKUs" value={search} onChange={setSearch} style={{flex:1,minWidth:0}} />
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" disabled={loading}
+            <Button variant="secondary" size="sm" data-wc-action-arrow="" disabled={loading}
               onClick={() => setRefreshToken(value => value + 1)}>
               {loading ? 'Refreshing…' : '↻ Refresh'}
-            </button>
+            </Button>
           </div>
           <div className="pc-columns" aria-hidden="true">
             <span>Name</span><span>Item price</span><span>Final estimate</span>

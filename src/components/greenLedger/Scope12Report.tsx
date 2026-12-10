@@ -9,6 +9,7 @@ import type { CsvTable, Scope12Inventory } from '../../lib/greenLedger/scope12';
 import GlTable from './GlTable';
 import { CATEGORY_OPTIONS, EVIDENCE_OPTIONS } from '../../lib/greenLedger/scope12Fields';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import Button from '../ui/Button';
 
 const Unknown: React.FC = () => <span className="gl-unknown"><span aria-hidden="true">⚠ </span>UNKNOWN</span>;
 const Val: React.FC<{ text: string | null | undefined }> = ( { text } ) => ( text ? <>{ text }</> : <Unknown /> );
@@ -43,13 +44,13 @@ const Scope12Report: React.FC<Props> = ( { inv, headingRef, onDownloadJson, onDo
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ inv.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</button>
+          <Button variant="primary" size="md" className="gl-btn gl-btn-primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
+            <Button variant="secondary" size="md" className="gl-btn" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
       </header>

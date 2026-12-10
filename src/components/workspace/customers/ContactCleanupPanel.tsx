@@ -6,6 +6,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useUserRole } from '../../../hooks/useUserRole';
 import EmptyState from '../../../components/ui/EmptyState';
 import Checkbox from '../../ui/Checkbox';
+import Button from '../../ui/Button';
 
 const CLEANUP_POLICY_NOTE =
   'Identity deletion is not available. Archive is reversible. Permanent erasure requires legal review '
@@ -150,9 +151,9 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
       <textarea id="cleanup-keep" className="cleanup-text" rows={ 3 } value={ keepText }
         onChange={ e => setKeepText( e.target.value ) } disabled={ scanning || archiving } />
       <div className="cleanup-actions">
-        <button data-wc-action="secondary" data-wc-action-arrow="" type="button" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
+        <Button variant="secondary" size="md" data-wc-action-arrow="" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
           { scanning ? 'Scanning…' : 'Scan contacts' }
-        </button>
+        </Button>
       </div>
 
       { error && <p className="cleanup-error" role="alert">{ error }</p> }
@@ -189,10 +190,10 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 onChange={ e => setReason( e.target.value ) } disabled={ archiving } />
               { canArchive ? (
                 <div className="cleanup-actions">
-                  <button data-wc-action="danger" data-wc-action-arrow="" type="button" className="action" onClick={ () => void runArchive() }
+                  <Button variant="danger" size="md" data-wc-action-arrow="" className="action" onClick={ () => void runArchive() }
                     disabled={ archiving || !reason.trim() || !scan.confirmationToken || selected.size !== candidates.length }>
                     { archiving ? 'Archiving…' : `Archive ${selected.size} contacts` }
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <p className="cleanup-note">Archiving junk contacts requires the Admin role.</p>
