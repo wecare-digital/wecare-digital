@@ -239,9 +239,9 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
         <span className="vc-step">2 · Private file</span>
         <h2 className="vc-h2">Upload for this customer</h2>
         <p className="vc-help">The file is bound to the saved customer. Staff preview does not start customer access.</p>
-        <label className="vc-field">
+        <label className="vc-field" data-public-integrated-field="">
           <span>PDF, JPEG or PNG</span>
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={ !customer || busy || uploadBlocked } onChange={ e => {
+          <input data-public-ui="" data-public-file-field="" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" disabled={ !customer || busy || uploadBlocked } onChange={ e => {
             const file = e.target.files?.[ 0 ] || null;
             setSelected( null );
             if ( file && ( ![ 'application/pdf', 'image/jpeg', 'image/png' ].includes( file.type ) || file.size <= 0 || file.size > ( file.type === 'application/pdf' ? 100 : 5 ) * 1024 * 1024 ) ) {

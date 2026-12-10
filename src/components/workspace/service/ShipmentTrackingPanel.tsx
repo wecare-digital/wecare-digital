@@ -7,6 +7,7 @@ import React from 'react';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 
 const when = (seconds?: number): string => seconds
   ? new Date(seconds < 1e12 ? seconds * 1000 : seconds).toLocaleString('en-IN', {
@@ -76,15 +77,9 @@ export default function ShipmentTrackingPanel() {
       <h2 id="shipment-tracking-title">Existing shipment tracking</h2>
       <p>Staff read-only order status and courier evidence. No purchase or WhatsApp
         message is created by opening tracking details.</p>
-      <label htmlFor="shipment-lookup" style={{display:'block',fontWeight:750}}>
-        Find an order, customer or tracking number
-      </label>
       <div style={{display:'flex',gap:8,margin:'8px 0 18px',flexWrap:'wrap'}}>
-        <input id="shipment-lookup" value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Order or tracking number"
-          style={{minHeight:44,minWidth:0,flex:'1 1 250px',padding:10,
-            border:'1px solid var(--border)',borderRadius:10}} />
+        <WorkspaceSearchField id="shipment-lookup" label="Find an order, customer or tracking number" value={search}
+          onChange={setSearch} style={{flex:'1 1 250px'}} />
         <Button variant="secondary" size="sm" onClick={() => {void load();}} disabled={loading}>
           {loading ? 'Loading…' : 'Refresh'}
         </Button>

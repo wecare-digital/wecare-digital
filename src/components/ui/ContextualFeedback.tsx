@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { FieldGlyph } from './FieldFeedback';
+import IconButton from './IconButton';
 import type { ContextualStatus } from '../../hooks/useContextualFeedback';
 import { publicActionText } from '../../lib/publicActionNotices';
 
@@ -36,10 +37,7 @@ export function ContextualFeedback( { kind, title, subtitle, className, type, on
       <strong>{ title || copy.title }</strong>
       { subtitle && <small>{ subtitle }</small> }
     </span>
-    {onDismiss && <button type="button" data-wc-action="icon" data-wc-icon-tone="quiet"
-      aria-label="Close" onClick={onDismiss}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>}
+    {onDismiss && <IconButton icon="close" variant="ghost" ariaLabel="Close" onClick={onDismiss} />}
     <span className="wc-contextual-feedback__glyph" aria-hidden="true">{copy.glyph === 'info' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg> : <FieldGlyph state={ copy.glyph } />}</span>
   </div>;
 }

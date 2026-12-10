@@ -9,6 +9,7 @@ const workspace = read('src/pages/workspace/platform/index.tsx');
 const theme = read('src/styles/public-button-theme.css');
 const mic = read('src/components/VoiceSearchMic.tsx');
 const search = read('src/components/PublicSearchControls.tsx');
+const dropdown = read('src/components/PublicSearchDropdown.tsx');
 const browser = read('scripts/verify_public_design_reference.mjs');
 const assertions = [
   [workspace, "import( '../../../components/workspace/platform/DesignReference' )"],
@@ -24,6 +25,9 @@ const assertions = [
   [gallery, '<PublicSearchDropdown'],
   [gallery, '<PublicSearchAccessories'],
   [gallery, 'previewVoice'],
+  [gallery, '<PublicSearchDropdown previewVoice'],
+  [dropdown, 'previewVoice = false'],
+  [dropdown, 'previewVoice={ previewVoice }'],
   [gallery, '<PublicSegmentedControl'],
   [gallery, '<Switch'],
   [gallery, '<PublicProgressIndicator'],

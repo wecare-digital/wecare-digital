@@ -18,7 +18,7 @@ export interface SwitchProps {
 /** The one binary-setting control (role="switch"). Not for tabs, filters or disclosures. */
 export default function Switch( { checked, onChange, children, disabled = false, appearance = 'public' }: SwitchProps ) {
   const base = appearance === 'public' ? 'public-switch' : 'ui-switch';
-  return <button type="button" className={ base } role="switch" aria-checked={ checked } disabled={ disabled } onClick={ () => onChange( !checked ) }>
+  return <button type="button" data-public-ui="" className={ base } role="switch" aria-checked={ checked } disabled={ disabled } onClick={ () => onChange( !checked ) }>
     <span className={ base + '-label' }>{ children }</span><span className={ base + '-track' } aria-hidden="true"><i /></span>
     { appearance === 'public' && <span className="public-switch-state" aria-hidden="true">{ checked ? 'On' : 'Off' }</span> }
   </button>;

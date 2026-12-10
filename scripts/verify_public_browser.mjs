@@ -164,7 +164,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
-    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgb(111, 132, 64)',name+': brand lime active border');
+    assert.equal(geometry.topColor,geometry.shellFocused?geometry.lime:'rgba(0, 0, 0, 0)',name+': stable transparent idle and lime active perimeter');
     assert.equal(geometry.shellBackground,geometry.shellFocused?'rgb(235, 245, 210)':'rgb(243, 249, 224)',name+': idle and active surfaces');
     assert.equal(geometry.shellImage,'none',name+': flat surface');
     assert.equal(geometry.inputColor,'rgb(26, 58, 42)',name+': forest text');
@@ -591,7 +591,7 @@ async function verifyFooterReveal(page, name) {
 
 const results = [];
 for (const engine of engineNames) {
-const browser = await playwright[engine].launch({headless: true});
+const browser = await playwright[engine].launch({headless: true, ...(engine === 'chromium' && process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {})});
 try {
   for (const [device, width, height, touch, reducedMotion = 'no-preference'] of matrix) {
     const context = await browser.newContext({viewport: {width, height}, hasTouch: touch, deviceScaleFactor: 1, reducedMotion, ...((interactionsOnly || snapshot) ? {serviceWorkers:'block'} : {}), ignoreHTTPSErrors: snapshot});

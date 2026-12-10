@@ -147,9 +147,11 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
       </p>
       <p className="cleanup-note" role="note">{ CLEANUP_POLICY_NOTE }</p>
 
-      <label className="cleanup-label" htmlFor="cleanup-keep">Always keep (optional, one contact id, phone or BSUID per line)</label>
-      <textarea id="cleanup-keep" className="cleanup-text" rows={ 3 } value={ keepText }
-        onChange={ e => setKeepText( e.target.value ) } disabled={ scanning || archiving } />
+      <div data-public-integrated-field="">
+        <label className="cleanup-label" htmlFor="cleanup-keep">Always keep (optional, one contact id, phone or BSUID per line)</label>
+        <textarea data-public-ui="" id="cleanup-keep" className="cleanup-text" rows={ 3 } value={ keepText }
+          onChange={ e => setKeepText( e.target.value ) } disabled={ scanning || archiving } />
+      </div>
       <div className="cleanup-actions">
         <Button data-wcs="components-workspace-customers-contactcleanuppanel" variant="secondary" className="action" onClick={ () => void runScan() } disabled={ scanning || archiving || !canArchive } title={ canArchive ? undefined : 'Scanning requires the Admin role' }>
           { scanning ? 'Scanning…' : 'Scan contacts' }
@@ -185,9 +187,11 @@ const ContactCleanupPanel: React.FC<Props> = ( { onChanged } ) => {
                 ) ) }
               </ul>
 
-              <label className="cleanup-label" htmlFor="cleanup-reason">Reason (required)</label>
-              <input id="cleanup-reason" className="cleanup-text" type="text" maxLength={ 400 } value={ reason }
-                onChange={ e => setReason( e.target.value ) } disabled={ archiving } />
+              <div data-public-integrated-field="">
+                <label className="cleanup-label" htmlFor="cleanup-reason">Reason (required)</label>
+                <input data-public-ui="" id="cleanup-reason" className="cleanup-text" type="text" maxLength={ 400 } value={ reason }
+                  onChange={ e => setReason( e.target.value ) } disabled={ archiving } />
+              </div>
               { canArchive ? (
                 <div className="cleanup-actions">
                   <Button data-wcs="components-workspace-customers-contactcleanuppanel" variant="danger" className="action" onClick={ () => void runArchive() }

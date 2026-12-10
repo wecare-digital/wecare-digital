@@ -141,11 +141,11 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
                     <Button variant={ mode === 'onboard' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMode( 'onboard' ) }>Onboard new / existing</Button>
                     <Button variant={ mode === 'migrate' ? 'primary' : 'secondary' } size="sm" onClick={ () => setMode( 'migrate' ) }>Migrate from another provider</Button>
                 </div>
-                <div style={ { marginBottom: 12 } }>
-                    <div style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', marginBottom: 4 } }>Customer email (optional — auto-creates their limited login)</div>
-                    <input value={ customerEmail } onChange={ e => setCustomerEmail( e.target.value ) } placeholder="customer@business.com" type="email"
+                <label data-public-integrated-field="" style={ { marginBottom: 12, maxWidth: 360 } }>
+                    <span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', marginBottom: 4 } }>Customer email (optional — auto-creates their limited login)</span>
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={ customerEmail } onChange={ e => setCustomerEmail( e.target.value ) } placeholder="customer@business.com" type="email"
                         style={ { width: '100%', maxWidth: 360, padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-                </div>
+                </label>
                 <EmbeddedSignupPanel admin mode={ mode } customerEmail={ customerEmail } onConnected={ () => { toast.success( 'Account connected' ); setCustomerEmail( '' ); load(); } } />
             </div>
 

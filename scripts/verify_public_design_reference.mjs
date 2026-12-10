@@ -18,6 +18,7 @@ import { verifyWorkspacePageShell } from './verify_workspace_page_shell.mjs';
 import { verifyWorkspaceControls } from './verify_workspace_controls.mjs';
 import { verifyWorkspaceDataPresentation } from './verify_workspace_data_presentation.mjs';
 import { verifyWorkspaceDialogs } from './verify_workspace_dialogs.mjs';
+import { verifySharedV4Fields } from './verify_shared_v4_fields.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const mode = process.env.PUBLIC_DESIGN_MODE || 'check';
@@ -55,10 +56,14 @@ const components = [
   'src/components/ui/Modal.tsx',
   'src/components/ui/InfoTooltip.tsx',
   'src/components/ui/Table.tsx',
+  'src/components/ui/DataLoading.tsx',
+  'src/components/ui/EmptyState.tsx',
   'src/lib/scrollLock.ts',
   'src/lib/dialogKeyboard.ts',
   'src/lib/design-tokens.ts',
   'src/components/PublicSearchDropdown.tsx',
+  'src/components/SearchMatchText.tsx',
+  'src/lib/navigationSearch.ts',
   'src/components/PublicSearchControls.tsx',
   'src/components/SearchClearButton.tsx',
   'src/components/VoiceSearchMic.tsx',
@@ -113,7 +118,7 @@ try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, ...(process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {}) });
   const environment = { browser: browser.version(), platform: process.platform, arch: process.arch, deviceScaleFactor: 1, reducedMotion: 'reduce' };
   if (mode === 'compare') {
     const manifest = JSON.parse(await readFile(join(baseline, 'manifest.json'), 'utf8'));
@@ -149,6 +154,7 @@ try {
       if (scenario.rtl) await gallery.getByRole('group', { name: 'Preview direction' }).getByRole('button', { name: 'RTL' }).click();
       assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
       if (scenario.rtl) assert.equal(await gallery.locator('.reference-canvas').evaluate(el => getComputedStyle(el).direction), 'rtl');
+      assert.equal(await gallery.locator('#reference-note-count bdi').evaluate(el => getComputedStyle(el).direction), 'ltr', 'Numeric character count keeps value/limit order in RTL');
       const accessibility = [];
       const audit = async label => {
         const result = await new AxeBuilder({page}).include('[data-public-design-scope]').withTags(accessibilityTags).analyze();
@@ -157,6 +163,7 @@ try {
       };
       await audit('resting');
       const search = gallery.getByRole('searchbox', { name: 'Search sample measurements' });
+      assert.equal(await gallery.getByText('Search sample measurements', { exact: true }).count(), 1, 'Search has one permanent visual label');
       assert.equal(await gallery.locator('[data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free public search');
       assert.ok(await search.evaluate(el => parseFloat(getComputedStyle(el).paddingInlineStart) <= 12), 'No reserved magnifier space');
       const assertRoundedSearch = async label => {
@@ -183,7 +190,7 @@ try {
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
       }
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
-      assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
+      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertRoundedSearch('idle');
       const placeholder = await search.getAttribute('placeholder');
       assert.ok(placeholder,'Search retains its real placeholder');
@@ -204,7 +211,7 @@ try {
       if (!scenario.forcedColors) {
         assert.equal(focused.background,'rgb(235, 245, 210)','Shared tonal active frame');
         assert.equal(focused.image,'none');
-        assert.equal(idle.underlineColor,'rgb(111, 132, 64)','Contrasting olive idle border');
+        assert.equal(idle.underlineColor,'rgba(0, 0, 0, 0)','Integrated search reserves a transparent idle perimeter');
         assert.equal(focused.underlineColor,'rgb(209, 244, 112)','Active lime perimeter');
         assert.equal(focused.outlineStyle,'none');assert.equal(focused.outlineWidth,'0px');
         if(focused.focusVisible){assert.equal(focused.inputShadow,'none');assert.equal(focused.focusSize,'24px 2px');assert.match(focused.focusImage,/linear-gradient/);}
@@ -260,14 +267,16 @@ try {
       assert.equal(await combo.inputValue(),'','Clear restores picker query');
       await combo.fill('humidity');
       await gallery.getByRole('option', { name: /Humidity/ }).waitFor();
-      const pickerRadii=await combo.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear')].map(node=>getComputedStyle(node).borderRadius));
-      assert.ok(pickerRadii.every(radius=>radius==='10px'),'Rounded picker search and clear control: '+pickerRadii.join(', '));
+      const pickerRadii=await combo.evaluate(el=>({frame:getComputedStyle(el.parentElement).borderRadius,input:getComputedStyle(el).borderRadius,accessories:[...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>getComputedStyle(node).borderRadius)}));
+      assert.equal(pickerRadii.frame,'13px','Connected picker search frame');
+      assert.equal(pickerRadii.input,'10px','Native picker query radius');
+      assert.ok(pickerRadii.accessories.length>=1&&pickerRadii.accessories.every(radius=>radius==='50%'),'Circular picker accessories');
       assert.equal(await gallery.locator('.public-picker-list').getByRole('option').count(),1,'One actual matching measurement');
       const matchedOption=gallery.getByRole('option',{name:/Humidity/});
       assert.equal(await matchedOption.getAttribute('data-active'),'true','Single matching option is active');
       assert.equal(await matchedOption.getAttribute('aria-selected'),'false','Active result is not yet the committed selection');
       assert.equal(await combo.getAttribute('aria-activedescendant'),await matchedOption.getAttribute('id'),'Keyboard active descendant matches the real result');
-      if (!scenario.forcedColors) assert.equal(await matchedOption.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));return getComputedStyle(el).backgroundColor}),'rgb(209, 244, 112)','Active matching option uses brand lime');
+      if (!scenario.forcedColors) assert.equal(await matchedOption.evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));return getComputedStyle(el).backgroundColor}),'rgb(235, 245, 210)','Keyboard-active result is distinct from a committed lime selection');
       else assert.ok(await matchedOption.evaluate(el=>(()=>{const s=getComputedStyle(el);return !['none','hidden'].includes(s.outlineStyle)&&parseFloat(s.outlineWidth)>=2;})()),'Forced-colors active option remains visible');
       await audit('open filtered picker');
       await combo.press('Enter');
@@ -288,6 +297,10 @@ try {
       const toggle = gallery.getByRole('switch', { name: 'Heatmap (sample)' });
       await toggle.focus(); await toggle.press('Space');
       assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+      const switchGeometry=await toggle.locator('.public-switch-track').evaluate(el=>{const track=el.getBoundingClientRect(),thumb=el.firstElementChild.getBoundingClientRect();return {width:track.width,height:track.height,thumbWidth:thumb.width,thumbHeight:thumb.height,contained:thumb.left>=track.left&&thumb.right<=track.right&&thumb.top>=track.top&&thumb.bottom<=track.bottom};});
+      assert.equal(switchGeometry.width,50);assert.equal(switchGeometry.height,28);
+      assert.equal(switchGeometry.thumbWidth,22);assert.equal(switchGeometry.thumbHeight,22);
+      assert.ok(switchGeometry.contained,'Switch thumb remains inside the track in either direction');
       assert.ok(await gallery.getByRole('switch', { name: 'Disabled switch' }).isDisabled());
       const slider = gallery.getByRole('slider', { name: 'Sample opacity' });
       await slider.focus(); await slider.press('Home'); await slider.press(scenario.rtl ? 'ArrowLeft' : 'ArrowRight');
@@ -309,13 +322,20 @@ try {
       assert.ok(await gallery.getByRole('button', { name: 'Disabled action' }).isDisabled());
       const processing = gallery.getByRole('button', { name: 'Processing…' });
       assert.ok(await processing.isDisabled());
+      assert.equal(await processing.getAttribute('aria-busy'),'true');
+      assert.equal(await processing.evaluate(el=>el.disabled),false,'Busy action keeps its keyboard position');
+      await processing.focus();
+      assert.ok(await processing.evaluate(el=>el===document.activeElement),'Busy action remains focusable');
+      assert.equal(await processing.evaluate(el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))),false,'Busy action cancels activation');
       if (!scenario.forcedColors) {
         const disabledSkin=await gallery.getByRole('button',{name:'Disabled action'}).evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,opacity:s.opacity};});
         assert.deepEqual(disabledSkin,{background:'rgb(241, 243, 239)',opacity:'1'});
-        const loadingSkin=await processing.evaluate(el=>{const s=getComputedStyle(el),indicator=getComputedStyle(el.querySelector('[data-field-feedback-glyph="checking"] svg'));return {background:s.backgroundColor,radius:s.borderTopLeftRadius,indicator:indicator.animationName,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};});
+        const loadingSkin=await processing.evaluate(el=>{const s=getComputedStyle(el),svg=el.querySelector('[data-wc-action-progress]'),indicator=getComputedStyle(svg);return {background:s.backgroundColor,radius:s.borderTopLeftRadius,indicator:indicator.animationName,track:getComputedStyle(svg.querySelector('circle')).stroke,arc:getComputedStyle(svg.querySelector('path')).stroke,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};});
         assert.equal(loadingSkin.background,'rgb(235, 245, 210)');
         assert.equal(loadingSkin.radius,'13px');
-        assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'field-glyph-spin');
+        assert.equal(loadingSkin.track,'rgb(178, 203, 112)');
+        assert.equal(loadingSkin.arc,'rgb(26, 58, 42)');
+        assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'public-form-spin');
       }
       const sampleName = gallery.getByRole('textbox', { name: 'First name' });
       const sampleLastName = gallery.getByRole('textbox', { name: 'Last name' });
@@ -332,8 +352,10 @@ try {
       assert.equal(fieldGeometry.resize, 'vertical');
       await sampleName.focus();
       await page.keyboard.press('Tab');
+      assert.ok(await sampleLastName.evaluate(el=>document.activeElement===el&&el.matches(':focus-visible')),'Keyboard reaches Last name after First name');
+      await page.keyboard.press('Tab');
       assert.ok(await sampleNote.evaluate(el => document.activeElement === el && el.matches(':focus-visible')), 'Keyboard reaches the existing note field');
-      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(235, 245, 210)', await sampleNote.elementHandle());
+      if (!scenario.forcedColors) await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(235, 245, 210)', await sampleNote.elementHandle());
       const fieldStyle = await sampleNote.evaluate(el => {
         const s = getComputedStyle(el);
         return { background:s.backgroundColor, radius:s.borderTopLeftRadius, height:el.getBoundingClientRect().height, width:el.getBoundingClientRect().width, outline:s.outlineWidth, outlineStyle:s.outlineStyle, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, shadow:s.boxShadow, borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], image:s.backgroundImage, size:s.backgroundSize };
@@ -344,12 +366,13 @@ try {
       if (scenario.forcedColors) {
         assert.ok(parseFloat(fieldStyle.outline) >= 2 && fieldStyle.outlineStyle !== 'none', 'Forced colours retain visible system focus');
       } else {
-        assert.equal(fieldStyle.background, 'rgb(235, 245, 210)');
+        assert.equal(fieldStyle.background, 'rgba(0, 0, 0, 0)','Native textarea shares its integrated frame');
         assert.equal(fieldStyle.outlineStyle, 'none');
-        await page.waitForFunction(el=>getComputedStyle(el).borderBottomColor==='rgb(209, 244, 112)',await sampleNote.elementHandle());
-        assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el).textDecorationLine),'underline','Keyboard focus also emphasizes existing label');
+        assert.equal(await sampleNote.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px','Integrated field has no duplicate inner perimeter');
+        const labelSkin=await gallery.locator('label[for="reference-note"]').evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,decoration:s.textDecorationLine,padding:s.paddingBlockStart};});
+        assert.deepEqual(labelSkin,{background:'rgb(209, 244, 112)',decoration:'none',padding:'2px'},'Connected label shares the search focus state');
         assert.equal(fieldStyle.shadow, 'none');
-        assert.deepEqual(fieldStyle.borders, ['2px','2px','2px','2px']);
+        assert.deepEqual(fieldStyle.borders, ['0px','0px','0px','0px']);
         assert.match(fieldStyle.image,/linear-gradient/);
         await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await sampleNote.elementHandle());
       }
@@ -358,30 +381,51 @@ try {
       if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
         await sampleSubmit.focus();
         await sampleNote.hover();
-        await page.waitForFunction(el=>!el.matches(':focus') && el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(99, 123, 57)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>!el.matches(':focus')&&el.matches(':hover')&&getComputedStyle(el).borderBottomWidth==='0px',await sampleNote.elementHandle());
+        assert.equal(await sampleNote.evaluate(el=>getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor),'rgb(243, 249, 224)','Pointer hover does not claim keyboard focus');
         await sampleSubmit.hover();
       } else await page.mouse.move(0,0);
       await sampleSubmit.focus();
       assert.ok(await sampleNote.evaluate(el => el.getBoundingClientRect().height >= 116), scenario.name + ': multiline height after blur');
       if (!scenario.forcedColors) {
-        await page.waitForFunction(el => getComputedStyle(el).backgroundColor === 'rgb(243, 249, 224)', await sampleNote.elementHandle());
+        await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(243, 249, 224)', await sampleNote.elementHandle());
         await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await sampleNote.elementHandle());
-        await page.waitForFunction(el=>!el.matches(':focus') && !el.matches(':hover') && getComputedStyle(el).borderBottomColor==='rgb(111, 132, 64)',await sampleNote.elementHandle());
+        await page.waitForFunction(el=>!el.matches(':focus')&&!el.matches(':hover')&&getComputedStyle(el).borderBottomWidth==='0px',await sampleNote.elementHandle());
         assert.equal(await sampleNote.evaluate(el => getComputedStyle(el).outlineStyle), 'none', 'Filled field returns to resting outline on blur');
       }
       if (!scenario.forcedColors) {
         await sampleNote.evaluate(el=>el.setAttribute('aria-invalid','true'));
-        await page.waitForFunction(el=>getComputedStyle(el).borderTopStyle==='dashed'&&getComputedStyle(el).borderTopColor==='rgb(99, 123, 57)',await sampleNote.elementHandle());
+        assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el,'::after').content),'"!"','Unmapped native invalid state retains a non-colour label cue');
         await sampleNote.focus();
-         await page.waitForFunction(el=>{const s=getComputedStyle(el);return s.borderTopStyle==='solid'&&s.borderTopColor==='rgb(209, 244, 112)'&&s.outlineStyle==='none';},await sampleNote.elementHandle());
+         await page.waitForFunction(el=>{const s=getComputedStyle(el);return s.borderTopWidth==='0px'&&s.outlineStyle==='none';},await sampleNote.elementHandle());
+         assert.equal(await gallery.locator('label[for="reference-note"]').evaluate(el=>getComputedStyle(el,'::after').content),'"!"','Focus preserves the non-colour invalid cue');
          await sampleNote.evaluate(el=>el.removeAttribute('aria-invalid'));
       }
       await sampleSubmit.click();
       await gallery.getByText('Sample form completed.', { exact: true }).waitFor();
+      const sampleEmail=gallery.getByRole('textbox',{name:'Sample email'});
+      await sampleEmail.fill('invalid@');await sampleEmail.blur();
+      assert.equal(await sampleEmail.getAttribute('aria-invalid'),'true','Actual invalid input is exposed to assistive technology');
+      assert.equal(await sampleEmail.getAttribute('aria-describedby'),'reference-email-error');
+      const emailFrame=sampleEmail.locator('xpath=ancestor::*[@data-field-feedback-frame]');
+      const emailNotice=emailFrame.getByRole('alert');
+      assert.equal(await emailNotice.innerText(),'Enter a valid email address.');
+      const emailDisclosure=emailFrame.getByRole('button',{name:'Correction required — show details'});
+      assert.ok(await emailDisclosure.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>=44&&r.height>=44;}),'Error disclosure retains its touch target');
+      await emailDisclosure.click();
+      await emailFrame.locator('[data-field-feedback-detail]').waitFor({state:'visible'});
+      await audit('field validation');
+      await emailFrame.getByRole('button',{name:'Correction required — hide details'}).press('Escape');
+      await emailFrame.locator('[data-field-feedback-detail]').waitFor({state:'hidden'});
+      await sampleEmail.fill('sample@example.com');await sampleEmail.blur();
+      assert.equal(await sampleEmail.getAttribute('aria-invalid'),'false','Valid local format clears invalid semantics');
+      assert.equal(await sampleEmail.getAttribute('aria-describedby'),null);
+      await emailFrame.locator('[data-field-feedback-glyph="valid"]').waitFor();
+      assert.equal(await emailFrame.getByRole('status').innerText(),'Email format valid','Local validation does not imply backend verification');
       const publicIcon = gallery.getByRole('button', { name: 'Refresh public example' });
       const iconGeometry = await publicIcon.evaluate(el => ({ width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius }));
       assert.ok(iconGeometry.width >= 44 && iconGeometry.height >= 44);
-      assert.equal(iconGeometry.radius, '6px');
+      assert.equal(iconGeometry.radius, '50%');
       await publicIcon.click();
       await gallery.getByText('Public icon action completed.', { exact: true }).waitFor();
       assert.ok(await gallery.getByRole('button', { name: 'Disabled public settings' }).isDisabled());
@@ -413,13 +457,13 @@ try {
       const file = gallery.getByLabel('Sample file (local only)');
       await file.setInputFiles({ name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from('synthetic') });
       assert.equal(await file.evaluate(el => el.files?.[0]?.name), 'synthetic.txt');
-      assert.equal(await file.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '6px');
+      if (!scenario.forcedColors) assert.equal(await file.evaluate(el => getComputedStyle(el).borderTopLeftRadius), '13px');
       assert.equal(await gallery.getByRole('table', { name: 'Synthetic request summary' }).getByRole('row').count(), 3);
       const error = gallery.getByRole('alert').filter({ hasText: 'Sample reading could not be retrieved.' });
       assert.equal(await error.count(), 1);
       if (!scenario.forcedColors) {
-        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(255, 255, 255)');
-        assert.equal(await error.evaluate(el => getComputedStyle(el).color), 'rgb(55, 65, 81)');
+        assert.equal(await error.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 249, 224)');
+        assert.equal(await error.evaluate(el => getComputedStyle(el).color), 'rgb(26, 58, 42)');
       }
       await gallery.getByRole('group', { name: 'Sample measurement units' }).getByRole('button', { name: 'Imperial' }).click();
       assert.match(await gallery.locator('.reference-reading').innerText(), /76\.28°F/);
@@ -475,6 +519,7 @@ try {
   }
   // Workspace evidence is independent of the approved public baseline.
   if (mode === 'check') {
+    await verifySharedV4Fields(browser);
     await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
     await verifyWorkspaceControls({ browser, root, output, AxeBuilder });
     await verifyWorkspaceDataPresentation({ browser, root, output, AxeBuilder });

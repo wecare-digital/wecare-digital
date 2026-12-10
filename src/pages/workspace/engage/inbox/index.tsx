@@ -1516,6 +1516,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                 </div>
                                             ) }
                                             <textarea
+                                                data-ui-raw=""
                                                 className="ui-reply-input"
                                                 placeholder={ `Reply via ${chMeta( replyChannel ).label}…` }
                                                 value={ replyText }
@@ -1661,11 +1662,11 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <Button variant="secondary" size="sm" style={ { alignSelf: 'flex-start' } } onClick={ addPayItem }>+ Add item</Button>
                                     <div className="ui-pay-row">
                                         <div><label className="ui-pay-label">Goods type</label><span>Physical goods — confirmed delivery address required</span></div>
-                                        <div><label className="ui-pay-label">Delivery (₹)</label><input className="ui-pay-in" type="number" min="0" step="0.01" value={ payDelivery } onChange={ e => setPayDelivery( e.target.value ) } /></div>
+                                        <label data-public-integrated-field=""><span className="ui-pay-label">Delivery (₹)</span><input data-public-ui="" className="ui-pay-in" type="number" min="0" step="0.01" value={ payDelivery } onChange={ e => setPayDelivery( e.target.value ) } /></label>
                                     </div>
                                     <div className="ui-pay-row">
-                                        <div style={ { flex: 1 } }><label className="ui-pay-label">GSTIN</label><input className="ui-pay-in" placeholder="GSTIN" value={ payGstin } onChange={ e => setPayGstin( e.target.value ) } /></div>
-                                        <div style={ { flex: 1 } }><label className="ui-pay-label">Order ID</label><input className="ui-pay-in" placeholder="Offline" value={ payOrderId } onChange={ e => setPayOrderId( e.target.value ) } /></div>
+                                        <label data-public-integrated-field="" style={ { flex: 1 } }><span className="ui-pay-label">GSTIN</span><input data-public-ui="" data-public-neutral-placeholder="" className="ui-pay-in" placeholder="GSTIN" value={ payGstin } onChange={ e => setPayGstin( e.target.value ) } /></label>
+                                        <label data-public-integrated-field="" style={ { flex: 1 } }><span className="ui-pay-label">Order ID</span><input data-public-ui="" data-public-neutral-placeholder="" className="ui-pay-in" placeholder="Offline" value={ payOrderId } onChange={ e => setPayOrderId( e.target.value ) } /></label>
                                     </div>
                                     <div className="ui-pay-total">Subtotal ₹{ subtotal.toFixed( 2 ) } · GST ₹{ gst.toFixed( 2 ) } · <strong>Before checkout adjustments ₹{ grand.toFixed( 2 ) }</strong></div>
                                     <p className="ui-pay-label">The invoice calculates eligible Delight and fees. Physical goods need complete delivery details saved on the contact before payment.</p>

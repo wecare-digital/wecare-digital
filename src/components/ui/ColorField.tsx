@@ -237,6 +237,7 @@ const ColorField: React.FC<ColorFieldProps> = ( {
                 type="button"
                 id={ id }
                 className="ui-color-trigger"
+                data-public-ui=""
                 aria-haspopup="dialog"
                 aria-expanded={ open }
                 aria-label={ ariaLabel }

@@ -40,7 +40,7 @@
  * open/close toggle (see Select's `onClick`) and this component ignores presses that land
  * inside it - the same arrangement InfoTooltip uses.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Router from 'next/router';
 
@@ -70,6 +70,8 @@ export interface PopoverProps {
 const MARGIN = 8;
 /** The gap between the anchor and the panel. */
 const GAP = 4;
+/** Portal geometry is browser-only; settle it before paint without a server layout effect. */
+const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 interface Position {
     top: number;
@@ -102,8 +104,10 @@ const Popover: React.FC<PopoverProps> = ( {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         const staffShell = anchor.closest( '.workspace-shell, .ws-shell' );
-        // The public gallery and checkout keep their explicit existing theme.
-        const workspace = staffShell && !anchor.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
+        // A shared trigger's data-public-ui owns its CSS, not its portal context.
+        // Public parent scopes and checkout keep their existing geometry.
+        const workspace = staffShell && !anchor.closest( '.public-form-select, [data-public-design-scope]' )
+            && !anchor.parentElement?.closest( '[data-public-ui]' )
             ? ( staffShell.classList.contains( 'ws-shell' ) ? 'ws' as const : 'workspace' as const ) : undefined;
         if ( workspace ) {
             const measured = panelRef.current?.getBoundingClientRect();
@@ -154,7 +158,7 @@ const Popover: React.FC<PopoverProps> = ( {
     }, [ anchorRef, matchAnchorWidth, maxHeight ] );
 
     /**
-     * Position, then RE-position on the next frame so the flip is decided on the panel's real
+     * Position before paint, then RE-position on the next frame so the flip is decided on the panel's real
      * height. Two passes rather than one because a browser that has not laid the node out yet
      * reports a zero height on the first, and a single pass would place a tall menu off the
      * bottom of the viewport on the frame it opens.
@@ -165,8 +169,8 @@ const Popover: React.FC<PopoverProps> = ( {
      * -> position). Content that changes size while the menu is open is handled by the
      * scroll/resize pass below, which is the case that actually occurs.
      */
-    useEffect( () => {
-        if ( !open ) return;
+    useBrowserLayoutEffect( () => {
+        if ( !mounted || !open ) return;
         reposition();
         const raf = typeof window.requestAnimationFrame === 'function'
             ? window.requestAnimationFrame( () => reposition() )
@@ -174,12 +178,13 @@ const Popover: React.FC<PopoverProps> = ( {
         // Staff picker dimensions can change after a month navigation or filtered
         // option update. Observe actual geometry without adding work to public menus.
         const observer = typeof ResizeObserver !== 'undefined' && anchorRef.current?.closest( '.workspace-shell, .ws-shell' )
-            && !anchorRef.current?.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )
+            && !anchorRef.current?.closest( '.public-form-select, [data-public-design-scope]' )
+            && !anchorRef.current?.parentElement?.closest( '[data-public-ui]' )
             ? new ResizeObserver( reposition ) : null;
         if ( observer && panelRef.current ) observer.observe( panelRef.current );
         if ( observer && anchorRef.current ) observer.observe( anchorRef.current );
         return () => { if ( raf !== null ) window.cancelAnimationFrame( raf ); observer?.disconnect(); };
-    }, [ open, reposition, anchorRef ] );
+    }, [ mounted, open, reposition, anchorRef ] );
 
     /**
      * The listeners, added on open and REMOVED on close - which is the cost the portal

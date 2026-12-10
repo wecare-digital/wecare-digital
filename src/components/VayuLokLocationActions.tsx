@@ -42,7 +42,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
       </div>
       { detail && <div className="nc-location-detail">{ detail }</div> }
       { notice && <span className="nc-location-notice" role="status">{ notice }</span> }
-      { manualLink && <label className="nc-manual-link">Location link<input readOnly value={ manualLink } onFocus={ event => event.currentTarget.select() } /></label> }
+      { manualLink && <label className="nc-manual-link" data-public-integrated-field=""><span>Location link</span><input data-public-ui="" readOnly value={ manualLink } onFocus={ event => event.currentTarget.select() } /></label> }
       <style jsx>{`
         .nc-location-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:0;min-width:0;width:fit-content;max-width:100%;color:var(--public-body)}
         .nc-location-title{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%}

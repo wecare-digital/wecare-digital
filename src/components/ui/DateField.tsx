@@ -394,6 +394,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                 <input
                     type="text"
                     className="ui-date-input"
+                    data-public-ui=""
                     id={ id }
                     value={ text }
                     inputMode="numeric"
@@ -417,6 +418,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                     ref={ triggerRef }
                     type="button"
                     className="ui-date-trigger"
+                    data-public-ui=""
                     aria-label="Choose date"
                     aria-haspopup="dialog"
                     aria-expanded={ open }

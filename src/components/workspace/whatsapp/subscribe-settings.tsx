@@ -11,6 +11,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Button from '../../ui/Button';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import FieldFeedbackFrame from '../../ui/FieldFeedback';
 import Table from '../../ui/Table';
 import * as api from '../../../api/client';
@@ -365,11 +366,8 @@ export default function SubscribeSettings () {
       <strong>Customer consent lookup</strong>
       <p style={ { fontSize: 13 } }>Controlled QA and support. Operator or Admin only.</p>
       <form onSubmit={ searchCustomers }>
-        <label style={ { display: 'block', marginBottom: 8 } }>
-          Find customer
-          <input aria-label="Find customer" value={ customerQuery } style={ input }
-            onChange={ event => { setCustomerQuery( event.target.value ); setSelectedContact( null ); setCustomerMatches( [] ); setCustomerSearchMessage( '' ); } } />
-        </label>
+        <WorkspaceSearchField label="Find customer" value={ customerQuery } style={ { marginBottom: 8 } }
+          onChange={ query => { setCustomerQuery( query ); setSelectedContact( null ); setCustomerMatches( [] ); setCustomerSearchMessage( '' ); } } />
         <Button variant="secondary" size="sm" type="submit" disabled={ searchingCustomers || !customerQuery.trim() }>{ searchingCustomers ? 'Searching…' : 'Search customers' }</Button>
       </form>
       { customerSearchMessage && <p role="status">{ customerSearchMessage }</p> }

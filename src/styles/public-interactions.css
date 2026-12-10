@@ -130,6 +130,12 @@
   background:var(--public-search-active-surface); border-color:var(--public-brand-lime);
   outline:0 none;
 }
+/* The connected frame owns the resting boundary. Native input defaults must
+ * not create a second box inside shared public or Workspace searches. */
+:is([data-public-search-field] > input[type="search"], [data-public-picker-search] > input) {
+  box-sizing:border-box; margin:0; border:0; box-shadow:none;
+  min-block-size:var(--public-field-accessory-target); background-color:transparent;
+}
 /* Use the homepage's shared Inter body typography without changing compact
  * menu/picker dimensions or ordinary form fields. */
 :is([data-public-search-field] > input[type="search"], [data-public-picker-search] > input) {
@@ -393,8 +399,8 @@ button[data-field-feedback-icon]{cursor:pointer}
 [data-field-feedback-glyph]{display:inline-grid;place-items:center;inline-size:32px;block-size:32px;flex:0 0 32px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink);animation:field-glyph-in 180ms var(--ease-out) both}
 [data-field-feedback-glyph] svg{inline-size:19px;block-size:19px;display:block}
 [data-field-feedback-glyph="checking"] svg{animation:field-glyph-spin 1s linear infinite}
-[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field] > :is(input,textarea),[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field] .phone-control>input{padding-inline-end:52px!important}
-[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field] > select{padding-inline-end:72px!important}
+[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):is(input,textarea),[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field] .phone-control>input{padding-inline-end:52px!important}
+[data-field-feedback-frame]:has(> [data-field-feedback-icon]) > [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):is(select){padding-inline-end:72px!important}
 [data-field-feedback-announcement]{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 [data-field-feedback-detail]{grid-column:1;margin:4px 0 0;padding:8px 12px;border-radius:8px;background:#f3f5f0;color:var(--public-forest-ink);font-size:var(--public-supporting-size);line-height:1.4;overflow-wrap:anywhere}
 [data-field-feedback-detail][hidden]{display:none!important}

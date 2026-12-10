@@ -17,7 +17,7 @@ const DEFAULT_TOOL: ToolId = 'energy-calculator';
 const TABS = MATTERCOUNT_TOOLS.map( tool => ( {
   id: tool.id,
   label: tool.tab,
-  accessibleLabel: tool.label,
+  accessibleLabel: tool.label.toLowerCase().includes( tool.tab.toLowerCase() ) ? tool.label : `${ tool.tab }: ${ tool.label }`,
   tabId: 'mc-tab-' + tool.id,
   panelId: 'mc-panel-' + tool.id,
   icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,

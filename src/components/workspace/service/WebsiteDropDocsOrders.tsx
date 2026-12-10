@@ -78,7 +78,7 @@ export default function WebsiteDropDocsOrders () {
     { feedback }
     <p>Search by the existing order number. Only verified paid website files and published customer responses are shown.</p>
     <form onSubmit={ event => { event.preventDefault(); replyKey.current = null; setReply( '' ); void load( number.trim().toUpperCase() ); } }>
-      <label>Order number<input value={ number } onChange={ e => setNumber( e.target.value.toUpperCase() ) } placeholder="WD-ORD-…" disabled={ loading || saving } /></label>
+      <label data-public-integrated-field=""><span>Order number</span><input data-public-ui="" data-public-neutral-placeholder="" value={ number } onChange={ e => setNumber( e.target.value.toUpperCase() ) } placeholder="WD-ORD-…" disabled={ loading || saving } /></label>
       <Button type="submit" variant="primary" disabled={ loading || saving || !isOrderNumber( number.trim() ) }>Find documents</Button>
     </form>
     { loading && <p role="status">Checking order…</p> }
@@ -106,7 +106,7 @@ export default function WebsiteDropDocsOrders () {
         <small>{ when( response.postedAt ) }</small><p>{ response.text }</p>
       </article> ) }
       { page.documents.length > 0 && <form onSubmit={ e => { e.preventDefault(); void publish(); } }>
-        <label>Add response<textarea value={ reply } maxLength={ 500 } rows={ 4 } disabled={ saving || loading } onChange={ e => setReply( e.target.value ) } placeholder="Response visible to the customer" /></label>
+        <label data-public-integrated-field=""><span>Add response</span><textarea data-public-ui="" data-public-neutral-placeholder="" value={ reply } maxLength={ 500 } rows={ 4 } disabled={ saving || loading } onChange={ e => setReply( e.target.value ) } placeholder="Response visible to the customer" /></label>
         <small>{ reply.length } / 500</small>
         <Button type="submit" variant="primary" disabled={ saving || loading || !reply.trim() }>Publish response</Button>
       </form> }

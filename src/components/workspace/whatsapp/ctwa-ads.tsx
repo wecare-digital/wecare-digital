@@ -189,8 +189,8 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                         <Select ariaLabel="Ad account" value={ acct } onChange={ v => setAcct( v ) }
                             options={ accountOptions } style={ SELECT_LAYOUT } />
                     </div>
-                    <div>
-                        <label style={ label }>Facebook Page</label>
+                    <label data-public-integrated-field="">
+                        <span style={ label }>Facebook Page</span>
                         { /* DELIBERATELY STILL NATIVE - design section 5.2, "sites that are not controlled
                              today". It is unconditionally disabled, supplies neither value nor onChange,
                              and only displays the Pages it was handed, so there is no value contract to
@@ -200,7 +200,7 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                             { pages.map( p => <option key={ p.id } value={ p.id }>{ p.name }</option> ) }
                             { pages.length === 0 && <option>No pages</option> }
                         </select>
-                    </div>
+                    </label>
                 </div>
                 <Button onClick={ loadAccountsPages } disabled={ busy !== '' }>{ busy === 'meta' ? 'Loading…' : 'Refresh assets' }</Button>
             </div>
@@ -225,18 +225,18 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                             onChange={ v => setObjective( v as MarketingAdInput['objective'] ) }
                             options={ OBJECTIVE_OPTIONS } style={ SELECT_LAYOUT } />
                     </div>
-                    <div><label style={ label }>Campaign name</label><input style={ input } value={ name } onChange={ e => setName( e.target.value ) } /></div>
-                    <div><label style={ label }>Daily budget (₹)</label><input style={ input } type="number" value={ dailyBudgetRs } onChange={ e => setDailyBudgetRs( e.target.value ) } /></div>
-                    <div style={ { gridColumn: '1 / span 2' } }><label style={ label }>Headline</label><input style={ input } value={ headline } onChange={ e => setHeadline( e.target.value ) } /></div>
-                    <div style={ { gridColumn: '1 / span 2' } }><label style={ label }>Primary text</label><input style={ input } value={ primaryText } onChange={ e => setPrimaryText( e.target.value ) } /></div>
-                    <div><label style={ label }>Description</label><input style={ input } value={ description } onChange={ e => setDescription( e.target.value ) } /></div>
+                    <label data-public-integrated-field=""><span style={ label }>Campaign name</span><input style={ input } value={ name } onChange={ e => setName( e.target.value ) } data-public-ui="" /></label>
+                    <label data-public-integrated-field=""><span style={ label }>Daily budget (₹)</span><input style={ input } type="number" value={ dailyBudgetRs } onChange={ e => setDailyBudgetRs( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Headline</span><input style={ input } value={ headline } onChange={ e => setHeadline( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Primary text</span><input style={ input } value={ primaryText } onChange={ e => setPrimaryText( e.target.value ) } data-public-ui="" /></label>
+                    <label data-public-integrated-field=""><span style={ label }>Description</span><input style={ input } value={ description } onChange={ e => setDescription( e.target.value ) } data-public-ui="" /></label>
                     <div>
                         <label style={ label }>Ad image (optional)</label>
                         <input style={ { ...input, padding: 6 } } type="file" accept="image/*" onChange={ onUpload } />
                         { imageHash && <span style={ { fontSize: 'var(--text-xs)', color: '#065f46' } }>image_hash set ✓</span> }
                     </div>
-                    <div style={ { gridColumn: '1 / span 2' } }><label style={ label }>Greeting message (shown in chat)</label><input style={ input } value={ greeting } onChange={ e => setGreeting( e.target.value ) } /></div>
-                    <div style={ { gridColumn: '1 / span 2' } }><label style={ label }>Autofill message (pre-typed for the customer)</label><input style={ input } value={ autofill } onChange={ e => setAutofill( e.target.value ) } /></div>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Greeting message (shown in chat)</span><input style={ input } value={ greeting } onChange={ e => setGreeting( e.target.value ) } data-public-ui="" /></label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field=""><span style={ label }>Autofill message (pre-typed for the customer)</span><input style={ input } value={ autofill } onChange={ e => setAutofill( e.target.value ) } data-public-ui="" /></label>
                 </div>
                 <Button onClick={ onCreate } disabled={ busy !== '' }>{ busy === 'create' ? 'Creating…' : 'Create ad (paused)' }</Button>
             </div>

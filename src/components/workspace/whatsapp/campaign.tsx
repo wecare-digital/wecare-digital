@@ -203,10 +203,10 @@ const WhatsAppCampaignPage: React.FC<PageProps> = ( { signOut, user, embedded = 
       { activeTab === 'create' && (
         <div className="form-section">
           <div className="form-row">
-            <div className="form-group">
-              <label>Campaign Name *</label>
-              <input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My WhatsApp Campaign" />
-            </div>
+            <label className="form-group" data-public-integrated-field="">
+              <span>Campaign Name *</span>
+              <input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My WhatsApp Campaign" data-public-ui="" data-public-neutral-placeholder="" />
+            </label>
             <div className="form-group">
               <label>WABA Account</label>
               <Select ariaLabel="WABA Account" value={ selectedWaba }

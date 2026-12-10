@@ -14,6 +14,7 @@ import InstructionsContent from '../../../components/seo/InstructionsContent';
 import { seoToolsFetch } from '../../../api/seo';
 
 import Button from '../../ui/Button';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 interface SitePage {
   path: string; name: string; type: string; url: string;
@@ -227,7 +228,7 @@ function SitePagesTab({ pages, audits, filter, setFilter, statusFilter, setStatu
   return (<>
     {/* Search box */}
     <div style={{ marginBottom: 10 }}>
-      <input value={search} onChange={(e: any) => { setSearch(e.target.value); selNone(); }} placeholder="🔍 Search by name, path, title, type..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+      <WorkspaceSearchField label="Search by name, path, title or type" value={search} onChange={query => { setSearch(query); selNone(); }} style={{ width: '100%' }} />
     </div>
     {/* Type filters */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -283,7 +284,7 @@ function SystemPagesTab({ pages, bulkRunning, onCleanAudit, onViewAudit, getAudi
       </p>
     </div>
     <div style={{ marginBottom: 10 }}>
-      <input value={search} onChange={(e: any) => setSearch(e.target.value)} placeholder="🔍 Search system pages..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+      <WorkspaceSearchField label="Search system pages" value={search} onChange={setSearch} style={{ width: '100%' }} />
     </div>
     <div style={{ overflowX: 'auto' }}>
       <Table<SitePage> ariaLabel="System pages" keyField="path" data={filtered} columns={[
@@ -331,7 +332,7 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
     </div>
     {/* Search box */}
     <div style={{ marginBottom: 10 }}>
-      <input value={search} onChange={(e: any) => setSearch(e.target.value)} placeholder="🔍 Search products by name, slug..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+      <WorkspaceSearchField label="Search products by name or slug" value={search} onChange={setSearch} style={{ width: '100%' }} />
     </div>
     {/* No SEO filter */}
     <div style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
@@ -381,21 +382,21 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
       <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, marginBottom: 12 }}>Add New Page</h3>
       <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 12 }}>Add any new page URL to audit its SEO — landing pages, campaign pages, newly created pages.</p>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 12, alignItems: 'end' }}>
-        <div>
-          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page URL Path</label>
-          <input value={newPageUrl} onChange={(e: any) => setNewPageUrl(e.target.value)} placeholder="/new-page-path" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
-        </div>
-        <div>
-          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page Name (optional)</label>
-          <input value={newPageName} onChange={(e: any) => setNewPageName(e.target.value)} placeholder="My New Page" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
-        </div>
+        <label data-public-integrated-field="">
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page URL Path</span>
+          <input value={newPageUrl} onChange={(e: any) => setNewPageUrl(e.target.value)} placeholder="/new-page-path" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+        </label>
+        <label data-public-integrated-field="">
+          <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Page Name (optional)</span>
+          <input value={newPageName} onChange={(e: any) => setNewPageName(e.target.value)} placeholder="My New Page" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+        </label>
         <Button variant="primary" size="sm" onClick={addCustomPage} disabled={!newPageUrl.trim()}>Add Page</Button>
       </div>
     </div>
     {customPages.length > 0 ? (<>
       {/* Search box */}
       <div style={{ marginBottom: 10 }}>
-        <input value={search} onChange={(e: any) => setSearch(e.target.value)} placeholder="🔍 Search custom pages..." style={{ width: '100%', padding: '8px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+        <WorkspaceSearchField label="Search custom pages" value={search} onChange={setSearch} style={{ width: '100%' }} />
       </div>
       <div style={{ overflowX: 'auto' }}>
       <Table<SitePage> ariaLabel="Custom pages" keyField="path" data={filtered} columns={[
@@ -595,32 +596,32 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
   return (<div style={{ maxWidth: 800 }}>
     <h2 style={{ fontSize: 'var(--text-base)', fontWeight: 700, marginBottom: 16 }}>✍️ Create Blog Post</h2>
     <div className="card" style={{ padding: 20, marginBottom: 16 }}>
-      <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Title</label>
-        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Blog post title..." style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-md)', fontFamily: 'inherit' }} />
-      </div>
+      <label style={{ marginBottom: 16 }} data-public-integrated-field="">
+        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Title</span>
+        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="Blog post title..." style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-md)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+      </label>
       <div style={{ marginBottom: 16 }}>
         <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Content</label>
         <div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginBottom: 4 }}>Use ## for H2, ### for H3. Each line = paragraph. Paste from PDF/Word.</div>
-        <textarea value={content} onChange={e => setContent(e.target.value)} placeholder={'Paste blog content here...\n\n## Section Heading\n\nParagraph text goes here...'} rows={15} style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'Georgia, serif', lineHeight: 1.8, resize: 'vertical' }} />
+        <textarea data-ui-raw="" value={content} onChange={e => setContent(e.target.value)} placeholder={'Paste blog content here...\n\n## Section Heading\n\nParagraph text goes here...'} rows={15} style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'Georgia, serif', lineHeight: 1.8, resize: 'vertical' }} />
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 }}>{content.length} chars | {wordCount} words {wordCount < 300 && wordCount > 0 ? '(min 300 recommended)' : ''}</div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
         <div>
-          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Category</label>
-          <input value={category} onChange={e => setCategory(e.target.value)} list="pages-blog-category-options" placeholder="e.g. Insights" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+          <label data-public-integrated-field=""><span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Category</span>
+          <input value={category} onChange={e => setCategory(e.target.value)} list="pages-blog-category-options" placeholder="e.g. Insights" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" /></label>
           <datalist id="pages-blog-category-options">{categories.map((c: any) => <option key={c.id} value={c.label} />)}</datalist>
         </div>
         <div>
-          <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Tags (comma-separated)</label>
-          <input value={tags} onChange={e => setTags(e.target.value)} placeholder="philosophy, self-inquiry, relationships" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
+          <label data-public-integrated-field=""><span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Tags (comma-separated)</span>
+          <input value={tags} onChange={e => setTags(e.target.value)} placeholder="philosophy, self-inquiry, relationships" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" /></label>
           {availableTags.length > 0 && <div style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 }}>Existing: {availableTags.slice(0, 10).map((t: any) => t.label).join(', ')}{availableTags.length > 10 ? ` +${availableTags.length - 10} more` : ''}</div>}
         </div>
       </div>
-      <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Hashtags (comma-separated)</label>
-        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Swdhya" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} />
-      </div>
+      <label style={{ marginBottom: 16 }} data-public-integrated-field="">
+        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Hashtags (comma-separated)</span>
+        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Swdhya" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+      </label>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button variant="primary" size="sm" onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()}>{publishing ? 'Publishing...' : 'Publish'}</Button>
         <Button variant="secondary" size="sm" onClick={() => { setTitle(''); setContent(''); setTags(''); setHashtags(''); setCategory(''); }}>Clear</Button>

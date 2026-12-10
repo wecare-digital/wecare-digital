@@ -45,7 +45,7 @@ export default function PublicDesignReference() {
   const [ sampleLastName, setSampleLastName ] = useState( '' );
   const [ sampleEmail, setSampleEmail ] = useState( '' );
   const [ sampleEmailTouched, setSampleEmailTouched ] = useState( false );
-  const emailFormatValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test( sampleEmail.trim() );
+  const emailFormatValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test( sampleEmail.trim() );
   const [ sampleNote, setSampleNote ] = useState( '' );
   const [ sampleDialog, setSampleDialog ] = useState( false );
   const [ sampleFile, setSampleFile ] = useState( 0 );
@@ -142,7 +142,7 @@ export default function PublicDesignReference() {
                 <input id="reference-email" placeholder="Email" data-public-neutral-placeholder="" data-public-form-field="" type="email" autoComplete="off" value={ sampleEmail } aria-invalid={ sampleEmailTouched && !!sampleEmail && !emailFormatValid } aria-describedby={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'reference-email-error' : undefined } onChange={ e => { setSampleEmail( e.currentTarget.value ); setSampleEmailTouched( false ); } } onBlur={ () => setSampleEmailTouched( true ) } />
               </div>
             </FieldFeedbackFrame>
-            <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
+            <p className="reference-meta reference-count" id="reference-note-count"><bdi dir="ltr">{ sampleNote.length } / 300</bdi></p>
             <Button variant="secondary" glyph={ false } disabled={ !sampleName.trim() || !sampleNote.trim() } onClick={ () => setFeedback( 'Sample form completed.' ) }>Submit sample</Button>
           </div>
         </section>
@@ -178,15 +178,14 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-search-title">
           <h3 id="ref-search-title">Search and dropdowns</h3>
-          <label className="sr-only" htmlFor="reference-search">Search sample measurements</label>
           <div className="reference-search" data-public-search-field="standard">
               <PublicSearchLabel>{ 'Search sample measurements' }</PublicSearchLabel>
-            <input id="reference-search" type="search" autoComplete="off" placeholder="Search measurements" value={ query } onChange={ e => setQuery( e.currentTarget.value ) } onKeyDown={ e => { if ( e.key === 'Escape' && !e.nativeEvent.isComposing ) setQuery( '' ); } } />
+            <input id="reference-search" type="search" aria-label="Search sample measurements" autoComplete="off" placeholder="Search measurements" value={ query } onChange={ e => setQuery( e.currentTarget.value ) } onKeyDown={ e => { if ( e.key === 'Escape' && !e.nativeEvent.isComposing ) setQuery( '' ); } } />
             <PublicSearchAccessories query={ query } onClear={ () => setQuery( '' ) } previewVoice />
           </div>
           <p className="reference-meta" role="status" data-reference-search-results="">{ results.length } { results.length === 1 ? 'result' : 'results' }</p>
           <p className="reference-meta">The microphone specimen is disabled intentionally; no speech service can start in this gallery.</p>
-          <PublicSearchDropdown label="Measurement" options={ MEASUREMENTS } value={ measurement } onChange={ setMeasurement } />
+          <PublicSearchDropdown previewVoice label="Measurement" options={ MEASUREMENTS } value={ measurement } onChange={ setMeasurement } />
         </section>
         <section className="reference-section" aria-labelledby="ref-selection-title">
           <h3 id="ref-selection-title">Selections and switches</h3>
@@ -253,8 +252,6 @@ export default function PublicDesignReference() {
         .reference-type p{font-size:var(--public-body-size);line-height:var(--public-body-leading)}
         .reference-type p.reference-support{font-size:var(--public-supporting-size)}
         .reference-meta,.reference-type p.reference-meta{font-size:var(--public-meta-size);line-height:1.4;color:var(--public-muted)}
-        .reference-search input[type=search]{box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);border:0;border-bottom:2px solid var(--public-search-underline);background:transparent;color:var(--public-body);font:400 var(--public-supporting-size)/1.4 var(--font-sans)}
-        .reference-search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
         .reference-form{display:grid;gap:var(--space-3);max-width:var(--public-copy-max);min-width:0}
         .reference-name-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--space-3);min-width:0}
         .reference-form label{font-size:var(--public-supporting-size);font-weight:600}

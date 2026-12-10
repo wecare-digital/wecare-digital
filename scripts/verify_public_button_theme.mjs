@@ -10,7 +10,7 @@ if(snapshot)assert.equal(origin.href,snapshotOrigin.href,'Snapshot QA must use t
 const startRevision=await verifyQaRevision(origin);
 assert.ok(['http:','https:'].includes(origin.protocol));
 const {chromium}=await import('playwright');
-const browser=await chromium.launch();
+const browser=await chromium.launch({ ...(process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {}) });
 const waitForBackground=(page,selector,color)=>page.waitForFunction(({selector,color})=>{
   const element=document.querySelector(selector);
   return element && getComputedStyle(element).backgroundColor===color;
@@ -84,7 +84,7 @@ try {
         }
         const searches=page.locator('[data-public-search-field] input[type="search"]:visible,[data-public-picker-search] input:visible');
         for(const search of await searches.all()){
-          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>({actual:getComputedStyle(node).borderRadius,expected:node.classList.contains('voice-search-mic')?'13px':'10px'})));
+          const radii=await search.evaluate(el=>[el.parentElement,el,...el.parentElement.querySelectorAll('button.public-search-clear,button.voice-search-mic')].map(node=>({actual:getComputedStyle(node).borderRadius,expected:node===el.parentElement?'13px':node===el?'10px':'50%'})));
           assert.ok(radii.every(({actual,expected})=>actual===expected),route+' shared search shell/input/accessories: '+JSON.stringify(radii));
         }
         const pager=page.locator('.pager:visible').first();

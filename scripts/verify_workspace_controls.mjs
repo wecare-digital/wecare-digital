@@ -128,7 +128,7 @@ export async function listFlowSubmissions(){return [];}
         assert.equal(active.outline,'none',name+' normal non-perimeter focus');
         assert.ok(active.image.includes('linear-gradient(rgb(26, 58, 42), rgb(26, 58, 42))'),name+' visible ink mark');
         assert.ok(active.size.includes('24px 2px'),name+' mark size');
-        assert.ok(scenario.rtl ? /right 12px|calc\(100% - 12px\)/.test(active.position) : /(?:left )?12px/.test(active.position),name+' logical-start mark: '+active.position);
+        assert.ok(scenario.rtl ? /right 10px|calc\(100% - 10px\)/.test(active.position) : /(?:left )?10px/.test(active.position),name+' logical-start mark: '+active.position);
         if(name==='select')assert.equal(await field.locator('.public-lime-arrow').count(),1,name+' circular arrow');
         assert.ok(Math.abs(rest.width-active.width)<1&&Math.abs(rest.height-active.height)<1,name+' focus geometry');
         await opener.focus();

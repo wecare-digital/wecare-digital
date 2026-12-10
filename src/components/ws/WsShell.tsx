@@ -2,7 +2,7 @@
  * WsShell — authenticated /ws navigation and content surface.
  *
  * Desktop: one collapsible full-height sidebar with the actual homepage
- * BrandLockup, a plain text-only section filter and six routes. The
+ * BrandLockup, the shared labelled section filter and six routes. The
  * account strip and icon-only Sign out stay pinned to the foot.
  * Collapsed preference survives /ws route changes and reloads. The right
  * side remains content-only, without a repeated header or footer.
@@ -21,6 +21,7 @@ import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
 import SearchClearButton from '../SearchClearButton';
+import { PublicSearchLabel } from '../PublicSearchControls';
 import IconButton from '../ui/IconButton';
 
 type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
@@ -188,13 +189,15 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           </IconButton>
         </div>
 
-        {/* Text-only, borderless, editable sidebar filter. No search glyph. */}
-        <div className="ws-sidebar-search" data-has-query={ !collapsed && Boolean( navQuery ) ? 'true' : undefined } aria-hidden={ collapsed ? 'true' : 'false' }>
+        {/* Shared search presentation; section filtering stays local to the sidebar. */}
+        <div className="ws-sidebar-search" data-public-search-field="standard" aria-hidden={ collapsed ? 'true' : 'false' }>
+          <PublicSearchLabel>Search workspace sections</PublicSearchLabel>
           <input
             id="ws-sidebar-section-search"
             className="ws-sidebar-search-input"
             disabled={ collapsed }
-            type="text"
+            type="search"
+            data-public-ui=""
             role="searchbox"
             inputMode="search"
             autoComplete="off"
@@ -206,10 +209,10 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             value={ navQuery }
             onChange={ event => setNavQuery(event.target.value) }
             onKeyDown={ event => {
-              if (event.key === 'Escape') setNavQuery('');
+              if (event.key === 'Escape' && !event.nativeEvent.isComposing) setNavQuery('');
             } }
           />
-          { !collapsed && <SearchClearButton query={ navQuery } placement="end" onClear={ () => setNavQuery( '' ) } /> }
+          { !collapsed && <SearchClearButton query={ navQuery } placement="inline" onClear={ () => setNavQuery( '' ) } /> }
         </div>
 
         <nav id="ws-sidebar-navigation" className="ws-nav" aria-label="Workspace sections">
@@ -382,7 +385,6 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         /* Defensive mobile fallback: an unstyled or unmounted sidebar should
            never expose a hidden text field to keyboard/AT navigation. */
         .ws-sidebar-search{visibility:hidden;position:relative}
-        .ws-sidebar-search[data-has-query=true] .ws-sidebar-search-input{padding-inline-end:44px}
         .ws-main{
           display:block;
           min-width:0;
@@ -500,60 +502,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             box-sizing:border-box;
           }
           .ws-sidebar-search{
-            display:flex;
             visibility:visible;
-            align-items:center;
-            min-height:44px;
-            min-width:0;
             margin:0 0 18px;
-            border:2px solid transparent;
-            border-radius:var(--public-search-field-radius,10px);
-            background:var(--public-search-field-surface,#f3f9e0);
-            box-shadow:none;
-          }
-          .ws-sidebar-search:focus-within{
-            background:var(--public-search-active-surface,#ebf5d2);
-            border-color:var(--public-brand-lime,#d1f470);
-          }
-          .ws-sidebar-search-input{
-            width:100%;
-            min-width:0;
-            min-height:44px;
-            padding:10px 13px;
-            border:0!important;
-            border-radius:var(--public-search-field-radius,10px);
-            background:transparent!important;
-            box-shadow:none!important;
-            color:var(--public-brand-green,#1a1a1a);
-            font-family:var(--font-sans,Inter,system-ui,sans-serif);
-            /* iOS Safari/WKWebView won't zoom an input set to >=16px.
-               Match /auth supporting type; avoid inherited system field text. */
-            font-size:var(--public-menu-search-size);
-            font-weight:500;
-            letter-spacing:var(--public-body-tracking,-.125px);
-            line-height:1.35;
-            -webkit-appearance:none;
-            appearance:none;
-          }
-          .ws-sidebar-search-input::placeholder{
-            color:var(--text-muted,#6b7280);
-            opacity:1;
-          }
-          .ws-sidebar-search-input:hover{
-            border:0!important;
-            box-shadow:none!important;
-          }
-          /* The wrapper owns the lime perimeter; the input keeps a separate
-             contrasting keyboard focus indicator. */
-          .ws-sidebar-search-input:focus,
-          .ws-sidebar-search-input:focus-visible{
-            outline:0!important;
-            border:0!important;
-            box-shadow:none!important;
-          }
-          .ws-sidebar-search-input:focus-visible{
-            outline:0 none!important;
-            box-shadow:inset 0 -2px 0 var(--public-brand-green)!important;
           }
           .ws-search-empty{
             margin:6px 8px;
@@ -835,14 +785,6 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
         }
         @media(forced-colors:active){
-          /* High Contrast suppresses box shadows; reinstate a true outline
-             only in that mode so search remains discoverable by keyboard. */
-          .ws-sidebar-search-input:focus,
-          .ws-sidebar-search-input:focus-visible{
-            outline:2px solid Highlight!important;
-            outline-offset:1px;
-            box-shadow:none!important;
-          }
           .ws-sidebar,.ws-bottomnav{border-color:CanvasText}
           .ws-nav-link.active,.ws-bottom-link.active{background:Highlight;color:HighlightText}
           /* In the icon-only rail the parent active background is intentionally

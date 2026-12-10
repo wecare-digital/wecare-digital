@@ -343,20 +343,20 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                 <>
                   <h2 style={{ fontSize: 'var(--text-xl)', marginTop: 0 }}>Edit {selected.title}</h2>
                   <p style={muted}>Product ID {selected.id} · Slug /{selected.slug}/ · Version {selected.updatedAt}</p>
-                  <label>Title
-                    <input style={fieldStyle} value={editTitle}
+                  <label data-public-integrated-field=""><span>Title
+                    </span><input data-public-ui="" style={fieldStyle} value={editTitle}
                       onChange={e => setEditTitle(e.target.value)} />
                   </label>
-                  <label>Summary
-                    <textarea style={{ ...fieldStyle, minHeight: 65 }} value={editTagline}
+                  <label data-public-integrated-field=""><span>Summary
+                    </span><textarea data-public-ui="" style={{ ...fieldStyle, minHeight: 65 }} value={editTagline}
                       onChange={e => setEditTagline(e.target.value)} />
                   </label>
-                  <label>Description HTML
-                    <textarea style={{ ...fieldStyle, minHeight: 95 }} value={editDescription}
+                  <label data-public-integrated-field=""><span>Description HTML
+                    </span><textarea data-public-ui="" style={{ ...fieldStyle, minHeight: 95 }} value={editDescription}
                       onChange={e => setEditDescription(e.target.value)} />
                   </label>
-                  <label>Approved artwork S3 key
-                    <input style={fieldStyle} value={editCatalogImageKey}
+                  <label data-public-integrated-field=""><span>Approved artwork S3 key
+                    </span><input data-public-ui="" data-public-neutral-placeholder="" style={fieldStyle} value={editCatalogImageKey}
                       placeholder="secure/d/public/catalog-deploy/catalog/products/product-4096.png"
                       onChange={e => setEditCatalogImageKey(e.target.value)} />
                   </label>
@@ -365,8 +365,8 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       width={180} height={180}
                       style={{ display: 'block', marginTop: 10, borderRadius: 10, objectFit: 'cover', border: '1px solid #dfe5e4' }} />
                   )}
-                  <label>Canonical public path
-                    <input style={fieldStyle} value={editCanonicalPath}
+                  <label data-public-integrated-field=""><span>Canonical public path
+                    </span><input data-public-ui="" data-public-neutral-placeholder="" style={fieldStyle} value={editCanonicalPath}
                       placeholder={'/shop/' + selected.slug + '/'}
                       onChange={e => setEditCanonicalPath(e.target.value)} />
                   </label>
@@ -413,14 +413,14 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                           </dl>
                           <p style={muted}>Backend-calculated from the saved record. Checkout uses a fresh, validated server quote and eligibility checks.</p>
                         </div>}
-                        <label>Variant label
-                          <input style={fieldStyle} value={draft.label}
+                        <label data-public-integrated-field=""><span>Variant label
+                          </span><input data-public-ui="" style={fieldStyle} value={draft.label}
                             onChange={e => setDrafts(prev => ({
                               ...prev, [v.sku]: { ...prev[v.sku], label: e.target.value },
                             }))} />
                         </label>
-                        <label>Price (INR)
-                          <input style={fieldStyle} value={draft.price} inputMode="decimal"
+                        <label data-public-integrated-field=""><span>Price (INR)
+                          </span><input data-public-ui="" style={fieldStyle} value={draft.price} inputMode="decimal"
                             onChange={e => setDrafts(prev => ({
                               ...prev, [v.sku]: { ...prev[v.sku], price: e.target.value },
                             }))} />
@@ -441,29 +441,29 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
             <section style={boxStyle} aria-label="Create draft product">
               <h2 style={{ fontSize: 'var(--text-xl)', marginTop: 0 }}>Create draft</h2>
               <p style={muted}>New products get a unique eight-character commerce SKU and registered Express policy automatically, start as unpublished drafts, and must pass catalogue validation before publication.</p>
-              <label>Product name
-                <input style={fieldStyle} value={newTitle}
+              <label data-public-integrated-field=""><span>Product name
+                </span><input data-public-ui="" style={fieldStyle} value={newTitle}
                   onChange={e => setNewTitle(e.target.value)} />
               </label>
-              <label>URL slug
-                <input style={fieldStyle} value={newSlug}
+              <label data-public-integrated-field=""><span>URL slug
+                </span><input data-public-ui="" style={fieldStyle} value={newSlug}
                   onChange={e => setNewSlug(e.target.value.toLowerCase())} />
               </label>
-              <label>Price (INR)
-                <input style={fieldStyle} inputMode="decimal" value={newPrice}
+              <label data-public-integrated-field=""><span>Price (INR)
+                </span><input data-public-ui="" style={fieldStyle} inputMode="decimal" value={newPrice}
                   onChange={e => setNewPrice(e.target.value)} />
               </label>
-              <label>Description HTML
-                <textarea style={{ ...fieldStyle, minHeight: 90 }} value={newDescription}
+              <label data-public-integrated-field=""><span>Description HTML
+                </span><textarea data-public-ui="" style={{ ...fieldStyle, minHeight: 90 }} value={newDescription}
                   onChange={e => setNewDescription(e.target.value)} />
               </label>
-              <label>Approved artwork S3 key (optional while draft)
-                <input style={fieldStyle} value={newCatalogImageKey}
+              <label data-public-integrated-field=""><span>Approved artwork S3 key (optional while draft)
+                </span><input data-public-ui="" data-public-neutral-placeholder="" style={fieldStyle} value={newCatalogImageKey}
                   placeholder="secure/d/public/catalog-deploy/catalog/products/product-4096.png"
                   onChange={e => setNewCatalogImageKey(e.target.value)} />
               </label>
-              <label>Canonical path (optional)
-                <input style={fieldStyle} value={newCanonicalPath}
+              <label data-public-integrated-field=""><span>Canonical path (optional)
+                </span><input data-public-ui="" data-public-neutral-placeholder="" style={fieldStyle} value={newCanonicalPath}
                   placeholder={newSlug ? '/shop/' + newSlug + '/' : '/shop/product-slug/'}
                   onChange={e => setNewCanonicalPath(e.target.value)} />
               </label>

@@ -199,19 +199,19 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           <div className="cc-lines">
             { lines.map( ( line, index ) => (
               <div className="cc-line" key={ index }>
-                <label className="cc-field cc-desc">
+                <label className="cc-field cc-desc" data-public-integrated-field="">
                   <span>Description</span>
-                  <input value={ line.name } onChange={ e => update( index, 'name', e.target.value ) } />
+                  <input data-public-ui="" value={ line.name } onChange={ e => update( index, 'name', e.target.value ) } />
                 </label>
                 <div className="cc-line-grid">
-                  <label className="cc-field"><span>Qty</span>
-                    <input type="number" min="1" step="1" inputMode="numeric" value={ line.quantity } onChange={ e => update( index, 'quantity', e.target.value ) } />
+                  <label className="cc-field" data-public-integrated-field=""><span>Qty</span>
+                    <input data-public-ui="" type="number" min="1" step="1" inputMode="numeric" value={ line.quantity } onChange={ e => update( index, 'quantity', e.target.value ) } />
                   </label>
-                  <label className="cc-field"><span>Unit ₹</span>
-                    <input type="number" min="0.01" step="0.01" inputMode="decimal" value={ line.amount } onChange={ e => update( index, 'amount', e.target.value ) } />
+                  <label className="cc-field" data-public-integrated-field=""><span>Unit ₹</span>
+                    <input data-public-ui="" type="number" min="0.01" step="0.01" inputMode="decimal" value={ line.amount } onChange={ e => update( index, 'amount', e.target.value ) } />
                   </label>
-                  <label className="cc-field"><span>GST %</span>
-                    <input type="number" min="0" max="100" step="0.01" inputMode="decimal" value={ line.gstRate } onChange={ e => update( index, 'gstRate', e.target.value ) } />
+                  <label className="cc-field" data-public-integrated-field=""><span>GST %</span>
+                    <input data-public-ui="" type="number" min="0" max="100" step="0.01" inputMode="decimal" value={ line.gstRate } onChange={ e => update( index, 'gstRate', e.target.value ) } />
                   </label>
                   <IconButton data-wcs="components-ws-collect-collectcreatepanel" variant="danger" className="cc-remove" disabled={ lines.length === 1 } ariaLabel={ `Remove item ${ index + 1 }` } onClick={ () => setLines( rows => rows.filter( ( _, n ) => n !== index ) ) }>×</IconButton>
                 </div>
@@ -222,9 +222,9 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn cc-add" onClick={ () => setLines( rows => [ ...rows, blankCollectLine() ] ) }>＋ Add item</Button>
 
           <div className="cc-express">
-            <label className="cc-field" htmlFor="ws-collect-express">
+            <label className="cc-field" htmlFor="ws-collect-express" data-public-integrated-field="">
               <span>Express ₹ (required)</span>
-              <input id="ws-collect-express" type="number" min="0" step="0.01" inputMode="decimal" required value={ express } onChange={ e => setExpress( e.target.value ) } placeholder="Enter amount" aria-describedby="ws-collect-express-help" />
+              <input data-public-ui="" data-public-neutral-placeholder="" id="ws-collect-express" type="number" min="0" step="0.01" inputMode="decimal" required value={ express } onChange={ e => setExpress( e.target.value ) } placeholder="Enter amount" aria-describedby="ws-collect-express-help" />
             </label>
             <p id="ws-collect-express-help" className="cc-help">Enter the Express charge for this invoice. Enter 0 when there is no Express charge. The server recalculates the breakdown and preview from this value.</p>
           </div>

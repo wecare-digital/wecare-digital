@@ -7,6 +7,7 @@ import Table from '../../ui/Table';
 import VaultMessageTimeline from './VaultMessageTimeline';
 import { parseVaultJourney, type VaultRegistryJourney } from './VaultJourneyPreview';
 import Button from '../../ui/Button';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 
 function when ( value?: string ): string {
   if ( !value ) return '—';
@@ -83,14 +84,15 @@ export default function VaultLogs () {
           </p>
         </div>
         <div className="vl-filter">
-          <label htmlFor="vault-log-mobile">Filter by mobile</label>
           <div>
-            <input
+            <WorkspaceSearchField
               id="vault-log-mobile"
+              label="Filter by mobile"
               value={ mobile }
-              onChange={ event => setMobile( event.target.value ) }
+              onChange={ setMobile }
               placeholder="8100640044"
               inputMode="tel"
+              style={ { flex: '1 1 auto', minWidth: 0 } }
             />
             <Button data-wcs="components-workspace-service-vaultlogs" variant="secondary" size="sm" onClick={ () => { void load( mobile ); } }>Apply</Button>
           </div>
@@ -176,9 +178,7 @@ export default function VaultLogs () {
         h1{margin:0;font-size:clamp(28px,3.2vw,40px);line-height:1.08;letter-spacing:-1.2px;color:var(--text)}
         .vl-head p:not(.vl-eyebrow){max-width:720px;margin:10px 0 0;color:var(--text-muted);line-height:1.5}
         .vl-filter{min-width:300px}
-        .vl-filter label{display:block;margin:0 0 7px;font-size:13px;font-weight:700;color:var(--accent)}
-        .vl-filter>div{display:flex;gap:8px}
-        .vl-filter input{min-width:0;flex:1;min-height:44px;padding:0 12px;border:2px solid var(--border);border-radius:11px;font:inherit}
+        .vl-filter>div{display:flex;align-items:flex-end;gap:8px}
         .vl-filter button{min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer} .vl-filter :global(button[data-wcs="components-workspace-service-vaultlogs"]){min-height:44px;padding:0 16px;border:2px solid var(--border);border-radius:11px;background:#fff;color:var(--accent);font-weight:800;cursor:pointer}
         .vl-alert,.vl-empty,.vl-loading,.vl-note{padding:16px;border:1px solid var(--border);border-radius:12px;background:#fff;color:var(--text-muted)}
         .vl-loading{display:flex;align-items:center;gap:8px}
@@ -198,7 +198,6 @@ export default function VaultLogs () {
           .vl-head{align-items:stretch;flex-direction:column}
           .vl-filter{min-width:0}
           .vl-filter>div{min-width:0;align-items:stretch}
-          .vl-filter input{font-size:16px;min-width:0}
           .vl-filter button{flex:0 0 auto} .vl-filter :global(button[data-wcs="components-workspace-service-vaultlogs"]){flex:0 0 auto}
           :global(.vl-table),:global(.vl-table tbody){display:block;min-width:0;width:100%}
           :global(.vl-table thead){display:none}

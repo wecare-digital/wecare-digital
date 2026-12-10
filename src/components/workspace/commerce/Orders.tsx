@@ -242,9 +242,9 @@ function CustomerRequestUpdate ( { submissionId }: { submissionId: string } ) {
 
   return <div style={ { display: 'grid', gap: 6 } }>
     { feedback }
-    <label>
+    <label data-public-integrated-field=""><span>
       Update visible to the customer
-      <textarea rows={ 3 } maxLength={ 500 } value={ text } disabled={ sending }
+      </span><textarea data-public-ui="" rows={ 3 } maxLength={ 500 } value={ text } disabled={ sending }
         onChange={ event => { setText( event.target.value ); requestId.current = ''; } }
         style={ { display: 'block', width: '100%', boxSizing: 'border-box' } } />
     </label>
@@ -639,8 +639,8 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
         }>
           <div style={ { display: 'flex', flexDirection: 'column', gap: 14 } }>
             { feedback }
-            <label style={ labelStyle }>Customer Name<input type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) } style={ inputStyle } /></label>
-            <label style={ labelStyle }>Phone *<input type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..." style={ inputStyle } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Customer Name</span><input data-public-ui="" type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) } style={ inputStyle } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Phone *</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..." style={ inputStyle } /></label>
             { /* SHAPE (a), design 5.2: the wrapping <label> is gone and Select owns the pair.
                  A button is a labelable element too, so leaving the wrapper would have
                  computed the name by walking its subtree, and a label
@@ -651,9 +651,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             <Select label="Source" value={ createForm.source }
               onChange={ v => setCreateForm( f => ( { ...f, source: v } ) ) }
               options={ SOURCE_OPTIONS } />
-            <label style={ labelStyle }>Items Summary<input type="text" value={ createForm.itemsSummary } onChange={ e => setCreateForm( f => ( { ...f, itemsSummary: e.target.value } ) ) } placeholder="e.g. Black Tee × 1, White Cap × 2" style={ inputStyle } /></label>
-            <label style={ labelStyle }>Total Amount (₹)<input type="number" value={ createForm.totalAmount } onChange={ e => setCreateForm( f => ( { ...f, totalAmount: e.target.value } ) ) } style={ inputStyle } /></label>
-            <label style={ labelStyle }>Admin Notes<textarea value={ createForm.notes } onChange={ e => setCreateForm( f => ( { ...f, notes: e.target.value } ) ) } rows={ 2 } style={ { ...inputStyle, resize: 'vertical' } } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Items Summary</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.itemsSummary } onChange={ e => setCreateForm( f => ( { ...f, itemsSummary: e.target.value } ) ) } placeholder="e.g. Black Tee × 1, White Cap × 2" style={ inputStyle } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Total Amount (₹)</span><input data-public-ui="" type="number" value={ createForm.totalAmount } onChange={ e => setCreateForm( f => ( { ...f, totalAmount: e.target.value } ) ) } style={ inputStyle } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Admin Notes</span><textarea data-public-ui="" value={ createForm.notes } onChange={ e => setCreateForm( f => ( { ...f, notes: e.target.value } ) ) } rows={ 2 } style={ { ...inputStyle, resize: 'vertical' } } /></label>
           </div>
         </Modal>
 
@@ -852,9 +852,9 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
           ) }
           { canCancelOrder( order ) ? (
             <div style={ { flex: '1 1 280px' } }>
-              <label style={ labelStyle }>
+              <label style={ labelStyle } data-public-integrated-field=""><span>
                 Cancellation reason
-                <input type="text" maxLength={ 500 } value={ cancelReason }
+                </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 500 } value={ cancelReason }
                   onChange={ e => setCancelReason( e.target.value ) }
                   placeholder="Required audit reason" style={ inputStyle } />
               </label>
@@ -879,21 +879,21 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
           Manual record — not synced with a courier. Save only carrier and tracking details you have confirmed.
         </p>
         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 } }>
-          <label style={ labelStyle }>
+          <label style={ labelStyle } data-public-integrated-field=""><span>
             Carrier
-            <input type="text" maxLength={ 120 } value={ trackingDraft.carrierName || '' }
+            </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 120 } value={ trackingDraft.carrierName || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, carrierName: e.target.value } ) ) }
               placeholder="e.g. Blue Dart" style={ inputStyle } />
           </label>
-          <label style={ labelStyle }>
+          <label style={ labelStyle } data-public-integrated-field=""><span>
             Tracking number
-            <input type="text" maxLength={ 160 } value={ trackingDraft.trackingNumber || '' }
+            </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 160 } value={ trackingDraft.trackingNumber || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, trackingNumber: e.target.value } ) ) }
               placeholder="Carrier reference" style={ inputStyle } />
           </label>
-          <label style={ labelStyle }>
+          <label style={ labelStyle } data-public-integrated-field=""><span>
             Tracking URL
-            <input type="url" maxLength={ 2048 } value={ trackingDraft.trackingUrl || '' }
+            </span><input data-public-ui="" data-public-neutral-placeholder="" type="url" maxLength={ 2048 } value={ trackingDraft.trackingUrl || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, trackingUrl: e.target.value } ) ) }
               placeholder="https://carrier.example/track/..." style={ inputStyle } />
           </label>

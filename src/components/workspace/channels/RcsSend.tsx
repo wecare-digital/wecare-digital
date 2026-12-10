@@ -89,10 +89,10 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
                 <strong>RCS Channel</strong> — Project: c8114d03 | App: 01KQSB792X | Bot: WECARE.DIGITAL (Transactional)
             </div>
 
-            <div style={ { marginBottom: 12 } }>
-                <label style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Phone Number *</label>
-                <input type="tel" value={ phone } onChange={ e => setPhone( e.target.value ) } placeholder="+919903300044" style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } />
-            </div>
+            <label style={ { marginBottom: 12 } } data-public-integrated-field="">
+                <span style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Phone Number *</span>
+                <input type="tel" value={ phone } onChange={ e => setPhone( e.target.value ) } placeholder="+919903300044" style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } data-public-ui="" data-public-neutral-placeholder="" />
+            </label>
 
             <div style={ { marginBottom: 12 } }>
                 <label style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Message Type</label>
@@ -117,15 +117,15 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
                         { templatesLoading && <div role="status">Loading verified templates...</div> }
                         { !templatesLoading && ( templatesError || templateOptions.length === 0 ) && <div role="alert">No verified RCS templates available. Template sending is disabled.</div> }
                     </div>
-                    <div style={ { marginBottom: 12 } }>
-                        <label style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Parameters (JSON, optional)</label>
-                        <textarea value={ parameters } onChange={ e => setParameters( e.target.value ) } placeholder='{"cust_name": "John"}' rows={ 2 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } />
-                    </div>
+                    <label style={ { marginBottom: 12 } } data-public-integrated-field="">
+                        <span style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Parameters (JSON, optional)</span>
+                        <textarea data-public-code-field="" value={ parameters } onChange={ e => setParameters( e.target.value ) } placeholder='{"cust_name": "John"}' rows={ 2 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
                 </>
             ) : (
                 <div style={ { marginBottom: 12 } }>
-                    <label style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Message Text *</label>
-                    <textarea value={ text } onChange={ e => setText( e.target.value ) } placeholder="Enter RCS message..." rows={ 4 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } />
+                    <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Message Text *</span>
+                    <textarea value={ text } onChange={ e => setText( e.target.value ) } placeholder="Enter RCS message..." rows={ 4 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } data-public-ui="" data-public-neutral-placeholder="" /></label>
                     <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 } }>{ text.length }/2500 characters</div>
                 </div>
             ) }

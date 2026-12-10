@@ -93,9 +93,11 @@ const FreshStartPanel: React.FC = () => {
             <p className="fs-muted">Nothing to delete.</p>
           ) : (
             <>
+              <div data-public-integrated-field="">
               <label className="fs-label" htmlFor="fs-phrase">Type { preview.confirmPhrase } to confirm. This cannot be undone from the workspace.</label>
-              <input id="fs-phrase" className="fs-input" value={ phrase } onChange={ e => setPhrase( e.target.value ) }
+              <input data-public-ui="" id="fs-phrase" className="fs-input" value={ phrase } onChange={ e => setPhrase( e.target.value ) }
                 autoComplete="off" spellCheck={ false } />
+              </div>
               <div className="fs-actions">
                 <Button data-wcs="components-ws-settings-freshstartpanel" variant="danger" size="sm" glyph={ false } className="fs-btn fs-danger" onClick={ apply } disabled={ !canApply }>
                   { phase === 'applying' ? 'Deleting…' : `Delete ${ preview.deleteRowTotal + preview.deleteObjectTotal } items` }

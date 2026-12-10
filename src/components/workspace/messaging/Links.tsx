@@ -493,17 +493,17 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
           </> }>
             { feedback }
             <div className="link-modal-body">
-            <label className="link-label">
+            <label className="link-label" data-public-integrated-field=""><span>
               Destination URL <span style={ { color: '#374151' } }>*</span>
-              <input className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
+              </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="url" placeholder="https://example.com/page" value={ formUrl } onChange={ e => setFormUrl( e.target.value ) } autoFocus />
             </label>
-            <label className="link-label">
+            <label className="link-label" data-public-integrated-field=""><span>
               Title
-              <input className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
+              </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="text" placeholder="My Link" value={ formTitle } onChange={ e => setFormTitle( e.target.value ) } />
             </label>
-            <label className="link-label">
+            <label className="link-label" data-public-integrated-field=""><span>
               Purpose
-              <input className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
+              </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="text" placeholder="Why this link exists (e.g. Diwali campaign CTA)" value={ formPurpose } onChange={ e => setFormPurpose( e.target.value ) } />
             </label>
             <div className="link-deep-fields">
               <label className="link-label">
@@ -512,9 +512,9 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                   options={RELATED_OPTIONS.map(o=>({value:o.value,label:o.label}))} />
               </label>
               { formRelatedType !== 'general' && (
-                <label className="link-label">
+                <label className="link-label" data-public-integrated-field=""><span>
                   { RELATED_LABEL[ formRelatedType ] } ID
-                  <input className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="text" placeholder="Record identifier" value={ formRelatedId } onChange={ e => setFormRelatedId( e.target.value ) } />
                 </label>
               ) }
             </div>
@@ -540,13 +540,13 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             { formDeepLink && (
               <div className="link-deep-fields">
-                <label className="link-label">
+                <label className="link-label" data-public-integrated-field=""><span>
                   iOS App URL
-                  <input className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="url" placeholder="myapp://path" value={ formIosUrl } onChange={ e => setFormIosUrl( e.target.value ) } />
                 </label>
-                <label className="link-label">
+                <label className="link-label" data-public-integrated-field=""><span>
                   Android App URL
-                  <input className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" className="link-input" type="url" placeholder="myapp://path" value={ formAndroidUrl } onChange={ e => setFormAndroidUrl( e.target.value ) } />
                 </label>
               </div>
             ) }

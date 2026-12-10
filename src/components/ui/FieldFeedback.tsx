@@ -25,7 +25,7 @@ export function FieldFeedback( { state, message, id, label }: { state: FieldFeed
   const detailId = uid + '-detail';
   return <>
     <span data-field-feedback-announcement="" id={ id || uid } role={ state === 'invalid' || state === 'unavailable' ? 'alert' : 'status' } aria-atomic="true">{ message || text }</span>
-    { message ? <button type="button" data-field-feedback-icon="" aria-label={ text + ( open ? ' — hide details' : ' — show details' ) } aria-expanded={ open } aria-controls={ detailId } onClick={ () => setOpen( value => !value ) } onKeyDown={ event => { if ( event.key === 'Escape' && open ) { event.stopPropagation(); setOpen( false ); } } }><FieldGlyph state={ state } /></button>
+    { message ? <button type="button" data-public-ui="" data-field-feedback-icon="" aria-label={ text + ( open ? ' — hide details' : ' — show details' ) } aria-expanded={ open } aria-controls={ detailId } onClick={ () => setOpen( value => !value ) } onKeyDown={ event => { if ( event.key === 'Escape' && open ) { event.stopPropagation(); setOpen( false ); } } }><FieldGlyph state={ state } /></button>
       : <span data-field-feedback-icon="" aria-hidden="true"><FieldGlyph state={ state } /></span> }
     { message && <p id={ detailId } data-field-feedback-detail="" hidden={ !open }>{ message }</p> }
   </>;

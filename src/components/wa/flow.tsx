@@ -40,6 +40,7 @@ export const FlowJsonEditor: React.FC<{ value: string; onChange: ( v: string ) =
     return (
         <div>
             <textarea
+                data-ui-raw=""
                 value={ value }
                 onChange={ e => handle( e.target.value ) }
                 spellCheck={ false }

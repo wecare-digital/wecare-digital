@@ -376,6 +376,7 @@ const InboxView: React.FC = () => {
                 onSubmit={ e => { e.preventDefault(); void send(); } }
               >
                 <input
+                  data-ui-raw=""
                   type="text"
                   className="ib-composer-input"
                   placeholder="Type a message"

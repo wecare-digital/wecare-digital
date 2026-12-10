@@ -416,7 +416,7 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             <Modal isOpen={ !!( showSendModal ) } onClose={ () => setShowSendModal( false ) } title="Send SMS (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowSendModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendSms } loading={ sending } disabled={ !sendPhone || !sendContent }>Send</Button></> }>
               { feedback }
               <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ sendPhone } onChange={ e => setSendPhone( e.target.value ) } placeholder="+1234567890" /><Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
-              <div className="form-group"><label>Message *</label><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
+              <label className="form-group" data-public-integrated-field=""><span>Message *</span><textarea value={ sendContent } onChange={ e => setSendContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } data-public-ui="" data-public-neutral-placeholder="" /></label>
               { /* The `.form-group` caption is an UNASSOCIATED <label> - no `for`, no wrapped
                    control - so it was never a name source and the native control had no
                    accessible name at all. It stays where it is, keeping `.form-group label`'s
@@ -441,8 +441,8 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             <Modal isOpen={ !!( showCampaignModal ) } onClose={ () => setShowCampaignModal( false ) } title="Create SMS Campaign" size="md" footer={ <><Button variant="secondary" onClick={ () => setShowCampaignModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleSendCampaign } loading={ campaignSending } disabled={ !campaignName || !campaignContent || selectedContacts.length === 0 }>Send to { selectedContacts.length }</Button></> }>
               { feedback }
-              <div className="form-group"><label>Name *</label><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" /></div>
-              <div className="form-group"><label>Message *</label><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } /></div>
+              <label className="form-group" data-public-integrated-field=""><span>Name *</span><input type="text" value={ campaignName } onChange={ e => setCampaignName( e.target.value ) } placeholder="My Campaign" data-public-ui="" data-public-neutral-placeholder="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Message *</span><textarea value={ campaignContent } onChange={ e => setCampaignContent( e.target.value ) } placeholder="Enter message..." rows={ 3 } data-public-ui="" data-public-neutral-placeholder="" /></label>
               <div className="form-group"><label>Recipients ({ selectedContacts.length })</label><Button data-wcs="components-workspace-channels-sms" size="sm" variant="secondary" className="pick-btn full-w" onClick={ () => setShowContactPicker( 'campaign' ) }>Select Contacts</Button>
                 { selectedContacts.length > 0 && ( <div className="tags">{ selectedContacts.map( id => { const c = contacts.find( x => x.contactId === id ); return c ? <span key={ id } className="tag">{ c.name } <Button data-wcs="components-workspace-channels-sms" variant="bare" onClick={ () => setSelectedContacts( prev => prev.filter( x => x !== id ) ) }>�</Button></span> : null; } ) }</div> ) }
               </div>
@@ -450,18 +450,18 @@ const SmsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
             <Modal isOpen={ !!( showTemplateModal ) } onClose={ () => setShowTemplateModal( false ) } title="Add DLT Template" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleCreateTemplate } loading={ tplSaving } disabled={ !tplId || !tplContent }>Save</Button></> }>
               { feedback }
-              <div className="form-group"><label>Template ID (DLT) *</label><input type="text" value={ tplId } onChange={ e => setTplId( e.target.value ) } placeholder="DLT Template ID from portal" /></div>
-              <div className="form-group"><label>Name</label><input type="text" value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="e.g. Customer-Service IVR" /></div>
-              <div className="form-group"><label>Content *</label><textarea value={ tplContent } onChange={ e => setTplContent( e.target.value ) } placeholder="Template text with {#var#} placeholders" rows={ 4 } /></div>
+              <label className="form-group" data-public-integrated-field=""><span>Template ID (DLT) *</span><input type="text" value={ tplId } onChange={ e => setTplId( e.target.value ) } placeholder="DLT Template ID from portal" data-public-ui="" data-public-neutral-placeholder="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Name</span><input type="text" value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="e.g. Customer-Service IVR" data-public-ui="" data-public-neutral-placeholder="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Content *</span><textarea value={ tplContent } onChange={ e => setTplContent( e.target.value ) } placeholder="Template text with {#var#} placeholders" rows={ 4 } data-public-ui="" data-public-neutral-placeholder="" /></label>
               <div className="form-group"><label>Message Type</label><Select ariaLabel="DLT message type" value={ tplMessageType } onChange={ v => setTplMessageType( v ) } options={ TPL_MESSAGE_TYPE_OPTIONS } /></div>
             </Modal>
 
             {/* Edit DLT Template Modal */ }
             <Modal isOpen={ !!( showEditTemplateModal && editingTemplate ) } onClose={ () => setShowEditTemplateModal( false ) } title="Edit DLT Template" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowEditTemplateModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleUpdateTemplate } loading={ editTplSaving } disabled={ !editTplContent }>Update</Button></> }>
               { feedback }
-              <div className="form-group"><label>Template ID</label><input type="text" value={ editingTemplate?.templateId ?? '' } disabled style={ { background: '#f3f4f6' } } /></div>
-              <div className="form-group"><label>Name</label><input type="text" value={ editTplName } onChange={ e => setEditTplName( e.target.value ) } /></div>
-              <div className="form-group"><label>Content *</label><textarea value={ editTplContent } onChange={ e => setEditTplContent( e.target.value ) } rows={ 4 } /></div>
+              <label className="form-group" data-public-integrated-field=""><span>Template ID</span><input type="text" value={ editingTemplate?.templateId ?? '' } disabled style={ { background: '#f3f4f6' } } data-public-ui="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Name</span><input type="text" value={ editTplName } onChange={ e => setEditTplName( e.target.value ) } data-public-ui="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Content *</span><textarea value={ editTplContent } onChange={ e => setEditTplContent( e.target.value ) } rows={ 4 } data-public-ui="" /></label>
               <div className="form-group"><label>Message Type</label><Select ariaLabel="DLT message type" value={ editTplMessageType } onChange={ v => setEditTplMessageType( v ) } options={ TPL_MESSAGE_TYPE_OPTIONS } /></div>
             </Modal>
 

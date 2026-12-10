@@ -304,9 +304,9 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
 
           <fieldset className="gl-fieldset"><legend>1. Case details</legend>
             <div className="gl-grid">
-              <div className="gl-field"><label className="gl-label" htmlFor="mc-title">Title</label>
+              <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-title">Title</label>
                 <input id="mc-title" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="Title" maxLength={ 120 } value={ title } onChange={ ( e ) => { setTitle( e.target.value ); setDirty( true ); } } /></div>
-              <div className="gl-field"><label className="gl-label" htmlFor="mc-site">Site or plant</label>
+              <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-site">Site or plant</label>
                 <input id="mc-site" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="Site or plant" maxLength={ 120 } value={ site } onChange={ ( e ) => { setSite( e.target.value ); setDirty( true ); } } /></div>
             </div>
           </fieldset>
@@ -332,14 +332,14 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
                 <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } />
                 { checkingFile && <p className="gl-hint" role="status">Checking file…</p> }
                 { draftFile ? <p className="gl-hint">Checksum { draftFile.sha256.slice( 0, 16 ) }…</p> : null }</div>
-              <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-name">Document name</label>
+              <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-ev-name">Document name</label>
                 <input id="mc-ev-name" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="Document name" maxLength={ 200 } value={ draft.fileName } onChange={ ( e ) => { fileRead.current += 1; setCheckingFile( false ); setDraftFile( null ); const fileName = e.target.value; setDraft( ( d ) => ( { ...d, fileName } ) ); } } /></div>
-              <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-loc">Where in the document</label>
+              <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-ev-loc">Where in the document</label>
                 <input id="mc-ev-loc" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" maxLength={ 200 } placeholder="For example: page 2, row 3" value={ draft.locator } onChange={ ( e ) => setDraft( ( d ) => ( { ...d, locator: e.target.value } ) ) } /></div>
-              <div className="gl-field"><span className="gl-label" id="mc-ev-field-label">Which input it supports (optional)</span>
-                <Select labelledBy="mc-ev-field-label" className="gl-input" menuClassName="public-checkout-select" value={ draft.fieldId } options={ inputOptions } onChange={ ( v ) => setDraft( ( d ) => ( { ...d, fieldId: v } ) ) } /></div>
+              <div className="gl-field">
+                <Select label="Which input it supports (optional)" className="gl-input" menuClassName="public-checkout-select" value={ draft.fieldId } options={ inputOptions } onChange={ ( v ) => setDraft( ( d ) => ( { ...d, fieldId: v } ) ) } /></div>
             </div>
-            <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-pass">The passage or figure as it appears</label>
+            <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-ev-pass">The passage or figure as it appears</label>
               <textarea id="mc-ev-pass" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="The passage or figure as it appears" rows={ 3 } maxLength={ 1000 } value={ draft.passage } onChange={ ( e ) => setDraft( ( d ) => ( { ...d, passage: e.target.value } ) ) } /></div>
             <div className="gl-actions"><Button variant="secondary" onClick={ addEvidence } disabled={ checkingFile || evidence.length >= MAX_EVIDENCE }>Add evidence</Button></div>
             { evidence.length > 0 ? (

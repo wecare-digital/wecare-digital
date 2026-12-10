@@ -435,9 +435,9 @@ const ElsewhereTravelAssistant: React.FC = () => {
         </div>
 
         <div className="eta-composer">
-          <label className="eta-field public-outlined-field">
+          <label className="eta-field public-outlined-field" data-public-integrated-field="">
             <span>Ask about travel</span>
-            <textarea data-public-form-field=""
+            <textarea data-public-form-field="" data-public-ui="" data-public-neutral-placeholder=""
               value={ query }
               onChange={ event => {
                 setQuery( event.target.value );
