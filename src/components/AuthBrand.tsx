@@ -26,7 +26,7 @@ import BrandBadge from './BrandBadge';
 // `(props, context?) => ...`, so an FC is NOT assignable to it - tsc rejects it with
 // "Target signature provides too few arguments. Expected 1 or more, but got 0."
 const AuthBrandHeader = (): React.JSX.Element => (
-  <div className="authbrand">
+  <h1 className="authbrand">
     <BrandBadge label="WECARE.DIGITAL" />
     <style jsx>{`
       /* Centred, because the form beneath it is centred - left-aligning it would
@@ -35,9 +35,9 @@ const AuthBrandHeader = (): React.JSX.Element => (
          around the badge. Horizontal padding is for 360px screens, where the pill
          wraps (BrandBadge allows that under 480px) and would otherwise touch the
          viewport edge. */
-      .authbrand{display:flex;justify-content:center;padding:0 16px 20px}
+      .authbrand{display:flex;justify-content:center;margin:0;padding:0 16px 20px;font:inherit;color:inherit}
     `}</style>
-  </div>
+  </h1>
 );
 
 export default AuthBrandHeader;

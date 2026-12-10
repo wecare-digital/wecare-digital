@@ -201,3 +201,37 @@ Signed-in Workspace and WS, Vault, checkout payment and status with a real order
 
 ## CI state
 `gh run list -R wecare-digital/wecare-digital -L 10` (REST, authenticated) returned, newest first: Auto-merge success (2026-12-10T01:26:59Z); CI success for "Policy details: apply owner-approved reversed Checkout V6 colours" (`fix/policy-details-v6-reversed-colours-20261210`, 55 s); Auto-merge success; Auto-merge skipped; CI success for "Foundation cleanup: Workspace/WS legacy button border and radius follow-up" (`qa/foundation-cleanup-20261211`, 1m5s); CI cancelled for the same title (10 s); Auto-merge success; CI success for "ci: guard minimal CI and add agent steering rules" (`chore/ci-guard-steering`, 41 s); Auto-merge success; CI success for "fix(ui): review follow-up for #3150" (`fix/review-followup-3150`, 52 s).
+
+## Gallery (master design reference, rendered locally)
+Method: the gallery sits behind Workspace sign-in, so it was rendered with `next dev --webpack` and a throwaway page `src/pages/workspace/zz-gallery-tmp.tsx` plus a temporary pass-through of the sign-in shell in `_app.tsx`. Both were removed before the commit (nothing from the harness is tracked). Chromium 1280 px, full page 28,288 px tall. Screenshots and `measure.json` (161 measured controls) are in `/projects/sandbox/audit2-tools/gallery/`; reference images are `docs/design/foundation/samples/originals/reference-1..5.png`.
+
+| Reference | Gallery block | Measured | Result |
+|---|---|---|---|
+| 1 and 3 action buttons | Reference specimens, 4.1 Variants | 54 px, 13 px radius, 32 px circular glyph. Fills: primary `#d1f470` with `#e8f5bd` glyph, secondary `#f3f9e0` with lime glyph, destructive grey, disabled and processing as specified. 44 px and 58 px sizes match | Pass |
+| 2 contextual feedback | Reference specimens, 10 Action feedback | 54 to 56 px (60 px for the two-line card), 13 px, `#f3f9e0`, 32 px lime glyph at the end. The reference shows a two-line card for every state; the gallery shows the second line only where the caller supplies one, so no new wording was added | Pass (shape), wording unchanged by decision |
+| 4 icon actions | Reference specimens, 4.3 Icon Buttons | 44 px circles, 22 to 24 px glyphs, lime fill; the reference draws them at about 88 px, so scale differs and the 44 px target is the rule | Pass |
+| 5 selection controls | Reference specimens, 8.1 and 8.2 tabs | Before: shared `Tabs` rendered white, 2 px `#e5e7eb` bordered buttons with a dark underline and no lime selected state. Cause: legacy `.layout .main-content button:not(...)` and `.tabs button:not([data-wc-action])` in `src/styles/inner-pages.css` out-specified the V8 rules in `public-button-theme.css`. After: pale `#f3f9e0` track, lime selected, transparent unselected | Fail, fixed |
+| 5 switch, checkbox, radio | Selections and switches | Switch 56 x 32 style with dark thumb on lime, grey off thumb; checkbox 24 px, 8 px radius, lime when selected; radio 24 px lime with dot | Pass |
+| none (legacy catalog) | 4.4 Button States | Hand-drawn white outlined 13 px boxes with inline styles, and a literal glyph in "Sending..." | Fail, fixed: now the shared `Button` (secondary, disabled, loading) |
+| none | 4 Specimen icon circles (`DesignReference.tsx` 942, 1013) | 36 and 40 px inline-styled circles with a text arrow | Fail, fixed: `IconButton icon="send"` |
+
+Left unchanged in the gallery: the selected tab keeps the inset 3 px bottom bar from `public-button-theme.css` (a non-colour selected indicator, not in the reference image) and Hover, Active/Pressed and Focus in 4.4 now show the same shared component, because a static page cannot hold those states.
+
+## Fixes made in FEAT-003 (source)
+| ID | Result | Change |
+|---|---|---|
+| F1 | Fixed | `.amplify-button--primary` in `src/styles/inner-ux.css`: 54 px, 13 px radius, no border, 18 px / 600, trailing 32 px circular `::after` glyph (same arrow artwork as `[data-wc-action-arrow]`), RTL mirrored |
+| F2 | Fixed | `.amplify-button--link`: 44 px minimum, 13 px radius, 17 px / 600 |
+| F3 | Fixed | `.amplify-field__show-password`: 44 x 44 px minimum |
+| F4 | Unchanged, owner decision | `nav-trigger` and `hdr-cart` 10 px radius are asserted by `scripts/verify_public_navigation_menu.mjs` and sit in the Workspace/control radius 8/10/13 decision |
+| F5 | Fixed | `VayuLokLocationActions.tsx`: `IconButton` (public, 44 px, circular lime), local radius, fill and colour CSS removed. Source assertions in `check_nano_climate_presentation.mjs` and `check_nano_climate_refinement.mjs` now quote `ariaLabel=` and `tooltip=` with the same label text |
+| F6 | Reclassified and cleaned | The Relay OS code tabs are the shared `Button` with `glyph={false}` (chips and segmented choices carry no disc by design), so the missing glyph is not a defect. The page-local padding, radius, font-size overrides on `.pp-tab` were removed so the shared sizing applies |
+| F7 | Not reproduced | Re-probed on `/blog` with Tab focus: wrapper `.blog-search` changes from `#f3f9e0` to `#ebf5d2` and gains a 2 px lime border (`:focus-within`). The earlier probe read the hidden header search field. No change needed |
+| F8 | Re-verified | New probe `focus_probe.mjs` compares background, border colour and width, box-shadow, outline, `::before` and `::after` of the focused element and four ancestors with the blurred state, at 390 px, 45 Tab stops on 12 routes. Every visible control changes. Only the cross-origin contact form iframe (`cl-frame`) shows no host-side change, which is the embedded form's own focus handling |
+| F9 | Partly fixed | `.wc-langbar` is now `role="complementary"` (removes the `region` finding on 83 routes). Sign-in gates: `AuthGate` content is a `<main>`, and the brand badge in `AuthBrand.tsx` and `WsAuthShell.tsx` is an `<h1>` with no new wording. `ps-tip` contrast is a measurement artefact: it reads 1.68:1 only while the 180 ms fade-in animation is at low opacity and passes once settled. `landmark-unique` on `/anew` is not changed here |
+| Notice | Aligned | `PublicNotice` inline: 13 px radius, `#f3f9e0` fill and trailing 32 px glyph through the shared tokens; the 4 px severity edge stays because `check_neutral_status_contract.cjs` asserts it. No markup or wording change |
+| Tabs | Fixed | `ui/Tabs.tsx` buttons carry `data-public-ui` so the legacy workspace button rules no longer apply; legacy `.tabs button` rules exclude `[data-wc-tabs]`; dead duplicate `.tabs`/`.tab` blocks removed from `Layout.css` and `Pages.css` |
+| Bare buttons | 68 to 63 | Migrated: `VayuLokLocationActions` share (IconButton), `VayuLokSessionAlerts` toggle (secondary Button), `VayuLokCompare` retry (primary sm Button), two `DesignReference` specimen circles (IconButton). Kept: `Header` menu trigger (owner radius decision), `ErrorBoundary` raw buttons (crash fallback must not depend on shared components), `CustomerList` stat card (composite card), Sms/Voice/Inbox remove glyphs (would need a new accessible name) |
+| Ratchet | rawButtonTags 15, bareButtonUses 63, rawCheckboxInputs 2, localToggleClasses 8 | `bareButtonUses` lowered from 68 |
+
+Not changed because they are owner decisions: the Workspace `.layout .main-content button` 999 px rules in `inner-pages.css` and `inner-ux.css` (control radius family), Blog/pill simplification, 2 px vs 3 px focus ring, restoring CI gates. The AFTER re-render is FEAT-004.

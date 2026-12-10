@@ -153,8 +153,8 @@ assert.ok(!clockSource.includes('vl-clock-countdown-line'));
 
 const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx','utf8');
 assert.ok(!/Save location|Saved &amp; recent|localStorage\.setItem/.test(locationActions));
-assert.ok(locationActions.includes('aria-label="Copy location link"'));
-assert.ok(locationActions.includes('title="Copy location link"'));
+assert.ok(locationActions.includes('ariaLabel="Copy location link"'));
+assert.ok(locationActions.includes('tooltip="Copy location link"'));
 assert.ok(source.includes('const detailTab = controlledMode ? mode : localDetailTab;'));
 assert.ok(source.includes("selectDetailTab( 'air' )") && source.includes("selectDetailTab( 'weather' )"));
 assert.ok(source.includes('data-public-search-field="compact"'));

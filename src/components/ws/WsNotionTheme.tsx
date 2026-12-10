@@ -290,6 +290,8 @@ const WsNotionTheme: React.FC = () => (
     justify-content:flex-start;
     width:100%;
     margin:0 0 26px;
+    font:inherit;
+    color:inherit;
   }
 
   /* Remove the previous card/marketing treatment, not just its outline. */

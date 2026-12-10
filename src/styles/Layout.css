@@ -1932,41 +1932,6 @@ input, textarea, select {
   }
 }
 
-/* =========================
-   Dashboard Tabs
-   ========================= */
-.tabs {
-  display: inline-flex;
-  gap: 6px;
-  border: 1px solid #e5e7eb;
-  border-radius: var(--radius);
-  padding: 6px;
-  background: var(--bg);
-}
-
-.tab {
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-weight: 560;
-  color: #6b7280;
-  border: none;
-  background: none;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  text-decoration: none;
-}
-
-.tab:hover {
-  background: var(--hover);
-}
-
-.tab--active,
-.tab.active {
-  background: #d1f470;
-  color: var(--text);
-  font-weight: 600;
-}
-
 /* Remove focus outline from checkboxes globally */
 input[type="checkbox"] {
   outline: none !important;
