@@ -128,7 +128,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label className="span-2" data-public-integrated-field="">
           <span>Street address</span>
           <input
-            placeholder=" "
+            placeholder="Street address" data-public-neutral-placeholder=""
             value={ value.addressLine1 }
             onChange={ event => patch( 'addressLine1', event.target.value ) }
             autoComplete="address-line1"
@@ -145,7 +145,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label className="span-2" data-public-integrated-field="">
           <span>Apartment / suite / unit</span>
           <input
-            placeholder=" "
+            placeholder="Apartment / suite / unit" data-public-neutral-placeholder=""
             value={ value.addressLine2 }
             onChange={ event => patch( 'addressLine2', event.target.value ) }
             autoComplete="address-line2"
@@ -162,7 +162,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label className="span-2" data-public-integrated-field="">
           <span>Landmark / neighborhood</span>
           <input
-            placeholder=" "
+            placeholder="Landmark / neighborhood" data-public-neutral-placeholder=""
             value={ value.locality }
             onChange={ event => patch( 'locality', event.target.value ) }
             autoComplete="address-level3"
@@ -179,7 +179,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label data-public-integrated-field="">
           <span>City</span>
           <input
-            placeholder=" "
+            placeholder="City" data-public-neutral-placeholder=""
             value={ value.city }
             onChange={ event => patch( 'city', event.target.value ) }
             autoComplete="address-level2"
@@ -215,7 +215,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label data-public-integrated-field="">
             <span>State / region</span>
             <input
-              placeholder=" "
+              placeholder="State / region" data-public-neutral-placeholder=""
               value={ value.state }
               onChange={ event => patch( 'state', event.target.value ) }
               autoComplete="address-level1"
@@ -233,7 +233,7 @@ const AddressFields: React.FC<Props> = ( { value, onChange, disabled, invalidFie
 <label data-public-integrated-field="">
           <span>Postal code</span>
           <input
-            placeholder=" "
+            placeholder="Postal code" data-public-neutral-placeholder=""
             value={ value.postalCode }
             onChange={ event => patch(
               'postalCode',

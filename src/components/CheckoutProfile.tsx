@@ -267,7 +267,7 @@ const CheckoutProfile: React.FC<Props> = ( {
 <label className="span-2" data-public-integrated-field="">
               <span>Full name</span>
               <input
-                placeholder="John Doe"
+                placeholder="Full name" data-public-neutral-placeholder=""
                 value={ fullName }
                 disabled={ saving }
                 onChange={ event => { setFullName( event.target.value ); if ( nameRejected ) { setNameRejected( false ); setMessage( '' ); } } }
@@ -284,7 +284,7 @@ const CheckoutProfile: React.FC<Props> = ( {
 <label data-public-integrated-field="">
               <span>First name</span>
               <input
-                placeholder="John"
+                placeholder="First name" data-public-neutral-placeholder=""
                 value={ nameParts.firstName }
                 disabled={ saving }
                 onChange={ event => { setNameParts( previous => ( { ...previous, firstName: event.target.value } ) ); if ( nameRejected ) { setNameRejected( false ); setMessage( '' ); } } }
@@ -300,7 +300,7 @@ const CheckoutProfile: React.FC<Props> = ( {
             <label data-public-integrated-field="">
               <span>Last name</span>
               <input
-                placeholder="Doe"
+                placeholder="Last name" data-public-neutral-placeholder=""
                 value={ nameParts.lastName }
                 disabled={ saving }
                 onChange={ event => setNameParts( previous => ( { ...previous, lastName: event.target.value } ) ) }
@@ -313,10 +313,10 @@ const CheckoutProfile: React.FC<Props> = ( {
           </> }
 
           { ( !essentialOnly || subscribeCopy ) && <>
-          <label className={ subscribeCopy ? undefined : 'span-2' }>
+          <label className={ subscribeCopy ? undefined : 'span-2' } data-public-integrated-field="">
             <span>WhatsApp username</span>
             <input
-              placeholder=" "
+              placeholder="WhatsApp username" data-public-neutral-placeholder=""
               value={ username }
               disabled={ saving }
               onChange={ event => setUsername( event.target.value ) }
@@ -329,7 +329,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label data-public-integrated-field="">
             <span>Organization</span>
             <input
-              placeholder=" "
+              placeholder="Organization" data-public-neutral-placeholder=""
               value={ companyName }
               disabled={ saving }
               onChange={ event => setCompanyName( event.target.value ) }
@@ -344,7 +344,7 @@ const CheckoutProfile: React.FC<Props> = ( {
           <label data-public-integrated-field="">
             <span>Job title</span>
             <input
-              placeholder=" "
+              placeholder="Job title" data-public-neutral-placeholder=""
               value={ designation }
               disabled={ saving }
               onChange={ event => setDesignation( event.target.value ) }
@@ -365,7 +365,7 @@ const CheckoutProfile: React.FC<Props> = ( {
 <label className="span-2" data-public-integrated-field="">
             <span>Email</span>
             <input
-              placeholder=" "
+              placeholder="Email" data-public-neutral-placeholder=""
               type="email"
               value={ email }
               disabled={ saving }

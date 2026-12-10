@@ -16,7 +16,7 @@ export function filterPublicOptions( options: readonly PublicSearchOption[], que
 
 export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 'up' | 'left' | 'right' } ) {
   return <span className="public-lime-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d={ direction === 'left' ? 'M19 12H5m7-7-7 7 7 7' : direction === 'right' ? 'M5 12h14m-7-7 7 7-7 7' : direction === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6' } /></svg><style jsx>{`
-    .public-lime-arrow{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a)}
+    .public-lime-arrow{display:inline-flex;align-items:center;justify-content:center;width:var(--public-field-accessory-disc,32px);height:var(--public-field-accessory-disc,32px);flex:0 0 var(--public-field-accessory-disc,32px);border-radius:50%;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a)}
     .public-lime-arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
     @media(forced-colors:active){.public-lime-arrow{border:1px solid ButtonText}}
   `}</style></span>;

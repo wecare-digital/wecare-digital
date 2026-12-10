@@ -35,6 +35,7 @@ function Fixture(){
  const [choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true);
  return <div className="layout workspace-shell"><main className="workspace-main main-content"><form id="fixture" onSubmit={e=>e.preventDefault()} style={{display:'grid',gap:12,width:'100%',maxWidth:360}}>
  <div className="form-group"><label htmlFor="name">Name</label><input id="name" placeholder="Legacy hint"/></div>
+ <div data-public-integrated-field=""><label htmlFor="first-name">First name</label><input id="first-name" placeholder="First name" data-public-neutral-placeholder=""/></div>
  <FieldFeedbackFrame state={invalid?'invalid':undefined} message={invalid?'Enter a complete email address.':undefined} id="email-error"><div data-public-integrated-field=""><label htmlFor="email">Email</label><input id="email" value={email} aria-invalid={invalid||undefined} aria-describedby={invalid?'email-error':undefined} onChange={e=>{setEmail(e.target.value);setInvalid(false)}}/></div></FieldFeedbackFrame>
  <Select name="filter" label="Filter" value={choice} onChange={setChoice} options={[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}/>
  <DateField name="date" label="Date" value={date} onChange={setDate}/>
@@ -55,9 +56,15 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    const name=page.getByLabel('Name',{exact:true});await name.waitFor();
    const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {border:s.borderTopWidth+' '+s.borderBottomWidth,shadow:s.boxShadow,outline:s.outlineStyle,width:r.width,left:r.left,right:r.right}};
    assert.equal(await name.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');
+   const neutral=page.getByLabel('First name',{exact:true});
+   assert.equal(await neutral.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1');
+   assert.equal(await neutral.evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(82, 99, 90)');
+   const tab=await neutral.evaluate(el=>{const r=el.parentElement.getBoundingClientRect(),l=el.parentElement.firstElementChild.getBoundingClientRect(),style=getComputedStyle(el.parentElement.firstElementChild);return {top:l.top-r.top,start:el.matches(':dir(rtl)')?r.right-l.right:l.left-r.left,padding:style.paddingBlockStart};});
+   assert.ok(Math.abs(tab.top)<=1&&Math.abs(tab.start)<=1,'Connected native label');assert.equal(tab.padding,'2px');
    assert.equal(await name.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(243, 249, 224)');
    const filter=page.getByRole('combobox',{name:'Filter',exact:true});
    assert.equal(await filter.locator('.public-lime-arrow').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+   assert.equal(await filter.locator('.public-lime-arrow').evaluate(el=>getComputedStyle(el).width),'32px');
    assert.equal(await filter.evaluate(el=>getComputedStyle(el.closest('[data-shared-field]')).backgroundColor),'rgb(243, 249, 224)');
    const skin=await filter.evaluate(inspect);assert.equal(skin.border,'0px 0px');assert.equal(skin.shadow,'none');assert.ok(skin.left>=0&&skin.right<=device.width+1);
    await filter.focus();
@@ -72,7 +79,9 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    await info.click();await page.locator('[data-field-feedback-detail]').waitFor({state:'visible'});assert.equal(await info.getAttribute('aria-label'),'Correction required — hide details');await info.press('Escape');
    await page.locator('[data-field-feedback-detail]').waitFor({state:'hidden'});
    await page.getByLabel('Email',{exact:true}).fill('name@example.com');await info.waitFor({state:'detached'});
-   const date=page.getByLabel('Date',{exact:true});await date.fill('06/12/2026');await date.press('Enter');
+   const date=page.getByLabel('Date',{exact:true});assert.equal(await date.getAttribute('placeholder'),'DD/MM/YYYY');
+   assert.equal(await page.getByRole('button',{name:'Choose date'}).evaluate(el=>getComputedStyle(el).paddingInlineStart),'6px');
+   await date.fill('06/12/2026');await date.press('Enter');
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('date')),'2026-12-06');
    await page.emulateMedia({forcedColors:'active'});await name.focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');
    await filter.focus();assert.equal(await filter.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');

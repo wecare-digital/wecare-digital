@@ -398,7 +398,7 @@ const DateField: React.FC<DateFieldProps> = ( {
                     value={ text }
                     inputMode="numeric"
                     autoComplete="off"
-                    placeholder={ label !== undefined ? undefined : "DD/MM/YYYY" }
+                    placeholder="DD/MM/YYYY"
                     disabled={ disabled }
                     required={ required || undefined }
                     aria-label={ ariaLabel }

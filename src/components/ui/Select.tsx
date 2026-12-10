@@ -371,7 +371,7 @@ const Select: React.FC<SelectProps> = ( {
     // Alt+ArrowDown opens. Handled with the plain ArrowDown arm above, which fires whether or
     // not Alt is held - so the one combination the table singles out needs no second branch.
 
-    const triggerText = selected ? selected.label : placeholder;
+    const triggerText = selected ? selected.label : ( placeholder || label || '' );
 
     /**
      * THE NAME WIRING, in one expression so the precedence is readable. `aria-label` wins when

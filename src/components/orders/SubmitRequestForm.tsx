@@ -162,7 +162,7 @@ export default function SubmitRequestForm ( {
         { isPickup && <>
           <div className="public-outlined-field" data-public-integrated-field="">
             <label htmlFor={ id + '-address' }>Pickup address</label>
-            <textarea id={ id + '-address' } placeholder=" " rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupEdit( event.target.value ) } />
+            <textarea id={ id + '-address' } placeholder="Pickup address" data-public-neutral-placeholder="" rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupEdit( event.target.value ) } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
           <div className="public-outlined-field" data-public-integrated-field="">
@@ -177,7 +177,7 @@ export default function SubmitRequestForm ( {
         { isAmendment && <>
           <div className="public-outlined-field" data-public-integrated-field="">
             <label htmlFor={ id + '-existing' }>Existing request</label>
-            <input id={ id + '-existing' } placeholder=" " type="text" required maxLength={ 100 } value={ existingRequest }
+            <input id={ id + '-existing' } placeholder="Existing request" data-public-neutral-placeholder="" type="text" required maxLength={ 100 } value={ existingRequest }
             aria-describedby={ id + '-existing-count' }
             onChange={ event => setExistingRequest( event.target.value ) } />
           </div>
@@ -187,7 +187,7 @@ export default function SubmitRequestForm ( {
         <div className="public-outlined-field" data-public-integrated-field="">
           <label htmlFor={ id + '-note' }>{ isPickup ? 'Items to collect' : isAmendment ? 'Change requested' : 'Note' }</label>
           <textarea
-          id={ id + '-note' } placeholder=" " ref={ field } rows={ 3 } maxLength={ noteLimit }
+          id={ id + '-note' } placeholder={ isPickup ? 'Items to collect' : isAmendment ? 'Change requested' : 'Note' } data-public-neutral-placeholder="" ref={ field } rows={ 3 } maxLength={ noteLimit }
           value={ note } required aria-invalid={ invalid || undefined }
           aria-describedby={ id + '-count' + ( invalid ? ' ' + id + '-error' : '' ) }
           onChange={ event => { setNote( event.target.value ); setInvalid( false ); } }

@@ -317,7 +317,10 @@ try {
         assert.equal(loadingSkin.radius,'13px');
         assert.equal(loadingSkin.indicator,loadingSkin.reduced?'none':'field-glyph-spin');
       }
-      const sampleName = gallery.getByRole('textbox', { name: 'Sample name' });
+      const sampleName = gallery.getByRole('textbox', { name: 'First name' });
+      const sampleLastName = gallery.getByRole('textbox', { name: 'Last name' });
+      assert.equal(await sampleName.getAttribute('placeholder'),'First name');
+      assert.equal(await sampleLastName.getAttribute('placeholder'),'Last name');
       const sampleNote = gallery.getByRole('textbox', { name: 'Sample note' });
       const sampleSubmit = gallery.getByRole('button', { name: 'Submit sample' });
       assert.ok(await sampleSubmit.isDisabled());
@@ -427,6 +430,7 @@ try {
       if (scenario.rtl) await gallery.getByRole('group', { name: 'Preview direction' }).getByRole('button', { name: 'RTL' }).click();
       assert.equal(await gallery.locator('.reference-canvas').getAttribute('dir'), scenario.rtl ? 'rtl' : 'ltr');
       assert.equal(await sampleName.inputValue(), '');
+      assert.equal(await sampleLastName.inputValue(), '');
       assert.equal(await sampleNote.inputValue(), '');
       assert.equal(await file.inputValue(), '', 'Reset clears the native file selection');
       const stamps = await gallery.locator('.vl-ui-freshness-stamp').evaluateAll(nodes => nodes.map(el => {

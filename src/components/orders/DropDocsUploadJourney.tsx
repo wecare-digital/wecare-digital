@@ -370,13 +370,13 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   const submittedCount = Math.min( rows.length, Math.max( sentCount, verifiedCount ) );
   return <div className="osf-fields">
     <fieldset className="osf-fields" disabled={ locked || busy }>
-      <label className="osf-field"><span>Note</span><textarea rows={ 4 } placeholder=" " required maxLength={ 300 } value={ note } onChange={ e => setNote( e.target.value ) } /><small>{ note.length } / 300</small></label>
+      <label className="osf-field" data-public-integrated-field=""><span>Note</span><textarea rows={ 4 } placeholder="Note" data-public-neutral-placeholder="" required maxLength={ 300 } value={ note } onChange={ e => setNote( e.target.value ) } /><small>{ note.length } / 300</small></label>
       <h3>Documents</h3>
       { rows.map( ( row, index ) => <div key={ row.id } className="osf-fields">
         <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
           { rows.length > 1 && <Button variant="secondary" className="osf-action" onClick={ () => setRows( old => old.filter( r => r.id !== row.id ) ) }>Remove</Button> }</div>
-        <label className="osf-field"><span>Document name</span><input type="text" placeholder=" " required maxLength={ 180 } value={ row.name } onChange={ e => updateRow( row.id, { name: e.target.value } ) } /></label>
-        <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={ e => {
+        <label className="osf-field" data-public-integrated-field=""><span>Document name</span><input type="text" placeholder="Document name" data-public-neutral-placeholder="" required maxLength={ 180 } value={ row.name } onChange={ e => updateRow( row.id, { name: e.target.value } ) } /></label>
+        <label className="osf-field" data-public-integrated-field=""><span>Choose file</span><input type="file" data-public-file-field="" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={ e => {
           const file = e.target.files?.[0];
           if ( file && !acceptedFile( file ) ) { e.target.value = ''; updateRow( row.id, { file: undefined } ); setMessage( 'Choose a PDF, JPG or PNG file up to 10 MB.' ); return; }
           updateRow( row.id, { file, name: row.name || file?.name.replace( /\.[^.]+$/, '' ) || '' } ); setMessage( '' );

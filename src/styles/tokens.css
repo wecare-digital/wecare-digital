@@ -273,6 +273,13 @@
   --public-outlined-radius: 13px;
   --public-outlined-padding: 12px;
   --public-outlined-label-size: 15px;
+  /* One connected-label field family: search, native fields and shared pickers. */
+  --public-field-label-padding: 2px 10px;
+  --public-field-label-surface: #e3efc6;
+  --public-field-label-end-radius: 7px;
+  --public-field-placeholder-ink: #52635a;
+  --public-field-accessory-disc: 32px;
+  --public-field-accessory-target: 44px;
   /* Mid-tone olive: 3.67:1 on active pale lime, 4.16:1 on white. */
   --public-control-boundary: #6f8440;
   --public-control-focus: #637b39;

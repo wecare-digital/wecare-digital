@@ -439,7 +439,7 @@ const AuthPage: React.FC = () => {
                     spellCheck={ false }
                     enterKeyHint="next"
                     maxLength={ 18 }
-                    placeholder="WhatsApp"
+                    placeholder="WhatsApp number" data-public-neutral-placeholder=""
                     value={ phone }
                     onChange={ event => {
                       setPhone( event.target.value.replace( /[^0-9 ]/g, '' ) );
@@ -462,7 +462,7 @@ const AuthPage: React.FC = () => {
                 <input
                   ref={ codeRef }
                   id="auth-code"
-                  placeholder=" "
+                  placeholder="WhatsApp code" data-public-neutral-placeholder=""
                   className="code-control"
                   type="text"
                   inputMode="numeric"
