@@ -177,7 +177,7 @@ try {
         return {focusVisible:el.matches(':focus-visible'),inputShadow:inputStyle.boxShadow,focusSize:inputStyle.backgroundSize,focusImage:inputStyle.backgroundImage,radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
-      assert.equal(idle.radius,'10px','Rounded unified frame');
+      assert.equal(idle.radius,'13px','Rounded unified frame');
       assert.equal(idle.underline,'2px','Stable perimeter');
       assert.equal(idle.topWidth,'2px','Stable top edge');
       if (!scenario.forcedColors) {
