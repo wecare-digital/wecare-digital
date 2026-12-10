@@ -1,6 +1,7 @@
 import React from 'react';
 import Button from '../../ui/Button';
 import Select from '../../ui/Select';
+import Checkbox from '../../ui/Checkbox';
 import { authFetch } from '../../../api/core';
 import { API_BASE } from '../../../config/constants';
 
@@ -80,7 +81,7 @@ export default function GstExports() {
         {warning.invoiceNumber && <strong>{warning.invoiceNumber}: </strong>}{warning.message}
       </li>)}</ul>
       <p>HSN/SAC, B2B, credit/debit notes, exempt supplies and other return sections are not generated. Do not file this partial draft as a complete return.</p>
-      <label className="gst-ack"><input type="checkbox" checked={acknowledged} disabled={busy}
+      <label className="gst-ack"><Checkbox checked={acknowledged} disabled={busy}
         onChange={event => setAcknowledged(event.target.checked)} /> I understand this is a partial draft and will reconcile the full return before filing.</label>
       <Button icon="download" loading={busy} disabled={busy || !acknowledged || (!draft.payload.b2cs && !draft.payload.doc_issue)}
         onClick={() => void run('export')}>Download GSTR-1 draft JSON</Button>
