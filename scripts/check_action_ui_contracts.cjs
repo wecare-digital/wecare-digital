@@ -1,3 +1,4 @@
+const { has } = require('./lib/source_match.cjs');
 /**
  * Offline, fail-closed UI regression gate. Runs after npm ci and before tsc.
  * No network, credentials, browser session, payment or WhatsApp side effects.
@@ -129,7 +130,7 @@ assert.match(orderActions, /aria-label="Invoice"/, 'Invoice downloads use the ne
 assert.match(orders, /background:var\(--public-brand-lime\);/, 'Default Orders header uses brand accent');
 assert.match(css, /\[data-wc-unified-action-notice-host\]\s*\{[^}]*position:static/, 'Action feedback must be in-flow');
 assert.doesNotMatch(css, /\.wc-action-toast-host\s*\{/, 'No floating toast host');
-assert.ok(provider.includes('createPortal(notice, target.node)') && read('src/components/ui/ActionFeedbackNotice.tsx').includes('<ContextualFeedback') && read('src/components/ui/ContextualFeedback.tsx').includes('FieldGlyph'), 'Shared feedback slot and glyph');
+assert.ok(has(provider, 'createPortal(notice, target.node)') && has(read('src/components/ui/ActionFeedbackNotice.tsx'), '<ContextualFeedback') && has(read('src/components/ui/ContextualFeedback.tsx'), 'FieldGlyph'), 'Shared feedback slot and glyph');
 for (const route of ['src/pages/_app.tsx','src/components/WorkspaceShell.tsx','src/components/ws/WsShell.tsx','src/components/AuthShell.tsx','src/components/ws/WsAuthShell.tsx','src/components/ui/Modal.tsx']) assert.match(read(route), /<ActionFeedbackSlot\b/, 'Missing in-flow feedback outlet: ' + route);
 assert.doesNotMatch(app, /<(?:PublicToastProvider|ToastProvider)\b/, 'No toast provider is mounted');
 assert.equal((provider.match(/data-wc-unified-action-notice-host="true"/g) || []).length, 1, 'Expected one toast host');
@@ -215,7 +216,7 @@ assert.match(vaultPage, /Payment recorded\. Confirming access\. No additional pa
   'Pending access must never invite double payment');
 assert.match(vaultPage, /<h3 className="sf-file-name">\{ file\.displayName \}<\/h3>/,
   'Vault must preserve the existing file-name display per customer request');
-assert.ok(vaultPage.includes('className="sf-card public-auth-task-container"'), 'Vault shares the unboxed customer task layout');
+assert.ok(has(vaultPage, 'className="sf-card public-auth-task-container"'), 'Vault shares the unboxed customer task layout');
 assert.doesNotMatch(vaultPage, /\.sf-card\s*\{/, 'Vault must not restore an independent outer card');
 
 

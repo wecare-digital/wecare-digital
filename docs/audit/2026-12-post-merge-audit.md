@@ -39,3 +39,7 @@ Static changes only. No browser, device or live service was used.
 | Screen-reader acceptance | Pending |
 | SEO acceptance (canonical, metadata per page) | Pending |
 | Search Console acceptance | Pending |
+
+## Update (head bc0bc4349)
+
+Verified: 83 of 83 Chromium scenarios, build, release contracts, ratchet (rawButtonTags 359 to 229, localToggleClasses 9 to 7), legal, action UI and feedback contracts, static SEO and blog checks. Not verified: live AWS, real devices, screen readers, other browsers, authenticated Workspace in a browser, Search Console. Details in [cleanup verification](2026-12-cleanup-verification.md).

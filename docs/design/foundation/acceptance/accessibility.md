@@ -41,3 +41,7 @@ Test with VoiceOver (iOS or macOS), TalkBack, and NVDA or JAWS.
 - [ ] Text contrast at least 4.5:1, non-text boundaries at least 3:1.
 - [ ] Targets at least 44px.
 - [ ] `prefers-reduced-motion` is honoured.
+
+## Last run (head bc0bc4349)
+
+No screen reader, keyboard-only walk, forced-colours or axe run was performed in this pass. Only the scripted Chromium scenarios ran (83 of 83), which check layout, selectors and aria-pressed state.

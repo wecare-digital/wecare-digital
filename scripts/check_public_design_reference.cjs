@@ -1,3 +1,4 @@
+const { has } = require('./lib/source_match.cjs');
 // Release-safe source contract; the separate browser runner compiles and exercises the gallery.
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -70,7 +71,7 @@ const assertions = [
   [read('scripts/check_release_contracts.py'), '"check_public_design_reference.cjs"'],
   [read('package.json'), '"qa:public-design": "node scripts/verify_public_design_reference.mjs"'],
 ];
-for (const [source, needle] of assertions) assert.ok(source.includes(needle), 'Missing gallery contract: ' + needle);
+for (const [source, needle] of assertions) assert.ok(has(source, needle), 'Missing gallery contract: ' + needle);
 assert.ok(!gallery.includes('data-public-auth-button-theme'), 'The gallery must not activate the root public theme in Workspace');
 assert.ok(!/\b(?:fetch|axios|navigator\.mediaDevices|SpeechRecognition)\s*\(/.test(gallery), 'Gallery examples must remain provider-free');
 assert.ok(!/#[0-9a-f]{3,8}\b/i.test(gallery), 'Use production tokens, not copied color values');

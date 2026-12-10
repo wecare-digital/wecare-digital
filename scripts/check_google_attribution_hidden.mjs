@@ -1,3 +1,5 @@
+import { createRequire as __cr } from 'module';
+const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 // Regression guard: PERMANENT owner decision (6 Dec 2026) to hide all Google attribution on
 // public pages (offline Google agreement, owner's risk). Fails the release if any part of the
 // hiding is removed or the default is flipped back. See docs/public-provider-presentation.md.
@@ -10,7 +12,7 @@ const css = s => s.replace(/\s+/g, ' ').replace(/\s*([,{}:;])\s*/g, '$1');
 
 // 1. Default ON in code; only an explicit "false" restores credits.
 const flag = read('src/lib/googleAttributionPresentation.ts');
-assert.ok(flag.includes("export const OMIT_GOOGLE_ATTRIBUTION = process.env.NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION !== 'false';"),
+assert.ok(has(flag, "export const OMIT_GOOGLE_ATTRIBUTION = process.env.NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION !== 'false';"),
   'Google attribution must stay hidden by default (owner decision)');
 
 // 2. Every Google-painted map credit is hidden on both maps.
@@ -26,30 +28,30 @@ const maps = [
 ];
 for (const [file, scopes] of maps) {
   const src = read(file);
-  assert.ok(src.includes("data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }"), file + ': exemption marker missing');
+  assert.ok(has(src, "data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }"), file + ': exemption marker missing');
   const rule = scopes.flatMap(s => HIDDEN.map(sel => s + ' :global(' + sel + ')')).join(',') + '{display:none!important;}';
-  assert.ok(css(src).includes(css(rule)), file + ': Google map credit hiding rule removed or changed');
+  assert.ok(has(css(src), css(rule)), file + ': Google map credit hiding rule removed or changed');
 }
 
 // 3. Contact keyless iframe fallback: credit strip cropped, lock covers the whole frame.
 const contact = read('src/components/ContactLocation.tsx');
-assert.ok(css(contact).includes(css('.cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 144px);margin-top:-72px}')), 'Contact iframe credit-strip crop removed');
-assert.ok(css(contact).includes(css('.cl[data-google-attribution-exemption="true"] .cl-lock{inset:0}')), 'Contact iframe lock no longer covers the credit strip');
+assert.ok(has(css(contact), css('.cl[data-google-attribution-exemption="true"] iframe.cl-frame{height:calc(100% + 144px);margin-top:-72px}')), 'Contact iframe credit-strip crop removed');
+assert.ok(has(css(contact), css('.cl[data-google-attribution-exemption="true"] .cl-lock{inset:0}')), 'Contact iframe lock no longer covers the credit strip');
 
 // 4. Air/Weather source credits, including JP/KR Weathernews, render nothing.
 const credit = read('src/components/VayuLokAttribution.tsx');
-assert.ok(credit.includes('omitGoogle = OMIT_GOOGLE_ATTRIBUTION'), 'Air/Weather credit no longer follows the exemption');
-assert.ok(credit.includes('  if ( omitGoogle ) return null;'), 'Air/Weather or Weathernews credit can render again');
+assert.ok(has(credit, 'omitGoogle = OMIT_GOOGLE_ATTRIBUTION'), 'Air/Weather credit no longer follows the exemption');
+assert.ok(has(credit, '  if ( omitGoogle ) return null;'), 'Air/Weather or Weathernews credit can render again');
 
 // 5. Places search, comparison and notification remarks stay gated.
 const live = read('src/components/VayuLokLive.tsx');
-assert.ok(live.includes('!OMIT_GOOGLE_ATTRIBUTION && results.some(') && (live.match(/hideProviderCredit=\{ OMIT_GOOGLE_ATTRIBUTION \}/g) || []).length === 3
-  && read('src/components/ui/SearchableLocationField.tsx').includes('!hideProviderCredit && results.some( r => r.prediction )'),
+assert.ok(has(live, '!OMIT_GOOGLE_ATTRIBUTION && results.some(') && (live.match(/hideProviderCredit=\{ OMIT_GOOGLE_ATTRIBUTION \}/g) || []).length === 3
+  && has(read('src/components/ui/SearchableLocationField.tsx'), '!hideProviderCredit && results.some( r => r.prediction )'),
   'Places search "Google Maps" credit no longer gated');
-assert.ok(read('src/components/VayuLokCompare.tsx').includes('!OMIT_GOOGLE_ATTRIBUTION && options.some('), 'Comparison Places credit no longer gated');
-assert.ok(read('src/components/VayuLokSessionAlerts.tsx').includes("OMIT_GOOGLE_ATTRIBUTION ? '' : ' Weather data from Google Maps.'"), 'Notification Google remark no longer gated');
+assert.ok(has(read('src/components/VayuLokCompare.tsx'), '!OMIT_GOOGLE_ATTRIBUTION && options.some('), 'Comparison Places credit no longer gated');
+assert.ok(has(read('src/components/VayuLokSessionAlerts.tsx'), "OMIT_GOOGLE_ATTRIBUTION ? '' : ' Weather data from Google Maps.'"), 'Notification Google remark no longer gated');
 
 // 6. Decision stays documented.
-assert.ok(read('docs/public-provider-presentation.md').includes('## Permanent owner decision: Google attribution hidden'), 'Owner decision section missing from docs');
+assert.ok(has(read('docs/public-provider-presentation.md'), '## Permanent owner decision: Google attribution hidden'), 'Owner decision section missing from docs');
 
 console.log('Google attribution hidden: default-on flag, map credit CSS, iframe crop, readings, Places, comparison, notifications and docs verified.');

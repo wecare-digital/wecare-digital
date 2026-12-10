@@ -741,9 +741,24 @@ try {
               await verifyMenu(page, name, width, height, touch);
               const playback = page.locator('.wt-play');
               await playback.waitFor({state: 'visible'});
+              const playbackSkin = () => playback.evaluate(el => {
+                const style=getComputedStyle(el), glyph=el.querySelector('[data-wc-action-glyph]'), svg=el.querySelector('.wt-play-icon'), rect=el.getBoundingClientRect();
+                return {background:style.backgroundColor,glyphBackground:glyph&&getComputedStyle(glyph).backgroundColor,ink:svg&&getComputedStyle(svg).fill,width:rect.width,height:rect.height,forced:matchMedia('(forced-colors: active)').matches};
+              });
+              const checkPlaybackSkin = async () => {
+                const skin=await playbackSkin();
+                assert.ok(skin.width>=44&&skin.height>=44,name+': playback hit target');
+                if(!skin.forced){
+                  assert.equal(skin.background,'rgba(0, 0, 0, 0)',name+': transparent playback control');
+                  assert.equal(skin.glyphBackground,'rgba(0, 0, 0, 0)',name+': transparent playback glyph disc');
+                  assert.ok(['rgb(240, 168, 24)','rgb(61, 163, 90)','rgb(209, 244, 112)'].includes(skin.ink),name+': contrasting playback glyph');
+                }
+              };
+              await checkPlaybackSkin();
               const before = await playback.getAttribute('aria-label');
               await playback.click();
               await page.waitForFunction(previous => document.querySelector('.wt-play')?.getAttribute('aria-label') !== previous, before);
+              await checkPlaybackSkin();
               if (reducedMotion === 'reduce') await playback.click(); // restore paused preference
             }
             await page.evaluate(() => window.scrollTo(0, 0));
@@ -819,8 +834,32 @@ try {
               const policySummary=policies.locator('summary');
               assert.ok(await policySummary.evaluate(el=>el.getBoundingClientRect().height>=44),name+': policy tap target');
               if (!await page.evaluate(()=>matchMedia('(forced-colors: active)').matches)) {
-                const skin=await policySummary.evaluate(el=>{const s=getComputedStyle(el);const reference=document.createElement('button');reference.className='cart-auth-action';reference.hidden=true;el.parentElement.append(reference);const action=getComputedStyle(reference);const same=s.borderRadius===action.borderRadius&&s.color===action.color&&s.fontSize===action.fontSize&&s.fontWeight===action.fontWeight;reference.remove();return {same,background:s.backgroundColor,borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]};});
-                assert.deepEqual(skin,{same:true,background:'rgb(227, 247, 163)',borders:['0px','0px','0px','0px']},name+': lighter borderless policy action matches Checkout geometry');
+                const skin=await policySummary.evaluate(el=>{
+                  const s=getComputedStyle(el), glyph=getComputedStyle(el,'::after');
+                  const reference=document.createElement('button');
+                  reference.type='button';
+                  reference.dataset.wcAction='primary';
+                  reference.dataset.wcActionArrow='';
+                  reference.setAttribute('aria-hidden','true');
+                  reference.tabIndex=-1;
+                  reference.style.cssText='position:fixed;top:0;left:0;visibility:hidden;pointer-events:none';
+                  const secondary=reference.cloneNode();
+                  secondary.dataset.wcAction='secondary';
+                  el.parentElement.before(reference,secondary);
+                  try {
+                    const action=getComputedStyle(reference), actionGlyph=getComputedStyle(reference,'::after');
+                    const secondaryAction=getComputedStyle(secondary), secondaryGlyph=getComputedStyle(secondary,'::after');
+                    return {
+                      same:s.borderRadius===action.borderRadius&&s.color===action.color&&s.fontSize===action.fontSize&&s.fontWeight===action.fontWeight&&s.minBlockSize===action.minBlockSize&&glyph.inlineSize===actionGlyph.inlineSize&&glyph.blockSize===actionGlyph.blockSize,
+                      background:s.backgroundColor,glyphBackground:glyph.backgroundColor,ink:s.color,
+                      primaryBackground:action.backgroundColor,primaryGlyph:actionGlyph.backgroundColor,
+                      secondaryBackground:secondaryAction.backgroundColor,secondaryGlyph:secondaryGlyph.backgroundColor,
+                      sameHover:s.getPropertyValue('--wc-action-hover').trim()===secondaryAction.getPropertyValue('--wc-action-hover').trim(),
+                      borders:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth]
+                    };
+                  } finally { reference.remove(); secondary.remove(); }
+                });
+                assert.deepEqual(skin,{same:true,background:'rgb(232, 245, 189)',glyphBackground:'rgb(209, 244, 112)',ink:'rgb(26, 58, 42)',primaryBackground:'rgb(209, 244, 112)',primaryGlyph:'rgb(232, 245, 189)',secondaryBackground:'rgb(243, 249, 224)',secondaryGlyph:'rgb(209, 244, 112)',sameHover:true,borders:['0px','0px','0px','0px']},name+': Policy details reverses the shared Checkout colours without changing ordinary secondary actions');
               }
               if ([390,1440].includes(width)) {
                 const previousY=await page.evaluate(()=>scrollY);
@@ -830,6 +869,8 @@ try {
                 await page.waitForFunction(({closedChevron})=>{const el=document.querySelector('details.wc-policy[open] summary');return el&&getComputedStyle(el,'::after').transform!==closedChevron;},{closedChevron});
                 const policyBody=policies.locator('.wc-policy-body');
                 await policyBody.waitFor({state:'visible'});
+                const openSkin=await policySummary.evaluate(el=>({background:getComputedStyle(el).backgroundColor,glyphBackground:getComputedStyle(el,'::after').backgroundColor,hovered:el.matches(':hover'),forced:matchMedia('(forced-colors: active)').matches}));
+                if(!openSkin.forced&&!openSkin.hovered) assert.deepEqual([openSkin.background,openSkin.glyphBackground],['rgb(232, 245, 189)','rgb(209, 244, 112)'],name+': open Policy details retains the reversed resting colours');
                 const bodySkin=await policyBody.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {background:s.backgroundColor,edge:s.borderTopColor,ink:getComputedStyle(el.querySelector('td')).color,inside:r.left>=-1&&r.right<=document.documentElement.clientWidth+1,forced:matchMedia('(forced-colors: active)').matches};});
                 assert.ok(bodySkin.inside,name+': policy body fits viewport');
                 if(!bodySkin.forced){assert.equal(bodySkin.background,'rgb(255, 255, 255)');assert.equal(bodySkin.edge,'rgb(209, 244, 112)');assert.equal(bodySkin.ink,'rgb(26, 58, 42)');}

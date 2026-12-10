@@ -1,3 +1,4 @@
+const { has } = require('./lib/source_match.cjs');
 // Owner-approved general status palette; scientific severity colors are not UI state colors.
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
@@ -135,6 +136,6 @@ const forbidden = [
 ];
 const cache = new Map();
 function read(path) { if (!cache.has(path)) cache.set(path, readFileSync(path, 'utf8')); return cache.get(path); }
-for (const [path, needle] of required) assert.ok(read(path).includes(needle), path + ': missing ' + needle);
+for (const [path, needle] of required) assert.ok(has(read(path), needle), path + ': missing ' + needle);
 for (const [path, needle] of forbidden) assert.ok(!read(path).includes(needle), path + ': retired status paint ' + needle);
 console.log('Neutral status contract passed (' + (required.length + forbidden.length) + ' assertions).');
