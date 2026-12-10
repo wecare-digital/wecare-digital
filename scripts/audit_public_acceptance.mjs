@@ -454,8 +454,8 @@ try {
         const style=getComputedStyle(el);
         return {background:style.backgroundColor,ink:style.color,borders:[style.borderTopWidth,style.borderRightWidth,style.borderBottomWidth,style.borderLeftWidth],forcedColors:matchMedia('(forced-colors: active)').matches};
       }));
-      if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(227, 247, 163)'||s.borders.some(width=>width!=='0px'))))
-        result.failures.push('Policy details lighter Checkout action mismatch: '+JSON.stringify(result.policySurfaces));
+      if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(243, 249, 224)'||s.borders.some(width=>width!=='0px'))))
+        result.failures.push('Policy details V6 secondary action mismatch: '+JSON.stringify(result.policySurfaces));
       const legalPolicyPaths = new Set(['/terms/', '/privacy/', '/atmos/mattercount/', '/atmos/mattercount/energy-calculator/', '/atmos/mattercount/cbam-supplier-pack/', '/atmos/mattercount/permit-tracker/', '/atmos/mattercount/scope-1-2-inventory/', '/atmos/nano-climate/', '/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/']);
       if (legalPolicyPaths.has(route.path)) {
         const details = page.locator('details.wc-policy');
