@@ -462,7 +462,7 @@ const AuthPage: React.FC = () => {
                 <input
                   ref={ codeRef }
                   id="auth-code"
-                  "placeholder="WhatsApp code" data-public-neutral-placeholder=""
+                  placeholder="WhatsApp code" data-public-neutral-placeholder=""
                   className="code-control"
                   type="text"
                   inputMode="numeric"
