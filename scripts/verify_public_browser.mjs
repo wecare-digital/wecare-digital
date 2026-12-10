@@ -318,6 +318,24 @@ async function installInteractionFixtures(page) {
   return () => assert.equal(translationAttempted, false, 'QA must not request translation');
 }
 
+async function assertApprovedVoiceWaveform(parent, name) {
+  const wave = parent.locator('.voice-search-status.is-active .voice-search-waves');
+  await wave.waitFor({state:'visible'});
+  assert.equal(await wave.getAttribute('aria-hidden'),'true',name+': decorative waveform is hidden from assistive technology');
+  const bars=await wave.locator('i').evaluateAll(elements=>elements.map(el=>{
+    const s=getComputedStyle(el);
+    return {color:s.backgroundColor,width:s.inlineSize,height:s.blockSize,radius:s.borderRadius,animation:s.animationName,forced:matchMedia('(forced-colors: active)').matches,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+  }));
+  assert.equal(bars.length,3,name+': three original waveform bars');
+  assert.deepEqual(bars.map(b=>b.height),['16px','22px','16px'],name+': unchanged waveform heights');
+  for(const b of bars){
+    assert.equal(b.width,'4px',name+': unchanged waveform width');
+    assert.equal(b.radius,'4px',name+': unchanged rounded waveform');
+    if(!b.forced)assert.equal(b.color,'rgb(178, 217, 76)',name+': approved Option B lime waveform');
+    assert.equal(b.animation,b.reduced?'none':'public-voice-wave',name+': waveform respects reduced motion');
+  }
+}
+
 async function verifyVoiceFallback(page, route, name) {
   let field;
   if (route.input) field = page.locator(route.input);
@@ -345,7 +363,7 @@ async function verifyVoiceFallback(page, route, name) {
     await parent.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
     assert.equal(await field.isVisible(),false,name+': inline listening state replaces only visual input');
     assert.equal(await parent.locator('.voice-search-status.is-active').count(),1,name+': a single inline status');
-    assert.equal(await parent.locator('.voice-search-waves i').count(),3,name+': decorative motion remains inside the field');
+    await assertApprovedVoiceWaveform(parent,name);
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
     const stopGlyph=await voice.locator('svg rect.voice-search-mic-glyph').evaluate(el=>({x:el.getAttribute('x'),y:el.getAttribute('y'),width:el.getAttribute('width'),height:el.getAttribute('height'),rx:el.getAttribute('rx')}));
@@ -400,6 +418,23 @@ async function verifySupport(page, name, width, height) {
   await chip.click();
   await field.waitFor({state:'visible'});
   await assertBounds();
+  // Language widget uses the same real recognition lifecycle and picker skin.
+  // A test-only double avoids opening a microphone or sending provider requests.
+  const search=panel.locator('.wc-search');
+  const voice=search.locator('button.voice-search-mic');
+  await voice.waitFor({state:'visible'});
+  await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
+  try{
+    await voice.click();
+    await search.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
+    await assertApprovedVoiceWaveform(search,name+' language picker');
+    assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': language picker listening');
+    await voice.click();
+    await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
+    await field.waitFor({state:'visible'});
+    assert.equal(await field.inputValue(),'',name+': stopping voice preserves language query');
+    await field.focus();
+  }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
   await field.fill('zzzzzzzz');
   await dock.getByText('No language matches that.', {exact:true}).waitFor({state:'visible'});
   await dock.getByRole('button', {name:'Clear search',exact:true}).click();
