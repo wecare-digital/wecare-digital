@@ -318,6 +318,21 @@ async function installInteractionFixtures(page) {
   return () => assert.equal(translationAttempted, false, 'QA must not request translation');
 }
 
+async function assertSharedAccessoryPaint(parent, name) {
+  for(const action of await parent.locator('button.public-search-clear:visible,button.voice-search-mic:visible').all()){
+    const paint=()=>action.evaluate(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,ink:s.color,clip:s.backgroundClip,padding:s.padding,width:s.inlineSize,height:s.blockSize,forced:matchMedia('(forced-colors: active)').matches,disabled:el.matches(':disabled,[aria-disabled="true"]')};});
+    const idle=await paint();
+    if(idle.forced)continue;
+    assert.equal(idle.bg,'rgb(209, 244, 112)',name+': lime accessory disc');
+    assert.equal(idle.ink,'rgb(26, 58, 42)',name+': original forest glyph');
+    assert.equal(idle.clip,'content-box',name+': inset circle');
+    assert.equal(idle.padding,'6px',name+': approved 32px inset');
+    assert.equal(idle.width,'44px',name+': retained tap target width');
+    assert.equal(idle.height,'44px',name+': retained tap target height');
+    if(!idle.disabled){await action.hover();assert.deepEqual(await paint(),idle,name+': stable accessory paint and geometry on hover');}
+  }
+}
+
 async function assertApprovedVoiceWaveform(parent, name) {
   const wave = parent.locator('.voice-search-status.is-active .voice-search-waves');
   await wave.waitFor({state:'visible'});
@@ -346,6 +361,7 @@ async function verifyVoiceFallback(page, route, name) {
   const parent = route.input ? field.locator('..') : page.locator('.nav-search-field');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
+  await assertSharedAccessoryPaint(parent,name);
   // Exercise the real component's recognition state machine, using the
   // test-only recognition double so no actual microphone is activated.
   const voice=parent.locator('button.voice-search-mic');
@@ -368,6 +384,7 @@ async function verifyVoiceFallback(page, route, name) {
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
     const stopGlyph=await voice.locator('svg rect.voice-search-mic-glyph').evaluate(el=>({x:el.getAttribute('x'),y:el.getAttribute('y'),width:el.getAttribute('width'),height:el.getAttribute('height'),rx:el.getAttribute('rx')}));
     assert.deepEqual(stopGlyph,{x:'280',y:'-680',width:'400',height:'400',rx:'24'},name+': original Stop geometry unchanged');
+    await assertSharedAccessoryPaint(parent,name+' listening');
     const listening=await voiceSkin();
     if(!idle.forced)assert.deepEqual(listening,idle,name+': identical idle and listening colour');
     await voice.click();
@@ -428,6 +445,7 @@ async function verifySupport(page, name, width, height) {
     await voice.click();
     await search.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
     await assertApprovedVoiceWaveform(search,name+' language picker');
+    await assertSharedAccessoryPaint(search,name+' language picker listening');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': language picker listening');
     await voice.click();
     await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
@@ -437,6 +455,7 @@ async function verifySupport(page, name, width, height) {
   }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
   await field.fill('zzzzzzzz');
   await dock.getByText('No language matches that.', {exact:true}).waitFor({state:'visible'});
+  await assertSharedAccessoryPaint(search,name+' language picker typing');
   await dock.getByRole('button', {name:'Clear search',exact:true}).click();
   assert.equal(await field.inputValue(), '', name + ': language query clear');
   assert.ok(await field.evaluate(el => el === document.activeElement), name + ': language clear focus');
