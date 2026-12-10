@@ -131,7 +131,7 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
       radius:style.borderRadius, shellRadius:shell.borderRadius, shellFocused:parent.matches(':focus-within'),focusVisible:el.matches(':focus-visible'),
       inputBackground:style.backgroundColor, inputUnderline:style.borderBottomColor, inputUnderlineWidth:style.borderBottomWidth,
       lime:tokenColor('--public-brand-lime'), focusInk:tokenColor('--public-search-focus-underline'),
-      placeholderOpacity:getComputedStyle(el,'::placeholder').opacity, hasPlaceholder:el.hasAttribute('placeholder')};
+      placeholderOpacity:getComputedStyle(el,'::placeholder').opacity, hasPlaceholder:el.hasAttribute('placeholder'),voicePrompt:!!parent.querySelector(':scope > button[data-voice-search-mic="true"]')&&!el.hasAttribute('data-public-selected-placeholder')};
   }, withFeedback);
   if (withFeedback) assert.ok(geometry.hasFeedback, name + ': failure did not render a visible status row');
   assert.ok(geometry.marked, name + ': missing shared search layout');
@@ -141,7 +141,8 @@ async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   assert.equal(geometry.shellRadius, '13px', name + ': rounded search shell');
   assert.equal(geometry.underlineWidth, '2px', name + ': stable frame edge');
   assert.equal(geometry.topWidth,'2px',name+': stable top edge');
-  if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': focused search hint hidden');
+  if (geometry.hasPlaceholder && geometry.voicePrompt) assert.equal(geometry.placeholderOpacity,'1',name + ': shared voice-search prompt visible');
+  else if (geometry.focused && geometry.hasPlaceholder) assert.equal(geometry.placeholderOpacity,'0',name + ': text-only or selected-location focused hint remains hidden');
   if (!geometry.forcedColors) {
     assert.equal(geometry.inputBackground,'rgba(0, 0, 0, 0)',name + ': input shares shell surface');
     assert.ok(parseFloat(geometry.inputUnderlineWidth)===0||geometry.inputUnderline==='rgba(0, 0, 0, 0)',name + ': no duplicate input underline');
@@ -481,7 +482,7 @@ async function verifySupport(page, name, width, height) {
     assert.equal(underline.bg,'rgb(235, 245, 210)');
     assert.equal(underline.borderColor,'rgb(209, 244, 112)');
     assert.equal(underline.caretColor,'rgb(26, 58, 42)',name + ': visible language search caret');
-    assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',name + ': language search hint hidden');
+    assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1',name + ': approved language search prompt visible when focused');
     assert.deepEqual(underline.widths, ['2px', '2px', '2px', '2px'], name + ': stable picker perimeter');
     assert.equal(underline.shadow,'none', name + ': flat language search');
   }
