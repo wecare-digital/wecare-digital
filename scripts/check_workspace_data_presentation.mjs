@@ -8,6 +8,8 @@ import { staffReferralResponse } from '../src/lib/staffReferralResponse.ts';
 import { staffWebsiteRequestDetail, staffWebsiteRequestKind } from '../src/lib/staffWebsiteRequest.ts';
 import { workspacePagination as model } from '../src/lib/workspaceDataNavigation.ts';
 
+import { createRequire as __cr } from 'module';
+const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 assert.deepEqual(model(1,3),{pages:3,page:1,first:null,previous:null,next:2,last:3});
 assert.deepEqual(model(2,3),{pages:3,page:2,first:1,previous:1,next:3,last:3});
 assert.deepEqual(model(3,3),{pages:3,page:3,first:1,previous:2,next:null,last:null});
@@ -46,33 +48,33 @@ assert.match(metrics,/<dt[^>]*>Billed<\/dt><dd[^>]*>123,456\.78<\/dd>/);
 assert.match(metrics,/—/);
 const read=p=>readFileSync(p,'utf8');
 const css=read('src/styles/workspace-shell.css');
-assert.ok(css.includes('[data-workspace-metric-grid]'));
-assert.ok(css.includes('[data-workspace-table-region] > table[data-workspace-table]'));
-assert.ok(css.includes('button[data-workspace-page-action][type=button][aria-label]'));
+assert.ok(has(css, '[data-workspace-metric-grid]'));
+assert.ok(has(css, '[data-workspace-table-region] > table[data-workspace-table]'));
+assert.ok(has(css, 'button[data-workspace-page-action][type=button][aria-label]'));
 const {public:publicCss,workspace:staffCss}=require('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
 for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','data-workspace-page-action']){
  assert.ok(!publicCss.includes(marker),'Workspace marker leaked into public CSS: '+marker);
- assert.ok(staffCss.includes(marker),'Missing staff stylesheet marker: '+marker);
+ assert.ok(has(staffCss, marker),'Missing staff stylesheet marker: '+marker);
 }
 const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
-for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(invoices.includes(exact),exact);
+for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(has(invoices, exact),exact);
 assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');
 const logs=read('src/pages/workspace/engage/logs/index.tsx');
-assert.ok(logs.includes('<Table<any> ariaLabel="Message logs"')&&logs.includes('emptyMessage="No messages found"')&&logs.includes('...( lockedChannel ? [] :'));
+assert.ok(has(logs, '<Table<any> ariaLabel="Message logs"')&&has(logs, 'emptyMessage="No messages found"')&&has(logs, '...( lockedChannel ? [] :'));
 const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
-assert.ok(callsSrc.includes("<Table<CDRRecord>")&&callsSrc.includes("key: 'duration', header: 'Duration', align: 'end'"));
+assert.ok(has(callsSrc, "<Table<CDRRecord>")&&has(callsSrc, "key: 'duration', header: 'Duration', align: 'end'"));
 console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');
 
 // Canonical response records, not transport messages, are the source of truth.
 const communications=read('src/pages/workspace/communications/index.tsx');
-assert.ok(communications.includes("id: 'flow-responses', label: 'Flow responses'"));
+assert.ok(has(communications, "id: 'flow-responses', label: 'Flow responses'"));
 assert.match(communications,/case 'flow-responses': return <FlowsPanel[^\n]*responsesOnly/);
 const hub=read('src/components/workspace/whatsapp/flow-hub.tsx');
-assert.ok(hub.includes("responsesOnly ? 'submissions' : 'registry'"));
-assert.ok(hub.includes('isOpen && internalStaff ? staffReferralResponse( s ) : null'));
-assert.ok(hub.includes("allowReveal={ role === 'Admin' }"));
-assert.ok(hub.includes('!responsesOnly && <Button variant="secondary" size="sm" onClick={ handleExportCsv }'));
-assert.ok(hub.includes('!responsesOnly && <Button variant="secondary" size="sm" onClick={ handleSlaCheck }'));
+assert.ok(has(hub, "responsesOnly ? 'submissions' : 'registry'"));
+assert.ok(has(hub, 'isOpen && internalStaff ? staffReferralResponse( s ) : null'));
+assert.ok(has(hub, "allowReveal={ role === 'Admin' }"));
+assert.ok(has(hub, '!responsesOnly && <Button variant="secondary" size="sm" onClick={ handleExportCsv }'));
+assert.ok(has(hub, '!responsesOnly && <Button variant="secondary" size="sm" onClick={ handleSlaCheck }'));
 const f008={referred_name:'Synthetic referral',referred_whatsapp:'+12025550123',referral_details:'Synthetic fixture only',permission_confirmed:true};
 const response=(fields,flowCode='WD-F008-REFERRAL')=>staffReferralResponse({flowCode,formData:JSON.stringify(fields)});
 assert.deepEqual(response(f008),{name:f008.referred_name,whatsapp:f008.referred_whatsapp,details:f008.referral_details,permissionConfirmed:true});
@@ -99,5 +101,5 @@ assert.match(detailSource,/const \{ role, loading: roleLoading \} = useUserRole\
 assert.match(detailSource,/const canReply = !roleLoading && \( role === 'Admin' \|\| role === 'Operator' \);/);
 assert.match(detailSource,/canReply && staffWebsiteRequestKind\( sub \)/);
 assert.doesNotMatch(ordersSource.slice(0,ordersSource.indexOf('const OrderDetailPanel:')), /useUserRole\(\)/, 'Do not put role hook inside mapped order rows');
-assert.ok(hub.includes('staffWebsiteRequestDetail( s )'));
+assert.ok(has(hub, 'staffWebsiteRequestDetail( s )'));
 console.log('Native paid and free website request details and posting controls validated.');

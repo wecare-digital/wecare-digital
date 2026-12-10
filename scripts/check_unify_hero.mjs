@@ -5,6 +5,8 @@ import * as rotation from '../src/lib/publicHeroRotation.ts';
 import { nanoClimateHeroWords } from '../src/lib/nanoClimateHeroWords.ts';
 import { shopHeroWords } from '../src/content/shopHeroWords.ts';
 
+import { createRequire as __cr } from 'module';
+const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 const paint = [
   { tint:'#fef3c7', dot:'#f0a818' },
   { tint:'#ede9fe', dot:'#9849e8' },
@@ -96,17 +98,17 @@ test('Home and shared heroes use approved common mobile roles with preserved fal
   assert.match(home, /@media\(min-width:280px\) and \(max-width:399px\)/);
   assert.match(hero, /@media\(min-width:280px\) and \(max-width:399px\)/);
   assert.match(hero, /@media\(max-width:279px\)/);
-  assert.ok(home.includes('<HomeMobilePilotStyles />'),'Home explicitly mounts its layout styles');
+  assert.ok(has(home, '<HomeMobilePilotStyles />'),'Home explicitly mounts its layout styles');
   const app=readFileSync('src/pages/_app.tsx','utf8');
   const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8');
   const foundation=readFileSync('src/components/public/PublicPageFoundation.tsx','utf8');
   const vault=readFileSync('src/components/public/CustomerVaultChrome.tsx','utf8');
-  assert.ok(app.includes('<PublicPageFoundation />'));
-  assert.ok(vault.includes('<PublicPageFoundation />'));
-  assert.ok(foundation.includes('data-public-type-scale="unified-v2"'));
-  assert.ok(hero.includes('enlargedMobileType = true'));
+  assert.ok(has(app, '<PublicPageFoundation />'));
+  assert.ok(has(vault, '<PublicPageFoundation />'));
+  assert.ok(has(foundation, 'data-public-type-scale="unified-v2"'));
+  assert.ok(has(hero, 'enlargedMobileType = true'));
   for(const role of ['--public-enlarged-hero-size','--public-enlarged-body-size']){
-    assert.ok(tokens.includes(role));assert.ok(tokens.includes('var('+role+')'));assert.ok(!foundation.includes('--public-body-size:'));if(role.includes('hero'))assert.ok(pilot.includes('var('+role+')'));
+    assert.ok(has(tokens, role));assert.ok(has(tokens, 'var('+role+')'));assert.ok(!foundation.includes('--public-body-size:'));if(has(role, 'hero'))assert.ok(has(pilot, 'var('+role+')'));
   }
 });
 test('Nano Climate uses the shared hero typography without local overrides', () => {
@@ -142,7 +144,7 @@ test('Home and standard heroes consume the same top, bottom and section spacing'
   for(const value of ['--public-shell-header-height: 108px;','--public-shell-header-height: 96px;',
     '--public-hero-top: 80px;','--public-hero-top: var(--public-mobile-hero-top);',
     '--public-page-bottom: 48px;','--public-page-bottom: 40px;',
-    '--public-hero-description-gap: 24px;']) assert.ok(tokens.includes(value),value);
+    '--public-hero-description-gap: 24px;']) assert.ok(has(tokens, value),value);
 });
 // The Public acceptance audit workflow was removed on 7 Dec 2026 (owner: no slow PR
 // browser audits; it starved runners for the required release check). The audit
@@ -187,13 +189,13 @@ test('customer task and holding routes bind the shared four-slot vocabulary with
   };
   for (const [path, key] of Object.entries(surfaces)) {
     const source = readFileSync(path, 'utf8');
-    assert.ok(source.includes('PUBLIC_TASK_HERO_WORDS.' + key), path);
+    assert.ok(has(source, 'PUBLIC_TASK_HERO_WORDS.' + key), path);
     assert.doesNotMatch(source, /words\s*[:=]\s*(?:\{\s*)?\[\s*\]/, path);
-    assert.ok(source.includes('decorativeRotation'), path);
+    assert.ok(has(source, 'decorativeRotation'), path);
   }
   const upcoming = readFileSync('src/components/public/UpcomingProductPage.tsx', 'utf8');
-  assert.ok(upcoming.includes('PUBLIC_TASK_HERO_WORDS[path]'));
-  assert.ok(upcoming.includes('Not launched') && upcoming.includes('decorativeRotation'));
+  assert.ok(has(upcoming, 'PUBLIC_TASK_HERO_WORDS[path]'));
+  assert.ok(has(upcoming, 'Not launched') && has(upcoming, 'decorativeRotation'));
   assert.ok(readFileSync('src/pages/auth.tsx','utf8').includes("review ? 'Customer details' : 'Sign in'"));
   assert.ok(readFileSync('src/pages/checkout/status.tsx','utf8').includes('frame={ copy.title }'));
   assert.ok(readFileSync('src/pages/checkout/success.tsx','utf8').includes("export { default } from './status'"));

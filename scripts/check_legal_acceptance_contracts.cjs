@@ -1,4 +1,5 @@
 'use strict';
+const { has } = require('./lib/source_match.cjs');
 // Source contract: Orders viewing needs a verified session only; checkout needs recorded,
 // versioned Terms/Privacy acceptance; identity never comes from the request body.
 const assert = require('node:assert/strict');
@@ -27,10 +28,10 @@ assert.ok(/def _legal_acceptance/.test(profile) && /customer_id=identity_session
 assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the body');
 
 const cart = read('src/components/cart/CartPage.tsx');
-assert.ok(cart.includes("'LEGAL_ACCEPTANCE_REQUIRED'") && cart.includes('<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
+assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, '<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
 assert.doesNotMatch(acceptance, /PrivacyNotice|data-legal-privacy-notice/, 'Do not render a standalone privacy notice');
-assert.ok(acceptance.includes('LEGAL_DOCUMENTS.terms.href') && acceptance.includes('LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');
+assert.ok(has(acceptance, 'LEGAL_DOCUMENTS.terms.href') && has(acceptance, 'LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');
 assert.doesNotMatch(acceptance, /Agreeing to the Terms is your consent to the contract/, 'No duplicate legal explanation');
 assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
 assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');

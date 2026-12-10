@@ -1,4 +1,5 @@
 'use strict';
+const { has } = require('./lib/source_match.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +20,7 @@ for (const lockfile of ['package-lock.json']) {
                            '('.repeat(4500) + 'a' + ')'.repeat(4500)]) {
       for (const run of [braces, braces.parse, braces.compile, braces.expand, braces.stringify]) {
         assert.throws(() => run(pattern), error => error instanceof SyntaxError &&
-          error.message.includes('nesting exceeds'));
+          has(error.message, 'nesting exceeds'));
       }
     }
     copies++;

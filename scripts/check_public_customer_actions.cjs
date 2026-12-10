@@ -1,3 +1,4 @@
+const { has } = require('./lib/source_match.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,17 +19,17 @@ for (const action of ['subscribe','customer-information']) {
   for(const extra of ['&order=ORD12345','&invoice=abc','&ref=abc','&action=subscribe','&phone=123','&return=https://example.com'])assert.equal(parseRequestSelection('#action='+action+extra),null);
 }
 const share=read('src/components/PublicShare.tsx');
-assert.ok(share.includes("href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
-assert.ok(share.includes('border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink)')&&share.includes('className="ps-tip-slot"')&&share.includes(".ps-tip[data-visible='true']{visibility:visible}")&&share.includes('openMenu ? null : hoveredAction || focusedAction')&&share.includes('hidden={ Boolean( openMenu ) }'),'Pale lime bottom tooltip suppressed when a menu opens');
+assert.ok(has(share, "href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
+assert.ok(has(share, 'border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink)')&&has(share, 'className="ps-tip-slot"')&&has(share, ".ps-tip[data-visible='true']{visibility:visible}")&&has(share, 'openMenu ? null : hoveredAction || focusedAction')&&has(share, 'hidden={ Boolean( openMenu ) }'),'Pale lime bottom tooltip suppressed when a menu opens');
 const actions=read('src/components/orders/CustomerAccountActions.tsx');
-assert.ok(actions.includes("requestHref( { action: 'subscribe' } )")&&actions.includes("requestHref( { action: 'customer-information' } )")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');
-assert.ok(actions.includes('min-height:44px')&&actions.includes('outline:2px solid var(--public-control-focus)')&&actions.includes('forced-colors:active'),'Accessible account navigation');
+assert.ok(has(actions, "requestHref( { action: 'subscribe' } )")&&has(actions, "requestHref( { action: 'customer-information' } )")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');
+assert.ok(has(actions, 'min-height:44px')&&has(actions, 'outline:2px solid var(--public-control-focus)')&&has(actions, 'forced-colors:active'),'Accessible account navigation');
 const orders=read('src/components/orders/OrdersPage.tsx');
 const request=read('src/pages/orders/request.tsx');
-assert.ok(orders.includes('<CustomerAccountActions />')&&request.includes('<CustomerAccountActions active={ selection?.action } />'),'Both authenticated pages expose account actions');
+assert.ok(has(orders, '<CustomerAccountActions />')&&has(request, '<CustomerAccountActions active={ selection?.action } />'),'Both authenticated pages expose account actions');
 assert.ok(request.indexOf('if ( !resolved ) return')<request.indexOf('<CustomerAccountActions active='),'No private actions before session resolution');
-assert.ok(request.includes('requestSignInHref( selection )')&&request.includes("if ( !session )"),'Existing session and return gates retained');
+assert.ok(has(request, 'requestSignInHref( selection )')&&has(request, "if ( !session )"),'Existing session and return gates retained');
 const form=read('src/components/orders/OrderServiceForm.tsx');
-assert.ok(form.includes("action === 'subscribe' || action === 'customer-information'")&&form.includes("editing={ action === 'customer-information' }")&&form.includes("Authorization: 'Bearer ' + token")&&form.includes("body: '{}'")&&form.includes("onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
+assert.ok(has(form, "action === 'subscribe' || action === 'customer-information'")&&has(form, "editing={ action === 'customer-information' }")&&has(form, "Authorization: 'Bearer ' + token")&&has(form, "body: '{}'")&&has(form, "onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
 assert.ok(!form.includes('sendProfileUpdate'),'Opening profile does not initiate WhatsApp message');
 console.log('Public customer account navigation, tooltip and auth contracts passed.');
