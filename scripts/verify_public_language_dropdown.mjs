@@ -59,13 +59,15 @@ try{
         });
         assert.ok(Math.abs(tab.top)<=1&&Math.abs(tab.start)<=1&&Math.abs(tab.below)<=1,tag+' integrated tab meets search frame, no gap: '+JSON.stringify(tab));
         assert.equal(tab.radius,'11px',tag+' rounded tab follows inner frame');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).minBlockSize),'44px',tag+' compact native field minimum');
+        assert.equal(await panel.locator('[data-public-field-label]').evaluate(el=>getComputedStyle(el).paddingBlockStart),'2px',tag+' compact connected tab');
         assert.equal(layout.panel.radius,'13px',tag+' panel radius');
         assert.equal(layout.panel.background,'rgb(255, 255, 255)');
         assert.match(layout.panel.shadow,/rgba\(16, 32, 24, 0\.1\)/);
         assert.ok(layout.panel.inside,tag+' panel bounds');
         const {outlineStyle,outline,focusVisible,inputShadow,focusSize,focusImage,...searchSkin}=layout.search;
         assert.deepEqual(searchSkin,{radius:'13px',bg:'rgb(235, 245, 210)',bottom:'2px',shadow:'none',top:'2px',left:'2px',right:'2px',color:'rgb(209, 244, 112)'},tag+' tonal active search with lime perimeter');
-        assert.equal(outlineStyle,'solid');assert.equal(outline,'2px');
+        assert.equal(outlineStyle,'none');assert.equal(outline,'0px'); // existing shared inner focus mark, no redundant outline
         if(focusVisible){assert.equal(focusSize,'24px 2px');assert.match(focusImage,/linear-gradient/);}assert.equal(inputShadow,'none');
         assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1',tag+' shared focused language prompt visible');
         assert.equal(layout.row.radius,'6px');
@@ -82,6 +84,8 @@ try{
         assert.equal(await field.inputValue(),'');
         await field.press('ArrowDown');
         assert.ok(await field.evaluate(el=>!!document.getElementById(el.getAttribute('aria-activedescendant')||'')));
+        const activeRow=await field.evaluate(el=>{const option=document.getElementById(el.getAttribute('aria-activedescendant')||'');const s=getComputedStyle(option);return {selected:option.getAttribute('aria-selected'),bg:s.backgroundColor,image:s.backgroundImage,check:getComputedStyle(option.querySelector('[data-public-result-check]')).visibility};});
+        if(activeRow.selected==='false'){assert.equal(activeRow.bg,'rgb(235, 245, 210)',tag+' tonal active candidate');assert.match(activeRow.image,/linear-gradient/);assert.equal(activeRow.check,'hidden',tag+' no false selected check');}
         await field.press('Escape');
         await panel.waitFor({state:'hidden'});
         assert.ok(await chip.evaluate(el=>document.activeElement===el),tag+' focus recovery');

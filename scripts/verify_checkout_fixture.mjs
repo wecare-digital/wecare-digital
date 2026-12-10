@@ -714,7 +714,11 @@ async function runAppointmentGate(browser){
     assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
     const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
     assert.ok(row.height>=48,'Result remains a full-size touch target');
-    assert.equal(row.bg,'rgb(209, 244, 112)','Keyboard-highlighted match uses brand lime');
+    assert.equal(row.bg,'rgb(235, 245, 210)','Keyboard-highlighted match is tonal, not committed selection lime');
+    const highlighted=await dropdown.getByRole('option').evaluate(el=>({selected:el.getAttribute('aria-selected'),marker:getComputedStyle(el).backgroundImage,check:getComputedStyle(el.querySelector('[data-public-result-check]')).visibility}));
+    assert.equal(highlighted.selected,'false');
+    assert.match(highlighted.marker,/linear-gradient/);
+    assert.equal(highlighted.check,'hidden','A highlighted match has no false selection check');
     await search.press('Enter');
     assert.match(await picker.textContent(),/Apollo Hospitals/);
     assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Apollo Hospitals');
