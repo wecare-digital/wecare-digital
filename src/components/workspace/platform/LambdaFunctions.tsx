@@ -155,10 +155,10 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
           { CATEGORIES.filter( c => c !== 'All' ).map( cat => {
             const count = LAMBDA_FUNCTIONS.filter( f => f.category === cat ).length;
             return (
-              <button key={ cat } onClick={ () => setCategory( category === cat ? 'All' : cat ) } style={ { padding: '12px 14px', background: category === cat ? 'var(--accent)' : 'var(--bg-secondary)', color: category === cat ? 'var(--lime)' : '#374151', border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), borderRadius: 13, cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' } }>
+              <Button variant="bare" key={ cat } onClick={ () => setCategory( category === cat ? 'All' : cat ) } style={ { padding: '12px 14px', background: category === cat ? 'var(--accent)' : 'var(--bg-secondary)', color: category === cat ? 'var(--lime)' : '#374151', border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), borderRadius: 13, cursor: 'pointer', textAlign: 'left', transition: 'all 0.15s' } }>
                 <div style={ { fontSize: 20, fontWeight: 700 } }>{ count }</div>
                 <div style={ { fontSize: 'var(--text-xs)', fontWeight: 500, opacity: 0.8 } }>{ cat }</div>
-              </button>
+              </Button>
             );
           } ) }
         </div>
@@ -169,9 +169,9 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
         {/* Category pills */ }
         <div style={ { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' } }>
           { CATEGORIES.map( cat => (
-            <button key={ cat } onClick={ () => setCategory( cat ) } style={ { padding: '6px 14px', borderRadius: 13, border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), background: category === cat ? 'var(--accent)' : '#fff', color: category === cat ? 'var(--lime)' : 'var(--text-muted)', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' } }>
+            <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setCategory( cat ) } style={ { padding: '6px 14px', borderRadius: 13, border: '2px solid ' + ( category === cat ? 'var(--accent)' : '#f3f4f6' ), background: category === cat ? 'var(--accent)' : '#fff', color: category === cat ? 'var(--lime)' : 'var(--text-muted)', fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s' } }>
               { cat }
-            </button>
+            </Button>
           ) ) }
         </div>
 
@@ -185,7 +185,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
             return (
               <div key={ fn.name } style={ { border: '2px solid ' + ( isExpanded ? 'var(--lime)' : '#f3f4f6' ), borderRadius: 13, background: '#fff', overflow: 'hidden', transition: 'border-color 0.15s' } }>
                 {/* Card Header */ }
-                <button onClick={ () => setExpandedFn( isExpanded ? null : fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' } }>
+                <Button variant="bare" onClick={ () => setExpandedFn( isExpanded ? null : fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' } }>
                   <span style={ { fontSize: 'var(--text-xs)', color: fn.status === 'active' ? '#059669' : fn.status === 'warning' ? 'var(--warning)' : '#374151' } }>●</span>
                   <div style={ { flex: 1, minWidth: 0 } }>
                     <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
@@ -196,7 +196,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <p style={ { margin: '4px 0 0', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ fn.description }</p>
                   </div>
                   <span style={ { transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', fontSize: 'var(--text-xs)', color: '#9ca3af' } }>▶</span>
-                </button>
+                </Button>
 
                 {/* Expanded Details */ }
                 { isExpanded && (

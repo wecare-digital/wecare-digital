@@ -15,6 +15,7 @@ import {
   navIconViewBox, sectionIconViewBox, FALLBACK_NAV_ICON_PATH,
   SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX,
 } from '../lib/publicNavigationIcons';
+import Button from './ui/Button';
 
 /**
  * No props.
@@ -454,9 +455,8 @@ const Header: React.FC = () => {
                 the trigger with container.querySelector('button') to assert the chevron
                 is drawn rather than typed, so the search field below is an input and no
                 control is added ahead of this element. */}
-            <button
+            <Button data-wcs="components-header" variant="bare"
               ref={ triggerRef }
-              type="button"
               className="nav-trigger"
               aria-label="Open navigation"
               aria-expanded={ open }
@@ -474,7 +474,7 @@ const Header: React.FC = () => {
               <svg className="nav-trigger-icon" viewBox="5.45 5.75 13.1 13.1" aria-hidden="true" focusable="false">
                 <path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z" />
               </svg>
-            </button>
+            </Button>
             <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation" data-public-nav-scale="unified-v1">
               {/* Not autofocused. The language panel autofocuses its search because
                   searching is the only way to use it, but this menu is readable at a
@@ -566,7 +566,7 @@ const Header: React.FC = () => {
                             </a>
                           )
                           : section.collapsible ? (
-                            <button type="button" className="nav-item nav-family-label nav-section-toggle"
+                            <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label nav-section-toggle"
                               aria-expanded={ sectionOpen } aria-controls={ sectionId }
                               onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ sectionId ]: !sectionOpen } ) ) }>
                               { sectionIconPath ? (
@@ -583,7 +583,7 @@ const Header: React.FC = () => {
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
                                 <path d={ ROW_CHEVRON_PATH } />
                               </svg>
-                            </button>
+                            </Button>
                           ) : (
                             <span className="nav-group-label">
                               { sectionIconPath ? (
@@ -642,7 +642,7 @@ const Header: React.FC = () => {
                                 ) : null }
                               </a>
                             ) : (
-                              <button type="button" className="nav-item nav-family-label"
+                              <Button data-wcs="components-header" variant="bare" className="nav-item nav-family-label"
                                 aria-expanded={ familyOpen } aria-controls={ familyId }
                                 onClick={ () => setFamilyOverrides( previous => ( { ...previous, [ link.label ]: !familyOpen } ) ) }>
                                 { (
@@ -661,7 +661,7 @@ const Header: React.FC = () => {
                                     <path d={ ROW_CHEVRON_PATH } />
                                   </svg>
                                 ) : null }
-                              </button>
+                              </Button>
                             ) }
 
                             { link.children?.length ? <div className="nav-family-children" id={ familyId } hidden={ !familyOpen }>
@@ -695,8 +695,7 @@ const Header: React.FC = () => {
                                   <div className="nav-products-scroll">{ items }</div>
                                   { productsOverflowing && (
                                     <div className={ `nav-products-cue-row ${showProductsMore ? '' : 'is-hidden'}`.trim() }>
-                                      <button
-                                        type="button"
+                                      <Button data-wcs="components-header" variant="bare"
                                         className="nav-products-more"
                                         data-wc-action="secondary"
                                         aria-label="Scroll to more products"
@@ -715,7 +714,7 @@ const Header: React.FC = () => {
                                             <path d={ ROW_CHEVRON_PATH } />
                                           </svg>
                                         </span>
-                                      </button>
+                                      </Button>
                                     </div>
                                   ) }
                                 </>
@@ -817,6 +816,7 @@ const Header: React.FC = () => {
            lime hover state below it. Hover/focus/expanded still brighten to the lime
            tint, so the interaction feedback is unchanged. */
         .nav-trigger{min-width:46px;min-height:46px;background:#f4f7ee;border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
+          transition:background-color .18s ease} :global([data-wcs="components-header"].nav-trigger){min-width:46px;min-height:46px;background:#f4f7ee;border:0;border-radius:10px;cursor:pointer;padding:8px;display:flex;align-items:center;justify-content:center;
           transition:background-color .18s ease}
         /* THE HOVER STATE INVERTS NOW, because the old one was not a state change at all.
            rgba(209,244,112,.22) over the white header composites to rgb(245,253,224), which
@@ -878,6 +878,8 @@ const Header: React.FC = () => {
         }
         .nav-trigger:focus-visible,.nav-trigger[aria-expanded='true']{
           background:var(--public-brand-lime);outline:none;
+        } :global([data-wcs="components-header"].nav-trigger:focus-visible), :global([data-wcs="components-header"].nav-trigger[aria-expanded='true']){
+          background:var(--public-brand-lime);outline:none;
         }
         /* A TWO-TONE RING, because this control inverts on focus and a single-colour ring
            cannot work against both of its states.
@@ -894,7 +896,7 @@ const Header: React.FC = () => {
            returned to its pale resting fill, which is what makes it the durable answer.
            The chip's own inversion still carries the state; this makes the ring carry it
            too, rather than relying on a colour change a low-vision visitor may not catch. */
-        .nav-trigger:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
+        .nav-trigger:focus-visible{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)} :global([data-wcs="components-header"].nav-trigger:focus-visible){box-shadow:0 0 0 2px #fff,0 0 0 5px var(--public-brand-green)}
         /* THE CHEVRON NO LONGER CHANGES COLOUR, and that is the simplification the lime fill
            buys. It had to flip to lime because the chip went dark underneath it; on a lime chip
            #1a3a2a measures 10.04:1, so the same dark glyph works in both states and there is one
@@ -917,7 +919,7 @@ const Header: React.FC = () => {
            NO LINES HERE, deliberately: a three-line burger was mocked in round one
            (docs/menu-mock/a4-three-lines.png) and the owner kept the chevron. */
         .nav-trigger-icon{margin:0;fill:var(--public-nav-arrow);transform:rotate(0deg);transition:transform var(--public-form-motion)}
-        .nav-trigger[aria-expanded='true'] .nav-trigger-icon{transform:rotate(180deg)}
+        .nav-trigger[aria-expanded='true'] .nav-trigger-icon{transform:rotate(180deg)} :global([data-wcs="components-header"].nav-trigger[aria-expanded='true']) .nav-trigger-icon{transform:rotate(180deg)}
 
         /* MEGA PANEL. The shared geometry function anchors a maximum 760px
            panel to the trigger when space allows, mirrors RTL, and clamps it
@@ -952,23 +954,23 @@ const Header: React.FC = () => {
         .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
         .nav-result-group-heading{margin:4px 10px;font:500 14px/1.35 var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
         .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
-        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
-        .nav-results .nav-item:not(.active){background:var(--public-bg)}
-        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-active-surface)}
-        .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600}
-        .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none}
-        .nav-results .nav-item.nav-result-best:not(.active){background:var(--public-search-active-surface)}
+        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)} .nav-results :global([data-wcs="components-header"].nav-item){box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
+        .nav-results .nav-item:not(.active){background:var(--public-bg)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active)){background:var(--public-bg)}
+        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-active-surface)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active):is(:hover,:focus-visible)){background:var(--public-search-active-surface)}
+        .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600} .nav-results :global([data-wcs="components-header"].nav-item.active){background:var(--public-brand-lime);font-weight:600}
+        .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none} .nav-results :global([data-wcs="components-header"].nav-item){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none}
+        .nav-results .nav-item.nav-result-best:not(.active){background:var(--public-search-active-surface)} .nav-results :global([data-wcs="components-header"].nav-item.nav-result-best:not(.active)){background:var(--public-search-active-surface)}
         .nav-result-title,.nav-result-family{min-width:0;white-space:normal;overflow-wrap:anywhere}
         .nav-result-family{font-size:var(--public-meta-size);font-weight:400;line-height:1.25;text-align:end}
         .nav-result-arrow{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
         .nav-result-arrow svg{width:18px;height:18px}
         :global([dir='rtl']) .nav-result-arrow svg{transform:scaleX(-1)}
         @media(max-width:239px){.nav-results .nav-item{grid-template-columns:minmax(0,1fr) 30px}.nav-result-family{grid-column:1;grid-row:2;text-align:start}.nav-result-arrow{grid-column:2;grid-row:1/3}}
-        .nav-results .nav-item::before,.nav-results .nav-item::after{display:none}
+        .nav-results .nav-item::before,.nav-results .nav-item::after{display:none} .nav-results :global([data-wcs="components-header"].nav-item)::before, .nav-results :global([data-wcs="components-header"].nav-item)::after{display:none}
         @media(forced-colors:none){
           .nav-results :global(.public-search-match){background:transparent;font-weight:600}
-          .nav-search-field > .nav-search:focus-visible,.nav-results .nav-item:focus-visible{box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
-          :global([dir='rtl']) .nav-search-field > .nav-search:focus-visible,:global([dir='rtl']) .nav-results .nav-item:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
+          .nav-search-field > .nav-search:focus-visible,.nav-results .nav-item:focus-visible{box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat} .nav-results :global([data-wcs="components-header"].nav-item:focus-visible){box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
+          :global([dir='rtl']) .nav-search-field > .nav-search:focus-visible,:global([dir='rtl']) .nav-results .nav-item:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)} :global([dir='rtl']) .nav-results :global([data-wcs="components-header"].nav-item:focus-visible){background-position:calc(100% - 10px) calc(100% - 3px)}
         }
         @media(forced-colors:active){.nav-results .nav-item.active{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 
@@ -1042,7 +1044,7 @@ const Header: React.FC = () => {
            typography, circular glyph surface, hover and focus. */
         .nav-products-cue-row{display:flex;align-items:center;min-height:var(--public-form-control-height);margin-top:6px;box-sizing:border-box;min-width:0}
         .nav-products-cue-row.is-hidden{display:none}
-        .nav-products-more{width:100%}
+        .nav-products-more{width:100%} :global([data-wcs="components-header"].nav-products-more){width:100%}
         .nav-products-more-label{min-width:0;overflow-wrap:anywhere;text-align:start}
         .nav-products-more-icon{display:block;fill:var(--public-nav-arrow);stroke:none;transform:rotate(90deg)}
         @media(forced-colors:active){.nav-products-more-icon{fill:ButtonText}}
@@ -1073,7 +1075,7 @@ const Header: React.FC = () => {
            and 46px still clears the 44px minimum touch target. */
         /* position:relative so the divider hairline and the animated sweep (::after /
            ::before below) can be absolutely positioned within each row. */
-        .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
+        .nav-item{position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)} :global([data-wcs="components-header"].nav-item){position:relative;display:flex;align-items:center;gap:9px;min-height:var(--public-menu-row-height);padding:0 12px;font-family:inherit;font-size:var(--public-menu-row-size);font-weight:600;text-transform:none;letter-spacing:normal;color:var(--public-brand-green);text-decoration:none;border-radius:var(--public-nav-radius)}
         .nav-row-chevron{margin-inline-start:auto;fill:var(--public-nav-arrow);stroke:none}
         .nav-item-label{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding-block:5px}
         /* ACTIVE AND HOVER MUST READ AS DIFFERENT STATES. They were both the same
@@ -1086,9 +1088,9 @@ const Header: React.FC = () => {
         /* Split, same reason. .38 is a stronger tint than the .22 above but still only
            reaches rgb(238,251,201) over white - darker than nothing, nowhere near 3:1, and
            outline:none removed the fallback. Tint on hover, opaque ring on focus. */
-        .nav-item:not(.active):hover{background:var(--public-nav-hover)}
-        .nav-item:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}.nav-item:not(.active):focus-visible{background:var(--public-nav-hover)}
-        .nav-item.active{font-weight:800;background:var(--public-brand-lime);color:var(--public-nav-active-ink)}
+        .nav-item:not(.active):hover{background:var(--public-nav-hover)} :global([data-wcs="components-header"].nav-item:not(.active):hover){background:var(--public-nav-hover)}
+        .nav-item:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px} :global([data-wcs="components-header"].nav-item:focus-visible){outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}.nav-item:not(.active):focus-visible{background:var(--public-nav-hover)} :global([data-wcs="components-header"].nav-item:not(.active):focus-visible){background:var(--public-nav-hover)}
+        .nav-item.active{font-weight:800;background:var(--public-brand-lime);color:var(--public-nav-active-ink)} :global([data-wcs="components-header"].nav-item.active){font-weight:800;background:var(--public-brand-lime);color:var(--public-nav-active-ink)}
         /* DIVIDER LINE AFTER EACH ROW + a lime SWEEP on hover.
            ::after is the faint resting hairline (#f1f3ec - deliberately very light, so it
            separates rows without drawing attention). ::before is the lime accent that
@@ -1099,27 +1101,27 @@ const Header: React.FC = () => {
            with scaleX from transform-origin, which has no logical keyword, so the rtl case is
            stated explicitly - otherwise the underline would wipe in from the end of the line
            a right-to-left reader finishes on, reading as a retreat rather than a reveal. */
-        .nav-item::after{content:'';position:absolute;inset-inline:12px;bottom:0;height:1px;background:linear-gradient(90deg,transparent 0,#e5eadc 12%,#e5eadc 88%,transparent 100%)}
-        .nav-item::before{content:'';position:absolute;inset-inline:12px;bottom:0;height:2px;background:var(--public-brand-lime);opacity:0;transform:scaleX(.16);transform-origin:left center;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .14s ease}
-        :global([dir='rtl']) .nav-item::before{transform-origin:right center}
+        .nav-item::after{content:'';position:absolute;inset-inline:12px;bottom:0;height:1px;background:linear-gradient(90deg,transparent 0,#e5eadc 12%,#e5eadc 88%,transparent 100%)} :global([data-wcs="components-header"].nav-item)::after{content:'';position:absolute;inset-inline:12px;bottom:0;height:1px;background:linear-gradient(90deg,transparent 0,#e5eadc 12%,#e5eadc 88%,transparent 100%)}
+        .nav-item::before{content:'';position:absolute;inset-inline:12px;bottom:0;height:2px;background:var(--public-brand-lime);opacity:0;transform:scaleX(.16);transform-origin:left center;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .14s ease} :global([data-wcs="components-header"].nav-item)::before{content:'';position:absolute;inset-inline:12px;bottom:0;height:2px;background:var(--public-brand-lime);opacity:0;transform:scaleX(.16);transform-origin:left center;transition:transform .22s cubic-bezier(.16,1,.3,1),opacity .14s ease}
+        :global([dir='rtl']) .nav-item::before{transform-origin:right center} :global([dir='rtl']) :global([data-wcs="components-header"].nav-item)::before{transform-origin:right center}
         /* The desktop panel hangs off its trigger, so under rtl it has to hang off the other
            edge. Paired with the --nav-menu-inset base rule above. */
         /* The geometry function already mirrors the anchor in RTL. */
-        .nav-item:not(.active):hover::before,.nav-item:not(.active):focus-visible::before{opacity:1;transform:scaleX(1)}
+        .nav-item:not(.active):hover::before,.nav-item:not(.active):focus-visible::before{opacity:1;transform:scaleX(1)} :global([data-wcs="components-header"].nav-item:not(.active):hover)::before, :global([data-wcs="components-header"].nav-item:not(.active):focus-visible)::before{opacity:1;transform:scaleX(1)}
         /* The last row in a group has nothing after it, so no divider. */
-        .nav-group > .nav-item:last-child::after,.nav-tree-item:last-child > .nav-item:last-child::after{display:none}
+        .nav-group > .nav-item:last-child::after,.nav-tree-item:last-child > .nav-item:last-child::after{display:none} .nav-group > :global([data-wcs="components-header"].nav-item:last-child)::after, .nav-tree-item:last-child > :global([data-wcs="components-header"].nav-item:last-child)::after{display:none}
         @media(prefers-reduced-motion:reduce){.nav-item::before{transition:none}}
         /* Family children use the exact same 19px/600 navigation typography as their
            parent. Hierarchy is expressed by grouping and indentation, never smaller text. */
         .nav-tree-item.has-children + .nav-tree-item{margin-top:6px}
-         .nav-family-label{box-sizing:border-box;width:100%;border:0;background:none;font-family:inherit;text-align:start;cursor:pointer}
-        .nav-family-label[aria-expanded='true'] .nav-row-chevron,.nav-section-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)}
-        :global([dir='rtl']) .nav-family-label:not([aria-expanded='true']) .nav-row-chevron,:global([dir='rtl']) .nav-section-toggle:not([aria-expanded='true']) .nav-row-chevron{transform:scaleX(-1)}
+         .nav-family-label{box-sizing:border-box;width:100%;border:0;background:none;font-family:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-header"].nav-family-label){box-sizing:border-box;width:100%;border:0;background:none;font-family:inherit;text-align:start;cursor:pointer}
+        .nav-family-label[aria-expanded='true'] .nav-row-chevron,.nav-section-toggle[aria-expanded='true'] .nav-row-chevron{transform:rotate(90deg)} :global([data-wcs="components-header"].nav-family-label[aria-expanded='true']) .nav-row-chevron, :global([data-wcs="components-header"].nav-section-toggle[aria-expanded='true']) .nav-row-chevron{transform:rotate(90deg)}
+        :global([dir='rtl']) .nav-family-label:not([aria-expanded='true']) .nav-row-chevron,:global([dir='rtl']) .nav-section-toggle:not([aria-expanded='true']) .nav-row-chevron{transform:scaleX(-1)} :global([dir='rtl']) :global([data-wcs="components-header"].nav-family-label:not([aria-expanded='true'])) .nav-row-chevron, :global([dir='rtl']) :global([data-wcs="components-header"].nav-section-toggle:not([aria-expanded='true'])) .nav-row-chevron{transform:scaleX(-1)}
         .nav-family-children[hidden],.nav-section-children[hidden]{display:none}
-        .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
-        .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere}
-        .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)}
-        .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}
+        .nav-section-toggle{width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer} :global([data-wcs="components-header"].nav-section-toggle){width:100%;box-sizing:border-box;background:none;border:0;border-radius:var(--public-nav-radius);font-family:inherit;text-align:start;cursor:pointer}
+        .nav-section-toggle span{flex:1;min-width:0;overflow-wrap:anywhere} :global([data-wcs="components-header"].nav-section-toggle) span{flex:1;min-width:0;overflow-wrap:anywhere}
+        .nav-section-toggle:not(.active):hover{background:var(--public-nav-hover)} :global([data-wcs="components-header"].nav-section-toggle:not(.active):hover){background:var(--public-nav-hover)}
+        .nav-section-toggle:focus-visible{outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px} :global([data-wcs="components-header"].nav-section-toggle:focus-visible){outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:1px}
         .nav-results .nav-result-description{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
         .nav-empty{grid-column:1/-1}.nav-empty p{margin:0 0 8px}
         .nav-child{font-size:var(--public-menu-row-size);font-weight:600;min-height:var(--public-menu-row-height);padding-inline-start:24px;gap:8px}
@@ -1147,7 +1149,7 @@ const Header: React.FC = () => {
            variable - symmetric, therefore direction-neutral, therefore no rtl override
            needed. It still has to beat the base rule's compiled :lang() selector, which the
            extra .hdr-in ancestor class does. */
-        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{margin-top:4px}}
+        @media(max-width:767px){.hdr-in{height:96px;padding:14px 16px}.logo-nav{gap:8px}.nav-cols{grid-template-columns:repeat(var(--nav-columns,1),minmax(0,1fr))}.nav-item,.nav-child{min-height:var(--public-menu-row-height)} :global([data-wcs="components-header"].nav-item){min-height:var(--public-menu-row-height)}.nav-products-scroll{max-height:364px;overflow-y:auto;overscroll-behavior:auto}.nav-products-cue-row{margin-top:4px}}
 
         /* ROOM FOR THE SHOPPING BAG ON THE NARROWEST DEVICE THAT SHIPS, derived rather than
            nudged. Measured on the built header at 280px (Galaxy Fold, folded) before the bag
@@ -1168,7 +1170,7 @@ const Header: React.FC = () => {
           .logo-nav{gap:6px}
           /* Keep the 24px icon visible on Fold-width screens. Give long labels
              room to wrap instead of hiding their icons or shrinking tap targets. */
-          .nav-item,.nav-child{padding-inline:10px;gap:7px}
+          .nav-item,.nav-child{padding-inline:10px;gap:7px} :global([data-wcs="components-header"].nav-item){padding-inline:10px;gap:7px}
           .nav-group-label{padding-inline:10px;gap:7px}
           .nav-child{padding-inline-start:18px}
         }
@@ -1196,11 +1198,11 @@ const Header: React.FC = () => {
         .nav-dropdown[data-nav-tight='true'] .nav-search-field :global(.public-search-clear),
         .nav-dropdown[data-nav-tight='true'] .nav-search-field :global(.voice-search-mic){position:static;transform:none;flex:0 0 44px}
         .nav-dropdown[data-nav-tight='true'] .nav-item,
-        .nav-dropdown[data-nav-tight='true'] .nav-group-label{padding-inline:4px;gap:4px}
+        .nav-dropdown[data-nav-tight='true'] .nav-group-label{padding-inline:4px;gap:4px} .nav-dropdown[data-nav-tight='true'] :global([data-wcs="components-header"].nav-item){padding-inline:4px;gap:4px}
         .nav-dropdown[data-nav-tight='true'] .nav-child{padding-inline-start:8px}
         .nav-dropdown[data-nav-tight='true'] .nav-products-scroll{padding-inline-end:2px}
         .nav-dropdown[data-nav-tight='true'] .nav-empty{padding-inline:4px}
-        .nav-item:focus-visible,.nav-group-link:focus-visible,.nav-section-toggle:focus-visible{scroll-margin-block:8px}
+        .nav-item:focus-visible,.nav-group-link:focus-visible,.nav-section-toggle:focus-visible{scroll-margin-block:8px} :global([data-wcs="components-header"].nav-item:focus-visible), :global([data-wcs="components-header"].nav-section-toggle:focus-visible){scroll-margin-block:8px}
 
         /* One public navigation scale: independent of the current page and route
            style mount order. Keep desktop and extreme zoom typography intact. */
@@ -1216,7 +1218,7 @@ const Header: React.FC = () => {
         @media(prefers-reduced-motion:reduce){
           .nav-menu{transition:none}
           .nav-trigger-icon{transition:none}
-          .nav-products-more{transition:none}
+          .nav-products-more{transition:none} :global([data-wcs="components-header"].nav-products-more){transition:none}
         }
       `}</style>
     </header>

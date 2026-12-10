@@ -173,16 +173,15 @@ const TasksPage: React.FC<PageProps> = () => {
 
           <div className="tk-cards">
             { STATUSES.map( ( s ) => (
-              <button
+              <Button data-wcs="pages-workspace-task-index" variant="bare"
                 key={ s.id }
-                type="button"
                 className={ statusFilter === s.id ? 'tk-card tk-card-on' : 'tk-card' }
                 onClick={ () => setStatusFilter( statusFilter === s.id ? 'all' : s.id ) }
               >
                 <span className="tk-card-n">{ counts[ s.id ] ?? 0 }</span>
                 <span className="tk-card-l">{ s.label }</span>
                 <span className="tk-card-h">{ s.hint }</span>
-              </button>
+              </Button>
             ) ) }
           </div>
 
@@ -192,7 +191,7 @@ const TasksPage: React.FC<PageProps> = () => {
                  * SHAPE (a), design 5.2 and 1.7(b). The external <label> bound by id is GONE,
                  * along with the id itself, and Select renders the visible span and the
                  * aria-labelledby wiring instead. Keeping them would have left this control
-                 * announcing only "Everyone" or a person's name: the trigger is a <button>,
+                 * announcing only "Everyone" or a person's name: the trigger is a button,
                  * and per HTML-AAM a button takes its accessible name from its CONTENTS, so an
                  * external label bound by id is not a name source for it the way it is for a
                  * native control. One component now owns the association instead of two lines
@@ -324,12 +323,16 @@ const TasksPage: React.FC<PageProps> = () => {
             display:flex;flex-direction:column;gap:2px;text-align:left;
             font-family:inherit;background:#fff;border:2px solid var(--border);
             border-radius:13px;padding:16px 18px;cursor:pointer;transition:all .2s ease;
+          } :global([data-wcs="pages-workspace-task-index"].tk-card){
+            display:flex;flex-direction:column;gap:2px;text-align:left;
+            font-family:inherit;background:#fff;border:2px solid var(--border);
+            border-radius:13px;padding:16px 18px;cursor:pointer;transition:all .2s ease;
           }
-          .tk-card:hover{border-color:var(--lime)}
+          .tk-card:hover{border-color:var(--lime)} :global([data-wcs="pages-workspace-task-index"].tk-card:hover){border-color:var(--lime)}
           /* Selected is one of our own states: lime fill, dark-green type. */
-          .tk-card-on{background:var(--lime);border-color:var(--lime)}
-          .tk-card-on .tk-card-l,.tk-card-on .tk-card-n{color:var(--accent)}
-          .tk-card-on .tk-card-h{color:var(--accent)}
+          .tk-card-on{background:var(--lime);border-color:var(--lime)} :global([data-wcs="pages-workspace-task-index"].tk-card-on){background:var(--lime);border-color:var(--lime)}
+          .tk-card-on .tk-card-l,.tk-card-on .tk-card-n{color:var(--accent)} :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-l, :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-n{color:var(--accent)}
+          .tk-card-on .tk-card-h{color:var(--accent)} :global([data-wcs="pages-workspace-task-index"].tk-card-on) .tk-card-h{color:var(--accent)}
           .tk-card-n{font-size:var(--text-3xl);font-weight:700;color:#000;line-height:1.2}
           .tk-card-l{font-size:var(--h4);font-weight:600;color:rgba(0,0,0,.898)}
           .tk-card-h{font-size:var(--text-md);color:rgba(0,0,0,.54)}

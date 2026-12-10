@@ -12,6 +12,7 @@ import Link from 'next/link';
 import * as api from '../../../api/client';
 import Table from '../../ui/Table';
 import FlowResponseDetails from '../../FlowResponseDetails';
+import Button from '../../ui/Button';
 
 const TEMPLATE_NAMES = new Set( [ 'service_details', 'wecare_leave_review', 'wecare_referal_update' ] );
 const FLOW_CODES = new Set( [
@@ -80,9 +81,9 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
           <p>Subscribe, Leave Review and Referral sends, delivery updates and submitted Flow answers.</p>
         </div>
         <div className="sl-actions">
-          <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" onClick={ () => void reload() } disabled={ loading }>
+          <Button data-wcs="components-workspace-service-whatsappservicelogs" variant="secondary" size="sm" onClick={ () => void reload() } disabled={ loading }>
             { loading ? 'Loading…' : 'Refresh' }
-          </button>
+          </Button>
           <Link href="/workspace/engage/inbox?channel=whatsapp">Open full Inbox</Link>
         </div>
       </div>
@@ -134,8 +135,10 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
         .sl-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
         .sl-actions button,.sl-actions a{font:700 14px/1.3 var(--font-sans);padding:10px 14px;
           border-radius:9px;border:1px solid var(--border);color:var(--accent);background:var(--surface);
+          text-decoration:none;cursor:pointer} .sl-actions :global(button[data-wcs="components-workspace-service-whatsappservicelogs"]){font:700 14px/1.3 var(--font-sans);padding:10px 14px;
+          border-radius:9px;border:1px solid var(--border);color:var(--accent);background:var(--surface);
           text-decoration:none;cursor:pointer}
-        .sl-actions button:disabled{opacity:.6;cursor:wait}
+        .sl-actions button:disabled{opacity:.6;cursor:wait} .sl-actions :global(button[data-wcs="components-workspace-service-whatsappservicelogs"]:disabled){opacity:.6;cursor:wait}
         .sl-actions :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         .sl-summary{font-weight:700;margin:22px 0 12px}
         .sl-empty,.sl-error{padding:14px 0;line-height:1.5}

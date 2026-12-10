@@ -82,12 +82,12 @@ export default function WAGraphTools ( { signOut, user, embedded }: PageProps ) 
                 {/* Tabs */ }
                 <div style={ { display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 } }>
                     { TABS.map( t => (
-                        <button key={ t } onClick={ () => setTab( t ) } style={ {
+                        <Button variant="secondary" glyph={ false } key={ t } onClick={ () => setTab( t ) } style={ {
                             padding: '6px 14px', borderRadius: 8, cursor: 'pointer',
                             border: `1px solid ${tab === t ? 'var(--accent)' : 'var(--border)'}`,
                             background: tab === t ? 'var(--accent-light, #eef2ff)' : 'var(--bg-secondary)',
                             fontWeight: tab === t ? 600 : 400, fontSize: 'var(--text-sm)',
-                        } }>{ t }</button>
+                        } }>{ t }</Button>
                     ) ) }
                 </div>
 
@@ -599,11 +599,11 @@ function AssignedUsersTab ( { wabaId, toast, confirm }: { wabaId: string; toast:
             <input style={ input } placeholder="Facebook user ID" value={ newUser } onChange={ e => setNewUser( e.target.value ) } />
             <div style={ { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' } }>
                 { PERMISSION_TASKS.map( t => (
-                    <button key={ t } onClick={ () => setTasks( tasks.includes( t ) ? tasks.filter( x => x !== t ) : [ ...tasks, t ] ) } style={ {
+                    <Button variant="secondary" glyph={ false } key={ t } onClick={ () => setTasks( tasks.includes( t ) ? tasks.filter( x => x !== t ) : [ ...tasks, t ] ) } style={ {
                         padding: '2px 10px', borderRadius: 6, fontSize: 'var(--text-xs)', cursor: 'pointer',
                         border: `1px solid ${tasks.includes( t ) ? 'var(--accent)' : 'var(--border)'}`,
                         background: tasks.includes( t ) ? 'var(--accent-light, #eef2ff)' : 'var(--bg-secondary)',
-                    } }>{ t }</button>
+                    } }>{ t }</Button>
                 ) ) }
             </div>
             <Button variant="primary" onClick={ add }>Add User</Button>

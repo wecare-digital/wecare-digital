@@ -14,6 +14,8 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 import { colors } from '../../../lib/design-tokens';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import Button from '../../ui/Button';
+import Switch from '../../ui/Switch';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -92,7 +94,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                         ) }
                     </div>
                     <textarea className="au-textarea" placeholder="Auto-reply text…" value={ draft.actionValue } onChange={ e => setDraft( d => ( { ...d, actionValue: e.target.value } ) ) } rows={ 3 } />
-                    <button data-wc-action="primary" data-wc-action-arrow="" className="au-create" disabled={ saving } onClick={ create }>{ saving ? 'Saving…' : '+ Create rule' }</button>
+                    <Button data-wcs="components-workspace-messaging-automation" variant="primary" className="au-create" disabled={ saving } onClick={ create }>{ saving ? 'Saving…' : '+ Create rule' }</Button>
                 </div>
 
                 <div className="au-list">
@@ -108,8 +110,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                                         </div>
                                     </div>
                                     <div className="au-rule-actions">
-                                        <button className={ `au-toggle ${r.enabled ? 'on' : ''}` } onClick={ () => toggle( r ) }>{ r.enabled ? 'On' : 'Off' }</button>
-                                        <button data-wc-action="danger" data-wc-action-size="sm" data-wc-action-arrow="" className="au-del" onClick={ () => remove( r.id ) }>Delete</button>
+                                        <Switch appearance="workspace" checked={ r.enabled } onChange={ () => toggle( r ) }>{ r.enabled ? 'On' : 'Off' }</Switch>
+                                        <Button data-wcs="components-workspace-messaging-automation" variant="danger" size="sm" className="au-del" onClick={ () => remove( r.id ) }>Delete</Button>
                                     </div>
                                 </div>
                             ) ) }
@@ -122,8 +124,8 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .au-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
                 .au-in { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-sm); }
                 .au-textarea { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-md); font-family: inherit; resize: vertical; margin-bottom: 10px; }
-                .au-create { background: ${colors.primary}; color: #fff; border: none; padding: 9px 18px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-                .au-create:disabled { opacity: 0.5; cursor: not-allowed; }
+                .au-create { background: ${colors.primary}; color: #fff; border: none; padding: 9px 18px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; } :global([data-wcs="components-workspace-messaging-automation"].au-create){ background: ${colors.primary}; color: #fff; border: none; padding: 9px 18px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+                .au-create:disabled { opacity: 0.5; cursor: not-allowed; } :global([data-wcs="components-workspace-messaging-automation"].au-create:disabled){ opacity: 0.5; cursor: not-allowed; }
                 .au-list { display: flex; flex-direction: column; gap: 8px; }
                 .au-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid ${colors.border}; border-radius: 11px; padding: 12px 14px; background: #fff; }
                 .au-rule.off { opacity: 0.55; }
@@ -131,9 +133,7 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .au-rule-cond { font-size: var(--text-xs); color: ${colors.textSecondary}; margin-top: 3px; }
                 .au-tag { font-size: var(--text-xs); font-weight: 700; padding: 2px 7px; border-radius: 9999px; background: ${colors.bgSecondary}; color: ${colors.textSecondary}; margin-right: 6px; text-transform: capitalize; }
                 .au-rule-actions { display: flex; gap: 8px; flex-shrink: 0; }
-                .au-toggle { padding: 5px 14px; border: 1px solid ${colors.border}; border-radius: 9999px; background: #fff; font-size: var(--text-xs); cursor: pointer; }
-                .au-toggle.on { background: ${colors.lime}; border-color: ${colors.lime}; color: ${colors.primary}; font-weight: 700; }
-                .au-del { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 9px; font-size: var(--text-xs); cursor: pointer; }
+                .au-del { padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 9px; font-size: var(--text-xs); cursor: pointer; } :global([data-wcs="components-workspace-messaging-automation"].au-del){ padding: 5px 12px; border: 1px solid ${colors.danger}; color: ${colors.danger}; background: #fff; border-radius: 9px; font-size: var(--text-xs); cursor: pointer; }
             ` }</style>
         </>
     );

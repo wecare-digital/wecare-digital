@@ -23,6 +23,8 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import PaymentCustomerPicker from '../../workspace/pay/PaymentCustomerPicker';
 import type { WsCollectPreview } from './preview';
+import Button from '../../ui/Button';
+import IconButton from '../../ui/IconButton';
 
 const PENDING_KEY = 'wecare.collect.pending-create.v1';
 
@@ -183,7 +185,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
         <div className="cc-recovery" role="status">
           <strong>Creation needs reconciliation</strong>
           <p>Reference: <code>{ pending }</code></p>
-          <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy } onClick={ () => void recover() }>Check saved invoice</button>
+          <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn" disabled={ busy } onClick={ () => void recover() }>Check saved invoice</Button>
         </div>
       ) }
 
@@ -211,13 +213,13 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
                   <label className="cc-field"><span>GST %</span>
                     <input type="number" min="0" max="100" step="0.01" inputMode="decimal" value={ line.gstRate } onChange={ e => update( index, 'gstRate', e.target.value ) } />
                   </label>
-                  <button data-wc-action="icon" data-wc-icon-tone="danger" type="button" className="cc-remove" disabled={ lines.length === 1 } aria-label={ `Remove item ${ index + 1 }` } onClick={ () => setLines( rows => rows.filter( ( _, n ) => n !== index ) ) }>×</button>
+                  <IconButton data-wcs="components-ws-collect-collectcreatepanel" variant="danger" className="cc-remove" disabled={ lines.length === 1 } ariaLabel={ `Remove item ${ index + 1 }` } onClick={ () => setLines( rows => rows.filter( ( _, n ) => n !== index ) ) }>×</IconButton>
                 </div>
               </div>
             ) ) }
           </div>
 
-          <button type="button" className="cc-btn cc-add" data-wc-action="secondary" data-wc-action-size="md" onClick={ () => setLines( rows => [ ...rows, blankCollectLine() ] ) }>＋ Add item</button>
+          <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn cc-add" onClick={ () => setLines( rows => [ ...rows, blankCollectLine() ] ) }>＋ Add item</Button>
 
           <div className="cc-express">
             <label className="cc-field" htmlFor="ws-collect-express">
@@ -262,14 +264,14 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
         ) }
 
         <div className="cc-actions">
-          <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" disabled={ busy || !!pending || !request } onClick={ () => setPreviewRevision( n => n + 1 ) }>Refresh server preview</button>
-          <button type="button" className="cc-btn cc-primary" data-wc-action="secondary" data-wc-action-size="md" disabled={ !ready || busy || !!pending || !!created } onClick={ () => void create() }>{ busy ? 'Checking…' : 'Confirm invoice & send template' }</button>
+          <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn" disabled={ busy || !!pending || !request } onClick={ () => setPreviewRevision( n => n + 1 ) }>Refresh server preview</Button>
+          <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn cc-primary" disabled={ !ready || busy || !!pending || !!created } onClick={ () => void create() }>{ busy ? 'Checking…' : 'Confirm invoice & send template' }</Button>
         </div>
 
         { created && (
           <div className="cc-done" role="status">
             <p>Saved invoice <strong>{ created.invoiceNumber }</strong>. Review payment, receipt and order evidence in Log.</p>
-            <button type="button" className="cc-btn" data-wc-action="secondary" data-wc-action-size="md" onClick={ resetForm }>New custom invoice</button>
+            <Button data-wcs="components-ws-collect-collectcreatepanel" variant="secondary" size="md" glyph={ false } className="cc-btn" onClick={ resetForm }>New custom invoice</Button>
           </div>
         ) }
         { notice && <p className="cc-notice" role="status">{ notice }</p> }
@@ -313,9 +315,13 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           min-height:var(--tap-min,44px); min-width:var(--tap-min,44px);
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px);
           background:var(--surface,#fff); color:var(--danger,#374151); font-size:20px; line-height:1; cursor:pointer;
+        } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-remove){
+          min-height:var(--tap-min,44px); min-width:var(--tap-min,44px);
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px);
+          background:var(--surface,#fff); color:var(--danger,#374151); font-size:20px; line-height:1; cursor:pointer;
         }
-        .cc-remove:disabled{ opacity:.4; cursor:default; color:var(--text-muted,#6b7280); }
-        .cc-add{ justify-self:start; margin-top:14px; }
+        .cc-remove:disabled{ opacity:.4; cursor:default; color:var(--text-muted,#6b7280); } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-remove:disabled){ opacity:.4; cursor:default; color:var(--text-muted,#6b7280); }
+        .cc-add{ justify-self:start; margin-top:14px; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-add){ justify-self:start; margin-top:14px; }
         .cc-express{
           display:grid; gap:8px; margin-top:16px; padding-top:16px; border-top:1px solid var(--border,#e5e7eb);
         }
@@ -336,10 +342,14 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           min-height:var(--tap-min,44px); padding:10px 16px;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px);
           background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+        } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-btn){
+          min-height:var(--tap-min,44px); padding:10px 16px;
+          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px);
+          background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
         }
-        .cc-btn:disabled{ opacity:.45; cursor:default; }
-        .cc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
-        .cc-primary:not(:disabled):hover{ background:var(--accent-hover,#1a1a1a); }
+        .cc-btn:disabled{ opacity:.45; cursor:default; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-btn:disabled){ opacity:.45; cursor:default; }
+        .cc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-primary){ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
+        .cc-primary:not(:disabled):hover{ background:var(--accent-hover,#1a1a1a); } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-primary:not(:disabled):hover){ background:var(--accent-hover,#1a1a1a); }
         .cc-done{ margin-top:14px; display:grid; gap:10px; }
         .cc-done p{ font-size:13px; line-height:1.6; margin:0; color:var(--text,#1a1a1a); }
         .cc-notice{ margin-top:14px; font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); background:var(--bg-secondary,#f9fafb); border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); padding:12px; }

@@ -147,10 +147,10 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
                             <label style={ { display: 'block', fontWeight: 500, marginBottom: 4, fontSize: 'var(--text-sm)' } }>Template Type *</label>
                             <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap' } }>
                                 { TEMPLATE_TYPES.map( t => (
-                                    <button key={ t.id } onClick={ () => setNewType( t.id ) } style={ { padding: '8px 14px', borderRadius: 6, border: newType === t.id ? '2px solid var(--accent)' : '1px solid #d1d5db', background: newType === t.id ? '#f0fdf4' : '#fff', cursor: 'pointer', textAlign: 'left' } }>
+                                    <Button variant="bare" key={ t.id } onClick={ () => setNewType( t.id ) } style={ { padding: '8px 14px', borderRadius: 6, border: newType === t.id ? '2px solid var(--accent)' : '1px solid #d1d5db', background: newType === t.id ? '#f0fdf4' : '#fff', cursor: 'pointer', textAlign: 'left' } }>
                                         <div style={ { fontWeight: 500, fontSize: 'var(--text-sm)' } }>{ t.label }</div>
                                         <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>{ t.desc }</div>
-                                    </button>
+                                    </Button>
                                 ) ) }
                             </div>
                         </div>

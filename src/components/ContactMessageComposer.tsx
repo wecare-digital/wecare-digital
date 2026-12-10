@@ -104,10 +104,10 @@ const ContactMessageComposer: React.FC<ContactMessageComposerProps> = ({
         <input placeholder="Job title" value={title} onChange={e => setTitle(e.target.value)}
           className="border rounded px-2 py-1.5 text-sm" />
       </div>
-      <button onClick={handleSend} disabled={sending}
+      <Button variant="secondary" glyph={ false } onClick={handleSend} disabled={sending}
         className="w-full bg-green-600 text-white rounded py-2 text-sm hover:bg-green-700 disabled:opacity-50">
         {sending ? 'Sending...' : 'Send Contact'}
-      </button>
+      </Button>
     </div>
   );
 };

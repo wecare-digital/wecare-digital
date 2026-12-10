@@ -47,7 +47,7 @@ Docs and contract updated to match: `docs/design/foundation/acceptance/v13-legal
 | `src/components/ContactLocation.tsx:601` | Interactive map unavailable + Trying the basic map. You can retry the interactive map. | #3127 (`8113b8d8f`) | Original message "Map could not load. Trying the basic map." |
 | `src/components/ui/ContextualFeedback.tsx:8-11` | Saved successfully / Processing request / Retry request / Copy order number; subtitles Success, In progress, Action required, Copied, Information, Notice | #3098, #3102 | Defaults are the pre-V6 action texts ("Done.", "Processing…", "Couldn't complete. Try again."); subtitles removed |
 | `src/components/ui/ContextualFeedback.tsx:38` | Dismiss action feedback | #3098 | Now "Close" |
-| `src/components/ui/ContextualFeedback.tsx:65` and 8 call sites | Copied / Copy failed | #3102 | "Done." / "Couldn't complete. Try again." (`ContactCardBubble.tsx:90`, `PublicShare.tsx:281`, `wa/copy.tsx`, `commerce/Orders.tsx:292,295`, `messaging/Links.tsx:461`, `whatsapp/calling.tsx:1792`, `whatsapp/groups.tsx:260`, `security/TotpSetup.tsx:350`) |
+| `src/components/ui/ContextualFeedback.tsx:65` and call sites | Copied / Copy failed | #3102 | Visually hidden announcer keeps the canonical notices from `lib/publicActionNotices.ts` (present at `0ef924902`). Copy buttons no longer swap their label, see "Copy button feedback" below |
 | `src/hooks/useContextualFeedback.ts:13-17` | Saving, Saved, Request sent, Updating, Updated, Correction required, Checking payment, Payment received, Verification pending | #3102 | All map to the pre-V6 action texts |
 | `src/hooks/useInlineNotice.tsx:59` | Subtitles Success, Notice, Check and retry, Action required | #3102 | Removed |
 | `src/pages/checkout/status.tsx` | Subtitle fallback "Payment verified" | #3127 | Removed (original `copy.note` only) |
@@ -60,7 +60,7 @@ Docs and contract updated to match: `docs/design/foundation/acceptance/v13-legal
 | `src/components/get/GetPage.tsx:624,640` | Checking current price… / Checking price… | #3127 | Removed (no progress text) |
 | `src/components/get/GetPage.tsx:655` | Download unavailable / Checkout unavailable | #3127 | Removed (original `feedback.message` only) |
 | `src/components/workspace/commerce/Orders.tsx:375` | Could not load documents and status history for this order. Reopen it to retry. | `11cc67e3c` | Removed |
-| `src/components/workspace/pay/PayFlow.tsx:1667` | Config not saved: browser storage unavailable | `11cc67e3c` | "Couldn't complete. Try again." |
+| `src/components/workspace/pay/PayFlow.tsx:1667` | Config not saved: browser storage unavailable | `11cc67e3c` | Failure uses the canonical `publicActionText( 'failure' )` notice from `lib/publicActionNotices.ts`; the success text `Config saved` is original |
 | `src/components/workspace/pay/PayFlow.tsx:1195`, `service/WhatsAppServiceLogs.tsx:94`, `whatsapp/templates.tsx:698` | Original single sentence split into EmptyState title and description | #3118 and others | Original single sentence restored |
 | `src/components/workspace/customers/ManageData.tsx:293,383` | No duplicate groups / No data exceptions with descriptions | #3118 | Removed (nothing shown when empty, as before) |
 | `src/components/TemplateSender.tsx:884,936,1098` | Close template sender / Clear recipient list / Clear header media (icon-only aria-labels) | #3116 | "Close" / "Clear" |
@@ -80,9 +80,26 @@ The screenshot is not available and no element on the Contact page or in `Contac
 ## Merge with `wecare.digital` (`dcee5ca2e`)
 
 - #3140 and #3141 removed the standalone privacy notice and outer task panels. This branch's `LegalAcceptanceStep` was kept: it shows only the two checkbox labels and the button. Main's heading "Review Terms and Privacy", the step list and "Read the Terms and Privacy Policy, then confirm to continue." are not present.
-- Main's copy feedback texts "Copied" and "Copy failed" (`ContactCardBubble`, `TotpSetup`, `Orders`, `calling`, `groups`) are not present. This branch's pre-V6 "Done." and "Couldn't complete. Try again." stay, and the Orders ID button always shows the ID.
+- Main's copy feedback texts "Copied" and "Copy failed" are not present. Copy buttons keep their original label and show state with the shared glyph only (see "Copy button feedback").
 - Main's icon-only labels "Dismiss message", "Close invoice detail", "Remove participant", "Remove button", "Close customer details" (Workspace pages), "Cancel reply" and "Remove item" are not present. The minimal "Close" and "Remove" stay. "Close customer details" in `ws/customers/CustomerList.tsx` is the original `0ef924902` label and is kept.
 - Where both sides migrated the same Workspace buttons, this branch's shared `Checkbox`, `Switch` and `ConsentField` usage was kept.
+
+## Copy button feedback (`Done.` and `Couldn't complete. Try again.`)
+
+Each occurrence was compared with `git show 0ef924902:<path>`. At `0ef924902` none of the copy buttons below changed their text, so the label stays original and the result is shown by the shared check or alert glyph (`Button` `status="done|failed"`, or `FieldGlyph`) plus the visually hidden `CopyAnnouncer`, whose strings come from `lib/publicActionNotices.ts`.
+
+| File | Original at `0ef924902` | Decision |
+| --- | --- | --- |
+| `src/components/ContactCardBubble.tsx` | `Copy` | Label `Copy`, glyph state |
+| `src/components/PublicShare.tsx` | `Copy link`, chevron | Label `Copy link`, trailing chevron becomes check or alert glyph |
+| `src/components/security/TotpSetup.tsx` | `Copy key` | Label `Copy key`, glyph state; failure message `Copy failed. Select the key and copy it manually.` is original |
+| `src/components/workspace/messaging/Links.tsx` | icon button, `title="Copy"`, `aria-label="Copy link"` | Same attributes, icon swaps to check or alert glyph |
+| `src/components/workspace/whatsapp/calling.tsx` | `Copy` | Label `Copy`, glyph state |
+| `src/components/workspace/whatsapp/groups.tsx` | `Copy` | Label `Copy`, glyph state, announcer added |
+| `src/lib/publicActionNotices.ts` | `Done.` / `Couldn't complete. Try again.` | Kept, present at `0ef924902` |
+| `src/api/domains/platform.ts:591` | `Done.` | Kept, present at `0ef924902` |
+| `src/components/greenLedger/*` (4 files), `workspace/seo/Tools.tsx:118` | `Done. ` prefix / `Done. Google has been notified...` | Kept, present at `0ef924902` |
+| `src/components/workspace/pay/PayFlow.tsx:1667` | `Config saved` only | Success text kept; failure uses the canonical notice, see table above |
 
 ## Guard
 

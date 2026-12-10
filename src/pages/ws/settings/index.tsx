@@ -20,6 +20,7 @@ import WsShell from '../../../components/ws/WsShell';
 import PushOptIn from '../../../components/PushOptIn';
 import FreshStartPanel from '../../../components/ws/settings/FreshStartPanel';
 import dynamic from 'next/dynamic';
+import Button from '../../../components/ui/Button';
 // Loaded only on this page and only in the browser: it calls Cognito with the signed-in user's
 // own tokens, so there is nothing to prerender.
 const TotpSetup = dynamic( () => import( '../../../components/security/TotpSetup' ), { ssr: false } );
@@ -56,12 +57,12 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           <FreshStartPanel />
 
           {/* Mobile fallback: on desktop Sign out is always in the sidebar foot. */}
-          <button type="button" className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
+          <Button data-wcs="pages-ws-settings-index" variant="ghost" glyph={ false } className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 4h4v16h-4" /><path d="M10 12H3" /><path d="m6 8-4 4 4 4" />
             </svg>
             Sign out
-          </button>
+          </Button>
         </section>
 
         <style jsx>{`
@@ -135,14 +136,36 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             font-weight:600;
             cursor:pointer;
             transition:border-color var(--transition-normal,0.15s ease),color var(--transition-normal,0.15s ease),background var(--transition-normal,0.15s ease);
+          } :global([data-wcs="pages-ws-settings-index"].ws-settings-signout){
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            min-height:var(--tap-min,44px);
+            padding:12px 20px;
+            border:1px solid var(--border,#e5e7eb);
+            border-radius:var(--radius-md,8px);
+            background:var(--surface,#fff);
+            color:var(--text-muted,#6b7280);
+            font-size:15px;
+            font-weight:600;
+            cursor:pointer;
+            transition:border-color var(--transition-normal,0.15s ease),color var(--transition-normal,0.15s ease),background var(--transition-normal,0.15s ease);
           }
           .ws-settings-signout:hover:not(:disabled){
             border-color:var(--danger,#374151);
             color:var(--danger,#374151);
             background:var(--danger-light,#f5f5f5);
+          } :global([data-wcs="pages-ws-settings-index"].ws-settings-signout:hover:not(:disabled)){
+            border-color:var(--danger,#374151);
+            color:var(--danger,#374151);
+            background:var(--danger-light,#f5f5f5);
           }
-          .ws-settings-signout:disabled{opacity:.55;cursor:not-allowed}
+          .ws-settings-signout:disabled{opacity:.55;cursor:not-allowed} :global([data-wcs="pages-ws-settings-index"].ws-settings-signout:disabled){opacity:.55;cursor:not-allowed}
           .ws-settings-signout:focus-visible{
+            outline:2px solid var(--accent,#1a1a1a);
+            outline-offset:2px;
+          } :global([data-wcs="pages-ws-settings-index"].ws-settings-signout:focus-visible){
             outline:2px solid var(--accent,#1a1a1a);
             outline-offset:2px;
           }

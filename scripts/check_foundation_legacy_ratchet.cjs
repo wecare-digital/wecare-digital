@@ -20,6 +20,8 @@ const METRICS = {
   localEmptyClasses: { pattern: /className=["'][^"']*\b(?:pf|sc|an|cl|co|se|au|sl|ir)-empty\b/g, unit: 'matches' },
   // Native buttons and checkboxes outside the shared primitives (ratchet only; many are legitimate in public pages).
   rawButtonTags: { pattern: /<button[\s>]/g, unit: 'tags' },
+  // Shared Button with variant="bare": structural controls (scrims, nav and disclosure triggers, list rows, options, composite cards) whose own class owns the layout. Listed per file in the inventory.
+  bareButtonUses: { pattern: /variant="bare"/g, unit: 'uses' },
   rawCheckboxInputs: { pattern: /type="checkbox"/g, unit: 'matches' },
   // Local switch markup instead of the shared .ui-switch.
   localToggleClasses: { pattern: /className=["'][^"']*\b(?!ui-)[a-z]+-(?:toggle|switch)\b/g, unit: 'matches' },

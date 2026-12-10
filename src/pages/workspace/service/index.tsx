@@ -29,6 +29,7 @@ import {
   serviceWorkspaceView, type ServiceWorkspaceView,
 } from '../../../lib/serviceWorkspaceRoutes';
 import ServicePriceOverview from '../../../components/workspace/service/ServicePriceOverview';
+import Button from '../../../components/ui/Button';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -245,21 +246,21 @@ export default function ServicePage({ signOut, user }: PageProps) {
 
       <nav className="service-switch" aria-label="Service workspace">
         {SERVICE_WORKSPACE_VIEWS.filter(view => view !== 'vault').map(view => (
-          <button key={view} type="button" aria-pressed={active === view}
+          <Button data-wcs="pages-workspace-service-index" variant={ active === view ? 'primary' : 'secondary' } glyph={ false } key={view} aria-pressed={active === view}
             className={active === view ? 'active' : ''}
             onClick={() => go(view)}>
             {VIEW_LABELS[view]}
-          </button>
+          </Button>
         ))}
       </nav>
 
       <nav className="service-tabs" aria-label={VIEW_LABELS[active] + ' operations'}>
         {TABS[active].map(item => (
-          <button key={item.id} type="button" aria-pressed={tab === item.id}
+          <Button data-wcs="pages-workspace-service-index" variant={ tab === item.id ? 'primary' : 'secondary' } glyph={ false } key={item.id} aria-pressed={tab === item.id}
             className={tab === item.id ? 'active' : ''}
             onClick={() => go(active, item.id)}>
             {item.label}
-          </button>
+          </Button>
         ))}
       </nav>
 
@@ -272,18 +273,18 @@ export default function ServicePage({ signOut, user }: PageProps) {
         .service-switch::-webkit-scrollbar,.service-tabs::-webkit-scrollbar{display:none}
         .service-switch{margin:0 0 13px;border-radius:14px;background:var(--surface)}
         .service-tabs{margin:0 0 24px;border-radius:11px;background:#fff}
-        .service-switch button,.service-tabs button{flex-shrink:0;border:0;background:transparent;color:var(--text-muted);font:700 13px/1 var(--font-sans);cursor:pointer;white-space:nowrap}
-        .service-switch button{min-height:43px;padding:0 15px;border-radius:10px}
-        .service-tabs button{min-height:38px;padding:0 14px;border-radius:8px}
-        .service-switch button.active{background:var(--lime);color:var(--accent)}
-        .service-tabs button.active{background:rgba(209,244,112,.38);color:var(--accent)}
-        .service-switch button:focus-visible,.service-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+        .service-switch button,.service-tabs button{flex-shrink:0;border:0;background:transparent;color:var(--text-muted);font:700 13px/1 var(--font-sans);cursor:pointer;white-space:nowrap} .service-switch :global(button[data-wcs="pages-workspace-service-index"]), .service-tabs :global(button[data-wcs="pages-workspace-service-index"]){flex-shrink:0;border:0;background:transparent;color:var(--text-muted);font:700 13px/1 var(--font-sans);cursor:pointer;white-space:nowrap}
+        .service-switch button{min-height:43px;padding:0 15px;border-radius:10px} .service-switch :global(button[data-wcs="pages-workspace-service-index"]){min-height:43px;padding:0 15px;border-radius:10px}
+        .service-tabs button{min-height:38px;padding:0 14px;border-radius:8px} .service-tabs :global(button[data-wcs="pages-workspace-service-index"]){min-height:38px;padding:0 14px;border-radius:8px}
+        .service-switch button.active{background:var(--lime);color:var(--accent)} .service-switch :global(button[data-wcs="pages-workspace-service-index"].active){background:var(--lime);color:var(--accent)}
+        .service-tabs button.active{background:rgba(209,244,112,.38);color:var(--accent)} .service-tabs :global(button[data-wcs="pages-workspace-service-index"].active){background:rgba(209,244,112,.38);color:var(--accent)}
+        .service-switch button:focus-visible,.service-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px} .service-switch :global(button[data-wcs="pages-workspace-service-index"]:focus-visible), .service-tabs :global(button[data-wcs="pages-workspace-service-index"]:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
         .service-loading{padding:46px 15px;color:var(--text-muted)}
         .service-contribute-records{padding:8px 0 40px;max-width:800px;color:var(--text)}
         .service-contribute-records h1{font-size:clamp(27px,3vw,39px);margin:0 0 8px}
         .service-contribute-records p{line-height:1.6;color:var(--text-muted);margin:0 0 22px}
         .service-contribute-records a{display:inline-flex;margin:0 10px 10px 0;padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--accent);font-weight:750;text-decoration:none}
-        @media(max-width:760px){.service-switch,.service-tabs{width:100%}.service-switch button{padding:0 12px}}
+        @media(max-width:760px){.service-switch,.service-tabs{width:100%}.service-switch button{padding:0 12px} .service-switch :global(button[data-wcs="pages-workspace-service-index"]){padding:0 12px}}
       `}</style>
     </>
   );

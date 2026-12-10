@@ -8,6 +8,7 @@ import { profileFrom, readCustomerProfile } from '../../lib/customerProfile';
 import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
+import Button from '../ui/Button';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
@@ -231,7 +232,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       reconcileQueued.current = false;
       checking.current = false;
     }
-  }, [ applyState, call, orderNumber, changePhase ] );
+  }, [ applyState, call, orderNumber ] );
 
   useEffect( () => {
     mounted.current = true;
@@ -243,7 +244,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   }, [ checkStatus ] );
 
   useEffect( () => {
-    setAutomaticReadExpired( false );
     if ( paymentState !== 'pending' && paymentState !== 'saving'
       && !( paymentState === 'received' && !canSubmitAnother ) ) return undefined;
     // Read durable state every four seconds while visible. Request a bounded
@@ -270,6 +270,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       window.clearTimeout( timeout );
       window.removeEventListener( 'focus', refresh );
       document.removeEventListener( 'visibilitychange', refresh );
+      setAutomaticReadExpired( false );
     };
   }, [ checkStatus, paymentState, canSubmitAnother ] );
 
@@ -508,8 +509,8 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
-        { unavailable && <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ () => { void checkStatus( true ); } }>Try again</button> }
-        <button type="button" className="sr-journey-action auth-action" data-wc-action="secondary" onClick={ onDone }>Back to orders</button>
+        { unavailable && <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }
+        <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</Button>
       </section> }
       <style jsx>{ `
         .sr-journey{width:100%;max-width:var(--public-task-measure);min-width:0;margin:0}
@@ -517,7 +518,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
         .sr-journey-loading h2{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);margin:0 0 12px}
         .sr-journey-loading p{color:var(--public-body);font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
         .sr-journey-alert{margin:0 0 12px;padding-block:10px;padding-inline:12px;border-inline-start:4px solid #b42318;border-radius:8px;background:#fef3f2;color:#7a271a;font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)}
-        .sr-journey-action{width:100%;margin-top:10px}
+        .sr-journey-action{width:100%;margin-top:10px} :global([data-wcs="components-orders-submitrequestjourney"].sr-journey-action){width:100%;margin-top:10px}
         @media(max-width:767px){.sr-journey-loading h2{font-size:var(--public-mobile-section-size)}}
       ` }</style>
     </div>

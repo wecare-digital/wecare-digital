@@ -10,7 +10,6 @@ export function useAutomaticPaymentRead ( active: boolean, context: string, read
   const [ exhausted, setExhausted ] = useState( false );
   useEffect( () => { current.current = read; }, [ read ] );
   useEffect( () => {
-    setExhausted( false );
     if ( !active ) return;
     let live = true;
     let reading = false;
@@ -34,6 +33,7 @@ export function useAutomaticPaymentRead ( active: boolean, context: string, read
       window.clearTimeout( limit );
       window.removeEventListener( 'focus', tick );
       document.removeEventListener( 'visibilitychange', tick );
+      setExhausted( false );
     };
   }, [ active, context ] );
   return exhausted;

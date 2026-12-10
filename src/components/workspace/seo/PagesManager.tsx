@@ -164,16 +164,16 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
               {sitePages.length} site | {products.length} products | {SYSTEM_PAGES.length} system | {auditStats.applied} applied | {auditStats.pending} review | {siteNoSeo + prodNoSeo} missing SEO
             </p>
           </div>
-          <button className="btn btn-primary" data-wc-action="primary" data-wc-action-size="sm" onClick={() => { fetchSitePages(); fetchProducts(); fetchAudits(); }} disabled={loading} style={{ fontSize: 'var(--text-sm)' }}>{loading ? 'Loading...' : 'Refresh All'}</button>
+          <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary" onClick={() => { fetchSitePages(); fetchProducts(); fetchAudits(); }} disabled={loading} style={{ fontSize: 'var(--text-sm)' }}>{loading ? 'Loading...' : 'Refresh All'}</Button>
         </div>
 
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, marginBottom: 16, borderBottom: '2px solid var(--border)', paddingBottom: 8, flexWrap: 'wrap' }}>
           {tabItems.map(([t, l, icon]) => (
-            <button key={t} onClick={() => { setTab(t); setFilter('all'); setStatusFilter('all'); setSelected(new Set()); setSearch(''); if (t === 'logs') fetchLogs(); }}
+            <Button variant={ tab === t ? 'primary' : 'secondary' } glyph={ false } key={t} onClick={() => { setTab(t); setFilter('all'); setStatusFilter('all'); setSelected(new Set()); setSearch(''); if (t === 'logs') fetchLogs(); }}
               style={{ padding: '8px 16px', borderRadius: '8px 8px 0 0', border: 'none', cursor: 'pointer', fontSize: 'var(--text-sm)', background: tab === t ? 'var(--lime)' : 'transparent', color: tab === t ? 'var(--accent)' : 'var(--text-muted)', fontWeight: tab === t ? 600 : 400, display: 'flex', alignItems: 'center', gap: 6 }}>
               <span>{icon}</span>{l}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -189,7 +189,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         {log.length > 0 && (<div className="card" style={{ padding: 16, marginTop: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, margin: 0 }}>Activity</h3>
-            <button className="btn btn-secondary" data-wc-action="secondary" data-wc-action-size="sm" onClick={() => setLog([])} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</button>
+            <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary" onClick={() => setLog([])} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
           </div>
           <pre style={{ background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', lineHeight: 1.6, maxHeight: 200, overflowY: 'auto', fontFamily: 'Consolas, Monaco, monospace', whiteSpace: 'pre-wrap' }}>{log.join('\n')}</pre>
         </div>)}
@@ -419,10 +419,10 @@ function NewPagesTab({ customPages, newPageUrl, newPageName, setNewPageUrl, setN
 function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit | null; audits: PageAudit[]; onSelect: (a: PageAudit) => void; onAction: (id: string, action: string) => void }) {
   if (!audit) return (<div>{audits.length === 0 ? <div className="card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>No audits yet. Run an audit from any page tab.</div> :
     <div style={{ display: 'grid', gap: 8 }}>{audits.slice(0, 30).map(a => (
-      <button key={a.id} onClick={() => onSelect(a)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#fff', border: '1.5px solid var(--border)', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', width: '100%' }}>
+      <Button variant="bare" key={a.id} onClick={() => onSelect(a)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', background: '#fff', border: '1.5px solid var(--border)', borderRadius: 10, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', width: '100%' }}>
         <div><div style={{ fontSize: 'var(--text-md)', fontWeight: 600 }}>{a.blogTitle}</div><div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>/{a.blogSlug} — <span style={{ padding: '1px 6px', background: '#f0fdf4', borderRadius: 4, fontSize: 'var(--text-xs)' }}>{a.pageType}</span> — {new Date(a.createdAt).toLocaleString()} — <StatusBadge status={a.status} /></div></div>
         <div><span style={{ color: '#52635a' }}>{a.seoScoreBefore}</span> {'>'} <span style={{ color: '#22c55e', fontWeight: 700 }}>{a.seoScoreAfter}</span></div>
-      </button>))}</div>}</div>);
+      </Button>))}</div>}</div>);
 
   const ai = audit.fullAiResponse || {};
   const pageUrl = `${BASE}${audit.blogSlug.startsWith('/') ? '' : '/'}${audit.blogSlug}`;
