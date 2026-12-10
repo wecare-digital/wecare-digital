@@ -173,7 +173,7 @@ try {
         return {focusVisible:el.matches(':focus-visible'),inputShadow:inputStyle.boxShadow,focusSize:inputStyle.backgroundSize,focusImage:inputStyle.backgroundImage,radius:style.borderTopLeftRadius,underline:style.borderBottomWidth,underlineColor:style.borderTopColor,topWidth:style.borderTopWidth,outlineColor:style.outlineColor,outlineWidth:style.outlineStyle==='none'?'0px':style.outlineWidth,outlineStyle:style.outlineStyle,caretColor:inputStyle.caretColor,image:style.backgroundImage,inputColor:inputStyle.color,background:style.backgroundColor,inputBackground:inputStyle.backgroundColor,controls,contained:controls.every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1),overlap:controls.some((a,i)=>controls.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1))};
       });
       const idle=await sharedSurface();
-      assert.equal(idle.radius,'10px','Rounded unified frame');
+      assert.equal(idle.radius,'13px','Approved integrated search frame');
       assert.equal(idle.underline,'2px','Stable perimeter');
       assert.equal(idle.topWidth,'2px','Stable top edge');
       if (!scenario.forcedColors) {
@@ -214,7 +214,7 @@ try {
         assert.ok(!['none','hidden'].includes(focused.outlineStyle)&&parseFloat(focused.outlineWidth)>=2,'Forced-colours search retains a visible outline');
       }
       await assertRoundedSearch('focus');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused placeholder hidden');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1','Approved focused voice-search prompt visible');
       assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute unchanged');
       await search.fill('wind');
       await gallery.getByText('1 result', { exact: true }).waitFor();
@@ -223,19 +223,19 @@ try {
       assert.equal(await search.inputValue(),'wind','Actual query is retained');
       assert.equal(typed.controls.length,3,'Input, clear and preview microphone share one surface');
       assert.ok(typed.contained && !typed.overlap,'Typed search controls do not overlap even when wrapping');
-      assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius===(r.mic?'13px':'10px')),'Rounded accessories retain touch targets');
+      assert.ok(typed.controls.slice(1).every(r=>r.width>=43 && r.height>=43 && r.radius==='50%'),'Rounded accessories retain touch targets');
       assert.equal(await gallery.locator('[data-reference-search-results]').innerText(), '1 result');
       if (!scenario.forcedColors && await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)) {
         const clear=gallery.getByRole('button',{name:'Clear search',exact:true});
         await clear.hover();
         await page.waitForFunction(el=>getComputedStyle(el).backgroundColor==='rgb(209, 244, 112)',await clear.elementHandle());
-        assert.equal(await clear.evaluate(el=>getComputedStyle(el) .borderRadius),'10px','Rounded lime accessory hover');
+        assert.equal(await clear.evaluate(el=>getComputedStyle(el) .borderRadius),'50%','Circular lime accessory hover');
       }
       await gallery.getByRole('button', { name: 'Clear search', exact: true }).click();
       assert.equal(await search.inputValue(), '');
       assert.ok(await search.evaluate(el => el === document.activeElement), 'Clear restores search focus');
       await assertRoundedSearch('cleared');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Cleared focused hint remains hidden');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1','Cleared voice-search prompt restored while focused');
       await search.blur();
       assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Empty placeholder restored on blur');
       assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute remains unchanged');
@@ -245,7 +245,7 @@ try {
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
       assert.equal(await gallery.locator('[data-public-picker-search] > svg, [data-public-search-icon], .public-search-icon').count(), 0, 'Icon-free searchable picker');
       await combo.focus();
-      assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0','Focused picker hint hidden');
+      assert.equal(await combo.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1','Shared focused voice picker prompt visible');
       if (!scenario.forcedColors) {
         await page.waitForFunction(el=>getComputedStyle(el.parentElement).borderTopColor==='rgb(209, 244, 112)',await combo.elementHandle());
         assert.equal(await combo.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)','Compact picker shares active search surface');
