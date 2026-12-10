@@ -40,6 +40,11 @@ assert.ok(has(actionTheme, voiceSelector+':is(:disabled,.is-unavailable) { backg
 assert.ok(has(actionTheme, voiceSelector+':not(:disabled)[aria-pressed="true"] { background-color:Highlight!important; color:HighlightText!important; }') && has(actionTheme, voiceSelector+':focus-visible { outline:2px solid Highlight!important;'), 'Forced-colours voice state and keyboard focus remain visible');
 assert.ok(has(actionTheme, ':is([data-public-search-field],[data-public-picker-search]) > '+voiceSelector+':focus-visible { background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;'), 'Integrated voice keyboard indicator remains visible on hover');
 assert.ok(has(actionTheme, voiceSelector+':not(.is-listening) > [data-wc-action-glyph] svg { inline-size:24px; block-size:24px; }'), 'Restore original microphone SVG viewport without changing the Stop glyph');
+const sharedAccessory = ':is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic)[data-wc-action="icon"]';
+assert.ok(has(actionTheme, sharedAccessory+'[data-wc-action-size="sm"] { padding:6px!important; }'), 'Approved 32px inset disc inside unchanged 44px tap target');
+assert.ok(has(actionTheme, sharedAccessory+':not(:disabled):not([aria-disabled="true"]) { --wc-action-hover:var(--public-brand-lime); background-color:var(--public-brand-lime)!important; background-clip:content-box!important; color:var(--public-forest-ink)!important; }'), 'Both shared clear and voice buttons retain their lime disc on hover and focus');
+assert.ok(has(actionTheme, sharedAccessory+':is(:disabled,[aria-disabled="true"]) { background-clip:content-box!important; }'), 'Unavailable voice retains inset disc geometry');
+assert.ok(has(actionTheme, sharedAccessory+':focus-visible { background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;'), 'Shared accessories retain the contrasting focus mark');
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
