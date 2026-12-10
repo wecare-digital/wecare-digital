@@ -333,7 +333,9 @@ async function verifyVoiceFallback(page, route, name) {
   const voice=parent.locator('button.voice-search-mic');
   await voice.waitFor({state:'visible'});
   const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
+  const microphoneSize=()=>voice.locator('svg').evaluate(el=>{const s=getComputedStyle(el);return [s.inlineSize,s.blockSize];});
   const idle=await voiceSkin();
+  assert.deepEqual(await microphoneSize(),['24px','24px'],name+': original microphone SVG size');
   if(!idle.forced){assert.equal(idle.bg,'rgb(209, 244, 112)',name+': microphone uses approved lime fill');assert.equal(idle.color,'rgb(26, 58, 42)',name+': contrasting microphone glyph');}
   await voice.hover();
   if(!idle.forced)assert.deepEqual(await voiceSkin(),idle,name+': microphone stays lime on hover');
@@ -346,11 +348,14 @@ async function verifyVoiceFallback(page, route, name) {
     assert.equal(await parent.locator('.voice-search-waves i').count(),3,name+': decorative motion remains inside the field');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
+    const stopGlyph=await voice.locator('svg rect.voice-search-mic-glyph').evaluate(el=>({x:el.getAttribute('x'),y:el.getAttribute('y'),width:el.getAttribute('width'),height:el.getAttribute('height'),rx:el.getAttribute('rx')}));
+    assert.deepEqual(stopGlyph,{x:'280',y:'-680',width:'400',height:'400',rx:'24'},name+': original Stop geometry unchanged');
     const listening=await voiceSkin();
     if(!idle.forced)assert.deepEqual(listening,idle,name+': identical idle and listening colour');
     await voice.click();
     await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
     assert.equal(await voice.locator('svg path.voice-search-mic-glyph').count(),1,name+': microphone glyph restored');
+    assert.deepEqual(await microphoneSize(),['24px','24px'],name+': original mic size restored after stopping');
     if(!idle.forced)assert.deepEqual(await voiceSkin(),idle,name+': lime microphone restored after stopping');
     assert.equal(await field.inputValue(),value,name+': cancellation preserves query');
   }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}

@@ -39,6 +39,7 @@ assert.ok(has(actionTheme, voiceSelector+':not(:disabled):not(.is-unavailable) {
 assert.ok(has(actionTheme, voiceSelector+':is(:disabled,.is-unavailable) { background-color:var(--public-brand-lime)!important; color:var(--public-forest-ink)!important; opacity:.55!important; }'), 'Unavailable microphone retains the visible muted branded surface');
 assert.ok(has(actionTheme, voiceSelector+':not(:disabled)[aria-pressed="true"] { background-color:Highlight!important; color:HighlightText!important; }') && has(actionTheme, voiceSelector+':focus-visible { outline:2px solid Highlight!important;'), 'Forced-colours voice state and keyboard focus remain visible');
 assert.ok(has(actionTheme, ':is([data-public-search-field],[data-public-picker-search]) > '+voiceSelector+':focus-visible { background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;'), 'Integrated voice keyboard indicator remains visible on hover');
+assert.ok(has(actionTheme, voiceSelector+':not(.is-listening) > [data-wc-action-glyph] svg { inline-size:24px; block-size:24px; }'), 'Restore original microphone SVG viewport without changing the Stop glyph');
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');

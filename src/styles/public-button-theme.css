@@ -500,3 +500,10 @@ button.btn[data-wc-action][aria-pressed="true"], button.btn[data-wc-action][aria
     outline-offset:-2px!important;
   }
 }
+
+/* Preserve the pre-V6 24px microphone SVG. The actual Stop state keeps its
+   current size and exact original outline; no other icon action changes. */
+button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:not(.is-listening) > [data-wc-action-glyph] svg {
+  inline-size:24px;
+  block-size:24px;
+}
