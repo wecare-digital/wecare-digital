@@ -89,6 +89,29 @@ async function checkout(page,enabled=true){
   assert.equal(style.glyph,'50%');
   assert.ok(Math.abs(style.glyphWidth-32)<.6);
 }
+async function shelf(page,role){
+  const cards=page.locator('[data-public-shelf-card][data-public-shelf-palette="'+role+'"]');
+  await cards.first().waitFor({state:'visible'});
+  const measured=await cards.evaluateAll((nodes,palette)=>{
+    const probe=document.createElement('span');
+    probe.style.position='absolute';probe.style.visibility='hidden';
+    document.body.appendChild(probe);
+    const color=value=>{probe.style.color='';probe.style.color=value;return probe.style.color?getComputedStyle(probe).color:null;};
+    const prefix=palette==='commerce'?'--shop-card-':'--blog-card-';
+    try{return nodes.map(el=>{
+      const s=getComputedStyle(el);
+      return {fill:s.backgroundColor,edge:s.borderTopColor,width:s.borderTopWidth,radius:s.borderTopLeftRadius,expectedFill:color(el.style.getPropertyValue(prefix+'fill').trim()),expectedEdge:color(el.style.getPropertyValue(prefix+'accent').trim())};
+    });}finally{probe.remove();}
+  },role);
+  assert.ok(measured.length>0,'real shelf cards');
+  for(const card of measured){
+    assert.ok(card.expectedFill&&card.expectedEdge,'existing assigned palette pair');
+    assert.equal(card.fill,card.expectedFill,'shared palette background');
+    assert.equal(card.edge,card.expectedEdge,'shared palette border');
+    assert.equal(card.width,'1px','shared border width');
+    assert.equal(card.radius,'13px','shared shelf radius');
+  }
+}
 async function categories(page,kind){
   const group=kind==='blog'?page.getByRole('navigation',{name:'Blog categories'}):page.getByRole('group',{name:'Filter posts by category'});
   await group.waitFor({state:'visible'});
@@ -124,8 +147,22 @@ async function categories(page,kind){
 try{
   for(const [width,dir] of profiles){
     for(const [path] of products)await inspect(path,width,dir,page=>checkout(page));
-    await inspect('/blog/',width,dir,page=>categories(page,'blog'));
-    await inspect('/anew/',width,dir,page=>categories(page,'anew'));
+    let articlePath;
+    await inspect('/blog/',width,dir,async page=>{
+      articlePath=await page.locator('[data-post-slug] h2 a').first().getAttribute('href');
+      assert.match(articlePath||'',/^\/post\/[^/]+\/$/,'real local article link');
+      await shelf(page,'editorial');
+      await categories(page,'blog');
+    });
+    await inspect('/anew/',width,dir,async page=>{await shelf(page,'editorial');await categories(page,'anew');});
+    await inspect('/shop/',width,dir,page=>shelf(page,'commerce'));
+    if(articlePath&&/^\/post\/[^/]+\/$/.test(articlePath)){
+      await inspect(articlePath,width,dir,page=>shelf(page,'editorial'));
+    }else{
+      const path='related article from Blog';
+      results.push({path,width,dir,result:'FAIL',error:'No valid article link in the static Blog export'});
+      console.error('FAIL',width,dir,path,'No valid article link in the static Blog export');
+    }
   }
   await inspect('/elsewhere/visa/',390,'ltr',page=>checkout(page,false),true);
 }finally{
@@ -133,5 +170,5 @@ try{
   if(output)await writeFile(join(output,'foundation-adoption.json'),JSON.stringify({revision,results},null,2)+'\n');
 }
 await verifyQaRevision(snapshotOrigin,revision);
-assert.equal(results.length,43,'all cases executed');
-assert.equal(results.filter(r=>r.result==='PASS').length,43,'all adoption cases must pass');
+assert.equal(results.length,49,'all cases executed');
+assert.equal(results.filter(r=>r.result==='PASS').length,49,'all adoption cases must pass');
