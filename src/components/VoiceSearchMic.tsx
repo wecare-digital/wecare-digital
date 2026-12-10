@@ -181,7 +181,7 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
 
   return (
     <>
-      <IconButton data-wcs="components-voicesearchmic" variant="ghost" size="sm"
+      <IconButton data-wcs="components-voicesearchmic" variant="default" size="sm"
         className={ `voice-search-mic ${listening || starting ? 'is-listening' : ''} ${unavailable ? 'is-unavailable' : ''}${feedback ? ' has-feedback' : ''}`.trim() }
         ariaLabel={ controlLabel }
         title={ previewOnly ? controlLabel : unavailable ? 'Voice search unavailable. Type your search instead.' : controlLabel }
