@@ -31,7 +31,8 @@ assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue a
 assert.ok(shop.includes('<BrandLockup compact iconOnly />') && shop.includes('className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
 assert.ok(shop.includes('PUBLIC_SHELF_CARD_PALETTE') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('data-public-shelf-palette="commerce"') && shelfFoundation.includes('background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
 assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
-assert.ok(shop.includes('background:var(--public-brand-lime)'),'Open uses the shared lime action fill');
+assert.ok(shop.includes('--wc-action-fill:var(--shop-card-accent,var(--public-brand-lime));') && shop.includes('--wc-action-hover:var(--shop-card-accent,var(--public-brand-lime));') && shop.includes('--wc-action-glyph-fill:var(--shop-card-glyph-fill,var(--public-action-primary-glyph-fill));') && shop.includes('height:3px;margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))'),'Shop Open and title accent use their matching five-colour pair through V6 tokens');
+assert.ok(shop.includes('flex-direction:column;gap:8px;padding:min(14px,var(--public-shelf-card-padding));') && shop.includes('font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3'),'Shop alone restores compact content spacing without clipping');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 
 const blog=read('src/components/BlogIndexView.tsx');
