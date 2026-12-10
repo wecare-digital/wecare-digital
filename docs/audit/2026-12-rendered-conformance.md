@@ -1,4 +1,5 @@
-# Rendered conformance audit, 2026-12 (Before)
+# Rendered conformance audit, 2026-12 (Before and After)
+Sections up to "Fixes made in FEAT-003" are the Before measurements. The final section "After re-render" holds the measured comparison, the refreshed tracker and the remaining items.
 Base: `5f65d8872` on branch `fix/foundation-rendered-conformance` (`origin/wecare.digital`). Method: static export built locally (`node scripts/generate-public-pages.js && node scripts/generate-vendor-css.js && npx next build --webpack`, 1589 pages), served from `out/`, measured in headless Chromium with Playwright. No source was changed for this document. Raw JSON: `/projects/sandbox/audit2-tools/before/*.json` (outside the repository), script `audit.mjs` beside it.
 
 ## Scope and limits
@@ -234,4 +235,57 @@ Left unchanged in the gallery: the selected tab keeps the inset 3 px bottom bar 
 | Bare buttons | 68 to 63 | Migrated: `VayuLokLocationActions` share (IconButton), `VayuLokSessionAlerts` toggle (secondary Button), `VayuLokCompare` retry (primary sm Button), two `DesignReference` specimen circles (IconButton). Kept: `Header` menu trigger (owner radius decision), `ErrorBoundary` raw buttons (crash fallback must not depend on shared components), `CustomerList` stat card (composite card), Sms/Voice/Inbox remove glyphs (would need a new accessible name) |
 | Ratchet | rawButtonTags 15, bareButtonUses 63, rawCheckboxInputs 2, localToggleClasses 8 | `bareButtonUses` lowered from 68 |
 
-Not changed because they are owner decisions: the Workspace `.layout .main-content button` 999 px rules in `inner-pages.css` and `inner-ux.css` (control radius family), Blog/pill simplification, 2 px vs 3 px focus ring, restoring CI gates. The AFTER re-render is FEAT-004.
+Not changed because they are owner decisions: the Workspace `.layout .main-content button` 999 px rules in `inner-pages.css` and `inner-ux.css` (control radius family), Blog/pill simplification, 2 px vs 3 px focus ring, restoring CI gates. The AFTER re-render is in the last section.
+
+## After re-render
+Method: clean rebuild (`node scripts/generate-public-pages.js && node scripts/generate-vendor-css.js && npx next build --webpack`), same 90 routes, same six configurations (280, 390, 768, 1024, 1280, 390 RTL), same harness `audit.mjs` and axe-core at 390 and 1280. Raw JSON: `/projects/sandbox/audit2-tools/after/*.json` (outside the repository), Before in `before/`. Chromium only; WebKit still cannot launch here.
+
+Unchanged and passing: all 90 routes return 200 and document overflow is 0 in all six configurations. No new failure group appears in After that was absent in Before (group comparison by rule, component and route count).
+
+| ID | Before | After | Result |
+|---|---|---|---|
+| F1 Amplify sign-in primary | 52 px, 999px radius, no glyph | 54 px, 13 px radius, 32 px circular glyph (`/workspace`, `/ws` gates, 25 routes) | Fixed |
+| F2 Amplify "Forgot your password?" | 33 to 35 px high (touch<44 on 25 routes) | 44 px minimum, no touch<44 finding | Fixed |
+| F3 Amplify password toggle | 50x42 px (touch<44 on 19 routes) | 44 px minimum, no touch<44 finding | Fixed |
+| F4 `nav-trigger` | 46x46 px, 10 px radius, 90 routes | Same, 90 routes | Unchanged, owner decision (radius 8/10/13, asserted by `verify_public_navigation_menu.mjs`) |
+| F5 `nc-location-share` | 44x44 px, 13 px radius, not circular | Circular shared `IconButton`, no finding | Fixed |
+| F6 Relay OS tabs | Flagged "no action glyph" | Still listed by the harness (`glyph={false}` by design for segmented choices, local overrides removed) | Reclassified, not a defect |
+| F7 Blog search focus | Reported as no change | Wrapper changes `#f3f9e0` to `#ebf5d2` with 2 px lime border on focus | Not reproduced (earlier probe read the hidden header field) |
+| F8 other inputs without ring | 19 `input.`, 4 `input.gl-input`, 2 `textarea`, 1 iframe | Same set flagged by the outline probe. The border and background probe found a visible change on all but the cross-origin `cl-frame` iframe | Re-verified, no source change |
+| F9 axe at 390 / 1280 | 131 / 129 violations | 3 / 2 violations | Mostly fixed |
+| F9 `region` on `.wc-pill` | 64 routes | 0 (`.wc-langbar` is `role="complementary"`) | Fixed |
+| F9 `region` on `.brand-badge-label` | 19 routes | 0 | Fixed |
+| F9 `landmark-one-main` | 19 routes | 0 (`AuthGate` is a `<main>`) | Fixed |
+| F9 `page-has-heading-one` | 25 routes | 0 (brand badge is an `<h1>`, no new wording) | Fixed |
+| F9 `color-contrast` `.ps-tip` | 3 routes | 2 routes (`/anew`, a post) | Remaining, fade-in transition sampled mid-animation, not a steady-state colour |
+| F9 `landmark-unique` on `/anew` | 1 | 1 | Remaining, owner copy and shelf card structure, not changed |
+| Inline notice `c-public-notice` | 8 px radius, white | 13 px radius, `#f3f9e0`, trailing 32 px glyph | Fixed |
+| Shared Tabs (gallery) | White, 2 px grey border, no lime selected state | V8 segmented lime selected state | Fixed |
+| Bare button ratchet `bareButtonUses` | 68 | 63 | Lowered by 5. rawButtonTags 15, rawCheckboxInputs 2, localToggleClasses 8 unchanged |
+| Focus probe, `ps-action` dock | `::after` bar | Same | Owner exception, unchanged |
+
+Remaining harness lines in After (14 groups, all pre-existing and explained above): `.ps-tip` contrast (2 routes), `landmark-unique` (1), Relay OS tab glyph (2 tabs, by design), `.rp-toggle` no glyph (by design), `nav-trigger` radius (owner), and eight focus-probe groups (dock exceptions, inputs whose focus is a border or background change, one cross-origin iframe).
+
+## V4-V14 tracker (after)
+| Item | State |
+|---|---|
+| V4 Forms | Complete for public forms rendered statically. Signed-in forms Pending (account) |
+| V5 Search | Complete: Blog search focus verified. Bare 10 px fields stay under the radius owner decision |
+| V6 Buttons | Complete for shared components, Amplify gate and migrated bare buttons. Pending owner decisions: `nav-trigger` radius, Workspace 999 px legacy rules |
+| V7 Contextual feedback | Complete: card and inline notice aligned |
+| V8 Selection | Complete for Tabs, checkbox and switch in the gallery. Public radio and switch are not rendered on static routes |
+| V9 Dialogs | Pending: not opened in this audit (earlier fixture captures exist) |
+| V10 Tables | Pending: not measured |
+| V11 Loading | Pending: not measured |
+| V12 Accessibility | Partly complete: axe shows 3 and 2 violations. Screen readers Pending |
+| V13 Legal acceptance | Pending: needs live payment test |
+| V14 Public typography | Complete: Inter 17 px body, 18 px actions |
+
+## CI status (after)
+`gh run list -R wecare-digital/wecare-digital -L 5` (REST) worked again. Newest: Auto-merge success and skipped (2026-12-10T02:22Z); CI failure for "Shop: restore compact five-colour cards and show registered SKUs" (`fix/shop-registered-skus-compact-five-colour-cards-20261210`, 44 s, another branch, not investigated here); CI success for "contracts: stop false failures from harmless refactors" (`chore/contracts-tolerant-matching`, 52 s); Auto-merge success. CI on this branch has not run because nothing is pushed.
+
+## Remaining items
+- Needs accounts: signed-in Workspace and WS screens, Vault, checkout payment with a real order, legal acceptance live.
+- Needs devices or engines: WebKit/Safari (cannot launch here: missing `libgstreamer`, `libgtk-4`, `cairo-gobject`), physical iOS and Android, foldables, VoiceOver, TalkBack, NVDA.
+- Owner decisions, unchanged: `nav-trigger` and `hdr-cart` 10 px radius, Workspace 999 px button rules, Blog/pill simplification, 2 px vs 3 px focus ring, restoring CI gates, dock focus bar exception.
+- Screenshots: `docs/design/foundation/screenshots/current/` (13 files, 704 KB), see the README in that folder.
