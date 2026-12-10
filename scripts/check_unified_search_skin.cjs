@@ -30,6 +30,15 @@ assert.match(mic, /border-radius:\s*var\(--public-search-mic-radius\)/, 'Rounded
 assert.match(mic, /color:var\(--public-forest-ink\)/, 'Homepage forest icon');
 assert.match(css, /:has\(> \.voice-search-status\.is-active\)[^\n]*\{display:none\}/, 'Listening replaces input without a second row');
 assert.match(mic, /background-color:\s*var\(--public-brand-lime\)/, 'Lime microphone fill');
+// Pin the effective late-loaded V6 rule, not just the earlier search CSS.
+const voice = read('src/components/VoiceSearchMic.tsx');
+const actionTheme = read('src/styles/public-button-theme.css');
+const voiceSelector = 'button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]';
+assert.ok(has(voice, '<IconButton data-wcs="components-voicesearchmic" variant="default" size="sm"') && has(voice, 'data-voice-search-mic="true"'), 'Microphone keeps the shared branded IconButton instead of quiet white tone');
+assert.ok(has(actionTheme, voiceSelector+':not(:disabled):not(.is-unavailable) { --wc-action-hover:var(--public-brand-lime); background-color:var(--public-brand-lime)!important; color:var(--public-forest-ink)!important; }'), 'Effective V6 microphone keeps lime and forest in all enabled states');
+assert.ok(has(actionTheme, voiceSelector+':is(:disabled,.is-unavailable) { background-color:var(--public-brand-lime)!important; color:var(--public-forest-ink)!important; opacity:.55!important; }'), 'Unavailable microphone retains the visible muted branded surface');
+assert.ok(has(actionTheme, voiceSelector+':not(:disabled)[aria-pressed="true"] { background-color:Highlight!important; color:HighlightText!important; }') && has(actionTheme, voiceSelector+':focus-visible { outline:2px solid Highlight!important;'), 'Forced-colours voice state and keyboard focus remain visible');
+assert.ok(has(actionTheme, ':is([data-public-search-field],[data-public-picker-search]) > '+voiceSelector+':focus-visible { background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;'), 'Integrated voice keyboard indicator remains visible on hover');
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
