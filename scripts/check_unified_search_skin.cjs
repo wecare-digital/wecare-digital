@@ -43,6 +43,8 @@ assert.ok(has(actionTheme, voiceSelector+':not(.is-listening) > [data-wc-action-
 console.log('Unified search skin source contract passed.');
 
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
+assert.ok(has(css, '.voice-search-waves i {display:block; inline-size:4px; block-size:16px; border-radius:4px; background:#b2d94c; animation:public-voice-wave 1.2s ease-in-out infinite}'), 'Approved Option B listening waveform colour, original size, shape and motion');
+assert.ok(has(css, '.voice-search-waves i:nth-child(2) {block-size:22px; animation-delay:-.25s}') && has(css, '.voice-search-waves i:nth-child(3) {animation-delay:-.5s}') && has(css, '@media(prefers-reduced-motion:reduce){.voice-search-waves i{animation:none}}'), 'Keep waveform geometry, staggered movement and reduced-motion behavior');
 
 assert.match(read("src/components/PublicSearchDropdown.tsx"), /PublicSearchLabel/, "picker integrated label");
 assert.match(read("src/components/Header.tsx"), /className="nav-result-family"/, "aligned result context");
