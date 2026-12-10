@@ -331,6 +331,10 @@
 [data-public-field-label] {display:inline-block;max-width:100%;box-sizing:border-box;padding:4px 10px;border-end-end-radius:7px;background:#e3efc6;color:var(--public-forest-ink);font:600 var(--public-outlined-label-size)/1.3 var(--font-sans);overflow-wrap:anywhere;transition:background-color var(--public-form-motion)}
 :is([data-public-search-field],[data-public-picker-search]):focus-within > [data-public-field-label-row] > [data-public-field-label] {background:var(--public-brand-lime)}
 :is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]) > input::placeholder {opacity:0!important}
+/* The approved voice-search reference includes the real search prompt below
+ * its permanent label, even when an empty field is automatically focused.
+ * Text-only fields and selected-city placeholders keep their existing rules. */
+:is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]):has(> button[data-voice-search-mic="true"]) > input:not([data-public-selected-placeholder])::placeholder {opacity:1!important;color:var(--public-forest-ink);font-weight:var(--public-body-weight)}
 /* A committed picker selection is not a duplicate search prompt. Keep it
  * visible while idle; an empty focused input remains ready for a new query. */
 [data-public-search-field] > input[data-public-selected-placeholder]:not(:focus)::placeholder {opacity:1!important;color:var(--public-forest-ink);font-weight:var(--public-body-weight)}
