@@ -123,15 +123,15 @@ function DropDocsPreviewFields (): React.ReactElement {
   const next = useRef( 2 );
   return <div className="osf-fields">
     <fieldset className="osf-fields" disabled aria-label="Drop Docs note preview">
-      <label className="osf-field"><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Tell our team what these documents are for." /><small>0 / 300</small></label>
+      <label className="osf-field" data-public-integrated-field=""><span>Note</span><textarea rows={ 4 } maxLength={ 300 } placeholder="Note" data-public-neutral-placeholder="" /><small>0 / 300</small></label>
     </fieldset>
     <h3>Documents</h3>
     { ids.map( ( id, index ) => <div key={ id } className="osf-fields">
       <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
         { ids.length > 1 && <Button data-wcs="components-orders-orderserviceform" variant="secondary" glyph={ false } className="drop-docs-remove" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</Button> }</div>
       <fieldset className="osf-fields" disabled aria-label={ `Document ${index + 1} preview` }>
-        <label className="osf-field"><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Enter document name" /></label>
-        <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
+        <label className="osf-field" data-public-integrated-field=""><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Document name" data-public-neutral-placeholder="" /></label>
+        <label className="osf-field" data-public-integrated-field=""><span>Choose file</span><input type="file" data-public-file-field="" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
           <small>PDF, JPG or PNG · Max 10 MB each · No ZIP or other archives</small></label>
       </fieldset>
     </div> ) }
