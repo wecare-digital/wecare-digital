@@ -102,6 +102,10 @@ Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw,
 | `--public-cta-height` | 54px |
 | `--public-cta-radius` | 13px |
 | `--public-cta-font-size` | 17px (mobile 18px) |
+| `--public-action-secondary-fill` | `#f3f9e0` (ordinary V6 secondary) |
+| `--public-action-primary-glyph-fill` | `#e8f5bd` (primary action circle) |
+| `--public-policy-surface` | Alias of `--public-action-primary-glyph-fill` (`#e8f5bd`); PolicyDetails reverses Checkout's resting fill and circle only |
+| `--public-action-processing-fill` | `#ebf5d2` (existing secondary hover) |
 | `--public-focus-ring` | 3px |
 | `--public-form-control-height` | 54px |
 | `--public-search-height` / `--public-search-compact-height` | 52px / 46px |

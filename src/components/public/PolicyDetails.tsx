@@ -52,9 +52,10 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
           margin:8px 0 0;max-inline-size:700px;min-inline-size:0;
           font-family:var(--font-sans);
         }
-        .wc-policy summary{
-          --public-action-fill:var(--public-policy-surface);
-          --public-button-hover:var(--public-brand-lime);
+        /* Owner-approved reversed Checkout colours, scoped to this native disclosure. */
+        .wc-policy > summary{
+          --wc-action-fill:var(--public-policy-surface);
+          --wc-action-glyph-fill:var(--public-brand-lime);
           inline-size:max-content;max-inline-size:100%;list-style:none;
         }
         .wc-policy summary::-webkit-details-marker{display:none}
