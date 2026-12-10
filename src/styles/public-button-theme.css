@@ -507,3 +507,26 @@ button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:not
   inline-size:24px;
   block-size:24px;
 }
+
+/* Search accessories retain the approved 32px inset disc in every state.
+   Scope to actual shared search fields, not other V6 icon actions. */
+@media(forced-colors:none) {
+  :is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic)[data-wc-action="icon"][data-wc-action-size="sm"] {
+    padding:6px!important;
+  }
+  :is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic)[data-wc-action="icon"]:not(:disabled):not([aria-disabled="true"]) {
+    --wc-action-hover:var(--public-brand-lime);
+    background-color:var(--public-brand-lime)!important;
+    background-clip:content-box!important;
+    color:var(--public-forest-ink)!important;
+  }
+  :is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic)[data-wc-action="icon"]:is(:disabled,[aria-disabled="true"]) {
+    background-clip:content-box!important;
+  }
+  :is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic)[data-wc-action="icon"]:focus-visible {
+    background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;
+    background-size:16px 2px!important;
+    background-position:center calc(100% - 9px)!important;
+    background-repeat:no-repeat!important;
+  }
+}
