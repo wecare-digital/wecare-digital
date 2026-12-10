@@ -500,7 +500,7 @@
   margin: 0;
   min-width: 0;
   background: var(--public-search-field-surface);
-  border-radius: var(--public-search-field-radius);
+  border-radius: var(--public-search-shell-radius);
 }
 .public-checkout-select .public-select-search:focus-within { background:var(--public-search-active-surface); border-color:var(--public-brand-lime); outline:none; outline-width:0; }
 .public-checkout-select .public-select-search input {
