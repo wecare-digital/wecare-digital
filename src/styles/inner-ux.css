@@ -787,12 +787,12 @@
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   box-sizing:border-box; min-inline-size:0; max-inline-size:100%;
   min-block-size:54px; padding:8px 10px 8px 12px; margin-block:8px;
-  background:var(--public-action-secondary-fill); border:0; border-radius:var(--public-cta-radius);
+  background:var(--public-action-secondary-fill); border:0; border-radius:var(--public-feedback-radius);
   color:var(--public-forest-ink); overflow-wrap:anywhere;
 }
-.wc-contextual-feedback__text { display:flex; flex:1; flex-direction:column; gap:3px; min-inline-size:0; }
-.wc-contextual-feedback__text strong { font:600 17px/1.3 var(--font-sans); }
-.wc-contextual-feedback__text small { font:400 14px/1.35 var(--font-sans); color:var(--warning); }
+.wc-contextual-feedback__text { display:flex; flex:1; flex-direction:column; gap:2px; min-inline-size:0; }
+.wc-contextual-feedback__text strong { font:600 var(--public-outlined-label-size)/1.3 var(--font-sans); }
+.wc-contextual-feedback__text small { font:400 12px/1.35 var(--font-sans); color:var(--public-field-placeholder-ink); }
 .wc-contextual-feedback__glyph { display:inline-grid; place-items:center; flex:0 0 32px; inline-size:32px; block-size:32px; border-radius:50%; background:var(--public-brand-lime); color:var(--public-forest-ink); }
 .wc-contextual-feedback__glyph > svg { inline-size:19px; block-size:19px; }
 @media(max-width:1024px), (pointer:coarse) { .wc-contextual-feedback__text strong { font-size:18px; } }
@@ -815,7 +815,7 @@
 [data-wc-unified-action-notice-host] { position:static; min-inline-size:0; max-inline-size:100%; margin:8px 0; }
 /* Reference 2: every outcome is the same pale green card; the status line and glyph carry the meaning. */
 [data-wc-action-feedback][data-notice-tone="warning"],
-[data-wc-action-feedback][data-notice-tone="error"] { background:var(--public-status-surface, var(--public-action-secondary-fill)); }
+[data-wc-action-feedback][data-notice-tone="error"] { background:var(--public-action-secondary-fill); }
 @media(forced-colors:active) { [data-wc-action-feedback][data-notice-tone="warning"], [data-wc-action-feedback][data-notice-tone="error"] { background:Canvas; } }
 .wc-contextual-feedback__glyph [data-field-feedback-glyph] { background:transparent!important; color:inherit!important; }
 
