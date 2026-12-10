@@ -36,13 +36,14 @@ import WorkspaceSearchField from './src/components/ui/WorkspaceSearchField';
 import Checkbox from './src/components/ui/Checkbox';
 window.__sharedFieldFixture={submitted:[],forbiddenChanges:0};
 function Fixture(){
- const [choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true),[checked,setChecked]=useState(false),[query,setQuery]=useState('');
+ const [choice,setChoice]=useState('a'),[publicChoice,setPublicChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true),[checked,setChecked]=useState(false),[query,setQuery]=useState('');
  const ws=window.__sharedFixtureShell==='ws';
  return <div className={ws?'ws-shell':'layout workspace-shell'}><main className={ws?'ws-main':'workspace-main main-content'}><form id="fixture" onSubmit={e=>e.preventDefault()} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:12,width:'100%',maxWidth:360}}>
  <div className="form-group"><label htmlFor="name">Name</label><input id="name" placeholder="Legacy hint"/></div>
  <div data-public-integrated-field=""><label htmlFor="first-name">First name</label><input id="first-name" placeholder="First name" data-public-neutral-placeholder=""/></div>
  <FieldFeedbackFrame state={invalid?'invalid':undefined} message={invalid?'Enter a complete email address.':undefined} id="email-error"><div data-public-integrated-field=""><label htmlFor="email">Email</label><input id="email" value={email} aria-invalid={invalid||undefined} aria-describedby={invalid?'email-error':undefined} onChange={e=>{setEmail(e.target.value);setInvalid(false)}}/></div></FieldFeedbackFrame>
  <Select name="filter" label="Filter" value={choice} onChange={setChoice} options={[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}/>
+ <Select name="searchableFilter" label="Searchable filter" menuClassName="public-checkout-select" value={publicChoice} onChange={setPublicChoice} options={[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}/>
  <DateField name="date" label="Date" value={date} onChange={setDate}/>
  <TimeField name="time" label="Time" value={time} onChange={setTime}/>
  <ColorField name="colour" label="Colour" value={color} onChange={setColor}/>
@@ -127,6 +128,19 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    };
    await armPopoverFirstFrame();await filter.click();await assertStaffPopover();await page.getByRole('option',{name:'Beta',exact:true}).click();
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('filter')),'b');
+   const searchableFilter=page.getByRole('combobox',{name:'Searchable filter',exact:true});
+   await searchableFilter.click();const publicPopup=page.locator('[data-ui-popover].public-checkout-select');await publicPopup.waitFor({state:'visible'});
+   const pickerSearch=publicPopup.getByRole('combobox',{name:'Search searchable filter',exact:true});
+   const pickerFrame=publicPopup.locator('[data-public-picker-search]');
+   assert.equal(await pickerFrame.locator(':scope > [data-public-field-label-row]').count(),1,'Public Select search keeps its connected label');
+   const assertPickerRadii=async state=>assert.deepEqual(await pickerSearch.evaluate(el=>({frame:getComputedStyle(el.closest('[data-public-picker-search]')).borderRadius,input:getComputedStyle(el).borderRadius})),{frame:'13px',input:'10px'},'Public Select search geometry: '+state);
+   await assertPickerRadii('empty');
+   await pickerSearch.fill('Beta');assert.equal(await publicPopup.getByRole('option').count(),1);await assertPickerRadii('filtered');
+   await publicPopup.getByRole('button',{name:'Clear search',exact:true}).click();
+   assert.equal(await pickerSearch.inputValue(),'');await assertPickerRadii('cleared');
+   await pickerSearch.fill('Beta');await pickerSearch.press('Enter');
+   assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('searchableFilter')),'b');
+   assert.ok(await searchableFilter.evaluate(el=>el===document.activeElement),'Search selection restores trigger focus');
    // The accessible name toggles show/hide details, so hold the button by its stable hook.
    await page.getByRole('button',{name:'Correction required — show details'}).waitFor();
    const info=page.locator('button[data-field-feedback-icon]');
