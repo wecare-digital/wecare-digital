@@ -94,20 +94,33 @@ async function shelf(page,role){
   await cards.first().waitFor({state:'visible'});
   const measured=await cards.evaluateAll((nodes,palette)=>{
     const probe=document.createElement('span');
-    probe.style.position='absolute';probe.style.visibility='hidden';
-    document.body.appendChild(probe);
-    const color=value=>{probe.style.color='';probe.style.color=value;return probe.style.color?getComputedStyle(probe).color:null;};
+    probe.style.cssText='all:initial!important;position:absolute!important;visibility:hidden!important;pointer-events:none!important;transition:none!important;';
     const prefix=palette==='commerce'?'--shop-card-':'--blog-card-';
-    try{return nodes.map(el=>{
+    // Resolve the original assigned palette value in its actual card context.
+    // Text-color rules and out-of-scope variables on a body-level probe must
+    // not influence comparisons of background and border colors.
+    function color(el,value){
+      if(!value||!CSS.supports('background-color',value))return null;
+      el.appendChild(probe);
+      try{
+        probe.style.setProperty('background-color',value,'important');
+        const resolved=getComputedStyle(probe).backgroundColor;
+        return resolved==='rgba(0, 0, 0, 0)'?null:resolved;
+      }finally{probe.remove();}
+    }
+    return nodes.map(el=>{
       const s=getComputedStyle(el);
-      return {fill:s.backgroundColor,edge:s.borderTopColor,width:s.borderTopWidth,radius:s.borderTopLeftRadius,expectedFill:color(el.style.getPropertyValue(prefix+'fill').trim()),expectedEdge:color(el.style.getPropertyValue(prefix+'accent').trim())};
-    });}finally{probe.remove();}
+      const fill=s.backgroundColor,edge=s.borderTopColor,width=s.borderTopWidth,radius=s.borderTopLeftRadius;
+      const assignedFill=el.style.getPropertyValue(prefix+'fill').trim();
+      const assignedEdge=el.style.getPropertyValue(prefix+'accent').trim();
+      return {fill,edge,width,radius,assignedFill,assignedEdge,expectedFill:color(el,assignedFill),expectedEdge:color(el,assignedEdge)};
+    });
   },role);
   assert.ok(measured.length>0,'real shelf cards');
   for(const card of measured){
-    assert.ok(card.expectedFill&&card.expectedEdge,'existing assigned palette pair');
-    assert.equal(card.fill,card.expectedFill,'shared palette background');
-    assert.equal(card.edge,card.expectedEdge,'shared palette border');
+    assert.ok(card.expectedFill&&card.expectedEdge,'existing assigned palette pair '+JSON.stringify(card));
+    assert.equal(card.fill,card.expectedFill,'shared palette background '+JSON.stringify(card));
+    assert.equal(card.edge,card.expectedEdge,'shared palette border '+JSON.stringify(card));
     assert.equal(card.width,'1px','shared border width');
     assert.equal(card.radius,'13px','shared shelf radius');
   }
