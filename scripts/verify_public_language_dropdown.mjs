@@ -61,7 +61,7 @@ try{
         assert.deepEqual(searchSkin,{radius:'13px',bg:'rgb(235, 245, 210)',bottom:'2px',shadow:'none',top:'2px',left:'2px',right:'2px',color:'rgb(209, 244, 112)'},tag+' tonal active search with lime perimeter');
         assert.equal(outlineStyle,'solid');assert.equal(outline,'2px');
         if(focusVisible){assert.equal(focusSize,'24px 2px');assert.match(focusImage,/linear-gradient/);}assert.equal(inputShadow,'none');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0',tag+' focused language hint hidden');
+        assert.equal(await field.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1',tag+' shared focused language prompt visible');
         assert.equal(layout.row.radius,'6px');
         assert.equal(layout.row.background,'rgb(209, 244, 112)');
         assert.ok(layout.row.height>=48&&layout.row.inset>=6,tag+' selected language inset and target');

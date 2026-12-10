@@ -55,7 +55,7 @@ for (const ink of ['6f8440','637b39']) for (const surface of ['ffffff','f3f9e0',
 assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible forest typing caret');
 assert.match(css,/\[data-public-picker-search\] > input:focus\s*\{[^}]*caret-color:var\(--public-brand-green\)/,'Visible picker caret');
 assert.match(css,/@media\s*\(forced-colors:active\)\s*\{[\s\S]*?\[data-public-search-field\]:focus-within,\[data-public-picker-search\]:focus-within,[\s\S]*?outline:2px solid Highlight\s*!important;\s*outline-offset:-2px\s*!important/,'System focus wins competing zero-outline resets in forced colours');
-assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Only the focused visual placeholder is hidden');
+assert.match(css,/\[data-public-search-field\] > input\[type="search"\]:focus::placeholder,\s*\[data-public-picker-search\] > input:focus::placeholder\s*\{\s*opacity: 0;\s*\}/,'Base focused placeholder rule retained for text-only and selected-location search');
 assert.ok(has(css, '--public-search-underline: transparent;') && has(css, '--public-search-focus-shadow: none;'),'No duplicate input underline');
 assert.match(tokens,/--public-search-field-surface:\s*#f3f9e0\s*;/,'Approved pale lime resting tint');
 assert.match(css,/\[data-public-search-field\] > button\.voice-search-mic\s*\{[^}]*border-inline-start: 0;[^}]*border-radius:var\(--public-search-mic-radius\);[^}]*background-color:var\(--public-brand-lime\)/,'No accessory divider, rounded lime microphone');

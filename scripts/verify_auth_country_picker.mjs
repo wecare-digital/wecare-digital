@@ -37,7 +37,7 @@ try {
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderBottomWidth),'0px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'0');
+      assert.equal(await search.evaluate(el=>getComputedStyle(el,'::placeholder').opacity),'1');
       const rect = await panel.evaluate(el => {
         const a = el.getBoundingClientRect(), v = window.visualViewport;
         const left = v?.offsetLeft ?? 0, top = v?.offsetTop ?? 0;
