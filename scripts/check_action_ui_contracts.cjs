@@ -114,8 +114,8 @@ for (const [name, pattern] of Object.entries({
   'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search(?: loaded orders| orders)?")/,
   'Orders heading': />Your orders<\/h2>/,
   'Orders row contents are vertically centered': /(?::global\(\.ord-td\)|\.ord-td)\s*\{[^}]*\bvertical-align:\s*middle\b/,
-  'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
-  'Orders focusable Copy button': /type="button"\s+className="ord-copy"/,
+  'Orders named Copy action': /(?:aria-label|ariaLabel)=\{[^}]*Copy order ID/,
+  'Orders focusable Copy button': /<IconButton[^>]*className="ord-copy"/,
   'Orders keyboard fallback': /selectText\( document\.getElementById/,
   'Orders stale clipboard suppression': /requestId !== copyRequestId\.current/,
 })) {
@@ -603,3 +603,27 @@ assert.match(read('src/components/PillButton.tsx'), /<ActionLink variant="primar
 assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButtonElement, ButtonProps>/, 'Shared Button forwards native focus ref');
 assert.match(read('src/components/cart/CartPage.tsx'), /<Button\s+className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"\s+ref=\{ checkoutButton \}/, 'Cart checkout shares Button and preserves focus target');
 assert.match(read('src/components/cart/CartPage.tsx'), /<IconButton\s+className="cart-remove"\s+icon="delete"\s+variant="danger"/, 'Cart remove uses the shared neutral destructive icon');
+
+// Copy buttons keep their original label; state is a glyph, never swapped wording.
+for (const file of [
+  'src/components/ContactCardBubble.tsx',
+  'src/components/PublicShare.tsx',
+  'src/components/security/TotpSetup.tsx',
+  'src/components/workspace/messaging/Links.tsx',
+  'src/components/workspace/whatsapp/calling.tsx',
+  'src/components/workspace/whatsapp/groups.tsx',
+  'src/components/workspace/pay/PayFlow.tsx',
+]) {
+  const source = read(file);
+  assert.doesNotMatch(source, /'Done\.'|"Done\."/, 'No added "Done." copy wording: ' + file);
+  assert.doesNotMatch(source, /Couldn't complete\. Try again\./, 'No added failure copy wording: ' + file);
+}
+for (const file of [
+  'src/components/ContactCardBubble.tsx',
+  'src/components/security/TotpSetup.tsx',
+  'src/components/workspace/whatsapp/calling.tsx',
+  'src/components/workspace/whatsapp/groups.tsx',
+]) {
+  assert.match(read(file), /status=\{[^}]*'done'/, 'Copy button shows state with the shared glyph: ' + file);
+  assert.match(read(file), /<CopyAnnouncer\b/, 'Copy result is announced: ' + file);
+}

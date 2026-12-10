@@ -293,14 +293,14 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
         <nav aria-label="Commerce sections" style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
           {(['products'] as Tab[]).map(id => (
-            <button type="button" key={id} onClick={() => setTab(id)}
+            <Button variant="secondary" glyph={ false } key={id} onClick={() => setTab(id)}
               aria-pressed={tab === id}
               style={{
                 padding: '10px 14px', borderRadius: 8,
                 border: '1px solid #bdd0c7',
                 background: tab === id ? '#1b4837' : '#fff',
                 color: tab === id ? '#fff' : '#1b4837',
-              }}>{id === 'products' ? 'Products & variants' : 'Publishing'}</button>
+              }}>{id === 'products' ? 'Products & variants' : 'Publishing'}</Button>
           ))}
         </nav>
 
@@ -320,7 +320,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
               <WorkspaceSearchField label="Search products" value={search} onChange={setSearch} style={{width:"100%"}} />
               <div style={{ maxHeight: 530, overflowY: 'auto', marginTop: 12 }}>
                 {filtered.map(p => (
-                  <button type="button" key={p.id} onClick={() => showProduct(p)}
+                  <Button variant="bare" key={p.id} onClick={() => showProduct(p)}
                     style={{ ...rowStyle, width: '100%', background: selected?.id === p.id ? '#e8f3ed' : '#fff',
                       borderTop: 'none', borderLeft: 'none', borderRight: 'none', cursor: 'pointer', textAlign: 'left' }}>
                     {p.imageRefs?.[0] && <img src={p.imageRefs[0]} alt=""
@@ -332,7 +332,7 @@ const CatalogPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
                       <span style={{ ...muted, display: 'block' }}>Website intent: {p.websiteEnabled === true ? 'Enabled' : 'Off'} · WhatsApp intent: {p.metaEnabled === true ? 'Enabled' : 'Off'}</span>
                     </span>
                     <strong>{formatINR(p.priceMinor ?? Math.min(...p.variants.map(v => v.priceMinor)))}</strong>
-                  </button>
+                  </Button>
                 ))}
                 {filtered.length === 0 && <p>No matching AWS products.</p>}
               </div>

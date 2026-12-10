@@ -5,6 +5,7 @@ import { type Due } from './CustomerDues';
 import { requestHref } from '../../lib/orderActionRoute';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { formatPaiseINR } from '../../lib/money';
+import Button from '../ui/Button';
 
 /** Multiple account dues require an explicit exact-invoice choice. Never bind
  * an unrelated invoice to the order whose menu opened this panel. */
@@ -20,7 +21,7 @@ export default function OrderDueChooser ( { dues, onClose, requestPage = false }
           <Link className="osf-action" data-wc-action="secondary" href={ href }>Review &amp; Pay</Link>
         </div>;
       } ) }
-      <button className="osf-action" data-wc-action="secondary" type="button" onClick={ onClose }>Cancel</button>
+      <Button variant="secondary" glyph={ false } className="osf-action" onClick={ onClose }>Cancel</Button>
     </div>
   </OrderServiceFrame>;
 }

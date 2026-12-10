@@ -1764,12 +1764,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         { step.code }
                       </pre>
                       <Button variant="secondary" size="sm" style={ { position: 'absolute', top: '8px', right: '8px' } }
+                        status={ copy.isCopied( step.code! ) ? 'done' : copy.isFailed( step.code! ) ? 'failed' : 'idle' }
                         type="button"
                         aria-label="Copy calling example code"
                         onClick={ ( e ) => { e.stopPropagation(); copyCode( step.code! ); } }
                        
                       >
-                        { copy.isCopied( step.code! ) ? 'Done.' : copy.isFailed( step.code! ) ? "Couldn't complete. Try again." : 'Copy' }
+                        Copy
                       </Button>
                       <CopyAnnouncer copied={ copy.isCopied( step.code! ) } failed={ copy.isFailed( step.code! ) } />
                     </div>
@@ -1834,12 +1835,12 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
               <div style={ { fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 10 } }>Select Phone Number</div>
               <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap' } }>
                 { PHONE_NUMBERS.map( ( p, i ) => (
-                  <button key={ i } onClick={ () => { setSettingsPhone( p ); } }
+                  <Button variant={ settingsPhone.metaId === p.metaId ? 'primary' : 'secondary' } glyph={ false } key={ i } onClick={ () => { setSettingsPhone( p ); } }
                     style={ { padding: '8px 16px', borderRadius: 6, border: settingsPhone.metaId === p.metaId ? '2px solid var(--accent)' : '1px solid #ddd', background: settingsPhone.metaId === p.metaId ? 'var(--bg-secondary)' : '#fff', cursor: 'pointer', fontSize: 'var(--text-sm)' } }>
                     { p.name } ({ p.display })
                     { p.callingReady && <span style={ { marginLeft: 6, fontSize: 'var(--text-xs)', color: 'var(--accent)' } }>Ready</span> }
                     { !p.callingReady && <span style={ { marginLeft: 6, fontSize: 'var(--text-xs)', color: 'var(--accent)' } }>Needs 2K</span> }
-                  </button>
+                  </Button>
                 ) ) }
               </div>
               <div style={ { marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import Button from '../../ui/Button';
 
 /**
  * Consent-as-EVIDENCE for one customer. Replaces the boolean/percentage anti-pattern.
@@ -139,7 +140,7 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
           <label>Source<select value={ source } onChange={ e => setSource( e.target.value ) }>{ SOURCES.map( s => <option key={ s } value={ s }>{ s }</option> ) }</select></label>
           <label className="cp-ref">Evidence reference<input type="text" value={ reference } placeholder="form id, message id, ticket…" onChange={ e => setReference( e.target.value ) } /></label>
         </div>
-        <button type="button" className="cp-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</button>
+        <Button data-wcs="components-workspace-customers-consentpanel" variant="secondary" size="sm" glyph={ false } className="cp-btn" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</Button>
       </div>
 
       <style jsx>{`
@@ -160,8 +161,8 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
         .cp-form label{display:flex;flex-direction:column;gap:3px;font-size:var(--text-xs);color:var(--text-muted,#6b7280)}
         .cp-form select,.cp-form input{min-height:44px;border:1px solid var(--border,#d1d5db);border-radius:8px;padding:0 8px;font-size:var(--text-sm);background:#fff;color:var(--text,#111)}
         .cp-ref{grid-column:1/-1}
-        .cp-btn{min-height:44px;border:1px solid var(--accent,#1a1a1a);border-radius:10px;background:var(--accent,#1a1a1a);color:#fff;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer}
-        .cp-btn:disabled{opacity:.5;cursor:not-allowed}
+        .cp-btn{min-height:44px;border:1px solid var(--accent,#1a1a1a);border-radius:10px;background:var(--accent,#1a1a1a);color:#fff;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer} :global([data-wcs="components-workspace-customers-consentpanel"].cp-btn){min-height:44px;border:1px solid var(--accent,#1a1a1a);border-radius:10px;background:var(--accent,#1a1a1a);color:#fff;font-size:var(--text-sm);font-weight:700;padding:0 18px;cursor:pointer}
+        .cp-btn:disabled{opacity:.5;cursor:not-allowed} :global([data-wcs="components-workspace-customers-consentpanel"].cp-btn:disabled){opacity:.5;cursor:not-allowed}
         @media(forced-colors:active){.cp-channel,.cp-record,.cp-form select,.cp-form input{border-color:CanvasText}}
       `}</style>
     </div>

@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
-import ActionGlyph from './ui/ActionGlyph';
 import IconButton from './ui/IconButton';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
@@ -210,6 +209,8 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
     }
     if ( panelOpen && dialog ) {
       try { if ( !dialog.open ) dialog.showModal(); }
+      // A browser that cannot open the modal must drop the panel in the same pass; deferring it would leave the dialog half-open.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       catch { setPanelOpen( false ); return; }
       // Focus without scrolling the underlying reading position.
       nav.querySelector<HTMLInputElement>( 'input[type="search"]' )?.focus( { preventScroll: true } );
@@ -343,9 +344,9 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         onClick={ event => { if ( event.target !== event.currentTarget ) return; const r = event.currentTarget.getBoundingClientRect(); if ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom ) closePanel(); } }>
         <IconButton icon="close" appearance="public" className="lgd-close-panel" ariaLabel="Close" onClick={ () => closePanel() } />
       </dialog>
-      { ( showContentsShortcut || panelOpen ) && <button ref={ shortcutRef } type="button" className="lgd-return-to-contents" aria-label="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-wc-action="icon" data-public-ui="">
-        <ActionGlyph><svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg></ActionGlyph>
-      </button> }
+      { ( showContentsShortcut || panelOpen ) && <IconButton data-wcs="components-legaldocument" ref={ shortcutRef } className="lgd-return-to-contents" ariaLabel="Open page contents" title="Contents" aria-controls={ indexId } aria-haspopup="dialog" aria-expanded={ panelOpen } onClick={ openIndex } data-public-ui="">
+        <svg viewBox={ CONTENTS_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ CONTENTS_ICON } /></svg>
+      </IconButton> }
 
       { sections.map( section => {
         const sub = section.number.includes( '.' );
@@ -492,9 +493,13 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           display:grid;place-items:center;position:fixed;
           left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
           transition:transform .18s ease;
+        } :global([data-wcs="components-legaldocument"].lgd-return-to-contents){
+          display:grid;place-items:center;position:fixed;
+          left:max(16px,var(--safe-left));bottom:calc(16px + var(--safe-bottom));z-index:20;
+          transition:transform .18s ease;
         }
-        .lgd-return-to-contents svg{fill:currentColor}
-        .lgd-return-to-contents:active{transform:scale(.94)}
+        .lgd-return-to-contents svg{fill:currentColor} :global([data-wcs="components-legaldocument"].lgd-return-to-contents) svg{fill:currentColor}
+        .lgd-return-to-contents:active{transform:scale(.94)} :global([data-wcs="components-legaldocument"].lgd-return-to-contents:active){transform:scale(.94)}
         .lgd-toc-group-summary{
           display:flex;align-items:center;gap:10px;min-height:var(--tap-min);box-sizing:border-box;
           cursor:pointer;list-style:none;color:var(--public-brand-green);border-radius:var(--public-control-radius);
@@ -539,7 +544,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-children{margin:2px 0 8px 12px;padding-inline-start:8px;border-inline-start:2px solid var(--public-hairline)}
         .lgd-child-link{padding-block:8px}
         @media (hover:hover) and (pointer:fine){.lgd-toc-link:not([aria-current="location"]):hover,.lgd-toc-group-summary:not(.is-current):hover{background:var(--public-brand-lime)}}
-        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:3px}
+        .lgd-return-to-contents:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:3px} :global([data-wcs="components-legaldocument"].lgd-return-to-contents:focus-visible){outline:2px solid var(--public-control-focus);outline-offset:3px}
         .lgd-toc-link:focus-visible,.lgd-toc-group-summary:focus-visible{
           outline:var(--public-focus-ring) solid var(--public-control-focus);outline-offset:-2px;
         }
@@ -548,7 +553,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         @media(forced-colors:active){.lgd-toc-num{border-block-end-color:CanvasText}.lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{outline:2px solid Highlight;outline-offset:-2px}}
         @media(prefers-reduced-motion:reduce){
           .lgd-group-chevron,.lgd-toc-search input,.lgd-return-to-contents{transition:none}
-          .lgd-return-to-contents:active{transform:none}
+          .lgd-return-to-contents:active{transform:none} :global([data-wcs="components-legaldocument"].lgd-return-to-contents:active){transform:none}
         }
 
         /* scroll-margin-top clears the fixed 108px header. Without it, following a

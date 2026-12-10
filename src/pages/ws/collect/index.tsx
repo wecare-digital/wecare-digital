@@ -21,6 +21,7 @@ import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import CollectCreatePanel from '../../../components/ws/collect/CollectCreatePanel';
 import CollectLogPanel from '../../../components/ws/collect/CollectLogPanel';
+import Tabs from '../../../components/ui/Tabs';
 import VaultPanel from '../../../components/ws/collect/VaultPanel';
 import VaultPdfPreview from '../../../components/workspace/pay/VaultPdfPreview';
 import type { WsCollectPreview } from '../../../components/ws/collect/preview';
@@ -58,20 +59,7 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
             <p className="wsc-sub">Custom invoices, payment and receipt evidence, and the private Vault — all amounts are server-owned.</p>
           </header>
 
-          <div className="wsc-tabs" role="tablist" aria-label="Collect sections">
-            { TABS.map( t => (
-              <button
-                key={ t.id }
-                type="button"
-                role="tab"
-                aria-selected={ tab === t.id }
-                className={ `wsc-tab ${ tab === t.id ? 'on' : '' }` }
-                onClick={ () => switchTab( t.id ) }
-              >
-                { t.label }
-              </button>
-            ) ) }
-          </div>
+          <Tabs className="wsc-tabs" items={ TABS } activeTab={ tab } onChange={ id => switchTab( id as Tab ) } />
 
           <div className="wsc-grid">
             <div className="wsc-panel" role="tabpanel">

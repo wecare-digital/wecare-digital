@@ -229,10 +229,10 @@ const ContactActivityTimeline: React.FC<{ phone: string; contactId: string; crea
   return (
     <div style={{ marginTop: 20, borderTop: '2px solid #f3f4f6', paddingTop: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <button onClick={() => setExpanded(!expanded)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)' }}>
+        <Button variant="ghost" glyph={ false } size="sm" onClick={() => setExpanded(!expanded)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--accent)' }}>
           <span style={{ transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', display: 'inline-block' }}>▶</span>
           Activity ({activities.length})
-        </button>
+        </Button>
       </div>
       {expanded && (
         <div>
@@ -1395,9 +1395,9 @@ const Customers: React.FC<PageProps> = () => {
             <AddUserIcon />
             <span>Add customer</span>
           </Button>
-          <button onClick={() => setShowImport(!showImport)} title="Import customers" aria-label="Import customers" className="contacts-icon-action">
+          <IconButton variant="ghost" size="sm" onClick={() => setShowImport(!showImport)} title="Import customers" ariaLabel="Import customers" className="contacts-icon-action">
             <UploadIcon />
-          </button>
+          </IconButton>
           <IconButton icon="download" onClick={handleExport} tooltip="Export all contacts" ariaLabel="Export all contacts" />
           <IconButton icon="refresh" onClick={() => loadContacts()} tooltip="Refresh" ariaLabel="Refresh customers" />
           <Button variant="secondary" onClick={() => setShowManageData(true)} title="Review customer data quality">
@@ -1406,9 +1406,9 @@ const Customers: React.FC<PageProps> = () => {
 
           {/* Column visibility */}
           <div style={{ position: 'relative' }}>
-            <button onClick={() => setShowColMenu(!showColMenu)} title="Toggle columns" aria-label="Toggle columns" className="contacts-icon-action">
+            <IconButton variant="ghost" size="sm" onClick={() => setShowColMenu(!showColMenu)} title="Toggle columns" ariaLabel="Toggle columns" className="contacts-icon-action">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0H5a2 2 0 0 1-2-2v-4m6 6h10a2 2 0 0 0 2-2v-4M3 9h18M3 15h18"/></svg>
-            </button>
+            </IconButton>
             {showColMenu && (
               <div style={{ position: 'absolute', top: '100%', right: 0, marginTop: 4, background: '#fff', border: '2px solid #f3f4f6', borderRadius: 13, padding: 8, zIndex: 50, minWidth: 160, boxShadow: '0 4px 12px rgba(0,0,0,0.08)' }}>
                 {ALL_COLUMNS.map(col => (
@@ -1567,7 +1567,7 @@ const Customers: React.FC<PageProps> = () => {
                               {c.phoneVerifiedAt && <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--accent)', background: 'var(--lime)', whiteSpace: 'nowrap' }}>✓ WhatsApp verified</span>}
                               {c.emailVerifiedAt && <span style={{ display: 'inline-block', padding: '3px 10px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--accent)', background: 'var(--lime)', whiteSpace: 'nowrap' }}>✓ Email verified</span>}
                               <div style={{ position: 'relative' }}>
-                                <button 
+                                <IconButton icon="add" variant="ghost" size="sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     if (showTagMenu === c.contactId) {
@@ -1585,31 +1585,9 @@ const Customers: React.FC<PageProps> = () => {
                                     }
                                   }} 
                                   title="Add tag"
-                                  style={{ 
-                                    width: 24, 
-                                    height: 24, 
-                                    borderRadius: '50%', 
-                                    border: '2px solid var(--accent)', 
-                                    background: '#fff', 
-                                    cursor: 'pointer', 
-                                    display: 'flex', 
-                                    alignItems: 'center', 
-                                    justifyContent: 'center', 
-                                    padding: 0, 
-                                    flexShrink: 0,
-                                    position: 'relative'
-                                  } as React.CSSProperties}
-                                >
-                                  <span style={{ 
-                                    position: 'absolute',
-                                    fontSize: 'var(--text-xl)', 
-                                    fontWeight: 300, 
-                                    color: 'var(--accent)',
-                                    lineHeight: 1,
-                                    fontFamily: 'Arial, sans-serif',
-                                    userSelect: 'none'
-                                  }}>+</span>
-                                </button>
+                                  ariaLabel="Add tag"
+                                  style={{ flexShrink: 0 }}
+                                />
                               </div>
                             </div>
                       ) }] : []),
@@ -1769,16 +1747,16 @@ const Customers: React.FC<PageProps> = () => {
         {/* Pagination */}
         {totalPages >= 1 && (
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8, marginTop: 16 }}>
-            <button onClick={() => setCurrentPage(1)} disabled={safeCurrentPage <= 1} title="First page" className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage <= 1 ? 'default' : 'pointer', opacity: safeCurrentPage <= 1 ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>«</button>
-            <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage <= 1} className="customer-page-btn" style={{ padding: '6px 12px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage <= 1 ? 'default' : 'pointer', opacity: safeCurrentPage <= 1 ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>‹</button>
+            <Button variant="secondary" glyph={ false } size="sm" onClick={() => setCurrentPage(1)} disabled={safeCurrentPage <= 1} title="First page" className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage <= 1 ? 'default' : 'pointer', opacity: safeCurrentPage <= 1 ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>«</Button>
+            <Button variant="secondary" glyph={ false } size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={safeCurrentPage <= 1} className="customer-page-btn" style={{ padding: '6px 12px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage <= 1 ? 'default' : 'pointer', opacity: safeCurrentPage <= 1 ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>‹</Button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).filter(p => p === 1 || p === totalPages || Math.abs(p - safeCurrentPage) <= 1).map((p, idx, arr) => (
               <React.Fragment key={p}>
                 {idx > 0 && arr[idx - 1] !== p - 1 && <span style={{ color: '#9ca3af' }}>…</span>}
-                <button onClick={() => setCurrentPage(p)} className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: p === safeCurrentPage ? 'var(--accent)' : '#fff', color: p === safeCurrentPage ? '#fff' : '#374151', fontWeight: p === safeCurrentPage ? 600 : 400, cursor: 'pointer', fontSize: 'var(--text-sm)' }}>{p}</button>
+                <Button variant={ p === safeCurrentPage ? 'primary' : 'secondary' } glyph={ false } size="sm" onClick={() => setCurrentPage(p)} className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: p === safeCurrentPage ? 'var(--accent)' : '#fff', color: p === safeCurrentPage ? '#fff' : '#374151', fontWeight: p === safeCurrentPage ? 600 : 400, cursor: 'pointer', fontSize: 'var(--text-sm)' }}>{p}</Button>
               </React.Fragment>
             ))}
-            <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage >= totalPages} className="customer-page-btn" style={{ padding: '6px 12px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage >= totalPages ? 'default' : 'pointer', opacity: safeCurrentPage >= totalPages ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>›</button>
-            <button onClick={() => setCurrentPage(totalPages)} disabled={safeCurrentPage >= totalPages} title="Last page" className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage >= totalPages ? 'default' : 'pointer', opacity: safeCurrentPage >= totalPages ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>»</button>
+            <Button variant="secondary" glyph={ false } size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={safeCurrentPage >= totalPages} className="customer-page-btn" style={{ padding: '6px 12px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage >= totalPages ? 'default' : 'pointer', opacity: safeCurrentPage >= totalPages ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>›</Button>
+            <Button variant="secondary" glyph={ false } size="sm" onClick={() => setCurrentPage(totalPages)} disabled={safeCurrentPage >= totalPages} title="Last page" className="customer-page-btn" style={{ padding: '6px 10px', border: '2px solid #f3f4f6', borderRadius: 13, background: '#fff', cursor: safeCurrentPage >= totalPages ? 'default' : 'pointer', opacity: safeCurrentPage >= totalPages ? 0.4 : 1, fontSize: 'var(--text-sm)' }}>»</Button>
           </div>
         )}
       </div>
@@ -1854,11 +1832,11 @@ const Customers: React.FC<PageProps> = () => {
           {TAG_OPTIONS.map(tag => {
             const active = (contactTags[showTagMenu] || []).includes(tag);
             return (
-              <button key={tag} onClick={() => toggleTag(showTagMenu, tag)} style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', padding: '6px 10px', border: 'none', background: active ? 'var(--bg-secondary)' : 'transparent', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', textAlign: 'left' }}>
+              <Button variant="bare" key={tag} onClick={() => toggleTag(showTagMenu, tag)} style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', padding: '6px 10px', border: 'none', background: active ? 'var(--bg-secondary)' : 'transparent', borderRadius: 8, fontSize: 'var(--text-sm)', cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ width: 12, height: 12, borderRadius: '50%', background: TAG_COLORS[tag] }}></span>
                 {tag}
                 {active && <span style={{ marginLeft: 'auto', color: 'var(--accent)', fontWeight: 600 }}>✓</span>}
-              </button>
+              </Button>
             );
           })}
         </div>

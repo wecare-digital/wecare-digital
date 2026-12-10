@@ -7,25 +7,24 @@ export type { ProductCataloguePrice } from './productPriceMatch';
 export function useProductCataloguePrice (slug: string, variantId: string, contribution = false): ProductCataloguePrice {
   const key = JSON.stringify([slug,variantId,contribution]);
   const [result,setResult] = useState<{key:string;value:ProductCataloguePrice} | null>(null);
+  const missing = !slug || !variantId;
   useEffect(()=>{
-    if (!slug || !variantId) {
-      setResult({key,value:{state:'unavailable'}});
-      return;
-    }
+    if (missing) return;
     let controller:AbortController | undefined;
-    const refresh=()=>{
+    const refresh=(announce=true)=>{
       controller?.abort();
       const run=new AbortController();
       controller=run;
-      setResult({key,value:{state:'loading'}});
+      if(announce)setResult({key,value:{state:'loading'}});
       void fetchShopCataloguePrices(run.signal).then(data=>{
         if(!run.signal.aborted) setResult({key,value:matchProductPrice(contribution?data.requests.contribute:data.shop[slug],variantId,contribution)});
       }).catch(()=>{if(!run.signal.aborted)setResult({key,value:{state:'unavailable'}});});
     };
-    refresh();
+    refresh(false);
     const onFocus=()=>{if(document.visibilityState==='visible')refresh();};
     window.addEventListener('focus',onFocus);
     return ()=>{controller?.abort();window.removeEventListener('focus',onFocus);};
-  },[key,slug,variantId,contribution]);
+  },[key,missing,slug,variantId,contribution]);
+  if (missing) return {state:'unavailable'};
   return result?.key===key?result.value:{state:'loading'};
 }

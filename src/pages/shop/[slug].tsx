@@ -138,8 +138,8 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
                 page, /shop/merchandise/: that is the only multi-variant product in the snapshot,
                 and /shop/kiosk/ is single-variant and renders nothing here.
 
-                THE WRAPPING <label> IS GONE AND THE COMPONENT OWNS THE PAIR. A <button
-                role="combobox"> inside a <label> is still associated - a button is a labelable
+                THE WRAPPING <label> IS GONE AND THE COMPONENT OWNS THE PAIR. A button
+                with role="combobox" inside a <label> is still associated - a button is a labelable
                 element - so the accessible name would be computed by walking the label's subtree,
                 which now contains the trigger's own caption: "Fit and size Choose your fit and
                 size". Dropping the wrapper and passing label="Fit and size" makes the name

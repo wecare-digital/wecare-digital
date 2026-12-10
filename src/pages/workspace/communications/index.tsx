@@ -241,11 +241,11 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
               <h3>{ group.title }</h3>
               <div className="manage-list">
                 { group.items.map( ( item ) => (
-                  <button key={ item.id } type="button" className="manage-row"
+                  <Button data-wcs="pages-workspace-communications-index" variant="bare" key={ item.id } className="manage-row"
                     onClick={ () => go( 'manage', 'whatsapp', item.id ) }>
                     <span><strong>{ item.label }</strong><small>{ item.detail }</small></span>
                     <span aria-hidden="true">›</span>
-                  </button>
+                  </Button>
                 ) ) }
               </div>
             </section>
@@ -326,12 +326,12 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
         </header>
 
         <nav className="comms-tabs" aria-label="Communications">
-          <button type="button" className={ view === 'inbox' ? 'active' : '' }
+          <Button data-wcs="pages-workspace-communications-index" variant={ view === 'inbox' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'inbox' ? 'active' : '' }
             aria-current={ view === 'inbox' ? 'page' : undefined }
-            onClick={ () => go( 'inbox' ) }>Inbox</button>
-          <button type="button" className={ view === 'manage' ? 'active' : '' }
+            onClick={ () => go( 'inbox' ) }>Inbox</Button>
+          <Button data-wcs="pages-workspace-communications-index" variant={ view === 'manage' ? 'primary' : 'secondary' } glyph={ false } className={ view === 'manage' ? 'active' : '' }
             aria-current={ view === 'manage' ? 'page' : undefined }
-            onClick={ () => go( 'manage' ) }>Manage</button>
+            onClick={ () => go( 'manage' ) }>Manage</Button>
         </nav>
 
         <Suspense fallback={ <div className="comms-loading">Loading…</div> }>
@@ -351,14 +351,14 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
                   </div>
                   <div className="manage-list">
                     { group.items.map( ( item ) => (
-                      <button key={ item.id } type="button" className="manage-row"
+                      <Button data-wcs="pages-workspace-communications-index" variant="bare" key={ item.id } className="manage-row"
                         onClick={ () => openManageItem( item.id ) }>
                         <span>
                           <strong>{ item.label }</strong>
                           <small>{ item.detail }</small>
                         </span>
                         <span aria-hidden="true">›</span>
-                      </button>
+                      </Button>
                     ) ) }
                   </div>
                 </div>
@@ -389,21 +389,21 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
         .comms-head h1{margin:0;font-size:clamp(28px,5vw,48px);line-height:1.05;letter-spacing:-.035em;color:var(--text)}
         .comms-head p:not(.comms-eyebrow){margin:8px 0 0;color:var(--text-muted);font-size:var(--text-md);max-width:680px}
         .comms-tabs{display:flex;gap:6px;padding:4px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:14px;width:max-content;max-width:100%;margin-bottom:20px}
-        .comms-tabs button{min-width:108px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer;padding:8px 18px}
-        .comms-tabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+        .comms-tabs button{min-width:108px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer;padding:8px 18px} .comms-tabs :global(button[data-wcs="pages-workspace-communications-index"]){min-width:108px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer;padding:8px 18px}
+        .comms-tabs button.active{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)} .comms-tabs :global(button[data-wcs="pages-workspace-communications-index"].active){background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
         .manage-home{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
         .manage-group{min-width:0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
         .manage-group-head{padding:18px 18px 12px}
         .manage-group-head h2,.manage-section-head h2{margin:0;color:var(--text);font-size:var(--h4)}
         .manage-group-head p,.manage-section-head p{margin:4px 0 0;color:var(--text-muted);font-size:var(--text-sm)}
         .manage-list{border-top:1px solid var(--border-light)}
-        .manage-row{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:12px 16px;border:0;border-top:1px solid var(--border-light);background:#fff;color:var(--text);font:inherit;cursor:pointer}
-        .manage-row:first-child{border-top:0}
-        .manage-row:hover,.manage-row:focus-visible{background:var(--bg-secondary)}
-        .manage-row span:first-child{min-width:0;display:flex;flex-direction:column;gap:2px}
-        .manage-row strong{font-size:var(--text-md)}
-        .manage-row small{font-size:var(--text-xs);color:var(--text-muted);line-height:1.4}
-        .manage-row span:last-child{font-size:24px;color:var(--text-muted)}
+        .manage-row{width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:12px 16px;border:0;border-top:1px solid var(--border-light);background:#fff;color:var(--text);font:inherit;cursor:pointer} :global([data-wcs="pages-workspace-communications-index"].manage-row){width:100%;min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;padding:12px 16px;border:0;border-top:1px solid var(--border-light);background:#fff;color:var(--text);font:inherit;cursor:pointer}
+        .manage-row:first-child{border-top:0} :global([data-wcs="pages-workspace-communications-index"].manage-row:first-child){border-top:0}
+        .manage-row:hover,.manage-row:focus-visible{background:var(--bg-secondary)} :global([data-wcs="pages-workspace-communications-index"].manage-row:hover), :global([data-wcs="pages-workspace-communications-index"].manage-row:focus-visible){background:var(--bg-secondary)}
+        .manage-row span:first-child{min-width:0;display:flex;flex-direction:column;gap:2px} :global([data-wcs="pages-workspace-communications-index"].manage-row) span:first-child{min-width:0;display:flex;flex-direction:column;gap:2px}
+        .manage-row strong{font-size:var(--text-md)} :global([data-wcs="pages-workspace-communications-index"].manage-row) strong{font-size:var(--text-md)}
+        .manage-row small{font-size:var(--text-xs);color:var(--text-muted);line-height:1.4} :global([data-wcs="pages-workspace-communications-index"].manage-row) small{font-size:var(--text-xs);color:var(--text-muted);line-height:1.4}
+        .manage-row span:last-child{font-size:24px;color:var(--text-muted)} :global([data-wcs="pages-workspace-communications-index"].manage-row) span:last-child{font-size:24px;color:var(--text-muted)}
         .manage-section-head{margin-bottom:14px}
         .wa-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
         .wa-group{min-width:0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
@@ -415,12 +415,12 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
           .comms-page{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));padding-bottom:max(24px,env(safe-area-inset-bottom))}
           .comms-head{align-items:flex-start}
           .comms-tabs{width:100%}
-          .comms-tabs button{flex:1;min-width:0}
+          .comms-tabs button{flex:1;min-width:0} .comms-tabs :global(button[data-wcs="pages-workspace-communications-index"]){flex:1;min-width:0}
         }
         @media(max-width:420px){
           .comms-page{padding-top:14px}
           .comms-head h1{font-size:30px}
-          .manage-row{padding:12px}
+          .manage-row{padding:12px} :global([data-wcs="pages-workspace-communications-index"].manage-row){padding:12px}
         }
         @media(prefers-reduced-motion:reduce){
           .manage-row,.comms-tabs button{scroll-behavior:auto}

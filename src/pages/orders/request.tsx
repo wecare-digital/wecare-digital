@@ -80,6 +80,7 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
     } )();
     return () => { live.current = false; run.abort(); };
   // The route remounts this component on every selection change.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ revision ] );
   const more = async () => {
     if ( !cursor || !token || flight.current ) return;

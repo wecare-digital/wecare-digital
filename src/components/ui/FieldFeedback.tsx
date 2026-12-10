@@ -20,7 +20,7 @@ export function FieldGlyph( { state, size }: { state: FieldFeedbackState; size?:
 export function FieldFeedback( { state, message, id, label }: { state: FieldFeedbackState; message?: string; id?: string; label?: string } ) {
   const uid = useId();
   const [ open, setOpen ] = useState( false );
-  useEffect( () => { setOpen( false ); }, [ message, state ] );
+  useEffect( () => () => { setOpen( false ); }, [ message, state ] );
   const text = label || labels[state];
   const detailId = uid + '-detail';
   return <>
