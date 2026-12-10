@@ -70,3 +70,13 @@ Fresh `npm run build` (exit 0), the exact `out/` export served by `scripts/serve
 - Run the manual and multi-browser acceptance listed in the accessibility document.
 - `rawButtonTags` 229 remain; classification is in `docs/design/foundation/component-inventory.md`.
 - Browser acceptance is not in `.github/workflows/ci.yml`; left unchanged so the required job name and runtime stay as they are.
+
+### Review follow-up (semantic review 2026-12-10)
+
+- **Radius 13px to 8px (decided, kept):** `--control-radius` is the shared control radius (8px, `tokens.css`). Workspace buttons without icons, `.tab` and text inputs under `.layout .main-content` now use it on purpose. The 13px scale stays for cards and panels. This is a visible change of 5px on those controls and was not caught by any Workspace screenshot.
+- **Legacy button rule vs `Button`:** the three icon-less button border rules in `inner-pages.css` now exclude `.btn`, so the shared `Button` keeps its own border and radius inside Workspace. Other legacy `!important` rules still apply to raw buttons and are not removed.
+- **`form-controls.css` `!important` rules (86):** not removed. They define the shared V6/V7/V8 control skin that `Button`, `Switch` and form fields rely on, so they are intentionally kept. A per-rule consumer audit is deferred.
+- **Editorial and presentation components:** deferred. The blog archive and article components contain no raw `<button>` elements and were already on the V6/V7/V8 classes at base `982d4ceb`. No change was needed or made.
+- **`TemplateSender`:** `Switch` renders the label inside the button, so the label is clickable. The Single/Bulk toggle renders `Tabs variant="sub"` (`role="tablist"`) without a tabpanel. This is a known semantic gap and is not screen-reader tested.
+- **229 raw buttons:** no `data-ui-raw` attributes were added. The ratchet (`config/foundation-legacy-ratchet.json`) and the classification table in `component-inventory.md` are the only guards.
+- **Workspace in a browser:** still not rendered. Needs sign-in or a synthetic-data harness.

@@ -544,19 +544,19 @@
    get a visible border with theme color
    and 13px rounded corners
    ======================================== */
-.layout .main-content button:not(:has(svg)):not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.alert button):not(.toast-close):not(.shortcuts-close):not([data-public-ui]) {
+.layout .main-content button:not(:has(svg)):not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.alert button):not(.toast-close):not(.shortcuts-close):not([data-public-ui]):not(.btn) {
   border: 2px solid #e5e7eb !important;
   border-radius: var(--control-radius) !important;
 }
 
-.layout .inner-content-container button:not(:has(svg)):not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.alert button):not(.toast-close):not(.shortcuts-close):not([data-public-ui]) {
+.layout .inner-content-container button:not(:has(svg)):not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.alert button):not(.toast-close):not(.shortcuts-close):not([data-public-ui]):not(.btn) {
   border: 2px solid #e5e7eb !important;
   border-radius: var(--control-radius) !important;
 }
 
 /* Fallback for browsers without :has() support — all buttons get border */
 @supports not selector(:has(svg)) {
-  .layout .main-content button:not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.toast-close):not(.shortcuts-close):not(.btn-icon-only):not(.icon-btn):not(.refresh-btn):not([data-wc-action]) {
+  .layout .main-content button:not([class*="ct-"]):not(.sidebar-collapse-btn):not(.ps-tab):not(.confirm-modal-cancel):not(.confirm-modal-confirm):not(.tab-btn):not(.sub-tab):not(.pf-close-btn):not(.close-btn):not(.toast-close):not(.shortcuts-close):not(.btn-icon-only):not(.icon-btn):not(.refresh-btn):not([data-wc-action]):not(.btn) {
     border: 2px solid #e5e7eb !important;
     border-radius: var(--control-radius) !important;
   }
