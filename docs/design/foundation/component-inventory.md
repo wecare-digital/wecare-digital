@@ -36,7 +36,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local spinner keyframes | not measured | 0 |
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 9 |
-| Raw `<button` tags (ratchet only) | 796 | 434 |
+| Raw `<button` tags (ratchet only) | 796 | 329 (candidate; CI confirmation pending) |
 | `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
@@ -70,7 +70,9 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile`, `-rtl-mobile`, `v9-modal-desktop`, `v9-modal-rtl-mobile`) were rendered with Chromium from a temporary fixture page using the migrated primitives (the fixture was removed). Workspace pages need sign-in, so real screens were not captured.
 
-### Kept raw buttons by file
+### Kept raw buttons by file — historical 434-pattern inventory
+
+This file-level table predates the #3149 and subsequent report, draft, link and Push migrations. Do not treat these individual counts as current; the ratchet and latest acceptance audit record the candidate totals.
 
 Generated from the source by the same pattern as the ratchet (`<button` outside `src/components/ui/`). Kinds: tab (ARIA tab), pressed toggle (aria-pressed selection), disclosure or menu trigger (aria-expanded/aria-haspopup), list option or menu item, icon or glyph control, bespoke styled control.
 

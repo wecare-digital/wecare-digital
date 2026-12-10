@@ -616,3 +616,7 @@ for (const [file,count] of [["src/components/greenLedger/PermitReport.tsx",6],["
   const linkSource=read('src/components/workspace/messaging/Links.tsx');
   for(const handler of ['handleDeactivate( l.shortCode )','handleReactivate( l.shortCode )','handleRetire( l.shortCode )','onClick={ generateCode }']) assert.ok(linkSource.includes(handler),'Link action guard: '+handler);
 }
+
+assert.match(read('src/styles/tokens.css'),/--radius-btn:\s*13px;/,'Canonical action radius');
+assert.doesNotMatch(read('src/styles/inner-ux.css'),/--radius-btn\s*:/,'No conflicting global action radius');
+assert.match(read('src/styles/inner-ux.css'),/--legacy-action-radius:\s*999px;/,'Unverified legacy geometry is explicitly isolated');

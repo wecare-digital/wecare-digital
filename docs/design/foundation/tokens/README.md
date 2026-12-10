@@ -66,7 +66,8 @@ Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw,
 | --- | --- |
 | `--space-1` to `--space-12` | 4, 8, 12, 16, 20, 24, 32, 40, 48 px (steps 1, 2, 3, 4, 5, 6, 8, 10, 12) |
 | `--radius-sm` / `md` / `lg` / `xl` / `2xl` | 6 / 8 / 12 / 14 / 16 px |
-| `--radius-btn` | 13px |
+| `--radius-btn` | 13px (canonical action radius) |
+| `--legacy-action-radius` | 999px where inner-ux.css is loaded; compatibility only, pending authenticated consumer acceptance |
 | `--radius-full` | 9999px |
 | `--shadow-sm` | `0 1px 2px rgba(0, 0, 0, 0.04)` |
 | `--shadow-md` | `0 2px 8px rgba(0, 0, 0, 0.06)` |
