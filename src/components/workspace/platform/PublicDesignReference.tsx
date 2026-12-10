@@ -42,6 +42,7 @@ export default function PublicDesignReference() {
   const [ direction, setDirection ] = useState<'ltr' | 'rtl'>( 'ltr' );
   const [ width, setWidth ] = useState<'auto' | 'phone' | 'tablet'>( 'auto' );
   const [ sampleName, setSampleName ] = useState( '' );
+  const [ sampleLastName, setSampleLastName ] = useState( '' );
   const [ sampleEmail, setSampleEmail ] = useState( '' );
   const [ sampleEmailTouched, setSampleEmailTouched ] = useState( false );
   const emailFormatValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test( sampleEmail.trim() );
@@ -54,7 +55,7 @@ export default function PublicDesignReference() {
   function reset() {
     setQuery( '' ); setMeasurement( 'temperature' ); setMode( 'air' ); setEnabled( false );
     setAmount( 64 ); setUnits( 'metric' ); setDirection( 'ltr' ); setWidth( 'auto' );
-    setSampleName( '' ); setSampleNote( '' ); setSampleDialog( false ); setSampleFile( value => value + 1 );
+    setSampleName( '' ); setSampleLastName( '' ); setSampleEmail( '' ); setSampleEmailTouched( false ); setSampleNote( '' ); setSampleDialog( false ); setSampleFile( value => value + 1 );
     setFeedback( 'No sample action taken.' );
   }
   return (
@@ -121,18 +122,24 @@ export default function PublicDesignReference() {
           <h3 id="ref-form-title">Submit Request form foundation</h3>
           <p>Integrated V4 tonal labels and circular field accessories. Existing validation and provider states remain authoritative.</p>
           <div className="reference-form">
-            <div className="public-outlined-field" data-public-integrated-field="">
-              <label htmlFor="reference-name">Sample name</label>
-              <input id="reference-name" placeholder=" " data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
+            <div className="reference-name-pair">
+              <div className="public-outlined-field" data-public-integrated-field="">
+                <label htmlFor="reference-name">First name</label>
+                <input id="reference-name" placeholder="First name" data-public-neutral-placeholder="" data-public-form-field="" type="text" autoComplete="off" value={ sampleName } onChange={ e => setSampleName( e.currentTarget.value ) } />
+              </div>
+              <div className="public-outlined-field" data-public-integrated-field="">
+                <label htmlFor="reference-last-name">Last name</label>
+                <input id="reference-last-name" placeholder="Last name" data-public-neutral-placeholder="" data-public-form-field="" type="text" autoComplete="off" value={ sampleLastName } onChange={ e => setSampleLastName( e.currentTarget.value ) } />
+              </div>
             </div>
             <div className="public-outlined-field" data-public-integrated-field="">
               <label htmlFor="reference-note">Sample note</label>
-              <textarea id="reference-note" placeholder=" " data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
+              <textarea id="reference-note" placeholder="Note" data-public-neutral-placeholder="" data-public-form-field="" maxLength={ 300 } aria-describedby="reference-note-count" value={ sampleNote } onChange={ e => setSampleNote( e.currentTarget.value ) } />
             </div>
             <FieldFeedbackFrame state={ sampleEmailTouched && sampleEmail ? emailFormatValid ? 'valid' : 'invalid' : undefined } message={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'Enter a valid email address.' : undefined } label={ emailFormatValid ? 'Email format valid' : undefined } id="reference-email-error">
               <div className="public-outlined-field" data-public-integrated-field="">
                 <label htmlFor="reference-email">Sample email</label>
-                <input id="reference-email" data-public-form-field="" type="email" autoComplete="off" value={ sampleEmail } aria-invalid={ sampleEmailTouched && !!sampleEmail && !emailFormatValid } aria-describedby={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'reference-email-error' : undefined } onChange={ e => { setSampleEmail( e.currentTarget.value ); setSampleEmailTouched( false ); } } onBlur={ () => setSampleEmailTouched( true ) } />
+                <input id="reference-email" placeholder="Email" data-public-neutral-placeholder="" data-public-form-field="" type="email" autoComplete="off" value={ sampleEmail } aria-invalid={ sampleEmailTouched && !!sampleEmail && !emailFormatValid } aria-describedby={ sampleEmailTouched && sampleEmail && !emailFormatValid ? 'reference-email-error' : undefined } onChange={ e => { setSampleEmail( e.currentTarget.value ); setSampleEmailTouched( false ); } } onBlur={ () => setSampleEmailTouched( true ) } />
               </div>
             </FieldFeedbackFrame>
             <p className="reference-meta reference-count" id="reference-note-count">{ sampleNote.length } / 300</p>
@@ -159,8 +166,10 @@ export default function PublicDesignReference() {
             <p className="reference-meta">Native disclosure with no request or external service.</p>
           </details>
           <div className="reference-form">
-            <label htmlFor="reference-file">Sample file (local only)</label>
-            <input key={ sampleFile } id="reference-file" type="file" accept=".txt" data-public-file-field="" />
+            <div className="public-outlined-field" data-public-integrated-field="">
+              <label htmlFor="reference-file">Sample file (local only)</label>
+              <input key={ sampleFile } id="reference-file" type="file" accept=".txt" data-public-file-field="" />
+            </div>
             <p className="reference-meta">Selection stays in this browser. This specimen never reads or uploads file contents.</p>
           </div>
           <Table appearance="public" ariaLabel="Synthetic request summary" keyField="id"
@@ -247,6 +256,7 @@ export default function PublicDesignReference() {
         .reference-search input[type=search]{box-sizing:border-box;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);border:0;border-bottom:2px solid var(--public-search-underline);background:transparent;color:var(--public-body);font:400 var(--public-supporting-size)/1.4 var(--font-sans)}
         .reference-search input::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
         .reference-form{display:grid;gap:var(--space-3);max-width:var(--public-copy-max);min-width:0}
+        .reference-name-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--space-3);min-width:0}
         .reference-form label{font-size:var(--public-supporting-size);font-weight:600}
         .reference-count{text-align:end;font-variant-numeric:tabular-nums}
         .reference-progress{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
