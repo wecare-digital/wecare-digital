@@ -1416,7 +1416,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
             <div className="pf-tab-body">
               <div className="pf-filter-bar">
                 { STATUS_FILTERS.map( f => (
-                  <Button variant={ statusFilter === f.id ? 'primary' : 'secondary' } glyph={ false } key={ f.id } className={ `btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}` } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</Button>
+                  <Button variant={ statusFilter === f.id ? 'primary' : 'secondary' } size="sm" glyph={ false } key={ f.id } onClick={ () => setStatusFilter( f.id ) }>{ f.label }</Button>
                 ) ) }
                 <div style={ { flex: 1 } } />
                 <Button variant="secondary" size="sm" icon="refresh" loading={ invLoading } onClick={ loadInvoices }>Refresh</Button>
