@@ -55,8 +55,6 @@ jobs:
       - name: Install Python dependencies
         run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
       - name: Check release contracts
-        env:
-          WECARE_LINT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/check_release_contracts.py
       - name: Build site
         run: npm run build
