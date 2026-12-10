@@ -100,7 +100,10 @@ async function categories(page,kind){
     if(kind==='anew')assert.equal(state.tag,'BUTTON');
   }
   if(kind==='anew'){
-    const other=group.locator('button[aria-pressed="false"]').first();
+    // Locators re-resolve lazily, so pin the clicked segment by position before it changes state.
+    const index=await children.evaluateAll(nodes=>nodes.findIndex(el=>el.getAttribute('aria-pressed')==='false'));
+    assert.ok(index>=0,'an unselected category exists');
+    const other=children.nth(index);
     await other.click();
     assert.equal(await other.getAttribute('aria-pressed'),'true');
     assert.equal(await group.locator('[aria-pressed="true"]').count(),1);
