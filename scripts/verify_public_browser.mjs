@@ -335,6 +335,8 @@ async function verifyVoiceFallback(page, route, name) {
   const voiceSkin=()=>voice.evaluate(async el=>{await Promise.all(el.getAnimations().filter(a=>Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {bg:s.backgroundColor,color:s.color,forced:matchMedia('(forced-colors: active)').matches};});
   const idle=await voiceSkin();
   if(!idle.forced){assert.equal(idle.bg,'rgb(209, 244, 112)',name+': microphone uses approved lime fill');assert.equal(idle.color,'rgb(26, 58, 42)',name+': contrasting microphone glyph');}
+  await voice.hover();
+  if(!idle.forced)assert.deepEqual(await voiceSkin(),idle,name+': microphone stays lime on hover');
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
   try{
     await voice.click();
@@ -349,6 +351,7 @@ async function verifyVoiceFallback(page, route, name) {
     await voice.click();
     await page.waitForFunction(el=>el.getAttribute('aria-pressed')==='false',await voice.elementHandle());
     assert.equal(await voice.locator('svg path.voice-search-mic-glyph').count(),1,name+': microphone glyph restored');
+    if(!idle.forced)assert.deepEqual(await voiceSkin(),idle,name+': lime microphone restored after stopping');
     assert.equal(await field.inputValue(),value,name+': cancellation preserves query');
   }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
   await voice.click();
@@ -363,6 +366,7 @@ async function verifyVoiceFallback(page, route, name) {
   assert.equal(await mic.getAttribute('aria-describedby'), statusId, name + ': microphone status not linked');
   assert.equal(await mic.getAttribute('aria-pressed'), 'false', name + ': microphone remains active after denial');
   assert.equal(await field.inputValue(), value, name + ': permission denial changed query');
+  if(!idle.forced)assert.deepEqual(await voiceSkin(),idle,name+': microphone stays lime after permission denial');
   await assertSharedSearchGeometry(field, name, true);
   await parent.getByRole('button', {name:'Clear search',exact:true}).click();
   assert.equal(await field.inputValue(), '', name + ': typed fallback clear');
