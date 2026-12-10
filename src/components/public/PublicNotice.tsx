@@ -43,18 +43,18 @@ export default function PublicNotice ( {
       <style jsx>{`
         .wc-public-notice:not(.is-toast){
           box-sizing:border-box;max-inline-size:100%;margin:14px 0 0;padding:var(--space-3) var(--space-4);
-          border-inline-start:4px solid var(--public-brand-lime);border-radius:var(--public-picker-radius);
-          background:var(--public-lime-tint);color:var(--public-text);
+          border-inline-start:4px solid var(--public-brand-lime);border-radius:var(--public-cta-radius);
+          background:var(--public-action-secondary-fill);color:var(--public-text);
           font-family:var(--font-sans);font-size:var(--public-supporting-size);
           font-weight:600;line-height:1.4;overflow-wrap:anywhere;
         }
         .wc-public-notice.is-inline{inline-size:min(100%,560px);display:flex;align-items:center;gap:8px}
         /* All toast visuals come from the global .wc-action-toast rule.
            Inline and screen-reader variants keep their existing semantics. */
-        .wc-public-notice.tone-info:not(.is-toast){border-inline-start-color:var(--warning);background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)}
-        .wc-public-notice.tone-error:not(.is-toast){font-weight:600;border-inline-start-color:var(--public-brand-lime);background:var(--public-status-neutral-surface);color:var(--public-forest-ink)}
+        .wc-public-notice.tone-info:not(.is-toast){border-inline-start-color:var(--warning);background:var(--public-action-secondary-fill);color:var(--public-status-neutral-ink)}
+        .wc-public-notice.tone-error:not(.is-toast){font-weight:600;border-inline-start-color:var(--public-brand-lime);background:var(--public-action-secondary-fill);color:var(--public-forest-ink)}
         .wc-public-notice.is-inline.tone-error{animation:wc-form-notice-in 180ms var(--ease-out) both}
-        .wc-notice-badge{display:inline-grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
+        .wc-notice-badge{order:2;margin-inline-start:auto;display:inline-grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
         .wc-notice-icon{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
         @media(forced-colors:active){.wc-notice-badge{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}}
         @keyframes wc-form-notice-in{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}

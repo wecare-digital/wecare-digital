@@ -9,6 +9,10 @@ They replace the earlier `reference-specimens-{desktop-ltr,mobile-ltr,mobile-rtl
 Screenshots must come from a verified render of the real components, for example the design gallery at the Workspace platform design reference page. Do not add mockups, reconstructed concepts or edited images here. Reconstructed concepts belong in [../samples/](../samples/) with their provenance recorded.
 
 
+## Current captures (2026-12 rendered conformance, after fixes)
+
+`current/` holds real renders from the static export of branch `fix/foundation-rendered-conformance` (Chromium headless shell 1255, 704 KB in total). Public and shell captures come from `out/` served locally: `home-{desktop,mobile}-ltr`, `home-mobile-rtl`, `orders-request-mobile-ltr`, `checkout-shell-desktop-ltr`, `signin-gate-{mobile,desktop}-ltr` (Amplify gate after V6 fixes), `relay-os-tabs-desktop-ltr`, `blog-search-mobile-ltr` (search field focused). The `gallery-*` files are the master design reference rendered through a throwaway unauthenticated page (removed, not committed) after the Tabs and specimen fixes: `gallery-specimens-buttons`, `gallery-specimens-feedback`, `gallery-tabs`, `gallery-switch-selection`. They supersede the shared Tabs appearance in the older `reference-specimens-*` files, which are kept for the other blocks. Signed-in Workspace screens are not captured because they need an account.
+
 ## Naming
 
 `<area>-<viewport>-<direction>.png`, for example `selection-controls-mobile-rtl.png`. Record the commit hash, browser and viewport in the PR that adds a file.

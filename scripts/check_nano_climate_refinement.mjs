@@ -111,7 +111,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(locationActions.includes('Copy location link'));
  assert.ok(!locationActions.includes('Clear recent locations'));
  assert.ok(!locationActions.includes('localStorage.setItem'));
- assert.ok(locationActions.includes('aria-label="Copy location link"'));
+ assert.ok(locationActions.includes('ariaLabel="Copy location link"'));
  assert.ok(locationActions.includes('navigator.clipboard.writeText'));
 
  const weatherTimeline = readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8');

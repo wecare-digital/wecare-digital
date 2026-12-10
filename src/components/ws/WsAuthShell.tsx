@@ -23,9 +23,9 @@ import WsNotionTheme from './WsNotionTheme';
    rectangle removed and viewBox tightly cropped: transparent, no icon fetch,
    no white-square workaround. It already uses the canonical Inter text style. */
 const WsBrandHeader = (): React.JSX.Element => (
-  <div className="wsauth-eyebrow">
+  <h1 className="wsauth-eyebrow">
     <BrandBadge label="WECARE.DIGITAL" />
-  </div>
+  </h1>
 );
 
 /* Visual-only Amplify tokens; the shared /ws theme owns fields and buttons. */

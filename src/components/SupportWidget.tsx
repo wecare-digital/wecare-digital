@@ -859,6 +859,7 @@ const SupportWidget: React.FC = () => {
   return (
     <div
       ref={ barRef }
+      role="complementary"
       data-wc-no-translate="true"
       onBlur={ event => {
         if ( open && event.relatedTarget instanceof Node && !event.currentTarget.contains( event.relatedTarget ) ) closePanel( false );
