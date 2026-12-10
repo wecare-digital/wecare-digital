@@ -90,6 +90,8 @@ def main() -> int:
     for name in CHECKS:
         print(f"== {name} ==", flush=True)
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
+    print("== test_effect_refactors.mjs ==", flush=True)
+    subprocess.run(["node", "--test", str(ROOT / "scripts" / "test_effect_refactors.mjs")], cwd=ROOT, check=True)
     print("== check_lint_warning_ratchet.mjs ==", flush=True)
     subprocess.run(["node", str(ROOT / "scripts" / "check_lint_warning_ratchet.mjs")], cwd=ROOT, check=True)
     print("== legalcheck.js ==", flush=True)

@@ -123,7 +123,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
       data-public-ui=""
       aria-busy={loading || undefined}
       data-public-icon-action={appearance === 'public' ? (variant === 'ghost' ? 'quiet' : 'surface') : undefined}
-      title={tooltip || ariaLabel}
+      title={tooltip}
       {...props}
     >
       <ActionGlyph busy={loading}>{children ?? (IconComponent ? <IconComponent /> : null)}</ActionGlyph>
