@@ -1,17 +1,106 @@
-import React from 'react';
-import ProductPage from '../../components/ProductPage';
-import { breadcrumbTrail } from '../../content/breadcrumbTrails';
-import { productChildByPath } from '../../content/productChildren';
+import React, { useEffect, useState } from 'react';
+import PageMeta from '../../components/PageMeta';
+import Tabs from '../../components/ui/Tabs';
+import EnergyCalculator from '../../components/greenLedger/EnergyCalculator';
+import PermitTracker from '../../components/greenLedger/PermitTracker';
+import Scope12Inventory from '../../components/greenLedger/Scope12Inventory';
+import CbamPack from '../../components/greenLedger/CbamPack';
+import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
+import { MATTERCOUNT_PATH, MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
+import { symbol } from '../../config/materialSymbols';
+import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
 
-const child = productChildByPath( '/atmos/mattercount/' );
+type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
-const Page: React.FC = () => (
-  <ProductPage
-    mobileFoundation
-    product={ child.product }
-    canonicalPath={ child.path }
-    crumbs={ breadcrumbTrail( child.path ) }
-  />
-);
+const DEFAULT_TOOL: ToolId = 'energy-calculator';
+const TABS = MATTERCOUNT_TOOLS.map( tool => ( {
+  id: tool.id,
+  label: tool.tab,
+  accessibleLabel: tool.label,
+  tabId: 'mc-tab-' + tool.id,
+  panelId: 'mc-panel-' + tool.id,
+  icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,
+} ) );
+const TOOL_COMPONENTS = {
+  'energy-calculator': EnergyCalculator,
+  'permit-tracker': PermitTracker,
+  'scope-1-2-inventory': Scope12Inventory,
+  'cbam-supplier-pack': CbamPack,
+  cases: CasesWorkspace,
+} satisfies Record<ToolId, React.ComponentType>;
 
-export default Page;
+function currentTool(): ToolId {
+  const query = new URLSearchParams( window.location.search ).get( 'tool' );
+  return MATTERCOUNT_TOOLS.find( tool => tool.id === query )?.id ?? DEFAULT_TOOL;
+}
+
+export default function MatterCountPage() {
+  const [ active, setActive ] = useState<ToolId>( DEFAULT_TOOL );
+  const [ visited, setVisited ] = useState<ReadonlySet<ToolId>>( () => new Set( [ DEFAULT_TOOL ] ) );
+
+  useEffect( () => {
+    const sync = () => {
+      const id = currentTool();
+      setActive( id );
+      setVisited( previous => previous.has( id ) ? previous : new Set( [ ...previous, id ] ) );
+    };
+    sync();
+    window.addEventListener( 'popstate', sync );
+    return () => window.removeEventListener( 'popstate', sync );
+  }, [] );
+
+  const select = ( id: ToolId ) => {
+    if ( id === active ) return;
+    const url = new URL( window.location.href );
+    if ( id === DEFAULT_TOOL ) url.searchParams.delete( 'tool' );
+    else url.searchParams.set( 'tool', id );
+    window.history.pushState( window.history.state, '', url );
+    setVisited( previous => previous.has( id ) ? previous : new Set( [ ...previous, id ] ) );
+    setActive( id );
+  };
+
+  return (
+    <>
+      <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one browser-based workspace." path={ MATTERCOUNT_PATH } />
+      <main className="gl-page mc-page">
+        <h1>{ PRODUCT_NAME }</h1>
+        <Tabs variant="band" items={ TABS } activeTab={ active } onChange={ id => {
+          const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
+          if ( tool ) select( tool.id );
+        } } className="mc-tabs" ariaLabel="MatterCount tools" />
+        { MATTERCOUNT_TOOLS.map( tool => {
+          const Component = TOOL_COMPONENTS[ tool.id ];
+          return (
+            <section key={ tool.id } id={ 'mc-panel-' + tool.id } role="tabpanel" aria-labelledby={ 'mc-tab-' + tool.id } hidden={ active !== tool.id }>
+              { visited.has( tool.id ) && ( tool.id === 'cases'
+                ? <CasesWorkspace onOpenCalculator={ () => { select( DEFAULT_TOOL ); document.getElementById( 'mc-tab-' + DEFAULT_TOOL )?.focus(); } } />
+                : <Component /> ) }
+            </section>
+          );
+        } ) }
+      </main>
+      <style jsx>{`
+        .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:var(--public-hero-top) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
+        h1{margin:0 0 var(--public-card-padding);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
+        .mc-page :global(.mc-tabs){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0}
+        .mc-page :global(.mc-tabs) > :global(.tab-btn){position:relative;display:flex;justify-content:center;align-items:center;gap:9px;min-height:52px;min-width:0;padding:6px 4px;border:0;border-radius:13px;background:transparent;color:var(--public-heading);font:inherit;font-weight:700}
+        .mc-page :global(.mc-tabs) > :global(.tab-btn:hover){background:var(--public-lime-tint)}
+        .mc-page :global(.mc-tabs) > :global(.tab-btn[aria-selected="true"])::after{content:'';position:absolute;inset-inline-start:calc(50% - 9px);bottom:3px;width:18px;height:2px;border-radius:99px;background:currentColor}
+        .mc-page :global(.mc-tabs) > :global(.tab-btn:focus-visible){outline:2px solid var(--public-heading);outline-offset:-2px}
+        .mc-page :global(.mc-icon){display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:rgba(17,21,18,.07);font:500 19px/1 'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
+        .mc-page :global(.gl-wrap){padding:var(--public-card-padding) 0 0}
+        .mc-page :global(.gl-import){margin-block-end:var(--public-card-padding)}
+        [role="tabpanel"][hidden]{display:none}
+        @media (max-width:640px){
+          .mc-page :global(.mc-tabs){gap:2px;padding-inline:3px}
+          .mc-page :global(.mc-tabs) > :global(.tab-btn){flex-direction:column;gap:3px;padding:4px 1px 8px;min-height:49px;font-size:clamp(10px,2.8vw,14px);overflow-wrap:anywhere}
+          .mc-page :global(.mc-icon){width:25px;height:25px;font-size:17px}
+        }
+        @media print{
+          .mc-page :global(.mc-tabs),h1{display:none}
+          .mc-page{padding:0;max-width:none}
+        }
+      `}</style>
+    </>
+  );
+}

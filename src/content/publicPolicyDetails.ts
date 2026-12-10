@@ -73,27 +73,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   },
   '/atmos/mattercount': {
     ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'The listed MatterCount tools are free and browser-based. Estimates and draft records do not establish regulatory compliance or independent certification. Verify material results before relying on them.',
-  },
-  '/atmos/mattercount/energy-calculator': {
-    ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'Energy savings, payback and NPV are estimates based on your inputs. Verify assumptions and calculations before making investment or operational decisions.',
-  },
-  '/atmos/mattercount/cbam-supplier-pack': {
-    ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'This is a draft supplier data list, not a verified emissions report or an official CBAM submission. Confirm requirements and data with your buyer or qualified adviser.',
-  },
-  '/atmos/mattercount/permit-tracker': {
-    ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'Dates and limits come from your own records. Local reminders do not establish permit validity, fulfil filing obligations or guarantee renewal.',
-  },
-  '/atmos/mattercount/scope-1-2-inventory': {
-    ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'This inventory organises activity data. Emissions remain unknown without reviewed factors; the output is not a verified inventory or compliance certification.',
-  },
-  '/atmos/mattercount/cases': {
-    ...MATTERCOUNT_FREE_POLICY,
-    disclaimer: 'Case files stay on your device. Checks you mark are your own statements, not an independent review, and emissions remain unknown without reviewed factors.',
+    disclaimer: 'MatterCount runs in your browser. Save your own files to keep them. Blank values stay unknown. Reports are estimates or drafts and do not establish regulatory compliance or independent certification.',
   },
   '/elsewhere/air': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',

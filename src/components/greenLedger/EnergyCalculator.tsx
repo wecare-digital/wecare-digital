@@ -24,7 +24,6 @@ import { emptyForm, emptyLine, formToInput, inputToForm, nextLineId, parseSteps 
 import type { FormState, LineForm } from '../../lib/greenLedger/form';
 import { ELECTRIC_UNIT_OPTIONS, LINE_FIELDS, PROJECT_FIELDS, SENSITIVITY_FIELDS, UNIT_OPTIONS } from '../../lib/greenLedger/fields';
 import type { FieldOption, FieldSpec } from '../../lib/greenLedger/fields';
-import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
 import AssessmentReport from './AssessmentReport';
 import { CheckboxField, domId, SelectField, TextField } from './FormFields';
 import GreenLedgerStyles from './GreenLedgerStyles';
@@ -172,23 +171,11 @@ const EnergyCalculator: React.FC = () => {
 
   return (
     <div className="gl-wrap" data-gl-tool="energy">
-      <section className="gl-intro" aria-labelledby="gl-intro-heading">
-        <h2 id="gl-intro-heading">Estimate the energy and cost saving of a plant measure</h2>
-        <p>
-          Enter the energy a site uses before and after a measure, such as a more efficient motor, and the tool works out the yearly saving,
-          the cost saving in rupees, simple payback and, if you give a discount rate, NPV. Every figure is shown with the steps behind it.
-        </p>
-        <ul className="gl-list">
-          <li>Free. No login, no email and no payment.</li>
-          <li>The calculation runs in your browser. { PRODUCT_NAME } does not send what you type to a server and does not store it. Save a file if you want to keep it. The site&apos;s general page analytics still apply, as on every page.</li>
-          <li>A blank field is UNKNOWN, never 0. Type 0 only when the value really is zero.</li>
-          <li>Emissions are not calculated in this version. No registered, reviewed emission factor is available, so the report says UNKNOWN.</li>
-          <li>The result is an estimate from your figures. It is not an energy audit and not a promise of savings.</li>
-        </ul>
+      <section className="gl-intro" aria-label="Import energy assessment">
         <div className="gl-import gl-no-print">
           <label htmlFor="gl-import-file" className="gl-label">Open a saved assessment (JSON file)</label>
           <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
-          <p className="gl-hint">The file is read in your browser. Figures stored in the file are ignored and recomputed from its inputs.</p>
+
         </div>
         { notice ? (
           <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
