@@ -63,7 +63,7 @@ const required = [
     "--public-action-radius: var(--public-cta-radius);"
   ],
   [
-    "src/components/BlogIndexView.tsx",
+    "src/components/public/PublicPageFoundation.tsx",
     "background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))"
   ],
   [
@@ -83,8 +83,8 @@ const required = [
     "data-public-state=\"empty\""
   ],
   [
-    "src/components/ShopListingView.tsx",
-    "background:var(--shop-card-fill,var(--public-home-surface))"
+    "src/components/public/PublicPageFoundation.tsx",
+    "background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime))"
   ],
   [
     "src/components/ShopListingView.tsx",
@@ -247,3 +247,10 @@ console.log('Public presentation source contract passed (' + (required.length + 
 
 assert.ok(tags.includes('border-radius:var(--public-editorial-card-radius)') && !/border-radius:999px/.test(tags), 'Editorial topic links use the shared radius, not decorative capsules');
 assert.ok(!/\.category\{[^}]*border-radius:/.test(postCss), 'Article category is plain metadata');
+
+// All shelf palette consumers share one paint rule without changing assignments or reading geometry.
+for (const [file,role,property] of [["src/components/BlogIndexView.tsx","editorial","--blog-card-fill"],["src/components/ProductBlogPanel.tsx","editorial","--blog-card-fill"],["src/components/ShopListingView.tsx","commerce","--shop-card-fill"],["src/pages/post/[slug].tsx","editorial","--blog-card-fill"]]) {
+  const source=read(file);
+  assert.ok(source.includes('data-public-shelf-card="" data-public-shelf-palette="'+role+'"') && source.includes(property),'Shared shelf palette: '+file);
+}
+assert.ok(read('src/components/public/PublicPageFoundation.tsx').includes('@media(forced-colors:active){[data-public-shelf-card][data-public-shelf-palette]{border:1px solid CanvasText}}'),'Shared shelf forced-colour boundary');

@@ -40,6 +40,8 @@ const results=[];
 const profiles=[[1440,'ltr'],[390,'ltr'],[280,'rtl']];
 async function inspect(path,width,dir,check,unavailable=false){
   const context=await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  const label=width+' '+dir+' '+path+(unavailable?' unavailable':'');
+  let page;
   try{
     if(typeof context.routeWebSocket==='function')await context.routeWebSocket('**/*',socket=>socket.close());
     await context.addInitScript(direction=>document.addEventListener('DOMContentLoaded',()=>{document.documentElement.dir=direction;}),dir);
@@ -49,7 +51,7 @@ async function inspect(path,width,dir,check,unavailable=false){
         return route.fulfill({status:200,headers:{'access-control-allow-origin':snapshotOrigin.origin,'cache-control':'no-store'},json:{currency:'INR',prices:{},shopPrices:unavailable?{}:shopPrices}});
       return url.origin===snapshotOrigin.origin&&['GET','HEAD'].includes(request.method())&&!url.pathname.startsWith('/api/')?route.continue():route.abort();
     });
-    const page=await context.newPage();
+    page=await context.newPage();
     page.setDefaultTimeout(15000);
     const res=await page.goto(new URL(path,snapshotOrigin).href,{waitUntil:'domcontentloaded'});
     assert.ok(res?.ok(),path+' static HTTP response');
@@ -57,10 +59,14 @@ async function inspect(path,width,dir,check,unavailable=false){
     await check(page);
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2);
     assert.equal(overflow,false,path+' document overflow');
-    const label=width+' '+dir+' '+path+(unavailable?' unavailable':'');
     if(output)await page.screenshot({path:join(output,'adoption-'+label.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true});
     results.push({path,width,dir,unavailable,result:'PASS'});
     console.log('PASS',label);
+  }catch(error){
+    const message=String(error?.stack||error);
+    results.push({path,width,dir,unavailable,result:'FAIL',error:message});
+    console.error('FAIL',label,message);
+    if(output&&page)await page.screenshot({path:join(output,'failed-'+label.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true}).catch(e=>console.error('Failure screenshot:',String(e)));
   }finally{await context.close();}
 }
 async function checkout(page,enabled=true){
@@ -83,6 +89,29 @@ async function checkout(page,enabled=true){
   assert.equal(style.glyph,'50%');
   assert.ok(Math.abs(style.glyphWidth-32)<.6);
 }
+async function shelf(page,role){
+  const cards=page.locator('[data-public-shelf-card][data-public-shelf-palette="'+role+'"]');
+  await cards.first().waitFor({state:'visible'});
+  const measured=await cards.evaluateAll((nodes,palette)=>{
+    const probe=document.createElement('span');
+    probe.style.position='absolute';probe.style.visibility='hidden';
+    document.body.appendChild(probe);
+    const color=value=>{probe.style.color='';probe.style.color=value;return probe.style.color?getComputedStyle(probe).color:null;};
+    const prefix=palette==='commerce'?'--shop-card-':'--blog-card-';
+    try{return nodes.map(el=>{
+      const s=getComputedStyle(el);
+      return {fill:s.backgroundColor,edge:s.borderTopColor,width:s.borderTopWidth,radius:s.borderTopLeftRadius,expectedFill:color(el.style.getPropertyValue(prefix+'fill').trim()),expectedEdge:color(el.style.getPropertyValue(prefix+'accent').trim())};
+    });}finally{probe.remove();}
+  },role);
+  assert.ok(measured.length>0,'real shelf cards');
+  for(const card of measured){
+    assert.ok(card.expectedFill&&card.expectedEdge,'existing assigned palette pair');
+    assert.equal(card.fill,card.expectedFill,'shared palette background');
+    assert.equal(card.edge,card.expectedEdge,'shared palette border');
+    assert.equal(card.width,'1px','shared border width');
+    assert.equal(card.radius,'13px','shared shelf radius');
+  }
+}
 async function categories(page,kind){
   const group=kind==='blog'?page.getByRole('navigation',{name:'Blog categories'}):page.getByRole('group',{name:'Filter posts by category'});
   await group.waitFor({state:'visible'});
@@ -100,17 +129,40 @@ async function categories(page,kind){
     if(kind==='anew')assert.equal(state.tag,'BUTTON');
   }
   if(kind==='anew'){
-    const other=group.locator('button[aria-pressed="false"]').first();
+    // Resolve the clicked category by stable name, not its changing pressed state.
+    const oldName=(await group.getByRole('button',{pressed:true}).innerText()).trim();
+    const newName=(await group.getByRole('button',{pressed:false}).first().innerText()).trim();
+    assert.notEqual(oldName,newName,'distinct category names');
+    const old=group.getByRole('button',{name:oldName,exact:true});
+    const other=group.getByRole('button',{name:newName,exact:true});
+    assert.equal(await old.count(),1);
+    assert.equal(await other.count(),1);
     await other.click();
+    await group.getByRole('button',{name:newName,exact:true,pressed:true}).waitFor({state:'visible'});
     assert.equal(await other.getAttribute('aria-pressed'),'true');
+    assert.equal(await old.getAttribute('aria-pressed'),'false');
     assert.equal(await group.locator('[aria-pressed="true"]').count(),1);
   }
 }
 try{
   for(const [width,dir] of profiles){
     for(const [path] of products)await inspect(path,width,dir,page=>checkout(page));
-    await inspect('/blog/',width,dir,page=>categories(page,'blog'));
-    await inspect('/anew/',width,dir,page=>categories(page,'anew'));
+    let articlePath;
+    await inspect('/blog/',width,dir,async page=>{
+      articlePath=await page.locator('[data-post-slug] h2 a').first().getAttribute('href');
+      assert.match(articlePath||'',/^\/post\/[^/]+\/$/,'real local article link');
+      await shelf(page,'editorial');
+      await categories(page,'blog');
+    });
+    await inspect('/anew/',width,dir,async page=>{await shelf(page,'editorial');await categories(page,'anew');});
+    await inspect('/shop/',width,dir,page=>shelf(page,'commerce'));
+    if(articlePath&&/^\/post\/[^/]+\/$/.test(articlePath)){
+      await inspect(articlePath,width,dir,page=>shelf(page,'editorial'));
+    }else{
+      const path='related article from Blog';
+      results.push({path,width,dir,result:'FAIL',error:'No valid article link in the static Blog export'});
+      console.error('FAIL',width,dir,path,'No valid article link in the static Blog export');
+    }
   }
   await inspect('/elsewhere/visa/',390,'ltr',page=>checkout(page,false),true);
 }finally{
@@ -118,4 +170,5 @@ try{
   if(output)await writeFile(join(output,'foundation-adoption.json'),JSON.stringify({revision,results},null,2)+'\n');
 }
 await verifyQaRevision(snapshotOrigin,revision);
-assert.equal(results.length,43);
+assert.equal(results.length,49,'all cases executed');
+assert.equal(results.filter(r=>r.result==='PASS').length,49,'all adoption cases must pass');

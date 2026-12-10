@@ -57,8 +57,16 @@ export default function PublicPageFoundation(): React.ReactElement {
           [data-public-shelf-card]{
             --public-shelf-card-padding:18px;
             display:flex;flex:0 0 min(100%,224px);min-width:0;max-width:100%;min-height:274px;
-            box-sizing:border-box;border-radius:13px;overflow-wrap:anywhere;box-shadow:none;
+            box-sizing:border-box;border-radius:var(--public-editorial-card-radius);overflow-wrap:anywhere;box-shadow:none;
           }
+          /* Existing five-colour palette; consumers retain their stable per-card assignments. */
+          [data-public-shelf-card][data-public-shelf-palette="editorial"]{
+            background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));
+          }
+          [data-public-shelf-card][data-public-shelf-palette="commerce"]{
+            background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime));
+          }
+          @media(forced-colors:active){[data-public-shelf-card][data-public-shelf-palette]{border:1px solid CanvasText}}
           [data-public-shelf-progress]{--public-progress-height:6px;min-width:0;width:100%}
           @media(max-width:279px){[data-public-shelf-card]{--public-shelf-card-padding:10px}}
           @media(forced-colors:active){[data-public-shelf-track]:focus-visible{outline-color:Highlight}}

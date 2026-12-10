@@ -87,10 +87,10 @@
   --color-border: #e5e7eb;
   --color-border-dark: #d1d5db;
 
-  /* Border Radius - Home CTA is the canonical action shape. */
+  /* Preserve legacy unverified .btn geometry separately from the canonical V6 action radius. */
   --radius-sm: 8px;
   --radius-md: 13px;
-  --radius-btn: 999px;
+  --legacy-action-radius: 999px;
   --radius-lg: 16px;
 }
 

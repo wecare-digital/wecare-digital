@@ -167,7 +167,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 <section ref={ shelfRef } className="post-grid" data-public-shelf-track="" aria-label={ searching ? 'Matching posts' : 'Published posts' }
                   tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                   { visiblePosts.map( post => (
-                    <article key={ post.slug } data-post-slug={ post.slug } className="post-card" data-public-shelf-card=""
+                    <article key={ post.slug } data-post-slug={ post.slug } className="post-card" data-public-shelf-card="" data-public-shelf-palette="editorial"
                       style={ { '--blog-card-fill': cardPaletteBySlug.get( post.slug )?.fill, '--blog-card-accent': cardPaletteBySlug.get( post.slug )?.accent } as React.CSSProperties }>
                       <div className="post-copy">
                         { post.category && <span className="category">{ post.category }</span> }
@@ -196,7 +196,6 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         .blog-shell{margin:0;min-width:0;max-width:100%;color:var(--public-text);font-family:var(--font-sans)}
         .category-switch{margin:0 0 32px}
         .blog-shelf{display:flex;flex-direction:column;min-width:0;max-width:100%;gap:0}
-        .post-card{background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime))}
         .post-copy{display:flex;flex-direction:column;flex:1;min-width:0;padding:var(--public-shelf-card-padding)}
         .category{display:inline-block;align-self:flex-start;color:var(--public-brand-green);font-size:var(--public-meta-size);font-weight:600;margin-bottom:12px}
         h2{font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);margin:0 0 12px;color:var(--public-brand-green)}
@@ -226,7 +225,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           .category-switch{margin-bottom:24px}
           h2{font-size:var(--public-mobile-card-size)}
         }
-        @media(forced-colors:active){.post-card{border:1px solid CanvasText}h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
+        @media(forced-colors:active){h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){.blog-search input,.category-switch :global(a){transition:none}}
       `}</style>
     </BlogHero>

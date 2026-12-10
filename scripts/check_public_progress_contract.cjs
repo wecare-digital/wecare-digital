@@ -29,7 +29,7 @@ assert.ok(shop.includes('className="shop-grid" data-public-shelf-track=""') && s
 assert.ok(shop.includes('<PublicProgressSlider') && shop.includes('aria-label="Scroll product catalogue"') && shop.includes('onScroll={ measureShelf }'),'Shop uses the shared native progress control with scroll readback');
 assert.ok(!/shop-pager|shop-arrow/.test(shop),'Shop has no duplicate catalogue arrows or pager');
 assert.ok(shop.includes('<BrandLockup compact iconOnly />') && shop.includes('className="shop-card-mark"'),'Catalogue cards reuse the exact Home brand mark');
-assert.ok(shop.includes('PUBLIC_SHELF_CARD_PALETTE') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('background:var(--shop-card-fill,var(--public-home-surface))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
+assert.ok(shop.includes('PUBLIC_SHELF_CARD_PALETTE') && shop.includes('cardPaletteBySlug.get( listing.slug )') && shop.includes('data-public-shelf-palette="commerce"') && shelfFoundation.includes('background:var(--shop-card-fill,var(--public-home-surface));border:1px solid var(--shop-card-accent,var(--public-brand-lime))'),'Catalogue derives stable hero-palette fills from the unfiltered shelf');
 assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
 assert.ok(shop.includes('background:var(--public-brand-lime)'),'Open uses the shared lime action fill');
 for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);

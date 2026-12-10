@@ -424,7 +424,7 @@ export default function BlogPostPage ( {
               <h2 className="post-related-title" id="post-related-title">Continue reading</h2>
               { related.length > 0 && <ul ref={ shelfRef } className="post-related-list" data-public-shelf-track="" data-public-reading-shelf="" aria-label="Recommended posts" tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
                 { related.map( ( item, index ) => (
-                  <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-post-card-slot={ relatedSlot(index) } style={ postCardStyle(relatedSlot(index)) }>
+                  <li key={ item.slug } className="post-related-card" data-public-shelf-card="" data-public-shelf-palette="editorial" data-post-card-slot={ relatedSlot(index) } style={ postCardStyle(relatedSlot(index)) }>
                     <h3><Link href={ `/post/${item.slug}/` } prefetch={ false }>{ item.title }</Link></h3>
                   </li>
                 ) ) }
@@ -544,7 +544,7 @@ export default function BlogPostPage ( {
         .post-related-list{min-width:0;align-items:stretch}
         .post-related-list[data-public-reading-shelf] > .post-related-card{flex:0 0 min(100%,300px);min-height:0;height:auto}
         .post-related-progress{margin-top:8px;min-width:0}
-        .post-related-card{display:flex;min-width:0;color:var(--public-text);overflow-wrap:anywhere;background:var(--blog-card-fill,var(--public-home-surface));border:1px solid var(--blog-card-accent,var(--public-brand-lime));border-radius:var(--public-editorial-card-radius);box-shadow:none}
+        .post-related-card{display:flex;min-width:0;color:var(--public-text);overflow-wrap:anywhere;border-radius:var(--public-editorial-card-radius);box-shadow:none}
         .post-related-card h3{margin:0;flex:1;min-width:0;font-size:var(--public-feature-heading-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .post-related-card h3 :global(a){display:flex;flex-direction:column;justify-content:space-between;gap:12px;height:100%;min-height:44px;box-sizing:border-box;padding:var(--public-shelf-card-padding);color:var(--public-brand-green);text-decoration:none;overflow-wrap:anywhere}
         .post-related-card h3 :global(a)::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:0;border-radius:999px;background:var(--blog-card-accent,var(--public-brand-lime));flex:0 0 auto}
@@ -581,7 +581,7 @@ export default function BlogPostPage ( {
           .post-related :global(.post-related-all){padding-inline:8px}
         }
         @media(forced-colors:active){
-          .post-nav :global(.post-nav-step),.post-related-card,.reading-card,.post-contents,.post-article-header,.post-related :global(.post-related-all){border:1px solid CanvasText}
+          .post-nav :global(.post-nav-step),.reading-card,.post-contents,.post-article-header,.post-related :global(.post-related-all){border:1px solid CanvasText}
           .content :global(blockquote){border-inline-start-color:CanvasText}
           .post-nav :global(a.post-nav-step .post-nav-dir){border:1px solid CanvasText}
           .post-related-card h3 :global(a)::after{background:CanvasText}
