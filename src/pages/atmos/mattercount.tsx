@@ -9,6 +9,7 @@ import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
 import { MATTERCOUNT_PATH, MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import { symbol } from '../../config/materialSymbols';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import type { ReportModel } from '../../lib/greenLedger/report';
 
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
@@ -36,6 +37,7 @@ function currentTool(): ToolId {
 
 export default function MatterCountPage() {
   const [ active, setActive ] = useState<ToolId>( DEFAULT_TOOL );
+  const [ pendingEstimate, setPendingEstimate ] = useState<ReportModel | null>( null );
   const [ visited, setVisited ] = useState<ReadonlySet<ToolId>>( () => new Set( [ DEFAULT_TOOL ] ) );
 
   useEffect( () => {
@@ -59,6 +61,11 @@ export default function MatterCountPage() {
     setActive( id );
   };
 
+  const openTool = ( id: ToolId ) => {
+    select( id );
+    document.getElementById( 'mc-tab-' + id )?.focus();
+  };
+
   return (
     <>
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one browser-based workspace." path={ MATTERCOUNT_PATH } />
@@ -73,14 +80,16 @@ export default function MatterCountPage() {
           return (
             <section key={ tool.id } id={ 'mc-panel-' + tool.id } role="tabpanel" aria-labelledby={ 'mc-tab-' + tool.id } hidden={ active !== tool.id }>
               { visited.has( tool.id ) && ( tool.id === 'cases'
-                ? <CasesWorkspace onOpenCalculator={ () => { select( DEFAULT_TOOL ); document.getElementById( 'mc-tab-' + DEFAULT_TOOL )?.focus(); } } />
-                : <Component /> ) }
+                ? <CasesWorkspace onOpenCalculator={ () => openTool( DEFAULT_TOOL ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } />
+                : tool.id === DEFAULT_TOOL
+                  ? <EnergyCalculator onPrepareCase={ report => { setPendingEstimate( report ); openTool( 'cases' ); } } />
+                  : <Component /> ) }
             </section>
           );
         } ) }
       </main>
       <style jsx>{`
-        .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:var(--public-hero-top) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
+        .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--space-4)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
         h1{margin:0 0 var(--public-card-padding);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
         .mc-page :global(.mc-tabs){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0}
         .mc-page :global(.mc-tabs) > :global(.tab-btn){position:relative;display:flex;justify-content:center;align-items:center;gap:9px;min-height:52px;min-width:0;padding:6px 4px;border:0;border-radius:13px;background:transparent;color:var(--public-heading);font:inherit;font-weight:700}
@@ -90,6 +99,13 @@ export default function MatterCountPage() {
         .mc-page :global(.mc-icon){display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:rgba(17,21,18,.07);font:500 19px/1 'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
         .mc-page :global(.gl-wrap){padding:var(--public-card-padding) 0 0}
         .mc-page :global(.gl-import){margin-block-end:var(--public-card-padding)}
+        .mc-page :global(.gl-energy-start){display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px}
+        .mc-page :global(.gl-energy-start h2),.mc-page :global(.gl-energy-start .gl-import){margin:0}
+        .mc-page :global(.gl-import-disclosure input){margin-block-start:8px}
+        .mc-page :global(.gl-estimate-transfer){margin-block-end:var(--public-card-padding);padding:var(--public-card-padding);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-lime-tint)}
+        .mc-page :global(.gl-estimate-transfer p){margin-block:6px}
+        .mc-page :global(.gl-estimate-transfer .gl-actions){margin-block-end:0}
+        .mc-page :global(.gl-field .public-outlined-field){inline-size:100%;max-inline-size:100%}
         [role="tabpanel"][hidden]{display:none}
         @media (max-width:640px){
           .mc-page :global(.mc-tabs){gap:2px;padding-inline:3px}

@@ -53,7 +53,13 @@ const NoticeView: React.FC<{ notice: Notice }> = ( { notice } ) => notice
 
 const emptyDraft = { fileName: '', locator: '', passage: '', fieldId: '' };
 
-const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCalculator } ) => {
+interface CasesWorkspaceProps {
+  onOpenCalculator?: () => void;
+  pendingEstimate?: ReportModel | null;
+  onClearEstimate?: () => void;
+}
+
+const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pendingEstimate, onClearEstimate } ) => {
   const [ title, setTitle ] = React.useState( '' );
   const [ site, setSite ] = React.useState( '' );
   const [ model, setModel ] = React.useState<ReportModel | null>( null );
@@ -64,6 +70,8 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
   const [ dirty, setDirty ] = React.useState( false );
   const [ notice, setNotice ] = React.useState<Notice>( null );
   const [ draft, setDraft ] = React.useState( emptyDraft );
+  const fileRead = React.useRef( 0 );
+  const [ checkingFile, setCheckingFile ] = React.useState( false );
   const [ draftFile, setDraftFile ] = React.useState<{ sha256: string; size: number } | null>( null );
   const [ showReport, setShowReport ] = React.useState( false );
   const reportHeading = React.useRef<HTMLHeadingElement | null>( null );
@@ -73,6 +81,10 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
   const summary = React.useMemo( () => confirmationSummary( inputs, confirmations ), [ inputs, confirmations ] );
   const latest = versions[ versions.length - 1 ];
   const latestIssued = Boolean( latest?.issuedAt );
+  const linkedChecks = inputs.filter( input => {
+    const check = confirmations[ input.fieldId ];
+    return check?.state === 'CONFIRMED' && evidence.some( source => source.id === check.evidenceId );
+  } ).length;
 
   // Warn before the tab closes with work that is not in a downloaded file. No storage is used.
   React.useEffect( () => {
@@ -106,23 +118,41 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
     file.text().then( use ).catch( () => setNotice( { ok: false, title: 'The file could not be read.' } ) );
   };
 
+  const resetEvidenceDraft = (): void => {
+    fileRead.current += 1;
+    setCheckingFile( false );
+    setDraft( emptyDraft );
+    setDraftFile( null );
+  };
+
+  const applyEstimate = ( estimate: ReportModel, keepCase: boolean, detail = '' ): void => {
+    setModel( estimate );
+    setConfirmations( {} );
+    setShowReport( false );
+    setDirty( true );
+    resetEvidenceDraft();
+    if ( !keepCase ) {
+      setTitle( estimate.header.projectName || 'Energy assessment' );
+      setSite( estimate.header.siteLabel || '' );
+      setEvidence( [] );
+      setOpenVersion( 0 );
+    }
+    setNotice( { ok: true, title: 'Estimate added to case.', detail } );
+    focusCase();
+  };
+
   const onStartFromCalculator = ( e: React.ChangeEvent<HTMLInputElement> ): void => readFile( e, MAX_IMPORT_CHARS, ( text ) => {
     const built = modelFromRecord( text, new Date().toISOString() );
     if ( !built.ok ) { setNotice( { ok: false, title: 'The calculator file could not be used.', detail: built.message } ); return; }
     const keepCase = versions.length > 0;
-    setModel( built.model );
-    setConfirmations( {} );
-    setShowReport( false );
-    setDirty( true );
-    if ( !keepCase ) {
-      setTitle( built.model.header.projectName || 'Energy assessment' );
-      setSite( built.model.header.siteLabel || '' );
-      setEvidence( [] );
-      setOpenVersion( 0 );
-    }
-    setNotice( { ok: true, title: 'Calculator file loaded.', detail: [ 'Every figure was recomputed from its inputs.', keepCase ? 'Checks were cleared because the inputs changed.' : '', ...built.warnings ].filter( Boolean ).join( ' ' ) } );
-    focusCase();
+    applyEstimate( built.model, keepCase, [ 'Figures recomputed from saved inputs.', keepCase ? 'Checks were cleared because the inputs changed.' : '', ...built.warnings ].filter( Boolean ).join( ' ' ) );
   } );
+
+  const onUseEstimate = (): void => {
+    if ( !pendingEstimate || dirty || checkingFile ) return;
+    applyEstimate( pendingEstimate, model !== null, model ? 'Existing evidence and versions were kept. Check the new inputs before saving.' : 'Add evidence and check the inputs before saving.' );
+    onClearEstimate?.();
+  };
 
   const onOpenCase = ( e: React.ChangeEvent<HTMLInputElement> ): void => readFile( e, MAX_CASE_FILE_CHARS, ( text ) => {
     const out = parseCaseFile( text );
@@ -130,6 +160,7 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
     setTitle( out.file.title );
     setSite( out.file.siteLabel );
     setVersions( out.file.versions );
+    resetEvidenceDraft();
     if ( loadVersion( out.file, out.file.versions.length - 1 ) ) focusCase();
   } );
 
@@ -171,20 +202,28 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
     const file = e.target.files?.[ 0 ];
     e.target.value = '';
     if ( !file ) return;
+    const request = ++fileRead.current;
+    setDraftFile( null );
     if ( file.size > MAX_EVIDENCE_FILE_BYTES ) {
+      setCheckingFile( false );
       setNotice( { ok: false, title: 'That file is larger than 50 MB.', detail: 'Type the document name instead, without choosing a file.' } );
       return;
     }
+    setCheckingFile( true );
     try {
       const sha256 = await fileSha256( file );
-      setDraft( ( d ) => ( { ...d, fileName: file.name.slice( 0, 200 ) } ) );
+      if ( request !== fileRead.current ) return;
+      setDraft( d => ( { ...d, fileName: file.name.slice( 0, 200 ) } ) );
       setDraftFile( { sha256, size: file.size } );
     } catch {
-      setNotice( { ok: false, title: 'The file could not be read in your browser.' } );
+      if ( request === fileRead.current ) setNotice( { ok: false, title: 'The file could not be read in your browser.' } );
+    } finally {
+      if ( request === fileRead.current ) setCheckingFile( false );
     }
   };
 
   const addEvidence = (): void => {
+    if ( checkingFile ) return;
     if ( !draft.fileName.trim() ) { setNotice( { ok: false, title: 'Choose a file or type a document name.' } ); return; }
     setEvidence( ( rows ) => [ ...rows, {
       id: newEvidenceId( rows ),
@@ -213,6 +252,7 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
   };
 
   const onNewCase = (): void => {
+    resetEvidenceDraft();
     setTitle( '' ); setSite( '' ); setModel( null ); setEvidence( [] ); setConfirmations( {} );
     setVersions( [] ); setOpenVersion( 0 ); setDirty( false ); setNotice( null ); setShowReport( false );
   };
@@ -224,7 +264,19 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
   return (
     <div className="gl-wrap" data-gl-tool="cases">
       <GreenLedgerStyles />
-      <section className="gl-intro" aria-label="Open a case">
+      <section className="gl-intro" aria-labelledby="mc-open-case">
+        <h2 id="mc-open-case">Assessment cases</h2>
+        { pendingEstimate && (
+          <section className="gl-estimate-transfer gl-no-print" aria-labelledby="mc-transfer-title">
+            <h2 id="mc-transfer-title">Energy estimate ready</h2>
+            <p>{ pendingEstimate.header.projectName } · { pendingEstimate.headline }</p>
+            { dirty && <p className="gl-hint">Save the current draft before using a different estimate.</p> }
+            <div className="gl-actions">
+              <Button variant="primary" onClick={ onUseEstimate } disabled={ dirty || checkingFile }>{ model ? 'Use estimate in this case' : 'Start case from estimate' }</Button>
+              <Button variant="secondary" onClick={ onClearEstimate }>Dismiss estimate</Button>
+            </div>
+          </section>
+        ) }
         <div className="gl-grid gl-no-print">
           <div className="gl-field">
             <label htmlFor="mc-start" className="gl-label">New case from a calculator file (JSON)</label>
@@ -278,9 +330,10 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
             <div className="gl-grid">
               <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-file">Choose a file (optional)</label>
                 <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } />
+                { checkingFile && <p className="gl-hint" role="status">Checking file…</p> }
                 { draftFile ? <p className="gl-hint">Checksum { draftFile.sha256.slice( 0, 16 ) }…</p> : null }</div>
               <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-name">Document name</label>
-                <input id="mc-ev-name" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="Document name" maxLength={ 200 } value={ draft.fileName } onChange={ ( e ) => setDraft( ( d ) => ( { ...d, fileName: e.target.value } ) ) } /></div>
+                <input id="mc-ev-name" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="Document name" maxLength={ 200 } value={ draft.fileName } onChange={ ( e ) => { fileRead.current += 1; setCheckingFile( false ); setDraftFile( null ); const fileName = e.target.value; setDraft( ( d ) => ( { ...d, fileName } ) ); } } /></div>
               <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-loc">Where in the document</label>
                 <input id="mc-ev-loc" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" maxLength={ 200 } placeholder="For example: page 2, row 3" value={ draft.locator } onChange={ ( e ) => setDraft( ( d ) => ( { ...d, locator: e.target.value } ) ) } /></div>
               <div className="gl-field"><span className="gl-label" id="mc-ev-field-label">Which input it supports (optional)</span>
@@ -288,7 +341,7 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
             </div>
             <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-pass">The passage or figure as it appears</label>
               <textarea id="mc-ev-pass" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" placeholder="The passage or figure as it appears" rows={ 3 } maxLength={ 1000 } value={ draft.passage } onChange={ ( e ) => setDraft( ( d ) => ( { ...d, passage: e.target.value } ) ) } /></div>
-            <div className="gl-actions"><Button variant="secondary" onClick={ addEvidence } disabled={ evidence.length >= MAX_EVIDENCE }>Add evidence</Button></div>
+            <div className="gl-actions"><Button variant="secondary" onClick={ addEvidence } disabled={ checkingFile || evidence.length >= MAX_EVIDENCE }>Add evidence</Button></div>
             { evidence.length > 0 ? (
               <GlTable<EvidenceRow> label="Evidence" data={ evidence } columns={ [
                 { header: 'Id', rowHeader: true, render: ( r ) => r.id },
@@ -303,7 +356,7 @@ const CasesWorkspace: React.FC<{ onOpenCalculator?: () => void }> = ( { onOpenCa
 
           <fieldset className="gl-fieldset"><legend>4. Check each input</legend>
             <p className="gl-hint" role="status">
-              { summary.counts.CONFIRMED } of { summary.total } inputs confirmed against a source. { summary.open } still open
+              { summary.counts.CONFIRMED } of { summary.total } inputs marked confirmed, { linkedChecks } with linked evidence. { summary.open } still open
               ({ summary.counts.PROPOSED } not checked, { summary.counts.CONFLICT } with sources that disagree, { summary.counts.UNABLE } that cannot be confirmed).
             </p>
             <GlTable<typeof inputs[ number ]> label="Inputs to check" data={ inputs } columns={ [

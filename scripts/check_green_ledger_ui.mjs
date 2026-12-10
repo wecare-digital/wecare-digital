@@ -373,6 +373,18 @@ try {
       ok(total === good, `${total - good} UNKNOWN cells lack the symbol or the word`);
     });
   }
+  check('energy and case reports use different heading IDs when both are mounted', () => {
+    const { model } = render('SYN-E03');
+    const reportProps = { model, headingRef: { current: null }, onDownloadJson() {}, onDownloadCsv() {}, onPrint() {}, onEdit() {} };
+    const html = renderToStaticMarkup(React.createElement(React.Fragment, null,
+      React.createElement(m.AssessmentReport, reportProps),
+      React.createElement(m.AssessmentReport, reportProps),
+    ));
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    const labelledBy = [...html.matchAll(/\baria-labelledby="([^"]+)"/g)].map(match => match[1]);
+    ok(ids.length > 10 && new Set(ids).size === ids.length, 'report IDs collide');
+    ok(labelledBy.every(id => ids.includes(id)), 'a report section has no matching heading');
+  });
   check('report: CSV and JSON exports contain UNKNOWN as text', () => {
     const { model } = render('SYN-E03');
     ok(/,UNKNOWN,UNKNOWN,/.test(m.exportCsv(model)), 'CSV must write UNKNOWN');

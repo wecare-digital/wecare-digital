@@ -16,6 +16,7 @@
  */
 import React from 'react';
 import Button from '../ui/Button';
+import ActionDisclosure from '../ui/ActionDisclosure';
 import { BLANK_EMISSIONS_CONTEXT } from '../../lib/greenLedger/emissions';
 import { buildReport, labelForFieldId } from '../../lib/greenLedger/report';
 import type { ReportModel } from '../../lib/greenLedger/report';
@@ -62,7 +63,7 @@ const download = ( name: string, mime: string, text: string ): void => {
   URL.revokeObjectURL( url );
 };
 
-const EnergyCalculator: React.FC = () => {
+const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => void }> = ( { onPrepareCase } ) => {
   const [ form, setForm ] = React.useState<FormState>( emptyForm );
   const [ errors, setErrors ] = React.useState<ErrorItem[]>( [] );
   const [ report, setReport ] = React.useState<ReportModel | null>( null );
@@ -171,11 +172,13 @@ const EnergyCalculator: React.FC = () => {
 
   return (
     <div className="gl-wrap" data-gl-tool="energy">
-      <section className="gl-intro" aria-label="Import energy assessment">
-        <div className="gl-import gl-no-print">
-          <label htmlFor="gl-import-file" className="gl-label">Open a saved assessment (JSON file)</label>
-          <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
-
+      <section className="gl-intro" aria-labelledby="gl-form-heading">
+        <div className="gl-energy-start gl-no-print">
+          <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Estimate energy savings</h2>
+          <ActionDisclosure className="gl-import gl-import-disclosure gl-no-print" summary="Open assessment file" variant="quiet" size="sm">
+            <label htmlFor="gl-import-file" className="gl-label">Assessment file (JSON)</label>
+            <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+          </ActionDisclosure>
         </div>
         { notice ? (
           <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
@@ -188,8 +191,7 @@ const EnergyCalculator: React.FC = () => {
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
       <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
-        <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Your figures</h2>
-        <p className="gl-hint">Fields are optional. A blank field makes only the results that need it UNKNOWN, and the report lists what is missing. Use the plain digits and a point for decimals, for example 25000 or 0.5.</p>
+        <p className="gl-hint">A blank field makes only the results that need it UNKNOWN. Enter 0 only for a measured or stated zero.</p>
 
         { errors.length > 0 ? (
           <div className="gl-error-summary" role="alert" tabIndex={ -1 } ref={ summaryRef } aria-labelledby="gl-error-summary-heading">
@@ -285,6 +287,7 @@ const EnergyCalculator: React.FC = () => {
           model={ report }
           headingRef={ reportHeadingRef }
           onEdit={ onEdit }
+          onPrepareCase={ onPrepareCase && ( () => onPrepareCase( report ) ) }
           onPrint={ () => window.print() }
           onDownloadJson={ () => download( exportFileName( report, 'json' ), 'application/json', exportJson( report ) ) }
           onDownloadCsv={ () => download( exportFileName( report, 'csv' ), 'text/csv', exportCsv( report ) ) }
