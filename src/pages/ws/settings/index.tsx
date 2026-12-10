@@ -57,7 +57,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           <FreshStartPanel />
 
           {/* Mobile fallback: on desktop Sign out is always in the sidebar foot. */}
-          <Button data-wcs="pages-ws-settings-index" variant="bare" className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
+          <Button data-wcs="pages-ws-settings-index" variant="ghost" glyph={ false } className="ws-settings-signout" onClick={ () => signOut?.() } disabled={ !signOut }>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 4h4v16h-4" /><path d="M10 12H3" /><path d="m6 8-4 4 4 4" />
             </svg>
