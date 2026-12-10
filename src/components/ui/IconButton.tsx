@@ -11,9 +11,13 @@ import { Icons } from './Button';
 export type IconButtonSize = 'sm' | 'md' | 'lg';
 
 // Standard action icons use the same source as labelled Button actions.
-const sharedIcon = (name: string): React.FC => () => {
-  const Glyph = Icons[name];
-  return Glyph ? <Glyph size={18} /> : null;
+const sharedIcon = (name: string): React.FC => {
+  const SharedIcon: React.FC = () => {
+    const Glyph = Icons[name];
+    return Glyph ? <Glyph size={18} /> : null;
+  };
+  SharedIcon.displayName = `SharedIcon(${name})`;
+  return SharedIcon;
 };
 const RefreshIcon = sharedIcon('refresh');
 const CloseIcon = sharedIcon('close');

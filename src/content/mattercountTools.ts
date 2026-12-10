@@ -4,6 +4,7 @@ export const MATTERCOUNT_TOOLS = [
   { label: 'Permit tracker', href: '/atmos/mattercount/permit-tracker/', description: 'Permit limits and renewal dates' },
   { label: 'Scope 1 and 2 inventory', href: '/atmos/mattercount/scope-1-2-inventory/', description: 'Activity-data inventory' },
   { label: 'CBAM supplier pack', href: '/atmos/mattercount/cbam-supplier-pack/', description: 'Supplier data preparation' },
+  { label: 'Cases', href: '/atmos/mattercount/cases/', description: 'Assessment evidence, checks and versions' },
 ] as const;
 
 export const MATTERCOUNT_TOOL_SEARCH_TERMS = MATTERCOUNT_TOOLS.flatMap(tool => [tool.label, tool.description]);
