@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import * as catalogue from '../src/lib/publicCatalogueOrder.ts';
 import { MATTERCOUNT_TOOLS, isMatterCountToolPath } from '../src/content/mattercountTools.ts';
-import { catalogueDisplaySku, browseCatalogueSku, validateShelfDisplaySkus } from '../src/lib/catalogueDisplaySku.ts';
+import { catalogueDisplaySku, browseCatalogueSku, registeredShopSku, validateShelfDisplaySkus } from '../src/lib/catalogueDisplaySku.ts';
 const row=(slug,name,href,extra={})=>({slug,name,href,blurb:name,source:'catalogue',...extra});
 const menu=[{sections:[
   {heading:'',links:[{label:'Home',href:'/'}]},
@@ -125,4 +126,21 @@ test('Air is the next slot after Trip; the five-colour cycle and Contribute refl
   assert.equal(rows[2].href,'/elsewhere/air/');
   assert.equal(rows.at(-1).slug,'contribute');
   assert.deepEqual([...catalogue.cataloguePaletteBySlug(rows,[1,2,3,4,5]).values()],[1,2,3,4,5,1,2]);
+});
+
+test('Shop shows verified registered draft or published SKU, never a fabricated reference',()=>{
+  const register=JSON.parse(readFileSync(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
+  const drafts=register.filter(r=>r.status==='draft');
+  assert.equal(drafts.length,8);
+  for(const r of drafts){
+    const discovery=row(r.slug,r.name,'/'+r.slug+'/',{discoveryStatus:'Not launched'});
+    assert.equal(registeredShopSku(discovery),r.sku,r.slug);
+    assert.equal(discovery.sku,undefined,'draft does not become a published SKU');
+  }
+  for(const r of register.filter(r=>r.sku.startsWith('Z'))) assert.equal(registeredShopSku(row(r.slug,r.name,'/orders/')),undefined,r.slug);
+  assert.equal(registeredShopSku(row('actual','Actual','/actual/',{sku:'PAIDSKU1'})),'PAIDSKU1');
+  assert.equal(registeredShopSku(row('legacy','Legacy','/legacy/',{sku:'legacy-long-id',displaySku:'LEGACY01'})),'LEGACY01');
+  assert.equal(registeredShopSku(row('elsewhere-air','Published Air','/air/',{sku:'NEWPAID1'})),'NEWPAID1');
+  assert.equal(registeredShopSku(row('unknown','Unknown','/new/')),undefined);
+  assert.throws(()=>validateShelfDisplaySkus([row('elsewhere-air','Air','/air/'),row('other','Other','/other/',{sku:'EAI8M3Q7'})]));
 });
