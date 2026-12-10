@@ -302,39 +302,40 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
               <>
                 <h3 className={styles.sectionTitle}>Customer profile</h3>
                 <p className={styles.hint}>A phone number is mandatory for new customers. WECARE.DIGITAL website sign-in, shopping and transactions require phone ownership proven by OTP. A Meta BSUID alone cannot complete these steps.</p>
-                <label className={styles.field}>
+                <label className={styles.field} data-public-integrated-field="">
                   <span>Full name <b aria-hidden="true">*</b></span>
-                  <input ref={firstField} value={name} onChange={e => { setName(e.target.value); setError(''); }}
+                  <input data-public-ui="" data-public-neutral-placeholder="" ref={firstField} value={name} onChange={e => { setName(e.target.value); setError(''); }}
                     maxLength={200} autoComplete="name" placeholder="Full name" required />
                 </label>
                 <div className={styles.field}>
-                  <label htmlFor="cde-phone">WhatsApp phone number <b aria-hidden="true">*</b></label>
                   <div className={styles.phoneRow}>
-                    <Select layer="overlay" ariaLabel="Country dial code" value={dial} disabled={editing} onChange={value => { setDial(value); setError(''); }}
+                    <Select layer="overlay" label="Country dial code" value={dial} disabled={editing} onChange={value => { setDial(value); setError(''); }}
                       options={DIAL_CODES.map(entry=>({value:entry.code,label:`${entry.country} (${entry.code})`}))} />
-                    <input id="cde-phone" value={phone} type="tel" inputMode="tel" autoComplete="tel-national"
-                      readOnly={editing} aria-readonly={editing} onChange={e => { setPhone(e.target.value); setError(''); }}
-                      placeholder={editing && !contact?.phone ? 'Not shared by WhatsApp' : 'Mobile number'} required={!editing} />
+                    <label data-public-integrated-field=""><span>WhatsApp phone number <b aria-hidden="true">*</b></span>
+                      <input data-public-ui="" data-public-neutral-placeholder="" id="cde-phone" value={phone} type="tel" inputMode="tel" autoComplete="tel-national"
+                        readOnly={editing} aria-readonly={editing} onChange={e => { setPhone(e.target.value); setError(''); }}
+                        placeholder={editing && !contact?.phone ? 'Not shared by WhatsApp' : 'Mobile number'} required={!editing} />
+                    </label>
                   </div>
                   {editing
                     ? <small>{contact?.phone ? 'Linked phone numbers are protected; use identity reconciliation to change them.' : 'WhatsApp-only profile: Meta has not shared a number. You may edit non-identity details, but website OTP, shopping and transactions remain unavailable until the customer supplies a phone and proves ownership by OTP.'}</small>
                     : <small>India (+91) is selected initially. Choose the correct country code, or enter a full +international number.</small>}
                 </div>
-                <label className={styles.field}>
+                <label className={styles.field} data-public-integrated-field="">
                   <span>Customer profile username <em>Optional</em></span>
-                  <input value={username} onChange={e => { setUsername(e.target.value); setError(''); }}
+                  <input data-public-ui="" data-public-neutral-placeholder="" value={username} onChange={e => { setUsername(e.target.value); setError(''); }}
                     maxLength={50} placeholder="Profile username" />
                   <small>Customer profile name, not Meta’s provider-owned username.</small>
                 </label>
                 <div className={styles.twoColumns}>
-                  <label className={styles.field}>
+                  <label className={styles.field} data-public-integrated-field="">
                     <span>Organization <em>Optional</em></span>
-                    <input value={organization} onChange={e => { setOrganization(e.target.value); setError(''); }}
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={organization} onChange={e => { setOrganization(e.target.value); setError(''); }}
                       maxLength={200} placeholder="Company or organization" />
                   </label>
-                  <label className={styles.field}>
+                  <label className={styles.field} data-public-integrated-field="">
                     <span>Job title <em>Optional</em></span>
-                    <input value={jobTitle} onChange={e => { setJobTitle(e.target.value); setError(''); }}
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={jobTitle} onChange={e => { setJobTitle(e.target.value); setError(''); }}
                       maxLength={200} placeholder="Designation" />
                   </label>
                 </div>
@@ -349,19 +350,17 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
                   {editing ? ' Historical customers without an address may keep it empty when unchanged.' : ' Required fields are marked with *.'}
                 </p>
                 <div className={styles.twoColumns}>
-                  {ADDRESS_FIELDS.map(field => (
-                    <label key={field.key} className={styles.field}>
+                  {ADDRESS_FIELDS.map(field => field.key === 'country' ? (
+                    <Select key={field.key} layer="overlay" label={`${field.label}${field.required ? ' *' : ''}`} ariaLabel={field.label} value={address.country} onChange={country=>{
+                      setAddress(previous => ({ ...previous, country, countryCode: countryCodeForName(country) }));
+                      setError('');
+                    }} options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
+                  ) : (
+                    <label key={field.key} className={styles.field} data-public-integrated-field="">
                       <span>{field.label} {field.required && <b aria-hidden="true">*</b>}</span>
-                      {field.key === 'country' ? (
-                        <Select layer="overlay" ariaLabel={field.label} value={address.country} onChange={country=>{
-                          setAddress(previous => ({ ...previous, country, countryCode: countryCodeForName(country) }));
-                          setError('');
-                        }} options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
-                      ) : (
-                        <input value={address[field.key]} maxLength={field.maxLength}
-                          onChange={e => changeAddress(field.key, e.target.value)}
-                          placeholder={field.placeholder} required={field.required && !editing} />
-                      )}
+                      <input data-public-ui="" data-public-neutral-placeholder="" value={address[field.key]} maxLength={field.maxLength}
+                        onChange={e => changeAddress(field.key, e.target.value)}
+                        placeholder={field.placeholder} required={field.required && !editing} />
                     </label>
                   ))}
                 </div>

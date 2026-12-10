@@ -409,6 +409,7 @@ const Select: React.FC<SelectProps> = ( {
                 id={ id }
                 role="combobox"
                 className="ui-select-trigger"
+                data-public-ui=""
                 aria-expanded={ open && !isDisabled }
                 aria-controls={ listId }
                 aria-haspopup="listbox"

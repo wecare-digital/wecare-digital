@@ -205,26 +205,26 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 16 }}>Migrate phone numbers between WABAs using Meta Graph API directly.</div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-          <div>
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Phone Number ID</label>
-            <input value={phoneId} onChange={e => setPhoneId(e.target.value)} placeholder="e.g. 1016149501586345 or phone-number-id-..." style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Display Name (optional)</label>
-            <input value={phoneDisplay} onChange={e => setPhoneDisplay(e.target.value)} placeholder="+91 93309 94400" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Source WABA ID</label>
-            <input value={sourceWaba} onChange={e => setSourceWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Target WABA ID</label>
-            <input value={targetWaba} onChange={e => setTargetWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-          </div>
-          <div>
-            <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Two-step verification PIN (6 digits)</label>
-            <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="new-password" placeholder="123456" maxLength={6} style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} />
-          </div>
+          <label data-public-integrated-field="">
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Phone Number ID</span>
+            <input value={phoneId} onChange={e => setPhoneId(e.target.value)} placeholder="e.g. 1016149501586345 or phone-number-id-..." style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} data-public-ui="" data-public-neutral-placeholder="" />
+          </label>
+          <label data-public-integrated-field="">
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Display Name (optional)</span>
+            <input value={phoneDisplay} onChange={e => setPhoneDisplay(e.target.value)} placeholder="+91 93309 94400" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} data-public-ui="" data-public-neutral-placeholder="" />
+          </label>
+          <label data-public-integrated-field="">
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Source WABA ID</span>
+            <input value={sourceWaba} onChange={e => setSourceWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} data-public-ui="" data-public-neutral-placeholder="" />
+          </label>
+          <label data-public-integrated-field="">
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Target WABA ID</span>
+            <input value={targetWaba} onChange={e => setTargetWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} data-public-ui="" data-public-neutral-placeholder="" />
+          </label>
+          <label data-public-integrated-field="">
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Two-step verification PIN (6 digits)</span>
+            <input value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="new-password" placeholder="123456" maxLength={6} style={{ width: '100%', padding: '8px 10px', border: '1px solid #d1d5db', borderRadius: 6, fontSize: 'var(--text-sm)' }} data-public-ui="" data-public-neutral-placeholder="" />
+          </label>
           <div>
             <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>OTP Method</label>
             <Select ariaLabel="OTP Method" value={otpMethod} onChange={v => setOtpMethod(v as 'SMS' | 'VOICE')}

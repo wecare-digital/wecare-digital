@@ -13,6 +13,7 @@ import { type CustomerMenuAction } from '../../lib/customerMenuActions';
 import flowInventory from '../../lib/websiteFlowForms.json';
 import { CONTRIBUTION_AMOUNT_LABEL, CONTRIBUTE_CTA_HREF } from '../../config/contribution';
 import Radio from '../ui/Radio';
+import Checkbox from '../ui/Checkbox';
 
 export type AttachedService = Exclude<OrderRequestId, 'submit-request'> | CustomerMenuAction | 'view-response' | 'customer-information';
 const PROFILE_URL = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/customer/profile';
@@ -44,12 +45,17 @@ function PreviewFields ( { fields }: { fields: readonly Field[] } ): React.React
         { field.description && <span className="osf-copy">{ field.description }</span> }
         { field.helperText && <span className="osf-copy">{ field.helperText }</span> }
       </div>;
-      return <label key={ field.name } className="osf-field">
+      if ( field.type === 'Consent' ) return <label key={ field.name }>
+        <Checkbox name={ field.name } required={ field.required } /> <span>{ field.label }</span>
+        { field.description && <span className="osf-copy">{ field.description }</span> }
+        { field.helperText && <span className="osf-copy">{ field.helperText }</span> }
+      </label>;
+      return <label key={ field.name } className="osf-field" data-public-integrated-field="">
         <span>{ field.label }</span>
-        { field.type === 'TextArea' ? <textarea name={ field.name } rows={ 4 } maxLength={ field.maxLength } required={ field.required } />
-          : field.type === 'DocumentPicker' ? <input name={ field.name } type="file" data-public-file-field="" accept={ field.allowedMimeTypes?.join( ',' ) }
+        { field.type === 'TextArea' ? <textarea data-public-ui="" name={ field.name } rows={ 4 } maxLength={ field.maxLength } required={ field.required } />
+          : field.type === 'DocumentPicker' ? <input data-public-ui="" name={ field.name } type="file" data-public-file-field="" accept={ field.allowedMimeTypes?.join( ',' ) }
             multiple={ ( field.maxFiles || 1 ) > 1 } required={ field.required } />
-          : <input name={ field.name } type={ field.type === 'DatePicker' ? 'date' : field.type === 'Consent' ? 'checkbox' : 'text' }
+          : <input data-public-ui="" name={ field.name } type={ field.type === 'DatePicker' ? 'date' : 'text' }
             maxLength={ field.maxLength } required={ field.required } /> }
         { field.description && <span className="osf-copy">{ field.description }</span> }
         { field.helperText && <span className="osf-copy">{ field.helperText }</span> }

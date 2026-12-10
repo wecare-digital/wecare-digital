@@ -195,26 +195,26 @@ const ConversionsApiPage: React.FC<PageProps> = ( { signOut, user, embedded = fa
                         <Select ariaLabel="Event" value={ evName } onChange={ v => setEvName( v ) }
                             options={ eventOptions } style={ EVENT_SELECT_STYLE } />
                     </div>
-                    <div>
-                        <label style={ label }>Customer phone</label>
-                        <input style={ input } value={ evPhone } onChange={ e => setEvPhone( e.target.value ) } placeholder="9198XXXXXXXX" />
-                    </div>
-                    <div style={ { gridColumn: '1 / span 2' } }>
-                        <label style={ label }>…or ctwa_clid (optional)</label>
-                        <input style={ input } value={ evClid } onChange={ e => setEvClid( e.target.value ) } placeholder="ARAkLkA8rmlF…" />
-                    </div>
-                    <div>
-                        <label style={ label }>Value</label>
-                        <input style={ input } value={ evValue } onChange={ e => setEvValue( e.target.value ) } placeholder="4599" />
-                    </div>
-                    <div>
-                        <label style={ label }>Currency</label>
-                        <input style={ input } value={ evCurrency } onChange={ e => setEvCurrency( e.target.value ) } />
-                    </div>
-                    <div style={ { gridColumn: '1 / span 2' } }>
-                        <label style={ label }>Order ID (optional)</label>
-                        <input style={ input } value={ evOrder } onChange={ e => setEvOrder( e.target.value ) } placeholder="WD-ORDER-123" />
-                    </div>
+                    <label data-public-integrated-field="">
+                        <span style={ label }>Customer phone</span>
+                        <input style={ input } value={ evPhone } onChange={ e => setEvPhone( e.target.value ) } placeholder="9198XXXXXXXX" data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field="">
+                        <span style={ label }>…or ctwa_clid (optional)</span>
+                        <input style={ input } value={ evClid } onChange={ e => setEvClid( e.target.value ) } placeholder="ARAkLkA8rmlF…" data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
+                    <label data-public-integrated-field="">
+                        <span style={ label }>Value</span>
+                        <input style={ input } value={ evValue } onChange={ e => setEvValue( e.target.value ) } placeholder="4599" data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
+                    <label data-public-integrated-field="">
+                        <span style={ label }>Currency</span>
+                        <input style={ input } value={ evCurrency } onChange={ e => setEvCurrency( e.target.value ) } data-public-ui="" />
+                    </label>
+                    <label style={ { gridColumn: '1 / span 2' } } data-public-integrated-field="">
+                        <span style={ label }>Order ID (optional)</span>
+                        <input style={ input } value={ evOrder } onChange={ e => setEvOrder( e.target.value ) } placeholder="WD-ORDER-123" data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
                 </div>
                 <Button onClick={ doLogEvent } disabled={ busy !== '' }>{ busy === 'event' ? 'Logging…' : 'Log event to Meta' }</Button>
             </div>

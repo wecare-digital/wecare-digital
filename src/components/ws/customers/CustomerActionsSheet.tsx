@@ -261,16 +261,16 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
                   2. Approve as a different administrator
                 </Button>
                 { reviewStatus && <p role="status" className="cas-hint">{ reviewStatus }</p> }
-                <label className="cas-deletion-field">Approved case ID
-                  <input value={ caseId } onChange={ e => setCaseId( e.target.value ) }
+                <label className="cas-deletion-field" data-public-integrated-field=""><span>Approved case ID
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" value={ caseId } onChange={ e => setCaseId( e.target.value ) }
                     placeholder="Case reference" autoComplete="off" />
                 </label>
-                <label className="cas-deletion-field">Reviewed manifest SHA-256
-                  <input value={ manifestSha256 } readOnly
+                <label className="cas-deletion-field" data-public-integrated-field=""><span>Reviewed manifest SHA-256
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" value={ manifestSha256 } readOnly
                     placeholder="Provided after approval" autoComplete="off" />
                 </label>
-                <label className="cas-deletion-field">Single-use approval token
-                  <input value={ approvalToken } readOnly
+                <label className="cas-deletion-field" data-public-integrated-field=""><span>Single-use approval token
+                  </span><input data-public-ui="" data-public-neutral-placeholder="" value={ approvalToken } readOnly
                     type="password" placeholder="Provided after second review" autoComplete="off" />
                 </label>
                 <Button data-wcs="components-ws-customers-customeractionssheet" variant="danger" size="sm" glyph={ false } className="cas-btn cas-danger"

@@ -289,11 +289,13 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
               {/* Free-text prompt field */}
               {promptOpts && (
                 <div style={{ paddingLeft: '42px', marginBottom: '16px' }}>
+                  <div data-public-integrated-field="">
                   <label htmlFor={PROMPT_FIELD_ID} style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '6px', fontWeight: 500 }}>
                     {promptOpts.label}
                   </label>
                   {promptOpts.multiline ? (
                     <textarea
+                      data-public-ui="" data-public-neutral-placeholder=""
                       id={PROMPT_FIELD_ID}
                       rows={3}
                       value={inputValue}
@@ -302,16 +304,11 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                       maxLength={promptOpts.maxLength ?? 500}
                       aria-describedby={promptHelper ? PROMPT_HELPER_ID : undefined}
                       autoFocus
-                      style={{
-                        width: '100%', padding: '8px 12px', border: '1.5px solid #d1f470',
-                        borderRadius: '13px', fontSize: '13px', outline: 'none',
-                        boxSizing: 'border-box', fontFamily: 'inherit', resize: 'vertical',
-                      }}
-                      onFocus={e => { e.target.style.borderColor = '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
-                      onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
+                      style={{ resize: 'vertical' }}
                     />
                   ) : (
                     <input
+                      data-public-ui="" data-public-neutral-placeholder=""
                       id={PROMPT_FIELD_ID}
                       data-confirm-single-line=""
                       type="text"
@@ -321,15 +318,9 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                       maxLength={promptOpts.maxLength ?? 500}
                       aria-describedby={promptHelper ? PROMPT_HELPER_ID : undefined}
                       autoFocus
-                      style={{
-                        width: '100%', padding: '8px 12px', border: '1.5px solid #d1f470',
-                        borderRadius: '13px', fontSize: '13px', outline: 'none',
-                        boxSizing: 'border-box',
-                      }}
-                      onFocus={e => { e.target.style.borderColor = '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
-                      onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
                     />
                   )}
+                  </div>
                   {promptHelper && (
                     <div id={PROMPT_HELPER_ID} style={{ marginTop: '6px', fontSize: '11px', color: '#6b7280' }}>
                       {promptHelper}
@@ -341,24 +332,20 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
               {/* Type-to-confirm input */}
               {dialog.confirmInput && (
                 <div style={{ paddingLeft: '42px', marginBottom: '16px' }}>
+                  <div data-public-integrated-field="">
                   <label htmlFor={CONFIRM_FIELD_ID} style={{ display: 'block', fontSize: '12px', color: '#6b7280', marginBottom: '6px', fontWeight: 500 }}>
                     Type &quot;{dialog.confirmInput}&quot; to confirm:
                   </label>
                   <input
+                    data-public-ui="" data-public-neutral-placeholder=""
                     id={CONFIRM_FIELD_ID} data-confirm-single-line=""
                     type="text"
                     value={inputValue}
                     onChange={e => setInputValue(e.target.value)}
                     placeholder={dialog.confirmInput}
                     autoFocus
-                    style={{
-                      width: '100%', padding: '8px 12px', border: '1.5px solid #d1f470',
-                      borderRadius: '13px', fontSize: '13px', outline: 'none',
-                      boxSizing: 'border-box',
-                    }}
-                    onFocus={e => { e.target.style.borderColor = dialog.danger ? '#374151' : '#1a1a1a'; e.target.style.boxShadow = '0 0 0 3px rgba(209,244,112,0.3)'; }}
-                    onBlur={e => { e.target.style.borderColor = '#d1f470'; e.target.style.boxShadow = 'none'; }}
                   />
+                  </div>
                 </div>
               )}
             </div>

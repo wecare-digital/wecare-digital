@@ -31,6 +31,7 @@ import SEO from '../../../components/SEO';
 import { C, status as STATUS } from '../../../lib/design-tokens';
 import Radio from '../../ui/Radio';
 import Checkbox from '../../ui/Checkbox';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -49,6 +50,9 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     const [ sampleDate, setSampleDate ] = useState( '' );
     const [ sampleTime, setSampleTime ] = useState( '09:00' );
     const [ sampleColor, setSampleColor ] = useState<string>( C.lime );
+    const [ sampleWorkspaceSearch, setSampleWorkspaceSearch ] = useState( '' );
+    const [ sampleContactSearch, setSampleContactSearch ] = useState( '' );
+    const [ sampleFocusSearch, setSampleFocusSearch ] = useState( '' );
     // Clearly synthetic examples: never query or act on staff/customer records.
     const exampleRows = [
         { id: 'SAMPLE-01', name: 'Example A', status: 'Recorded', amount: '₹12,345.00' },
@@ -265,7 +269,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>5. Form Inputs</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>V4 integrated tonal labels, circular field feedback and shared pickers. Synthetic values only.</p>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap: 20 } }>
-                            <div className="form-group"><label htmlFor="staff-ref-name">Full name</label><input id="staff-ref-name" type="text" autoComplete="off" /></div>
+                            <div className="form-group" data-public-integrated-field=""><label htmlFor="staff-ref-name">Full name</label><input id="staff-ref-name" type="text" autoComplete="off" data-public-ui="" /></div>
                             <Select label="Channel" value={ sampleChannel } onChange={ setSampleChannel } options={ [{value:'whatsapp',label:'WhatsApp'},{value:'sms',label:'SMS'},{value:'email',label:'Email'}] } />
                             <DateField label="Date" value={ sampleDate } onChange={ setSampleDate } />
                             <TimeField label="Time" value={ sampleTime } onChange={ setSampleTime } />
@@ -673,14 +677,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <div style={ { background: '#f5f5f5', borderRadius: 16, padding: 32, display: 'flex', alignItems: 'center', justifyContent: 'center' } }>
                                     <div style={ { background: '#fff', borderRadius: 16, padding: 24, width: '100%', maxWidth: 320, boxShadow: '0 4px 24px rgba(0,0,0,0.08)' } }>
                                         <h3 style={ { margin: '0 0 20px', fontSize: 18, fontWeight: 600, textAlign: 'center' } }>Sign in</h3>
-                                        <div style={ { marginBottom: 16 } }>
-                                            <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Username</label>
-                                            <input type="text" placeholder="Enter username" style={ { width: '100%', height: 44, padding: '10px 12px', border: `1.5px solid ${C.lime}`, borderRadius: 13, fontSize: 14 } } readOnly />
-                                        </div>
-                                        <div style={ { marginBottom: 20 } }>
-                                            <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Password</label>
-                                            <input type="password" placeholder="Enter password" style={ { width: '100%', height: 44, padding: '10px 12px', border: `1.5px solid ${C.lime}`, borderRadius: 13, fontSize: 14 } } readOnly />
-                                        </div>
+                                        <label style={ { marginBottom: 16 } } data-public-integrated-field="">
+                                            <span style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Username</span>
+                                            <input type="text" placeholder="Enter username" style={ { width: '100%', height: 44, padding: '10px 12px', border: `1.5px solid ${C.lime}`, borderRadius: 13, fontSize: 14 } } readOnly data-public-ui="" data-public-neutral-placeholder="" />
+                                        </label>
+                                        <label style={ { marginBottom: 20 } } data-public-integrated-field="">
+                                            <span style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Password</span>
+                                            <input type="password" placeholder="Enter password" style={ { width: '100%', height: 44, padding: '10px 12px', border: `1.5px solid ${C.lime}`, borderRadius: 13, fontSize: 14 } } readOnly data-public-ui="" data-public-neutral-placeholder="" />
+                                        </label>
                                         <Button variant="secondary" glyph={ false } style={ { width: '100%', height: 44, background: C.lime, color: C.primary, border: `1.5px solid ${C.primary}`, borderRadius: 13, fontSize: 14, fontWeight: 600, cursor: 'pointer' } }>Sign in</Button>
                                         <div style={ { textAlign: 'center', marginTop: 12 } }>
                                             <a href="#" style={ { fontSize: 13, color: C.primary, textDecoration: 'none' } }>Forgot your password?</a>
@@ -752,10 +756,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <div style={ { background: 'rgba(0,0,0,0.25)', borderRadius: 16, padding: 'clamp(8px, 4vw, 32px)', display: 'flex', justifyContent: 'center' } }>
                             <div style={ { background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', overflow: 'hidden' } }>
                                 <div style={ { padding: '16px 20px', borderBottom: '1px solid #e5e7eb' } }>
-                                    <input type="text" placeholder="Search contacts, pages, actions..." style={ { width: '100%', height: 44, border: 'none', fontSize: 16, outline: 'none' } } readOnly />
+                                    <WorkspaceSearchField label="Search contacts, pages and actions" value={ sampleWorkspaceSearch } onChange={ setSampleWorkspaceSearch } />
                                 </div>
                                 <div style={ { padding: '8px 0', maxHeight: 240 } }>
-                                    { [ '⊞ Dashboard — Overview & stats', '◇ WhatsApp Inbox — Messages', '⊕ Contacts — Manage contacts', '⎙ Templates — WhatsApp templates', '◈ Payments — WhatsApp Pay' ].map( ( item, i ) => (
+                                    { [ '⊞ Dashboard — Overview & stats', '◇ WhatsApp Inbox — Messages', '⊕ Contacts — Manage contacts', '⎙ Templates — WhatsApp templates', '◈ Payments — WhatsApp Pay' ].filter( item => item.toLowerCase().includes( sampleWorkspaceSearch.trim().toLowerCase() ) ).map( ( item, i ) => (
                                         <div key={ i } style={ { padding: '10px 20px', background: i === 0 ? C.bg2 : 'transparent', cursor: 'pointer', fontSize: 14, overflowWrap: 'anywhere', color: i === 0 ? C.text : C.text2 } }>{ item }</div>
                                     ) ) }
                                 </div>
@@ -977,14 +981,14 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Contacts Sidebar */ }
                             <div style={ { width: 'min(280px, 100%)', borderInlineEnd: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', flexShrink: 0 } }>
                                 <div style={ { padding: '12px', borderBottom: `1px solid ${C.border}` } }>
-                                    <input type="text" placeholder="🔍 Search contacts..." style={ { width: '100%', height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
+                                    <WorkspaceSearchField label="Search contacts" value={ sampleContactSearch } onChange={ setSampleContactSearch } />
                                 </div>
                                 { [
                                     { name: 'Rahul Sharma', msg: 'Thanks for the update!', time: '2m', active: true, color: '#4f46e5' },
                                     { name: 'Priya Patel', msg: 'When will my order arrive?', time: '15m', active: false, color: '#059669' },
                                     { name: 'Amit Kumar', msg: 'Payment confirmed ✓', time: '1h', active: false, color: '#374151' },
                                     { name: 'Neha Singh', msg: 'Can I reschedule?', time: '3h', active: false, color: '#d97706' },
-                                ].map( ( c, i ) => (
+                                ].filter( c => ( c.name + ' ' + c.msg ).toLowerCase().includes( sampleContactSearch.trim().toLowerCase() ) ).map( ( c, i ) => (
                                     <div key={ i } style={ { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: c.active ? '#f3f4f6' : 'transparent', borderLeft: c.active ? `3px solid ${C.primary}` : '3px solid transparent', cursor: 'pointer' } }>
                                         <div style={ { width: 36, height: 36, borderRadius: '50%', background: c.color, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 13, fontWeight: 600, flexShrink: 0 } }>{ c.name[ 0 ] }</div>
                                         <div style={ { flex: 1, minWidth: 0 } }>
@@ -1069,18 +1073,18 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 0 } }>
                                 {/* Form Side */ }
                                 <div style={ { padding: 20, borderInlineEnd: `1px solid ${C.border}` } }>
-                                    <div style={ { marginBottom: 16 } }>
-                                        <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Amount (₹)</label>
-                                        <input type="text" value="₹ 499.00" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14 } } readOnly />
-                                    </div>
-                                    <div style={ { marginBottom: 16 } }>
-                                        <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Description</label>
-                                        <input type="text" value="Service Request #SR-001" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14 } } readOnly />
-                                    </div>
-                                    <div style={ { marginBottom: 16 } }>
-                                        <label style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</label>
-                                        <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly />
-                                    </div>
+                                    <label style={ { marginBottom: 16 } } data-public-integrated-field="">
+                                        <span style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Amount (₹)</span>
+                                        <input type="text" value="₹ 499.00" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14 } } readOnly data-public-ui="" />
+                                    </label>
+                                    <label style={ { marginBottom: 16 } } data-public-integrated-field="">
+                                        <span style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Description</span>
+                                        <input type="text" value="Service Request #SR-001" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14 } } readOnly data-public-ui="" />
+                                    </label>
+                                    <label style={ { marginBottom: 16 } } data-public-integrated-field="">
+                                        <span style={ { display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6 } }>Send to</span>
+                                        <input type="text" value="+91 98765 43210" style={ { width: '100%', height: 44, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 14, fontFamily: 'monospace' } } readOnly data-public-ui="" />
+                                    </label>
                                     <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-md" style={ { width: '100%' } }>Generate & Send via WhatsApp</Button>
                                 </div>
                                 {/* Preview Side */ }
@@ -1371,7 +1375,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <div style={ { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 } }>
                             <Button variant="primary" size="sm" glyph={ false } className="btn btn-primary btn-md">Tab to me</Button>
                             <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary btn-md">And me</Button>
-                            <input className="search-input" placeholder="And focus me" style={ { maxWidth: 200 } } readOnly />
+                            <WorkspaceSearchField label="Search focus example" value={ sampleFocusSearch } onChange={ setSampleFocusSearch } style={ { maxWidth: 320 } } />
                         </div>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 } }>
                             { [

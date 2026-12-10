@@ -127,14 +127,22 @@ const DocsScraperPage: React.FC<PageProps> = ( { signOut, user, embedded = false
                 <div style={ card }>
                     <h2 style={ h2 }>Add a documentation source</h2>
                     <div style={ { display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 } }>
-                        <input style={ input } placeholder="Name (e.g. meta-business-agent)"
-                            value={ form.name } onChange={ e => setForm( { ...form, name: e.target.value } ) } />
-                        <input style={ input } placeholder="Root URL (https://developers.facebook.com/documentation/…)"
-                            value={ form.rootUrl } onChange={ e => setForm( { ...form, rootUrl: e.target.value } ) } />
-                        <input style={ input } placeholder="Path prefix (optional — auto-derived from URL)"
-                            value={ form.pathPrefix } onChange={ e => setForm( { ...form, pathPrefix: e.target.value } ) } />
-                        <input style={ input } placeholder="Content selector (default: main)"
-                            value={ form.contentSelector } onChange={ e => setForm( { ...form, contentSelector: e.target.value } ) } />
+                        <label data-public-integrated-field=""><span>Name</span>
+                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Name (e.g. meta-business-agent)"
+                                value={ form.name } onChange={ e => setForm( { ...form, name: e.target.value } ) } />
+                        </label>
+                        <label data-public-integrated-field=""><span>Root URL</span>
+                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Root URL (https://developers.facebook.com/documentation/…)"
+                                value={ form.rootUrl } onChange={ e => setForm( { ...form, rootUrl: e.target.value } ) } />
+                        </label>
+                        <label data-public-integrated-field=""><span>Path prefix (optional)</span>
+                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Path prefix (optional — auto-derived from URL)"
+                                value={ form.pathPrefix } onChange={ e => setForm( { ...form, pathPrefix: e.target.value } ) } />
+                        </label>
+                        <label data-public-integrated-field=""><span>Content selector</span>
+                            <input data-public-ui="" data-public-neutral-placeholder="" style={ input } placeholder="Content selector (default: main)"
+                                value={ form.contentSelector } onChange={ e => setForm( { ...form, contentSelector: e.target.value } ) } />
+                        </label>
                     </div>
                     <div style={ { marginTop: 10 } }>
                         <Button onClick={ addSource } disabled={ adding }>{ adding ? 'Adding…' : 'Add source' }</Button>

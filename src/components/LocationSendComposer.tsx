@@ -60,16 +60,20 @@ const LocationSendComposer: React.FC<LocationSendComposerProps> = ({
         <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={onClose} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <input placeholder="Latitude *" value={latitude} onChange={e => setLatitude(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" type="number" step="any" />
-        <input placeholder="Longitude *" value={longitude} onChange={e => setLongitude(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" type="number" step="any" />
+        <label data-public-integrated-field=""><span>Latitude *</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Latitude" value={latitude} onChange={e => setLatitude(e.target.value)} type="number" step="any" />
+        </label>
+        <label data-public-integrated-field=""><span>Longitude *</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Longitude" value={longitude} onChange={e => setLongitude(e.target.value)} type="number" step="any" />
+        </label>
       </div>
       <Button variant="ghost" size="sm" onClick={handleUseMyLocation}>📍 Use my location</Button>
-      <input placeholder="Location name (optional)" value={name} onChange={e => setName(e.target.value)}
-        className="border rounded px-2 py-1.5 text-sm w-full" />
-      <input placeholder="Address (optional)" value={address} onChange={e => setAddress(e.target.value)}
-        className="border rounded px-2 py-1.5 text-sm w-full" />
+      <label data-public-integrated-field=""><span>Location name (optional)</span>
+        <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Location name" value={name} onChange={e => setName(e.target.value)} />
+      </label>
+      <label data-public-integrated-field=""><span>Address (optional)</span>
+        <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Address" value={address} onChange={e => setAddress(e.target.value)} />
+      </label>
       <Button variant="primary" onClick={handleSend} disabled={sending}>
         {sending ? 'Sending...' : 'Send Location'}
       </Button>

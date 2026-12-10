@@ -902,8 +902,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
 
             { !bulkMode ? (
               <>
-                <label>Send to (new number)</label>
+                <label data-public-integrated-field=""><span>Send to (new number)</span>
                 <input
+                  data-public-ui="" data-public-neutral-placeholder=""
                   type="tel"
                   inputMode="numeric"
                   className="manual-phone-input"
@@ -911,6 +912,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   value={ manualPhone }
                   onChange={ ( e ) => setManualPhone( e.target.value ) }
                 />
+                </label>
                 <span className="manual-hint">No saved contact needed — a contact is created automatically. Template messages can open a new conversation outside the 24-hour window.</span>
               </>
             ) : (
@@ -1048,13 +1050,16 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     { showLibrary ? 'Hide library' : 'Choose from library' }
                   </Button>
                   <span className="or-sep">or</span>
+                  <label data-public-integrated-field="" style={ { flex: '1 1 180px', minWidth: 0 } }><span>Public { headerType } URL</span>
                   <input
+                    data-public-ui="" data-public-neutral-placeholder=""
                     type="url"
                     className="header-url-input"
                     placeholder={ `Paste public ${headerType} URL` }
                     value={ headerMedia.startsWith( 'http' ) ? headerMedia : '' }
                     onChange={ ( e ) => { setHeaderMedia( e.target.value ); setHeaderFilename( '' ); } }
                   />
+                  </label>
                 </div> }
 
                 { !selectedTemplate.fixedHeaderMedia && showLibrary && (
@@ -1126,14 +1131,16 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   </>
                 ) : (
                   <>
-                    <label>Dynamic URL value<span className="required-tag">required</span></label>
+                    <label data-public-integrated-field=""><span>Dynamic URL value<span className="required-tag">required</span></span>
                     <input
+                      data-public-ui="" data-public-neutral-placeholder=""
                       type="text"
                       className="header-url-input"
                       value={ urlButtonSuffix }
                       onChange={ ( e ) => setUrlButtonSuffix( e.target.value ) }
                       placeholder="Dynamic URL suffix"
                     />
+                    </label>
                     <span className="manual-hint">Enter only the value that replaces { '{{1}}' } in the approved button URL.</span>
                   </>
                 ) }
@@ -1160,10 +1167,10 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                   ) }
                 </div>
                 <div className="loc-grid">
-                  <input className="header-url-input" placeholder="Latitude e.g. 37.4421" value={ locLat } onChange={ ( e ) => setLocLat( e.target.value ) } />
-                  <input className="header-url-input" placeholder="Longitude e.g. -122.1615" value={ locLng } onChange={ ( e ) => setLocLng( e.target.value ) } />
-                  <input className="header-url-input" placeholder="Place name (optional)" value={ locName } onChange={ ( e ) => setLocName( e.target.value ) } />
-                  <input className="header-url-input" placeholder="Address (optional)" value={ locAddress } onChange={ ( e ) => setLocAddress( e.target.value ) } />
+                  <label data-public-integrated-field=""><span>Latitude</span><input data-public-ui="" data-public-neutral-placeholder="" className="header-url-input" placeholder="Latitude e.g. 37.4421" value={ locLat } onChange={ ( e ) => setLocLat( e.target.value ) } /></label>
+                  <label data-public-integrated-field=""><span>Longitude</span><input data-public-ui="" data-public-neutral-placeholder="" className="header-url-input" placeholder="Longitude e.g. -122.1615" value={ locLng } onChange={ ( e ) => setLocLng( e.target.value ) } /></label>
+                  <label data-public-integrated-field=""><span>Place name (optional)</span><input data-public-ui="" data-public-neutral-placeholder="" className="header-url-input" placeholder="Place name (optional)" value={ locName } onChange={ ( e ) => setLocName( e.target.value ) } /></label>
+                  <label data-public-integrated-field=""><span>Address (optional)</span><input data-public-ui="" data-public-neutral-placeholder="" className="header-url-input" placeholder="Address (optional)" value={ locAddress } onChange={ ( e ) => setLocAddress( e.target.value ) } /></label>
                 </div>
                 <span className="manual-hint">Search to auto-fill, or enter coordinates manually. Latitude & longitude are required.</span>
               </div>
@@ -1174,15 +1181,16 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
               <div className="variables-section">
                 <label>Template Variables</label>
                 { variables.map( ( v, idx ) => (
-                  <div key={ idx } className="variable-row">
+                  <label key={ idx } className="variable-row" data-public-integrated-field="">
                     <span className="var-label">{ `{{${v.index}}}` }</span>
                     <input
+                      data-public-ui="" data-public-neutral-placeholder=""
                       type="text"
                       value={ v.value }
                       onChange={ ( e ) => updateVariable( idx, e.target.value ) }
                       placeholder={ v.placeholder }
                     />
-                  </div>
+                  </label>
                 ) ) }
               </div>
             ) }
@@ -1196,15 +1204,16 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     <div key={ cardIdx } className="card-vars">
                       <span className="card-label">Card { cardIdx + 1 }</span>
                       { card.map( ( v, varIdx ) => (
-                        <div key={ varIdx } className="variable-row">
+                        <label key={ varIdx } className="variable-row" data-public-integrated-field="">
                           <span className="var-label">{ `{{${v.index}}}` }</span>
                           <input
+                            data-public-ui="" data-public-neutral-placeholder=""
                             type="text"
                             value={ v.value }
                             onChange={ ( e ) => updateCardVariable( cardIdx, varIdx, e.target.value ) }
                             placeholder={ v.placeholder }
                           />
-                        </div>
+                        </label>
                       ) ) }
                     </div>
                   )
@@ -1321,13 +1330,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           font-weight: 600;
           color: #1a1a1a;
         }
-        .manual-phone-input {
-          padding: 10px 12px;
-          border: 1px solid #ddd;
-          border-radius: 8px;
-          font-size: 14px;
-        }
-        .manual-phone-input:focus { outline: none; border-color: #1a1a1a; }
         .manual-hint { font-size: 11px; color: #6b7280; line-height: 1.4; }
         .recip-mode-toggle { display: flex; gap: 6px; margin-bottom: 4px; }
         .mode-pill {
@@ -1511,7 +1513,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .variables-section, .card-variables-section {
           margin-bottom: 16px;
         }
-        .variables-section > label, .card-variables-section > label {
+        .variables-section > label:not([data-public-integrated-field]), .card-variables-section > label:not([data-public-integrated-field]) {
           display: block;
           font-size: 13px;
           font-weight: 500;
@@ -1544,7 +1546,8 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         }
         .header-media-controls {
           display: flex;
-          align-items: center;
+          align-items: flex-end;
+          flex-wrap: wrap;
           gap: 8px;
         }
         .upload-btn {
@@ -1560,10 +1563,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
         .or-sep { font-size: 12px; color: #999; }
         .header-url-input {
           flex: 1;
-          padding: 8px 10px;
-          border: 1px solid #ddd;
-          border-radius: 6px;
-          font-size: 13px;
         }
         .header-media-status {
           display: flex;
@@ -1582,27 +1581,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           line-height: 1;
         }
         .variable-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
           margin-bottom: 8px;
-        }
-        .var-label {
-          font-size: 12px;
-          color: #666;
-          min-width: 50px;
-          font-family: monospace;
-        }
-        .variable-row input {
-          flex: 1;
-          padding: 8px 12px;
-          border: 1px solid #ddd;
-          border-radius: 6px;
-          font-size: 14px;
-        }
-        .variable-row input:focus {
-          outline: none;
-          border-color: #000;
         }
         .card-vars {
           background: #f5f5f5;

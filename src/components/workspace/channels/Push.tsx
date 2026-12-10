@@ -215,26 +215,26 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 </div>
 
                 { pushTarget === 'user' && (
-                  <div className="push-field">
-                    <label>User ID / Phone</label>
-                    <input type="text" value={ pushUserId } onChange={ e => setPushUserId( e.target.value ) } placeholder="+91 98xxx xxxxx or user ID" />
-                  </div>
+                  <label className="push-field" data-public-integrated-field="">
+                    <span>User ID / Phone</span>
+                    <input type="text" value={ pushUserId } onChange={ e => setPushUserId( e.target.value ) } placeholder="+91 98xxx xxxxx or user ID" data-public-ui="" data-public-neutral-placeholder="" />
+                  </label>
                 ) }
 
-                <div className="push-field">
-                  <label>Title *</label>
-                  <input type="text" value={ pushTitle } onChange={ e => setPushTitle( e.target.value ) } placeholder="Notification title" />
-                </div>
+                <label className="push-field" data-public-integrated-field="">
+                  <span>Title *</span>
+                  <input type="text" value={ pushTitle } onChange={ e => setPushTitle( e.target.value ) } placeholder="Notification title" data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
 
-                <div className="push-field">
-                  <label>Body *</label>
-                  <textarea rows={ 3 } value={ pushBody } onChange={ e => setPushBody( e.target.value ) } placeholder="Notification message body..." />
-                </div>
+                <label className="push-field" data-public-integrated-field="">
+                  <span>Body *</span>
+                  <textarea rows={ 3 } value={ pushBody } onChange={ e => setPushBody( e.target.value ) } placeholder="Notification message body..." data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
 
-                <div className="push-field">
-                  <label>Custom Data (JSON, optional)</label>
-                  <textarea rows={ 2 } value={ pushData } onChange={ e => setPushData( e.target.value ) } placeholder='{"url": "/workspace/engage/inbox", "type": "alert"}' style={ { fontFamily: 'monospace', fontSize: 'var(--text-sm)' } } />
-                </div>
+                <label className="push-field" data-public-integrated-field="">
+                  <span>Custom Data (JSON, optional)</span>
+                  <textarea data-public-code-field="" rows={ 2 } value={ pushData } onChange={ e => setPushData( e.target.value ) } placeholder='{"url": "/workspace/engage/inbox", "type": "alert"}' style={ { fontFamily: 'monospace', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
 
                 {/* Preview */ }
                 <div className="push-preview">

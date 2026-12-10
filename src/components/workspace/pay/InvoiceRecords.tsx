@@ -36,6 +36,7 @@ import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
 import Select, { type SelectOption } from '../../../components/ui/Select';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
 
@@ -271,10 +272,7 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
 
         <div className="ir-filters">
           <div className="ir-fg">
-            <label htmlFor="ir-q">Search</label>
-            <input id="ir-q" type="text" value={ search }
-              placeholder="Invoice no, name, phone, order"
-              onChange={ ( e ) => setSearch( e.target.value ) } />
+            <WorkspaceSearchField id="ir-q" label="Search invoice, name, phone or order" value={ search } onChange={ setSearch } style={ { width: 320, maxWidth: '100%' } } />
           </div>
           <div className="ir-fg">
             { /* MIGRATION SHAPE (b) - the external <label> is RETAINED with an `id`, its `for`
@@ -437,19 +435,8 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
 
 
         .ir-filters{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin:0 0 20px}
-        .ir-fg{display:flex;flex-direction:column;gap:6px}
+        .ir-fg{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
         .ir-fg label{font-size:var(--text-md);color:rgba(0,0,0,.54)}
-        /* The select arm of the next two rules is now UNREACHED - batch 2f replaced this
-           page's one select with our own combobox, whose box comes from form-controls.css.
-           Left in place rather than edited, as the earlier batches left theirs: the input arm
-           is live, and retiring a selector from a list is a separate consolidation.
-           No backtick in a styled-jsx comment: this block is a template literal. */
-        .ir-fg input,.ir-fg select{
-          font-family:inherit;font-size:var(--text-md);color:rgba(0,0,0,.898);background:#fff;
-          border:2px solid var(--border);border-radius:13px;padding:9px 12px;min-height:0;
-        }
-        .ir-fg input{width:260px}
-        .ir-fg input:focus,.ir-fg select:focus{outline:none;border-color:var(--lime)}
         .ir-actions{margin-left:auto}
 
         .ir-table-wrap{
@@ -508,7 +495,6 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
 
         @media(max-width:900px){
           .ir-table-wrap{overflow-x:auto}
-          .ir-fg input{width:100%}
           .ir-sub{font-size:var(--h4)}
         }
         @media(prefers-reduced-motion:reduce){ .ir-pill{transition:none} }

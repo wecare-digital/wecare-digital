@@ -167,10 +167,10 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <div>
                             <WabaSelector value={ wabaId } onChange={ setWabaId } />
                             <div style={ { marginTop: 10 } } />
-                            <label style={ lbl }>Name (lowercase_underscores)</label>
-                            <input style={ inp } value={ name } onChange={ e => setName( e.target.value.toLowerCase().replace( /[^a-z0-9_]/g, '_' ) ) } placeholder="order_confirmation" />
-                            <label style={ lbl }>Language</label>
-                            <input style={ inp } value={ language } onChange={ e => setLanguage( e.target.value ) } />
+                            <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ lbl }>Name (lowercase_underscores)</span>
+                            <input style={ inp } value={ name } onChange={ e => setName( e.target.value.toLowerCase().replace( /[^a-z0-9_]/g, '_' ) ) } placeholder="order_confirmation" data-public-ui="" data-public-neutral-placeholder="" /></label>
+                            <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ lbl }>Language</span>
+                            <input style={ inp } value={ language } onChange={ e => setLanguage( e.target.value ) } data-public-ui="" /></label>
                             <label style={ lbl }>Category</label>
                             <Select ariaLabel="Category" value={ category } onChange={ v => setCategory( v ) }
                                 options={ CATEGORY_OPTIONS } style={ selectLayout } />
@@ -195,27 +195,27 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                             <label style={ lbl }>Header format</label>
                             <Select ariaLabel="Header format" value={ headerFormat } onChange={ v => setHeaderFormat( v ) }
                                 options={ HEADER_FORMAT_OPTIONS } style={ selectLayout } />
-                            { headerFormat === 'TEXT' && ( <>
-                                <label style={ lbl }>Header text (≤60, ≤1 variable)</label>
-                                <input style={ inp } value={ headerText } maxLength={ 60 } onChange={ e => setHeaderText( e.target.value ) } />
-                            </> ) }
+                            { headerFormat === 'TEXT' && ( <label data-public-integrated-field="">
+                                <span style={ lbl }>Header text (≤60, ≤1 variable)</span>
+                                <input data-public-ui="" style={ inp } value={ headerText } maxLength={ 60 } onChange={ e => setHeaderText( e.target.value ) } />
+                            </label> ) }
                         </div>
                     ) }
                     { step === 2 && (
                         <div>
-                            <label style={ lbl }>Body text (≤1024). Use { '{{1}}' } for variables.</label>
-                            <textarea style={ { ...inp, minHeight: 110 } } value={ bodyText } maxLength={ 1024 } onChange={ e => setBodyText( e.target.value ) } />
-                            { /\{\{\s*1\s*\}\}/.test( bodyText ) && ( <>
-                                <label style={ lbl }>Example for { '{{1}}' }</label>
-                                <input style={ inp } value={ bodyExample } onChange={ e => setBodyExample( e.target.value ) } />
-                            </> ) }
+                            <label data-public-integrated-field=""><span style={ lbl }>Body text (≤1024). Use { '{{1}}' } for variables.</span>
+                            <textarea style={ { ...inp, minHeight: 110 } } value={ bodyText } maxLength={ 1024 } onChange={ e => setBodyText( e.target.value ) } data-public-ui="" /></label>
+                            { /\{\{\s*1\s*\}\}/.test( bodyText ) && ( <label data-public-integrated-field="">
+                                <span style={ lbl }>Example for { '{{1}}' }</span>
+                                <input data-public-ui="" style={ inp } value={ bodyExample } onChange={ e => setBodyExample( e.target.value ) } />
+                            </label> ) }
                         </div>
                     ) }
                     { step === 3 && (
-                        <div>
-                            <label style={ lbl }>Footer (≤60, no variables)</label>
-                            <input style={ inp } value={ footerText } maxLength={ 60 } onChange={ e => setFooterText( e.target.value ) } />
-                        </div>
+                        <label data-public-integrated-field="">
+                            <span style={ lbl }>Footer (≤60, no variables)</span>
+                            <input style={ inp } value={ footerText } maxLength={ 60 } onChange={ e => setFooterText( e.target.value ) } data-public-ui="" />
+                        </label>
                     ) }
                     { step === 4 && isOrderDetails && (
                         <div>
@@ -265,8 +265,8 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                                     <Checkbox checked={ offerEnabled } onChange={ e => setOfferEnabled( e.target.checked ) } /> Add a limited-time offer
                                 </label>
                                 { offerEnabled && ( <div style={ { marginTop: 8 } }>
-                                    <label style={ lbl }>Offer text ({ offerText.length }/{ LTO_TEXT_MAX })</label>
-                                    <input style={ inp } value={ offerText } onChange={ e => setOfferText( e.target.value ) } placeholder="Expiring offer!" />
+                                    <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ lbl }>Offer text ({ offerText.length }/{ LTO_TEXT_MAX })</span>
+                                    <input style={ inp } value={ offerText } onChange={ e => setOfferText( e.target.value ) } placeholder="Expiring offer!" data-public-ui="" data-public-neutral-placeholder="" /></label>
                                     <label style={ { ...lbl, display: 'flex', gap: 6, alignItems: 'center' } }>
                                         <Checkbox checked={ offerHasExpiration } onChange={ e => setOfferHasExpiration( e.target.checked ) } /> Show a countdown (has_expiration)
                                     </label>
@@ -289,26 +289,26 @@ const TemplateBuilder: React.FC<PageProps> = ( { signOut, user, embedded = false
                                 <Checkbox checked={ flowEnabled } onChange={ e => setFlowEnabled( e.target.checked ) } /> Add a Flow button
                             </label>
                             { flowEnabled && ( <div style={ { marginTop: 8 } }>
-                                <label style={ lbl }>Flow name</label>
-                                <input style={ inp } value={ flowName } onChange={ e => setFlowName( e.target.value ) } placeholder="lead-generation-flow" />
-                                <label style={ lbl }>CTA text</label>
-                                <input style={ inp } value={ flowCtaText } onChange={ e => setFlowCtaText( e.target.value ) } />
+                                <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ lbl }>Flow name</span>
+                                <input style={ inp } value={ flowName } onChange={ e => setFlowName( e.target.value ) } placeholder="lead-generation-flow" data-public-ui="" data-public-neutral-placeholder="" /></label>
+                                <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ lbl }>CTA text</span>
+                                <input style={ inp } value={ flowCtaText } onChange={ e => setFlowCtaText( e.target.value ) } data-public-ui="" /></label>
                                 <label style={ lbl }>Flow action</label>
                                 <Select ariaLabel="Flow action" value={ flowAction }
                                     onChange={ v => setFlowAction( v === 'navigate' ? 'navigate' : 'data_exchange' ) }
                                     options={ FLOW_ACTION_OPTIONS } />
-                                { flowAction === 'navigate' && ( <>
-                                    <label style={ lbl }>Navigate screen</label>
-                                    <input style={ inp } value={ flowScreen } onChange={ e => setFlowScreen( e.target.value ) } />
-                                </> ) }
+                                { flowAction === 'navigate' && ( <label data-public-integrated-field="">
+                                    <span style={ lbl }>Navigate screen</span>
+                                    <input data-public-ui="" style={ inp } value={ flowScreen } onChange={ e => setFlowScreen( e.target.value ) } />
+                                </label> ) }
                                 <p style={ hint }>Data exchange starts with INIT. Sending still requires an authorized Flow token from the server.</p>
                             </div> ) }
                         </div>
                     ) }
                     { step === 7 && (
                         <div>
-                            <label style={ lbl }>TTL seconds (message_send_ttl_seconds)</label>
-                            <input style={ inp } type="number" value={ ttl } onChange={ e => setTtl( e.target.value === '' ? '' : Number( e.target.value ) ) } placeholder="e.g. 43200" />
+                            <label data-public-integrated-field=""><span style={ lbl }>TTL seconds (message_send_ttl_seconds)</span>
+                            <input style={ inp } type="number" value={ ttl } onChange={ e => setTtl( e.target.value === '' ? '' : Number( e.target.value ) ) } placeholder="e.g. 43200" data-public-ui="" data-public-neutral-placeholder="" /></label>
                             { ttlRules && ttlRules.categories[ category ] && (
                                 <div style={ { fontSize: 'var(--text-xs)', color: '#888' } }>{ ttlRules.categories[ category ].description }</div>
                             ) }

@@ -17,6 +17,7 @@ import {fetchServicePrices, rupeesFromPaise} from '../../../lib/servicePricing';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Switch from '../../ui/Switch';
 import Button from '../../ui/Button';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 
 interface Props {
   customer?: api.Contact|null; unified?: boolean;
@@ -311,12 +312,12 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
           <h3>1. Register a private file</h3>
           <p>Upload alone does not request payment or give the customer access. The server must confirm the file is active.</p>
           <div className="vault-fields">
-            <label style={unified?{display:'none'}:undefined}>Customer name<input value={fileName} onChange={e => setFileName(e.target.value)}
+            <label style={unified?{display:'none'}:undefined} data-public-integrated-field=""><span>Customer name</span><input data-public-ui="" data-public-neutral-placeholder="" value={fileName} onChange={e => setFileName(e.target.value)}
               maxLength={160} required placeholder="Verified customer name" /></label>
-            <label style={unified?{display:'none'}:undefined}>Customer WhatsApp mobile<input value={ownerMobile}
+            <label style={unified?{display:'none'}:undefined} data-public-integrated-field=""><span>Customer WhatsApp mobile</span><input data-public-ui="" data-public-neutral-placeholder="" value={ownerMobile}
               onChange={e => setOwnerMobile(e.target.value)}
               required inputMode="tel" autoComplete="off" placeholder="91XXXXXXXXXX" /></label>
-            <label>Private file (PDF / JPEG / PNG)<input type="file"
+            <label data-public-integrated-field=""><span>Private file (PDF / JPEG / PNG)</span><input data-public-ui="" data-public-file-field="" type="file"
               accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
               onChange={e => setSelectedFile(e.target.files?.[0] || null)} required /></label>
           </div>
@@ -336,12 +337,11 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
             Show historical audit rows</Switch>
         </div>
         <form className="vault-filter" onSubmit={applySearch} style={unified?{display:'none'}:undefined}>
-          <label htmlFor="vault-search-mobile">Filter by customer mobile</label>
-          <input id="vault-search-mobile" value={mobileFilter}
-            onChange={e => setMobileFilter(e.target.value)} inputMode="tel"
-            placeholder="WhatsApp number, or leave blank for all" />
+          <WorkspaceSearchField id="vault-search-mobile" label="Filter by customer mobile" value={mobileFilter}
+            onChange={setMobileFilter} inputMode="tel" aria-describedby="vault-search-help" />
           <Button variant="secondary" size="sm" type="submit">Search</Button>
           <Button variant="secondary" size="sm" type="button" onClick={() => void load()}>Refresh</Button>
+          <p id="vault-search-help" className="vault-filter-help">Enter a WhatsApp number, or leave blank for all.</p>
         </form>
         {listError && <p role="alert" className="vault-error">{listError}</p>}
         {!listError && !loading && files.length === 0 && (
@@ -418,11 +418,11 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
         .vault-links{display:flex;gap:8px;flex-wrap:wrap}
         .vault-upload,.vault-register,.vault-footnote{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px}
         .vault-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
-        .vault-fields label,.vault-filter label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--text-primary)}
+        .vault-fields label{display:grid;gap:7px;font-size:12px;font-weight:750;color:var(--text-primary)}
         input:not([type=checkbox]){width:100%;box-sizing:border-box;min-height:43px;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font:inherit;font-size:13px;background:#fff}
         .vault-register-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
         .vault-filter{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:end;margin:16px 0}
-        .vault-filter label{grid-column:1/-1}
+        .vault-filter-help{grid-column:1/-1;margin:0;font-size:var(--text-sm);color:var(--text-muted)}
         .vault-list{display:grid;gap:11px}
         .vault-file{border:1px solid var(--border);border-radius:12px;padding:15px;background:var(--bg-secondary)}
         .vault-file-heading{display:flex;justify-content:space-between;gap:15px}
@@ -438,7 +438,7 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
         .vault-outcome,.vault-error{padding:12px;border:1px solid var(--border);border-radius:9px;overflow-wrap:anywhere}
         .vault-error{color:#a32626}
         .vault-footnote{font-size:12px;line-height:1.5;color:var(--text-muted)}
-        @media(max-width:760px){.vault-intro,.vault-register-heading,.vault-file-heading{flex-direction:column}.vault-fields,.vault-filter{grid-template-columns:1fr}.vault-filter label{grid-column:auto}.vault-links :global(a){flex:1;text-align:center}.vault-file-heading small{white-space:normal}}
+        @media(max-width:760px){.vault-intro,.vault-register-heading,.vault-file-heading{flex-direction:column}.vault-fields,.vault-filter{grid-template-columns:1fr}.vault-links :global(a){flex:1;text-align:center}.vault-file-heading small{white-space:normal}}
       `}</style>
     </section>
   );

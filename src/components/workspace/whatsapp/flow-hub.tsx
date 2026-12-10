@@ -290,37 +290,37 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
           { showRegForm && (
             <div style={ { background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '1rem', marginBottom: '1rem' } }>
               <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem', fontSize: '0.8rem' } }>
-                <div>
+                <div data-public-integrated-field="">
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow ID (Meta)</label>
                   <input value={ regForm.flowId || '' } readOnly aria-label="Retained Meta Flow ID" 
-                    style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem', background: 'var(--bg-secondary)' } } />
+                    style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem', background: 'var(--bg-secondary)' } } data-public-ui="" />
                 </div>
-                <div>
-                  <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Code</label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Code</span>
                   <input value={ regForm.flowCode || '' } onChange={ e => setRegForm( { ...regForm, flowCode: e.target.value } ) }
-                    placeholder="01.WD_SR" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                </div>
-                <div>
-                  <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Name</label>
+                    placeholder="01.WD_SR" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Name</span>
                   <input value={ regForm.flowName || '' } onChange={ e => setRegForm( { ...regForm, flowName: e.target.value } ) }
-                    placeholder="Submit Request" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                </div>
+                    placeholder="Submit Request" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
                 <div>
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Flow Type</label>
                   <Select ariaLabel="Flow Type" value={ regForm.flowType || '' }
                     onChange={ v => setRegForm( { ...regForm, flowType: v } ) }
                     options={ FLOW_TYPE_OPTIONS } />
                 </div>
-                <div>
-                  <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>WABA ID</label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>WABA ID</span>
                   <input value={ regForm.wabaId || '' } onChange={ e => setRegForm( { ...regForm, wabaId: e.target.value } ) }
-                    placeholder="2094615664435155" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                </div>
-                <div>
-                  <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Submission Prefix</label>
+                    placeholder="2094615664435155" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Submission Prefix</span>
                   <input value={ regForm.submissionPrefix || '' } onChange={ e => setRegForm( { ...regForm, submissionPrefix: e.target.value } ) }
-                    placeholder="WD-SR" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                </div>
+                    placeholder="WD-SR" style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
                 <div>
                   <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Status</label>
                   <Select ariaLabel="Status" value={ regForm.status || 'DRAFT' }
@@ -333,14 +333,14 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                     onChange={ v => setRegForm( { ...regForm, entryMode: v } ) }
                     options={ ENTRY_MODE_OPTIONS } />
                 </div>
-                <div>
-                  <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Entry template</label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Entry template</span>
                   <input value={ regForm.entryTemplateName || '' }
                     onChange={ e => setRegForm( { ...regForm, entryTemplateName: e.target.value } ) }
                     disabled={ regForm.entryMode !== 'payment_template' }
                     placeholder={ regForm.entryMode === 'payment_template' ? 'Approved Meta template name' : 'Not used for this entry mode' }
-                    style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                </div>
+                    style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
                 <div>
                   <label style={ { display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.2rem' } }>
                     <Checkbox checked={ regForm.requiresPayment || false }
@@ -349,12 +349,12 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                   </label>
                 </div>
                 { regForm.requiresPayment && (
-                  <div>
-                    <label style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Amount (paise)</label>
+                  <label data-public-integrated-field="">
+                    <span style={ { display: 'block', marginBottom: '0.25rem', fontWeight: 500 } }>Amount (paise)</span>
                     <input type="number" value={ regForm.paymentAmount || 0 }
                       onChange={ e => setRegForm( { ...regForm, paymentAmount: parseInt( e.target.value ) || 0 } ) }
-                      style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } />
-                  </div>
+                      style={ { width: '100%', padding: '0.4rem', border: '1px solid #d1d5db', borderRadius: '0.25rem' } } data-public-ui="" />
+                  </label>
                 ) }
               </div>
               <div style={ { marginTop: '0.75rem', display: 'flex', gap: '0.5rem' } }>

@@ -149,22 +149,22 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
             {/* Edit Form */ }
             <div style={ { display: 'grid', gap: 16 } }>
-              <div>
-                <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>About (max 139 chars)</label>
+              <label data-public-integrated-field="">
+                <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>About (max 139 chars)</span>
                 <input value={ form.about } onChange={ e => setForm( { ...form, about: e.target.value } ) } maxLength={ 139 }
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-              </div>
-              <div>
-                <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Description (max 512 chars)</label>
+                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" />
+              </label>
+              <label data-public-integrated-field="">
+                <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Description (max 512 chars)</span>
                 <textarea value={ form.description } onChange={ e => setForm( { ...form, description: e.target.value } ) } maxLength={ 512 } rows={ 3 }
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)', resize: 'vertical' } } />
-              </div>
+                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)', resize: 'vertical' } } data-public-ui="" />
+              </label>
               <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 } }>
-                <div>
-                  <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Email</label>
+                <label data-public-integrated-field="">
+                  <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Email</span>
                   <input value={ form.email } onChange={ e => setForm( { ...form, email: e.target.value } ) }
-                    style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-                </div>
+                    style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" />
+                </label>
                 <div>
                   <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Vertical</label>
                   <Select ariaLabel="Vertical" value={ form.vertical }
@@ -172,16 +172,16 @@ const BusinessProfilePage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     options={ VERTICAL_OPTIONS } />
                 </div>
               </div>
-              <div>
-                <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Address</label>
+              <label data-public-integrated-field="">
+                <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Address</span>
                 <input value={ form.address } onChange={ e => setForm( { ...form, address: e.target.value } ) }
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-              </div>
-              <div>
-                <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Websites (comma-separated)</label>
+                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" />
+              </label>
+              <label data-public-integrated-field="">
+                <span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Websites (comma-separated)</span>
                 <input value={ form.websites } onChange={ e => setForm( { ...form, websites: e.target.value } ) } placeholder="https://wecare.digital"
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-              </div>
+                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" />
+              </label>
               <Button variant="primary" size="md" onClick={ handleSave } disabled={ saving }>
                 { saving ? 'Saving...' : 'Save Profile' }
               </Button>

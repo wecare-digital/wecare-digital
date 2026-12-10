@@ -115,7 +115,7 @@ function Table<T extends Record<string, any>>({
                 </th>
               )}
               {columns.map(col => (
-                <th scope="col" key={col.key} className={col.headerClassName} aria-label={col.headerAriaLabel} aria-sort={col.onSort ? (col.sortDirection === 'asc' ? 'ascending' : col.sortDirection === 'desc' ? 'descending' : 'none') : undefined} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.onSort ? <button type="button" onClick={col.onSort} style={sortButtonStyle}>{col.header}</button> : col.header}</th>
+                <th scope="col" key={col.key} className={col.headerClassName} aria-label={col.headerAriaLabel} aria-sort={col.onSort ? (col.sortDirection === 'asc' ? 'ascending' : col.sortDirection === 'desc' ? 'descending' : 'none') : undefined} data-workspace-align={alignment(col)} style={{ ...(publicAppearance ? {} : thStyle), width: col.width }}>{col.onSort ? <button type="button" data-public-ui="" onClick={col.onSort} style={sortButtonStyle}>{col.header}</button> : col.header}</th>
               ))}
             </tr>
           </thead>

@@ -308,14 +308,15 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   return (
     <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
       <div ref={ modalRef } className="search-modal">
-        <div className="search-input-wrapper">
+        <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
 
           {/* Universal search is backed by the operational APIs below; the optional
               contacts/messages props are only an immediate local fast-path. */}
           <input
             ref={ inputRef }
-            type="text"
+            type="search"
+            data-public-ui=""
             value={ query }
             onChange={ e => changeQuery( e.target.value ) }
             autoComplete="off" spellCheck={ false }
@@ -377,57 +378,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           overflow:hidden;
         }
 
-        .search-modal .search-input-wrapper{
-          min-height:66px;
-          padding:11px 14px 11px 18px;
-          display:grid;
-          grid-template-columns:minmax(0,1fr) auto;
-          align-items:center;
-          gap:12px;
-          margin:8px;
-          border:2px solid transparent;
-          border-radius:var(--public-search-field-radius);
-          background:var(--public-search-field-surface);
-        }
-        .search-modal .search-input-wrapper > [data-public-field-label-row]{grid-column:1/-1}
-        .search-modal .search-input-wrapper:focus-within > [data-public-field-label-row] > [data-public-field-label]{background:var(--public-brand-lime)}
-        .search-modal .search-input-wrapper:focus-within{
-          background:var(--public-search-active-surface);
-          border-color:var(--public-brand-lime);
-        }
-
-        .search-modal .search-input-wrapper input{font-family:var(--font-sans);font-weight:var(--public-body-weight);letter-spacing:var(--public-body-tracking)}
-        .search-modal .search-input-wrapper input:focus-visible{outline:0 none!important;box-shadow:inset 0 -2px 0 var(--public-brand-green)!important}
+        .search-modal .search-input-wrapper{margin:8px;flex-shrink:0}
         .search-modal .search-status{margin:0;padding:10px 18px;font-size:var(--text-sm);color:var(--public-muted);overflow-wrap:anywhere}
-
-        .search-modal .search-input-wrapper input{
-          width:100%;
-          min-width:0;
-          min-height:44px;
-          margin:0;
-          padding:8px 4px;
-          border:0;
-          border-radius:var(--public-search-field-radius);
-          background:transparent;
-          color:var(--text);
-          box-shadow:none;
-          outline:0;
-          font:inherit;
-          font-size:var(--text-lg);
-          line-height:1.35;
-        }
-
-        .search-modal .search-input-wrapper input:hover,
-        .search-modal .search-input-wrapper input:focus{
-          border:0;
-          box-shadow:none;
-          outline:0;
-        }
-
-        .search-modal .search-input-wrapper input::placeholder{
-          color:var(--public-muted);
-          opacity:1;
-        }
 
 
 
@@ -543,14 +495,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             max-height:calc(100dvh - 160px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
             border-radius:16px;
           }
-          .search-modal .search-input-wrapper{
-            grid-template-columns:minmax(0,1fr) auto;
-            min-height:60px;
-            padding:9px 10px 9px 14px;
-          }
-          .search-modal .search-input-wrapper input{
-            font-size:var(--public-menu-search-size)!important;
-          }
           .search-modal .search-result-item{
             min-height:68px;
             grid-template-columns:minmax(0,1fr) 30px;
@@ -568,18 +512,10 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-modal .search-result-type{white-space:normal;overflow-wrap:anywhere;background:transparent;text-align:end}
         .search-modal .search-status{display:flex;align-items:center;gap:8px}
-        .search-modal .search-input-wrapper{border-radius:13px;row-gap:0;padding-block-start:0}
-        .search-modal .search-input-wrapper .public-search-clear{border:0;border-radius:50%;background:var(--public-brand-lime);background-clip:content-box;padding:6px}
-        .search-modal .search-input-wrapper .public-search-clear svg{width:18px;height:18px}
         @media(max-width:640px){.search-modal .search-result-item > .public-lime-arrow{grid-column:2;grid-row:1/3}}
-        @media(forced-colors:none){.search-modal .search-input-wrapper input:focus-visible{box-shadow:none!important;background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink));background-size:24px 2px;background-position:4px calc(100% - 3px);background-repeat:no-repeat}.search-modal :is(.public-search-clear):focus-visible{outline:0!important;background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink));background-size:16px 2px;background-position:center calc(100% - 4px);background-repeat:no-repeat}}
-        @media(max-width:340px){
-          .search-modal .search-input-wrapper{gap:4px;padding-inline:8px}
-          }
 
         @media(forced-colors:active){
           .search-modal,
-          .search-modal .search-input-wrapper,
           .search-modal .search-result-item{
             border-color:CanvasText;
           }

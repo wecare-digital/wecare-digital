@@ -166,8 +166,8 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
             <div style={ card }>
                 <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Parent BSUID account</h3>
                 <p style={ { fontSize: 'var(--text-xs)', color: '#777' } }>For managed businesses with multiple portfolios enrolled in a parent BSUID account.</p>
-                <label style={ label }>Business Portfolio ID</label>
-                <input style={ input } value={ businessId } onChange={ e => setBusinessId( e.target.value ) } placeholder="Business ID" />
+                <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ label }>Business Portfolio ID</span>
+                <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ businessId } onChange={ e => setBusinessId( e.target.value ) } placeholder="Business ID" /></label>
                 <Button variant="secondary" size="sm" disabled={ parentBusy } onClick={ loadParent }>{ parentBusy ? 'Loading…' : 'Get parent BSUID account' }</Button>
                 { parentResult && (
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
@@ -212,9 +212,9 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                     </div>
                 ) }
                 <div style={ { marginTop: 12 } }>
-                    <label style={ label }>Claim / change username (3&ndash;35 chars, a&ndash;z 0&ndash;9 . _)</label>
-                    <div style={ { display: 'flex', gap: 8 } }>
-                        <input style={ { ...input, marginBottom: 0 } } value={ claimInput } onChange={ e => setClaimInput( e.target.value ) } placeholder="e.g. wecaredigital" />
+                    <div style={ { display: 'flex', alignItems: 'flex-end', gap: 8 } }>
+                        <label data-public-integrated-field="" style={ { flex: 1, minWidth: 0 } }><span style={ label }>Claim / change username (3&ndash;35 chars, a&ndash;z 0&ndash;9 . _)</span>
+                        <input data-public-ui="" data-public-neutral-placeholder="" style={ { ...input, marginBottom: 0 } } value={ claimInput } onChange={ e => setClaimInput( e.target.value ) } placeholder="e.g. wecaredigital" /></label>
                         <Button variant="primary" size="sm" disabled={ claiming || !claimInput.trim() } onClick={ claimUsername }>{ claiming ? 'Claiming…' : 'Claim' }</Button>
                     </div>
                     <p style={ { fontSize: 'var(--text-xs)', color: '#777', marginTop: 6, marginBottom: 0 } }>

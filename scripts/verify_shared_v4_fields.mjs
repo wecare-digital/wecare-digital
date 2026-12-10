@@ -31,27 +31,51 @@ import DateField from './src/components/ui/DateField';
 import TimeField from './src/components/ui/TimeField';
 import ColorField from './src/components/ui/ColorField';
 import FieldFeedbackFrame from './src/components/ui/FieldFeedback';
+import Switch from './src/components/ui/Switch';
+import WorkspaceSearchField from './src/components/ui/WorkspaceSearchField';
+import Checkbox from './src/components/ui/Checkbox';
+window.__sharedFieldFixture={submitted:[],forbiddenChanges:0};
 function Fixture(){
- const [choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true);
- return <div className="layout workspace-shell"><main className="workspace-main main-content"><form id="fixture" onSubmit={e=>e.preventDefault()} style={{display:'grid',gap:12,width:'100%',maxWidth:360}}>
+ const [choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true),[checked,setChecked]=useState(false),[query,setQuery]=useState('');
+ const ws=window.__sharedFixtureShell==='ws';
+ return <div className={ws?'ws-shell':'layout workspace-shell'}><main className={ws?'ws-main':'workspace-main main-content'}><form id="fixture" onSubmit={e=>e.preventDefault()} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:12,width:'100%',maxWidth:360}}>
  <div className="form-group"><label htmlFor="name">Name</label><input id="name" placeholder="Legacy hint"/></div>
  <div data-public-integrated-field=""><label htmlFor="first-name">First name</label><input id="first-name" placeholder="First name" data-public-neutral-placeholder=""/></div>
  <FieldFeedbackFrame state={invalid?'invalid':undefined} message={invalid?'Enter a complete email address.':undefined} id="email-error"><div data-public-integrated-field=""><label htmlFor="email">Email</label><input id="email" value={email} aria-invalid={invalid||undefined} aria-describedby={invalid?'email-error':undefined} onChange={e=>{setEmail(e.target.value);setInvalid(false)}}/></div></FieldFeedbackFrame>
  <Select name="filter" label="Filter" value={choice} onChange={setChoice} options={[{value:'a',label:'Alpha'},{value:'b',label:'Beta'}]}/>
  <DateField name="date" label="Date" value={date} onChange={setDate}/>
  <TimeField name="time" label="Time" value={time} onChange={setTime}/>
- <ColorField label="Colour" value={color} onChange={setColor}/>
+ <ColorField name="colour" label="Colour" value={color} onChange={setColor}/>
+ <Switch checked={checked} onChange={setChecked}>Map layer</Switch>
+ <Switch appearance="workspace" checked={checked} onChange={setChecked}>History</Switch>
+ <Switch checked={false} disabled onChange={()=>window.__sharedFieldFixture.forbiddenChanges++}>Unavailable layer</Switch>
+ <WorkspaceSearchField label="Search records" value={query} onChange={setQuery} name="query" inputMode="search" maxLength={12} aria-describedby="search-help" onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing){e.preventDefault();window.__sharedFieldFixture.submitted.push(e.currentTarget.value);}}}/>
+ <span id="search-help">Search the synthetic records.</span>
+ <WorkspaceSearchField label="Read only records" value="fixed" onChange={()=>window.__sharedFieldFixture.forbiddenChanges++} readOnly/>
+ <WorkspaceSearchField label="Unavailable records" value="blocked" onChange={()=>window.__sharedFieldFixture.forbiddenChanges++} disabled/>
+ <div><label htmlFor="native-value">Native value</label><input id="native-value" name="nativeValue" defaultValue="Native text"/></div>
+ <div><label htmlFor="native-note">Native note</label><textarea id="native-note" name="nativeNote" maxLength={100} defaultValue="Native multiline text"/></div>
+ <div><label htmlFor="native-invalid">Native invalid</label><input id="native-invalid" aria-invalid="true" aria-describedby="native-error" defaultValue="invalid"/><span id="native-error">Correct the sample value.</span></div>
+ <label data-public-integrated-field=""><span>Read only native</span><input data-public-ui="" name="readOnlyNative" readOnly value="Protected value"/></label>
+ <fieldset disabled><legend>Disabled preview</legend>
+ <label data-public-integrated-field=""><span>Disabled native</span><input data-public-ui="" name="disabledNative" required defaultValue="Protected preview"/></label>
+ <label data-public-integrated-field=""><span>Disabled note</span><textarea data-public-ui="" name="disabledNote" defaultValue="Protected note"/></label>
+ <label data-public-integrated-field=""><span>Disabled choice</span><select name="disabledChoice" defaultValue="a"><option value="a">Alpha</option></select></label>
+ <label><Checkbox name="disabledConsent" required/>Disabled consent</label>
+ </fieldset>
+ <input type="hidden" name="hiddenRecord" value="synthetic-record"/>
  </form></main></div>
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[nextStubs]});
- for(const device of [{width:1440,height:900},{width:390,height:844},{width:280,height:653,rtl:true}]){
+ for(const device of ['workspace','ws'].flatMap(shell=>[{width:1440,height:900},{width:390,height:844},{width:280,height:653,rtl:true}].map(size=>({...size,shell})))){
   const ctx=await browser.newContext({viewport:{width:device.width,height:device.height},reducedMotion:'reduce',serviceWorkers:'block'});
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',r=>r.abort());
   try{
    await page.setContent('<!doctype html><html dir="'+(device.rtl?'rtl':'ltr')+'"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div></body></html>');
    await page.addStyleTag({content:css});
-   await page.addStyleTag({content:'html,body{margin:0}.workspace-shell{display:block;width:100%;min-width:0}.workspace-shell .workspace-main{width:100%;min-width:0;max-width:none;box-sizing:border-box;margin:0;padding:8px;overflow:visible;height:auto}'});
+   await page.addStyleTag({content:'html,body{margin:0}.workspace-shell,.ws-shell{display:block;width:100%;min-width:0}.workspace-shell .workspace-main,.ws-shell .ws-main{width:100%;min-width:0;max-width:none;box-sizing:border-box;margin:0;padding:8px;overflow:visible;height:auto}'});
+   await page.evaluate(shell=>window.__sharedFixtureShell=shell,device.shell);
    await page.addScriptTag({content:outputFiles[0].text});
    const name=page.getByLabel('Name',{exact:true});await name.waitFor();
    const inspect=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {border:s.borderTopWidth+' '+s.borderBottomWidth,shadow:s.boxShadow,outline:s.outlineStyle,width:r.width,left:r.left,right:r.right}};
@@ -66,27 +90,112 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    assert.equal(await filter.locator('.public-lime-arrow').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
    assert.equal(await filter.locator('.public-lime-arrow').evaluate(el=>getComputedStyle(el).width),'32px');
    assert.equal(await filter.evaluate(el=>getComputedStyle(el.closest('[data-shared-field]')).backgroundColor),'rgb(243, 249, 224)');
-   const skin=await filter.evaluate(inspect);assert.equal(skin.border,'0px 0px');assert.equal(skin.shadow,'none');assert.ok(skin.left>=0&&skin.right<=device.width+1);
+   const skin=await filter.evaluate(inspect);assert.equal(skin.border,'0px 0px');assert.equal(skin.shadow,'none');
+   assert.ok(skin.left>=0&&skin.right<=device.width+1,JSON.stringify({device,skin,overflow:await page.locator('#fixture > *').evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect();return {tag:el.tagName,text:el.textContent?.slice(0,70),left:r.left,right:r.right,minWidth:getComputedStyle(el).minWidth};}).filter(r=>r.left<0||r.right>innerWidth))}));
    await filter.focus();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ui-select-trigger').closest('[data-shared-field]')).backgroundColor==='rgb(235, 245, 210)');
    assert.equal((await filter.evaluate(inspect)).outline,'none');
-   await filter.click();await page.getByRole('option',{name:'Beta',exact:true}).click();
+   const assertStaffPopover=async()=>{
+    const popup=page.locator('[data-ui-popover]');await popup.waitFor();
+    assert.equal(await popup.getAttribute('data-workspace-popover'),device.shell,'CSS-owned staff trigger retains its staff portal');
+    // Popover measures once on mount and again on the next animation frame.
+    await page.waitForFunction(()=>{const el=document.querySelector('[data-ui-popover]');if(!el)return false;const r=el.getBoundingClientRect();return r.left>=7&&r.right<=innerWidth-7&&r.top>=7&&r.bottom<=innerHeight-7;},undefined,{timeout:3000});
+    const bounds=await popup.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};});
+    assert.ok(bounds.left>=7&&bounds.right<=device.width-7&&bounds.top>=7&&bounds.bottom<=device.height-7,JSON.stringify(bounds));
+    return popup;
+   };
+   await filter.click();await assertStaffPopover();await page.getByRole('option',{name:'Beta',exact:true}).click();
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('filter')),'b');
    // The accessible name toggles show/hide details, so hold the button by its stable hook.
    await page.getByRole('button',{name:'Correction required — show details'}).waitFor();
    const info=page.locator('button[data-field-feedback-icon]');
    assert.equal(await info.locator('[data-field-feedback-glyph]').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+   const feedbackTarget=await info.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {width:r.width,height:r.height,border:s.borderWidth,padding:s.padding};});
+   assert.deepEqual(feedbackTarget,{width:44,height:44,border:'0px',padding:'0px'},'Legacy Workspace button rules cannot repaint the field accessory');
    await info.click();await page.locator('[data-field-feedback-detail]').waitFor({state:'visible'});assert.equal(await info.getAttribute('aria-label'),'Correction required — hide details');await info.press('Escape');
    await page.locator('[data-field-feedback-detail]').waitFor({state:'hidden'});
    await page.getByLabel('Email',{exact:true}).fill('name@example.com');await info.waitFor({state:'detached'});
    const date=page.getByLabel('Date',{exact:true});assert.equal(await date.getAttribute('placeholder'),'DD/MM/YYYY');
-   assert.equal(await page.getByRole('button',{name:'Choose date'}).evaluate(el=>getComputedStyle(el).paddingInlineStart),'6px');
+   const dateTrigger=page.getByRole('button',{name:'Choose date'});
+   const dateGeometry=await dateTrigger.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return {width:r.width,height:r.height,padding:s.paddingInlineStart,radius:s.borderRadius,border:s.borderWidth,clip:s.backgroundClip};});
+   assert.deepEqual(dateGeometry,{width:44,height:44,padding:'6px',radius:'50%',border:'0px',clip:'content-box'},'Date accessory keeps its 32px disc in a 44px target');
    await date.fill('06/12/2026');await date.press('Enter');
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('date')),'2026-12-06');
+   await dateTrigger.click();const datePopup=await assertStaffPopover();await page.keyboard.press('Escape');await datePopup.waitFor({state:'hidden'});
+   assert.ok(await dateTrigger.evaluate(el=>el===document.activeElement),'Calendar restores trigger focus');
+   const colour=page.getByRole('button',{name:'Colour',exact:true});
+   assert.equal((await colour.evaluate(inspect)).border,'0px 0px');
+   assert.equal(await colour.locator('.shared-color-arrow').evaluate(el=>getComputedStyle(el).width),'32px');
+   await colour.click();const colourPopup=await assertStaffPopover();
+   const hex=page.getByRole('textbox',{name:'Hex',exact:true});
+   await hex.fill('#123456');await hex.press('Enter');
+   assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('colour')),'#123456','Colour hex remains a controlled string');
+   await page.keyboard.press('Escape');await colourPopup.waitFor({state:'hidden'});
+   assert.ok(await colour.evaluate(el=>el===document.activeElement),'Colour panel restores trigger focus');
+   for(const label of ['Map layer','History']){
+    const control=page.getByRole('switch',{name:label,exact:true});
+    assert.equal(await control.evaluate(el=>getComputedStyle(el).borderWidth),'0px','Shared switch excludes legacy Workspace button chrome');
+    const track=control.locator('[class$="-track"]');
+    const geometry=await track.evaluate(el=>{const r=el.getBoundingClientRect(),t=el.firstElementChild.getBoundingClientRect();return {width:r.width,height:r.height,thumbWidth:t.width,thumbHeight:t.height};});
+    assert.deepEqual(geometry,{width:50,height:28,thumbWidth:22,thumbHeight:22});
+    const before=await control.getAttribute('aria-checked');await control.focus();await control.press('Space');
+    assert.notEqual(await control.getAttribute('aria-checked'),before,'Keyboard toggles the controlled switch');
+   }
+   assert.equal(await page.getByRole('switch',{name:'Unavailable layer'}).isDisabled(),true);
+   const search=page.getByRole('searchbox',{name:'Search records',exact:true});
+   assert.equal(await search.getAttribute('inputmode'),'search');assert.equal(await search.getAttribute('maxlength'),'12');
+   assert.equal(await search.getAttribute('aria-describedby'),'search-help');
+   await search.fill('synthetic');await search.press('Enter');
+   assert.deepEqual(await page.evaluate(()=>window.__sharedFieldFixture.submitted),['synthetic'],'Search forwards the owner Enter handler');
+   assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('query')),'synthetic');
+   await search.locator('xpath=..').getByRole('button',{name:'Clear search'}).click();
+   assert.equal(await search.inputValue(),'');assert.ok(await search.evaluate(el=>el===document.activeElement),'Clear restores native search focus');
+   const readonly=page.getByRole('searchbox',{name:'Read only records'}),disabled=page.getByRole('searchbox',{name:'Unavailable records'});
+   assert.equal(await readonly.getAttribute('readonly'),'');assert.equal(await disabled.isDisabled(),true);
+   assert.equal(await readonly.locator('xpath=..').getByRole('button').count(),0,'Read-only search cannot be cleared');
+   assert.equal(await disabled.locator('xpath=..').getByRole('button').count(),0,'Disabled search has no active accessories');
+   await readonly.focus();await readonly.press('x');assert.equal(await readonly.inputValue(),'fixed');
+   assert.equal(await page.evaluate(()=>window.__sharedFieldFixture.forbiddenChanges),0);
+   const native=page.getByRole('textbox',{name:'Native value',exact:true});
+   const nativeSkin=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {width:r.width,height:r.height,border:s.borderWidth,color:s.borderColor,style:s.borderStyle,radius:s.borderRadius,background:s.backgroundColor,font:s.fontSize,mark:s.backgroundSize,outline:s.outlineStyle};};
+   const nativeRest=await native.evaluate(nativeSkin);
+   assert.equal(nativeRest.radius,'13px');assert.equal(nativeRest.border,'2px');assert.ok(nativeRest.height>=44);
+   assert.equal(nativeRest.background,'rgb(243, 249, 224)');
+   assert.equal(nativeRest.font,await search.evaluate(el=>getComputedStyle(el).fontSize),'Native and search typography agree');
+   assert.equal(nativeRest.font,device.width===1440?'20px':'18px','Shared text keeps desktop and mobile sizing');
+   await native.focus();const nativeFocused=await native.evaluate(nativeSkin);
+   assert.equal(nativeFocused.background,'rgb(235, 245, 210)');assert.equal(nativeFocused.color,'rgb(209, 244, 112)');
+   assert.equal(nativeFocused.mark,'24px 2px');assert.equal(nativeFocused.outline,'none');
+   assert.equal(nativeFocused.width,nativeRest.width);assert.equal(nativeFocused.height,nativeRest.height);
+   const nativeNote=page.getByRole('textbox',{name:'Native note',exact:true});
+   assert.ok(await nativeNote.evaluate(el=>el.getBoundingClientRect().height>=116));
+   assert.equal(await nativeNote.evaluate(el=>getComputedStyle(el).resize),'vertical');
+   const nativeInvalid=page.getByRole('textbox',{name:'Native invalid',exact:true});
+   assert.equal((await nativeInvalid.evaluate(nativeSkin)).style,'dashed','Unframed invalid field has a non-colour cue');
+   await nativeInvalid.focus();assert.equal((await nativeInvalid.evaluate(nativeSkin)).color,'rgb(209, 244, 112)');
+   const locked=page.getByRole('textbox',{name:'Read only native',exact:true});
+   await locked.focus();await locked.press('x');assert.equal(await locked.inputValue(),'Protected value');
+   assert.equal(await locked.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(232, 238, 215)','Read-only fields retain their protected surface');
+   for(const [role,label] of [['textbox','Disabled native'],['textbox','Disabled note'],['combobox','Disabled choice'],['checkbox','Disabled consent']]){
+    const field=page.getByRole(role,{name:label,exact:true});assert.equal(await field.isDisabled(),true,label+' inherits its fieldset');
+    assert.equal(await field.evaluate(el=>el.willValidate),false,label+' is excluded from native validation');
+   }
+   const integratedTextarea=page.getByRole('textbox',{name:'Disabled note',exact:true});
+   assert.deepEqual(await integratedTextarea.evaluate(el=>{const s=getComputedStyle(el);return {minimum:s.minBlockSize,padding:s.paddingBlockStart,resize:s.resize};}),{minimum:'116px',padding:'10px',resize:'vertical'},'Integrated textarea preserves multiline geometry inside its label frame');
+   const formData=await page.locator('#fixture').evaluate(el=>Object.fromEntries(new FormData(el)));
+   assert.equal(formData.readOnlyNative,'Protected value');assert.equal(formData.hiddenRecord,'synthetic-record');
+   for(const key of ['disabledNative','disabledNote','disabledChoice','disabledConsent'])assert.equal(Object.hasOwn(formData,key),false,'Disabled preview never submits '+key);
+   assert.equal(await page.locator('input[name="hiddenRecord"]').evaluate(el=>getComputedStyle(el).display),'none','Hidden values stay hidden');
+   const escaped=await page.locator('#fixture input,#fixture textarea,#fixture select,#fixture button').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return {tag:el.tagName,name:el.getAttribute('name'),left:r.left,right:r.right};}).filter(r=>r.left<0||r.right>innerWidth+1));
+   assert.deepEqual(escaped,[],'Native fields and inherited-disabled preview remain within the viewport');
    await page.emulateMedia({forcedColors:'active'});await name.focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');
    await filter.focus();assert.equal(await filter.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+   await native.focus();assert.equal(await native.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+   assert.ok(await native.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Native system focus remains visible');
+   await neutral.focus();assert.equal(await neutral.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+   assert.ok(await neutral.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Integrated system focus remains visible');
    assert.deepEqual(errors,[]);
-   console.log('SHARED_V4_FIELDS_PASS',device.width,device.rtl?'rtl':'ltr');
+   console.log('SHARED_V4_FIELDS_PASS',device.shell,device.width,device.rtl?'rtl':'ltr');
   }finally{await ctx.close()}
  }
 }

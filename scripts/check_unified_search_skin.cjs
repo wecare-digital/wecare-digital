@@ -61,7 +61,6 @@ assert.ok(has(fieldFoundation,'[data-public-integrated-field] :is(input,textarea
 assert.ok(has(fieldFoundation,'[data-shared-field][data-shared-label="true"] .ui-select-placeholder{color:var(--public-field-placeholder-ink)}'),'Neutral empty picker text');
 assert.ok(has(read('src/components/ui/DateField.tsx'),'placeholder="DD/MM/YYYY"') && has(read('src/components/ui/DateField.tsx'),"labelId + '-format'"),'Date format remains accessible and visible in the empty input');
 assert.ok(has(read('src/components/ui/ColorField.tsx'),'className="ui-color-hex" data-public-integrated-field=""'),'Colour hex input uses the same foundation');
-console.log('Unified search and connected field skin source contract passed.');
 
 assert.ok(has(css, ':is([data-public-search-field],[data-public-picker-search]):has(> [data-public-field-label-row]):has(> button[data-voice-search-mic="true"]) > input:not([data-public-selected-placeholder])::placeholder {opacity:1!important;color:var(--public-field-placeholder-ink)!important;font-weight:var(--public-body-weight)}'), 'Approved voice search prompt visible at rest and when focused; selected city excluded');
 assert.match(css, /public-voice-wave/, 'Decorative listening movement');
@@ -94,6 +93,28 @@ assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-
 assert.match(read('src/components/orders/OrdersPage.tsx'), /<WorkspaceSearchField id="ord-search-input"/, 'Orders uses shared search');
 assert.ok((read('src/components/TemplateSender.tsx').match(/<WorkspaceSearchField\b/g) || []).length >= 3, 'Template sender filters, media and place use shared search');
 
+// Keep the remaining staff callers on the same native search control. Behaviour,
+// prop forwarding and protected values are exercised by the shared browser fixture.
+for (const [file, count] of [
+  ['src/components/SettingsGear.tsx', 1],
+  ['src/components/workspace/pay/PaymentCustomerPicker.tsx', 1],
+  ['src/components/workspace/pay/InvoiceRecords.tsx', 1],
+  ['src/components/workspace/pay/VaultWorkbench.tsx', 1],
+  ['src/components/workspace/seo/PagesManager.tsx', 4],
+  ['src/components/workspace/service/ShipmentTrackingPanel.tsx', 1],
+  ['src/components/workspace/service/VaultLogs.tsx', 1],
+  ['src/components/workspace/whatsapp/subscribe-settings.tsx', 1],
+  ['src/components/workspace/platform/DesignReference.tsx', 3],
+]) {
+  assert.ok((read(file).match(/<WorkspaceSearchField\b/g) || []).length >= count, file + ': reviewed searches retain the shared control');
+}
+for (const file of ['src/components/SearchModal.tsx', 'src/components/ws/WsShell.tsx']) {
+  const source = read(file);
+  for (const marker of ['data-public-search-field="standard"', 'type="search"', '<PublicSearchLabel>', '<SearchClearButton']) {
+    assert.ok(has(source, marker), file + ': integrated search keeps ' + marker);
+  }
+}
+
 const climateWorld = read('src/components/VayuLokLive.tsx');
 for (const [side, label] of [['from', 'From'], ['to', 'To']]) {
   const field = climateWorld.match(new RegExp('<SearchableLocationField\\s*className="vl-live-search-field vl-live-world-search"\\s*label="' + label + '"\\s*id="vl-live-world-' + side + '"[\\s\\S]*?/>'));
@@ -106,3 +127,4 @@ const locationField = read('src/components/ui/SearchableLocationField.tsx');
 assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');
 assert.ok(has(locationField, "data-public-selected-placeholder={ selectedPlaceholder ? '' : undefined }"), 'Shared location field marks the selected city placeholder');
 assert.match(css, /input\[data-public-selected-placeholder\]:not\(:focus\)::placeholder\s*\{opacity:1!important/, 'Selected-location hints remain visible only while idle');
+console.log('Unified search and connected field skin source contract passed.');

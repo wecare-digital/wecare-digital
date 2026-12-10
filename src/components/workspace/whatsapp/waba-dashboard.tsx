@@ -502,7 +502,7 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                   <h3>{snsStatus?.isSubscribed ? 'Update or Unsubscribe' : 'Subscribe to SNS'}</h3>
                   <div className="sns-form">
                     <div className="sns-field">
-                      <label htmlFor="sns-topic-arn">SNS Topic ARN</label>
+                      <div data-public-integrated-field=""><label htmlFor="sns-topic-arn">SNS Topic ARN</label>
                       <input
                         id="sns-topic-arn"
                         type="text"
@@ -510,19 +510,19 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
                         onChange={(e) => setCustomTopicArn(e.target.value)}
                         // Generic shape, not our own ARN: the previous placeholder
                         // carried the real AWS account id into the rendered DOM.
-                        placeholder="arn:aws:sns:<region>:<account>:<topic>"
-                      />
+                        placeholder="arn:aws:sns:<region>:<account>:<topic>" data-public-ui="" data-public-neutral-placeholder=""
+                      /></div>
                       <span className="field-hint">Leave default to use the stack-wecare-digital topic</span>
                     </div>
                     <div className="sns-field">
-                      <label htmlFor="sns-role-arn">IAM Role ARN (optional)</label>
+                      <div data-public-integrated-field=""><label htmlFor="sns-role-arn">IAM Role ARN (optional)</label>
                       <input
                         id="sns-role-arn"
                         type="text"
                         value={customRoleArn}
                         onChange={(e) => setCustomRoleArn(e.target.value)}
-                        placeholder="arn:aws:iam::role/..."
-                      />
+                        placeholder="arn:aws:iam::role/..." data-public-ui="" data-public-neutral-placeholder=""
+                      /></div>
                       <span className="field-hint">Role that grants SNS publish permissions (optional)</span>
                     </div>
                     <div className="sns-actions">

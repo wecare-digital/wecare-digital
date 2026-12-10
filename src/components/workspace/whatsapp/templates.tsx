@@ -790,13 +790,13 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
             </> }>
             { feedback }
             <div className="form-group">
-              <label>Template Name</label>
+              <label data-public-integrated-field=""><span>Template Name</span>
               <input
                 type="text"
                 value={ newTemplate.name }
                 onChange={ ( e ) => setNewTemplate( { ...newTemplate, name: e.target.value } ) }
-                placeholder="my_template_name"
-              />
+                placeholder="my_template_name" data-public-ui="" data-public-neutral-placeholder=""
+              /></label>
               <small>Use lowercase letters, numbers, and underscores only</small>
             </div>
 
@@ -840,37 +840,37 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
               </div>
             ) }
             { newTemplate.headerType === 'text' && (
-              <div className="form-group">
-                <label>Header Text</label>
+              <label className="form-group" data-public-integrated-field="">
+                <span>Header Text</span>
                 <input
                   type="text"
                   value={ newTemplate.headerText }
                   onChange={ ( e ) => setNewTemplate( { ...newTemplate, headerText: e.target.value } ) }
-                  placeholder="Header text..."
+                  placeholder="Header text..." data-public-ui="" data-public-neutral-placeholder=""
                 />
-              </div>
+              </label>
             ) }
 
             <div className="form-group">
-              <label>Body Text *</label>
+              <label data-public-integrated-field=""><span>Body Text *</span>
               <textarea
                 value={ newTemplate.bodyText }
                 onChange={ ( e ) => setNewTemplate( { ...newTemplate, bodyText: e.target.value } ) }
                 placeholder="Hello {{1}}, your order {{2}} is ready!"
-                rows={ 4 }
-              />
+                rows={ 4 } data-public-ui="" data-public-neutral-placeholder=""
+              /></label>
               <small>Use { '{{1}}' }, { '{{2}}' }, etc. for variables</small>
             </div>
 
-            <div className="form-group">
-              <label>Footer Text (optional)</label>
+            <label className="form-group" data-public-integrated-field="">
+              <span>Footer Text (optional)</span>
               <input
                 type="text"
                 value={ newTemplate.footerText }
                 onChange={ ( e ) => setNewTemplate( { ...newTemplate, footerText: e.target.value } ) }
-                placeholder="Optional footer text"
+                placeholder="Optional footer text" data-public-ui="" data-public-neutral-placeholder=""
               />
-            </div>
+            </label>
 
             <div className="form-group">
               <label>Buttons ({ newTemplate.buttons.length }/3)</label>
@@ -937,15 +937,15 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
             </div>
 
             <div className="form-row">
-              <div className="form-group">
-                <label>Template Name</label>
+              <label className="form-group" data-public-integrated-field="">
+                <span>Template Name</span>
                 <input
                   type="text"
                   value={ carouselTemplate.name }
                   onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, name: e.target.value } ) }
-                  placeholder="my_carousel_template"
+                  placeholder="my_carousel_template" data-public-ui="" data-public-neutral-placeholder=""
                 />
-              </div>
+              </label>
               <div className="form-group">
                 <label>Category</label>
                 <Select
@@ -967,15 +967,15 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
               />
             </div>
 
-            <div className="form-group">
-              <label>Message Body (shown above carousel)</label>
+            <label className="form-group" data-public-integrated-field="">
+              <span>Message Body (shown above carousel)</span>
               <textarea
                 value={ carouselTemplate.bodyText }
                 onChange={ ( e ) => setCarouselTemplate( { ...carouselTemplate, bodyText: e.target.value } ) }
                 placeholder="Check out our latest products! Use {{1}} for variables."
-                rows={ 2 }
+                rows={ 2 } data-public-ui="" data-public-neutral-placeholder=""
               />
-            </div>
+            </label>
 
             <div className="cards-section">
               <div className="cards-header">
@@ -1043,15 +1043,15 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                       </div>
                     </div>
 
-                    <div className="form-group">
-                      <label>Card Body Text</label>
+                    <label className="form-group" data-public-integrated-field="">
+                      <span>Card Body Text</span>
                       <textarea
                         value={ card.bodyText }
                         onChange={ ( e ) => updateCarouselCard( cardIdx, 'bodyText', e.target.value ) }
                         placeholder="Product description... Use {{1}} for variables."
-                        rows={ 2 }
+                        rows={ 2 } data-public-ui="" data-public-neutral-placeholder=""
                       />
-                    </div>
+                    </label>
 
                     <div className="card-buttons">
                       <label>Buttons ({ card.buttons?.length || 0 }/2)</label>
@@ -1353,11 +1353,15 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
           margin-bottom: 16px;
         }
 
-        .form-group label {
+        .form-group label:not([data-public-integrated-field]) {
           display: block;
           font-weight: 500;
           margin-bottom: 6px;
           font-size: var(--text-md);
+        }
+
+        .form-group > label[data-public-integrated-field] {
+          margin-bottom: 0;
         }
 
         .form-group input,

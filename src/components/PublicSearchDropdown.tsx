@@ -23,7 +23,7 @@ export function PublicLimeArrow( { direction = 'down' }: { direction?: 'down' | 
 }
 
 /** Same interaction and visual tokens as the public language widget. No native select or network call. */
-export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder, compactCurrency = false, quiet = false, density = 'standard', currencyLayout = 'inline' }: { label: string; searchPlaceholder?: string; compactCurrency?: boolean; quiet?: boolean; density?: 'standard' | 'compact'; currencyLayout?: 'inline' | 'stacked'; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
+export default function PublicSearchDropdown( { label, options, value, onChange, searchPlaceholder, compactCurrency = false, quiet = false, density = 'standard', currencyLayout = 'inline', previewVoice = false }: { label: string; searchPlaceholder?: string; compactCurrency?: boolean; quiet?: boolean; density?: 'standard' | 'compact'; currencyLayout?: 'inline' | 'stacked'; previewVoice?: boolean; options: readonly PublicSearchOption[]; value: string; onChange: ( key: string ) => void } ) {
   const id = useId();
   const root = useRef<HTMLDivElement>( null );
   const trigger = useRef<HTMLButtonElement>( null );
@@ -74,7 +74,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
               if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); if ( hits.length ) setActive( ( index + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
               else if ( event.key === 'Enter' && hits[ index ] ) { event.preventDefault(); choose( hits[ index ].key ); }
             } } />
-          <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
+          <PublicSearchAccessories query={ query } inline previewVoice={ previewVoice } onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
         </div>
         <div className="public-picker-list" ref={ list } id={ id + '-list' } role="listbox" aria-label={ label }>
           { hits.map( ( option, i ) => <Button data-wcs="components-publicsearchdropdown" variant="bare" key={ option.key } id={ id + '-option-' + i } role="option" data-public-ui="" data-public-picker-option="" data-active={ i === index ? 'true' : undefined } tabIndex={ -1 } aria-selected={ option.key === value } className={ i === index ? 'is-active' : '' } onMouseDown={ event => event.preventDefault() } onClick={ () => choose( option.key ) } onMouseEnter={ () => setActive( i ) }><span><SearchMatchText text={ option.label } query={ query } /></span><small data-wc-no-translate="true">{ option.unit }</small><PublicResultCheck selected={ option.key === value } /></Button> ) }

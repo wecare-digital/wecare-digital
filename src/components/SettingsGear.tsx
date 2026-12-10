@@ -27,6 +27,7 @@ import { useRouter } from 'next/router';
 import { settingsConfig } from '../config/navigation';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
+import WorkspaceSearchField from './ui/WorkspaceSearchField';
 
 // FEAT-003: Sign-in & MFA is no longer a route. TotpSetup renders INSIDE this panel, lazily, so
 // it only mounts (and only touches aws-amplify/auth) when the operator actually opens it — not on
@@ -148,15 +149,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           ) : (
             <>
               <div className="sg-panel-head">
-                <input
-                  className="sg-filter"
-                  type="text"
-                  autoFocus
-                  placeholder="Filter settings…"
-                  value={ filter }
-                  onChange={ ( e ) => setFilter( e.target.value ) }
-                  aria-label="Filter settings"
-                />
+                <WorkspaceSearchField label="Filter settings" value={ filter } onChange={ setFilter } autoFocus style={ { flex: 1 } } />
                 <span className="sg-count">{ total } pages</span>
               </div>
 
@@ -230,12 +223,6 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
           position:sticky;top:0;background:#fff;display:flex;align-items:center;
           gap:12px;padding:16px 18px;border-bottom:1px solid #e5e7eb;
         }
-        .sg-filter{
-          flex:1;font-family:inherit;font-size:15px;color:rgba(0,0,0,.898);
-          background:#fff;border:2px solid #e5e7eb;border-radius:13px;
-          padding:9px 12px;min-height:0;
-        }
-        .sg-filter:focus{outline:none;border-color:#d1f470}
         .sg-count{font-size:14px;color:rgba(0,0,0,.54);white-space:nowrap}
 
         .sg-groups{padding:6px 18px 18px}

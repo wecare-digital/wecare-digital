@@ -353,6 +353,7 @@ const TotpSetup: React.FC = () => {
           </Button>
           <CopyAnnouncer copied={ copyAction.isCopied( secret ) } failed={ false } />
 
+          <div data-public-integrated-field="">
           <label className="ts-label ts-label-field" htmlFor="ts-code">
             Then enter the 6-digit code your app shows
           </label>
@@ -360,13 +361,15 @@ const TotpSetup: React.FC = () => {
             className="ts-code"
             id="ts-code"
             data-public-ui
+            data-public-neutral-placeholder=""
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={ 6 }
-            placeholder="123456"
+            placeholder="6-digit code"
             value={ code }
             onChange={ ( e ) => setCode( normaliseCode( e.target.value ) ) }
           />
+          </div>
 
           <label className="ts-choice">
             <Checkbox

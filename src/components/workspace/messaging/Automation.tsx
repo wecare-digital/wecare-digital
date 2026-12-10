@@ -79,21 +79,25 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 <div className="au-new">
                     <div className="au-new-title">New rule</div>
                     <div className="au-grid">
-                        <input className="au-in" placeholder="Rule name" value={ draft.name } onChange={ e => setDraft( d => ( { ...d, name: e.target.value } ) ) } />
-                        { /* `.au-in` SKINNED the native control and is dropped rather than
-                             forwarded; `.au-grid` sizes these two, so no width is needed.
-                             Both casts are preserved verbatim. */ }
-                        <Select ariaLabel="Channel" value={ draft.channel ?? 'any' }
+                        <label data-public-integrated-field=""><span>Rule name</span>
+                            <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Rule name" value={ draft.name } onChange={ e => setDraft( d => ( { ...d, name: e.target.value } ) ) } />
+                        </label>
+                        { /* The grid owns layout; shared labelled fields own their skin. */ }
+                        <Select label="Channel" value={ draft.channel ?? 'any' }
                             onChange={ v => setDraft( d => ( { ...d, channel: v as any } ) ) }
                             options={ CHANNEL_OPTIONS } />
-                        <Select ariaLabel="Trigger" value={ draft.triggerType ?? 'keyword' }
+                        <Select label="Trigger" value={ draft.triggerType ?? 'keyword' }
                             onChange={ v => setDraft( d => ( { ...d, triggerType: v as any } ) ) }
                             options={ TRIGGER_TYPE_OPTIONS } />
                         { draft.triggerType === 'keyword' && (
-                            <input className="au-in" placeholder="keyword (e.g. hours)" value={ draft.triggerValue } onChange={ e => setDraft( d => ( { ...d, triggerValue: e.target.value } ) ) } />
+                            <label data-public-integrated-field=""><span>Keyword</span>
+                                <input data-public-ui="" data-public-neutral-placeholder="" placeholder="keyword (e.g. hours)" value={ draft.triggerValue } onChange={ e => setDraft( d => ( { ...d, triggerValue: e.target.value } ) ) } />
+                            </label>
                         ) }
                     </div>
-                    <textarea className="au-textarea" placeholder="Auto-reply text…" value={ draft.actionValue } onChange={ e => setDraft( d => ( { ...d, actionValue: e.target.value } ) ) } rows={ 3 } />
+                    <label data-public-integrated-field="" style={{ marginBottom: 10 }}><span>Auto-reply text</span>
+                        <textarea data-public-ui="" data-public-neutral-placeholder="" placeholder="Auto-reply text…" value={ draft.actionValue } onChange={ e => setDraft( d => ( { ...d, actionValue: e.target.value } ) ) } rows={ 3 } />
+                    </label>
                     <Button data-wcs="components-workspace-messaging-automation" variant="primary" className="au-create" disabled={ saving } onClick={ create }>{ saving ? 'Saving…' : '+ Create rule' }</Button>
                 </div>
 
@@ -122,8 +126,6 @@ const AutomationPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                 .au-new { border: 1px solid ${colors.border}; border-radius: 12px; padding: 16px; background: #fff; margin: 14px 0; }
                 .au-new-title { font-size: var(--text-sm); font-weight: 700; color: ${colors.text}; margin-bottom: 10px; }
                 .au-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 10px; }
-                .au-in { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-sm); }
-                .au-textarea { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 9px; font-size: var(--text-md); font-family: inherit; resize: vertical; margin-bottom: 10px; }
                 .au-create { background: ${colors.primary}; color: #fff; border: none; padding: 9px 18px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; } :global([data-wcs="components-workspace-messaging-automation"].au-create){ background: ${colors.primary}; color: #fff; border: none; padding: 9px 18px; border-radius: 10px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
                 .au-create:disabled { opacity: 0.5; cursor: not-allowed; } :global([data-wcs="components-workspace-messaging-automation"].au-create:disabled){ opacity: 0.5; cursor: not-allowed; }
                 .au-list { display: flex; flex-direction: column; gap: 8px; }

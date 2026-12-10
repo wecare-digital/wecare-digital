@@ -1230,9 +1230,9 @@ const Customers: React.FC<PageProps> = () => {
         </div>
 
         <div className="contacts-form-stack">
-          <div>
+          <div data-public-integrated-field="">
             <label htmlFor="contact-name" style={S.label}>Full name *</label>
-            <input id="contact-name" style={S.input} value={formName}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-name" style={S.input} value={formName}
               onChange={e => { setFormName(e.target.value); setFormError(''); }}
               placeholder="Full name" maxLength={200} autoComplete="name"
               onFocus={focusStyle} onBlur={blurStyle} />
@@ -1240,27 +1240,29 @@ const Customers: React.FC<PageProps> = () => {
 
           <div className="contacts-form-contact">
             <div>
-              <label htmlFor="contact-phone" style={S.label}>Linked WhatsApp number *</label>
-              <div className="contacts-phone-control">
+              <div style={{display:'grid',gridTemplateColumns:'minmax(0, 96px) minmax(0, 1fr)',alignItems:'end',gap:8}}>
                 <div className="contacts-country-code">
-                  <Select layer="overlay" id="contact-country-code" ariaLabel="WhatsApp country calling code" value={formCountryCode}
+                  <Select layer="overlay" id="contact-country-code" label="Country code" ariaLabel="WhatsApp country calling code" value={formCountryCode}
                     onChange={value=>{setFormCountryCode(value);setFormError('');setDuplicateContact(null);setIdentityReconciliationRequired(false);}}
                     options={COUNTRY_CODES.map(cc=>({value:cc.code,label:`${cc.code} — ${cc.country}`}))} />
                 </div>
-                <input id="contact-phone" style={S.input} value={formPhone}
+                <div data-public-integrated-field="">
+                  <label htmlFor="contact-phone" style={S.label}>Linked WhatsApp number *</label>
+                <input data-public-ui="" data-public-neutral-placeholder="" id="contact-phone" style={S.input} value={formPhone}
                   onChange={e => { setFormPhone(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
                   placeholder="Mobile number" maxLength={20} inputMode="tel" autoComplete="tel"
                   onFocus={focusStyle} onBlur={blurStyle} />
+                </div>
               </div>
               <p style={S.hint}>Used for WhatsApp service, verification and payment requests. The country code is stored in canonical E.164 form.</p>
             </div>
           </div>
 
-          <div>
+          <div data-public-integrated-field="">
             <label htmlFor="contact-profile-username" style={S.label}>
               WhatsApp username <span className="contacts-optional">Optional</span>
             </label>
-            <input id="contact-profile-username" style={S.input} value={formProfileUsername}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-profile-username" style={S.input} value={formProfileUsername}
               onChange={e => setFormProfileUsername(e.target.value)}
               placeholder="WECARE.DIGITAL profile username" maxLength={50}
               onFocus={focusStyle} onBlur={blurStyle} />
@@ -1276,19 +1278,19 @@ const Customers: React.FC<PageProps> = () => {
           </div>
         </div>
         <div className="contacts-form-grid">
-          <div>
+          <div data-public-integrated-field="">
             <label htmlFor="contact-company-name" style={S.label}>
               Organization <span className="contacts-optional">Optional</span>
             </label>
-            <input id="contact-company-name" style={S.input} value={formCompanyName}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-company-name" style={S.input} value={formCompanyName}
               onChange={e => setFormCompanyName(e.target.value)} placeholder="Organization" maxLength={200}
               autoComplete="organization" onFocus={focusStyle} onBlur={blurStyle} />
           </div>
-          <div>
+          <div data-public-integrated-field="">
             <label htmlFor="contact-designation" style={S.label}>
               Job title <span className="contacts-optional">Optional</span>
             </label>
-            <input id="contact-designation" style={S.input} value={formDesignation}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-designation" style={S.input} value={formDesignation}
               onChange={e => setFormDesignation(e.target.value)} placeholder="Job title" maxLength={200}
               autoComplete="organization-title" onFocus={focusStyle} onBlur={blurStyle} />
           </div>
@@ -1304,17 +1306,17 @@ const Customers: React.FC<PageProps> = () => {
         </div>
         <div className="contacts-form-grid">
           {ADDRESS_FIELDS.map(spec => (
-            <div key={spec.key}>
-              <label htmlFor={`contact-${spec.key}`} style={S.label}>
+            <div key={spec.key} data-public-integrated-field={spec.key === 'country' ? undefined : ''}>
+              {spec.key !== 'country' && <label htmlFor={`contact-${spec.key}`} style={S.label}>
                 {spec.label}{spec.required ? ' *' : ''}
                 {!spec.required && <span className="contacts-optional">Optional</span>}
-              </label>
+              </label>}
               {spec.key === 'country' ? (
-                <Select layer="overlay" id={`contact-${spec.key}`} ariaLabel={spec.label} value={formAddress.country}
+                <Select layer="overlay" id={`contact-${spec.key}`} label={`${spec.label}${spec.required ? ' *' : ''}`} ariaLabel={spec.label} value={formAddress.country}
                   onChange={country=>setFormAddress({...formAddress,country,countryCode:countryCodeForName(country)})}
                   options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
               ) : (
-                <input id={`contact-${spec.key}`} style={S.input} value={formAddress[spec.key]}
+                <input data-public-ui="" data-public-neutral-placeholder="" id={`contact-${spec.key}`} style={S.input} value={formAddress[spec.key]}
                   maxLength={spec.maxLength} placeholder={spec.placeholder}
                   autoComplete={spec.key === 'postalCode' ? 'postal-code' : spec.key === 'city' ? 'address-level2' : spec.key === 'state' ? 'address-level1' : spec.key === 'addressLine1' ? 'street-address' : 'off'}
                   onChange={e => { setFormAddress({ ...formAddress, [spec.key]: e.target.value }); setFormError(''); }}

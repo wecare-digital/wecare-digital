@@ -1093,8 +1093,8 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       <Button variant="secondary" size="sm" onClick={ closeEditCust }>Cancel</Button>
                       <Button variant="primary" size="sm" loading={ custSaving } onClick={ saveCust }>{ custSetupId ? 'Complete customer setup' : 'Save' }</Button>
               </> }>
-                    <div className="form-group"><label htmlFor="pf-cust-name">Full name *</label><input id="pf-cust-name" type="text" value={ custForm.name } onChange={ e => { setCustForm( { ...custForm, name: e.target.value } ); setCustError( '' ); } } placeholder="Enter full name" /></div>
-                    <div className="form-group"><label htmlFor="pf-cust-phone">Linked WhatsApp number *</label><input id="pf-cust-phone" type="tel" value={ custForm.phone } onChange={ e => { setCustForm( { ...custForm, phone: e.target.value } ); setCustError( '' ); } } placeholder="Include country code" /></div>
+                    <div className="form-group" data-public-integrated-field=""><label htmlFor="pf-cust-name">Full name *</label><input id="pf-cust-name" type="text" value={ custForm.name } onChange={ e => { setCustForm( { ...custForm, name: e.target.value } ); setCustError( '' ); } } placeholder="Enter full name" data-public-ui="" data-public-neutral-placeholder="" /></div>
+                    <div className="form-group" data-public-integrated-field=""><label htmlFor="pf-cust-phone">Linked WhatsApp number *</label><input id="pf-cust-phone" type="tel" value={ custForm.phone } onChange={ e => { setCustForm( { ...custForm, phone: e.target.value } ); setCustError( '' ); } } placeholder="Include country code" data-public-ui="" data-public-neutral-placeholder="" /></div>
                     { /* ONE address input group. The free-text "Delivery Address" textarea that
                          used to sit here is the read-only composed preview inside this block
                          now, so the eight fields are the only place an address is typed. */ }
@@ -1262,29 +1262,29 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                             <span className="pf-item-index">Item { i + 1 }</span>
                             { invForm.items.length > 1 && <Button variant="ghost" size="sm" icon="close" iconOnly type="button" onClick={ () => removeItem( i ) } className="pf-remove-btn" aria-label={ `Remove item ${i + 1}` }></Button> }
                           </div>
-                          <div className="form-group pf-item-name">
+                          <div className="form-group pf-item-name" data-public-integrated-field="">
                             <label htmlFor={ `pf-item-name-${i}` }>Description</label>
-                            <input id={ `pf-item-name-${i}` } type="text" value={ it.name } disabled={!!it.presetId} onChange={ e => updateItem( i, 'name', e.target.value ) } placeholder={ config.default_item_name } />
+                            <input id={ `pf-item-name-${i}` } type="text" value={ it.name } disabled={!!it.presetId} onChange={ e => updateItem( i, 'name', e.target.value ) } placeholder={ config.default_item_name } data-public-ui="" data-public-neutral-placeholder="" />
                           </div>
                           <div className="pf-item-fields">
-                            <div className="form-group">
+                            <div className="form-group" data-public-integrated-field="">
                               <label htmlFor={ `pf-item-price-${i}` }>Unit amount ({ '\u20B9' })</label>
-                              <input id={ `pf-item-price-${i}` } type="number" min="0" step="0.01" value={ it.unitPrice } disabled={!!it.presetId} onChange={ e => updateItem( i, 'unitPrice', e.target.value ) } />
+                              <input id={ `pf-item-price-${i}` } type="number" min="0" step="0.01" value={ it.unitPrice } disabled={!!it.presetId} onChange={ e => updateItem( i, 'unitPrice', e.target.value ) } data-public-ui="" />
                             </div>
-                            <div className="form-group">
+                            <div className="form-group" data-public-integrated-field="">
                               <label htmlFor={ `pf-item-qty-${i}` }>Qty</label>
-                              <input id={ `pf-item-qty-${i}` } type="number" min="1" step="1" value={ it.quantity } disabled={!!it.presetId} onChange={ e => updateItem( i, 'quantity', e.target.value ) } />
+                              <input id={ `pf-item-qty-${i}` } type="number" min="1" step="1" value={ it.quantity } disabled={!!it.presetId} onChange={ e => updateItem( i, 'quantity', e.target.value ) } data-public-ui="" />
                             </div>
-                            <div className="form-group">
+                            <div className="form-group" data-public-integrated-field="">
                               <label htmlFor={ `pf-item-gst-${i}` }>GST %</label>
-                              <input id={ `pf-item-gst-${i}` } type="number" min="0" max="100" step="0.01" value={ it.gstRate } onChange={ e => updateItem( i, 'gstRate', e.target.value ) } />
+                              <input id={ `pf-item-gst-${i}` } type="number" min="0" max="100" step="0.01" value={ it.gstRate } onChange={ e => updateItem( i, 'gstRate', e.target.value ) } data-public-ui="" />
                             </div>
                           </div>
                           { showAdvancedTax && (
                             <div className="pf-advanced-tax">
-                              <div className="form-group">
+                              <div className="form-group" data-public-integrated-field="">
                                 <label htmlFor={ `pf-item-hsn-${i}` }>HSN/SAC <span>internal accounting</span></label>
-                                <input id={ `pf-item-hsn-${i}` } type="text" inputMode="numeric" value={ it.hsnSac } onChange={ e => updateItem( i, 'hsnSac', e.target.value.replace( /\D/g, '' ).slice( 0, 8 ) ) } placeholder="4, 6 or 8 digits" />
+                                <input id={ `pf-item-hsn-${i}` } type="text" inputMode="numeric" value={ it.hsnSac } onChange={ e => updateItem( i, 'hsnSac', e.target.value.replace( /\D/g, '' ).slice( 0, 8 ) ) } placeholder="4, 6 or 8 digits" data-public-ui="" data-public-neutral-placeholder="" />
                               </div>
                             </div>
                           ) }
@@ -1304,7 +1304,7 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       </div>
                     </div>
                     <div className="pf-form-grid">
-                      <div className="form-group"><label htmlFor="pf-shipping">Express ({ '\u20B9' })</label><input id="pf-shipping" type="number" min="0" step="0.01" value={ invForm.shipping } onChange={ e => setInvForm( { ...invForm, shipping: e.target.value } ) } /><span className="pf-field-help">Delivery / shipping charge shown to the customer as Express.</span></div>
+                      <div className="form-group"><div data-public-integrated-field=""><label htmlFor="pf-shipping">Express ({ '\u20B9' })</label><input id="pf-shipping" type="number" min="0" step="0.01" value={ invForm.shipping } onChange={ e => setInvForm( { ...invForm, shipping: e.target.value } ) } data-public-ui="" /></div><span className="pf-field-help">Delivery / shipping charge shown to the customer as Express.</span></div>
                     </div>
                   </div>
                   <div className="pf-composer-card pf-auto-discount-card">
@@ -1332,10 +1332,10 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                       <span className="pf-authority-badge">ORDER_DETAILS</span>
                     </div>
                     <div className="pf-payment-grid">
-                      <div className="form-group">
-                        <label>Order ID</label>
-                        <input type="text" value={ invForm.orderId } onChange={ e => setInvForm( { ...invForm, orderId: e.target.value } ) } placeholder="Optional" />
-                      </div>
+                      <label className="form-group" data-public-integrated-field="">
+                        <span>Order ID</span>
+                        <input type="text" value={ invForm.orderId } onChange={ e => setInvForm( { ...invForm, orderId: e.target.value } ) } placeholder="Optional" data-public-ui="" data-public-neutral-placeholder="" />
+                      </label>
                       <div className="form-group">
                         <label>Send From</label>
                         <Select ariaLabel="Send from" value={ sendPhone }
@@ -1655,10 +1655,10 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
           { activeTab === 'config' && (
             <div className="pf-config">
               <h3 style={ { margin: '0 0 16px', fontSize: 'var(--text-xl)' } }>Flow Configuration</h3>
-              <div className="form-group"><label>Default GST Rate (%)</label><input type="number" value={ config.default_gst_rate } onChange={ e => setConfig( { ...config, default_gst_rate: parseFloat( e.target.value ) || 0 } ) } /></div>
-              <div className="form-group"><label>Default Express / Shipping ({ '\u20B9' })</label><input type="number" value={ config.default_shipping } onChange={ e => setConfig( { ...config, default_shipping: parseFloat( e.target.value ) || 0 } ) } /></div>
-              <div className="form-group"><label>GSTIN</label><input type="text" value={ config.gstin } onChange={ e => setConfig( { ...config, gstin: e.target.value } ) } /></div>
-              <div className="form-group"><label>Default Item Name</label><input type="text" value={ config.default_item_name } onChange={ e => setConfig( { ...config, default_item_name: e.target.value } ) } /></div>
+              <label className="form-group" data-public-integrated-field=""><span>Default GST Rate (%)</span><input type="number" value={ config.default_gst_rate } onChange={ e => setConfig( { ...config, default_gst_rate: parseFloat( e.target.value ) || 0 } ) } data-public-ui="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Default Express / Shipping ({ '\u20B9' })</span><input type="number" value={ config.default_shipping } onChange={ e => setConfig( { ...config, default_shipping: parseFloat( e.target.value ) || 0 } ) } data-public-ui="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>GSTIN</span><input type="text" value={ config.gstin } onChange={ e => setConfig( { ...config, gstin: e.target.value } ) } data-public-ui="" /></label>
+              <label className="form-group" data-public-integrated-field=""><span>Default Item Name</span><input type="text" value={ config.default_item_name } onChange={ e => setConfig( { ...config, default_item_name: e.target.value } ) } data-public-ui="" /></label>
               { /* THE BRAND LIST EDITOR IS GONE, not hidden. The owner asked for the brand
                    section removed with WECARE.DIGITAL hardcoded as the default, and
                    `loadSavedConfig` now pins `purposes` to DEF_CFG - so a textarea here would
@@ -1679,9 +1679,9 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   <span className="mono">{ editModal.referenceId || editModal.invoiceNumber }</span>
                 </div>
                 <div className="pf-form-grid">
-                  <div className="form-group"><label>Customer Name</label><input type="text" value={ editForm.customerName } onChange={ e => setEditForm( { ...editForm, customerName: e.target.value } ) } /></div>
-                  <div className="form-group"><label>Phone</label><input type="tel" value={ editForm.customerPhone } onChange={ e => setEditForm( { ...editForm, customerPhone: e.target.value } ) } /></div>
-                  <div className="form-group"><label>Email</label><input type="email" value={ editForm.customerEmail } onChange={ e => setEditForm( { ...editForm, customerEmail: e.target.value } ) } /></div>
+                  <label className="form-group" data-public-integrated-field=""><span>Customer Name</span><input type="text" value={ editForm.customerName } onChange={ e => setEditForm( { ...editForm, customerName: e.target.value } ) } data-public-ui="" /></label>
+                  <label className="form-group" data-public-integrated-field=""><span>Phone</span><input type="tel" value={ editForm.customerPhone } onChange={ e => setEditForm( { ...editForm, customerPhone: e.target.value } ) } data-public-ui="" /></label>
+                  <label className="form-group" data-public-integrated-field=""><span>Email</span><input type="email" value={ editForm.customerEmail } onChange={ e => setEditForm( { ...editForm, customerEmail: e.target.value } ) } data-public-ui="" /></label>
                   { /* No Brand field (owner instruction 2026-10-25). `editForm.purpose` is
                        deliberately left as loaded from the invoice, so editing an older record
                        does not rewrite the brand it was raised under. */ }
@@ -1690,8 +1690,8 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                        409 INVOICE_ISSUED_IMMUTABLE, so the control could only collect a figure
                        and then fail - and a disabled input still advertises an edit that is not
                        available. */ }
-                  <div className="form-group"><label>Order ID</label><input type="text" value={ editForm.orderId } onChange={ e => setEditForm( { ...editForm, orderId: e.target.value } ) } /></div>
-                  <div className="form-group"><label>Notes</label><textarea rows={ 2 } value={ editForm.notes } onChange={ e => setEditForm( { ...editForm, notes: e.target.value } ) } /></div>
+                  <label className="form-group" data-public-integrated-field=""><span>Order ID</span><input type="text" value={ editForm.orderId } onChange={ e => setEditForm( { ...editForm, orderId: e.target.value } ) } data-public-ui="" /></label>
+                  <label className="form-group" data-public-integrated-field=""><span>Notes</span><textarea rows={ 2 } value={ editForm.notes } onChange={ e => setEditForm( { ...editForm, notes: e.target.value } ) } data-public-ui="" /></label>
                 </div>
                 { /* The same eight fields and the same composition as the customer modal, from
                      the same module. The free-text address textarea that was here is the
@@ -1722,21 +1722,21 @@ const PayFlowPage: React.FC<PP> = ( { signOut, user, embedded, mode = 'collect',
                   </div>
                 ) }
                 { ( remarkModal.type === 'refund' || remarkModal.type === 'credit_note' ) && (
-                  <div className="form-group">
-                    <label>Amount ({ '\u20B9' })</label>
-                    <input type="number" value={ remarkAmount } onChange={ e => setRemarkAmount( e.target.value ) } placeholder="0" />
-                  </div>
+                  <label className="form-group" data-public-integrated-field="">
+                    <span>Amount ({ '\u20B9' })</span>
+                    <input type="number" value={ remarkAmount } onChange={ e => setRemarkAmount( e.target.value ) } placeholder="0" data-public-ui="" data-public-neutral-placeholder="" />
+                  </label>
                 ) }
                 { remarkModal.type === 'refund' && (
-                  <div className="form-group">
-                    <label>Provider refund ID *</label>
-                    <input type="text" value={ refundId } onChange={ e => setRefundId( e.target.value ) } placeholder="rfnd_..." autoComplete="off" />
-                  </div>
+                  <label className="form-group" data-public-integrated-field="">
+                    <span>Provider refund ID *</span>
+                    <input type="text" value={ refundId } onChange={ e => setRefundId( e.target.value ) } placeholder="rfnd_..." autoComplete="off" data-public-ui="" data-public-neutral-placeholder="" />
+                  </label>
                 ) }
-                <div className="form-group">
-                  <label>{ remarkModal.type === 'remark' ? 'Note' : 'Reason' }</label>
-                  <textarea rows={ 3 } value={ remarkText } onChange={ e => setRemarkText( e.target.value ) } placeholder={ remarkModal.type === 'remark' ? 'Enter remark...' : 'Reason for ' + remarkModal.type.replace( '_', ' ' ) + '...' } />
-                </div>
+                <label className="form-group" data-public-integrated-field="">
+                  <span>{ remarkModal.type === 'remark' ? 'Note' : 'Reason' }</span>
+                  <textarea rows={ 3 } value={ remarkText } onChange={ e => setRemarkText( e.target.value ) } placeholder={ remarkModal.type === 'remark' ? 'Enter remark...' : 'Reason for ' + remarkModal.type.replace( '_', ' ' ) + '...' } data-public-ui="" data-public-neutral-placeholder="" />
+                </label>
           </Modal> }
 
         </div>

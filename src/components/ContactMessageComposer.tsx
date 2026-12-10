@@ -81,31 +81,33 @@ const ContactMessageComposer: React.FC<ContactMessageComposerProps> = ({
         <Button variant="ghost" iconOnly icon="close" ariaLabel="Close" onClick={onClose} />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <input placeholder="First name *" value={firstName} onChange={e => setFirstName(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" />
-        <input placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" />
+        <label data-public-integrated-field=""><span>First name *</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="First name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+        </label>
+        <label data-public-integrated-field=""><span>Last name</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)} />
+        </label>
       </div>
       <div className="flex gap-2">
-        <input placeholder="Phone number *" value={phone} onChange={e => setPhone(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm flex-1" />
-        {/* The ariaLabel-ALONE case: this control already had `aria-label="Phone type"` and no
-            visible label, so it keeps exactly that and renders no label of its own. The
-            utility classes that skinned the native box are dropped, since className on a
-            Select lands on the wrapper. */}
-        <Select ariaLabel="Phone type" value={phoneType} onChange={v => setPhoneType(v)}
+        <label data-public-integrated-field="" className="flex-1"><span>Phone number *</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Phone number" value={phone} onChange={e => setPhone(e.target.value)} />
+        </label>
+        <Select label="Phone type" value={phoneType} onChange={v => setPhoneType(v)}
           options={PHONE_TYPE_OPTIONS} style={PHONE_TYPE_SELECT_STYLE} />
       </div>
-      <input placeholder="Email (optional)" value={email} onChange={e => setEmail(e.target.value)}
-        className="border rounded px-2 py-1.5 text-sm w-full" />
+      <label data-public-integrated-field=""><span>Email (optional)</span>
+        <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} />
+      </label>
       <div className="grid grid-cols-2 gap-2">
-        <input placeholder="Company" value={company} onChange={e => setCompany(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" />
-        <input placeholder="Job title" value={title} onChange={e => setTitle(e.target.value)}
-          className="border rounded px-2 py-1.5 text-sm" />
+        <label data-public-integrated-field=""><span>Company</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Company" value={company} onChange={e => setCompany(e.target.value)} />
+        </label>
+        <label data-public-integrated-field=""><span>Job title</span>
+          <input data-public-ui="" data-public-neutral-placeholder="" placeholder="Job title" value={title} onChange={e => setTitle(e.target.value)} />
+        </label>
       </div>
       <Button variant="secondary" glyph={ false } onClick={handleSend} disabled={sending}
-        className="w-full bg-green-600 text-white rounded py-2 text-sm hover:bg-green-700 disabled:opacity-50">
+        className="w-full">
         {sending ? 'Sending...' : 'Send Contact'}
       </Button>
     </div>

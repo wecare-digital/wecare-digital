@@ -37,22 +37,23 @@ assert.ok(has(search, '<SearchClearButton'));
 assert.ok(has(search, 'Some search sources are unavailable.'));
 for(const call of ['api.searchContacts( trimmed, 8 )','api.listOrders( { search: trimmed, limit: 25 } )','api.listInvoicesEngine( { limit: 500 } )','api.listFlowSubmissions( { limit: 250 } )']) assert.ok(has(search, call));
 assert.ok(has(portal, 'data-workspace-popover={ pos.workspace }'));
-assert.ok(has(portal, "!anchor.closest( '.public-form-select, [data-public-ui], [data-public-design-scope]' )"));
+assert.ok(has(portal, "!anchor.closest( '.public-form-select, [data-public-design-scope]' )"));
 const added=css.slice(css.indexOf('/* Protected Workspace portals'));
 assert.ok(added.startsWith('/* Protected Workspace portals'));
 for(const line of added.split('\n').filter(l=>l.trim().startsWith('.'))) assert.ok(line.trim().startsWith('.ui-popover[data-workspace-popover'),line);
 for(const [file,contract] of [['Select.tsx','onChange: ( value: string ) => void'],['DateField.tsx','YYYY-MM-DD'],['TimeField.tsx','HH:MM'],['DateTimeField.tsx','YYYY-MM-DDTHH:MM'],['ColorField.tsx','onChange']]) assert.ok(read('src/components/ui/'+file).includes(contract),file);
-// Shared Workspace picker skin is deliberately bounded and absent from public CSS.
+// Canonical native staff skin is shared across /workspace and /ws while
+// excluding public, composite, raw and provider-managed controls.
 const shell=read('src/styles/workspace-shell.css');
-const pickerStart=shell.indexOf('/* Phase 8.5b: shared staff picker field surfaces.');
-const pickerEnd=shell.indexOf('/* Phase 8.2:',pickerStart);
-assert.ok(pickerStart>=0&&pickerEnd>pickerStart);
-const pickerSkin=shell.slice(pickerStart,pickerEnd);
-for(const marker of ['.ui-date-input','.ui-select-trigger','[data-public-design-scope] *','.public-form-select *','[data-ui-raw] *','[data-public-ui] *',':not(:disabled):not([aria-invalid="true"])','background-color:var(--public-control-surface)!important','border:0!important','3px 16px','background-image:var(--control-arrow),linear-gradient','@media(forced-colors:active)','outline:2px solid Highlight!important'])assert.ok(has(pickerSkin, marker),marker);
+const nativeStart=css.indexOf('/* Shared native staff fields:');
+assert.ok(nativeStart>=0);
+const nativeSkin=css.slice(nativeStart);
+for(const marker of ['.workspace-shell .workspace-main','.ws-shell .ws-main','[data-shared-field] *','[data-public-integrated-field] *','[data-public-search-field] *','[data-ui-raw] *','[data-public-ui] *','.amplify-input','var(--public-search-shell-radius)','var(--public-form-rest-surface)','var(--public-form-active-surface)','var(--public-field-label-padding)','var(--public-field-placeholder-ink)','[readonly]','border-style:dashed!important','@media(forced-colors:active)','outline:2px solid Highlight!important'])assert.ok(has(nativeSkin,marker),marker);
+assert.ok(has(portal, "!anchor.parentElement?.closest( '[data-public-ui]' )"),'Public ancestor scope retains its portal contract');
+for(const file of ['Select.tsx','DateField.tsx','ColorField.tsx','Switch.tsx','FieldFeedback.tsx'])assert.ok(has(read('src/components/ui/'+file),'data-public-ui=""'),file+' owns its control skin');
 const {createRequire}=await import('node:module');
 const {public:publicCss,workspace:staffCss}=createRequire(import.meta.url)('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
-assert.ok(!publicCss.includes('Phase 8.5b: shared staff picker field surfaces.'));
-assert.ok(has(staffCss, 'Phase 8.5b: shared staff picker field surfaces.'));
+assert.ok(has(publicCss,'/* Shared native staff fields:')&&has(staffCss,'/* Shared native staff fields:'),'Both variants contain the context-scoped native contract');
 const browserFixture=read('scripts/verify_workspace_controls.mjs');
 assert.ok(has(browserFixture, 'visible high-contrast outline'));
 assert.ok(has(browserFixture, 'focus geometry'));
@@ -67,7 +68,7 @@ assert.ok(has(read("src/components/ui/ColorField.tsx"), "data-shared-field="),"s
 assert.ok(has(read("src/components/ui/Select.tsx"), "<PublicResultCheck selected="),"src/components/ui/Select.tsx <PublicResultCheck selected=");
 assert.ok(has(read("src/components/SearchModal.tsx"), "<PublicSearchLabel>"),"src/components/SearchModal.tsx <PublicSearchLabel>");
 assert.ok(has(read("src/components/workspace/messaging/Search.tsx"), "<PublicSearchLabel>"),"src/components/workspace/messaging/Search.tsx <PublicSearchLabel>");
-assert.ok(has(read("src/styles/workspace-shell.css"), "/* V4 labelled staff forms */"),"src/styles/workspace-shell.css /* V4 labelled staff forms */");
+assert.ok(has(css, "/* V4 labelled staff forms:"),"Native staff labels share the field contract");
 assert.ok(has(read("src/styles/public-commerce-foundation.css"), "/* V4 shared picker foundation */"),"src/styles/public-commerce-foundation.css /* V4 shared picker foundation */");
 assert.ok(has(read("src/components/workspace/platform/DesignReference.tsx"), "<FieldFeedbackFrame"),"src/components/workspace/platform/DesignReference.tsx <FieldFeedbackFrame");
 

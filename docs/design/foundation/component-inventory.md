@@ -1,6 +1,6 @@
 # Component inventory and migration tracking
 
-Status: merged source inventory; production and device acceptance tracked separately.
+Status: current source inventory. Production, authenticated operation and physical-device acceptance are tracked separately. The complete 10 December search-foundation follow-up is recorded in [the scan audit](../../audit/2026-12-unified-control-scan.md); older rollout notes below retain their historical context.
 
 ## Where each version stands
 
@@ -34,7 +34,6 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local overlay/backdrop classes | 21 | 0 |
 | Local `*-empty` blocks (pf, sc, an, cl, co, se, au, sl, ir) | 13 | 0 |
 | Local spinner keyframes | not measured | 0 |
-| Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 8 |
 | Raw `<button` tags (ratchet only) | 796 | 15 |
 | Shared `Button variant="bare"` (structural controls, ratchet) | not measured | 63 |
@@ -59,7 +58,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 ### Remaining other items
 
-- Search inputs left as they are: `ws/WsShell.tsx` sidebar search (own shell styling, expanding results and keyboard handling), `TemplateSender.tsx` media-library search (Enter triggers a server load, which `WorkspaceSearchField` does not forward), `workspace/messaging/Search.tsx` (already uses the shared `data-public-search-field` skin and accessories directly), and the public Header, SearchModal, Blog and VayuLok search fields (public skin, covered by `check_unified_search_skin.cjs`).
+- Search: `TemplateSender.tsx` media-library search now uses `WorkspaceSearchField`, which forwards its existing Enter handler and input props. `ws/WsShell.tsx` and `SearchModal.tsx` retain their composite keyboard/result behavior and use the canonical search marker without local duplicate paint. `workspace/messaging/Search.tsx`, public Header, Blog and VayuLok use the same skin directly. The new adoption assertions and the scan audit cover settings, invoices, customer selection, Vault, shipments, subscriptions and SEO filters too.
 - Local toggle/switch class names (8), decision per class (the ninth, `schedule-toggle` in `TemplateSender`, was a label around a checkbox for an on/off setting and now uses the shared `Switch`; the Automation rule On/Off control `au-toggle` also moved to `Switch`):
   - `rp-toggle` (`RotatingPill`): headline animation pause control, an a11y motion control with no visible label. Kept; `Switch` would add visible wording.
   - `ws-sidebar-toggle` (`WsShell`): sidebar collapse disclosure (aria-expanded), now `IconButton`. Not a setting.

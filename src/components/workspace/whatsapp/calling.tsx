@@ -17,6 +17,7 @@ import Select, { type SelectOption } from '../../../components/ui/Select';
 import Table from '../../../components/ui/Table';
 import Tabs from '../../../components/ui/Tabs';
 import Checkbox from '../../ui/Checkbox';
+import Radio from '../../ui/Radio';
 
 import Button from '../../../components/ui/Button';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
@@ -1155,11 +1156,11 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
             {/* IVR Audio Config */ }
             <div style={ { ...s.card, marginTop: '12px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } }>
-              <div style={ { flex: 1, minWidth: '200px' } }>
-                <label style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>IVR Audio URL</label>
+              <label style={ { flex: 1, minWidth: '200px' } } data-public-integrated-field="">
+                <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>IVR Audio URL</span>
                 <input value={ ivrUrl } onChange={ e => setIvrUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/ivr/incoming_welcome.sln16"
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } />
-              </div>
+                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
+              </label>
               <div style={ { display: 'flex', gap: '8px', alignItems: 'flex-end', paddingTop: '18px' } }>
                 <Button variant="primary" size="sm" onClick={ async () => {
                   try
@@ -1315,16 +1316,16 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                         onChange={ v => setOutboundPhoneNumberId( v ) }
                         options={ OUTBOUND_PHONE_OPTIONS } />
                     </div>
-                    <div style={ { flex: '1 1 200px' } }>
-                      <label style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>To (WhatsApp Number with country code)</label>
+                    <label style={ { flex: '1 1 200px' } } data-public-integrated-field="">
+                      <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>To (WhatsApp Number with country code)</span>
                       <input value={ outboundPhone } onChange={ e => setOutboundPhone( e.target.value ) } placeholder="919876543210"
-                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-sm)', fontFamily: 'monospace' } } />
-                    </div>
-                    <div style={ { flex: '1 1 250px' } }>
-                      <label style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>Permission Message</label>
+                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-sm)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
+                    </label>
+                    <label style={ { flex: '1 1 250px' } } data-public-integrated-field="">
+                      <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>Permission Message</span>
                       <input value={ outboundPermissionText } onChange={ e => setOutboundPermissionText( e.target.value ) }
-                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)' } } />
-                    </div>
+                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)' } } data-public-ui="" />
+                    </label>
                     <Button variant="primary" size="sm" onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() }>
                       { outboundLoading ? 'Sending...' : 'Request Permission' }
                     </Button>
@@ -1857,11 +1858,11 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 6 } }>Call Icon Visibility</label>
                   <div style={ { display: 'flex', gap: 12 } }>
                     <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                      <input type="radio" name="visibility" checked={ callingVisibility === 'default' } onChange={ () => setCallingVisibility( 'default' ) } style={ { accentColor: 'var(--accent)' } } />
+                      <Radio name="visibility" checked={ callingVisibility === 'default' } onChange={ () => setCallingVisibility( 'default' ) } />
                       <span>Default (show call icon)</span>
                     </label>
                     <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                      <input type="radio" name="visibility" checked={ callingVisibility === 'disable_all' } onChange={ () => setCallingVisibility( 'disable_all' ) } style={ { accentColor: 'var(--accent)' } } />
+                      <Radio name="visibility" checked={ callingVisibility === 'disable_all' } onChange={ () => setCallingVisibility( 'disable_all' ) } />
                       <span>Disable All (hide call icon)</span>
                     </label>
                   </div>
@@ -1869,9 +1870,9 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
 
                 {/* Country Restriction */ }
                 <div>
-                  <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Restrict to Countries (comma-separated ISO codes)</label>
+                  <label data-public-integrated-field=""><span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Restrict to Countries (comma-separated ISO codes)</span>
                   <input value={ restrictCountries } onChange={ e => setRestrictCountries( e.target.value ) } placeholder="IN, AE, GB"
-                    style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
+                    style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
                   <div style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Only users in these countries will see the call icon. Leave empty for all countries.</div>
                 </div>
 
@@ -1880,11 +1881,11 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <label style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 6 } }>Callback Permission Request</label>
                   <div style={ { display: 'flex', gap: 12 } }>
                     <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                      <input type="radio" name="callbackPerm" checked={ callbackPermission === 'ENABLED' } onChange={ () => setCallbackPermission( 'ENABLED' ) } style={ { accentColor: 'var(--accent)' } } />
+                      <Radio name="callbackPerm" checked={ callbackPermission === 'ENABLED' } onChange={ () => setCallbackPermission( 'ENABLED' ) } />
                       <span>Enabled (auto-show permission UI when a user calls)</span>
                     </label>
                     <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--text-sm)', cursor: 'pointer' } }>
-                      <input type="radio" name="callbackPerm" checked={ callbackPermission === 'DISABLED' } onChange={ () => setCallbackPermission( 'DISABLED' ) } style={ { accentColor: 'var(--accent)' } } />
+                      <Radio name="callbackPerm" checked={ callbackPermission === 'DISABLED' } onChange={ () => setCallbackPermission( 'DISABLED' ) } />
                       <span>Disabled</span>
                     </label>
                   </div>
@@ -1923,6 +1924,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                       </span>
                     </div>
                     <textarea
+                      data-ui-raw=""
                       value={ voicemailJson }
                       onChange={ e => { setVoicemailJson( e.target.value ); setVoicemailError( '' ); } }
                       placeholder={ '{\n  "status": "ENABLED",\n  "timeout_seconds": 30\n}' }

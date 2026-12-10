@@ -242,7 +242,7 @@ const LambdaFunctionsPage: React.FC<PageProps> = ( { signOut, user, embedded } )
                               { isServerManagedSecret( val ) ? (
                                 <code style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)' } }>Server-managed secret</code>
                               ) : editMode ? (
-                                <input defaultValue={ val } style={ { flex: 1, padding: '4px 8px', border: '2px solid var(--lime)', borderRadius: 8, fontSize: 'var(--text-xs)', fontFamily: 'monospace', outline: 'none' } } onChange={ () => toast.info( 'Changes are preview-only — deploy via AWS Console' ) } />
+                                <input data-public-code-field="" aria-label={ key } defaultValue={ val } style={ { flex: 1, fontFamily: 'monospace' } } onChange={ () => toast.info( 'Changes are preview-only — deploy via AWS Console' ) } />
                               ) : (
                                 <code style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', wordBreak: 'break-all' } }>{ val }</code>
                               ) }
