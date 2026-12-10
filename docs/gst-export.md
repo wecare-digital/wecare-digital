@@ -1,0 +1,7 @@
+# GST export (quarterly draft)
+
+Workspace: Payments > GST exports. The separate staff-only POST /gst/exports endpoint reads the canonical invoice header, items and invoice-number reservations. It uses invoice createdAt in Asia/Kolkata, not paidAt. The portal-tested GST3.2.4 wrapper contains B2CS and Table 13 (doc_issue/doc_det). Positive-rate lines use stored tax evidence; equal intrastate halves are calculated from the aggregated taxable value. Known cancelled documents count in Table 13; unknown gaps/reservations are flagged, not invented. No customer names, phones, addresses or payment references enter the export audit. Source invoice records are never mutated.
+
+This is intentionally a **partial draft**, not a complete return. Missing HSN/SAC, zero-rate classification, B2B/B2CL, fees, discounts, shipping, credit/debit notes, external records and other sections require review. No IFF, HSN summary or automatic filing in v1. Acknowledgement and a matching preview fingerprint are required to download; each successful export records an immutable snapshot. Never file based solely on portal upload acceptance.
+
+Deploy: run scripts/provision_gst_export.py with --api-id, --authorizer-id, --seller-gstin (and --apply only when deploying). The CloudFormation stack owns the code, route, dedicated role, logs and on-demand retained audit table. Use the existing staff JWT authorizer. It does not change existing invoice API integrations. Run python scripts/check_gst_export.py for synthetic regression tests. No production GST data is committed.
