@@ -1,0 +1,3 @@
+# Isolated foundation acceptance runner
+
+QA only; never merge this branch. Prior exact production revision 982d4cebfbbe7184f42ca782a5e6e036a4690fdc: 83 Python and 40 task cases passed, 13/43 adoption cases passed before a state-dependent locator failure. New run pins candidate 0804faa658b9d0c0284f987d66cf26949e649e7c (PR #3152), with 40 task cases and 49 adoption cases. Current production may move independently; this run is exact-candidate rebuilt source evidence, not production equivalence. No real customer operations or deployment. Overlaps with independently opened PR #3150 must be reconciled before merge.
