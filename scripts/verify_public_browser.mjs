@@ -112,12 +112,18 @@ async function assertFlushSearchLabel(parent, name) {
     return {top:l.top-r.top-parseFloat(style.borderTopWidth),
       start:style.direction==='rtl'?r.right-l.right-parseFloat(style.borderRightWidth):l.left-r.left-parseFloat(style.borderLeftWidth),
       below:row.bottom-l.bottom, radius:getComputedStyle(label).borderStartStartRadius,
+      labelPadding:getComputedStyle(label).paddingBlockStart,
+      inputMin:getComputedStyle(el.querySelector(':scope > input')).minBlockSize,
+      controlMin:controls.every(c=>c.height>=43.5),
       overlaps:controls.some(c=>c.top<row.bottom-1)};
   });
   assert.ok(bounds,name+': permanent shared search tab exists');
   assert.ok(Math.abs(bounds.top)<=1&&Math.abs(bounds.start)<=1,name+': no gap to frame at top and logical start '+JSON.stringify(bounds));
   assert.ok(Math.abs(bounds.below)<=1&&!bounds.overlaps,name+': label row has no baseline gap or control overlap');
   assert.equal(bounds.radius,'11px',name+': tab follows the 13px shell inner corner');
+  assert.equal(bounds.labelPadding,'2px',name+': compact label chrome');
+  assert.equal(bounds.inputMin,'44px',name+': shared native input minimum');
+  assert.ok(bounds.controlMin,name+': compact content and accessory targets remain at least 44px');
 }
 async function assertSharedSearchGeometry(field, name, withFeedback = false) {
   await assertFlushSearchLabel(field.locator('..'),name);
