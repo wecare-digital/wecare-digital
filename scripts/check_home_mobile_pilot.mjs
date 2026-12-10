@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { publicMenuGeometry, menuViewportWithinPane } from '../src/lib/publicMenuGeometry.ts';
 import { authCountryPanelGeometry } from '../src/lib/authCountryPanelGeometry.ts';
+import { createRequire as __cr } from 'module';
+const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 const base={viewport:{left:0,top:0,width:720,height:900},anchor:{left:180,right:226,bottom:72},headerBottom:96,direction:'ltr',safeLeft:16,safeRight:16,safeBottom:0};
 const segments=[{left:0,width:350},{left:370,width:350}];
 const left=publicMenuGeometry({...base,horizontalSegments:segments});
@@ -28,13 +30,13 @@ const pilot=readFileSync('src/components/public/HomeMobilePilotStyles.tsx','utf8
 const tokens=readFileSync('src/styles/tokens.css','utf8');
 const actionMenu=readFileSync('src/components/orders/OrderActionsMenu.tsx','utf8');
 for(const source of [header,actionMenu]){
-  assert.ok(source.includes('font-size:var(--public-menu-row-size)'),'Both menus consume the same row scale');
-  assert.ok(source.includes('font-size:var(--public-menu-search-size)'),'Both menus consume the same search scale');
-  assert.ok(source.includes('var(--public-menu-row-height)'),'Both menus consume the same minimum row height');
+  assert.ok(has(source, 'font-size:var(--public-menu-row-size)'),'Both menus consume the same row scale');
+  assert.ok(has(source, 'font-size:var(--public-menu-search-size)'),'Both menus consume the same search scale');
+  assert.ok(has(source, 'var(--public-menu-row-height)'),'Both menus consume the same minimum row height');
 }
-assert.ok(tokens.includes('--public-menu-row-size: 22px;')&&tokens.includes('--public-menu-row-size: 20px;')&&tokens.includes('--public-menu-row-size: 19px;'));
-assert.ok(header.includes('className="nav-item nav-family-label nav-section-toggle"'),'Interactive section disclosures are navigation rows');
-assert.ok(header.includes('--public-nav-heading-size:17px'),'Only genuine category labels retain the category scale');
+assert.ok(has(tokens, '--public-menu-row-size: 22px;')&&has(tokens, '--public-menu-row-size: 20px;')&&has(tokens, '--public-menu-row-size: 19px;'));
+assert.ok(has(header, 'className="nav-item nav-family-label nav-section-toggle"'),'Interactive section disclosures are navigation rows');
+assert.ok(has(header, '--public-nav-heading-size:17px'),'Only genuine category labels retain the category scale');
 assert.doesNotMatch(pilot,/header\.hdr \.nav-menu/,'Navigation must be shared, not Home route-local');
 assert.doesNotMatch(header,/const horizontalSegments = router\.pathname/,'Public navigation must use fold pane geometry on every route');
 console.log('Unified public menu source contracts passed');
