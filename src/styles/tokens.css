@@ -249,7 +249,17 @@
   --public-choice-gap: 6px;
   --public-choice-radius: 999px;
   --public-choice-height: 44px;
-  --public-switch-off: #e0e5db;
+  --public-switch-off: #e8ede4;
+  --public-switch-thumb-off: #909d92;
+  --public-switch-track-width: 50px;
+  --public-switch-track-height: 28px;
+  --public-switch-thumb-size: 22px;
+  --public-switch-thumb-inset: 3px;
+  --public-selection-group-radius: 10px;
+  --public-selection-segment-radius: 8px;
+  --public-selection-checkbox-radius: 6px;
+  --public-feedback-radius: 10px;
+  --public-action-progress-track: #b2cb70;
   --public-search-underline: var(--public-brand-lime);
   /* Reuse the existing neutral grey; no additional palette colour. */
   --public-search-focus-underline: var(--public-forest-ink);
