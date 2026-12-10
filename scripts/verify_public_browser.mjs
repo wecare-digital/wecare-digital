@@ -103,7 +103,24 @@ const focusedDevices = [
   ['fold-280', 280, 653, true], ['reflow-stress-160', 160, 640, true, 'reduce'],
 ];
 const matrix = process.env.PUBLIC_QA_STANDARD_MATRIX === '1' ? devices : normalizedRoute || menuOnly || baselineOnly || interactionsOnly ? [...devices, ...focusedDevices] : devices;
+async function assertFlushSearchLabel(parent, name) {
+  const bounds = await parent.evaluate(el => {
+    const label = el.querySelector(':scope > [data-public-field-label-row] > [data-public-field-label]');
+    if (!label) return null;
+    const row=label.parentElement.getBoundingClientRect(), l=label.getBoundingClientRect(), r=el.getBoundingClientRect(), style=getComputedStyle(el);
+    const controls=[...el.querySelectorAll(':scope > input,:scope > button.public-search-clear,:scope > button.voice-search-mic,:scope > .voice-search-status.is-active')].filter(node=>node.getClientRects().length).map(node=>node.getBoundingClientRect());
+    return {top:l.top-r.top-parseFloat(style.borderTopWidth),
+      start:style.direction==='rtl'?r.right-l.right-parseFloat(style.borderRightWidth):l.left-r.left-parseFloat(style.borderLeftWidth),
+      below:row.bottom-l.bottom, radius:getComputedStyle(label).borderStartStartRadius,
+      overlaps:controls.some(c=>c.top<row.bottom-1)};
+  });
+  assert.ok(bounds,name+': permanent shared search tab exists');
+  assert.ok(Math.abs(bounds.top)<=1&&Math.abs(bounds.start)<=1,name+': no gap to frame at top and logical start '+JSON.stringify(bounds));
+  assert.ok(Math.abs(bounds.below)<=1&&!bounds.overlaps,name+': label row has no baseline gap or control overlap');
+  assert.equal(bounds.radius,'11px',name+': tab follows the 13px shell inner corner');
+}
 async function assertSharedSearchGeometry(field, name, withFeedback = false) {
+  await assertFlushSearchLabel(field.locator('..'),name);
   const geometry = await field.evaluate(async (el, withFeedback) => {
     const parent = el.parentElement;
     // Sample settled shared-shell and control styles, not the retired input-only underline.
@@ -362,6 +379,7 @@ async function verifyVoiceFallback(page, route, name) {
   const parent = route.input ? field.locator('..') : page.locator('.nav-search-field');
   await field.fill(route.query || 'Drafting');
   const value = await field.inputValue();
+  await assertFlushSearchLabel(parent,name+' typing');
   await assertSharedAccessoryPaint(parent,name);
   // Exercise the real component's recognition state machine, using the
   // test-only recognition double so no actual microphone is activated.
@@ -381,6 +399,7 @@ async function verifyVoiceFallback(page, route, name) {
     assert.equal(await field.isVisible(),false,name+': inline listening state replaces only visual input');
     assert.equal(await parent.locator('.voice-search-status.is-active').count(),1,name+': a single inline status');
     await assertApprovedVoiceWaveform(parent,name);
+    await assertFlushSearchLabel(parent,name+' listening');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
     const stopGlyph=await voice.locator('svg rect.voice-search-mic-glyph').evaluate(el=>({x:el.getAttribute('x'),y:el.getAttribute('y'),width:el.getAttribute('width'),height:el.getAttribute('height'),rx:el.getAttribute('rx')}));
@@ -439,6 +458,7 @@ async function verifySupport(page, name, width, height) {
   // Language widget uses the same real recognition lifecycle and picker skin.
   // A test-only double avoids opening a microphone or sending provider requests.
   const search=panel.locator('.wc-search');
+  await assertFlushSearchLabel(search,name+' language picker opening');
   const voice=search.locator('button.voice-search-mic');
   await voice.waitFor({state:'visible'});
   await page.evaluate(()=>{window.__publicVoiceAcceptFixture=true;});
@@ -446,6 +466,7 @@ async function verifySupport(page, name, width, height) {
     await voice.click();
     await search.getByText('Listening…',{exact:true}).waitFor({state:'visible'});
     await assertApprovedVoiceWaveform(search,name+' language picker');
+    await assertFlushSearchLabel(search,name+' language picker listening');
     await assertSharedAccessoryPaint(search,name+' language picker listening');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': language picker listening');
     await voice.click();
@@ -456,6 +477,7 @@ async function verifySupport(page, name, width, height) {
   }finally{await page.evaluate(()=>{window.__publicVoiceAcceptFixture=false;});}
   await field.fill('zzzzzzzz');
   await dock.getByText('No language matches that.', {exact:true}).waitFor({state:'visible'});
+  await assertFlushSearchLabel(search,name+' language picker typing');
   await assertSharedAccessoryPaint(search,name+' language picker typing');
   await dock.getByRole('button', {name:'Clear search',exact:true}).click();
   assert.equal(await field.inputValue(), '', name + ': language query clear');
@@ -495,6 +517,7 @@ async function verifySupport(page, name, width, height) {
   await page.evaluate(() => { document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; });
   try {
     await assertBounds();
+    await assertFlushSearchLabel(search,name+' language picker RTL');
     await page.waitForFunction(() => {
       const r = document.querySelector('.wc-langbar')?.getBoundingClientRect();
       const v = window.visualViewport;

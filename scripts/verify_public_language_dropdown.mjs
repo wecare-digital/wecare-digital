@@ -53,6 +53,12 @@ try{
             search:{radius:s.borderRadius,bg:s.backgroundColor,bottom:s.borderBottomWidth,outlineStyle:s.outlineStyle,outline:s.outlineStyle==='none'?'0px':s.outlineWidth,shadow:s.boxShadow,inputShadow:i.boxShadow,focusSize:i.backgroundSize,focusImage:i.backgroundImage,top:s.borderTopWidth,left:s.borderLeftWidth,right:s.borderRightWidth,color:s.borderTopColor,focusVisible:input.matches(':focus-visible')},
             row:{radius:q.borderRadius,background:q.backgroundColor,height:b.height,inset:Math.min(b.left-r.left,r.right-b.right)},footer:{background:footer.backgroundColor}};
         });
+        const tab = await field.evaluate(el=>{
+          const parent=el.parentElement,label=parent.querySelector('[data-public-field-label]'),s=getComputedStyle(parent),r=parent.getBoundingClientRect(),l=label.getBoundingClientRect(),row=label.parentElement.getBoundingClientRect();
+          return {top:l.top-r.top-parseFloat(s.borderTopWidth),start:s.direction==='rtl'?r.right-l.right-parseFloat(s.borderRightWidth):l.left-r.left-parseFloat(s.borderLeftWidth),below:row.bottom-l.bottom,radius:getComputedStyle(label).borderStartStartRadius};
+        });
+        assert.ok(Math.abs(tab.top)<=1&&Math.abs(tab.start)<=1&&Math.abs(tab.below)<=1,tag+' integrated tab meets search frame, no gap: '+JSON.stringify(tab));
+        assert.equal(tab.radius,'11px',tag+' rounded tab follows inner frame');
         assert.equal(layout.panel.radius,'13px',tag+' panel radius');
         assert.equal(layout.panel.background,'rgb(255, 255, 255)');
         assert.match(layout.panel.shadow,/rgba\(16, 32, 24, 0\.1\)/);
