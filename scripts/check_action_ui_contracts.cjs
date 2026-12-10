@@ -628,3 +628,14 @@ for (const file of [
   assert.match(read(file), /status=\{[^}]*'done'/, 'Copy button shows state with the shared glyph: ' + file);
   assert.match(read(file), /<CopyAnnouncer\b/, 'Copy result is announced: ' + file);
 }
+
+// Reconfirmed references 1–5: one shared action, feedback and selection foundation.
+const sharedActionGlyph = read('src/components/ui/ActionGlyph.tsx');
+const sharedActionIcons = read('src/components/ui/IconButton.tsx');
+const selectionCss = read('src/styles/form-controls.css');
+for(const token of ['--public-selection-group-radius: 10px;', '--public-selection-segment-radius: 8px;', '--public-selection-checkbox-radius: 6px;', '--public-switch-track-width: 50px;', '--public-switch-track-height: 28px;', '--public-switch-thumb-size: 22px;', '--public-feedback-radius: 10px;']) assert.ok(has(tokens,token),'Approved reference token '+token);
+assert.ok(has(sharedActionGlyph,'data-wc-action-progress=""') && has(sharedActionGlyph,'<circle cx="12" cy="12" r="9" />'),'Processing arc has its own track');
+assert.ok(has(sharedActionIcons,"import { Icons } from './Button';") && has(sharedActionIcons,"const EditIcon = sharedIcon('edit');"),'Labelled and standalone actions share glyphs');
+assert.ok(has(v6ActionCss,'border-radius:var(--public-selection-segment-radius)!important') && has(v6ActionCss,'[data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]) { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important; box-shadow:none!important; }'),'Clean selected segment, focus remains separate');
+assert.ok(has(selectionCss,'border-radius: var(--public-selection-checkbox-radius) !important;') && has(selectionCss,'background-image: var(--control-dot) !important;\n  background-size: 24px !important;'),'Approved checkbox corner and radio dot');
+assert.ok(has(css,'border-radius:var(--public-feedback-radius);') && has(css,'color:var(--public-field-placeholder-ink);'),'Reference feedback geometry and subtitle ink');
