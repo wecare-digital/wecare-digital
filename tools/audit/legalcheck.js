@@ -135,7 +135,7 @@ function loadTs ( relative ) {
 
   const { publicPolicyDetailsForRoute } = loadTs( 'src/content/publicPolicyDetails.ts' );
   const { MATTERCOUNT_TOOLS } = loadTs( 'src/content/mattercountTools.ts' );
-  const freeRoutes = [ '/atmos/mattercount', ...MATTERCOUNT_TOOLS.map( tool => tool.href.replace( /\/$/, '' ) ), '/atmos/nano-climate' ];
+  const freeRoutes = new Set( [ ...MATTERCOUNT_TOOLS.map( tool => tool.href.split( '?', 1 )[0].replace( /\/$/, '' ) ), '/atmos/nano-climate' ] );
   for ( const route of freeRoutes ) {
     const policy = publicPolicyDetailsForRoute( route );
     if ( policy && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof policy[key] === 'string' && policy[key].trim() ) && /No payment is required/.test( policy.refunds ) ) {

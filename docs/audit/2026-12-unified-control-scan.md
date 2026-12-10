@@ -1,12 +1,14 @@
-# Complete search-foundation control scan — 10 December 2026
+# Complete search-foundation control scan — updated 11 December 2026
 
 ## Scope and reference
 
-Original review base: `4c771a3bb12126dc7140312101694be3b3fa2e97` on `wecare.digital`, including the previously merged V6–V8 reference-sheet work in #3172. The publication branch also preserves `63cc3b23bba17aa33d995162b77b57d7f35f7017` (MatterCount cases, #3173), merged after the original review. Its two added TSX files and nine native controls are included in the current census below. The owner's follow-up asks to scan each control, complete the adoption and unify it using the existing search box. The current search and the five supplied reference sheets are the references; no parallel design system or gallery is introduced.
+Original review base: `4c771a3bb12126dc7140312101694be3b3fa2e97` on `wecare.digital`, including the V6–V8 reference-sheet work in #3172. The current release base is `5dd1afbba44614d8755b4e20780f6bf2196c3473`, which includes MatterCount cases (#3173), navigation repair (#3174), consolidated tools (#3175), and estimate/evidence workflow improvements (#3176). The final runtime candidate is `cf2340515c5abe0dd3e4ceb47743b1524a4b129a`; the shared foundation and its 46-scenario fixture retain the verified implementation from `127ec77eed7d8d8e7d39cb815f53095101d4e90f`. The owner's follow-up asks to scan each control, complete the adoption and unify it using the existing search box. The existing search and five supplied reference sheets remain the references within the existing V6–V8 foundation.
+
+The current candidate preserves the consolidated MatterCount page, its calculator-navigation callback, the shared Tabs component's optional band variant, the estimate-to-case handoff, evidence-file cancellation/checksum handling, and unique report heading IDs. The nine native controls introduced by #3173 remain in the census. Removal of five standalone page shells in #3175 reduces the TSX-file count from 359 to 354 without removing any native control. Four tool-specific file-input IDs and the affected census coordinates were refreshed against the combined source. The later #3176 reconciliation changed ten source positions without adding controls or changing their IDs, categories or rationales.
 
 The review covers native input/select/textarea source nodes, shared UI primitives, local search callers, ordinary form wrappers, legacy CSS overrides, both authenticated shells and the existing design gallery. Source-node counts are not screen counts: a source node inside a map can render many fields, and routes reuse shared components.
 
-The [complete per-control census](../design/foundation/native-control-census-20261210.json) traverses all 359 TSX files under `src` and classifies all 421 native input/select/textarea occurrences. It records every source location, control type, value expression, classification and rationale:
+The [complete per-control census](../design/foundation/native-control-census-20261210.json) traverses all 354 TSX files under `src` and classifies all 421 native input/select/textarea occurrences. It records every source location, control type, value expression, classification and rationale:
 
 | Classification | Source occurrences | Treatment |
 | --- | ---: | --- |
@@ -59,22 +61,53 @@ The 52 owner-layout entries are fully classified: 18 action composites (phone/co
 
 The existing ratchet remains: zero raw tables outside the shared UI, zero local overlays, empty blocks or spinner keyframes; 15 documented raw buttons, 63 structural bare-button uses, eight disclosure/navigation class names and two checkbox selector-string matches. These names do not mean eight remaining binary switch implementations or two raw checkbox controls.
 
-## Verification and limits
+## Popup initialization correction
 
-The browser fixture uses actual production components and CSS, isolated from accounts and providers. It exercises Workspace and WS at 1440px, 390px and 280px RTL, including native semantics, controlled values, search Enter/clear/focus, Select/Date/Colour portal containment, switch keyboard/disabled states, invalid/forced-colour focus and inherited disabled fieldsets. The existing full gallery adds public reference states and accessibility checks. Source contracts remain in the existing release runner; no build or browser workflow is added.
+Fresh browser verification reproduced a first-open defect in the shared Popover. Eight fresh Colour-field mounts exposed a visible panel at the viewport origin without its staff ownership on the first animation frame. Two initially-open mounts also showed that the panel's ResizeObserver was not attached after mounting. The positioning effect now uses a server-safe browser layout effect, runs after the portal is mounted, and retains its second measurement, observers, dismissal and focus behavior.
 
-Local Python contract checks use fixture credentials with SDK metadata discovery disabled and a harness that rejects all Python networking. This is a local verification environment, not a change to production or CI. An earlier unconfigured run was stopped when SDK initialization tried instance-metadata discovery; it is not counted as a pass.
+The same first-frame check identified a second cause of movement: the global reduced-motion rule assigns a small nonzero transition duration to every element. With the default `transition-property: all`, the panel's computed coordinates animated from zero despite correct inline coordinates. The existing `.ui-popover` rule now sets `transition-property: none`, so measured positioning is immediate.
 
-Supporting local checks completed during the original review:
+The existing shared-field verifier retains its immediate ownership assertion and adds bounded checks of ownership and viewport containment on the first visible frame for Select, Date and Colour. Independent before-and-after tests fail on the prior implementation and pass on the correction: eight fresh openings plus two initially-open mounts, including observer cleanup. No assertion was weakened.
 
-- Full `check_release_contracts.py`: 72 gate invocations, including 50 Node source contracts and 83 reported Python unittest cases; exit 0; zero Python network attempts recorded.
-- `tsc --noEmit`: passed after all caller and label-association changes.
-- Full repository ESLint: exit 0, zero errors and 230 existing warnings.
-- Shared native production-CSS matrix: all six shell/width/direction combinations passed, including multiline geometry, select/feedback clearance and specialized editor sizing.
-- Actual shared-component browser fixture: all six combinations passed, including native validation/submission, keyboard/clear behavior, portal containment, switch state and forced-colour focus.
-- Source-extracted accessible-name/label-focus checks: passed at 390px LTR and 280px RTL for every migrated label shape.
-- The legacy ratchet and whitespace checks passed; protected backend, package, lockfile, workflow and deployment paths have no diff.
+## MatterCount tab accessibility correction
 
-The original final browser run passed all 46 scenarios, and the production build exported 1,589 pages with zero SEO failures and unresolved editorial pages. These were observed at implementation revision `94e37df2242a5251c6bf390f96dbf78b5b0b718e`; the session reset removed the temporary final checkout and logs. The original source remained available. The recorded four-file focus/RTL delta has been restored, the latest main branch merged cleanly, and the new MatterCount field adoption has passed TypeScript and semantic/source checks. Fresh release, browser and build verification of the combined publication source is being recorded before opening the PR.
+The focused review of the incoming consolidated MatterCount page identified a label-in-name mismatch: its visible tab read “Permits”, while its accessible name was “Permit tracker”. The page now keeps the visible tab label in its accessible name, producing “Permits: Permit tracker”; the other four tab names and all visible labels remain unchanged. This one-line caller correction adds one page to the original 96-file scope. The unchanged current MatterCount source gate passes all 56 checks, TypeScript passes, and focused lint reports zero errors and zero warnings.
 
-The owner explicitly approved publication and deployment after the original automatic approval-review block. The intended delivery is one normal PR from `fix/unified-controls-search-foundation-20261210` into `wecare.digital`, using the existing required check, auto-merge and Amplify workflow. Successful fixtures and source checks do not claim a real payment, message send, provider mutation, authenticated operation or physical assistive-technology session. Required CI and the live delivered revision must be verified before production completion is reported.
+The initial export fixture blocked the site's external Material Symbols font and rendered its ligature strings as text, which produced four additional findings. The exact public stylesheet and font were then cached and served locally. Provider APIs, analytics, sockets and writes remain blocked. Final accessibility checks use the actual font; the controlled diagnostic with a temporary DOM correction is excluded from product-verification results.
+
+## Fresh verification — 11 December 2026
+
+The final runtime candidate is `cf2340515c5abe0dd3e4ceb47743b1524a4b129a`, tree `443d467a834aa7b05a5433cb863c8c8db7ce59b2`, against production base `5dd1afbba44614d8755b4e20780f6bf2196c3473`. The 46-scenario shared-component suite ran at `127ec77`. An independent dependency traversal follows 45 actual fixture roots and compares all 136 component, script and imported dependency blobs, plus the styles, fonts and package inputs: every blob matches the final candidate. This preserves the result's provenance without claiming a rerun at the later revision. Subsequent changes preserve the incoming MatterCount work and correct its tab accessible name. Three fresh MatterCount scenarios pass against the unmodified `cf23405` production export, with no diagnostic DOM overrides. The report is updated separately from runtime code.
+
+| Verification | Measured result |
+| --- | --- |
+| Full production command | `npm run build` passed, including TypeScript, compilation, generation and static export of 1,585 pages, and the content checks |
+| Release contracts | Unmodified runner passed all 72 gate invocations: 50 Node source contracts, 83 Python unittest cases across nine suites, and 355 Python sources compiled without imports |
+| Provider isolation | Zero attempted Python or Node networking during the guarded release-contract run; dummy credentials and SDK metadata discovery disabled |
+| Existing browser suite | All 46 scenarios passed: public gallery 7, shared fields 6, shell/navigation 8, controls 3, data regions 6, catalogue 3, data presentation 9, dialogs 4 |
+| Final MatterCount export | All three scenarios passed at 1440px, 390px and 280px RTL, including all five tools, keyboard tabs, deep links, history, retained input, explicit estimate adoption, protected unsaved case values, evidence checksum reset and unique report heading IDs |
+| Automated accessibility | Shared suite: 37 scenarios and 65 Axe audit states, zero reported violations. Final MatterCount export: three scenarios and 21 additional Axe states, zero reported violations. Incomplete checks remain in the raw results |
+| Popup regression | All six strengthened shared-field scenarios and all ten independent initial-frame/mount cases passed |
+| Source census | Independent TypeScript AST traversal reconciled all 421 entries across 354 TSX files, with zero missing, extra, mismatched or unclassified entries |
+| Adoption | 272 additional integrated wrappers, 14 additional shared search instances and two additional direct search frames |
+| Static SEO | 1,521 unique sitemap URLs, zero failures |
+| Editorial audit | 1,568 audited pages, zero unresolved pages |
+| Blog audit | 1,424 posts, zero static failures; 453 entries retain the audit's non-blocking review classification |
+| Lint | Full repository at `456024a`: zero errors and 230 warnings. Eighteen integrated files at `878c498`: zero errors. Popover and its verifier at `127ec77`: zero errors, with one unchanged existing Popover warning. The merged CasesWorkspace and MatterCount page at `cf23405`: zero errors and zero warnings |
+| Scope | 97 files: 80 TSX, five stylesheets, eight verification scripts, and four documentation/inventory files |
+| Protected paths and formatting | No backend, provider payload, package, lockfile, workflow, infrastructure or deployment configuration changes; whitespace checks passed |
+| Portable preview | Actual shared components, CSS and embedded font at `127ec77`; 1100px, 390px and 280px plus RTL passed, preserving 54px actions and 13px corners, with zero external requests, browser errors or reported Axe violations |
+
+The browser fixtures use the production components and CSS with synthetic values and blocked provider traffic. They exercise public reference states, both staff shells, connected labels, controlled values, search Enter/clear/focus, selection, date/colour portals, keyboard and touch behavior, disabled fieldsets, dialogs, data presentation and catalogue editing. All three catalogue scenarios recorded zero writes. The final MatterCount export scenarios recorded zero page errors and downloads. Their revision stamp is explicitly a local fixture stamp backed by the successful build receipt and exported HTML hash, not a production-deployment signal. Relevant scenarios cover 280px layouts, RTL and forced colours. Desktop and phone gallery renders were visually inspected; this is not a pixel comparison against an approved screenshot baseline.
+
+The local runtime was Node 24.22.3, Python 3.12.16 and Chromium 158.0.8127.0. Existing dependencies were used without changing the package or lockfile. The repository's CI retains its own pinned Node/Python installation and remains a separate required gate. Axe's incomplete colour-contrast, ARIA-reference and symbolic information-button checks are retained for human assessment; zero reported violations is not a claim of complete accessibility certification.
+
+Successful local builds and fixtures do not establish live authenticated workflows, payment capture, message sending, provider mutations or physical assistive-technology coverage.
+
+## Delivery state
+
+The earlier V6–V8 alignment in #3172 is deployed. The published unification branch `fix/unified-controls-search-foundation-20261210` exists at `456024a11959d0548486248bc68f9d3f73bbbe98`; the reconciliation, popup correction and tab-label correction are committed locally. At the final GitHub source read, the feature branch had no PR and no CI check runs, while `wecare.digital` was at `5dd1afbba44614d8755b4e20780f6bf2196c3473`.
+
+At 04:27 IST on 11 December 2026, the working AWS Primary connection confirmed that Amplify job #1355 had succeeded for that base revision, including BUILD, DEPLOY and VERIFY. The public `https://wecare.digital/revision.txt` returned the same base revision. The final unified-controls candidate is not deployed; AWS reconnection is not required.
+
+The intended release updates that existing feature branch and opens one normal PR into `wecare.digital`. The existing `Public release regression checks` gate and custom Auto-merge workflow govern delivery; the custom workflow can merge draft PRs too. Production completion requires the merge, a successful Amplify deployment, and verification of the live delivered revision. No remote publication, PR, merge or deployment was performed during this verification.

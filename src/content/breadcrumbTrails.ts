@@ -12,11 +12,6 @@ const here = ( label: string ): Crumb => ( { label } );
 
 const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   '/atmos/mattercount': [ HOME, here( 'MatterCount' ) ],
-  '/atmos/mattercount/energy-calculator': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Energy calculator' ) ],
-  '/atmos/mattercount/cbam-supplier-pack': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'CBAM supplier pack' ) ],
-  '/atmos/mattercount/permit-tracker': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Permit tracker' ) ],
-  '/atmos/mattercount/scope-1-2-inventory': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Scope 1 and 2 inventory' ) ],
-  '/atmos/mattercount/cases': [ HOME, { label: 'MatterCount', href: '/atmos/mattercount/' }, here( 'Cases' ) ],
   '/elsewhere/rail': [ HOME, here( 'Rail' ) ],
   '/elsewhere/cruise': [ HOME, here( 'Cruise' ) ],
   // Product pages: Home / Shop / <Product>, matching what /shop/<slug>/ renders, so the trail

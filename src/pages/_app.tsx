@@ -390,12 +390,7 @@ const PUBLIC_PAGE_META: Record<string, {
 }> = {
   '/relay-os': { name: 'Relay OS', type: 'WebPage', description: 'End-user messaging across WhatsApp, SMS, Email and Voice.', serviceType: 'End-user messaging' },
   '/atmos/nano-climate': { name: 'Nano Climate', type: 'WebPage', description: 'Bharat air and weather insights.', serviceType: 'Air quality and weather insights' },
-  '/atmos/mattercount': { name: 'MatterCount', type: 'WebPage', description: 'Every resource. Every record. Environmental records and sustainability tracking — product information and enquiries.' },
-  '/atmos/mattercount/energy-calculator': { name: 'MatterCount energy saving calculator', type: 'WebPage', description: 'A free energy saving estimate that runs in your browser.' },
-  '/atmos/mattercount/cbam-supplier-pack': { name: 'MatterCount CBAM supplier pack', type: 'WebPage', description: 'A free draft data list for exporters to EU buyers that runs in your browser.' },
-  '/atmos/mattercount/permit-tracker': { name: 'MatterCount permit tracker', type: 'WebPage', description: 'A free register of your permits, limits and renewal dates that runs in your browser.' },
-  '/atmos/mattercount/cases': { name: 'MatterCount cases', type: 'WebPage', description: 'A free case file that keeps an energy assessment with its evidence, checks and versions in your browser.' },
-  '/atmos/mattercount/scope-1-2-inventory': { name: 'MatterCount Scope 1 and 2 inventory', type: 'WebPage', description: 'A free inventory of your fuel and purchased energy data with completeness and period checks that runs in your browser.' },
+  '/atmos/mattercount': { name: 'MatterCount', type: 'WebPage', description: 'Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one workspace.' },
   '/contact': { name: 'Contact', type: 'ContactPage', description: 'Submit, amend or track a request, drop documents, or leave a review.' },
   '/terms': { name: 'Terms', type: 'WebPage', description: 'Terms of service.' },
   '/privacy': { name: 'Privacy', type: 'WebPage', description: 'How WECARE.DIGITAL handles your data.' },

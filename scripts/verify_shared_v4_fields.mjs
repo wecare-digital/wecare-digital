@@ -95,16 +95,37 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    await filter.focus();
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ui-select-trigger').closest('[data-shared-field]')).backgroundColor==='rgb(235, 245, 210)');
    assert.equal((await filter.evaluate(inspect)).outline,'none');
+   // Record the first visible animation frame, before a late passive positioning
+   // effect can hide an opening-frame scope or placement defect from this check.
+   const armPopoverFirstFrame=async()=>page.evaluate(()=>{
+    window.__sharedFieldFixture.firstPopoverFrame=null;
+    const inspectFrame=()=>{
+     const popup=document.querySelector('[data-ui-popover]');
+     if(!popup?.isConnected){requestAnimationFrame(inspectFrame);return;}
+     const r=popup.getBoundingClientRect(),s=getComputedStyle(popup);
+     if(s.display==='none'||s.visibility==='hidden'||Number(s.opacity)===0||!r.width||!r.height){requestAnimationFrame(inspectFrame);return;}
+     window.__sharedFieldFixture.firstPopoverFrame={workspace:popup.getAttribute('data-workspace-popover'),left:r.left,right:r.right,top:r.top,bottom:r.bottom,inlineTop:popup.style.top,inlineLeft:popup.style.left,transitionProperty:s.transitionProperty,transitionDuration:s.transitionDuration};
+    };
+    const observer=new MutationObserver(()=>{
+     if(!document.querySelector('[data-ui-popover]'))return;
+     observer.disconnect();requestAnimationFrame(inspectFrame);
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+   });
    const assertStaffPopover=async()=>{
     const popup=page.locator('[data-ui-popover]');await popup.waitFor();
     assert.equal(await popup.getAttribute('data-workspace-popover'),device.shell,'CSS-owned staff trigger retains its staff portal');
+    await page.waitForFunction(()=>window.__sharedFieldFixture.firstPopoverFrame!==null,undefined,{timeout:3000});
+    const firstFrame=await page.evaluate(()=>window.__sharedFieldFixture.firstPopoverFrame);
+    assert.equal(firstFrame.workspace,device.shell,'Staff popup owns its shell on its first visible frame');
+    assert.ok(firstFrame.left>=7&&firstFrame.right<=device.width-7&&firstFrame.top>=7&&firstFrame.bottom<=device.height-7,'Staff popup is positioned within the viewport on its first visible frame: '+JSON.stringify(firstFrame));
     // Popover measures once on mount and again on the next animation frame.
     await page.waitForFunction(()=>{const el=document.querySelector('[data-ui-popover]');if(!el)return false;const r=el.getBoundingClientRect();return r.left>=7&&r.right<=innerWidth-7&&r.top>=7&&r.bottom<=innerHeight-7;},undefined,{timeout:3000});
     const bounds=await popup.evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};});
     assert.ok(bounds.left>=7&&bounds.right<=device.width-7&&bounds.top>=7&&bounds.bottom<=device.height-7,JSON.stringify(bounds));
     return popup;
    };
-   await filter.click();await assertStaffPopover();await page.getByRole('option',{name:'Beta',exact:true}).click();
+   await armPopoverFirstFrame();await filter.click();await assertStaffPopover();await page.getByRole('option',{name:'Beta',exact:true}).click();
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('filter')),'b');
    // The accessible name toggles show/hide details, so hold the button by its stable hook.
    await page.getByRole('button',{name:'Correction required — show details'}).waitFor();
@@ -121,12 +142,12 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    assert.deepEqual(dateGeometry,{width:44,height:44,padding:'6px',radius:'50%',border:'0px',clip:'content-box'},'Date accessory keeps its 32px disc in a 44px target');
    await date.fill('06/12/2026');await date.press('Enter');
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('date')),'2026-12-06');
-   await dateTrigger.click();const datePopup=await assertStaffPopover();await page.keyboard.press('Escape');await datePopup.waitFor({state:'hidden'});
+   await armPopoverFirstFrame();await dateTrigger.click();const datePopup=await assertStaffPopover();await page.keyboard.press('Escape');await datePopup.waitFor({state:'hidden'});
    assert.ok(await dateTrigger.evaluate(el=>el===document.activeElement),'Calendar restores trigger focus');
    const colour=page.getByRole('button',{name:'Colour',exact:true});
    assert.equal((await colour.evaluate(inspect)).border,'0px 0px');
    assert.equal(await colour.locator('.shared-color-arrow').evaluate(el=>getComputedStyle(el).width),'32px');
-   await colour.click();const colourPopup=await assertStaffPopover();
+   await armPopoverFirstFrame();await colour.click();const colourPopup=await assertStaffPopover();
    const hex=page.getByRole('textbox',{name:'Hex',exact:true});
    await hex.fill('#123456');await hex.press('Enter');
    assert.equal(await page.locator('#fixture').evaluate(el=>new FormData(el).get('colour')),'#123456','Colour hex remains a controlled string');

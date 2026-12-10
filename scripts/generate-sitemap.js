@@ -45,11 +45,6 @@ const PUBLIC_EXACT = new Set( [
   '/terms',
   '/atmos/nano-climate',
   '/atmos/mattercount',
-  '/atmos/mattercount/energy-calculator',
-  '/atmos/mattercount/cbam-supplier-pack',
-  '/atmos/mattercount/permit-tracker',
-  '/atmos/mattercount/scope-1-2-inventory',
-  '/atmos/mattercount/cases',
   // Product CHILD pages. Family labels such as Dastavez, Aastha, Hunar and
   // Shipments deliberately have no public parent page. These concrete destinations must
   // stay in step with PUBLIC_PAGE_META in _app.tsx: a route missing there renders an

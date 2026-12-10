@@ -783,6 +783,8 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
    stray open menu. */
 .ui-popover {
   position: fixed;
+  /* Keep computed placement instant, including under global reduced-motion rules. */
+  transition-property: none;
   z-index: var(--ui-popover-z, 1500);
   max-block-size: var(--ui-popover-max-h, 320px);
   overflow-y: auto;

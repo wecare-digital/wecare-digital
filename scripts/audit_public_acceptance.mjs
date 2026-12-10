@@ -423,7 +423,7 @@ try {
       result.metadata = metadata;
       if (!metadata.title.trim() || !metadata.lang) result.failures.push('Missing title or document language');
       if (['/aastha/panchang/', '/atmos/nano-climate/'].includes(route.path) && metadata.title.length > 60) result.failures.push('Reviewed title exceeds 60 characters');
-      if (['/anew/', '/atmos/mattercount/energy-calculator/', '/atmos/mattercount/cbam-supplier-pack/', '/atmos/mattercount/permit-tracker/', '/atmos/mattercount/scope-1-2-inventory/', '/atmos/mattercount/cases/'].includes(route.path) && metadata.descriptions.some(value => value.length > 160)) result.failures.push('Reviewed description exceeds 160 characters');
+      if (['/anew/', '/atmos/mattercount/'].includes(route.path) && metadata.descriptions.some(value => value.length > 160)) result.failures.push('Reviewed description exceeds 160 characters');
       if (metadata.mainCount !== 1 || metadata.h1Count !== 1) result.failures.push('Expected one main and one h1');
       if (metadata.scrollWidth > metadata.width + 2) {
         result.failures.push('Horizontal page overflow');
@@ -458,7 +458,7 @@ try {
       }));
       if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(232, 245, 189)'||s.glyphBackground!=='rgb(209, 244, 112)'||s.ink!=='rgb(26, 58, 42)'||s.borders.some(width=>width!=='0px'))))
         result.failures.push('Policy details reversed Checkout colour mismatch: '+JSON.stringify(result.policySurfaces));
-      const legalPolicyPaths = new Set(['/terms/', '/privacy/', '/atmos/mattercount/', '/atmos/mattercount/energy-calculator/', '/atmos/mattercount/cbam-supplier-pack/', '/atmos/mattercount/permit-tracker/', '/atmos/mattercount/scope-1-2-inventory/', '/atmos/mattercount/cases/', '/atmos/nano-climate/', '/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/']);
+      const legalPolicyPaths = new Set(['/terms/', '/privacy/', '/atmos/mattercount/', '/atmos/nano-climate/', '/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/']);
       if (legalPolicyPaths.has(route.path)) {
         const details = page.locator('details.wc-policy');
         const count = await details.count();
