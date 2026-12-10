@@ -169,7 +169,7 @@ export default function AppointmentPlanner (): React.ReactElement {
   const input = ( key: Exclude<keyof HospitalAssistanceRequest, 'consent'>, label: string, required = false, type = 'text', placeholder?: string ) => {
     const field = <label className="public-outlined-field" data-public-integrated-field="" htmlFor={ `ay-${key}` }><span>{ label }{ required ? ' *' : ' (optional)' }</span>
       <input id={ `ay-${key}` } name={ key } type={ type } value={ form[key] } required={ required } maxLength={ key === 'city' ? 80 : 120 }
-        min={ type === 'date' ? today || undefined : undefined } placeholder={ placeholder } aria-invalid={ key === 'preferredDate' && preferredDateError || undefined } aria-describedby={ key === 'preferredDate' && preferredDateError ? 'ay-date-error' : undefined }
+        min={ type === 'date' ? today || undefined : undefined } placeholder={ type === 'date' ? undefined : ( placeholder ?? label ) } data-public-neutral-placeholder={ type === 'date' ? undefined : '' } aria-invalid={ key === 'preferredDate' && preferredDateError || undefined } aria-describedby={ key === 'preferredDate' && preferredDateError ? 'ay-date-error' : undefined }
         autoComplete={ key === 'patientName' ? 'name' : key === 'mobile' ? 'tel' : key === 'email' ? 'email' : 'off' }
         pattern={ key === 'mobile' ? '\\+?[1-9][0-9]{9,14}' : undefined }
         onChange={ event => update( key, event.target.value ) } />
@@ -210,10 +210,10 @@ export default function AppointmentPlanner (): React.ReactElement {
         <h3>Patient and contact details</h3>
         <div className={ styles.fields } data-public-field-group="appointment">
           { input( 'patientName', 'Patient name', true ) }
-          { input( 'mobile', 'Patient contact number with country code', true, 'tel', 'For example, 919999999999' ) }
+          { input( 'mobile', 'Patient contact number with country code', true, 'tel' ) }
           { input( 'email', 'Email', false, 'email' ) }
           <label className="public-outlined-field" data-public-integrated-field="" htmlFor="ay-notes"><span>Anything else we should know? (optional)</span>
-            <textarea id="ay-notes" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
+            <textarea id="ay-notes" placeholder="Additional information" data-public-neutral-placeholder="" value={ form.notes } maxLength={ 500 } onChange={ event => update( 'notes', event.target.value ) } />
           </label>
           <ConsentField id="ay-consent" labelClassName={ styles.consent } required checked={ form.consent } onChange={ event => update( 'consent', event.target.checked ) }>
             I am the patient or have their permission to share these details with WECARE for hospital appointment coordination.
