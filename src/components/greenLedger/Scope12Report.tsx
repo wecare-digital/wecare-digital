@@ -4,6 +4,7 @@
  * The same markup is the print view: see the @media print rules in Scope12Inventory.tsx.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import { BASIS_TEXT, CSV_TABLES, SCOPE12_LIMITS_TEXT, SCOPE12_SCHEMA_VERSION } from '../../lib/greenLedger/scope12';
 import type { CsvTable, Scope12Inventory } from '../../lib/greenLedger/scope12';
 import GlTable from './GlTable';
@@ -43,13 +44,13 @@ const Scope12Report: React.FC<Props> = ( { inv, headingRef, onDownloadJson, onDo
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ inv.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</button>
+          <Button type="button" className="gl-btn gl-btn-primary" variant="primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</button>
+            <Button type="button" className="gl-btn" variant="secondary" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
       </header>

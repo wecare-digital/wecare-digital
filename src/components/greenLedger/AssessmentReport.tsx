@@ -5,6 +5,7 @@
  * The same markup is the print view: see the @media print rules in EnergyCalculator.tsx.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import GlTable from './GlTable';
 import type { Cell, ReportModel, TextRow } from '../../lib/greenLedger/report';
 
@@ -54,10 +55,10 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         </dl>
         <p>{ h.registryText }</p>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onDownloadCsv }>Download CSV</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onPrint }>Print view</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onEdit }>Edit inputs and rerun</button>
+          <Button type="button" className="gl-btn gl-btn-primary" variant="primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onDownloadCsv }>Download CSV</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onPrint }>Print view</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onEdit }>Edit inputs and rerun</Button>
         </div>
       </header>
 

@@ -4,6 +4,7 @@
  * The same markup is the print view: see the @media print rules in CbamPack.tsx.
  */
 import React from 'react';
+import Button from '../ui/Button';
 import { CBAM_LIMITS_TEXT, CBAM_SCHEMA_VERSION, O3CI_GUIDE, O3CI_PAGE_URL, TEMPLATE_REFERENCE } from '../../lib/greenLedger/cbam';
 import GlTable from './GlTable';
 import type { CbamPack, ChecklistItem } from '../../lib/greenLedger/cbam';
@@ -37,10 +38,10 @@ const CbamReport: React.FC<Props> = ( { pack, headingRef, onDownloadJson, onDown
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ pack.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <button type="button" className="gl-btn gl-btn-primary" data-wc-action="primary" data-wc-action-arrow="" onClick={ onDownloadJson }>Download JSON</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onDownloadCsv }>Download CSV</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onPrint }>Print or save as PDF</button>
-          <button type="button" className="gl-btn" data-wc-action="secondary" data-wc-action-arrow="" onClick={ onEdit }>Edit entries</button>
+          <Button type="button" className="gl-btn gl-btn-primary" variant="primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onDownloadCsv }>Download CSV</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button type="button" className="gl-btn" variant="secondary" onClick={ onEdit }>Edit entries</Button>
         </div>
       </header>
 

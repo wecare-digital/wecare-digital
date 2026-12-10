@@ -603,3 +603,16 @@ assert.match(read('src/components/PillButton.tsx'), /<ActionLink variant="primar
 assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButtonElement, ButtonProps>/, 'Shared Button forwards native focus ref');
 assert.match(read('src/components/cart/CartPage.tsx'), /<Button\s+className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"\s+ref=\{ checkoutButton \}/, 'Cart checkout shares Button and preserves focus target');
 assert.match(read('src/components/cart/CartPage.tsx'), /<IconButton\s+className="cart-remove"\s+icon="delete"\s+variant="danger"/, 'Cart remove uses the shared neutral destructive icon');
+
+// Remaining report and saved-draft actions adopt V6 without dropping any operation.
+for (const [file,count] of [["src/components/greenLedger/PermitReport.tsx",6],["src/components/greenLedger/AssessmentReport.tsx",4],["src/components/greenLedger/CbamReport.tsx",4],["src/components/greenLedger/Scope12Report.tsx",4],["src/components/public/SavedAppointmentDrafts.tsx",5]]) {
+  const source=read(file);
+  assert.equal((source.match(/<Button\b/g)||[]).length,count,'All existing actions: '+file);
+  assert.doesNotMatch(source,/<button[\s>]/,'No duplicate native ordinary action: '+file);
+}
+{
+  const draftSource=read('src/components/public/SavedAppointmentDrafts.tsx');
+  for (const guard of ['busyRef.current || !active.current','{ canSave && <Button','result.deleted !== true','result.draft.revision !== request.revision + 1','disabled={ busy }','variant="danger"']) assert.ok(draftSource.includes(guard),'Saved draft guard: '+guard);
+  const linkSource=read('src/components/workspace/messaging/Links.tsx');
+  for(const handler of ['handleDeactivate( l.shortCode )','handleReactivate( l.shortCode )','handleRetire( l.shortCode )','onClick={ generateCode }']) assert.ok(linkSource.includes(handler),'Link action guard: '+handler);
+}

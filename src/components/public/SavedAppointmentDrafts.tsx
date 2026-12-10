@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Button from '../ui/Button';
 import { getSession, restoreSession } from '../../lib/customerAuth';
 import { AppointmentApiError, appointmentDraftAction, type SavedAppointmentDraft } from '../../lib/arogyaBooking';
 import type { AppointmentPlan } from '../../lib/appointmentPlan';
@@ -109,15 +110,15 @@ export default function SavedAppointmentDrafts ( { accountKey, onAccountChanged,
 
   return <div className={ styles.panel } aria-label="Saved appointment drafts">
     <div className={ styles.actions }>
-      { canSave && <button type="button" disabled={ busy } onClick={ () => { void perform( { action: 'save' } ); } }>{ busy ? 'Please wait…' : 'Save draft to my account' }</button> }
-      <button type="button" disabled={ busy } onClick={ () => { void perform( { action: 'list' } ); } }>My saved drafts</button>
+      { canSave && <Button variant="primary" type="button" disabled={ busy } onClick={ () => { void perform( { action: 'save' } ); } }>{ busy ? 'Please wait…' : 'Save draft to my account' }</Button> }
+      <Button variant="secondary" type="button" disabled={ busy } onClick={ () => { void perform( { action: 'list' } ); } }>My saved drafts</Button>
     </div>
     { references && <div><p>{ references.length ? 'Choose a saved draft. Drafts expire 30 days after the last save.' : nextAfter ? 'No current drafts on this page. More drafts may be available.' : 'You have no saved drafts.' }</p>
       { references.map( item => <div key={ item.draftId } className={ styles.actions }>
-        <button disabled={ busy } type="button" onClick={ () => { void perform( { action: 'get', draftId: item.draftId } ); } }>Open draft saved { new Date( item.updatedAt * 1000 ).toLocaleString( 'en-IN', { timeZone: 'Asia/Kolkata' } ) } IST</button>
-        <button disabled={ busy } type="button" onClick={ () => { void perform( { action: 'delete', draftId: item.draftId } ); } }>Delete saved draft</button>
+        <Button variant="secondary" disabled={ busy } type="button" onClick={ () => { void perform( { action: 'get', draftId: item.draftId } ); } }>Open draft saved { new Date( item.updatedAt * 1000 ).toLocaleString( 'en-IN', { timeZone: 'Asia/Kolkata' } ) } IST</Button>
+        <Button variant="danger" disabled={ busy } type="button" onClick={ () => { void perform( { action: 'delete', draftId: item.draftId } ); } }>Delete saved draft</Button>
       </div> ) }
-      { nextAfter && <button type="button" disabled={ busy } onClick={ () => { void perform( { action: 'list', after: nextAfter } ); } }>Load more drafts</button> }
+      { nextAfter && <Button variant="secondary" type="button" disabled={ busy } onClick={ () => { void perform( { action: 'list', after: nextAfter } ); } }>Load more drafts</Button> }
     </div> }
     { notice && <PublicNotice mode="inline" tone="success" message={ notice } /> }
     { error && <PublicNotice mode="inline" tone="error" message={ error } /> }

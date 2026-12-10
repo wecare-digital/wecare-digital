@@ -130,3 +130,9 @@ assert.ok(legalSearch.includes('SearchMatchText') && legalSearch.includes('close
 assert.ok(blog.includes('data-public-choice-group="segments"'), 'Blog categories use V8 segments with real links');
 assert.ok(read('src/components/ProductBlogPanel.tsx').includes('<PublicSegmentedControl appearance="segments"'), 'Anew uses shared V8 selection');
 assert.ok(read('src/components/ElsewhereTravelAssistant.tsx').includes('data-public-choice-group="pills" role="group"'), 'Travel preferences share functional choice styling');
+
+{
+  const pushSource=read('src/components/workspace/channels/Push.tsx');
+  assert.ok(pushSource.includes('<PublicSegmentedControl appearance="segments" label="Platform" value={ pushPlatform } onChange={ setPushPlatform }') && pushSource.includes('<PublicSegmentedControl appearance="segments" label="Target" value={ pushTarget } onChange={ setPushTarget }'),'Push platform and audience share V8 selection semantics');
+  assert.ok(!pushSource.includes('push-plat-btn'),'No local push selection paint');
+}

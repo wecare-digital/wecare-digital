@@ -465,13 +465,13 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => openEdit( l ) } title="Edit" aria-label="Edit link" disabled={ lifecycle === 'RETIRED' }><EditIcon /></button>
                           <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleAnalytics( l.shortCode ) } title="Analytics" aria-label="View analytics"><BarChartIcon /></button>
                           { lifecycle === 'ACTIVE' && (
-                            <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" aria-label="Deactivate link">Off</button>
+                            <Button type="button" className="link-act-btn" variant="secondary" size="sm" onClick={ () => handleDeactivate( l.shortCode ) } title="Deactivate" aria-label="Deactivate link">Off</Button>
                           ) }
                           { lifecycle === 'INACTIVE' && (
-                            <button className="link-act-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" aria-label="Reactivate link">On</button>
+                            <Button type="button" className="link-act-btn" variant="secondary" size="sm" onClick={ () => handleReactivate( l.shortCode ) } title="Reactivate" aria-label="Reactivate link">On</Button>
                           ) }
                           { lifecycle !== 'RETIRED' && (
-                            <button className="link-act-btn danger" data-wc-action="danger" data-wc-action-size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</button>
+                            <Button type="button" className="link-act-btn danger" variant="danger" size="sm" onClick={ () => handleRetire( l.shortCode ) } title="Retire permanently" aria-label="Retire link">Retire</Button>
                           ) }
                         </div>
                   );
@@ -520,7 +520,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                 <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
                 <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
-                { !editingCode && <button className="link-gen-btn" data-wc-action="secondary" data-wc-action-size="sm" onClick={ generateCode } type="button">Random</button> }
+                { !editingCode && <Button className="link-gen-btn" variant="secondary" size="sm" onClick={ generateCode } type="button">Random</Button> }
               </div>
               { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }
             </label>
