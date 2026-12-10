@@ -91,8 +91,8 @@ export default function CatalogBuilderPage ( { signOut, user, embedded }: PagePr
                 </div>
 
                 <div style={ { borderBottom: '1px solid var(--border)', marginBottom: 16, display: 'flex', gap: 4 } }>
-                    <button style={ S.tab( tab === 'product' ) } onClick={ () => setTab( 'product' ) }>Add Product</button>
-                    <button style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</button>
+                    <Button variant="secondary" glyph={ false } style={ S.tab( tab === 'product' ) } onClick={ () => setTab( 'product' ) }>Add Product</Button>
+                    <Button variant="secondary" glyph={ false } style={ S.tab( tab === 'flow' ) } onClick={ () => setTab( 'flow' ) }>Published Flows</Button>
                 </div>
 
                 { feedback }
@@ -152,7 +152,11 @@ function ProductTab ( { acct, toast, confirm }: { acct: typeof ACCOUNTS[ number 
         setLoading( false );
     }, [ acct.catalogId ] );
 
-    useEffect( () => { void load(); return () => { ++loadRevision.current; }; }, [ load ] );
+    useEffect( () => {
+        const revisions = loadRevision;
+        void load();
+        return () => { ++revisions.current; };
+    }, [ load ] );
 
     const masterVariants = new Map<string, { title: string; sku: string; displaySku: string; label?: string; status: string; intended: boolean; priceMinor?: number; currency?: string; imageUrl?: string; canonicalPath?: string }>();
     const ambiguous = new Set<string>();

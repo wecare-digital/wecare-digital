@@ -281,8 +281,8 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
                  is dropped, and the control points at it with `labelledBy`. Shape (a) would
                  have moved the caption into the component, and `.ir-fg label` gives it a 14px
                  muted grey that `.ui-field-label` does not render - the two captions in this
-                 filter row would then disagree. The `for` goes because the trigger is a
-                 <button>, which takes its accessible name from its contents, so a `for`
+                 filter row would then disagree. The `for` goes because the trigger is
+                 a button, which takes its accessible name from its contents, so a `for`
                  pointing at it is misleading rather than harmful. */ }
             <label id="ir-st-label">Payment status</label>
             <Select labelledBy="ir-st-label" id="ir-st" value={ statusFilter }
@@ -397,9 +397,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
             { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
             { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
             { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
-              <button type="button" className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
+              <Button data-wcs="components-workspace-pay-invoicerecords" variant="secondary" glyph={ false } className="ir-pill" onClick={ () => showLog( inv.invoiceId ) }>
                 { openLog === inv.invoiceId ? 'Hide' : 'Delivery' }
-              </button>
+              </Button>
             ) },
           ] } />
 
@@ -480,8 +480,12 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
           font-family:inherit;font-size:var(--text-sm);font-weight:500;color:rgba(0,0,0,.898);
           background:#fff;border:2px solid var(--border);border-radius:50px;
           padding:6px 14px;cursor:pointer;transition:all .2s ease;
+        } :global([data-wcs="components-workspace-pay-invoicerecords"].ir-pill){
+          font-family:inherit;font-size:var(--text-sm);font-weight:500;color:rgba(0,0,0,.898);
+          background:#fff;border:2px solid var(--border);border-radius:50px;
+          padding:6px 14px;cursor:pointer;transition:all .2s ease;
         }
-        .ir-pill:hover{border-color:var(--lime);color:var(--accent)}
+        .ir-pill:hover{border-color:var(--lime);color:var(--accent)} :global([data-wcs="components-workspace-pay-invoicerecords"].ir-pill:hover){border-color:var(--lime);color:var(--accent)}
         .ir-log-row td{background:#fafafa}
         :global(.ir-log-row td){background:#fafafa}
         .ir-evidence{display:grid;gap:10px;min-width:0;margin:0 0 14px}

@@ -65,6 +65,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useActionCopy } from '../../hooks/useActionCopy';
 import Button from '../ui/Button';
+import { CopyAnnouncer } from '../ui/ContextualFeedback';
 // Configures Amplify before this module's first Auth call; see lib/amplifyConfig.ts.
 import '../../lib/amplifyConfig';
 import {
@@ -346,10 +347,11 @@ const TotpSetup: React.FC = () => {
             codes. It is shown once and this screen does not store it.
           </p>
           <Button variant="secondary" icon="copy"
-            aria-live="polite"
+            status={ copyAction.isCopied( secret ) ? 'done' : 'idle' }
             onClick={ () => void copySecret() }>
-            { copyAction.isCopied( secret ) ? 'Done.' : 'Copy key' }
+            Copy key
           </Button>
+          <CopyAnnouncer copied={ copyAction.isCopied( secret ) } failed={ false } />
 
           <label className="ts-label ts-label-field" htmlFor="ts-code">
             Then enter the 6-digit code your app shows

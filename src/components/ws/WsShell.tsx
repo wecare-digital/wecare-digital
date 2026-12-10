@@ -21,6 +21,7 @@ import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
 import SearchClearButton from '../SearchClearButton';
+import IconButton from '../ui/IconButton';
 
 type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
 
@@ -175,17 +176,16 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           >
             <BrandLockup compact iconOnly={ collapsed } />
           </Link>
-          <button
-            type="button"
+          <IconButton data-wcs="components-ws-wsshell" variant="ghost" size="sm"
             className="ws-sidebar-toggle"
             onClick={ toggleSidebar }
-            aria-label={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
+            ariaLabel={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
             aria-expanded={ !collapsed }
             aria-controls="ws-sidebar"
             title={ collapsed ? 'Expand sidebar' : 'Collapse sidebar' }
           >
             <SidebarToggleGlyph />
-          </button>
+          </IconButton>
         </div>
 
         {/* Text-only, borderless, editable sidebar filter. No search glyph. */}
@@ -245,16 +245,15 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
               </span>
             </span>
           </div>
-          <button
-            type="button"
+          <IconButton data-wcs="components-ws-wsshell" variant="ghost" size="sm"
             className="ws-signout"
             onClick={ () => signOut?.() }
             disabled={ !signOut }
-            aria-label="Sign out"
+            ariaLabel="Sign out"
             title="Sign out"
           >
             <SignOutGlyph />
-          </button>
+          </IconButton>
         </div>
       </aside>
 
@@ -345,15 +344,38 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           cursor:pointer;
           -webkit-tap-highlight-color:transparent;
           transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
+        } :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle){
+          position:static;
+          z-index:1;
+          display:inline-flex;
+          align-items:center;
+          justify-content:center;
+          flex:0 0 44px;
+          width:44px;
+          height:44px;
+          padding:0;
+          border:0;
+          border-radius:13px;
+          background:transparent;
+          color:var(--public-brand-green,#1a1a1a);
+          box-shadow:none;
+          cursor:pointer;
+          -webkit-tap-highlight-color:transparent;
+          transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease;
         }
         .ws-sidebar-toggle:hover{
+          background:var(--public-lime-tint,rgba(209,244,112,.22));
+        } :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle:hover){
           background:var(--public-lime-tint,rgba(209,244,112,.22));
         }
         .ws-sidebar-toggle:focus-visible{
           outline:2px solid var(--public-brand-green,#1a1a1a);
           outline-offset:3px;
+        } :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle:focus-visible){
+          outline:2px solid var(--public-brand-green,#1a1a1a);
+          outline-offset:3px;
         }
-        .ws-sidebar-toggle svg{display:block}
+        .ws-sidebar-toggle svg{display:block} :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle) svg{display:block}
 
         /* The entire right side is a single open reading surface. */
         .ws-sidebar{display:none}
@@ -679,12 +701,32 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             cursor:pointer;
             -webkit-tap-highlight-color:transparent;
             transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
+          } :global([data-wcs="components-ws-wsshell"].ws-signout){
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            width:44px;
+            height:44px;
+            flex:0 0 44px;
+            padding:0;
+            border:0;
+            border-radius:13px;
+            background:transparent;
+            color:var(--public-brand-green,#1a1a1a);
+            cursor:pointer;
+            -webkit-tap-highlight-color:transparent;
+            transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
           }
           .ws-signout:hover:not(:disabled){
             background:var(--public-lime-tint,rgba(209,244,112,.22));
+          } :global([data-wcs="components-ws-wsshell"].ws-signout:hover:not(:disabled)){
+            background:var(--public-lime-tint,rgba(209,244,112,.22));
           }
-          .ws-signout:disabled{opacity:.5;cursor:not-allowed}
+          .ws-signout:disabled{opacity:.5;cursor:not-allowed} :global([data-wcs="components-ws-wsshell"].ws-signout:disabled){opacity:.5;cursor:not-allowed}
           .ws-signout:focus-visible{
+            outline:2px solid var(--public-brand-green,#1a1a1a);
+            outline-offset:3px;
+          } :global([data-wcs="components-ws-wsshell"].ws-signout:focus-visible){
             outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:3px;
           }
@@ -721,8 +763,14 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             flex:0 0 40px;
             width:40px;
             height:40px;
+          } .ws-shell[data-ws-collapsed='true'] :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle){
+            flex:0 0 40px;
+            width:40px;
+            height:40px;
           }
           .ws-shell[data-ws-collapsed='true'] .ws-sidebar-toggle svg{
+            transform:rotate(180deg);
+          } .ws-shell[data-ws-collapsed='true'] :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle) svg{
             transform:rotate(180deg);
           }
           .ws-shell[data-ws-collapsed='true'] .ws-sidebar-search{
@@ -772,6 +820,9 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           .ws-shell[data-ws-collapsed='true'] .ws-signout{
             width:44px;
             height:44px;
+          } .ws-shell[data-ws-collapsed='true'] :global([data-wcs="components-ws-wsshell"].ws-signout){
+            width:44px;
+            height:44px;
           }
         }
         @media(max-width:359px){
@@ -804,8 +855,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             color:HighlightText;
             outline:1px solid HighlightText;
           }
-          .ws-signout,.ws-sidebar-toggle{border-color:ButtonText}
-          .ws-signout:focus-visible,.ws-sidebar-toggle:focus-visible{outline-color:Highlight}
+          .ws-signout,.ws-sidebar-toggle{border-color:ButtonText} :global([data-wcs="components-ws-wsshell"].ws-signout), :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle){border-color:ButtonText}
+          .ws-signout:focus-visible,.ws-sidebar-toggle:focus-visible{outline-color:Highlight} :global([data-wcs="components-ws-wsshell"].ws-signout:focus-visible), :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle:focus-visible){outline-color:Highlight}
         }
       `}</style>
     </div>

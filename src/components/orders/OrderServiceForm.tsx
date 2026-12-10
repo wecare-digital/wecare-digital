@@ -128,7 +128,7 @@ function DropDocsPreviewFields (): React.ReactElement {
     <h3>Documents</h3>
     { ids.map( ( id, index ) => <div key={ id } className="osf-fields">
       <div className="drop-docs-row-head"><strong>Document { index + 1 }</strong>
-        { ids.length > 1 && <button type="button" className="drop-docs-remove" data-wc-action="secondary" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</button> }</div>
+        { ids.length > 1 && <Button data-wcs="components-orders-orderserviceform" variant="secondary" glyph={ false } className="drop-docs-remove" onClick={ () => setIds( old => old.filter( value => value !== id ) ) } aria-label={ `Remove document ${index + 1}` }>Remove</Button> }</div>
       <fieldset className="osf-fields" disabled aria-label={ `Document ${index + 1} preview` }>
         <label className="osf-field"><span>Document name</span><input type="text" maxLength={ 180 } placeholder="Enter document name" /></label>
         <label className="osf-field"><span>Choose file</span><input type="file" data-public-file-field="" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
@@ -139,8 +139,8 @@ function DropDocsPreviewFields (): React.ReactElement {
     <small>{ ids.length } / 50 document slots · Max 250 MB total</small>
     <style jsx>{`
       .drop-docs-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-      .drop-docs-remove{border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer}
-      .drop-docs-remove:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
+      .drop-docs-remove{border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer} :global([data-wcs="components-orders-orderserviceform"].drop-docs-remove){border:0;background:transparent;color:var(--public-brand-green);text-decoration:underline;font:inherit;cursor:pointer}
+      .drop-docs-remove:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} :global([data-wcs="components-orders-orderserviceform"].drop-docs-remove:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
     `}</style>
   </div>;
 }

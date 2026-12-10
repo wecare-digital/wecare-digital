@@ -30,6 +30,8 @@ import { publicActionText } from '../../lib/publicActionNotices';
 import { FieldGlyph } from '../ui/FieldFeedback';
 import { takeOrderRequest } from '../../lib/orderRequestSelection';
 import { parseRequestSelection, requestHref, requestSignInHref, type RequestSelection } from '../../lib/orderActionRoute';
+import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
@@ -550,9 +552,8 @@ export default function OrdersPage (): React.ReactElement {
 
           { view === 'error' && (
             <div className="ord-gate">
-              <button
-                type="button"
-                className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow=""
+              <Button data-wcs="components-orders-orderspage" variant="secondary"
+                className="ord-quiet"
                 onClick={ () => {
                   if ( !token ) return;
                   dismissAlertFor( 'orders' );
@@ -567,7 +568,7 @@ export default function OrdersPage (): React.ReactElement {
                 } }
               >
                 Try again
-              </button>
+              </Button>
             </div>
           ) }
 
@@ -581,10 +582,10 @@ export default function OrdersPage (): React.ReactElement {
               <div className="ord-list-head">
                 <h2 className="ord-h2" id="ord-history">Your orders</h2>
                 <CustomerAccountActions />
-                <button type="button" className="ord-account-action ord-signout" data-wc-action="icon"
-                  aria-label="Sign out" title="Sign out" onClick={ signOut }>
+                <IconButton data-wcs="components-orders-orderspage" className="ord-account-action ord-signout"
+                  ariaLabel="Sign out" title="Sign out" onClick={ signOut }>
                   <OrderActionIcon name="logout" />
-                </button>
+                </IconButton>
               </div>
 
               <div className="ord-search">
@@ -639,15 +640,14 @@ export default function OrdersPage (): React.ReactElement {
                                  A denied or absent Clipboard API uses inline keyboard
                                  recovery; only successful writes show the local check glyph. */ }
                             { copyValue && (
-                              <button
-                                type="button"
-                                className="ord-copy" data-public-icon-action="quiet" data-wc-action="icon"
-                                aria-label={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
+                              <IconButton data-wcs="components-orders-orderspage" variant="ghost"
+                                className="ord-copy" data-public-icon-action="quiet"
+                                ariaLabel={ `Copy order ID ${ copyValue }${ copiedId === copyValue ? ", copied" : "" }` }
                                 title={ copiedId === copyValue ? "Copied" : "Copy order ID" }
                                 onClick={ () => copyId( copyValue, index ) }
                               >
                                 { copiedId === copyValue ? <FieldGlyph state="valid" /> : <OrderActionIcon name="copy_all" /> }
-                              </button>
+                              </IconButton>
                             ) }
                           </span>
                           { requests.length > 0 && <CustomerOrderRequests id={ `ord-requests-${ index }` } requests={ requests } /> }
@@ -732,7 +732,7 @@ export default function OrdersPage (): React.ReactElement {
               { dues.state === 'error' && (
                 <div className="ord-due-error" role="alert">
                   <span>Could not verify invoices.</span>
-                  <button type="button" className="ord-quiet" data-wc-action="secondary" data-wc-action-arrow="" onClick={ dues.retry }>Try again</button>
+                  <Button data-wcs="components-orders-orderspage" variant="secondary" className="ord-quiet" onClick={ dues.retry }>Try again</Button>
                 </div>
               ) }
               { totalPages > 1 && (
@@ -778,7 +778,7 @@ export default function OrdersPage (): React.ReactElement {
           /* A separate card below the Orders history, inside the same page measure. */
           .ord-policy-section{inline-size:100%;min-inline-size:0}
           .ord-pager{width:100%;margin-top:4px}
-          .ord-pager .ord-quiet{margin-top:12px}
+          .ord-pager .ord-quiet{margin-top:12px} .ord-pager :global([data-wcs="components-orders-orderspage"].ord-quiet){margin-top:12px}
 
           /* The section rung: 700 against the band's 600 h1. That inversion is the site's and is
              deliberate - PageTopBand says not to "correct" it. Font stack DECLARED, not
@@ -854,7 +854,7 @@ export default function OrdersPage (): React.ReactElement {
           .ord-status-label{font-size:16px;font-weight:600}
           .ord-status-firm .ord-status-label{font-weight:700}
 
-          .ord-quiet{align-self:flex-start}
+          .ord-quiet{align-self:flex-start} :global([data-wcs="components-orders-orderspage"].ord-quiet){align-self:flex-start}
           .ord-due-error{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:12px 14px;font-size:var(--public-supporting-size)}
           .ord-list{
             width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:18px;
@@ -868,11 +868,16 @@ export default function OrdersPage (): React.ReactElement {
             padding:8px 16px;border:2px solid transparent;border-radius:11px;
             color:var(--public-brand-green);font:inherit;font-size:16px;font-weight:700;line-height:1.35;
             cursor:pointer;transition:background-color .18s,transform .18s,box-shadow .18s;
+          } :global([data-wcs="components-orders-orderspage"].ord-account-action){
+            display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+            padding:8px 16px;border:2px solid transparent;border-radius:11px;
+            color:var(--public-brand-green);font:inherit;font-size:16px;font-weight:700;line-height:1.35;
+            cursor:pointer;transition:background-color .18s,transform .18s,box-shadow .18s;
           }
-          .ord-account-action:hover:not(:disabled){background:var(--public-button-hover);transform:translateY(-1px);box-shadow:var(--public-lift-shadow)}
-          .ord-account-action:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
-          .ord-account-action:disabled{opacity:.55;cursor:default}
-          .ord-account-action[aria-busy='true']{cursor:progress}
+          .ord-account-action:hover:not(:disabled){background:var(--public-button-hover);transform:translateY(-1px);box-shadow:var(--public-lift-shadow)} :global([data-wcs="components-orders-orderspage"].ord-account-action:hover:not(:disabled)){background:var(--public-button-hover);transform:translateY(-1px);box-shadow:var(--public-lift-shadow)}
+          .ord-account-action:focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px} :global([data-wcs="components-orders-orderspage"].ord-account-action:focus-visible){outline:3px solid var(--public-control-focus);outline-offset:3px}
+          .ord-account-action:disabled{opacity:.55;cursor:default} :global([data-wcs="components-orders-orderspage"].ord-account-action:disabled){opacity:.55;cursor:default}
+          .ord-account-action[aria-busy='true']{cursor:progress} :global([data-wcs="components-orders-orderspage"].ord-account-action[aria-busy='true']){cursor:progress}
           .ord-list .ord-h2{margin:0}
           .ord-search{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
 
@@ -896,11 +901,22 @@ export default function OrdersPage (): React.ReactElement {
             background:transparent;color:var(--public-brand-green);
             font:inherit;cursor:pointer;
             transition:background-color .18s ease,box-shadow .18s ease;
+          } :global([data-wcs="components-orders-orderspage"].ord-account-action), :global([data-wcs="components-orders-orderspage"].ord-copy){
+            box-sizing:border-box;inline-size:44px;min-inline-size:44px;block-size:44px;
+            min-height:44px;display:inline-flex;align-items:center;justify-content:center;
+            padding:0;margin:0;border:0;border-radius:var(--public-hover-radius);
+            background:transparent;color:var(--public-brand-green);
+            font:inherit;cursor:pointer;
+            transition:background-color .18s ease,box-shadow .18s ease;
           }
           /* Icon-only 44px tap target beside the ID. Aria-label and title keep
              the action named without widening the first table column. */
-          .ord-copy{flex:none;align-self:center;inline-size:44px;min-inline-size:44px;padding:0}
+          .ord-copy{flex:none;align-self:center;inline-size:44px;min-inline-size:44px;padding:0} :global([data-wcs="components-orders-orderspage"].ord-copy){flex:none;align-self:center;inline-size:44px;min-inline-size:44px;padding:0}
           .ord-account-action:hover:not(:disabled){
+            background:var(--public-button-hover);color:var(--public-brand-green);
+            border:0;box-shadow:none;
+            transform:none;opacity:1;
+          } :global([data-wcs="components-orders-orderspage"].ord-account-action:hover:not(:disabled)){
             background:var(--public-button-hover);color:var(--public-brand-green);
             border:0;box-shadow:none;
             transform:none;opacity:1;
@@ -915,8 +931,13 @@ export default function OrdersPage (): React.ReactElement {
           .ord-copy:focus-visible,.ord-inv:focus-visible{
             background:transparent;outline:2px solid var(--public-control-focus);
             outline-offset:2px;
+          } :global([data-wcs="components-orders-orderspage"].ord-account-action:focus-visible), :global([data-wcs="components-orders-orderspage"].ord-copy:focus-visible){
+            background:transparent;outline:2px solid var(--public-control-focus);
+            outline-offset:2px;
           }
           .ord-account-action:disabled,.ord-copy:disabled,.ord-inv:disabled{
+            opacity:.55;cursor:default;
+          } :global([data-wcs="components-orders-orderspage"].ord-account-action:disabled), :global([data-wcs="components-orders-orderspage"].ord-copy:disabled){
             opacity:.55;cursor:default;
           }
 
@@ -1018,7 +1039,7 @@ export default function OrdersPage (): React.ReactElement {
             .ord-page :global(.ord-th),.ord-page .ord-subdate{font-size:16px}
             .ord-page :global(.ord-td),.ord-page .ord-ordno,.ord-page .ord-status,.ord-page .ord-status-label,.ord-page .ord-status-firm .ord-status-label{font-size:18px}
             .ord-page .ord-amount{font-size:20px}
-            .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px}
+            .ord-page .ord-due-error,.ord-page .ord-quiet{font-size:18px} .ord-page :global([data-wcs="components-orders-orderspage"].ord-quiet){font-size:18px}
           }
 
           /* NO ENTRANCE ANIMATION OF ITS OWN, and the absence is the point: opacity:0 does not

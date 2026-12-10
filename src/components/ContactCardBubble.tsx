@@ -74,10 +74,11 @@ const ContactCardBubble: React.FC<ContactCardBubbleProps> = ( { contacts, fallba
               </a>
               { p.type && <span style={ { fontSize: 11, color: colors.textMuted } }>{ p.type }</span> }
               <Button variant="secondary" size="sm"
+                status={ copy.isCopied( p.phone as string ) ? 'done' : copy.isFailed( p.phone as string ) ? 'failed' : 'idle' }
                 onClick={ () => { void copy( p.phone as string ); } }
                 title={ `Copy ${p.phone}` }
                 aria-label={ `Copy phone number ${p.phone}` }>
-                { copy.isCopied( p.phone as string ) ? 'Done.' : copy.isFailed( p.phone as string ) ? "Couldn't complete. Try again." : 'Copy' }
+                Copy
               </Button>
               <CopyAnnouncer copied={ copy.isCopied( p.phone as string ) } failed={ copy.isFailed( p.phone as string ) } />
             </div>

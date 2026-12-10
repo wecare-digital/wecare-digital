@@ -134,8 +134,10 @@ export default function BlogPostPage ( {
   const [ postSearchQuery, setPostSearchQuery ] = useState( '' );
   const [ postSearchRequested, setPostSearchRequested ] = useState( false );
   const [ postSearchCards, setPostSearchCards ] = useState<BlogCard[] | null>( null );
-  const [ postSearchState, setPostSearchState ] = useState<'idle' | 'loading' | 'ready' | 'failed'>( 'idle' );
+  const [ postSearchDone, setPostSearchDone ] = useState<{ attempt: number; status: 'ready' | 'failed' } | null>( null );
   const [ postSearchAttempt, setPostSearchAttempt ] = useState( 0 );
+  const postSearchState: 'idle' | 'loading' | 'ready' | 'failed' = !postSearchRequested ? 'idle'
+    : postSearchDone?.attempt === postSearchAttempt ? postSearchDone.status : 'loading';
   const seedCards = useMemo<BlogCard[]>( () => {
     const current: BlogCard = { slug: post.slug, title: post.title, excerpt: post.excerpt, category: post.category, tags: post.tags };
     return Array.from( new Map( [ current, ...related, ...( newer ? [ newer ] : [] ), ...( older ? [ older ] : [] ) ].map( card => [ card.slug, card ] as const ) ).values() );
@@ -143,13 +145,12 @@ export default function BlogPostPage ( {
   useEffect( () => {
     if ( !postSearchRequested ) return;
     let active = true;
-    setPostSearchState( 'loading' );
     loadBlogCardIndex( postSearchAttempt > 0 )
       .then( cards => {
         if ( !cards.length || !cards.some( card => card.slug === post.slug ) ) throw new Error( 'Blog index unavailable' );
-        if ( active ) { setPostSearchCards( cards ); setPostSearchState( 'ready' ); }
+        if ( active ) { setPostSearchCards( cards ); setPostSearchDone( { attempt: postSearchAttempt, status: 'ready' } ); }
       } )
-      .catch( () => { if ( active ) { setPostSearchCards( null ); setPostSearchState( 'failed' ); } } );
+      .catch( () => { if ( active ) { setPostSearchCards( null ); setPostSearchDone( { attempt: postSearchAttempt, status: 'failed' } ); } } );
     return () => { active = false; };
   }, [ postSearchRequested, postSearchAttempt, post.slug ] );
   const applyPostSearchQuery = ( value: string ) => {

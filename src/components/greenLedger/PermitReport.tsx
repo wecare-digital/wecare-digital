@@ -4,11 +4,11 @@
  * The same markup is the print view: see the @media print rules in PermitTracker.tsx.
  */
 import React from 'react';
-import Button from '../ui/Button';
 import { CSV_TABLES, PERMIT_LIMITS_TEXT, PERMIT_SCHEMA_VERSION, RENEWAL_STATE_TEXT } from '../../lib/greenLedger/permits';
 import GlTable from './GlTable';
 import type { CsvTable, PermitRegister } from '../../lib/greenLedger/permits';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import Button from '../ui/Button';
 
 const Unknown: React.FC = () => <span className="gl-unknown"><span aria-hidden="true">⚠ </span>UNKNOWN</span>;
 const Val: React.FC<{ text: string | null | undefined }> = ( { text } ) => ( text ? <>{ text }</> : <Unknown /> );
@@ -63,19 +63,19 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
           <div><dt>Inputs hash</dt><dd className="gl-hash">{ reg.inputsHash }</dd></div>
         </dl>
         <div className="gl-actions gl-no-print">
-          <Button type="button" className="gl-btn gl-btn-primary" variant="primary" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onDownloadIcs }>Download calendar file (.ics)</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onPrint }>Print or save as PDF</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onEdit }>Edit entries</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onDownloadIcs }>Download calendar file (.ics)</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print or save as PDF</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit entries</Button>
         </div>
         <div className="gl-actions gl-no-print" role="group" aria-label="Download one table as CSV">
           { CSV_TABLES.map( ( t ) => (
-            <Button type="button" className="gl-btn" variant="secondary" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
+            <Button variant="secondary" className="gl-btn" key={ t } onClick={ () => onDownloadCsv( t ) }>CSV: { CSV_LABEL[ t ] }</Button>
           ) ) }
         </div>
         { onNotify ? (
           <div className="gl-no-print">
-            <Button type="button" className="gl-btn" variant="secondary" onClick={ onNotify }>Turn on browser notifications</Button>
+            <Button variant="secondary" className="gl-btn" onClick={ onNotify }>Turn on browser notifications</Button>
             <p className="gl-hint">{ notifyText ?? 'Optional. Your browser will ask first. The notice only counts items from your entries. Nothing is sent anywhere.' }</p>
           </div>
         ) : null }

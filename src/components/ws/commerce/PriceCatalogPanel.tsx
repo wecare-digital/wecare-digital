@@ -10,6 +10,7 @@ import {
   fetchServiceWorkspacePrices, rupeesFromPaise,
   type ServicePrice, type ServiceWorkspacePriceSlug,
 } from '../../../lib/servicePricing';
+import Button from '../../ui/Button';
 
 interface Item {
   slug: ServiceWorkspacePriceSlug;
@@ -93,10 +94,10 @@ const PriceCatalogPanel: React.FC = () => {
         <section className="pc-table" aria-label="Service database">
           <div className="pc-toolbar">
             <WorkspaceSearchField label="Search services or SKUs" value={search} onChange={setSearch} style={{flex:1,minWidth:0}} />
-            <button data-wc-action="secondary" data-wc-action-size="sm" data-wc-action-arrow="" type="button" disabled={loading}
+            <Button data-wcs="components-ws-commerce-pricecatalogpanel" variant="secondary" size="sm" disabled={loading}
               onClick={() => setRefreshToken(value => value + 1)}>
               {loading ? 'Refreshing…' : '↻ Refresh'}
-            </button>
+            </Button>
           </div>
           <div className="pc-columns" aria-hidden="true">
             <span>Name</span><span>Item price</span><span>Final estimate</span>
@@ -107,7 +108,7 @@ const PriceCatalogPanel: React.FC = () => {
               const detail = current?.available === true ? current.breakdown : undefined;
               return (
                 <div key={item.slug} role="listitem">
-                  <button type="button" aria-pressed={selectedSlug === item.slug}
+                  <Button data-wcs="components-ws-commerce-pricecatalogpanel" variant="bare" aria-pressed={selectedSlug === item.slug}
                     className={selectedSlug === item.slug ? 'pc-row selected' : 'pc-row'}
                     onClick={() => setSelectedSlug(item.slug)}>
                     <span className="pc-name">
@@ -124,7 +125,7 @@ const PriceCatalogPanel: React.FC = () => {
                     <span className="pc-amount pc-emphasis" data-wc-no-translate="true">
                       {loading ? '…' : detail ? money(detail.totalPayablePaise) : '—'}
                     </span>
-                  </button>
+                  </Button>
                 </div>
               );
             })}
@@ -195,15 +196,15 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-items:start}
         .pc-table,.pc-detail{min-width:0;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;overflow:hidden}
         .pc-toolbar{display:flex;align-items:end;gap:9px;padding:13px;border-bottom:1px solid var(--border,#e5e7eb)}
-        .pc-toolbar button{min-height:40px;border:1px solid var(--border,#e5e7eb);border-radius:7px;padding:0 12px;background:#fff;color:var(--text,#1f2937);font-size:12px;font-weight:650;cursor:pointer}
-        .pc-toolbar button:disabled{cursor:default;opacity:.6}
-        .pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px}
-        .pc-columns,.pc-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.46fr) minmax(92px,.58fr);gap:8px;align-items:center}
+        .pc-toolbar button{min-height:40px;border:1px solid var(--border,#e5e7eb);border-radius:7px;padding:0 12px;background:#fff;color:var(--text,#1f2937);font-size:12px;font-weight:650;cursor:pointer} .pc-toolbar :global(button[data-wcs="components-ws-commerce-pricecatalogpanel"]){min-height:40px;border:1px solid var(--border,#e5e7eb);border-radius:7px;padding:0 12px;background:#fff;color:var(--text,#1f2937);font-size:12px;font-weight:650;cursor:pointer}
+        .pc-toolbar button:disabled{cursor:default;opacity:.6} .pc-toolbar :global(button[data-wcs="components-ws-commerce-pricecatalogpanel"]:disabled){cursor:default;opacity:.6}
+        .pc-toolbar button:focus-visible,.pc-row:focus-visible{outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px} .pc-toolbar :global(button[data-wcs="components-ws-commerce-pricecatalogpanel"]:focus-visible), :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row:focus-visible){outline:2px solid var(--accent,#1a1a1a);outline-offset:-2px}
+        .pc-columns,.pc-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.46fr) minmax(92px,.58fr);gap:8px;align-items:center} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){display:grid;grid-template-columns:minmax(120px,1fr) minmax(75px,.46fr) minmax(92px,.58fr);gap:8px;align-items:center}
         .pc-columns{background:var(--bg-secondary,#f9fafb);border-bottom:1px solid var(--border,#e5e7eb);padding:9px 13px;color:var(--text-muted,#6b7280);font-size:10px;font-weight:750}
         .pc-columns span:not(:first-child){text-align:right}
-        .pc-row{width:100%;min-height:61px;border:0;border-bottom:1px solid var(--border,#e5e7eb);padding:11px 13px;background:#fff;color:var(--text,#1f2937);cursor:pointer;text-align:left;font:inherit}
-        .pc-list>div:last-child .pc-row{border-bottom:0}
-        .pc-row:hover{background:var(--bg-secondary,#f9fafb)}.pc-row.selected{background:var(--lime-tint,rgba(209,244,112,.22))}
+        .pc-row{width:100%;min-height:61px;border:0;border-bottom:1px solid var(--border,#e5e7eb);padding:11px 13px;background:#fff;color:var(--text,#1f2937);cursor:pointer;text-align:left;font:inherit} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){width:100%;min-height:61px;border:0;border-bottom:1px solid var(--border,#e5e7eb);padding:11px 13px;background:#fff;color:var(--text,#1f2937);cursor:pointer;text-align:left;font:inherit}
+        .pc-list>div:last-child .pc-row{border-bottom:0} .pc-list>div:last-child :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){border-bottom:0}
+        .pc-row:hover{background:var(--bg-secondary,#f9fafb)} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row:hover){background:var(--bg-secondary,#f9fafb)}.pc-row.selected{background:var(--lime-tint,rgba(209,244,112,.22))} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row.selected){background:var(--lime-tint,rgba(209,244,112,.22))}
         .pc-name{display:flex;align-items:center;gap:9px;min-width:0}
         .pc-page-icon{display:grid;place-items:center;flex:0 0 auto;width:26px;height:29px;border:1px solid var(--border,#e5e7eb);border-radius:5px;background:#fff;font-size:16px;color:var(--text-muted,#6b7280)}
         .pc-name>span:last-child{display:grid;gap:3px;min-width:0}
@@ -236,7 +237,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-tip strong{font-size:12px}.pc-tip p{margin:5px 0 0;font-size:11px;line-height:1.55;color:var(--text-muted,#6b7280)}
         .pc-empty{margin:0;padding:18px 13px;font-size:12px;color:var(--text-muted,#6b7280)}
         @media(min-width:1050px){.pc-grid{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}.pc-detail{position:sticky;top:14px}}
-        @media(max-width:560px){.pc-row,.pc-columns{grid-template-columns:minmax(100px,1fr) 73px 87px;gap:4px}.pc-row{padding:11px 8px}.pc-columns{padding:9px 8px}.pc-page-icon{display:none}.pc-amount,.pc-name strong{font-size:11px}.pc-name small{font-size:9px}.pc-detail{padding:14px}.pc-highlights{grid-template-columns:1fr}.pc-bill dl>.pc-total dd{font-size:20px}}
+        @media(max-width:560px){.pc-row,.pc-columns{grid-template-columns:minmax(100px,1fr) 73px 87px;gap:4px}.pc-row{padding:11px 8px} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){padding:11px 8px}.pc-columns{padding:9px 8px}.pc-page-icon{display:none}.pc-amount,.pc-name strong{font-size:11px}.pc-name small{font-size:9px}.pc-detail{padding:14px}.pc-highlights{grid-template-columns:1fr}.pc-bill dl>.pc-total dd{font-size:20px}}
       `}</style>
     </section>
   );

@@ -35,7 +35,6 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   useEffect( () => { expired.current = onExpired; }, [ onExpired ] );
   useEffect( () => {
     const abort = new AbortController();
-    setAvailable( false ); setLoading( true );
     const check = async () => {
       try {
         const response = await fetch( API, {
@@ -51,7 +50,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       finally { if ( !abort.signal.aborted ) setLoading( false ); }
     };
     void check();
-    return () => abort.abort();
+    return () => { abort.abort(); setAvailable( false ); setLoading( true ); };
   }, [ service, token ] );
 
   const track = service === 'shipments-track';

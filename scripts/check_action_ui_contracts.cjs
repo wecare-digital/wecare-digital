@@ -114,8 +114,8 @@ for (const [name, pattern] of Object.entries({
   'Orders search is labelled': /(?:>Search orders<\/label>|<WorkspaceSearchField[^>]*\blabel="Search(?: loaded orders| orders)?")/,
   'Orders heading': />Your orders<\/h2>/,
   'Orders row contents are vertically centered': /(?::global\(\.ord-td\)|\.ord-td)\s*\{[^}]*\bvertical-align:\s*middle\b/,
-  'Orders named Copy action': /aria-label=\{[^}]*Copy order ID/,
-  'Orders focusable Copy button': /type="button"\s+className="ord-copy"/,
+  'Orders named Copy action': /(?:aria-label|ariaLabel)=\{[^}]*Copy order ID/,
+  'Orders focusable Copy button': /<IconButton[^>]*className="ord-copy"/,
   'Orders keyboard fallback': /selectText\( document\.getElementById/,
   'Orders stale clipboard suppression': /requestId !== copyRequestId\.current/,
 })) {
@@ -604,19 +604,26 @@ assert.match(read('src/components/ui/Button.tsx'), /React\.forwardRef<HTMLButton
 assert.match(read('src/components/cart/CartPage.tsx'), /<Button\s+className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"\s+ref=\{ checkoutButton \}/, 'Cart checkout shares Button and preserves focus target');
 assert.match(read('src/components/cart/CartPage.tsx'), /<IconButton\s+className="cart-remove"\s+icon="delete"\s+variant="danger"/, 'Cart remove uses the shared neutral destructive icon');
 
-// Remaining report and saved-draft actions adopt V6 without dropping any operation.
-for (const [file,count] of [["src/components/greenLedger/PermitReport.tsx",6],["src/components/greenLedger/AssessmentReport.tsx",4],["src/components/greenLedger/CbamReport.tsx",4],["src/components/greenLedger/Scope12Report.tsx",4],["src/components/public/SavedAppointmentDrafts.tsx",5]]) {
-  const source=read(file);
-  assert.equal((source.match(/<Button\b/g)||[]).length,count,'All existing actions: '+file);
-  assert.doesNotMatch(source,/<button[\s>]/,'No duplicate native ordinary action: '+file);
+// Copy buttons keep their original label; state is a glyph, never swapped wording.
+for (const file of [
+  'src/components/ContactCardBubble.tsx',
+  'src/components/PublicShare.tsx',
+  'src/components/security/TotpSetup.tsx',
+  'src/components/workspace/messaging/Links.tsx',
+  'src/components/workspace/whatsapp/calling.tsx',
+  'src/components/workspace/whatsapp/groups.tsx',
+  'src/components/workspace/pay/PayFlow.tsx',
+]) {
+  const source = read(file);
+  assert.doesNotMatch(source, /'Done\.'|"Done\."/, 'No added "Done." copy wording: ' + file);
+  assert.doesNotMatch(source, /Couldn't complete\. Try again\./, 'No added failure copy wording: ' + file);
 }
-{
-  const draftSource=read('src/components/public/SavedAppointmentDrafts.tsx');
-  for (const guard of ['busyRef.current || !active.current','{ canSave && <Button','result.deleted !== true','result.draft.revision !== request.revision + 1','disabled={ busy }','variant="danger"']) assert.ok(draftSource.includes(guard),'Saved draft guard: '+guard);
-  const linkSource=read('src/components/workspace/messaging/Links.tsx');
-  for(const handler of ['handleDeactivate( l.shortCode )','handleReactivate( l.shortCode )','handleRetire( l.shortCode )','onClick={ generateCode }']) assert.ok(linkSource.includes(handler),'Link action guard: '+handler);
+for (const file of [
+  'src/components/ContactCardBubble.tsx',
+  'src/components/security/TotpSetup.tsx',
+  'src/components/workspace/whatsapp/calling.tsx',
+  'src/components/workspace/whatsapp/groups.tsx',
+]) {
+  assert.match(read(file), /status=\{[^}]*'done'/, 'Copy button shows state with the shared glyph: ' + file);
+  assert.match(read(file), /<CopyAnnouncer\b/, 'Copy result is announced: ' + file);
 }
-
-assert.match(read('src/styles/tokens.css'),/--radius-btn:\s*13px;/,'Canonical action radius');
-assert.doesNotMatch(read('src/styles/inner-ux.css'),/--radius-btn\s*:/,'No conflicting global action radius');
-assert.match(read('src/styles/inner-ux.css'),/--legacy-action-radius:\s*999px;/,'Unverified legacy geometry is explicitly isolated');

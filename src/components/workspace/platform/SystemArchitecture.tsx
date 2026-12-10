@@ -14,6 +14,7 @@ import Table from '../../ui/Table';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Button from '../../ui/Button';
+import Tabs from '../../ui/Tabs';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -853,15 +854,15 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
     <div style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 4 } }>
         { lambdaCategories.map( cat => (
-          <button key={ cat } onClick={ () => setLambdaFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${lambdaFilter === cat ? C.bgDark : C.border}`, background: lambdaFilter === cat ? C.bgDark : C.bg, color: lambdaFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
+          <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setLambdaFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${lambdaFilter === cat ? C.bgDark : C.border}`, background: lambdaFilter === cat ? C.bgDark : C.bg, color: lambdaFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
             { cat } { cat !== 'All' && `(${LAMBDAS.filter( l => l.category === cat ).length})` }
-          </button>
+          </Button>
         ) ) }
       </div>
       <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>{ filteredLambdas.length } service{ filteredLambdas.length !== 1 ? 's' : '' }</p>
       { filteredLambdas.map( fn => (
         <div key={ fn.name } style={ card( expandedItems.has( fn.name ) ) }>
-          <button onClick={ () => toggleExpand( fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 } }>
+          <Button variant="bare" onClick={ () => toggleExpand( fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 } }>
             <span style={ { fontSize: 'var(--text-xs)', color: C.green } }>●</span>
             <div style={ { flex: 1 } }>
               <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
@@ -872,7 +873,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
               <p style={ { margin: '4px 0 0', fontSize: 'var(--text-xs)', color: C.textMuted } }>{ fn.description }</p>
             </div>
             <span style={ { transform: expandedItems.has( fn.name ) ? 'rotate(90deg)' : 'rotate(0)', transition: 'transform 0.15s', fontSize: 'var(--text-xs)', color: C.textLight } }>▶</span>
-          </button>
+          </Button>
           { expandedItems.has( fn.name ) && (
             <div style={ { marginTop: 12, paddingTop: 12, borderTop: `2px solid ${C.border}`, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 } }>
               <div><div style={ label }>Trigger</div><div style={ { fontSize: 'var(--text-sm)', marginTop: 4 } }>{ fn.trigger }</div></div>
@@ -890,9 +891,9 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
     <div style={ { display: 'flex', flexDirection: 'column', gap: 12 } }>
       <div style={ { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 4 } }>
         { tableCategories.map( cat => (
-          <button key={ cat } onClick={ () => setTableFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${tableFilter === cat ? C.bgDark : C.border}`, background: tableFilter === cat ? C.bgDark : C.bg, color: tableFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
+          <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setTableFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${tableFilter === cat ? C.bgDark : C.border}`, background: tableFilter === cat ? C.bgDark : C.bg, color: tableFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
             { cat } { cat !== 'All' && `(${DB_TABLES.filter( t => t.category === cat ).length})` }
-          </button>
+          </Button>
         ) ) }
       </div>
       <p style={ { fontSize: 'var(--text-sm)', color: C.textMuted, margin: 0 } }>{ filteredTables.length } table{ filteredTables.length !== 1 ? 's' : '' } — PAY_PER_REQUEST billing</p>
@@ -1300,7 +1301,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         </div>
         <div style={ { display: 'flex', gap: 4, flexWrap: 'wrap' } }>
           { LAMBDA_DETAIL_CATEGORIES.map( cat => (
-            <button key={ cat } onClick={ () => setLambdaDetailFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${lambdaDetailFilter === cat ? C.bgDark : C.border}`, background: lambdaDetailFilter === cat ? C.bgDark : C.bg, color: lambdaDetailFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>{ cat }</button>
+            <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setLambdaDetailFilter( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${lambdaDetailFilter === cat ? C.bgDark : C.border}`, background: lambdaDetailFilter === cat ? C.bgDark : C.bg, color: lambdaDetailFilter === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>{ cat }</Button>
           ) ) }
         </div>
       </div>
@@ -1309,7 +1310,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         const isExp = expandedItems.has( 'ld-' + fn.name );
         return (
           <div key={ fn.name } style={ card( isExp ) }>
-            <button onClick={ () => toggleExpand( 'ld-' + fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 } }>
+            <Button variant="bare" onClick={ () => toggleExpand( 'ld-' + fn.name ) } style={ { width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', padding: 0 } }>
               <span style={ { fontSize: 'var(--text-xs)', color: C.green } }>●</span>
               <div style={ { flex: 1 } }>
                 <div style={ { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }>
@@ -1320,7 +1321,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
                 <p style={ { margin: '4px 0 0', fontSize: 'var(--text-xs)', color: C.textMuted } }>{ fn.description }</p>
               </div>
               <span style={ { transform: isExp ? 'rotate(90deg)' : 'rotate(0)', transition: 'transform 0.15s', fontSize: 'var(--text-xs)', color: C.textLight } }>▶</span>
-            </button>
+            </Button>
             { isExp && (
               <div style={ { marginTop: 12, paddingTop: 12, borderTop: `2px solid ${C.border}` } }>
                 <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 12 } }>
@@ -1361,7 +1362,7 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
         <WorkspaceSearchField label="Search code assets" value={codeRepoSearch} onChange={setCodeRepoSearch} style={{flex:1,maxWidth:400}} />
         <div style={ { display: 'flex', gap: 4, flexWrap: 'wrap' } }>
           { CODE_ASSET_CATEGORIES.map( cat => (
-            <button key={ cat } onClick={ () => setCodeRepoCategory( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${codeRepoCategory === cat ? C.bgDark : C.border}`, background: codeRepoCategory === cat ? C.bgDark : C.bg, color: codeRepoCategory === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>{ cat }</button>
+            <Button variant="secondary" glyph={ false } key={ cat } onClick={ () => setCodeRepoCategory( cat ) } style={ { padding: '6px 14px', borderRadius: C.radius, border: `2px solid ${codeRepoCategory === cat ? C.bgDark : C.border}`, background: codeRepoCategory === cat ? C.bgDark : C.bg, color: codeRepoCategory === cat ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>{ cat }</Button>
           ) ) }
         </div>
       </div>
@@ -1425,39 +1426,16 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
             <Button variant="secondary" size="sm" icon="refresh" onClick={ refresh } title="Refresh now">
               Refresh
             </Button>
-            <button onClick={ toggleAutoRefresh } title={ isAutoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh' } style={ { padding: '6px 12px', borderRadius: C.radius, border: `2px solid ${isAutoRefresh ? C.borderActive : C.border}`, background: isAutoRefresh ? C.bgDark : C.bg, color: isAutoRefresh ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
+            <Button variant="secondary" glyph={ false } onClick={ toggleAutoRefresh } title={ isAutoRefresh ? 'Disable auto-refresh' : 'Enable auto-refresh' } style={ { padding: '6px 12px', borderRadius: C.radius, border: `2px solid ${isAutoRefresh ? C.borderActive : C.border}`, background: isAutoRefresh ? C.bgDark : C.bg, color: isAutoRefresh ? C.lime : C.textMuted, fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer' } }>
               { isAutoRefresh ? '⏱ Auto' : '⏸ Paused' }
-            </button>
+            </Button>
             <span style={ pill( C.greenBg, C.green ) }>Scan: { LAST_SCAN }</span>
           </div>
         </div>
 
         {/* Tab Bar */ }
         <div style={ { overflowX: 'auto', marginBottom: 20, paddingBottom: 2 } }>
-          <div style={ { display: 'flex', gap: 4, minWidth: 'max-content' } } role="tablist">
-            { TABS.map( tab => (
-              <button
-                key={ tab.id }
-                role="tab"
-                aria-selected={ activeTab === tab.id }
-                onClick={ () => setActiveTab( tab.id ) }
-                style={ {
-                  padding: '8px 16px',
-                  borderRadius: C.radius,
-                  border: `2px solid ${activeTab === tab.id ? C.bgDark : 'transparent'}`,
-                  background: activeTab === tab.id ? C.bgDark : 'transparent',
-                  color: activeTab === tab.id ? C.lime : C.textMuted,
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'all 0.15s',
-                } }
-              >
-                { tab.label }
-              </button>
-            ) ) }
-          </div>
+          <Tabs items={ TABS } activeTab={ activeTab } onChange={ setActiveTab } variant="sub" />
         </div>
 
         {/* Tab Content */ }

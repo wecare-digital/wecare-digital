@@ -1191,7 +1191,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         ) : conversations.map( c => {
                             const m = chMeta( c.lastChannel );
                             return (
-                                <button key={ c.contactId } className={ `ui-conv ${selected === c.contactId ? 'active' : ''} ${unreadIds.has( c.contactId ) ? 'unread' : ''}` } onClick={ () => setSelected( c.contactId ) }>
+                                <Button data-wcs="pages-workspace-engage-inbox-index" variant="bare" key={ c.contactId } className={ `ui-conv ${selected === c.contactId ? 'active' : ''} ${unreadIds.has( c.contactId ) ? 'unread' : ''}` } onClick={ () => setSelected( c.contactId ) }>
                                     <div className="ui-conv-top">
                                         <span className="ui-conv-name">{ unreadIds.has( c.contactId ) && <span className="ui-unread-dot" /> }{ c.name }</span>
                                         <span className="ui-conv-time">{ fmtTime( c.lastTs ) }</span>
@@ -1206,7 +1206,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { Array.from( c.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                         </span>
                                     </div>
-                                </button>
+                                </Button>
                             );
                         } ) }
                         { overview.historyNeedsReload && (
@@ -1225,7 +1225,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         ) : (
                             <>
                                 <div className="ui-thread-head">
-                                    <button className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations">←</button>
+                                    <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-back" onClick={ () => setSelected( null ) } title="Back to conversations" ariaLabel="Back to conversations">←</IconButton>
                                     <span className="ui-avatar">{ ( selectedConv?.name || contactNames[ selected ] || '?' ).trim().slice( 0, 2 ).toUpperCase() }</span>
                                     <div className="ui-thread-id">
                                         <span className="ui-thread-name">{ selectedConv?.name || contactNames[ selected ] || selected }</span>
@@ -1252,10 +1252,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                         { selectedConv && Array.from( selectedConv.wabas ).map( id => <span key={ id } className="ui-badge ui-waba-badge">{ wabaDisplay( id ) }</span> ) }
                                     </span>
                                     <IconButton icon="refresh" onClick={ () => loadData() } ariaLabel="Refresh" />
-                                    <button className="ui-icon-btn" onClick={ markUnread } title="Mark unread"><Icon name="mail" size={ 16 } /></button>
+                                    <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-icon-btn" onClick={ markUnread } title="Mark unread" ariaLabel="Mark unread"><Icon name="mail" size={ 16 } /></IconButton>
                                     <IconButton icon="delete" variant="danger" disabled={ deletingContact } loading={ deletingContact } onClick={ deleteConversationAndContact } ariaLabel="Delete conversation and contact" />
                                     { replyChannel === 'whatsapp' && (
-                                        <button className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></button>
+                                        <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="danger" size="sm" className="ui-icon-btn ui-icon-danger" disabled={ blocking } onClick={ () => handleBlockToggle( true ) } title="Block contact (only if they messaged in last 24h)" ariaLabel="Block contact (only if they messaged in last 24h)"><Icon name="block" size={ 16 } /></IconButton>
                                     ) }
                                 </div>
                                 { selectedContact && (
@@ -1471,17 +1471,17 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { replyChannel === 'rcs' && (
                                                 <div className="ui-wa-bar">
                                                     <span className="ui-wa-from" style={ { color: chMeta( 'rcs' ).fg } }>RCS · { replyTarget.phone || '—' }</span>
-                                                    <button className="ui-tpl-btn" onClick={ () => setShowRcsTemplates( s => !s ) }>RCS templates ▾</button>
+                                                    <Button data-wcs="pages-workspace-engage-inbox-index" variant="secondary" glyph={ false } className="ui-tpl-btn" onClick={ () => setShowRcsTemplates( s => !s ) }>RCS templates ▾</Button>
                                                 </div>
                                             ) }
                                             { showRcsTemplates && replyChannel === 'rcs' && (
                                                 <div className="ui-tpl-list">
                                                     { rcsTemplates.length === 0 ? <div className="ui-tpl-empty">No RCS templates</div> :
                                                         rcsTemplates.map( ( t: any, i: number ) => (
-                                                            <button key={ t.name || t.id || i } className="ui-tpl-item" disabled={ sending } onClick={ () => handleSendRcsTemplate( t.name || t.id ) }>
+                                                            <Button data-wcs="pages-workspace-engage-inbox-index" variant="bare" key={ t.name || t.id || i } className="ui-tpl-item" disabled={ sending } onClick={ () => handleSendRcsTemplate( t.name || t.id ) }>
                                                                 <span className="ui-tpl-name">{ t.name || t.id }</span>
                                                                 <span className="ui-tpl-cat">{ t.type || 'rcs' }</span>
-                                                            </button>
+                                                            </Button>
                                                         ) ) }
                                                 </div>
                                             ) }
@@ -1510,7 +1510,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                         <span key={ i } className="ui-media-chip">
                                                             <span className="ui-media-name">{ f.name }</span>
                                                             <span className="ui-media-size">{ formatBytes( f.size ) }</span>
-                                                            <button type="button" className="ui-media-x" onClick={ () => removeMediaAt( i ) }>✕</button>
+                                                            <Button data-wcs="pages-workspace-engage-inbox-index" variant="bare" className="ui-media-x" onClick={ () => removeMediaAt( i ) }>✕</Button>
                                                         </span>
                                                     ) ) }
                                                 </div>
@@ -1532,7 +1532,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                                 <div className="ui-emoji-cat-label">{ cat.name }</div>
                                                                 <div className="ui-emoji-grid">
                                                                     { cat.emojis.map( ( em, i ) => (
-                                                                        <button key={ cat.name + i } type="button" className="ui-emoji" onClick={ () => setReplyText( t => t + em ) }>{ em }</button>
+                                                                        <Button data-wcs="pages-workspace-engage-inbox-index" variant="bare" key={ cat.name + i } className="ui-emoji" onClick={ () => setReplyText( t => t + em ) }>{ em }</Button>
                                                                     ) ) }
                                                                 </div>
                                                             </div>
@@ -1543,24 +1543,24 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { showQuick && (
                                                 <div className="ui-quick-list">
                                                     { quickReplies.map( ( q, i ) => (
-                                                        <button key={ i } type="button" className="ui-quick-item" onClick={ () => { setReplyText( q ); setShowQuick( false ); } }>{ q.slice( 0, 80 ) }</button>
+                                                        <Button data-wcs="pages-workspace-engage-inbox-index" variant="bare" key={ i } className="ui-quick-item" onClick={ () => { setReplyText( q ); setShowQuick( false ); } }>{ q.slice( 0, 80 ) }</Button>
                                                     ) ) }
                                                 </div>
                                             ) }
                                             <div className="ui-tools">
-                                                <button type="button" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji"><Icon name="emoji" /></button>
+                                                <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setShowEmoji( s => !s ) } title="Emoji" ariaLabel="Emoji"><Icon name="emoji" /></IconButton>
                                                 { quickReplies.length > 0 && (
-                                                    <button type="button" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies"><Icon name="chat" /></button>
+                                                    <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setShowQuick( s => !s ) } title="Quick replies" ariaLabel="Quick replies"><Icon name="chat" /></IconButton>
                                                 ) }
                                                 { replyChannel === 'whatsapp' && canReplyWhatsApp && (
                                                     <>
-                                                        <button type="button" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)"><Icon name="attach" /></button>
+                                                        <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => fileRef.current?.click() } title="Attach image / document / video / audio (multiple)" ariaLabel="Attach image / document / video / audio (multiple)"><Icon name="attach" /></IconButton>
                                                         { replyTarget.contactId && (
                                                             <>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location"><Icon name="pin" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card"><Icon name="user" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)"><Icon name="mic" /></button>
-                                                                <button type="button" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment"><Icon name="pay" /></button>
+                                                                <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'location' ) } title="Send location" ariaLabel="Send location"><Icon name="pin" /></IconButton>
+                                                                <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'contact' ) } title="Send contact card" ariaLabel="Send contact card"><Icon name="user" /></IconButton>
+                                                                <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ openTts } title="Send as voice note (TTS)" ariaLabel="Send as voice note (TTS)"><Icon name="mic" /></IconButton>
+                                                                <IconButton data-wcs="pages-workspace-engage-inbox-index" variant="ghost" size="sm" className="ui-tool-btn" onClick={ () => setComposer( 'pay' ) } title="Request payment" ariaLabel="Request payment"><Icon name="pay" /></IconButton>
                                                             </>
                                                         ) }
                                                     </>
@@ -1755,9 +1755,9 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-filter { padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-sm); background: #fff; }
         .ui-panes { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 10px; height: calc(100dvh - 160px); min-height: 0; overflow: hidden; }
         .ui-list { border: 1px solid ${colors.border}; border-radius: 12px; overflow-y: auto; background: #fff; min-height: 0; }
-        .ui-conv { display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; }
-        .ui-conv:hover { background: ${colors.bgHover}; }
-        .ui-conv.active { background: ${colors.bgActive}; }
+        .ui-conv { display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv){ display: block; width: 100%; text-align: left; padding: 12px 14px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; }
+        .ui-conv:hover { background: ${colors.bgHover}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv:hover){ background: ${colors.bgHover}; }
+        .ui-conv.active { background: ${colors.bgActive}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv.active){ background: ${colors.bgActive}; }
         .ui-conv-top { display: flex; justify-content: space-between; align-items: center; }
         .ui-conv-name { font-weight: 600; font-size: var(--text-md); color: ${colors.text}; }
         .ui-conv-time { font-size: var(--text-xs); color: ${colors.textMuted}; }
@@ -1768,19 +1768,19 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-waba-badge { border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-muted); }
         .ui-thread { border: 1px solid ${colors.border}; border-radius: 12px; display: flex; flex-direction: column; background: #fff; overflow: hidden; min-height: 0; min-width: 0; }
         .ui-thread-head { padding: 8px 10px; border-bottom: 1px solid ${colors.border}; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-        .ui-back { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; font-size: var(--h4); cursor: pointer; flex-shrink: 0; }
+        .ui-back { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; font-size: var(--h4); cursor: pointer; flex-shrink: 0; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-back){ display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; font-size: var(--h4); cursor: pointer; flex-shrink: 0; }
         .ui-thread-name { font-weight: 700; font-size: var(--text-md); color: ${colors.text}; }
         .ui-avatar { width: 38px; height: 38px; border-radius: 50%; background: ${colors.primary}; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: 700; flex-shrink: 0; }
         .ui-thread-id { display: flex; flex: 1 1 170px; flex-direction: column; min-width: 0; }
         .ui-thread-sub { font-size: var(--text-xs); color: ${colors.textMuted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ui-id-chip { display: inline-block; margin-left: 6px; font-size: var(--text-xs); font-weight: 600; color: ${colors.primary}; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 9999px; padding: 1px 7px; cursor: help; }
-        .ui-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; cursor: pointer; flex-shrink: 0; }
-        .ui-icon-btn:hover { background: ${colors.bgHover}; border-color: ${colors.primary}; }
-        .ui-icon-danger { color: #1f2937; }
-        .ui-icon-danger:hover { background: #f5f5f5; border-color: #1f2937; }
+        .ui-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; cursor: pointer; flex-shrink: 0; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-btn){ display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; cursor: pointer; flex-shrink: 0; }
+        .ui-icon-btn:hover { background: ${colors.bgHover}; border-color: ${colors.primary}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-btn:hover){ background: ${colors.bgHover}; border-color: ${colors.primary}; }
+        .ui-icon-danger { color: #1f2937; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-danger){ color: #1f2937; }
+        .ui-icon-danger:hover { background: #f5f5f5; border-color: #1f2937; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-danger:hover){ background: #f5f5f5; border-color: #1f2937; }
         .ui-unread-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${colors.primary}; margin-right: 6px; vertical-align: middle; }
-        .ui-conv.unread .ui-conv-name { font-weight: 800; }
-        .ui-conv.unread { background: #f7fee7; }
+        .ui-conv.unread .ui-conv-name { font-weight: 800; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv.unread) .ui-conv-name{ font-weight: 800; }
+        .ui-conv.unread { background: #f7fee7; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv.unread){ background: #f7fee7; }
         /* The six .ui-cat-* rules were here. They styled only the removed product picker,
            and nothing else in the tree references them. Lint does not flag dead CSS, so
            they would have survived the TSX deletion silently. */
@@ -1851,25 +1851,25 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-wa-from { font-size: var(--text-xs); color: ${colors.textMuted}; }
         .ui-wa-waba { padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-xs); background: #fff; }
         .ui-email-subject { flex: 1; padding: 6px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-xs); }
-        .ui-tpl-btn { margin-left: auto; padding: 6px 12px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; font-size: var(--text-xs); font-weight: 600; cursor: pointer; color: ${colors.primary}; }
+        .ui-tpl-btn { margin-left: auto; padding: 6px 12px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; font-size: var(--text-xs); font-weight: 600; cursor: pointer; color: ${colors.primary}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tpl-btn){ margin-left: auto; padding: 6px 12px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; font-size: var(--text-xs); font-weight: 600; cursor: pointer; color: ${colors.primary}; }
         .ui-tpl-list { max-height: 180px; overflow-y: auto; border: 1px solid ${colors.border}; border-radius: 10px; }
-        .ui-tpl-item { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 8px 12px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; text-align: left; }
-        .ui-tpl-item:hover { background: ${colors.bgHover}; }
+        .ui-tpl-item { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 8px 12px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; text-align: left; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tpl-item){ display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 8px 12px; border: none; border-bottom: 1px solid ${colors.borderLight}; background: #fff; cursor: pointer; text-align: left; }
+        .ui-tpl-item:hover { background: ${colors.bgHover}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tpl-item:hover){ background: ${colors.bgHover}; }
         .ui-tpl-name { font-size: var(--text-sm); font-weight: 600; color: ${colors.text}; }
         .ui-tpl-cat { font-size: var(--text-xs); color: ${colors.textMuted}; text-transform: capitalize; }
         .ui-tpl-empty { padding: 14px; text-align: center; font-size: var(--text-xs); color: ${colors.textMuted}; }
         .ui-fmt-hint { font-size: var(--text-xs); color: ${colors.textLight}; margin-right: auto; }
         .ui-ai-btn { display: inline-flex; align-items: center; gap: 5px; background: #f0fdf4; color: ${colors.primary}; border: 1px solid #bbf7d0; padding: 6px 11px; border-radius: 9px; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
         .ui-ai-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-        .ui-tool-btn { display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid ${colors.border}; border-radius: 9px; padding: 7px; color: ${colors.primary}; cursor: pointer; }
-        .ui-tool-btn:hover:not(:disabled) { background: ${colors.bgHover}; border-color: ${colors.primary}; }
-        .ui-tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .ui-tool-btn { display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid ${colors.border}; border-radius: 9px; padding: 7px; color: ${colors.primary}; cursor: pointer; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tool-btn){ display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid ${colors.border}; border-radius: 9px; padding: 7px; color: ${colors.primary}; cursor: pointer; }
+        .ui-tool-btn:hover:not(:disabled) { background: ${colors.bgHover}; border-color: ${colors.primary}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tool-btn:hover:not(:disabled)){ background: ${colors.bgHover}; border-color: ${colors.primary}; }
+        .ui-tool-btn:disabled { opacity: 0.4; cursor: not-allowed; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-tool-btn:disabled){ opacity: 0.4; cursor: not-allowed; }
         .ui-emoji-row { display: flex; gap: 4px; flex-wrap: wrap; padding: 6px 0; }
-        .ui-emoji { background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 4px 8px; font-size: var(--text-base); cursor: pointer; }
-        .ui-emoji:hover { background: ${colors.bgActive}; }
+        .ui-emoji { background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 4px 8px; font-size: var(--text-base); cursor: pointer; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-emoji){ background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 4px 8px; font-size: var(--text-base); cursor: pointer; }
+        .ui-emoji:hover { background: ${colors.bgActive}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-emoji:hover){ background: ${colors.bgActive}; }
         .ui-quick-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; border: 1px solid ${colors.border}; border-radius: 10px; padding: 4px; }
-        .ui-quick-item { text-align: left; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 6px 10px; font-size: var(--text-sm); color: ${colors.text}; cursor: pointer; }
-        .ui-quick-item:hover { background: ${colors.bgActive}; }
+        .ui-quick-item { text-align: left; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 6px 10px; font-size: var(--text-sm); color: ${colors.text}; cursor: pointer; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-quick-item){ text-align: left; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 8px; padding: 6px 10px; font-size: var(--text-sm); color: ${colors.text}; cursor: pointer; }
+        .ui-quick-item:hover { background: ${colors.bgActive}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-quick-item:hover){ background: ${colors.bgActive}; }
         .ui-modal { min-width: 0; }
         .ui-pay { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
         .ui-pay-in { width: 100%; padding: 9px 12px; border: 1px solid ${colors.border}; border-radius: 10px; font-size: var(--text-md); font-family: inherit; }
@@ -1895,7 +1895,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-media-chip { display: inline-flex; align-items: center; gap: 6px; background: ${colors.bgSecondary}; border: 1px solid ${colors.borderLight}; border-radius: 9px; padding: 4px 8px; font-size: var(--text-xs); max-width: 220px; }
         .ui-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; color: ${colors.text}; }
         .ui-media-size { color: ${colors.textMuted}; font-size: var(--text-xs); }
-        .ui-media-x { background: none; border: none; cursor: pointer; color: ${colors.textMuted}; font-size: var(--text-xs); }
+        .ui-media-x { background: none; border: none; cursor: pointer; color: ${colors.textMuted}; font-size: var(--text-xs); } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-media-x){ background: none; border: none; cursor: pointer; color: ${colors.textMuted}; font-size: var(--text-xs); }
         .ui-emoji-pop { border: 1px solid ${colors.border}; border-radius: 10px; background: #fff; display: flex; flex-direction: column; max-height: 260px; }
         .ui-emoji-search { margin: 8px; padding: 7px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-sm); }
         .ui-emoji-scroll { overflow-y: auto; padding: 0 8px 8px; }
@@ -1940,7 +1940,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
           .ui-panes .ui-list { display: block; }
           .ui-panes.has-selection .ui-list { display: none; }
           .ui-panes.has-selection .ui-thread { display: flex; }
-          .ui-back { display: inline-flex; }
+          .ui-back { display: inline-flex; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-back){ display: inline-flex; }
           .ui-msg-bubble { max-width: 96%; }
           .ui-meta-bar { gap: 6px; padding-inline:12px; }
           .ui-meta-assignee, .ui-meta-tags { width: auto; flex: 1 1 120px; min-width: 0; }
@@ -1958,7 +1958,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
           .ui-panes .ui-list { display: block; }
           .ui-panes.has-selection .ui-list { display: none; }
           .ui-panes.has-selection .ui-thread { display: flex; }
-          .ui-back { display: inline-flex; }
+          .ui-back { display: inline-flex; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-back){ display: inline-flex; }
         }
         @media(max-width:340px){
           .ui-wrap{padding-inline:8px}

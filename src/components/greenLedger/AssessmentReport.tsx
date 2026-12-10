@@ -5,9 +5,9 @@
  * The same markup is the print view: see the @media print rules in EnergyCalculator.tsx.
  */
 import React from 'react';
-import Button from '../ui/Button';
 import GlTable from './GlTable';
 import type { Cell, ReportModel, TextRow } from '../../lib/greenLedger/report';
+import Button from '../ui/Button';
 
 const CellView: React.FC<{ cell: Cell }> = ( { cell } ) => {
   if ( cell.kind === 'UNKNOWN' ) {
@@ -55,10 +55,10 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         </dl>
         <p>{ h.registryText }</p>
         <div className="gl-actions gl-no-print">
-          <Button type="button" className="gl-btn gl-btn-primary" variant="primary" onClick={ onDownloadJson }>Download JSON</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onDownloadCsv }>Download CSV</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onPrint }>Print view</Button>
-          <Button type="button" className="gl-btn" variant="secondary" onClick={ onEdit }>Edit inputs and rerun</Button>
+          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onDownloadCsv }>Download CSV</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print view</Button>
+          <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit inputs and rerun</Button>
         </div>
       </header>
 
