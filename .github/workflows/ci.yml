@@ -3,7 +3,7 @@ name: CI
 # job name "Public release regression checks"; keep it unchanged.
 # Auto-merge (auto-merge.yml) listens for this workflow by name and file path.
 # One required job: pinned install, lightweight provider-free release contracts,
-# and type-checked production build. Amplify retains export and credential gates.
+# no duplicate build: Amplify runs the type-checked production build after merge.
 # Browser regressions remain available on demand.
 on:
   pull_request:
@@ -56,5 +56,3 @@ jobs:
         run: python3 -m pip install --require-hashes --no-deps -r requirements-ci.txt
       - name: Check release contracts
         run: python3 scripts/check_release_contracts.py
-      - name: Build site
-        run: npm run build
