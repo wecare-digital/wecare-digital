@@ -462,3 +462,41 @@ label:has(> input:is([type="checkbox"],[type="radio"])) { min-inline-size:0; ove
 :where(button,a)[data-wc-action][data-wc-action-glyph-less][data-wc-action-size="sm"]:not([data-wc-action="icon"]) { padding:4px 14px; }
 /* Selected state for shared Buttons used as chips or segmented choices. */
 button.btn[data-wc-action][aria-pressed="true"], button.btn[data-wc-action][aria-current="page"], button.btn[data-wc-action].is-selected { --wc-action-fill:var(--public-brand-lime); box-shadow:inset 0 -3px 0 var(--public-control-focus,#637b39)!important; font-weight:700!important; }
+
+/* Voice search is a branded action, not a quiet white icon. Match the shared
+   search skin in every actual recognition state, including standalone uses.
+   The explicit microphone marker prevents this exception reaching Home playback
+   or any other IconButton. Keep the existing hit area and single glyph surface. */
+@media(forced-colors:none) {
+  button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:not(:disabled):not(.is-unavailable) {
+    --wc-action-hover:var(--public-brand-lime);
+    background-color:var(--public-brand-lime)!important;
+    color:var(--public-forest-ink)!important;
+  }
+  button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:is(:disabled,.is-unavailable) {
+    background-color:var(--public-brand-lime)!important;
+    color:var(--public-forest-ink)!important;
+    opacity:.55!important;
+  }
+  /* Keep the integrated search's contrasting keyboard mark even on hover. */
+  :is([data-public-search-field],[data-public-picker-search]) > button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:focus-visible {
+    background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;
+    background-size:16px 2px!important;
+    background-position:center calc(100% - 9px)!important;
+    background-repeat:no-repeat!important;
+  }
+}
+@media(forced-colors:active) {
+  button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"] {
+    background-color:ButtonFace!important;
+    color:ButtonText!important;
+  }
+  button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:not(:disabled)[aria-pressed="true"] {
+    background-color:Highlight!important;
+    color:HighlightText!important;
+  }
+  button.voice-search-mic[data-voice-search-mic="true"][data-wc-action="icon"]:focus-visible {
+    outline:2px solid Highlight!important;
+    outline-offset:-2px!important;
+  }
+}
