@@ -33,29 +33,23 @@ interface Props {
   onDownloadCsv: () => void;
   onPrint: () => void;
   onEdit: () => void;
+  onPrepareCase?: () => void;
 }
 
-const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson, onDownloadCsv, onPrint, onEdit } ) => {
+const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson, onDownloadCsv, onPrint, onEdit, onPrepareCase } ) => {
   const h = model.header;
+  const reportId = React.useId();
   return (
-    <section className="gl-report" aria-labelledby="gl-report-heading">
+    <section className="gl-report" aria-labelledby={ reportId + '-report-heading' }>
       { h.synthetic ? <div className="gl-watermark" aria-hidden="true">SYNTHETIC</div> : null }
 
       {/* 1. Header */}
       <header className="gl-report-head">
-        <h2 id="gl-report-heading" tabIndex={ -1 } ref={ headingRef }>{ h.productName }: { h.title }</h2>
+        <h2 id={ reportId + '-report-heading' } tabIndex={ -1 } ref={ headingRef }>{ h.productName }: { h.title }</h2>
         { h.synthetic ? <p className="gl-banner"><strong>SYNTHETIC:</strong> this record is test data, not a real assessment.</p> : null }
-        <dl className="gl-meta">
-          <div><dt>Project</dt><dd>{ h.projectName }</dd></div>
-          <div><dt>Site</dt><dd>{ h.siteLabel }</dd></div>
-          <div><dt>Generated</dt><dd>{ h.generatedAt }</dd></div>
-          <div><dt>Report ID</dt><dd>{ h.reportId }</dd></div>
-          <div><dt>Engine version</dt><dd>{ h.engineVersion }</dd></div>
-          <div><dt>Inputs hash</dt><dd className="gl-hash">{ h.inputsHash }</dd></div>
-        </dl>
-        <p>{ h.registryText }</p>
         <div className="gl-actions gl-no-print">
-          <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onDownloadJson }>Download JSON</Button>
+          { onPrepareCase && <Button variant="primary" className="gl-btn gl-btn-primary" onClick={ onPrepareCase }>Use estimate in a case</Button> }
+          <Button variant={ onPrepareCase ? 'secondary' : 'primary' } className="gl-btn" onClick={ onDownloadJson }>Download JSON</Button>
           <Button variant="secondary" className="gl-btn" onClick={ onDownloadCsv }>Download CSV</Button>
           <Button variant="secondary" className="gl-btn" onClick={ onPrint }>Print view</Button>
           <Button variant="secondary" className="gl-btn" onClick={ onEdit }>Edit inputs and rerun</Button>
@@ -63,15 +57,15 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       </header>
 
       {/* 2. Status line */}
-      <section aria-labelledby="gl-r-status">
-        <h3 id="gl-r-status">Status</h3>
+      <section aria-labelledby={ reportId + '-r-status' }>
+        <h3 id={ reportId + '-r-status' }>Status</h3>
         <p className="gl-status"><strong>{ model.status.text }</strong>. Label: <strong>{ model.status.label }</strong>.</p>
         <p>{ model.status.sentence }</p>
       </section>
 
       {/* 3. Result summary and headline */}
-      <section aria-labelledby="gl-r-summary">
-        <h3 id="gl-r-summary">Result summary</h3>
+      <section aria-labelledby={ reportId + '-r-summary' }>
+        <h3 id={ reportId + '-r-summary' }>Result summary</h3>
         <p className="gl-headline">{ model.headline }</p>
         <GlTable label="Result summary" hideHeader data={ model.summary } columns={ [
           { header: 'Item', rowHeader: true, render: ( r ) => r.label },
@@ -79,16 +73,26 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
         ] } />
       </section>
 
+      <dl className="gl-meta">
+        <div><dt>Project</dt><dd>{ h.projectName }</dd></div>
+        <div><dt>Site</dt><dd>{ h.siteLabel }</dd></div>
+        <div><dt>Generated</dt><dd>{ h.generatedAt }</dd></div>
+        <div><dt>Report ID</dt><dd>{ h.reportId }</dd></div>
+        <div><dt>Engine version</dt><dd>{ h.engineVersion }</dd></div>
+        <div><dt>Inputs hash</dt><dd className="gl-hash">{ h.inputsHash }</dd></div>
+      </dl>
+      <p>{ h.registryText }</p>
+
       {/* Inputs as entered */}
-      <section aria-labelledby="gl-r-inputs">
-        <h3 id="gl-r-inputs">Inputs as entered</h3>
+      <section aria-labelledby={ reportId + '-r-inputs' }>
+        <h3 id={ reportId + '-r-inputs' }>Inputs as entered</h3>
         <TextTable caption="Project inputs" rows={ model.inputs.project } />
         { model.inputs.lines.map( ( l ) => <TextTable key={ l.title } caption={ `${ l.title } inputs` } rows={ l.rows } /> ) }
       </section>
 
       {/* 4. Line detail */}
-      <section aria-labelledby="gl-r-lines">
-        <h3 id="gl-r-lines">Line detail</h3>
+      <section aria-labelledby={ reportId + '-r-lines' }>
+        <h3 id={ reportId + '-r-lines' }>Line detail</h3>
         { model.lineDetail.map( ( l ) => (
           <div key={ l.title } className="gl-line-detail">
             <h4>{ l.title }</h4>
@@ -104,8 +108,8 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       </section>
 
       {/* 5. Calculation trace */}
-      <section aria-labelledby="gl-r-trace">
-        <h3 id="gl-r-trace">Calculation steps</h3>
+      <section aria-labelledby={ reportId + '-r-trace' }>
+        <h3 id={ reportId + '-r-trace' }>Calculation steps</h3>
         <p>Each step shows the formula with your numbers, so you can redo it by hand. Steps use full precision. Rounding is applied only for display.</p>
         { model.trace.map( ( t ) => (
           <div key={ t.title }>
@@ -116,8 +120,8 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       </section>
 
       {/* 6. Emissions */}
-      <section aria-labelledby="gl-r-emissions">
-        <h3 id="gl-r-emissions">Emissions</h3>
+      <section aria-labelledby={ reportId + '-r-emissions' }>
+        <h3 id={ reportId + '-r-emissions' }>Emissions</h3>
         <p className={ model.emissions.status === 'UNKNOWN' ? 'gl-unknown' : '' }>
           { model.emissions.status === 'UNKNOWN' ? <span aria-hidden="true">⚠ </span> : null }
           <strong>{ model.emissions.heading }</strong>
@@ -127,8 +131,8 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
 
       {/* What-if (sensitivity) */}
       { model.sensitivity ? (
-        <section aria-labelledby="gl-r-whatif">
-          <h3 id="gl-r-whatif">What-if table</h3>
+        <section aria-labelledby={ reportId + '-r-whatif' }>
+          <h3 id={ reportId + '-r-whatif' }>What-if table</h3>
           { model.sensitivity.notes.map( ( n ) => <p key={ n }>{ n }</p> ) }
           { model.sensitivity.errors.map( ( n ) => <p key={ n } className="gl-error-text"><span aria-hidden="true">⚠ </span><strong>Error:</strong> { n }</p> ) }
           <GlTable label="What-if results by percent change in price and operating hours" tableClassName="gl-table gl-grid-table" data={ model.sensitivity.rows } columns={ [
@@ -142,14 +146,14 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       ) : null }
 
       {/* 7. Assumptions */}
-      <section aria-labelledby="gl-r-assumptions">
-        <h3 id="gl-r-assumptions">Assumptions</h3>
+      <section aria-labelledby={ reportId + '-r-assumptions' }>
+        <h3 id={ reportId + '-r-assumptions' }>Assumptions</h3>
         <ul>{ model.assumptions.map( ( a ) => <li key={ a }>{ a }</li> ) }</ul>
       </section>
 
       {/* 8. Missing data */}
-      <section aria-labelledby="gl-r-missing">
-        <h3 id="gl-r-missing">Missing data</h3>
+      <section aria-labelledby={ reportId + '-r-missing' }>
+        <h3 id={ reportId + '-r-missing' }>Missing data</h3>
         { model.inputProblems.length > 0 ? (
           <ul>{ model.inputProblems.map( ( p ) => <li key={ p }>{ p }</li> ) }</ul>
         ) : null }
@@ -163,21 +167,21 @@ const AssessmentReport: React.FC<Props> = ( { model, headingRef, onDownloadJson,
       </section>
 
       {/* 9. Next actions */}
-      <section aria-labelledby="gl-r-next">
-        <h3 id="gl-r-next">Next actions</h3>
+      <section aria-labelledby={ reportId + '-r-next' }>
+        <h3 id={ reportId + '-r-next' }>Next actions</h3>
         <ul>{ model.nextActions.map( ( a ) => <li key={ a }>{ a }</li> ) }</ul>
         <p className="gl-no-print">{ model.optionalHelp.text } <a href={ model.optionalHelp.href }>Contact us</a></p>
       </section>
 
       {/* 10. Limits and disclaimer */}
-      <section aria-labelledby="gl-r-limits">
-        <h3 id="gl-r-limits">Limits of this report</h3>
+      <section aria-labelledby={ reportId + '-r-limits' }>
+        <h3 id={ reportId + '-r-limits' }>Limits of this report</h3>
         { model.limits.map( ( l ) => <p key={ l }>{ l }</p> ) }
       </section>
 
       {/* Reproduction block */}
-      <section aria-labelledby="gl-r-repro">
-        <h3 id="gl-r-repro">Reproduction block</h3>
+      <section aria-labelledby={ reportId + '-r-repro' }>
+        <h3 id={ reportId + '-r-repro' }>Reproduction block</h3>
         <ul className="gl-repro">{ model.reproduction.map( ( r ) => <li key={ r }>{ r }</li> ) }</ul>
       </section>
     </section>
