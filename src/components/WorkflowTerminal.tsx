@@ -854,16 +854,32 @@ const WorkflowTerminal: React.FC = () => {
           box-shadow:inset 0 -2px 0 transparent;
           transition:background .2s cubic-bezier(.33,0,.24,1),color .2s cubic-bezier(.33,0,.24,1),box-shadow .2s cubic-bezier(.33,0,.24,1);
         }
+        /* Dark terminal chrome: retain the shared IconButton semantics and hit target, but
+           opt this control alone out of the V6 painted button and glyph disc. Keep its
+           existing contrasting playback colours rather than the ordinary forest ink. */
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]){
+          --wc-action-glyph-fill:transparent;
+          --wc-action-ink:currentColor;
+          background:transparent!important;
+          color:#f0a818!important;
+        }
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"].is-paused){color:#3da35a!important}
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:hover),
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:#d1f470!important}
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:#d1f470!important}
+        @media(forced-colors:active){
+          :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:Highlight!important}
+        }
         /* Same interaction language on desktop and mobile: the control gets a lime rail
            underneath instead of relying only on a tinted rectangle. Desktop keeps the compact
            one-row chrome because it has enough width; mobile still promotes this control to its
            dedicated second row. */
         .wt-play:hover,.wt-play:focus-visible{
-          background:rgba(209,244,112,.08);
+          background:transparent;
           color:#d1f470;
           box-shadow:inset 0 -2px 0 #d1f470;
         } :global([data-wcs="components-workflowterminal"].wt-play:hover), :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
-          background:rgba(209,244,112,.08);
+          background:transparent;
           color:#d1f470;
           box-shadow:inset 0 -2px 0 #d1f470;
         }
@@ -1197,22 +1213,22 @@ const WorkflowTerminal: React.FC = () => {
             box-shadow:inset 0 -2px 0 transparent;
           }
           .wt-play:hover{
-            background:rgba(209,244,112,.08);
+            background:transparent;
             color:#d1f470;
             box-shadow:inset 0 -2px 0 #d1f470;
           } :global([data-wcs="components-workflowterminal"].wt-play:hover){
-            background:rgba(209,244,112,.08);
+            background:transparent;
             color:#d1f470;
             box-shadow:inset 0 -2px 0 #d1f470;
           }
           .wt-play:focus-visible{
-            background:rgba(209,244,112,.08);
+            background:transparent;
             color:#d1f470;
             outline:2px solid #d1f470;
             outline-offset:-2px;
             box-shadow:inset 0 -2px 0 #d1f470;
           } :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
-            background:rgba(209,244,112,.08);
+            background:transparent;
             color:#d1f470;
             outline:2px solid #d1f470;
             outline-offset:-2px;

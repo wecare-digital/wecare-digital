@@ -741,9 +741,24 @@ try {
               await verifyMenu(page, name, width, height, touch);
               const playback = page.locator('.wt-play');
               await playback.waitFor({state: 'visible'});
+              const playbackSkin = () => playback.evaluate(el => {
+                const style=getComputedStyle(el), glyph=el.querySelector('[data-wc-action-glyph]'), svg=el.querySelector('.wt-play-icon'), rect=el.getBoundingClientRect();
+                return {background:style.backgroundColor,glyphBackground:glyph&&getComputedStyle(glyph).backgroundColor,ink:svg&&getComputedStyle(svg).fill,width:rect.width,height:rect.height,forced:matchMedia('(forced-colors: active)').matches};
+              });
+              const checkPlaybackSkin = async () => {
+                const skin=await playbackSkin();
+                assert.ok(skin.width>=44&&skin.height>=44,name+': playback hit target');
+                if(!skin.forced){
+                  assert.equal(skin.background,'rgba(0, 0, 0, 0)',name+': transparent playback control');
+                  assert.equal(skin.glyphBackground,'rgba(0, 0, 0, 0)',name+': transparent playback glyph disc');
+                  assert.ok(['rgb(240, 168, 24)','rgb(61, 163, 90)','rgb(209, 244, 112)'].includes(skin.ink),name+': contrasting playback glyph');
+                }
+              };
+              await checkPlaybackSkin();
               const before = await playback.getAttribute('aria-label');
               await playback.click();
               await page.waitForFunction(previous => document.querySelector('.wt-play')?.getAttribute('aria-label') !== previous, before);
+              await checkPlaybackSkin();
               if (reducedMotion === 'reduce') await playback.click(); // restore paused preference
             }
             await page.evaluate(() => window.scrollTo(0, 0));
