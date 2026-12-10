@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const { has } = require('./lib/source_match.cjs');
 // Offline production source gate. Never imports handlers or invokes providers.
 // Kept under scripts/ because owner retired tests/ and .github/workflows/.
 const fs = require('node:fs');
@@ -23,11 +24,11 @@ const client = [
 ].join('\n');
 const inbound = read('amplify/functions/messaging/inbound-whatsapp-handler/handler.py');
 const sender = wire.slice(wire.indexOf('def _send_message('), wire.indexOf('def _send_text('));
-check(sender.includes("message.get('type') not in") &&
-      sender.includes("'template'") && !sender.includes("'interactive'"),
+check(has(sender, "message.get('type') not in") &&
+      has(sender, "'template'") && !sender.includes("'interactive'"),
       'Meta wire must allow approved templates and deny standalone interactive');
-check(outbound.includes('UNSUPPORTED_MESSAGE_TYPE') &&
-      outbound.includes("wire.get('type') in {") &&
+check(has(outbound, 'UNSUPPORTED_MESSAGE_TYPE') &&
+      has(outbound, "wire.get('type') in {") &&
       !outbound.slice(outbound.indexOf('def _send_direct_api('),
                       outbound.indexOf('def _send_direct_api(') + 800).includes("'interactive'"),
       'Outbound wire must reject unknown and interactive message types');
@@ -41,7 +42,7 @@ for (const retired of ['sendTestInteractive', 'sendTestFlow', 'sendTestProduct']
   check(!client.includes('export async function ' + retired + ' '),
         'Retired browser sender returned: ' + retired);
 }
-check(inbound.includes('nfm_reply'), 'Incoming template Flow reply parser missing');
+check(has(inbound, 'nfm_reply'), 'Incoming template Flow reply parser missing');
 
 const plivo = read('amplify/functions/messaging/plivo-answer/handler.py');
 const calling = read('amplify/functions/messaging/whatsapp-calling/handler.py');
@@ -53,14 +54,14 @@ const plivoAlert = plivo.slice(plivo.indexOf('def _send_post_call_sms('),
 const producer = alerts.slice(alerts.indexOf('def request_alert('),
                               alerts.indexOf('def qualifies_whatsapp_message('));
 check(!plivo.includes('POST_CALL_SMS_ENABLED =') &&
-      plivoAlert.includes('notif_alerts.request_alert(') &&
+      has(plivoAlert, 'notif_alerts.request_alert(') &&
       !plivoAlert.includes('boto3.client(') &&
-      producer.includes('if not flag("NOTIF_ALERT_PRODUCER_ENABLED"):') &&
+      has(producer, 'if not flag("NOTIF_ALERT_PRODUCER_ENABLED"):') &&
       producer.indexOf('if not flag("NOTIF_ALERT_PRODUCER_ENABLED"):') < producer.indexOf('client.invoke(') &&
-      alerts.includes('return os.environ.get(name, "").strip().lower() == "true"') &&
-      alerts.includes('if flag(f"NOTIF_ALERT_{c.upper()}_ENABLED")') &&
-      alerts.includes('if not flag("NOTIF_ALERT_RCS_HEADER_APPROVED")') &&
-      smsAdapter.includes('return SinchSmsAdapter(transport=None)'),
+      has(alerts, 'return os.environ.get(name, "").strip().lower() == "true"') &&
+      has(alerts, 'if flag(f"NOTIF_ALERT_{c.upper()}_ENABLED")') &&
+      has(alerts, 'if not flag("NOTIF_ALERT_RCS_HEADER_APPROVED")') &&
+      has(smsAdapter, 'return SinchSmsAdapter(transport=None)'),
       'Customer alerts must remain default-off, gated and fail closed; retired Plivo direct SMS must stay absent');
 const alertFlags = ['NOTIF_ALERT_PRODUCER_ENABLED', 'NOTIF_ALERT_SMS_ENABLED',
                     'NOTIF_ALERT_RCS_ENABLED', 'NOTIF_ALERT_RCS_HEADER_APPROVED',
@@ -75,9 +76,9 @@ check(!calling.includes('def _sms_sender_registered(') &&
       !calling.includes('SMS_SENDER_NOT_REGISTERED') &&
       !calling.includes("sms_on_call = body.get('smsOnCall')") &&
       !/def _send_(post_call|call_sms|auto)/.test(calling) &&
-      calling.includes("'smsOnCall': False") &&
-      calling.includes("'postCallWa': False") &&
-      calling.includes("'autoThumb': False"),
+      has(calling, "'smsOnCall': False") &&
+      has(calling, "'postCallWa': False") &&
+      has(calling, "'autoThumb': False"),
       'Calling SMS/follow-up auto-send must stay removed and config must report it off');
 const callingUi = read('src/components/workspace/whatsapp/calling.tsx');
 check(!callingUi.includes('setSmsOnCall') && !callingUi.includes('smsOnCall') &&
@@ -94,40 +95,40 @@ const definitions = read('src/lib/paymentFramework.ts');
 // route. Missing any one of them still blocks production.
 const unified = read('src/components/workspace/pay/UnifiedPaymentWorkspace.tsx');
 const customerPicker = read('src/components/workspace/pay/PaymentCustomerPicker.tsx');
-check(page.includes('<UnifiedPaymentWorkspace signOut={signOut} user={user} />') &&
+check(has(page, '<UnifiedPaymentWorkspace signOut={signOut} user={user} />') &&
       !page.includes('id="payment-type"') &&
-      unified.includes('id="payment-invoice-item"') && unified.includes('ITEMS.map') &&
-      unified.includes('<PaymentCustomerPicker') && unified.includes('<ItemPaymentProcess') &&
-      customerPicker.includes('api.searchContactsResult') &&
+      has(unified, 'id="payment-invoice-item"') && has(unified, 'ITEMS.map') &&
+      has(unified, '<PaymentCustomerPicker') && has(unified, '<ItemPaymentProcess') &&
+      has(customerPicker, 'api.searchContactsResult') &&
       !customerPicker.includes('!row.locked') &&
-      page.includes('<PaymentFramework section={section} />'),
+      has(page, '<PaymentFramework section={section} />'),
       'All29 must share one item selector, customer selector and per-item process setup');
 for (const role of ['payment', 'status', 'invoice', 'access']) {
-  check(definitions.includes('  ' + role + ':'), 'Payment framework template missing: ' + role);
+  check(has(definitions, '  ' + role + ':'), 'Payment framework template missing: ' + role);
 }
-check(framework.includes('OutgoingMessageContent'),
+check(has(framework, 'OutgoingMessageContent'),
       'Framework no longer shows full message/header/button content');
 // CollectOverview was deliberately retired when the canonical PayFlow workspace
 // took over Collect's invoice list and totals. Keep a *functional* guard against
 // stale lists and incorrect paid-state claims, but do not import deleted UI.
 const collect = read('src/components/workspace/pay/PayFlow.tsx');
-check(unified.includes('<PayFlow key={item.id}') &&
-      collect.includes('const loadInvoices = useCallback') &&
-      collect.includes('api.listInvoicesEngine( params )') &&
-      collect.includes("setInvoices( statusFilter === 'active' ? rows.filter") &&
-      collect.includes("paymentStatus === 'captured'") &&
-      collect.includes('setCustomers([])') &&
-      collect.includes('loadInvoices();'),
+check(has(unified, '<PayFlow key={item.id}') &&
+      has(collect, 'const loadInvoices = useCallback') &&
+      has(collect, 'api.listInvoicesEngine( params )') &&
+      has(collect, "setInvoices( statusFilter === 'active' ? rows.filter") &&
+      has(collect, "paymentStatus === 'captured'") &&
+      has(collect, 'setCustomers([])') &&
+      has(collect, 'loadInvoices();'),
       'Collect must retain live invoice refresh, customer error reset, and paid-state guard');
 
 // The old Collect overview is unmounted. Guard the actual read-only ledger.
 const ledgerSource = read('src/components/workspace/pay/InvoiceRecords.tsx');
-check(page.includes('<InvoiceRecords') &&
-      ledgerSource.includes('request !== loadRequest.current') &&
-      ledgerSource.includes('setInvoices( [] )') &&
-      ledgerSource.includes('request === loadRequest.current') &&
-      ledgerSource.includes('request !== logRequest.current') &&
-      ledgerSource.includes('request === logRequest.current'),
+check(has(page, '<InvoiceRecords') &&
+      has(ledgerSource, 'request !== loadRequest.current') &&
+      has(ledgerSource, 'setInvoices( [] )') &&
+      has(ledgerSource, 'request === loadRequest.current') &&
+      has(ledgerSource, 'request !== logRequest.current') &&
+      has(ledgerSource, 'request === logRequest.current'),
       'Active invoice ledger must clear stale rows and ignore superseded responses');
 const esbuild = require('esbuild');
 const vm = require('node:vm');
@@ -150,18 +151,18 @@ check(grouped.INR?.billed === 150 && grouped.INR?.collected === 150 &&
 const emptyTotals = loadedLedger.exports.invoiceTotalsByCurrency([]);
 check(Object.keys(emptyTotals).length === 0, 'Empty ledger must not invent totals');
 const vault = read('src/components/workspace/pay/VaultWorkbench.tsx');
-check(vault.includes('deliveryRequest') && vault.includes('listRequest'),
+check(has(vault, 'deliveryRequest') && has(vault, 'listRequest'),
       'Vault stale file/response identity guard missing');
 const contribute = read('src/components/workspace/pay/ContributePaymentPlan.tsx');
 // The rebuilt Contribute header intentionally says "Customer pays", not the
 // retired "Live customer total:" text. Require a read-only server quote and
 // display of its returned total, including correct loading/unavailable states.
-check(contribute.includes('fetchContributionPrice()') &&
-      contribute.includes('price.available ? price.breakdown : undefined') &&
-      contribute.includes('Customer pays') &&
-      contribute.includes('b?money(b.totalPayablePaise)') &&
-      contribute.includes("'Quote unavailable'") &&
-      contribute.includes('<ContributeStaffControls') && contribute.includes('price={price}'),
+check(has(contribute, 'fetchContributionPrice()') &&
+      has(contribute, 'price.available ? price.breakdown : undefined') &&
+      has(contribute, 'Customer pays') &&
+      has(contribute, 'b?money(b.totalPayablePaise)') &&
+      has(contribute, "'Quote unavailable'") &&
+      has(contribute, '<ContributeStaffControls') && has(contribute, 'price={price}'),
       'Contribute must present the server-quoted amount with safe loading states');
 
 if (failures.length) {

@@ -198,10 +198,10 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
     <>
       <Header />
       <div className="ag-shell">
-        <div className="ag-centre">
+        <main className="ag-centre">
           <ActionFeedbackSlot />
           { children }
-        </div>
+        </main>
         <div className="ag-public-share"><ErrorBoundary fallback={ null }><PublicShare /></ErrorBoundary></div>
         <Footer />
       </div>

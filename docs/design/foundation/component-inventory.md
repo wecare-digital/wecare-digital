@@ -37,7 +37,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 | Local search inputs in Workspace files | 7 | 2 (see below) |
 | Local toggle/switch classes | 15 | 8 |
 | Raw `<button` tags (ratchet only) | 796 | 15 |
-| Shared `Button variant="bare"` (structural controls, ratchet) | not measured | 68 |
+| Shared `Button variant="bare"` (structural controls, ratchet) | not measured | 63 |
 | `type="checkbox"` inputs (ratchet only) | 44 | 2 |
 
 ### Migrated
@@ -71,7 +71,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
   - `service-switch` (`pages/workspace/service`): navigation wrapper of section chips (now `Button`). Not a control.
 - Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
 - Typography roles: owned by `tokens.css`. Page-local re-declarations of the enlarged body, form and CTA sizes were removed from `PublicPageFoundation`, `HomeMobilePilotStyles`, `ClosingBand`, `pages/index.tsx` and `ProductPage`. Nano Climate and compare inputs read `--public-mobile-form-font-size`.
-- Raw `<button>`: 15 left, listed below with the reason. Everything else moved to `Button`, `IconButton`, `Tabs` or `Switch`; 68 structural controls use `Button variant="bare"` (listed below). After the rebase on `wecare.digital` (#3147, #3148, #3149 merged) the 12 buttons formerly owned by #3147 are gone: `GetPage`, `WebsiteNonpaymentJourney`, `AppointmentPlanner` and the Elsewhere Checkout action arrived as `Button` from #3147, `PillButton` became a `Button`/`ActionLink` adapter, and this branch moved the Elsewhere travel tabs and preference chips and the Drop Docs preview Remove action.
+- Raw `<button>`: 15 left, listed below with the reason. Everything else moved to `Button`, `IconButton`, `Tabs` or `Switch`; 63 structural controls use `Button variant="bare"` (listed below). After the rebase on `wecare.digital` (#3147, #3148, #3149 merged) the 12 buttons formerly owned by #3147 are gone: `GetPage`, `WebsiteNonpaymentJourney`, `AppointmentPlanner` and the Elsewhere Checkout action arrived as `Button` from #3147, `PillButton` became a `Button`/`ActionLink` adapter, and this branch moved the Elsewhere travel tabs and preference chips and the Drop Docs preview Remove action.
 - The checkout status local spinner was removed in #3126. Re-measure the complete tree before lowering remaining legacy ceilings.
 
 
@@ -91,7 +91,7 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 | `src/components/VayuLokReferenceTimeline.tsx` | 1 | Specialist forecast reference cards |
 | `src/components/VayuLokUiPrimitives.tsx` | 3 | Nano Climate specialist primitives (compact pill, data card, icon action) used only by the scientific views |
 
-### Structural controls on `Button variant="bare"` (68)
+### Structural controls on `Button variant="bare"` (63)
 
 `bare` keeps the shared button behaviour (type default, ref, busy guard) without the V6 look. It is used only where the control is a list row, option, menu item, scrim or composite card whose own class owns a block layout. `bareButtonUses` is a budget that may only go down: every new use needs a row below, and a bare control that gains an approved accessible name or V6 look moves to `Button` or `IconButton` and lowers the ratchet.
 
@@ -109,7 +109,7 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 | `src/components/TemplateSender.tsx` | 1 | Place autocomplete option row |
 | `src/components/RotatingPill.tsx` | 1 | Headline animation pause overlay (a11y motion control) |
 | `src/components/WorkspaceShell.tsx` | 1 | Profile scrim (tabIndex -1 overlay) |
-| `src/components/VayuLok*.tsx` | 10 | Specialist scientific controls (units in two places, compare, location copy, pollutant info, session alerts, Air/Weather) |
+| `src/components/VayuLok*.tsx` | 7 | Specialist scientific controls (units in two places, pollutant info, Air/Weather choices). The location copy action, session alert toggle and compare retry moved to `IconButton` and `Button` |
 | `src/pages/workspace/engage/inbox/index.tsx` | 5 | Conversation rows, template and quick-reply rows, emoji grid cells, unlabelled media remove glyph (`✕`). The original markup (baseline 0ef924902) has no aria-label or title, so an `IconButton` would need a new accessible name; documented bare |
 | `src/components/workspace/channels/Sms.tsx`, `Voice.tsx` | 2 | Unlabelled recipient tag remove glyph. The original markup has no aria-label or title, so it stays bare until an accessible name is approved |
 | `src/components/workspace/customers/ManageData.tsx` | 2 | Whole customer rows |
@@ -124,7 +124,6 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 | `src/components/workspace/commerce/Catalog.tsx`, `Orders.tsx` | 2 | Product row, mobile order card |
 | `src/components/workspace/channels/RcsTemplates.tsx` | 1 | Template type card (title and description) |
 | `src/components/workspace/platform/LambdaFunctions.tsx`, `SystemArchitecture.tsx` | 4 | Category count cards and full-width function expand rows |
-| `src/components/workspace/platform/DesignReference.tsx` | 2 | Specimen glyph samples |
 | `src/components/workspace/seo/PagesManager.tsx` | 1 | Audit result row |
 | `src/components/workspace/service/VaultJourneyPreview.tsx` | 1 | Journey step cards |
 | `src/pages/workspace/task/index.tsx` | 1 | Status count cards |
@@ -174,7 +173,7 @@ Additional screen-local feedback: WhatsApp scripts, subscribe settings, migratio
 | Reference archive | Five references documented in [samples/README.md](samples/README.md). References 1, 3 and 4 come from one SVG. Five original raster references are archived in `samples/originals/` with a checksum manifest |
 | Concepts | `v6-more-products.svg` and `v13-account-legal-review.svg` moved to [concepts/](concepts/) so `samples/` holds only the references |
 | Dead CSS and duplicate icons | A grep of `ui-` and `wc-` selectors in `src/styles` found no class without a user in source. Nothing was removed. No duplicate icon implementation was proven unused |
-| Ratchet | Recomputed after the rebase: tables 0, toggles 8, raw buttons 15, bare structural buttons 68, checkboxes 2 |
+| Ratchet | Recomputed after the rebase: tables 0, toggles 8, raw buttons 15, bare structural buttons 63, checkboxes 2 |
 | Remaining migrations | 15 raw buttons and 8 local toggle classes listed above with reasons; no raw table remains |
 | Device acceptance | Pending (cannot be done in this environment) |
 | Screen-reader acceptance | Pending |
