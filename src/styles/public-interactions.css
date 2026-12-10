@@ -85,7 +85,7 @@
     font:400 var(--public-menu-search-size)/1.4 var(--font-sans);
   }
   :is([data-public-search-field],[data-public-picker-search]) > .voice-search-status.is-active .voice-search-waves {display:flex; align-items:center; gap:3px; flex:none; block-size:22px}
-  .voice-search-waves i {display:block; inline-size:4px; block-size:16px; border-radius:4px; background:var(--public-brand-lime); animation:public-voice-wave 1.2s ease-in-out infinite}
+  .voice-search-waves i {display:block; inline-size:4px; block-size:16px; border-radius:4px; background:#b2d94c; animation:public-voice-wave 1.2s ease-in-out infinite}
   .voice-search-waves i:nth-child(2) {block-size:22px; animation-delay:-.25s}
   .voice-search-waves i:nth-child(3) {animation-delay:-.5s}
   @keyframes public-voice-wave {0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
