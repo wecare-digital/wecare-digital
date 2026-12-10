@@ -93,6 +93,8 @@ def main() -> int:
         subprocess.run(["node", str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
     print("== legalcheck.js ==", flush=True)
     subprocess.run(["node", str(ROOT / "tools" / "audit" / "legalcheck.js")], cwd=ROOT, check=True)
+    print("== check_gst_export.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_gst_export.py")], cwd=ROOT, check=True)
     print("== check_catalogue_display_skus.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_catalogue_display_skus.py")],
                    cwd=ROOT, check=True)

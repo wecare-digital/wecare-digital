@@ -1,0 +1,308 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Staff-only GST draft exports with read-only fiscal sources and an immutable audit snapshot.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "arch": "Existing staff HTTP API JWT -> on-demand Lambda -> invoice records and retained audit table",
+      "must": [
+        "Never mutate invoice, item, or sequence tables",
+        "No public endpoint or automatic filing"
+      ]
+    }
+  },
+  "Parameters": {
+    "ApiId": {
+      "Type": "String"
+    },
+    "AuthorizerId": {
+      "Type": "String"
+    },
+    "SellerGstin": {
+      "Type": "String",
+      "AllowedPattern": "[0-9]{2}[A-Z0-9]{13}"
+    },
+    "TablePrefix": {
+      "Type": "String",
+      "Default": "stack-wecare-digital",
+      "AllowedPattern": "[A-Za-z0-9_-]+"
+    }
+  },
+  "Resources": {
+    "ExportTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Immutable draft export audit snapshots",
+          "must": [
+            "Retain financial evidence",
+            "No expiry or deletion permission"
+          ]
+        }
+      },
+      "Properties": {
+        "TableName": {
+          "Fn::Sub": "${TablePrefix}-GstExportsTable"
+        },
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "period",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "exportId",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "period",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "exportId",
+            "KeyType": "RANGE"
+          }
+        ],
+        "SSESpecification": {
+          "SSEEnabled": true
+        },
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true
+        },
+        "DeletionProtectionEnabled": true
+      }
+    },
+    "LogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Sub": "/aws/lambda/${AWS::StackName}"
+        },
+        "RetentionInDays": 30
+      }
+    },
+    "Role": {
+      "Type": "AWS::IAM::Role",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Dedicated least-privilege export execution",
+          "must": [
+            "Only read source tables",
+            "Only append export snapshots"
+          ]
+        }
+      },
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "gst-export",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:Scan"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-InvoicesTable"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-CommerceKeys"
+                    }
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "dynamodb:Query"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}-InvoiceItemsTable"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "dynamodb:PutItem",
+                  "Resource": {
+                    "Fn::GetAtt": [
+                      "ExportTable",
+                      "Arn"
+                    ]
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}:*"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "Function": {
+      "Type": "AWS::Lambda::Function",
+      "DependsOn": "LogGroup",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "On-demand staff report isolated from payment engine",
+          "must": [
+            "Require gateway-verified Admin access token",
+            "Export only acknowledged drafts",
+            "Use exact Decimal calculations"
+          ]
+        }
+      },
+      "Properties": {
+        "FunctionName": {
+          "Ref": "AWS::StackName"
+        },
+        "Runtime": "python3.13",
+        "Handler": "index.handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "Role",
+            "Arn"
+          ]
+        },
+        "Timeout": 25,
+        "MemorySize": 512,
+        "ReservedConcurrentExecutions": 2,
+        "Environment": {
+          "Variables": {
+            "INVOICES_TABLE": {
+              "Fn::Sub": "${TablePrefix}-InvoicesTable"
+            },
+            "INVOICE_ITEMS_TABLE": {
+              "Fn::Sub": "${TablePrefix}-InvoiceItemsTable"
+            },
+            "COMMERCE_KEYS_TABLE": {
+              "Fn::Sub": "${TablePrefix}-CommerceKeys"
+            },
+            "GST_EXPORTS_TABLE": {
+              "Ref": "ExportTable"
+            },
+            "SELLER_GSTIN": {
+              "Ref": "SellerGstin"
+            }
+          }
+        },
+        "Code": {
+          "ZipFile": "__GST_EXPORT_SOURCE__"
+        }
+      }
+    },
+    "Integration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiId"
+        },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::GetAtt": [
+            "Function",
+            "Arn"
+          ]
+        },
+        "PayloadFormatVersion": "2.0",
+        "TimeoutInMillis": 28000
+      }
+    },
+    "Permission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "Function"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceAccount": {
+          "Ref": "AWS::AccountId"
+        },
+        "SourceArn": {
+          "Fn::Sub": "arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${ApiId}/prod/POST/gst/exports"
+        }
+      }
+    },
+    "Route": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "DependsOn": "Permission",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Authenticated workspace endpoint",
+          "must": [
+            "JWT authorizer required; do not switch to NONE"
+          ]
+        }
+      },
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiId"
+        },
+        "RouteKey": "POST /gst/exports",
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "AuthorizerId"
+        },
+        "Target": {
+          "Fn::Join": [
+            "/",
+            [
+              "integrations",
+              {
+                "Ref": "Integration"
+              }
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Lambda": {
+      "Description": "GST draft Lambda",
+      "Value": {
+        "Ref": "Function"
+      }
+    },
+    "AuditTable": {
+      "Description": "Retained export audit table",
+      "Value": {
+        "Ref": "ExportTable"
+      }
+    },
+    "Route": {
+      "Description": "Authenticated API route",
+      "Value": {
+        "Ref": "Route"
+      }
+    }
+  }
+}
