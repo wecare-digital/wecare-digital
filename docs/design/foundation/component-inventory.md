@@ -93,7 +93,7 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 
 ### Structural controls on `Button variant="bare"` (68)
 
-`bare` keeps the shared button behaviour (type default, ref, busy guard) without the V6 look. It is used only where the control is a list row, option, menu item, scrim or composite card whose own class owns a block layout.
+`bare` keeps the shared button behaviour (type default, ref, busy guard) without the V6 look. It is used only where the control is a list row, option, menu item, scrim or composite card whose own class owns a block layout. `bareButtonUses` is a budget that may only go down: every new use needs a row below, and a bare control that gains an approved accessible name or V6 look moves to `Button` or `IconButton` and lowers the ratchet.
 
 | File | Uses | Reason |
 | --- | --- | --- |

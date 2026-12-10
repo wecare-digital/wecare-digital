@@ -79,7 +79,9 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
       setRows( found ); setCursor( next ); setState( 'ready' );
     } )();
     return () => { live.current = false; run.abort(); };
-  // The route remounts this component on every selection change.
+  // Deliberately keyed on `revision` only: the effect reads `selection`, `readOrders` and `expire`,
+  // but the route remounts this component on every selection change, and re-running on a new
+  // closure identity would restart the owner-scoped history read and abort the one in flight.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ revision ] );
   const more = async () => {
