@@ -31,3 +31,42 @@ Baseline failure fixed at its cause: `verify_foundation_adoption.mjs` clicked `g
 ### Deployment 1329
 
 No CI run 1329 exists on the current line. The number belongs to `.github/workflows/foundation-acceptance-1329.yml` on branch `qa/foundation-acceptance-1329` ("Exact production foundation acceptance"), whose runs 1 and 2 (head `3641cdf2`, `7464b52a`) failed in step "Run both acceptance suites". CI workflow run number 1329 is an old `CI` pull request run from 2026-12-01 (success). Amplify build numbers are not exposed through the GitHub API, so no Amplify deployment 1329 status could be verified. The likely cause of the acceptance branch failure is the test defect fixed above; that is not confirmed because the logs were not retrieved.
+
+## Acceptance (FEAT-003, head `bc0bc4349`)
+
+Fresh `npm run build` (exit 0), the exact `out/` export served by `scripts/serve_public_qa.mjs` on `https://127.0.0.1:4173`, Node 24, Playwright 1.56.1 Chromium headless shell. Synthetic data only.
+
+### Verified
+
+| Check | Result |
+| --- | --- |
+| `verify_public_task_containers.mjs` | 40 of 40 pass |
+| `verify_foundation_adoption.mjs` | 43 of 43 pass |
+| Browser scenarios total | 83 of 83 pass |
+| Screenshots | 81 PNG files regenerated (1440, 768, 390 LTR; 390 and 280 RTL; 280 LTR). Viewed: Auth 390 LTR, Blog 390 LTR, Elsewhere Visa 280 RTL. No overflow, clipping or control regression seen in those three. The other captures were checked only through the scripts' overflow and selector assertions, not by eye |
+| `check_legal_acceptance_contracts.cjs` | pass |
+| `check_public_acceptance_contracts.mjs`, `check_public_site_foundation.mjs` | pass |
+| `check_foundation_legacy_ratchet.cjs` | pass (rawButtonTags 229, rawCheckboxInputs 2, localToggleClasses 7) |
+| `check_action_ui_contracts.cjs`, `check_contextual_feedback.cjs` | pass |
+| `check_release_contracts.py` (venv interpreter) | exit 0 |
+| `npm run verify:content` (in build) | sitemap 1525 URLs, 0 failures; blog archive 1424 posts, 0 failures |
+| `audit_route_auth.py` | ran; reports 0 OPEN routes for the first API and one UNRESOLVED route (`GET /esg/v1/health`, handler source not found) |
+
+### Not verified
+
+- Live AWS or deployed backend behaviour (authenticated, payment, Lambda package match). The route auth audit reads the gateway through the sandbox role and does not prove the production account state.
+- Real devices, WebKit, Firefox, physical foldables, screen readers (NVDA, VoiceOver, TalkBack, Narrator), 200% text and 400% zoom.
+- Axe and the full multi-browser acceptance suite, `npm run qa:public-design` (needs `playwright` in the repo), `check_layout_overflow.cjs`, `audit_public_acceptance.mjs`.
+- Authenticated Workspace screens in a browser (behind sign-in; covered only by source contracts and build).
+- Field Core Web Vitals, Search Console, live `robots.txt`.
+- Amplify deployment 1329 (see Baseline).
+
+### Observations
+
+- Logo images render as broken-image placeholders in the captures. The QA server serves a static export without the CDN, so this is not confirmed as a defect or as an artefact; check on a deployed build.
+
+### Remaining
+
+- Run the manual and multi-browser acceptance listed in the accessibility document.
+- `rawButtonTags` 229 remain; classification is in `docs/design/foundation/component-inventory.md`.
+- Browser acceptance is not in `.github/workflows/ci.yml`; left unchanged so the required job name and runtime stay as they are.

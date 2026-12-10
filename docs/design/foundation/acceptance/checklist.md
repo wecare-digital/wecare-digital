@@ -16,3 +16,7 @@ SEO (public, no sign-in):
 
 Operations:
 - [ ] Amplify job succeeds on first attempt or exactly one auto-retry occurs per commit
+
+## Last run (head bc0bc4349)
+
+Automated only: 83 of 83 Chromium scenarios, content and SEO static checks, legal and action contracts. Not run: device, foldable, screen-reader, Search Console, Amplify checks. See [cleanup verification](../../../audit/2026-12-cleanup-verification.md).

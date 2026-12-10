@@ -33,3 +33,7 @@ Check with PageSpeed Insights or Lighthouse on mobile. Reserve space for images 
 ## Open item
 
 Live retrieval of `robots.txt` failed during the audit (V12), so the deployed file was not confirmed. The checked-in `public/robots.txt` was read instead. Re-check by fetching `https://wecare.digital/robots.txt` and Search Console's robots.txt report.
+
+## Last run (head bc0bc4349)
+
+`npm run verify:content`: sitemap 1525 URLs, unique, 0 failures; blog archive 1424 posts, 0 failures. The deployed `robots.txt` and Search Console were not checked.
