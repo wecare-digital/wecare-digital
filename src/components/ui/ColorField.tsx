@@ -304,7 +304,7 @@ const ColorField: React.FC<ColorFieldProps> = ( {
                         ) ) }
                     </div>
 
-                    <div className="ui-color-hex">
+                    <div className="ui-color-hex" data-public-integrated-field="">
                         <label className="ui-color-hex-label" htmlFor={ hexId }>Hex</label>
                         <input
                             type="text"
@@ -314,7 +314,7 @@ const ColorField: React.FC<ColorFieldProps> = ( {
                             spellCheck={ false }
                             autoComplete="off"
                             inputMode="text"
-                            placeholder="#rrggbb"
+                            placeholder="#RRGGBB" data-public-neutral-placeholder=""
                             onChange={ e => setHexText( e.target.value ) }
                             onBlur={ commitHexText }
                             onKeyDown={ e => {
