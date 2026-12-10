@@ -22,3 +22,7 @@ The application records versioned Terms agreement and Privacy acknowledgement be
 5. Record browser/device and backend test evidence against the deployed revision.
 
 No document text, URL, version identifier, payment policy, or authorization rule is changed by the UI clarification.
+
+## Last run (head bc0bc4349)
+
+`node scripts/check_legal_acceptance_contracts.cjs` passed. Steps 1 to 5 above need a deployed non-production account and were not run.

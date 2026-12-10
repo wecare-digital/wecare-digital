@@ -13,3 +13,7 @@ Check each item against the live gallery and the touched screens. Record the com
 - [ ] Public URLs, titles and metadata are unchanged.
 
 Contract checks: `node scripts/check_public_design_reference.cjs`, `node scripts/check_action_ui_contracts.cjs`. The Playwright check `scripts/verify_public_design_reference.mjs` needs a browser.
+
+## Last run (head bc0bc4349)
+
+Chromium headless shell only, via `verify_public_task_containers.mjs` and `verify_foundation_adoption.mjs` at 1440, 768, 390 and 280px, LTR and RTL (83 of 83 pass). Three screenshots were reviewed by eye with no defect. The checklist items above remain unticked because they are not confirmed on a real device or at 200% zoom.
