@@ -13,7 +13,6 @@ import BlogTags from './BlogTags';
 import RssIcon from './RssIcon';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { publicActionText } from '../lib/publicActionNotices';
-import Button from './ui/Button';
 
 /** Anew's editorial shelf. Keep the crawlable seed and fetch the full shared blog
  * index only when the panel approaches the viewport. As on Shop and Blog, the

@@ -80,6 +80,8 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize;
   icon?: ButtonIcon;
   iconOnly?: boolean;
+  /** Set false for chips, segmented choices and list-row actions that carry no trailing action disc. */
+  glyph?: boolean;
   ariaLabel?: string;
   loading?: boolean;
   /** V7 contextual result. Pair with useActionStatus; labels are caller-provided. */
@@ -93,6 +95,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   size = 'md',
   icon,
   iconOnly = false,
+  glyph = true,
   ariaLabel,
   loading: loadingProp = false,
   status = 'idle',

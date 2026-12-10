@@ -20,7 +20,6 @@ import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { featureFlags } from '../../config/featureFlags';
 import { parseRequestSelection, requestHref, requestSignInHref, needsOrder, type RequestSelection } from '../../lib/orderActionRoute';
-import Button from '../../components/ui/Button';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const LABELS = {

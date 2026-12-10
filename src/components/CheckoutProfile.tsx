@@ -9,7 +9,6 @@ import AddressFields, {
   AddressDraft, EMPTY_ADDRESS_DRAFT, StoredAddress,
   addressDraftValid, addressPayload, draftFromStored,
 } from './AddressFields';
-import Button from './ui/Button';
 
 const PROFILE_URL = `${process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api'}/customer/profile`;
 

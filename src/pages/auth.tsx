@@ -18,7 +18,6 @@ import { restoreSession } from '../lib/customerAuth';
 import { safeLocalReturnPath } from '../lib/safeReturnPath';
 import { canonicalMenuDestination, verifiedMenuReturn } from '../lib/customerMenuDestination';
 import AuthCustomerProfileReview from '../components/public/AuthCustomerProfileReview';
-import Button from '../components/ui/Button';
 
 type AuthPhase = 'phone' | 'code' | 'registration';
 
