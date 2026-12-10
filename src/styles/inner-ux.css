@@ -3021,17 +3021,51 @@ html {
   box-shadow: none !important;
 }
 
-/* Amplify-hosted auth actions use the same Home CTA instead of a parallel button language. */
+/* Amplify-hosted auth actions use the shared V6 action silhouette (54px, 13px radius,
+   trailing circular glyph) instead of a parallel pill language. The Authenticator markup is
+   third-party, so the glyph is drawn with ::after exactly as [data-wc-action-arrow] does. */
 .amplify-button--primary {
-  min-height: 52px !important;
-  padding-inline: 24px !important;
-  border: 2px solid #1a1a1a !important;
-  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-height: var(--public-form-control-height, 54px) !important;
+  padding: 9px 10px 9px 16px !important;
+  padding-inline: 16px 10px !important;
+  border: 0 !important;
+  border-radius: var(--public-cta-radius, 13px) !important;
   background: #d1f470 !important;
   color: var(--text) !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  text-align: start !important;
+}
+.amplify-button--primary::after {
+  content: "";
+  box-sizing: border-box;
+  flex: 0 0 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  background-color: var(--public-action-primary-glyph-fill, #e8f5bd);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a1a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14m-6-6 6 6-6 6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px;
+}
+.amplify-button--primary:dir(rtl)::after { scale: -1 1; }
+/* Secondary Amplify controls keep the 44px target and the Home action type. */
+.amplify-button--link {
+  min-height: 44px !important;
+  border-radius: var(--public-cta-radius, 13px) !important;
   font-size: 17px !important;
   font-weight: 600 !important;
+}
+.amplify-field__show-password {
+  min-inline-size: 44px !important;
+  min-block-size: 44px !important;
+  border-radius: var(--public-cta-radius, 13px) !important;
 }
 .amplify-button--primary:hover:not(:disabled) {
   background: #fff !important;

@@ -204,7 +204,7 @@
    TABS
    ======================================== */
 .layout .main-content .tab,
-.layout .main-content .tabs button:not([data-wc-action]),
+.layout .main-content .tabs:not([data-wc-tabs]) button:not([data-wc-action]),
 .layout .main-content .tabs-nav button:not([data-wc-action]) {
   background: #ffffff !important;
   color: var(--text) !important;
@@ -213,13 +213,13 @@
 }
 
 .layout .main-content .tab:hover,
-.layout .main-content .tabs button:hover:not([data-wc-action]) {
+.layout .main-content .tabs:not([data-wc-tabs]) button:hover:not([data-wc-action]) {
   background: #f9fafb !important;
   border-color: #d1f470 !important;
 }
 
 .layout .main-content .tab.active,
-.layout .main-content .tabs button.active:not([data-wc-action]) {
+.layout .main-content .tabs:not([data-wc-tabs]) button.active:not([data-wc-action]) {
   background: #d1f470 !important;
   border-color: #d1f470 !important;
   color: var(--text) !important;

@@ -80,6 +80,7 @@ const Tabs: React.FC<TabsProps> = ({
           aria-selected={activeTab === item.id}
           tabIndex={focusableTab === item.id ? 0 : -1}
           data-tab-id={item.id}
+          data-public-ui=""
           className={`tab-btn ${activeTab === item.id ? 'active' : ''}`}
           onClick={() => handleClick(item.id, item.disabled)}
           onKeyDown={(e) => handleKeyDown(e, index)}

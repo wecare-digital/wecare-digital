@@ -243,17 +243,15 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <h3 style={ { fontSize: 15, fontWeight: 600, marginBottom: 12 } }>4.4 Button States</h3>
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 } }>
                             { [
-                                { label: 'Default', bg: '#fff', border: C.primary, color: C.text },
-                                { label: 'Hover', bg: C.bg2, border: C.primaryHover, color: C.text },
-                                { label: 'Active/Pressed', bg: '#e5e7eb', border: C.primary, color: C.text },
-                                { label: 'Focus', bg: '#fff', border: C.primary, color: C.text, shadow: `0 0 0 3px rgba(26,26,26,0.3)` },
-                                { label: 'Disabled', bg: '#fff', border: C.primary, color: C.text, opacity: 0.4 },
-                                { label: 'Loading', bg: C.lime, border: C.primary, color: C.primary },
+                                { label: 'Default' },
+                                { label: 'Hover' },
+                                { label: 'Active/Pressed' },
+                                { label: 'Focus' },
+                                { label: 'Disabled', disabled: true },
+                                { label: 'Loading', loading: true },
                             ].map( ( s, i ) => (
                                 <div key={ i } style={ { textAlign: 'center', padding: 12, background: '#f9fafb', borderRadius: 12 } }>
-                                    <div style={ { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '10px 18px', minHeight: 44, borderRadius: 13, border: `1.5px solid ${s.border}`, background: s.bg, color: s.color, fontSize: 14, fontWeight: 500, opacity: s.opacity || 1, boxShadow: s.shadow || 'none' } }>
-                                        { s.label === 'Loading' ? '⟳ Sending...' : s.label }
-                                    </div>
+                                    <Button variant="secondary" disabled={ s.disabled } loading={ s.loading }>{ s.loading ? 'Sending...' : s.label }</Button>
                                     <div style={ { marginTop: 8, fontSize: 11, color: C.text2 } }>{ s.label }</div>
                                 </div>
                             ) ) }
@@ -939,7 +937,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Footer */ }
                             <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderTop: `1px solid ${C.border}` } }>
                                 <span style={ { fontSize: 12, color: C.textMuted } }>0 / 4096 characters</span>
-                                <Button variant="bare" style={ { width: 40, height: 40, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 } }>➤</Button>
+                                <IconButton icon="send" ariaLabel="Send" />
                             </div>
                         </div>
 
@@ -1010,7 +1008,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 </div>
                                 <div style={ { padding: '8px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8, alignItems: 'center' } }>
                                     <input type="text" placeholder="Type a message..." style={ { flex: 1, height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
-                                    <Button variant="bare" style={ { width: 36, height: 36, borderRadius: '50%', background: C.lime, border: 'none', cursor: 'pointer', fontSize: 14 } }>➤</Button>
+                                    <IconButton icon="send" size="sm" ariaLabel="Send" />
                                 </div>
                             </div>
                         </div>

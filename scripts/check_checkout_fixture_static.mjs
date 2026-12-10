@@ -4,6 +4,8 @@ import { runInNewContext } from 'node:vm';
 import { initFocusedSessionHint } from './focused_fixture_session.mjs';
 import { allowedCheckoutStatic } from './checkout_fixture_static.mjs';
 
+import { createRequire as __cr } from 'module';
+const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
   const origin = new URL(base);
   test('public stylesheet loads from the approved origin: ' + base, () => {
@@ -31,7 +33,7 @@ import { REQUEST_ACTIONS, REQUEST_PATH, needsOrder, requestHref, parseRequestSel
 
 test('all fourteen Orders actions including Customer Information resolve to one private Request page', () => {
   assert.equal(REQUEST_ACTIONS.length, 14);
-  assert.ok(REQUEST_ACTIONS.includes('customer-information'));
+  assert.ok(has(REQUEST_ACTIONS, 'customer-information'));
   for (const action of REQUEST_ACTIONS) {
     const selection = {action, ...(needsOrder(action)?{order:'WD-ORD-ABC23456'}:{}), ...(action==='review-pay'?{invoice:'fixture-invoice'}:{}), ...(action==='invoice'?{ref:'WD-PAY-FIXTURE'}:{})};
     const url = new URL(requestHref(selection), 'https://wecare.digital');

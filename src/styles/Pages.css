@@ -801,49 +801,6 @@
   display: none;
 }
 
-.tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 20px;
-  min-height: 44px;
-  background: transparent;
-  border: 1.5px solid transparent;
-  border-radius: 10px;
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: var(--font-medium);
-  color: #6b7280;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.tab:hover {
-  background: #ffffff;
-  color: #374151;
-  border-color: #e5e7eb;
-}
-
-.tab:active {
-  background: #e5e7eb;
-  transform: scale(0.98);
-}
-
-.tab.active {
-  background: #ffffff;
-  border-color: #1a1a1a;
-  color: var(--text);
-  font-weight: var(--font-semibold);
-  box-shadow: 0 1px 3px rgba(26, 26, 26, 0.15);
-}
-
-.tab.active:hover {
-  background: #f9fafb;
-}
-
 /* Form Styles - Unified with Lime + Dark Green Focus */
 .form-group {
   display: flex;

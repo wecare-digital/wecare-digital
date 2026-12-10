@@ -1,3 +1,4 @@
+const { has } = require('./lib/source_match.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -68,6 +69,6 @@ for (const [side, label] of [['from', 'From'], ['to', 'To']]) {
   assert.ok(field[0].includes("value={ utilityQueries[ '" + 'world-' + side + "' ] }"), 'Editable query remains separate from the selected city');
 }
 const locationField = read('src/components/ui/SearchableLocationField.tsx');
-assert.ok(locationField.includes('data-public-search-field={ size }') && locationField.includes('<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');
-assert.ok(locationField.includes("data-public-selected-placeholder={ selectedPlaceholder ? '' : undefined }"), 'Shared location field marks the selected city placeholder');
+assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');
+assert.ok(has(locationField, "data-public-selected-placeholder={ selectedPlaceholder ? '' : undefined }"), 'Shared location field marks the selected city placeholder');
 assert.match(css, /input\[data-public-selected-placeholder\]:not\(:focus\)::placeholder\s*\{opacity:1!important/, 'Only idle selected-location hints override the integrated-label placeholder rule');

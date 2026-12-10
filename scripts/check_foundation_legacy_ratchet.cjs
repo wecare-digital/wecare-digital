@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+const { has } = require('./lib/source_match.cjs');
 /* Ratchet: legacy raw-markup counts under src may only go down.
  * Baselines live in config/foundation-legacy-ratchet.json. After a real migration,
  * lower the numbers with `node scripts/check_foundation_legacy_ratchet.cjs --update`. */
@@ -52,7 +53,7 @@ function measure() {
 }
 
 const current = measure();
-if (process.argv.includes('--update')) {
+if (has(process.argv, '--update')) {
   fs.writeFileSync(baselinePath, JSON.stringify(current, null, 2) + '\n');
   console.log('Updated', baselinePath, current);
   process.exit(0);
