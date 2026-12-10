@@ -348,7 +348,8 @@ async function verifyVoiceFallback(page, route, name) {
     assert.equal(await parent.locator('.voice-search-waves i').count(),3,name+': decorative motion remains inside the field');
     assert.equal(await voice.getAttribute('aria-pressed'),'true',name+': microphone listening state');
     assert.equal(await voice.locator('svg rect.voice-search-mic-glyph').count(),1,name+': real Stop glyph');
-    assert.deepEqual(await microphoneSize(),['22px','22px'],name+': existing Stop SVG size unchanged');
+    const stopGlyph=await voice.locator('svg rect.voice-search-mic-glyph').evaluate(el=>({x:el.getAttribute('x'),y:el.getAttribute('y'),width:el.getAttribute('width'),height:el.getAttribute('height'),rx:el.getAttribute('rx')}));
+    assert.deepEqual(stopGlyph,{x:'280',y:'-680',width:'400',height:'400',rx:'24'},name+': original Stop geometry unchanged');
     const listening=await voiceSkin();
     if(!idle.forced)assert.deepEqual(listening,idle,name+': identical idle and listening colour');
     await voice.click();
