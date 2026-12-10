@@ -157,7 +157,10 @@ check('reflow, touch target, focus, reduced motion, forced colours and print rul
 });
 
 check('RotatingHero and RotatingPill respect prefers-reduced-motion', () => {
-  ok(/prefers-reduced-motion/.test(readFileSync('src/components/RotatingHero.tsx', 'utf8')), 'RotatingHero');
+  // RotatingHero has had no animation of its own since #3146 (the eyebrow entrance was removed);
+  // its only motion is RotatingPill. It passes if it animates nothing, or gates what it animates.
+  const hero = readFileSync('src/components/RotatingHero.tsx', 'utf8');
+  ok(!/@keyframes|animation\s*:/.test(hero) || /prefers-reduced-motion/.test(hero), 'RotatingHero animates without a reduced-motion rule');
   ok(/prefers-reduced-motion/.test(readFileSync('src/components/RotatingPill.tsx', 'utf8')), 'RotatingPill');
 });
 
