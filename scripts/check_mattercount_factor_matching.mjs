@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {blankEstimate,blankLine,buildEstimate,PREVIEW_FACTORS,compatiblePreviewFactors} from '../src/lib/mattercount/factorEstimate.ts';
+const p=PREVIEW_FACTORS.find(p=>p.id==='global-hfc-32-2026');assert.ok(p);
+const l={...blankLine('L1'),...p.fields,quantity:'2',unit:'kg',geography:'IN',evidence:'Synthetic refrigerant leak record'};
+const f={...blankEstimate(),subject:'SYN plant',start:'2026-04-01',end:'2026-04-30',boundary:'Actual pure refrigerant emitted',rightsConfirmed:true,lines:[l]};
+assert.equal(buildEstimate(f).totalKg,'1350');assert.equal(buildEstimate(f).outputUnit,'kgCO2e');
+assert.equal(compatiblePreviewFactors({...l,activity:'R32'},f.start,f.end).length,1);
+for(const patch of [{activity:'R410A'},{factorValue:'1'},{boundary:'Purchased refrigerant'},{geography:'GLOBAL'},{unit:'litre'},{sourceUrl:'https://example.invalid'}])assert.equal(buildEstimate({...f,lines:[{...l,...patch}]}).totalKg,null);
+assert.equal(compatiblePreviewFactors({...l,activity:'R32',unit:'litre'},f.start,f.end).length,0);
+assert.equal(compatiblePreviewFactors({...l,activity:'grid electricity',unit:'kWh'},f.start,f.end).length,0);
+assert.equal(compatiblePreviewFactors({...l,activity:'R32'},'2025-04-01','2025-04-30').length,0);
+console.log('MatterCount exact factor suggestions and pure-gas GWP applicability passed.');

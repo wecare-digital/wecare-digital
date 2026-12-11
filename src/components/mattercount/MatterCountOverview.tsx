@@ -6,6 +6,7 @@ import type {Boundary} from '../../lib/greenLedger/scope3';
 import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
 import GlTable from '../greenLedger/GlTable';
 import { FACTOR_SOURCE_CANDIDATES } from '../../lib/greenLedger/registry/sourceCandidates';
+import {PREVIEW_FACTORS} from '../../lib/mattercount/factorEstimate';
 import { PRODUCTION_BUNDLE } from '../../lib/greenLedger/registry/productionBundle';
 import { availableScope3Factors } from '../../lib/greenLedger/scope3';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -63,6 +64,8 @@ export function MatterCountMethods() {
       {header:'Source',render:e=>e.source_document+' / '+e.source_locator},
       {header:'Licence',render:e=>e.licence},
     ]}/>}
+    <h3>Published calculation sources</h3>
+    <GlTable label="Published estimate factors" data={[...PREVIEW_FACTORS]} columns={[{header:'Activity',rowHeader:true,render:p=>p.label},{header:'Factor',render:p=>p.fields.factorValue+' '+p.fields.output+'/'+p.fields.factorUnit},{header:'Geography / period',render:p=>p.fields.factorGeography+' / '+p.fields.validFrom+' to '+p.fields.validTo},{header:'Source',render:p=><a href={p.fields.sourceUrl} target="_blank" rel="noopener noreferrer">{p.fields.source}</a>},{header:'Boundary',render:p=>p.fields.boundary}]}/>
     <h3>Method rules</h3>
     <ul className="gl-list"><li>Scope 2 location-based and market-based results are separate. Grid project margin factors do not belong in corporate purchased-energy totals.</li><li>Scope 3 uses category-specific boundaries; exclusions and unknowns are not zero.</li><li>Every registered factor requires documented source, validity and reuse permissions, independent review and versioning.</li><li>CO2-only figures are not silently presented as CO2e.</li></ul>
     <h3>Source readiness and review queue</h3>

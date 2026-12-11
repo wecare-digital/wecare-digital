@@ -57,7 +57,8 @@ function calculateLine(l:EstimateLine,f:EstimateForm):LineResult{
  if(!f.subject||!f.start||!f.end||!f.boundary)return fail('Complete the subject, period and calculation boundary.');
  if(!l.activity||!l.evidence||!l.geography||!l.quantity||!l.unit||!l.factorValue||!l.factorUnit||!l.output||!l.factorGeography||!l.validFrom||!l.validTo||!l.source||!l.sourceUrl||!l.locator||!l.gwp||!l.boundary||!l.rights)return fail('Complete the activity, source, validity, gas basis, boundary and rights details.');
  if(l.unit!==l.factorUnit)return fail('Activity and factor units, including calorific basis, must match exactly.');
- if(l.geography!==l.factorGeography)return fail('Activity and factor geography must match exactly.');
+ if(l.geography!==l.factorGeography&&!matchesGlobalGas(l))return fail('Activity and factor geography must match, except the exact published pure-gas GWP conversion.');
+ if(l.factorGeography==='GLOBAL'&&!matchesGlobalGas(l))return fail('A global geography is supported only for the exact published pure-gas GWP conversion.');
  if(l.validFrom>l.validTo||f.start<l.validFrom||f.end>l.validTo)return fail('The factor does not cover the full activity period.');
  if(l.output.endsWith('CO2')&&l.gwp!=='CO2 only')return fail('For CO2-only results enter CO2 only as the gas basis.');
  if(l.output.endsWith('CO2e')&&/^(CO2 only|unknown|unspecified|n\/a)$/i.test(l.gwp))return fail('Specify the actual GWP basis.');
@@ -102,6 +103,17 @@ const common={factorGeography:'GB',validFrom:'2026-01-01',validTo:'2026-12-31',s
 const dukeSource='UK DESNZ, Digest of UK Energy Statistics 2026, Annex A, page 11';
 const dukeUrl='https://assets.publishing.service.gov.uk/media/6a6a3b710c36759b5ccaa1e5/DUKES_2026_Annexes_A-J.pdf';
 const duke={factorGeography:'GB',validFrom:'2026-01-01',validTo:'2026-12-31',source:dukeSource,sourceUrl:dukeUrl,rights:'OGL v3.0 except identified third-party material; confirm source applicability and attribution.',output:'kgCO2' as const,gwp:'CO2 only',boundary:'UK fossil fuel combustion CO2 only, not full CO2e; gross calorific basis; excludes upstream emissions. 2026 release year used as screening period.'};
+const gasSource='Regulation (EU) 2024/573, Annex I, original Official Journal of 20 February 2024';
+const gasUrl='https://eur-lex.europa.eu/eli/reg/2024/573/oj';
+const gasCommon={factorUnit:'kg' as const,output:'kgCO2e' as const,factorGeography:'GLOBAL',validFrom:'2026-01-01',validTo:'2026-12-31',source:gasSource,sourceUrl:gasUrl,gwp:'EU 2024/573 Annex I, 100-year GWP',boundary:'Mass of identified pure HFC actually emitted, not equipment charge or refrigerant purchased. Physical GWP conversion; no upstream emissions. Screening year only, not an Indian regulatory method.',rights:'EU legal text reuse per EUR-Lex legal notice; retain source attribution and note unit conversion. https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en'};
+const gasRows=[['32','675'],['125','3500'],['134a','1430'],['143a','4470'],['152a','124']] as const;
+const gasFactors=gasRows.map(([gas,value])=>({id:'global-hfc-'+gas+'-2026',label:'HFC-'+gas+' released (100-year GWP)',fields:{...gasCommon,activity:'HFC-'+gas+' released',factorValue:value,locator:'Annex I, Section 1, HFC-'+gas+', GWP column (not 20-year column)'}}));
+const normalized=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]/g,'');
+function gasIdentity(activity:string,gas:string){return [gas,'r'+gas,'hfc'+gas,'hfc'+gas+'released','r'+gas+'released','hfc'+gas+'leakage','r'+gas+'leakage'].includes(normalized(activity));}
+function matchesGlobalGas(l:EstimateLine){
+ if(l.geography==='GLOBAL'||!l.geography)return false;
+ return gasFactors.some((p,i)=>gasIdentity(l.activity,gasRows[i][0])&&Object.entries(p.fields).every(([k,v])=>k==='activity'||l[k as keyof EstimateLine]===v));
+}
 export const PREVIEW_FACTORS=[
  {id:'gb-gas-2026',label:'Natural gas, gross CV (UK, 2026)',fields:{...common,activity:'Natural gas stationary combustion',factorValue:'0.18231',factorUnit:'kWh (gross CV)' as const,locator:'Revised flat workbook, Factors by Category J83, 1_100_1004_6_1',boundary:'Direct stationary combustion only; excludes upstream emissions.'}},
  {id:'in-lifecycle-2025',label:'Electricity generation lifecycle (India, 2025)',fields:{activity:'India electricity generation lifecycle',factorValue:'0.670',factorUnit:'kWh' as const,output:'kgCO2e' as const,factorGeography:'IN',validFrom:'2025-01-01',validTo:'2025-12-31',source:'Ember, Global Electricity Review 2026, India (rounded 2025 figure)',sourceUrl:'https://ember-energy.org/latest-insights/global-electricity-review-2026/major-countries-and-regions/',locator:'India: power sector status in 2025, 670 gCO2e/kWh; divided by 1,000',gwp:'Ember lifecycle CO2e, 100-year, mixed source methods',boundary:'National electricity generation lifecycle intensity, including upstream and manufacturing. Not a CEA grid factor, end-user Scope 2 generation-only factor or consumption mix.',rights:'Ember electricity data CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ ; retain attribution.'}},
@@ -110,7 +122,17 @@ export const PREVIEW_FACTORS=[
  {id:'gb-petrol-co2-2026',label:'Petrol (UK, CO2 only)',fields:{...duke,activity:'Petrol (UK, CO2 only)',factorValue:'2.340',factorUnit:'litre' as const,locator:'Annex A, Fuel conversion factors for converting fossil fuels to carbon dioxide, Petrol, kg CO2/litre'}},
  {id:'gb-lpg-co2-2026',label:'LPG (UK, CO2 only)',fields:{...duke,activity:'LPG (UK, CO2 only)',factorValue:'1.555',factorUnit:'litre' as const,locator:'Annex A, Fuel conversion factors for converting fossil fuels to carbon dioxide, LPG, kg CO2/litre'}},
  {id:'gb-industrial-coal-co2-2026',label:'Industrial coal (UK, CO2 only)',fields:{...duke,activity:'Industrial coal (UK, CO2 only)',factorValue:'2390',factorUnit:'tonne' as const,locator:'Annex A, Fuel conversion factors for converting fossil fuels to carbon dioxide, Industrial coal, kg CO2/tonne'}},
+ ...gasFactors,
 ] as const;
+export function compatiblePreviewFactors(l:EstimateLine,start:string,end:string){
+ if(!l.activity||!l.unit||!l.geography||!isIsoDate(start)||!isIsoDate(end)||start>end)return [];
+ return PREVIEW_FACTORS.filter(p=>{
+  const f=p.fields;if(l.unit!==f.factorUnit||start<f.validFrom||end>f.validTo)return false;
+  if(f.factorGeography==='GLOBAL'){const i=gasFactors.findIndex(g=>g.id===p.id);return i>=0&&l.geography!=='GLOBAL'&&gasIdentity(l.activity,gasRows[i][0]);}
+  // Exact activity identity only; do not infer grid, lifecycle, fuel quality or boundary from units alone.
+  return l.geography===f.factorGeography&&normalized(l.activity)===normalized(f.activity);
+ });
+}
 export function reviewDossier(r:EstimateReport){
  return {schemaVersion:'mattercount-factor-review-request/1',status:'PENDING_INDEPENDENT_REVIEW',inputsHash:r.inputsHash,proposals:r.inputs.lines.map(l=>({source:l.source,sourceUrl:l.sourceUrl,locator:l.locator,value:l.factorValue,unit:l.factorUnit,output:l.output,geography:l.factorGeography,validFrom:l.validFrom,validTo:l.validTo,gwp:l.gwp,boundary:l.boundary,rights:l.rights,reviewer:null,sourceSha256:null,checks:{sourceValue:false,unit:false,geography:false,boundary:false,gwp:false,method:false,validity:false,rights:false}}))};
 }

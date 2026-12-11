@@ -1,0 +1,6 @@
+# Industrial workspace release
+
+## Published factor catalogue
+Add five mass-based pure-HFC conversion examples (HFC-32, 125, 134a, 143a and 152a). Source: original Regulation (EU) 2024/573, Annex I, Section 1, 100-year GWP column, https://eur-lex.europa.eu/eli/reg/2024/573/oj . EUR-Lex reuse notice permits commercial reuse of legal documents unless otherwise specified, https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en . The numerical values are legal-text facts converted to kgCO2e per kg of pure gas actually released. Do not mistake the 20-year column for the 100-year GWP, charge/purchases for leakage, or blends for pure gases. The 2026 dates define the worksheet screening window, not an assertion of Indian statutory validity. The approved corporate registry remains independent and unchanged. India 2024 National Inventory Document is a new source reference; exact source rights and Indian fuel factors still require confirmation. No external correspondence.
+
+Matching proposes a unique exact activity/chemical, unit, geography and period match; user confirmation and source rights declaration are required. Generic electricity descriptions do not match lifecycle electricity, and UK fuel factors do not match India.
