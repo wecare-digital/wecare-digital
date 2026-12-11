@@ -107,9 +107,9 @@ export function normaliseScope3(raw:unknown):Scope3Form {
   });
   return {context,categories,lines};
 }
-export function availableScope3Factors(bundle:RegistryBundle=PRODUCTION_BUNDLE, category?:number):RegistryEntry[] {
+export function availableScope3Factors(bundle:RegistryBundle=PRODUCTION_BUNDLE, category?:number, allowSynthetic=false):RegistryEntry[] {
   return bundle.entries.filter(e=>e.scope==='3'&&e.scope3_category!==null&&e.scope3_category>=1&&e.scope3_category<=15&&
-    (category===undefined||e.scope3_category===category)&&e.status==='ACTIVE'&&!e.synthetic&&!e.id.startsWith('SYN-')&&
+    (category===undefined||e.scope3_category===category)&&e.activity_type.startsWith('scope3/'+e.scope3_category+'/')&&e.status==='ACTIVE'&&(allowSynthetic||(!e.synthetic&&!e.id.startsWith('SYN-')))&&
     e.commercial_use_allowed==='yes'&&e.derivative_use_allowed==='yes'&&e.redistribution_allowed==='yes'&&
     ['kgCO2e','tCO2e'].includes(e.unit_out)&&validateEntry(e).length===0&&D.isDecimalText(e.factor_value)&&!D.isNegative(D.parseDecimal(e.factor_value)));
 }
@@ -117,16 +117,16 @@ function factorTrace(e:RegistryEntry):Scope3Factor {
   const {id,version,name,source_url,source_document,source_locator,unit_in,unit_out,factor_value,gwp_basis,calculation_method,calculation_method_version,boundary,geography,licence,valid_from,valid_to}=e;
   return {id,version,name,source_url,source_document,source_locator,unit_in,unit_out,factor_value,gwp_basis,calculation_method,calculation_method_version,boundary,geography,licence,valid_from,valid_to};
 }
-function lineResult(row:Scope3Line,ctx:Scope3Context,bundle:RegistryBundle):Scope3LineResult {
+function lineResult(row:Scope3Line,ctx:Scope3Context,bundle:RegistryBundle,allowSynthetic:boolean):Scope3LineResult {
   const unknown=(reason:string):Scope3LineResult=>({id:row.id,category:row.category,value:null,unit:'tCO2e',status:'UNKNOWN',reason,factor:null});
   if(!ctx.periodStart||!ctx.periodEnd||!ctx.organisation||!ctx.boundary||!ctx.boundaryNote)return unknown('Complete organisation, period and boundary first.');
   if(!row.facility||!row.activity||!row.periodStart||!row.periodEnd||!row.geography||!row.quantity||!row.unit||!row.source||!row.evidence||row.evidence==='missing'||!row.reference)return unknown('Activity, period, quantity, geography or supporting information is missing.');
   if(row.periodStart<ctx.periodStart||row.periodEnd>ctx.periodEnd)return unknown('Activity is outside the reporting period.');
-  const candidates=availableScope3Factors(bundle,row.category).filter(e=>e.id===row.factorId&&e.version===row.factorVersion);
+  const candidates=availableScope3Factors(bundle,row.category,allowSynthetic).filter(e=>e.id===row.factorId&&e.version===row.factorVersion);
   if(candidates.length!==1)return unknown(candidates.length?'Factor selection is ambiguous.':'No selected approved factor for this category.');
   const e=candidates[0];
   const check=checkEntry(e,{activity_type:e.activity_type,activity_unit:row.unit,period_start:row.periodStart,period_end:row.periodEnd,
-    geography:row.geography,method_id:e.calculation_method,method_version:e.calculation_method_version,gwp_basis:e.gwp_basis});
+    geography:row.geography,method_id:e.calculation_method,method_version:e.calculation_method_version,gwp_basis:e.gwp_basis},{allowSynthetic});
   if(check.rejection)return unknown(check.rejection.message);
   const quantity=row.unit===e.unit_in?{ok:true as const,value:D.parseDecimal(row.quantity)}:convert(D.parseDecimal(row.quantity),row.unit,e.unit_in);
   if(!quantity.ok)return unknown(quantity.message);
@@ -142,10 +142,11 @@ function resultDecimal(value:string):D.Decimal {
 function sum(lines:Scope3LineResult[]):string {
   return D.toString(lines.reduce((a,r)=>D.add(a,resultDecimal(r.value!)),D.ZERO));
 }
-export function buildScope3(raw:unknown,bundle:RegistryBundle=PRODUCTION_BUNDLE):Scope3Report {
+// The final argument is only for isolated synthetic acceptance tests, never set by browser or import.
+export function buildScope3(raw:unknown,bundle:RegistryBundle=PRODUCTION_BUNDLE,allowSynthetic=false):Scope3Report {
   const inputs=normaliseScope3(raw);
   const errors:string[]=[];
-  const results=inputs.lines.map(r=>lineResult(r,inputs.context,bundle));
+  const results=inputs.lines.map(r=>lineResult(r,inputs.context,bundle,allowSynthetic));
   // An exact duplicate activity is ambiguous even if a different row ID is assigned. Never count it twice silently.
   const signatures=new Map<string,Scope3Line[]>();
   for(const row of inputs.lines){
