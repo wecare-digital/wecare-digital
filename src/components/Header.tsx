@@ -476,6 +476,9 @@ const Header: React.FC = () => {
               </svg>
             </Button>
             <nav ref={ menuRef } id={ PUBLIC_NAV_ID } className={ `nav-menu ${open ? 'open' : ''}` } aria-label="Public navigation" data-public-nav-scale="unified-v1">
+              {/* The closed menu retains its crawlable links and translation text.
+                  Decorative SVG paths mount only while open; content-visibility skips
+                  closed-panel layout/paint without changing the open design. */}
               {/* Not autofocused. The language panel autofocuses its search because
                   searching is the only way to use it, but this menu is readable at a
                   glance - popping the on-screen keyboard over the whole catalogue on a
@@ -521,7 +524,7 @@ const Header: React.FC = () => {
                     >
                       <span className="nav-result-title" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
                       <span className="nav-result-family" id={ resultId + '-family' }>{ link.group }</span>
-                      <span className="nav-result-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
+                      <span className="nav-result-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">{ open && <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /> }</svg></span>
                       { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>{ link.description }</span> }
                     </a>
                   ); } ) }</div> ) }
@@ -559,7 +562,7 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  <path d={ sectionIconPath } />
+                                  { open && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span className="nav-item-label">{ section.heading }</span>
@@ -576,12 +579,12 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  <path d={ sectionIconPath } />
+                                  { open && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span className="nav-item-label">{ section.heading }</span>
                               <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                <path d={ ROW_CHEVRON_PATH } />
+                                { open && <path d={ ROW_CHEVRON_PATH } /> }
                               </svg>
                             </Button>
                           ) : (
@@ -593,7 +596,7 @@ const Header: React.FC = () => {
                                   aria-hidden="true"
                                   focusable="false"
                                 >
-                                  <path d={ sectionIconPath } />
+                                  { open && <path d={ sectionIconPath } /> }
                                 </svg>
                               ) : null }
                               <span>{ section.heading }</span>
@@ -621,8 +624,8 @@ const Header: React.FC = () => {
                               >
                                 { section.nestedLinks ? (
                                   <svg className="nav-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    <path d={ SUBNAV_ICON_PATH } />
-                                    <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } />
+                                    { open && <path d={ SUBNAV_ICON_PATH } /> }
+                                    { open && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
                                   </svg>
                                 ) : (
                                   <svg
@@ -631,13 +634,13 @@ const Header: React.FC = () => {
                                     aria-hidden="true"
                                     focusable="false"
                                   >
-                                    <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } />
+                                    { open && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
                                   </svg>
                                 ) }
                                 <span className="nav-item-label">{ link.label }</span>
                                 { link.children?.length ? (
                                   <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    <path d={ ROW_CHEVRON_PATH } />
+                                    { open && <path d={ ROW_CHEVRON_PATH } /> }
                                   </svg>
                                 ) : null }
                               </a>
@@ -652,13 +655,13 @@ const Header: React.FC = () => {
                                     aria-hidden="true"
                                     focusable="false"
                                   >
-                                    <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } />
+                                    { open && <path d={ NAV_ICON_PATHS[ link.label ] || FALLBACK_NAV_ICON_PATH } /> }
                                   </svg>
                                 ) }
                                 <span className="nav-item-label">{ link.label }</span>
                                 { link.children?.length ? (
                                   <svg className="nav-row-chevron" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                    <path d={ ROW_CHEVRON_PATH } />
+                                    { open && <path d={ ROW_CHEVRON_PATH } /> }
                                   </svg>
                                 ) : null }
                               </Button>
@@ -675,8 +678,8 @@ const Header: React.FC = () => {
                                 onClick={ event => handleNavClick( event, child ) }
                               >
                                 <svg className="nav-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false">
-                                  <path d={ SUBNAV_ICON_PATH } />
-                                  <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } />
+                                  { open && <path d={ SUBNAV_ICON_PATH } /> }
+                                  { open && <path className="nav-sub-dots" d={ SUBNAV_DOT_PATH } /> }
                                 </svg>
                                 <span className="nav-item-label">{ child.label }</span>
                               </a>
@@ -711,7 +714,7 @@ const Header: React.FC = () => {
                                             aria-hidden="true"
                                             focusable="false"
                                           >
-                                            <path d={ ROW_CHEVRON_PATH } />
+                                            { open && <path d={ ROW_CHEVRON_PATH } /> }
                                           </svg>
                                         </span>
                                       </Button>
@@ -926,8 +929,8 @@ const Header: React.FC = () => {
            within the visible viewport on all routes. Use physical coordinates
            deliberately: the geometry already accounts for RTL and safe areas.
            The popup owns vertical scrolling and never widens the document. */
-        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
-        .nav-menu.open{visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s}
+        .nav-menu{position:fixed;top:var(--nav-panel-top,100px);left:var(--nav-panel-left,16px);right:auto;z-index:1002;width:var(--nav-panel-width,min(760px,calc(100vw - 32px)));max-height:var(--nav-panel-max-height,calc(100vh - 120px));box-sizing:border-box;min-width:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scroll-padding-block:8px;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#fcfdfb;border:1px solid var(--public-hairline);border-top:4px solid var(--public-brand-lime);border-radius:24px;padding:14px;visibility:hidden;content-visibility:hidden;transform:translateY(4px);transition:transform var(--public-form-motion),visibility 0s;box-shadow:0 8px 28px rgba(0,0,0,.10)}
+        .nav-menu.open{visibility:visible;content-visibility:visible;transform:translateY(0);transition:transform var(--public-form-motion),visibility 0s}
 
         /* Owner-approved shared lime search: the header is stationary while the
            actual results/catalogue body scrolls. At extreme keyboard or zoom
