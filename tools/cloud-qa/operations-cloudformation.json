@@ -1,0 +1,197 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Daily isolated QA and existing SNS operational alerts; no production pipeline changes",
+  "Resources": {
+    "QaScheduleGroup": {
+      "Type": "AWS::Scheduler::ScheduleGroup",
+      "Properties": {
+        "Name": "wecare-cloud-qa",
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          }
+        ]
+      }
+    },
+    "QaScheduleRole": {
+      "Type": "AWS::IAM::Role",
+      "DependsOn": [
+        "QaScheduleGroup"
+      ],
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/wecare-cloud-qa"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "start-only-cloud-qa",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "codebuild:StartBuild",
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "DailyQa": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Name": "wecare-cloud-qa-daily",
+        "GroupName": {
+          "Ref": "QaScheduleGroup"
+        },
+        "Description": "One daily bounded cloud QA build at 09:00 IST",
+        "ScheduleExpression": "cron(0 9 * * ? *)",
+        "ScheduleExpressionTimezone": "Asia/Kolkata",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "QaScheduleRole",
+              "Arn"
+            ]
+          },
+          "RetryPolicy": {
+            "MaximumRetryAttempts": 0,
+            "MaximumEventAgeInSeconds": 60
+          }
+        }
+      }
+    },
+    "QaFailed": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "wecare-cloud-qa-build-failed",
+        "AlarmDescription": "One or more isolated QA builds failed; inspect the QA log",
+        "Namespace": "AWS/CodeBuild",
+        "MetricName": "FailedBuilds",
+        "Dimensions": [
+          {
+            "Name": "ProjectName",
+            "Value": "wecare-cloud-qa"
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 300,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+          }
+        ],
+        "ActionsEnabled": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "operations"
+          }
+        ]
+      }
+    },
+    "BackupCopyFailed": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmName": "wecare-backup-copy-failed",
+        "AlarmDescription": "Backup copy failures during the daily evaluation window; inspect AWS Backup jobs",
+        "Namespace": "AWS/Backup",
+        "MetricName": "NumberOfCopyJobsFailed",
+        "Dimensions": [
+          {
+            "Name": "BackupVaultName",
+            "Value": "wecare-backup-vault"
+          }
+        ],
+        "Statistic": "Sum",
+        "Period": 86400,
+        "EvaluationPeriods": 1,
+        "DatapointsToAlarm": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:wecare-alarm-notifications"
+          }
+        ],
+        "ActionsEnabled": true,
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "operations"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "ScheduleName": {
+      "Value": "wecare-cloud-qa-daily"
+    },
+    "ScheduleGroup": {
+      "Value": {
+        "Ref": "QaScheduleGroup"
+      }
+    },
+    "ScheduleTime": {
+      "Value": "09:00 Asia/Kolkata"
+    },
+    "QaAlarm": {
+      "Value": {
+        "Ref": "QaFailed"
+      }
+    },
+    "BackupAlarm": {
+      "Value": {
+        "Ref": "BackupCopyFailed"
+      }
+    }
+  }
+}
