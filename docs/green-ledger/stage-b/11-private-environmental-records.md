@@ -8,7 +8,7 @@ Adds owner-scoped immutable snapshots for exported Scope 1/2, Scope 3, water/was
 - A snapshot's reference date is preserved. Permit reminders can be regenerated in the original register and exported as calendar events. Scheduled notifications are not implemented here.
 - Release tests use synthetic fixtures only. Existing authenticated browser/OTP acceptance remains a separate test.
 
-## Release evidence — 11 December 2026
+## Release evidence - 11 December 2026
 
 - Native CodeBuild b35748d4-9b6f-4a20-b5f7-2e6371714f32 passed record tests, TypeScript, UI regression and release contracts; package SHA-256: 205c256b55bdb2c878eb0a68c2e98b5c2e4dc60a7a11a3b4f069892f45a2be9b. The Lambda package is pinned to the source commit and immutable S3 version in the stack template. Temporary single-artifact write permission was removed after packaging.
 - CloudFormation change set mattercount-records-3d348e7 completed with no replacements; Lambda code digest matches package. Existing authentication, table, bucket policies, scanner and API route remain unchanged.

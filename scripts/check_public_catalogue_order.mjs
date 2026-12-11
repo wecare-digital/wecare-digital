@@ -72,7 +72,7 @@ test('contribution is unique and last even if in the menu',()=>{
 });
 
 test('MatterCount tools are detail-only even if metadata or menu rows are supplied',()=>{
-  assert.equal(MATTERCOUNT_TOOLS.length,9);
+  assert.equal(MATTERCOUNT_TOOLS.length,10);
   assert.ok(MATTERCOUNT_TOOLS.some(t=>t.id==='scope-3-inventory'));
   assert.ok(MATTERCOUNT_TOOLS.some(t=>t.id==='overview'));
   const parent=row('mattercount','MatterCount','/atmos/mattercount/');

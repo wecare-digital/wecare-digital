@@ -17,7 +17,7 @@ import { NO_FACTOR_MESSAGE } from './emissions.ts';
 import type { FactorReference } from './emissions.ts';
 import { formatDayNumber, parseIsoDate } from './permits.ts';
 import { PRODUCT_NAME } from './productName.ts';
-import { isIsoDate, resolveFactor } from './registry/loader.ts';
+import { checkEntry, isIsoDate, isSyntheticEntry, resolveFactor, validateEntry } from './registry/loader.ts';
 import type { ResolveOptions } from './registry/loader.ts';
 import { PRODUCTION_BUNDLE } from './registry/productionBundle.ts';
 import type { RegistryBundle, RegistryEntry } from './registry/types.ts';
@@ -30,6 +30,12 @@ import { convert, isRegisteredUnit } from './units.ts';
 export const SCOPE12_SCHEMA_VERSION = 'gl-scope12-inventory/1';
 export const SCOPE12_VERSION = '1.0.0';
 export const MAX_LINES = 500;
+export const REVIEWED_METHOD_AUTO='MC-REVIEWED-AUTO';
+export const REVIEWED_METHOD_VERSION='1';
+export function reviewedScope12Bases(ctx:ContextRow,registry:RegistryBundle=PRODUCTION_BUNDLE):string[]{
+  if(!ctx.geography||!isIsoDate(ctx.period_start)||!isIsoDate(ctx.period_end)||ctx.period_end<ctx.period_start)return [];
+  return [...new Set(registry.entries.filter(e=>!isSyntheticEntry(e)&&e.status==='ACTIVE'&&(e.scope==='1'||e.scope==='2')&&validateEntry(e).length===0&&!D.isNegative(D.parseDecimal(e.factor_value))&&!(e.scope==='2'&&isMarginEntry(e))&&checkEntry(e,{activity_type:e.activity_type,activity_unit:e.unit_in,period_start:ctx.period_start,period_end:ctx.period_end,geography:ctx.geography,method_id:e.calculation_method,method_version:e.calculation_method_version,gwp_basis:e.gwp_basis}).rejection===null).map(e=>e.gwp_basis))].sort();
+}
 
 export const SCOPE12_LIMITS_TEXT: readonly string[] = [
   'This is your own inventory of activity data. It is a working record, not a filed report, and it is not legal advice.',
@@ -295,24 +301,21 @@ export const emissionFor = (basis: Basis, row: ActivityRow, ctx: ContextRow, reg
     );
   }
 
-  const resolved = resolveFactor(
-    { ...registry, entries: candidates },
-    {
-      activity_type: key,
-      activity_unit: row.unit,
-      period_start: row.period_start,
-      period_end: row.period_end,
-      geography: ctx.geography,
-      method_id: ctx.method_id,
-      method_version: ctx.method_version,
-      gwp_basis: ctx.gwp_basis,
-    },
-    options,
-  );
+  const request = {activity_type:key,activity_unit:row.unit,period_start:row.period_start,period_end:row.period_end,geography:ctx.geography,method_id:ctx.method_id,method_version:ctx.method_version,gwp_basis:ctx.gwp_basis};
+  const auto=ctx.method_id===REVIEWED_METHOD_AUTO;
+  if(auto&&ctx.method_version!==REVIEWED_METHOD_VERSION)return unknownEmission(basis,'METHOD_MISMATCH','Unrecognised guided method version.');
+  if(auto){
+    // Do not choose among overlapping sources, even if both values happen to match.
+    candidates=candidates.filter(e=>e.status==='ACTIVE'&&validateEntry(e).length===0&&!D.isNegative(D.parseDecimal(e.factor_value))&&checkEntry(e,{...request,method_id:e.calculation_method,method_version:e.calculation_method_version},options).rejection===null);
+    if(candidates.length!==1)return unknownEmission(basis,candidates.length?'FACTOR_AMBIGUOUS':'NO_AUTHORISED_FACTOR',candidates.length?'Multiple reviewed factors match this line. Select an explicit method or resolve the overlap.':'No active reviewed factor matches this line and greenhouse gas basis.');
+    request.method_id=candidates[0].calculation_method;request.method_version=candidates[0].calculation_method_version;
+  }
+  const resolved = resolveFactor({ ...registry, entries: candidates },request,options);
   if (!resolved.ok) {
     return unknownEmission(basis, resolved.code, resolved.message);
   }
   const entry = resolved.entry;
+  if(!D.isDecimalText(entry.factor_value)||D.isNegative(D.parseDecimal(entry.factor_value)))return unknownEmission(basis,'INVALID_FACTOR_VALUE','A gross emission factor must have a valid non-negative decimal value.');
   const qty = convert(D.parseDecimal(row.quantity), row.unit, entry.unit_in);
   if (!qty.ok) {
     return unknownEmission(basis, 'UNIT_INCOMPATIBLE', qty.message);
@@ -366,7 +369,11 @@ const totalFor = (basis: Basis, results: readonly EmissionResult[]): Total => {
   if (units.size !== 1) {
     return unknownTotal('UNIT_MISMATCH', 'The lines use different output units, so they are not added.');
   }
-  const sum = mine.reduce((acc, r) => D.add(acc, D.parseDecimal(r.value ?? '0')), D.ZERO);
+  const sum = mine.reduce((acc, r) => {
+    // Engine-generated results can exceed the user-input text length. Their exact decimal representation is bounded by the factor and input limits.
+    const [whole,fraction='']=(r.value??'0').split('.');
+    return D.add(acc,{units:BigInt(whole+fraction),scale:fraction.length});
+  }, D.ZERO);
   return { basis, status: 'KNOWN', code: 'KNOWN', reason: '', value: D.toString(sum), unit_out: mine[0].unit_out };
 };
 
@@ -507,10 +514,16 @@ export const buildScope12Inventory = (form: Scope12Form, generatedAt: string, re
   const { inputs, errors } = normaliseScope12Form(form);
   const inputsHash = hashInputs(inputs);
   const completeness = buildCompleteness(inputs);
+  const instrumentCounts=new Map<string,number>();
+  for(const r of inputs.lines)if(scopeOf(r.category)==='2'&&r.instrument_id){const k=r.instrument_id.toLowerCase();instrumentCounts.set(k,(instrumentCounts.get(k)??0)+1);}
   const lines: LineView[] = inputs.lines.map((row) => {
     const scope = scopeOf(row.category);
     const bases: Basis[] = scope === '1' ? ['scope1'] : scope === '2' ? ['scope2_location', 'scope2_market'] : [];
-    const results = bases.map((b) => emissionFor(b, row, inputs.context, registry, options));
+    const results = bases.map((b) => {
+      const result=emissionFor(b,row,inputs.context,registry,options);
+      if(b==='scope2_market'&&result.status==='KNOWN'&&(instrumentCounts.get(row.instrument_id.toLowerCase())??0)>1)return unknownEmission(b,'INSTRUMENT_REUSED','This instrument identifier is used on more than one activity line. Allocation and retirement must be reviewed before using a market-based total.');
+      return result;
+    });
     if (scope === null) {
       results.push(unknownEmission('scope1', 'CATEGORY_MISSING', 'Choose an activity category so the line can be placed in Scope 1 or Scope 2.', [`${row.id}.category`]));
     }
