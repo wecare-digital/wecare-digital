@@ -5,9 +5,12 @@ import {RESOURCE_SCHEMA,importResources} from '../greenLedger/resources.ts';
 import {LEGACY_PERMIT_SCHEMA_VERSION,PERMIT_SCHEMA_VERSION,parsePermitImport,buildPermitRegister,buildPermitExportRecord} from '../greenLedger/permits.ts';
 import {CBAM_SCHEMA_VERSION,parseCbamImport,buildCbamPack,buildCbamExportRecord} from '../greenLedger/cbam.ts';
 import {CORPORATE_SCHEMA,importCorporateReport} from './corporateReport.ts';
-export const RECORD_KINDS=['scope12','scope3','resources','permits','cbam','corporate'] as const;
+import {ESTIMATE_SCHEMA,importEstimate} from './factorEstimate.ts';
+import {PROGRAMME_SCHEMA,importProgramme} from './environmentalProgramme.ts';
+import {CBAM_CALC_SCHEMA,importCbamCalculation} from './cbamCalculation.ts';
+export const RECORD_KINDS=['scope12','scope3','resources','permits','cbam','corporate','estimate','programme','cbamcalc'] as const;
 export type RecordKind=typeof RECORD_KINDS[number];
-export const RECORD_LABELS:Record<RecordKind,string>={scope12:'Scope 1 and 2 inventory',scope3:'Scope 3 inventory',resources:'Water and waste register',permits:'Permits register',cbam:'CBAM supplier pack',corporate:'Consolidated environmental report'};
+export const RECORD_LABELS:Record<RecordKind,string>={scope12:'Scope 1 and 2 inventory',scope3:'Scope 3 inventory',resources:'Water and waste register',permits:'Permits register',cbam:'CBAM supplier pack',corporate:'Consolidated environmental report',estimate:'Emission or product estimate',programme:'Environmental management programme',cbamcalc:'CBAM embedded emissions worksheet'};
 export const MAX_RECORD_BYTES=1_000_000;
 export const MAX_RECORD_PDF_BYTES=1_000_000;
 export const MAX_RECORD_ATTACHMENTS=5;
@@ -29,6 +32,9 @@ export function rebuildRecord(raw:unknown){
     case SCOPE3_SCHEMA:return {kind:'scope3' as const,record:importScope3(serialized)};
     case RESOURCE_SCHEMA:return {kind:'resources' as const,record:importResources(serialized)};
     case CORPORATE_SCHEMA:return {kind:'corporate' as const,record:importCorporateReport(serialized)};
+    case ESTIMATE_SCHEMA:return {kind:'estimate' as const,record:importEstimate(serialized)};
+    case PROGRAMME_SCHEMA:return {kind:'programme' as const,record:importProgramme(serialized)};
+    case CBAM_CALC_SCHEMA:return {kind:'cbamcalc' as const,record:importCbamCalculation(serialized)};
     case LEGACY_PERMIT_SCHEMA_VERSION:
     case PERMIT_SCHEMA_VERSION:{
       const p=parsePermitImport(serialized);if(!p.ok)throw Error(p.message);
@@ -41,7 +47,7 @@ export function rebuildRecord(raw:unknown){
       const r=buildCbamPack(p.form,timestamp(raw.generatedAt));if(r.errors.length)throw Error('Invalid CBAM supplier pack.');
       return {kind:'cbam' as const,record:buildCbamExportRecord(r)};
     }
-    default:throw Error('Unsupported file. Export an inventory, resource register, permits register or CBAM pack from MatterCount.');
+    default:throw Error('Unsupported file. Export a supported inventory, register, CBAM pack, consolidated report or calculation estimate from MatterCount.');
   }
 }
 export type RebuiltRecord=ReturnType<typeof rebuildRecord>;

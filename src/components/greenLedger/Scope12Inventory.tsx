@@ -12,6 +12,8 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import {scope12Draft} from '../../lib/mattercount/estimateHandoff';
+import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import {
@@ -57,9 +59,10 @@ interface Props {
   onReport?: (report: Scope12Inventory|null) => void;
   profile?: MatterCountProfile;
   onPrepareRecord?: (record:RebuiltRecord['record'])=>void;
+  onEstimateActivity?:(form:EstimateForm)=>void;
 }
 
-const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepareRecord } ) => {
+const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepareRecord, onEstimateActivity } ) => {
   const [ askConfirm, confirmDialog ] = useMatterCountConfirm();
   const [ form, setForm ] = React.useState<Scope12Form>( () => initialForm ?? emptyScope12Form() );
   const [ errors, setErrors ] = React.useState<Scope12Error[]>( [] );
@@ -210,6 +213,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
             <details open={ ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r])) || errors.some(e=>e.field.startsWith('lines.'+r.id+'.instrument_')) || undefined }><summary>Market-based instrument details (Scope 2 only)</summary><div className="gl-grid">
               { ACTIVITY_FIELDS.filter(s=>s.id.startsWith('instrument_')).map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
             </div></details>
+            {onEstimateActivity&&<Button type="button" variant="secondary" onClick={()=>onEstimateActivity(scope12Draft(form,r))}>Estimate this activity</Button>}
             <Button type="button" className="gl-btn" variant="secondary" onClick={ () => edit( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</Button>
           </fieldset>
         ) ) }

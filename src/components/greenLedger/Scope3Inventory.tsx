@@ -1,4 +1,6 @@
 import React from 'react';
+import {scope3Draft} from '../../lib/mattercount/estimateHandoff';
+import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
 import Scope3QuantityHelper from './Scope3QuantityHelper';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
@@ -33,8 +35,8 @@ function download(filename:string,type:string,data:string) {
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}
-export default function Scope3Inventory({initialForm,onReport,profile,onPrepareRecord}:Props) {
+interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile;onPrepareRecord?: (record:RebuiltRecord['record'])=>void;onEstimateActivity?:(form:EstimateForm)=>void}
+export default function Scope3Inventory({initialForm,onReport,profile,onPrepareRecord,onEstimateActivity}:Props) {
   const [ askConfirm, confirmDialog ] = useMatterCountConfirm();
   const [form,setForm]=React.useState<Scope3Form>(()=>initialForm??emptyScope3());
   const [category,setCategory]=React.useState(1);
@@ -157,6 +159,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
               line(r.id,{quantity:v.value,unit:v.unit,source:note,factorId:'',factorVersion:''});
             }}/>
             {selected&&<p className="gl-hint">Factor: {selected.name}; {selected.factor_value} {selected.unit_out}/{selected.unit_in}. Boundary: {selected.boundary}. Method: {selected.calculation_method} {selected.calculation_method_version}. GWP: {selected.gwp_basis}. Source: {selected.source_document}, {selected.source_locator}.</p>}
+            {onEstimateActivity&&<Button variant="secondary" onClick={()=>onEstimateActivity(scope3Draft(form,r))}>Estimate this activity</Button>}
             <Button variant="secondary" onClick={()=>mutate(old=>({...old,lines:old.lines.filter(l=>l.id!==r.id)}))}>Remove activity {index+1}</Button>
           </fieldset>;
         })}

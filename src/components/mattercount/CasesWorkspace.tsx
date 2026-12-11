@@ -19,6 +19,7 @@ import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import CloudCasesPanel from './CloudCasesPanel';
 import CloudRecordsPanel from './CloudRecordsPanel';
 import DocumentReview from './DocumentReview';
+import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import ActionLink from '../ui/ActionLink';
 import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
@@ -66,9 +67,10 @@ interface CasesWorkspaceProps {
   onClearRecord?:()=>void;
   onOpenRecord?:(record:RebuiltRecord)=>void;
   onRecordsDisconnect?:()=>void;
+  onEstimateActivity?:(f:EstimateForm)=>void;
 }
 
-const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pendingEstimate, onClearEstimate, pendingRecord, onClearRecord, onOpenRecord, onRecordsDisconnect } ) => {
+const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pendingEstimate, onClearEstimate, pendingRecord, onClearRecord, onOpenRecord, onRecordsDisconnect, onEstimateActivity } ) => {
   const [ title, setTitle ] = React.useState( '' );
   const [ site, setSite ] = React.useState( '' );
   const [ model, setModel ] = React.useState<ReportModel | null>( null );
@@ -333,7 +335,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
         <CloudRecordsPanel pendingRecord={pendingRecord} onClearRecord={onClearRecord} onOpenRecord={onOpenRecord} onDisconnect={onRecordsDisconnect} />
       </ConfirmProvider>
 
-      <DocumentReview />
+      <DocumentReview onEstimateActivity={onEstimateActivity}/>
 
       { model ? (
         <>
