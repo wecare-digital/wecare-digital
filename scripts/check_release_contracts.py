@@ -69,6 +69,7 @@ CHECKS = (
     "check_mattercount_programme.mjs",
     "check_mattercount_cbam_calculation.mjs",
     "check_mattercount_factor_matching.mjs",
+    "check_mattercount_industrial.mjs",
 )
 
 

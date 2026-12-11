@@ -47,11 +47,14 @@ function flag(v:unknown){if(typeof v!=='boolean')throw Error('Invalid confirmati
 function id(v:unknown){const s=text(v,40);if(!/^[A-Za-z0-9_-]+$/.test(s))throw Error('Invalid row ID.');return s;}
 function unique<T extends {id:string}>(a:T[]){if(new Set(a.map(r=>r.id)).size!==a.length)throw Error('Duplicate row IDs.');return a;}
 function list(v:unknown,max:number){if(!Array.isArray(v)||v.length>max)throw Error('Too many records.');return v as unknown[];}
-function source<T,R extends {inputs:T;inputsHash:string}>(raw:unknown,build:(x:unknown)=>R):Source<T>|null{
+function source<R extends {inputs:unknown;inputsHash:string}>(raw:unknown,build:(x:unknown)=>R):Source<R['inputs']>|null{
  if(raw===null)return null;const s=shape(raw,['inputs','inputsHash']),r=build(s.inputs);
  if(s.inputsHash!==r.inputsHash)throw Error('Selected source input checksum mismatch.');
  return {inputs:r.inputs,inputsHash:r.inputsHash};
 }
+export function industrialSource(kind:'corporate'|'prior',raw:unknown):Source<CorporateForm>;
+export function industrialSource(kind:'resources',raw:unknown):Source<ResourceForm>;
+export function industrialSource(kind:'programme',raw:unknown):Source<ProgrammeForm>;
 export function industrialSource(kind:IndustrialSourceKind,raw:unknown){
  if(!object(raw))throw Error('Choose a source report.');
  const schema=kind==='corporate'||kind==='prior'?'mattercount-corporate/1':kind==='resources'?'mattercount-resources/1':'mattercount-environmental-programme/1';
