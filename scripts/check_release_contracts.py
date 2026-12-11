@@ -60,6 +60,7 @@ CHECKS = (
     "check_workspace_css_scope.cjs",
     "check_mattercount_cloud.mjs",
     "check_mattercount_scope3.mjs",
+    "check_mattercount_records.mjs",
 )
 
 
