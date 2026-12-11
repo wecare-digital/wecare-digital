@@ -45,7 +45,8 @@ function assembleGlobalStyles(root) {
     workspace: join(ORDER),
   };
 }
-// A public page has no staff Layout wrapper. Remove only positively scoped
+// Public pages have none of these staff-only roots (Layout, WorkspaceShell,
+// PayFlow and workspace customer surface/modal). Remove only positively scoped
 // rules from its generated variant; mixed selector lists, globals, keyframes
 // and unsupported nesting remain intact. Preserve original public and workspace
 // variants byte-for-byte for private handoff and authenticated routes.
@@ -61,7 +62,7 @@ function pruneStaffLayoutRules(css) {
       parent = parent.parent;
     }
     if (!parent || rule.nodes.some(node => node.type !== 'decl' && node.type !== 'comment')) return;
-    if (rule.selectors.every(selector => /^\.layout(?=$|[ \t\r\n\f.:#\[>+~])/.test(selector.trim()))) {
+    if (rule.selectors.every(selector => /^\.(?:layout|workspace-shell|pf-auth-surface|contacts-auth-surface|contacts-auth-modal)(?=$|[ \t\r\n\f.:#\[>+~])/.test(selector.trim()))) {
       rule.remove(); removed++;
     }
   });

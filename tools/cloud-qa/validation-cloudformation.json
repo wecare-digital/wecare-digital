@@ -1,0 +1,61 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "On-demand validation isolated from scheduled production QA failure alarms; no schedule or idle compute",
+  "Resources": {
+    "ValidationProject": {
+      "Type": "AWS::CodeBuild::Project",
+      "Properties": {
+        "Name": "wecare-cloud-qa-validation",
+        "Description": "Manual candidate validation; explicit buildspec override required; scheduled QA is separate",
+        "ServiceRole": "arn:aws:iam::775261844268:role/wecare-cloud-qa-QaRole-ZNIHY7l5Lya9",
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "version: 0.2\nenv:\n  shell: bash\nphases:\n  build:\n    commands:\n      - echo \"Explicit reviewed validation buildspec required\"\n      - exit 2\n"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "Image": "aws/codebuild/standard:8.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false
+        },
+        "TimeoutInMinutes": 15,
+        "QueuedTimeoutInMinutes": 5,
+        "ConcurrentBuildLimit": 1,
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/wecare-cloud-qa"
+          },
+          "S3Logs": {
+            "Status": "DISABLED"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "qa"
+          },
+          {
+            "Key": "Purpose",
+            "Value": "manual-candidate-validation"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "Project": {
+      "Value": {
+        "Ref": "ValidationProject"
+      }
+    }
+  }
+}
