@@ -11,7 +11,7 @@ import { availableScope3Factors } from '../../lib/greenLedger/scope3';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
 import type { Scope12Inventory } from '../../lib/greenLedger/scope12';
 
-type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources';
+type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports';
 const tools: {id:Tool;title:string;description:string}[] = [
   {id:'scope-1-2-inventory',title:'Scope 1 and 2 inventory',description:'Direct and purchased energy activity data, two Scope 2 methods.'},
   {id:'scope-3-inventory',title:'Scope 3 value chain',description:'Review all 15 categories, sources and evidence.'},
@@ -19,6 +19,7 @@ const tools: {id:Tool;title:string;description:string}[] = [
   {id:'resources',title:'Water and waste records',description:'Collect site resource data and treatment records.'},
   {id:'cbam-supplier-pack',title:'Products and suppliers',description:'Prepare CBAM supplier information; no embedded emissions calculation yet.'},
   {id:'permit-tracker',title:'Permits and obligations',description:'Track conditions, measurements and renewal dates.'},
+  {id:'reports',title:'Organisation and reporting',description:'Facility consolidation, intensity, reduction scenarios and disclosure evidence.'},
   {id:'cases',title:'Evidence and reports',description:'Local cases, private environmental records and malware-scanned evidence.'},
   {id:'methods',title:'Methods and factors',description:'Inspect registry readiness and the approved source catalogue.'},
 ];

@@ -8,6 +8,7 @@ import CbamPack from '../../components/greenLedger/CbamPack';
 import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
 import Scope3Inventory from '../../components/greenLedger/Scope3Inventory';
 import ResourceLedger from '../../components/greenLedger/ResourceLedger';
+import ReportingWorkspace from '../../components/mattercount/ReportingWorkspace';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -21,7 +22,7 @@ import type {RecordKind,RebuiltRecord} from '../../lib/mattercount/recordModel';
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
 const DEFAULT_TOOL: ToolId = 'overview';
-const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','cases','methods'];
+const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods'];
 const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
 const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
@@ -31,7 +32,7 @@ const TABS = ORDERED_TOOLS.map( tool => ( {
   panelId: 'mc-panel-' + tool.id,
   icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,
 } ) );
-const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack'};
+const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack',corporate:'reports'};
 type OpenedRecords=Partial<Record<RecordKind,{revision:number;record:RebuiltRecord}>>;
 const TOOL_COMPONENTS = {
   'energy-calculator': EnergyCalculator,
@@ -42,6 +43,7 @@ const TOOL_COMPONENTS = {
   'scope-3-inventory': Scope3Inventory,
   resources: ResourceLedger,
   methods: MatterCountMethods,
+  reports: ReportingWorkspace,
 };
 
 function currentTool(): ToolId {
@@ -59,6 +61,7 @@ export default function MatterCountPage() {
   const openedRef=useRef<OpenedRecords>({});
   const nextRevision=useRef(0);
   const [cloudNotice,setCloudNotice]=useState('');
+  const [reportReset,setReportReset]=useState(0);
   const [ pendingEstimate, setPendingEstimate ] = useState<ReportModel | null>( null );
   const [ visited, setVisited ] = useState<ReadonlySet<ToolId>>( () => new Set( [ DEFAULT_TOOL ] ) );
 
@@ -99,9 +102,9 @@ export default function MatterCountPage() {
   const disconnectRecords=useCallback(()=>{
     const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);
     if(prior.scope12)setScope12Report(null);if(prior.scope3)setScope3Report(null);
-    if(Object.keys(prior).length)setCloudNotice('Private records disconnected. Reopened private forms and their unsaved edits were cleared. Saved snapshots remain available after sign-in.');
+    if(Object.keys(prior).length){setReportReset(v=>v+1);setCloudNotice('Private records disconnected. Reopened private forms and their unsaved edits were cleared. Saved snapshots remain available after sign-in.');}
   },[]);
-  const a=opened.scope12,b=opened.scope3,c=opened.resources,d=opened.permits,e=opened.cbam;
+  const a=opened.scope12,b=opened.scope3,c=opened.resources,d=opened.permits,e=opened.cbam,g=opened.corporate;
   return (
     <>
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
@@ -131,7 +134,9 @@ export default function MatterCountPage() {
                             ? <PermitTracker key={d?.revision??'local'} initialForm={d?.record.kind==='permits'?d.record.record.inputs:undefined} initialAsOf={d?.record.kind==='permits'?d.record.record.asOf:undefined} onPrepareRecord={prepareRecord} />
                             : tool.id === 'cbam-supplier-pack'
                               ? <CbamPack key={e?.revision??'local'} initialForm={e?.record.kind==='cbam'?e.record.record.inputs:undefined} onPrepareRecord={prepareRecord} />
-                          : (()=>{ const Component=TOOL_COMPONENTS[tool.id]; return <Component />; })() ) }
+                          : tool.id === 'reports'
+                                ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} />
+                                : <MatterCountMethods /> ) }
             </section>
           );
         } ) }
