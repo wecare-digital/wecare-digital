@@ -5,7 +5,8 @@ import {PRODUCTION_BUNDLE} from '../src/lib/greenLedger/registry/productionBundl
 const make=(i=0)=>({...blankEstimate(),subject:'Illustrative UK activity',start:'2026-01-01',end:'2026-12-31',boundary:'Example only',rightsConfirmed:true,lines:[{...blankLine('L1'),...PREVIEW_FACTORS[i].fields,quantity:'1000',unit:PREVIEW_FACTORS[i].fields.factorUnit,geography:'GB',evidence:'Example activity quantity'}]});
 const copy=x=>JSON.parse(JSON.stringify(x));
 const r=buildEstimate(make());assert.equal(r.totalKg,'182.31');assert.equal(r.outputUnit,'kgCO2e');
-assert.equal(buildEstimate(make(1)).totalKg,'130.96');
+assert.equal(buildEstimate(make(2)).totalKg,'130.96');
+const india=make(1);india.start='2025-01-01';india.end='2025-12-31';india.lines[0].geography='IN';assert.equal(buildEstimate(india).totalKg,'670');assert.equal(buildEstimate(india).outputUnit,'kgCO2e');assert.ok(india.lines[0].boundary.includes('Not a CEA grid factor'));
 for(const mutate of [x=>x.lines[0].unit='kWh (net CV)',x=>x.lines[0].geography='IN',x=>x.start='2025-12-31',x=>x.rightsConfirmed=false,x=>x.lines[0].quantity='',x=>x.lines[0].sourceUrl='',x=>x.lines[0].gwp='unknown']){const f=make();mutate(f);assert.equal(buildEstimate(f).totalKg,null);}
 const q=make();q.lines[0].quantity='0';assert.equal(buildEstimate(q).totalKg,'0');
 const co=make();Object.assign(co.lines[0],{output:'tCO2',factorValue:'0.5',gwp:'CO2 only'});assert.equal(buildEstimate(co).totalKg,'500000');assert.equal(buildEstimate(co).outputUnit,'kgCO2');

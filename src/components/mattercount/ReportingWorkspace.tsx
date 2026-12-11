@@ -11,6 +11,8 @@ import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import {buildCorporateReport,corporateSource12,corporateSource3,importCorporateReport,corporateCsv,emptyCorporateForm,emptyFacility,MAX_CORPORATE_SOURCES,CORPORATE_BASES} from '../../lib/mattercount/corporateReport';
 import type {CorporateForm,CorporateReport,CorporateBasis,Facility,SiteDecision} from '../../lib/mattercount/corporateReport';
 import { useMatterCountConfirm } from './useMatterCountConfirm';
+import {corporateWorkbook} from '../../lib/mattercount/workbookExport';
+import {downloadWorkbook} from './downloadWorkbook';
 
 const bases:Record<CorporateBasis,string>={scope1:'Scope 1',scope2_location:'Scope 2 location-based',scope2_market:'Scope 2 market-based',scope3:'Scope 3'};
 const choices=[{value:'unassessed',label:'Not assessed'},{value:'recorded',label:'All relevant activities recorded'},{value:'not_applicable',label:'Not applicable (explain)'}];
@@ -101,6 +103,6 @@ export default function ReportingWorkspace({profile,scope12,scope3,initialForm,o
  <h3>Reduction scenario</h3><p>Target: {report.target.value===null?'UNKNOWN':report.target.value+' tCO2e'}; current reduction: {report.target.actualReductionPct===null?'UNKNOWN':report.target.actualReductionPct+'%'}. {report.target.reason}</p>
  <h3>Environmental evidence references</h3><GlTable label="Evidence readiness" data={Object.entries(report.inputs.reportingNotes).map(([key,note])=>({key,note}))} columns={[{header:'Topic',rowHeader:true,render:s=>s.key},{header:'User-provided reference',render:s=>s.note||'UNKNOWN'}]}/>
  <p>{report.limits}</p><p className="gl-hint">Registry: {report.registry.version}; inputs checksum: {report.inputsHash}</p>
- <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}<Button variant="secondary" onClick={()=>download('mattercount-corporate.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-corporate.csv','text/csv',corporateCsv(report))}>Download spreadsheet CSV</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}
+ <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}<Button variant="secondary" onClick={()=>download('mattercount-corporate.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-corporate.csv','text/csv',corporateCsv(report))}>Download spreadsheet CSV</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-corporate.xlsx',corporateWorkbook(report));}catch(e){failure(e);}}}>Download Excel</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}
  </div>;
 }
