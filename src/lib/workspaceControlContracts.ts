@@ -13,11 +13,11 @@ export function workspaceSearchIsCurrent(open: boolean, request: number, current
 type AnchorRect = {left: number; right: number; top: number; bottom: number; width: number};
 /** Actual measured panel width matters for calendars and swatches. */
 export function workspacePopoverGeometry(anchor: AnchorRect, viewportWidth: number, viewportHeight: number,
-  panelWidth: number, panelHeight: number, matchWidth: boolean, maxHeight: number, rtl: boolean) {
+  panelWidth: number, panelHeight: number, matchWidth: boolean, maxHeight: number, rtl: boolean, minWidth = 0) {
   const margin = 8, gap = 4;
   const availableWidth = Math.max(0, viewportWidth - margin * 2);
   const availableHeight = Math.max(0, viewportHeight - margin * 2);
-  const width = Math.min(availableWidth, Math.max(0, matchWidth ? anchor.width : panelWidth));
+  const width = Math.min(availableWidth, Math.max(0, matchWidth ? Math.max(anchor.width, minWidth) : panelWidth));
   const height = Math.min(availableHeight, Math.max(0, panelHeight || maxHeight), maxHeight);
   const below = viewportHeight - margin - anchor.bottom;
   const above = anchor.top - margin;

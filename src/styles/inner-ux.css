@@ -3679,7 +3679,8 @@ html {
   background: var(--contacts-paper);
   box-shadow: 0 8px 24px rgba(16,32,24,.05);
 }
-.contacts-auth-surface input:not([type="checkbox"]):not([type="radio"]),
+/* WorkspaceSearchField owns its input geometry, ink and focus treatment. */
+.contacts-auth-surface input:not([type="checkbox"]):not([type="radio"]):not(:where([data-wc-workspace-search] > input)),
 .contacts-auth-surface textarea,
 .contacts-auth-surface select {
   min-height: 48px !important;
@@ -3688,7 +3689,7 @@ html {
   background: #fff !important;
   box-shadow: none !important;
 }
-.contacts-auth-surface input:focus,
+.contacts-auth-surface input:focus:not(:where([data-wc-workspace-search] > input)),
 .contacts-auth-surface textarea:focus,
 .contacts-auth-surface select:focus {
   outline: 0 !important;
@@ -3715,6 +3716,18 @@ html {
 }
 .contacts-auth-surface .contacts-table-region .contacts-table > tbody > tr:hover > td {
   background: #f8faf3;
+}
+.contacts-auth-surface .contacts-table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.contacts-auth-surface .contacts-table-actions > [data-wc-action] {
+  flex: 0 0 auto;
+  inline-size: max-content;
+  max-inline-size: none;
 }
 .contacts-auth-surface .contact-card,
 .contacts-auth-modal {
@@ -4181,7 +4194,7 @@ html {
 .contacts-auth-surface .contacts-auth-table tbody tr:hover {
   background: #fbfcf8 !important;
 }
-.contacts-auth-surface input:not([type="checkbox"]):not([type="radio"]),
+.contacts-auth-surface input:not([type="checkbox"]):not([type="radio"]):not(:where([data-wc-workspace-search] > input)),
 .contacts-auth-surface textarea,
 .contacts-auth-surface select,
 .contacts-auth-modal input:not([type="checkbox"]):not([type="radio"]),
@@ -4197,7 +4210,7 @@ html {
   color: #111 !important;
   font-size: 15px !important;
 }
-.contacts-auth-surface input:focus,
+.contacts-auth-surface input:focus:not(:where([data-wc-workspace-search] > input)),
 .contacts-auth-surface textarea:focus,
 .contacts-auth-surface select:focus,
 .contacts-auth-modal input:focus,

@@ -1593,10 +1593,10 @@ const Customers: React.FC<PageProps> = () => {
                               </div>
                             </div>
                       ) }] : []),
-                    { key: 'actions', header: 'Actions', width: '100px',
+                    { key: 'actions', header: 'Actions',
                       cellProps: () => ({ onClick: e => e.stopPropagation() }),
                       render: c => (
-                          <div style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+                          <div className="contacts-table-actions">
                             <IconButton icon="edit" size="sm" onClick={() => handleEdit(c)} tooltip="Edit customer" ariaLabel={`Edit ${c.name || 'customer'}`} />
                             <Button variant="secondary" size="sm" onClick={() => void handleArchive(c.contactId, c.name)} disabled={c.locked || deleting} title="Archive (reversible)">Archive</Button>
                             <Button variant="danger" size="sm" disabled title="Complete customer erasure is unavailable pending a verified cross-service deletion workflow">Erase — unavailable</Button>
