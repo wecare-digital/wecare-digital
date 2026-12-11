@@ -11,7 +11,7 @@ import { availableScope3Factors } from '../../lib/greenLedger/scope3';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
 import type { Scope12Inventory } from '../../lib/greenLedger/scope12';
 
-type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports'|'estimates';
+type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports'|'estimates'|'management';
 export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChange}:{onOpen:(id:Tool)=>void;scope12:Scope12Inventory|null;scope3:Scope3Report|null;profile:MatterCountProfile;onProfileChange:(p:MatterCountProfile)=>void}) {
   const s1=scope12?.totals.find(t=>t.basis==='scope1');
   const location=scope12?.totals.find(t=>t.basis==='scope2_location');
@@ -27,7 +27,7 @@ export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChan
       <section className="mc-overview-card"><h3>Scope 2</h3><p>Location-based</p><strong>{amount(location?.value,location?.unit_out)}</strong><p>Market-based</p><strong>{amount(market?.value,market?.unit_out)}</strong><p className="gl-hint">Separate results, never added together.</p></section>
       <section className="mc-overview-card"><h3>Scope 3</h3><strong>{amount(scope3?.total,'tCO2e')}</strong><p>Value chain</p><p className="gl-hint">{scope3?scope3.inputs.categories.filter(c=>c.state!=='unassessed').length+' of 15 category decisions entered':'No inventory built'}</p></section>
     </div>
-    <div className="mc-overview-status"><strong>Factor registry: {PRODUCTION_BUNDLE.entries.filter(e=>e.status==='ACTIVE'&&!e.synthetic&&!e.id.startsWith('SYN-')&&e.commercial_use_allowed==='yes'&&e.derivative_use_allowed==='yes'&&e.redistribution_allowed==='yes').length} active, licensed entries</strong><p className="gl-hint">No emissions are inferred from missing data. Energy economics and activity records remain available without factors.</p><div className="gl-actions"><Button variant="secondary" onClick={()=>onOpen('methods')}>Inspect methods and factors</Button><Button variant="secondary" onClick={()=>onOpen('estimates')}>Calculate an estimate</Button></div></div>
+    <div className="mc-overview-status"><strong>Factor registry: {PRODUCTION_BUNDLE.entries.filter(e=>e.status==='ACTIVE'&&!e.synthetic&&!e.id.startsWith('SYN-')&&e.commercial_use_allowed==='yes'&&e.derivative_use_allowed==='yes'&&e.redistribution_allowed==='yes').length} active, licensed entries</strong><p className="gl-hint">No emissions are inferred from missing data. Energy economics and activity records remain available without factors.</p><div className="gl-actions"><Button variant="secondary" onClick={()=>onOpen('methods')}>Inspect methods and factors</Button><Button variant="secondary" onClick={()=>onOpen('estimates')}>Calculate an estimate</Button><Button variant="secondary" onClick={()=>onOpen('management')}>Environmental dashboard</Button></div></div>
     <fieldset className="gl-fieldset"><legend>Workspace organisation profile (optional)</legend>
       <p className="gl-hint">Set common details here, then choose Use workspace profile inside an inventory. The profile stays in this page session and does not overwrite any existing records automatically. Export your work before closing or reloading the page.</p>
       <div className="gl-grid">

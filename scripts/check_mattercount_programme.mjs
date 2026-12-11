@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {blankEstimate,blankLine,buildEstimate,PREVIEW_FACTORS} from '../src/lib/mattercount/factorEstimate.ts';
+import {blankProgramme,blankAction,buildProgramme,sourceFromEstimate,importProgramme,programmeWorkbook,programmeCalendar} from '../src/lib/mattercount/environmentalProgramme.ts';
+import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
+const f=blankEstimate();f.subject='SYN org';f.start='2026-01-01';f.end='2026-01-31';f.boundary='Synthetic test of source mapping';f.rightsConfirmed=true;f.lines=[{...blankLine('L1'),...PREVIEW_FACTORS[0].fields,quantity:'1000',unit:'kWh (gross CV)',geography:'GB',evidence:'Test activity source'}];
+const p={...blankProgramme(),organisation:f.subject,start:'2026-01-01',end:'2026-12-31',boundary:'Synthetic site',denominator:'10',denominatorUnit:'tonne output',denominatorEvidence:'Test production records'};
+p.sources=[{...sourceFromEstimate(buildEstimate(f),'S1'),facility:'Plant 1',basis:'scope1',mappingNote:'Example stationary combustion'}];
+p.actions=[{...blankAction('A1'),title:'Check boiler',facility:'Plant 1',owner:'Role',due:'2026-12-20',plannedReduction:'100',observedReduction:'30',reminder:true}];
+const r=buildProgramme(p);assert.equal(r.groups[0].value,'182.31');assert.equal(r.groups[0].intensity,'18.231');assert.equal(r.monthly[0].group,'2026-01');assert.equal(r.facilities[0].group,'Plant 1');assert.equal(r.groups[1].value,null);assert.equal(r.actions[0].observed,null);assert.ok(programmeCalendar(r,'20261211T000000Z').includes('TRIGGER:-P7D'));assert.ok(programmeWorkbook(r).length>1000);
+const copy=x=>JSON.parse(JSON.stringify(x));let q=copy(p);q.sources.push({...q.sources[0],id:'S2'});assert.equal(buildProgramme(q).groups[0].value,null);
+q=copy(p);q.organisation='Different';assert.equal(buildProgramme(q).groups[0].value,null);
+q=copy(p);q.sources[0].basis='scope3';assert.equal(buildProgramme(q).groups[3].value,null);
+const india=copy(f);india.start='2025-01-01';india.end='2025-01-31';india.lines=[{...blankLine('L1'),...PREVIEW_FACTORS[1].fields,quantity:'1000',unit:'kWh',geography:'IN',evidence:'Test lifecycle quantity'}];q={...copy(p),start:'2025-01-01',end:'2025-12-31',sources:[{...sourceFromEstimate(buildEstimate(india),'S1'),facility:'Plant',basis:'scope2_location',mappingNote:'Wrong mapping'}]};assert.equal(buildProgramme(q).groups[1].value,null);q.sources[0].basis='lifecycle';assert.equal(buildProgramme(q).groups[4].value,'670');
+const rebuilt=rebuildRecord({...r,groups:[{value:'999'}]});assert.equal(rebuilt.kind,'programme');assert.equal(rebuilt.record.groups[0].value,'182.31');assert.throws(()=>importProgramme(JSON.stringify({...r,inputsHash:'fake'})));
+assert.equal(buildProgramme(blankProgramme()).groups.every(g=>g.value===null),true);
+console.log('MatterCount environmental programme aggregation, source boundaries, action reminders, disclosure evidence and record rebuild passed.');

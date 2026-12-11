@@ -164,7 +164,7 @@ export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRec
   });
   return <fieldset className="gl-fieldset gl-no-print">
     <legend>Private inventories and environmental records</legend>
-    <p className="gl-hint">Save Scope 1 and 2, Scope 3, water/waste, permits, CBAM, consolidated reports and calculation estimates as private immutable snapshots. Prepare a report directly from its tool or import a JSON file. Reopen a snapshot in its original tool or download its JSON. No cloud save happens without your action.</p>
+    <p className="gl-hint">Save Scope 1 and 2, Scope 3, water/waste, permits, CBAM, consolidated reports, calculation estimates and environmental programmes as private immutable snapshots. Prepare a report directly from its tool or import a JSON file. Reopen a snapshot in its original tool or download its JSON. No cloud save happens without your action.</p>
     {notice&&<ContextualFeedback kind={notice.ok?'saved':'retry'} type={notice.ok?'success':'error'} title={notice.title} subtitle={notice.detail}/>}
     {pendingRecord&&<section className="mc-estimate-transfer"><p><strong>A current MatterCount report is ready to prepare.</strong> Connect to your private records, then review and save it.</p><div className="gl-actions"><Button variant="primary" disabled={!connected||busy} onClick={usePending}>Use current report</Button><Button variant="secondary" disabled={busy} onClick={onClearRecord}>Dismiss report</Button></div></section>}
     {!connected?<div className="gl-actions"><ActionLink variant="secondary" href="/auth/" target="_blank">Sign in in a new tab</ActionLink><Button variant="primary" loading={busy} onClick={connect}>Connect to my records</Button></div>:<>

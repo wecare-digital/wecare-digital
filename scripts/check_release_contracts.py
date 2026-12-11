@@ -66,6 +66,7 @@ CHECKS = (
     "check_mattercount_accounting.mjs",
     "check_mattercount_estimates.mjs",
     "check_mattercount_workbooks.mjs",
+    "check_mattercount_programme.mjs",
 )
 
 

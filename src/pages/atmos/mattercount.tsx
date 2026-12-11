@@ -10,7 +10,8 @@ import Scope3Inventory from '../../components/greenLedger/Scope3Inventory';
 import ResourceLedger from '../../components/greenLedger/ResourceLedger';
 import ReportingWorkspace from '../../components/mattercount/ReportingWorkspace';
 import FactorEstimate from '../../components/mattercount/FactorEstimate';
-import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
+import type {EstimateForm,EstimateReport} from '../../lib/mattercount/factorEstimate';
+import EnvironmentalProgramme from '../../components/mattercount/EnvironmentalProgramme';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -24,7 +25,7 @@ import type {RecordKind,RebuiltRecord} from '../../lib/mattercount/recordModel';
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
 const DEFAULT_TOOL: ToolId = 'overview';
-const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods','estimates'];
+const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods','estimates','management'];
 const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
 const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
@@ -34,7 +35,7 @@ const TABS = ORDERED_TOOLS.map( tool => ( {
   panelId: 'mc-panel-' + tool.id,
   icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,
 } ) );
-const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack',corporate:'reports',estimate:'estimates'};
+const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack',corporate:'reports',estimate:'estimates',programme:'management'};
 type OpenedRecords=Partial<Record<RecordKind,{revision:number;record:RebuiltRecord}>>;
 const TOOL_COMPONENTS = {
   'energy-calculator': EnergyCalculator,
@@ -58,6 +59,7 @@ export default function MatterCountPage() {
   const [ profile, setProfile ] = useState(emptyMatterCountProfile);
   const [ scope12Report, setScope12Report ] = useState<Scope12Report|null>( null );
   const [ scope3Report, setScope3Report ] = useState<Scope3Report|null>( null );
+  const [pendingProgrammeEstimate,setPendingProgrammeEstimate]=useState<EstimateReport|null>(null);
   const [pendingFactor,setPendingFactor]=useState<EstimateForm|null>(null);
   const [estimateReset,setEstimateReset]=useState(0);
   const [pendingRecord,setPendingRecord]=useState<RebuiltRecord['record']|null>(null);
@@ -95,6 +97,7 @@ export default function MatterCountPage() {
     document.getElementById( 'mc-tab-' + id )?.focus();
   };
 
+  const prepareProgramme=(report:EstimateReport)=>{setPendingProgrammeEstimate(report);openTool('management');};
   const prepareFactor=(draft:EstimateForm)=>{setPendingFactor(draft);openTool('estimates');};
   const prepareRecord=(record:RebuiltRecord['record'])=>{setPendingRecord(record);openTool('cases');};
   const openRecord=(record:RebuiltRecord)=>{
@@ -105,11 +108,11 @@ export default function MatterCountPage() {
     openTool(RECORD_TOOL[record.kind]);
   };
   const disconnectRecords=useCallback(()=>{
-    const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);setPendingFactor(null);
+    const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);setPendingFactor(null);setPendingProgrammeEstimate(null);
     if(prior.scope12)setScope12Report(null);if(prior.scope3)setScope3Report(null);
     if(Object.keys(prior).length){setEstimateReset(v=>v+1);setReportReset(v=>v+1);setCloudNotice('Private records disconnected. Reopened private forms and their unsaved edits were cleared. Saved snapshots remain available after sign-in.');}
   },[]);
-  const a=opened.scope12,b=opened.scope3,c=opened.resources,d=opened.permits,e=opened.cbam,g=opened.corporate,h=opened.estimate;
+  const a=opened.scope12,b=opened.scope3,c=opened.resources,d=opened.permits,e=opened.cbam,g=opened.corporate,h=opened.estimate,j=opened.programme;
   return (
     <>
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
@@ -142,7 +145,7 @@ export default function MatterCountPage() {
                               ? <CbamPack key={e?.revision??'local'} initialForm={e?.record.kind==='cbam'?e.record.record.inputs:undefined} onPrepareRecord={prepareRecord} />
                           : tool.id === 'reports'
                                 ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} />
-                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
+                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord} onUseInProgramme={prepareProgramme}/> : tool.id === 'management' ? <EnvironmentalProgramme key={(j?.revision??'local')+'-'+estimateReset} initialForm={j?.record.kind==='programme'?j.record.record.inputs:undefined} profile={profile} pendingEstimate={pendingProgrammeEstimate} onClearPending={()=>setPendingProgrammeEstimate(null)} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
             </section>
           );
         } ) }
