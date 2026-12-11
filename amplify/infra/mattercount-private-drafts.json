@@ -191,8 +191,8 @@
         },
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-775261844268-us-east-1",
-          "S3Key": "mattercount/releases/5e5834a36fbff7cc91b0380bda791bae49046e02-native.zip",
-          "S3ObjectVersion": "0.SIQD.JFUIRicTAlIfb_uJqRKyzSAhK"
+          "S3Key": "mattercount/releases/056b8fac726c42e45f135af2bdb629b15c626bf3-native.zip",
+          "S3ObjectVersion": "TfGWmFzVnNui0ZPdKlOL487p2r1g0hrJ"
         },
         "Tags": [
           {
@@ -201,7 +201,7 @@
           },
           {
             "Key": "SourceCommit",
-            "Value": "5e5834a36fbff7cc91b0380bda791bae49046e02"
+            "Value": "056b8fac726c42e45f135af2bdb629b15c626bf3"
           }
         ]
       },
