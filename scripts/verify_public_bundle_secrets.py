@@ -178,6 +178,30 @@ PDFJS_GENERATED_SHA256 = "2855f1590e7fd7abbbf204cd13a5c09d30c92fe2c9313fb72b64aa
 PDFJS_GENERATED_MATCH_SHA256 = "fc61be348756c425fa79800bc0e9b68651daf27dc07a4c2bf8c37431a307917f"
 
 
+# Tesseract.js-core 7.0.0 (MatterCount local OCR) ships a 3.9 MB generated WASM loader
+# whose byte tables contain seven AWS-shaped substrings. Verified directly against the
+# lockfile-pinned npm package (npm ci --ignore-scripts): the file SHA-256 and the
+# SHA-256 of each match are below. Same rule as PDF.js: only this exact unchanged file
+# and only these exact matches pass; values are never stored or printed.
+TESSERACT_GENERATED_ASSET = "vendor/mattercount-ocr/7.0.0/core/tesseract-core-lstm.wasm.js"
+TESSERACT_GENERATED_SHA256 = "eef5f8b2f8e20e150680b20adaec4a60babafee3adbe8a94583c81fee46e8680"
+TESSERACT_GENERATED_MATCH_SHA256 = {
+    "145d6aff144ff161715d0f4acd3b11db1df67d8bcba524946fca8a73addb767f",
+    "b0db836681497239f6bfd893968cec020d271190d359388fcced2f9782c9163e",
+    "b19f873ff2a102e63645a5418fd32ee349af02e9206b23a2417d7e54bbdf770c",
+    "054ec848f8fb1120d84a67d4325d1545309a5f443ba0b7a789bebac31ea6c7f3",
+    "44ae332090c11d835891406d1d16a48e04e6ec19201380a1e83ef33ecb5354f6",
+    "c41cede2bb376f8ed6f8712b3ed69c51493d7415b14967e7ffa3bf908a0fdb36",
+    "b212c4691b09793d684d711b615e53b30a1bda11752df46890f9aeb4c2d98fd7",
+}
+def benign_tesseract_asset(path: Path, rel: str, label: str, match: str) -> bool:
+    normalized = rel.replace("\\", "/")
+    if (label != "aws access key"
+            or not (normalized == TESSERACT_GENERATED_ASSET
+                    or normalized.endswith("/" + TESSERACT_GENERATED_ASSET))
+            or hashlib.sha256(match.encode()).hexdigest() not in TESSERACT_GENERATED_MATCH_SHA256):
+        return False
+    return hashlib.sha256(path.read_bytes()).hexdigest() == TESSERACT_GENERATED_SHA256
 def benign_generated_asset(path: Path, rel: str, label: str, match: str) -> bool:
     normalized = rel.replace("\\", "/")
     if (label != "aws access key"
@@ -214,7 +238,8 @@ def scan_file(path: Path, rel: str) -> tuple[list[dict], list[dict]]:
 
     for label, rx in NEVER_PUBLIC.items():
         for m in rx.findall(text):
-            if benign(m) or benign_generated_asset(path, rel, label, m):
+            if (benign(m) or benign_generated_asset(path, rel, label, m)
+                    or benign_tesseract_asset(path, rel, label, m)):
                 continue
             failures.append({
                 "file": rel, "kind": label,
