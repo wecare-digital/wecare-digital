@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Backup-account-side setup. RUN THIS WITH THE BACKUP ACCOUNT'S CREDENTIALS.
 
-This runs in the DEDICATED BACKUP ACCOUNT `991322955408`, NOT in production. It
+This runs in the DEDICATED BACKUP ACCOUNT (`WECARE_BACKUP_ACCOUNT`), NOT in production. It
 creates the destination resources that production copies/replicates into, and —
 critically — it is where the IRREVERSIBLE compliance-mode Vault Lock lives, so that
 even a full compromise of the production account cannot delete the archived copies.
 
-It will refuse to run if the caller is not account 991322955408, so it cannot be
+It will refuse to run if the caller is not account WECARE_BACKUP_ACCOUNT, so it cannot be
 run against production by mistake.
 
 What it creates
@@ -33,6 +33,8 @@ Exit codes: 0 ok, 1 failure, 2 wrong account / refused.
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import json
 import sys
 
@@ -41,7 +43,8 @@ from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 PROD_ACCOUNT = "775261844268"
-BACKUP_ACCOUNT = "991322955408"
+# No default on purpose: the old backup account was retired (Dec 2026).
+BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
 
 VAULT = "wecare-backup-vault"
 DEST_BUCKET = "wecare-digital-get-replica-xacct"
@@ -122,6 +125,10 @@ def dest_bucket_policy() -> dict:
 
 
 def main() -> int:
+    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
+        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
+              "No backup account is configured; the previous one was retired.")
+        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
