@@ -1,4 +1,5 @@
 import React from 'react';
+import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import GlTable from './GlTable';
@@ -30,8 +31,8 @@ function download(filename:string,type:string,data:string) {
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile}
-export default function Scope3Inventory({initialForm,onReport,profile}:Props) {
+interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}
+export default function Scope3Inventory({initialForm,onReport,profile,onPrepareRecord}:Props) {
   const [form,setForm]=React.useState<Scope3Form>(()=>initialForm??emptyScope3());
   const [category,setCategory]=React.useState(1);
   const [report,setReport]=React.useState<Scope3Report|null>(null);
@@ -175,7 +176,8 @@ export default function Scope3Inventory({initialForm,onReport,profile}:Props) {
       ]}/>
       <p className="gl-hint">Registry {report.registry.version}; inputs checksum {report.inputsHash}. The checksum detects accidental changes, not authenticity. A calculated result does not establish reporting completeness or independent review.</p>
       <div className="gl-actions gl-no-print">
-        <Button variant="primary" onClick={()=>download('mattercount-scope3.json','application/json',exportScope3Json(report))}>Download JSON</Button>
+        {onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}
+        <Button variant="secondary" onClick={()=>download('mattercount-scope3.json','application/json',exportScope3Json(report))}>Download JSON</Button>
         <Button variant="secondary" onClick={()=>download('mattercount-scope3.csv','text/csv',exportScope3Csv(report))}>Download CSV</Button>
         <Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button>
       </div>

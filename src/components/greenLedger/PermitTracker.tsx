@@ -13,9 +13,11 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import {
   buildPermitRegister,
+  buildPermitExportRecord,
   emptyAction,
   emptyChecklistRow,
   emptyCondition,
@@ -82,11 +84,13 @@ const CHOOSE: FieldOption = { value: '', label: 'Choose one' };
 interface Props {
   /** Used by the offline UI check to render rows. The page never passes it, so nothing is prefilled. */
   initialForm?: PermitForm;
+  initialAsOf?:string;
+  onPrepareRecord?: (record:RebuiltRecord['record'])=>void;
 }
 
-const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
+const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepareRecord } ) => {
   const [ form, setForm ] = React.useState<PermitForm>( () => initialForm ?? emptyPermitForm() );
-  const [ asOf, setAsOf ] = React.useState( '' );
+  const [ asOf, setAsOf ] = React.useState( initialAsOf??'' );
   const [ errors, setErrors ] = React.useState<PermitError[]>( [] );
   const [ reg, setReg ] = React.useState<PermitRegister | null>( null );
   const [ notice, setNotice ] = React.useState<{ kind: 'ok' | 'error'; lines: string[] } | null>( null );
@@ -104,10 +108,11 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
     else reportHeadingRef.current?.focus();
   }, [ focusTarget ] );
 
+  const editForm=(change:(f:PermitForm)=>PermitForm):void=>{setForm(change);setReg(null);};
   const patch = ( table: TableName, id: string, change: Record<string, string | boolean> ): void =>
-    setForm( ( f ) => ( { ...f, [ table ]: ( f[ table ] as { id: string }[] ).map( ( r ) => ( r.id === id ? { ...r, ...change } : r ) ) } ) );
+    editForm( ( f ) => ( { ...f, [ table ]: ( f[ table ] as { id: string }[] ).map( ( r ) => ( r.id === id ? { ...r, ...change } : r ) ) } ) );
   const removeRow = ( table: TableName, id: string ): void =>
-    setForm( ( f ) => ( { ...f, [ table ]: ( f[ table ] as { id: string }[] ).filter( ( r ) => r.id !== id ) } ) );
+    editForm( ( f ) => ( { ...f, [ table ]: ( f[ table ] as { id: string }[] ).filter( ( r ) => r.id !== id ) } ) );
 
   const attention = ( r: PermitRegister ): number => {
     const s = r.summary;
@@ -188,7 +193,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
       return;
     }
     setNotice( null );
-    setForm( ( f ) => {
+    editForm( ( f ) => {
       let rows = f.checklist;
       for ( const text of STARTER_CHECKLIST ) {
         if ( rows.length >= MAX_ROWS.checklist ) break;
@@ -297,15 +302,15 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         <fieldset className="gl-fieldset">
           <legend>Date to count from</legend>
           <div className="gl-grid">
-            <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ setAsOf } error={ errorFor( 'as_of' ) } />
+            <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ v=>{setAsOf(v);setReg(null);} } error={ errorFor( 'as_of' ) } />
           </div>
         </fieldset>
 
-        { section( 'permits', 'Permits and consents', 'Permit', PERMIT_FIELDS, form.permits, {}, () => setForm( ( f ) => ( { ...f, permits: [ ...f.permits, emptyPermit( nextRowId( 'permits', f.permits ) ) ] } ) ) ) }
-        { section( 'conditions', 'Conditions written on a permit', 'Condition', CONDITION_FIELDS, form.conditions, { permit_id: permitOptions }, () => setForm( ( f ) => ( { ...f, conditions: [ ...f.conditions, emptyCondition( nextRowId( 'conditions', f.conditions ) ) ] } ) ), 'Add a permit first, then its conditions.' ) }
-        { section( 'parameters', 'Limits on a permit', 'Parameter', PARAMETER_FIELDS, form.parameters, { permit_id: permitOptions }, () => setForm( ( f ) => ( { ...f, parameters: [ ...f.parameters, emptyParameter( nextRowId( 'parameters', f.parameters ) ) ] } ) ), 'Copy each limit from your permit. The tool supplies none.' ) }
-        { section( 'measurements', 'Your measurements', 'Measurement', MEASUREMENT_FIELDS, form.measurements, { parameter_id: parameterOptions }, () => setForm( ( f ) => ( { ...f, measurements: [ ...f.measurements, emptyMeasurement( nextRowId( 'measurements', f.measurements ) ) ] } ) ), 'Add a parameter first, then its measurements.' ) }
-        { section( 'actions', 'Corrective actions', 'Action', ACTION_FIELDS, form.actions, { measurement_id: measurementOptions }, () => setForm( ( f ) => ( { ...f, actions: [ ...f.actions, emptyAction( nextRowId( 'actions', f.actions ) ) ] } ) ), 'Link an action to a measurement that went past a limit you entered.' ) }
+        { section( 'permits', 'Permits and consents', 'Permit', PERMIT_FIELDS, form.permits, {}, () => editForm( ( f ) => ( { ...f, permits: [ ...f.permits, emptyPermit( nextRowId( 'permits', f.permits ) ) ] } ) ) ) }
+        { section( 'conditions', 'Conditions written on a permit', 'Condition', CONDITION_FIELDS, form.conditions, { permit_id: permitOptions }, () => editForm( ( f ) => ( { ...f, conditions: [ ...f.conditions, emptyCondition( nextRowId( 'conditions', f.conditions ) ) ] } ) ), 'Add a permit first, then its conditions.' ) }
+        { section( 'parameters', 'Limits on a permit', 'Parameter', PARAMETER_FIELDS, form.parameters, { permit_id: permitOptions }, () => editForm( ( f ) => ( { ...f, parameters: [ ...f.parameters, emptyParameter( nextRowId( 'parameters', f.parameters ) ) ] } ) ), 'Copy each limit from your permit. The tool supplies none.' ) }
+        { section( 'measurements', 'Your measurements', 'Measurement', MEASUREMENT_FIELDS, form.measurements, { parameter_id: parameterOptions }, () => editForm( ( f ) => ( { ...f, measurements: [ ...f.measurements, emptyMeasurement( nextRowId( 'measurements', f.measurements ) ) ] } ) ), 'Add a parameter first, then its measurements.' ) }
+        { section( 'actions', 'Corrective actions', 'Action', ACTION_FIELDS, form.actions, { measurement_id: measurementOptions }, () => editForm( ( f ) => ( { ...f, actions: [ ...f.actions, emptyAction( nextRowId( 'actions', f.actions ) ) ] } ) ), 'Link an action to a measurement that went past a limit you entered.' ) }
 
         <fieldset className="gl-fieldset">
           <legend>Renewal steps</legend>
@@ -315,7 +320,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
           </div>
           <div className="gl-actions">
             <Button type="button" className="gl-btn" variant="secondary" onClick={ addStarter }>Add starter steps</Button>
-            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => setForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</Button>
+            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.checklist.length >= MAX_ROWS.checklist } onClick={ () => editForm( ( f ) => ( { ...f, checklist: [ ...f.checklist, emptyChecklistRow( nextRowId( 'checklist', f.checklist ) ) ] } ) ) }>Add a renewal step</Button>
           </div>
         </fieldset>
         { form.checklist.map( ( r, index ) => (
@@ -348,6 +353,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm } ) => {
         />
       ) : null }
 
+      {reg&&onPrepareRecord&&<div className="gl-actions gl-no-print"><Button variant="primary" onClick={()=>onPrepareRecord(buildPermitExportRecord(reg))}>Prepare private save</Button></div>}
       <GreenLedgerStyles />
     </div>
   );

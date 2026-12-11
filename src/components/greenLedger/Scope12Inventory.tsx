@@ -12,9 +12,11 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import {
   buildScope12Inventory,
+  buildScope12ExportRecord,
   emptyActivity,
   emptyScope12Form,
   exportScope12Csv,
@@ -50,9 +52,10 @@ interface Props {
   initialForm?: Scope12Form;
   onReport?: (report: Scope12Inventory|null) => void;
   profile?: MatterCountProfile;
+  onPrepareRecord?: (record:RebuiltRecord['record'])=>void;
 }
 
-const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile } ) => {
+const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepareRecord } ) => {
   const [ form, setForm ] = React.useState<Scope12Form>( () => initialForm ?? emptyScope12Form() );
   const [ errors, setErrors ] = React.useState<Scope12Error[]>( [] );
   const [ inv, setInv ] = React.useState<Scope12Inventory | null>( null );
@@ -220,6 +223,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile } ) => {
         />
       ) : null }
 
+      {inv&&onPrepareRecord&&<div className="gl-actions gl-no-print"><Button variant="primary" onClick={()=>onPrepareRecord(buildScope12ExportRecord(inv))}>Prepare private save</Button></div>}
       <GreenLedgerStyles />
     </div>
   );

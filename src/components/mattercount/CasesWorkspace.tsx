@@ -17,6 +17,7 @@
 import React from 'react';
 import CloudCasesPanel from './CloudCasesPanel';
 import CloudRecordsPanel from './CloudRecordsPanel';
+import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import ActionLink from '../ui/ActionLink';
 import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import Button from '../ui/Button';
@@ -59,9 +60,13 @@ interface CasesWorkspaceProps {
   onOpenCalculator?: () => void;
   pendingEstimate?: ReportModel | null;
   onClearEstimate?: () => void;
+  pendingRecord?:RebuiltRecord['record']|null;
+  onClearRecord?:()=>void;
+  onOpenRecord?:(record:RebuiltRecord)=>void;
+  onRecordsDisconnect?:()=>void;
 }
 
-const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pendingEstimate, onClearEstimate } ) => {
+const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pendingEstimate, onClearEstimate, pendingRecord, onClearRecord, onOpenRecord, onRecordsDisconnect } ) => {
   const [ title, setTitle ] = React.useState( '' );
   const [ site, setSite ] = React.useState( '' );
   const [ model, setModel ] = React.useState<ReportModel | null>( null );
@@ -322,7 +327,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
 
       <CloudCasesPanel savedCase={ savedCloudCase } caseId={ cloudCaseId } dirty={ dirty }
         onSaved={ bindCloudCase } onOpened={ openCloudCase } onDisconnect={ disconnectCloud } />
-      <CloudRecordsPanel />
+      <CloudRecordsPanel pendingRecord={pendingRecord} onClearRecord={onClearRecord} onOpenRecord={onOpenRecord} onDisconnect={onRecordsDisconnect} />
 
       { model ? (
         <>
