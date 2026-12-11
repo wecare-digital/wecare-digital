@@ -7,7 +7,12 @@
       "Properties": {
         "Name": "wecare-cloud-qa-validation",
         "Description": "Manual candidate validation; explicit buildspec override required; scheduled QA is separate",
-        "ServiceRole": "arn:aws:iam::775261844268:role/wecare-cloud-qa-QaRole-ZNIHY7l5Lya9",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "ValidationRole",
+            "Arn"
+          ]
+        },
         "Artifacts": {
           "Type": "NO_ARTIFACTS"
         },
@@ -46,6 +51,70 @@
           {
             "Key": "Purpose",
             "Value": "manual-candidate-validation"
+          }
+        ]
+      }
+    },
+    "ValidationRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa-validation"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "validation-logs-only",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa:log-stream:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:DescribeLogStreams"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa:*"
+                    }
+                  ]
+                }
+              ]
+            }
           }
         ]
       }
