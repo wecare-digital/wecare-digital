@@ -59,5 +59,20 @@ class LogPolicyTest(unittest.TestCase):
                 p.ensure_role(False)
         c.put_role_policy.assert_not_called()
 
+    def test_replacement_role_scoped_only(self):
+        new_arn = ARN.replace(p.ROLE_NAME, p.SCOPED_ROLE_NAME)
+        self.assertEqual(p.scoped_log_policy(new_arn), p.scoped_log_policy(ARN))
+        c = self.client([], [p.LOG_POLICY_NAME])
+        c.get_role_policy.return_value = {"PolicyDocument": p.scoped_log_policy(new_arn)}
+        with patch.object(p, "iam", return_value=c):
+            self.assertEqual(p.role_logging_mode(new_arn), "scoped")
+            c.list_attached_role_policies.assert_called_once_with(RoleName=p.SCOPED_ROLE_NAME)
+            c.list_role_policies.assert_called_once_with(RoleName=p.SCOPED_ROLE_NAME)
+            c.get_role_policy.assert_called_once_with(RoleName=p.SCOPED_ROLE_NAME, PolicyName=p.LOG_POLICY_NAME)
+        c = self.client([p.LEGACY_LOG_POLICY_ARN], [])
+        with patch.object(p, "iam", return_value=c):
+            with self.assertRaises(ValueError):
+                p.role_logging_mode(new_arn)
+
 if __name__ == "__main__":
     unittest.main()
