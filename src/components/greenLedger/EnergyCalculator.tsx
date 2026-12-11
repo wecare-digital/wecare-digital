@@ -80,11 +80,12 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
     else reportHeadingRef.current?.focus();
   }, [ focusTarget ] );
 
+  const editForm = (change:(state:FormState)=>FormState):void=>{setForm(change);setReport(null);};
   const setProject = <K extends keyof FormState['project']>( key: K, value: FormState['project'][K] ): void =>
-    setForm( ( f ) => ( { ...f, project: { ...f.project, [ key ]: value } } ) );
+    editForm( ( f ) => ( { ...f, project: { ...f.project, [ key ]: value } } ) );
 
   const setLine = ( id: string, patch: Partial<LineForm> ): void =>
-    setForm( ( f ) => ( { ...f, lines: f.lines.map( ( l ) => ( l.id === id ? { ...l, ...patch } : l ) ) } ) );
+    editForm( ( f ) => ( { ...f, lines: f.lines.map( ( l ) => ( l.id === id ? { ...l, ...patch } : l ) ) } ) );
 
   const setMode = ( line: LineForm, mode: 'A' | 'B' ): void => {
     if ( mode === 'B' ) {
@@ -96,10 +97,10 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
   };
 
   const addLine = (): void =>
-    setForm( ( f ) => ( f.lines.length >= MAX_UI_LINES ? f : { ...f, lines: [ ...f.lines, emptyLine( nextLineId( f.lines ) ) ] } ) );
+    editForm( ( f ) => ( f.lines.length >= MAX_UI_LINES ? f : { ...f, lines: [ ...f.lines, emptyLine( nextLineId( f.lines ) ) ] } ) );
 
   const removeLine = ( id: string ): void =>
-    setForm( ( f ) => ( f.lines.length <= 1 ? f : { ...f, lines: f.lines.filter( ( l ) => l.id !== id ) } ) );
+    editForm( ( f ) => ( f.lines.length <= 1 ? f : { ...f, lines: f.lines.filter( ( l ) => l.id !== id ) } ) );
 
   const run = ( state: FormState ): ReportModel | null => {
     const input = formToInput( state );
@@ -134,6 +135,7 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
 
   const focusField = ( key: string ): void => {
     const el = document.getElementById( domId( key ) ) ?? formHeadingRef.current;
+    for(let p=el?.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement)p.open=true;
     el?.focus();
   };
 
@@ -207,18 +209,24 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
         ) : null }
 
         <fieldset className="gl-fieldset">
-          <legend>Project</legend>
+          <legend>Project and basic economics</legend>
+          <p className="gl-hint">Start with the period, energy quantities and tariff. Open advanced details for payback, NPV and sector context.</p>
           <div className="gl-grid">
             <TextField idBase="project.project_name" spec={ P( 'project_name' ) } value={ form.project.project_name } onChange={ ( v ) => setProject( 'project_name', v ) } />
             <TextField idBase="project.site_label" spec={ P( 'site_label' ) } value={ form.project.site_label } onChange={ ( v ) => setProject( 'site_label', v ) } />
-            <SelectField idBase="project.sector_profile" spec={ P( 'sector_profile' ) } value={ form.project.sector_profile } options={ P( 'sector_profile' ).options ?? [] } onChange={ ( v ) => setProject( 'sector_profile', v ) } />
-            <TextField idBase="project.capex_inr" spec={ P( 'capex_inr' ) } value={ form.project.capex_inr } onChange={ ( v ) => setProject( 'capex_inr', v ) } error={ errorFor( 'project.capex_inr' ) } />
             <TextField idBase="project.periods_per_year" spec={ P( 'periods_per_year' ) } value={ form.project.periods_per_year } onChange={ ( v ) => setProject( 'periods_per_year', v ) } error={ errorFor( 'project.periods_per_year' ) } />
             <TextField idBase="project.other_annual_cost_change_inr" spec={ P( 'other_annual_cost_change_inr' ) } value={ form.project.other_annual_cost_change_inr } onChange={ ( v ) => setProject( 'other_annual_cost_change_inr', v ) } error={ errorFor( 'project.other_annual_cost_change_inr' ) } />
             <CheckboxField idBase="project.no_other_cost_change" spec={ P( 'no_other_cost_change' ) } checked={ form.project.no_other_cost_change } onChange={ ( v ) => setProject( 'no_other_cost_change', v ) } />
+          </div>
+          <details open={ Boolean(form.project.capex_inr || form.project.discount_rate_pct || form.project.horizon_years || form.project.sector_profile) || errors.some(e=>/project\.(capex_inr|discount_rate_pct|horizon_years|sector_profile)/.test(e.key)) || undefined }>
+            <summary>Advanced project economics (optional)</summary>
+            <div className="gl-grid">
+            <SelectField idBase="project.sector_profile" spec={ P( 'sector_profile' ) } value={ form.project.sector_profile } options={ P( 'sector_profile' ).options ?? [] } onChange={ ( v ) => setProject( 'sector_profile', v ) } />
+            <TextField idBase="project.capex_inr" spec={ P( 'capex_inr' ) } value={ form.project.capex_inr } onChange={ ( v ) => setProject( 'capex_inr', v ) } error={ errorFor( 'project.capex_inr' ) } />
             <TextField idBase="project.discount_rate_pct" spec={ P( 'discount_rate_pct' ) } value={ form.project.discount_rate_pct } onChange={ ( v ) => setProject( 'discount_rate_pct', v ) } error={ errorFor( 'project.discount_rate_pct' ) } />
             <TextField idBase="project.horizon_years" spec={ P( 'horizon_years' ) } value={ form.project.horizon_years } onChange={ ( v ) => setProject( 'horizon_years', v ) } error={ errorFor( 'project.horizon_years' ) } />
-          </div>
+            </div>
+          </details>
         </fieldset>
 
         { form.lines.map( ( line, index ) => {
@@ -267,14 +275,14 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
           <Button type="button" className="gl-btn" variant="secondary" onClick={ addLine } disabled={ form.lines.length >= MAX_UI_LINES }>Add another energy line</Button>
         </div>
 
-        <fieldset className="gl-fieldset">
-          <legend>What-if steps (optional)</legend>
+        <details className="gl-fieldset" open={ Boolean(form.tariff_steps || form.hours_steps) || undefined }>
+          <summary>What-if steps (optional)</summary>
           <div className="gl-grid">
-            <TextField idBase="tariff_steps" spec={ S( 'tariff_steps' ) } value={ form.tariff_steps } onChange={ ( v ) => setForm( ( f ) => ( { ...f, tariff_steps: v } ) ) } />
-            <TextField idBase="hours_steps" spec={ S( 'hours_steps' ) } value={ form.hours_steps } onChange={ ( v ) => setForm( ( f ) => ( { ...f, hours_steps: v } ) ) } />
+            <TextField idBase="tariff_steps" spec={ S( 'tariff_steps' ) } value={ form.tariff_steps } onChange={ ( v ) => editForm( ( f ) => ( { ...f, tariff_steps: v } ) ) } />
+            <TextField idBase="hours_steps" spec={ S( 'hours_steps' ) } value={ form.hours_steps } onChange={ ( v ) => editForm( ( f ) => ( { ...f, hours_steps: v } ) ) } />
           </div>
           <p className="gl-hint">Both boxes need steps for the what-if table to appear. Example: -10, 0, 10.</p>
-        </fieldset>
+        </details>
 
         <div className="gl-actions">
           <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ report ? 'Calculate again' : 'Calculate estimate' }</Button>
