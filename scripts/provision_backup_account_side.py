@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Backup-account-side setup. RUN THIS WITH THE BACKUP ACCOUNT'S CREDENTIALS.
 
-This runs in the DEDICATED BACKUP ACCOUNT (`WECARE_BACKUP_ACCOUNT`), NOT in production. It
+This runs in the explicitly configured backup account, NOT in production.
+Set WECARE_BACKUP_ACCOUNT and WECARE_BACKUP_S3_BUCKET before use. It
 creates the destination resources that production copies/replicates into, and —
 critically — it is where the IRREVERSIBLE compliance-mode Vault Lock lives, so that
 even a full compromise of the production account cannot delete the archived copies.
 
-It will refuse to run if the caller is not account WECARE_BACKUP_ACCOUNT, so it cannot be
+It will refuse to run if the caller is not the configured backup account, so it cannot be
 run against production by mistake.
 
 What it creates
@@ -19,7 +20,7 @@ What it creates
    its recovery points, or shorten retention. That irreversibility is the entire
    point of a backup account. Requires an explicit extra flag and prints a loud
    confirmation; omit it to apply only the (removable) governance lock.
-4. S3 destination bucket `wecare-digital-get-replica-xacct` for cross-account S3
+4. S3 destination bucket (explicitly configured) for cross-account S3
    replication, with a bucket policy granting the prod replication role write.
 
 Usage (with backup-account creds, e.g. AWS_PROFILE=wecare-backup)
@@ -33,22 +34,20 @@ Exit codes: 0 ok, 1 failure, 2 wrong account / refused.
 from __future__ import annotations
 
 import argparse
-import os
-import re
 import json
 import sys
 
 import boto3
+import account_config as cfg
 from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 PROD_ACCOUNT = "775261844268"
-# No default on purpose: the old backup account was retired (Dec 2026).
-BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
+BACKUP_ACCOUNT = ""
 
 VAULT = "wecare-backup-vault"
-DEST_BUCKET = "wecare-digital-get-replica-xacct"
-DEST_BUCKET_ARN = f"arn:aws:s3:::{DEST_BUCKET}"
+DEST_BUCKET = ""
+DEST_BUCKET_ARN = ""
 # The prod replication role that will write into the dest bucket.
 PROD_REPL_ROLE_ARN = f"arn:aws:iam::{PROD_ACCOUNT}:role/wecare-s3-replication-role"
 
@@ -125,10 +124,6 @@ def dest_bucket_policy() -> dict:
 
 
 def main() -> int:
-    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
-        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
-              "No backup account is configured; the previous one was retired.")
-        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
@@ -137,6 +132,10 @@ def main() -> int:
     ap.add_argument("--compliance-lock", action="store_true",
                     help="apply IRREVERSIBLE compliance-mode Vault Lock")
     args = ap.parse_args()
+    global BACKUP_ACCOUNT, DEST_BUCKET, DEST_BUCKET_ARN
+    BACKUP_ACCOUNT = cfg.require_backup_account()
+    DEST_BUCKET = cfg.require_backup_bucket()
+    DEST_BUCKET_ARN = f"arn:aws:s3:::{DEST_BUCKET}"
     guard_account()
     apply = args.apply
     bk = boto3.client("backup", region_name=REGION)
@@ -156,7 +155,7 @@ def main() -> int:
         except ClientError:
             print("vault present : False"); return 2
         try:
-            s3.head_bucket(Bucket=DEST_BUCKET)
+            s3.head_bucket(Bucket=DEST_BUCKET, ExpectedBucketOwner=BACKUP_ACCOUNT)
             print(f"dest bucket   : present ({DEST_BUCKET})")
         except ClientError:
             print("dest bucket   : MISSING"); return 2
@@ -192,10 +191,10 @@ def main() -> int:
         s3.create_bucket(Bucket=DEST_BUCKET)
         print(f"  created S3 bucket {DEST_BUCKET}")
     except ClientError as exc:
-        if exc.response["Error"]["Code"] not in ("BucketAlreadyOwnedByYou",
-                                                 "BucketAlreadyExists"):
+        if exc.response["Error"]["Code"] != "BucketAlreadyOwnedByYou":
             raise
         print(f"  bucket {DEST_BUCKET} already exists")
+    s3.head_bucket(Bucket=DEST_BUCKET, ExpectedBucketOwner=BACKUP_ACCOUNT)
     s3.put_public_access_block(
         Bucket=DEST_BUCKET,
         PublicAccessBlockConfiguration={

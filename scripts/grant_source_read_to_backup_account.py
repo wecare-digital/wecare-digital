@@ -8,7 +8,8 @@ backfill the pre-existing media into the backup account's bucket, the backup
 account must `aws s3 sync` FROM the source bucket `wecare-digital-get` — which needs
 read (GetObject + ListBucket) on the source, granted by the SOURCE bucket's policy.
 This runs in PRODUCTION (which owns the source bucket) and adds exactly that grant,
-scoped to the backup account (`WECARE_BACKUP_ACCOUNT`), read-only.
+scoped to the explicitly configured backup account, read-only. Set
+WECARE_BACKUP_ACCOUNT and WECARE_BACKUP_S3_BUCKET before use.
 
 It is additive and reversible: it appends two statements to the existing bucket
 policy and can be removed with --revoke once the backfill is done. It never grants
@@ -21,19 +22,18 @@ write or delete on the source.
 from __future__ import annotations
 
 import argparse
-import os
-import re
 import json
 import sys
 
 import boto3
+import account_config as cfg
 from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 SRC_BUCKET = "wecare-digital-get"
 SRC_ARN = f"arn:aws:s3:::{SRC_BUCKET}"
-# No default on purpose: the old backup account was retired (Dec 2026).
-BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
+BACKUP_ACCOUNT = ""
+DEST_BUCKET = ""
 SID_OBJ = "BackupAccountBackfillRead"
 SID_LIST = "BackupAccountBackfillList"
 
@@ -45,7 +45,9 @@ def s3():
 def current_policy() -> dict:
     try:
         return json.loads(s3().get_bucket_policy(Bucket=SRC_BUCKET)["Policy"])
-    except ClientError:
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "NoSuchBucketPolicy":
+            raise
         return {"Version": "2012-10-17", "Statement": []}
 
 
@@ -62,19 +64,23 @@ def grant_statements() -> list[dict]:
 
 
 def main() -> int:
-    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
-        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
-              "No backup account is configured; the previous one was retired.")
-        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
     g.add_argument("--apply", action="store_true")
     g.add_argument("--revoke", action="store_true")
     args = ap.parse_args()
+    global BACKUP_ACCOUNT, DEST_BUCKET
+    BACKUP_ACCOUNT = cfg.require_backup_account()
+    DEST_BUCKET = cfg.require_backup_bucket()
+    cfg.require_production_caller()
 
     pol = current_policy()
-    others = [s for s in pol.get("Statement", []) if s.get("Sid") not in (SID_OBJ, SID_LIST)]
+    owned = [s for s in pol.get("Statement", []) if s.get("Sid") in (SID_OBJ, SID_LIST)]
+    expected = grant_statements()
+    if any(s not in expected for s in owned):
+        raise SystemExit("Existing backfill grant differs from the explicitly configured destination; inspect it before changing.")
+    others = [s for s in pol.get("Statement", []) if s not in owned]
     present = len(others) != len(pol.get("Statement", []))
     print(f"source bucket    : {SRC_BUCKET}")
     print(f"backfill grant present : {present}")
@@ -99,8 +105,8 @@ def main() -> int:
               f"{exc.response['Error']['Message']}", file=sys.stderr)
         return 1
     print(f"granted {BACKUP_ACCOUNT} read-only on {SRC_BUCKET} for backfill.")
-    print(f"Now, in the BACKUP ACCOUNT ({BACKUP_ACCOUNT}):")
-    print(f"  aws s3 sync s3://{SRC_BUCKET}/ s3://wecare-digital-get-replica-xacct/ "
+    print(f"Now, in the configured backup account {BACKUP_ACCOUNT}:")
+    print(f"  aws s3 sync s3://{SRC_BUCKET}/ s3://{DEST_BUCKET}/ "
           "--source-region us-east-1 --region us-east-1")
     print("Then revoke: python scripts/grant_source_read_to_backup_account.py --revoke")
     return 0
