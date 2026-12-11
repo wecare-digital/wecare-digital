@@ -7,7 +7,7 @@ import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {estimateWorkbook} from '../../lib/mattercount/workbookExport';
 import {downloadWorkbook} from './downloadWorkbook';
-import {blankEstimate,blankLine,buildEstimate,importEstimate,reviewDossier,relevantStages,PREVIEW_FACTORS,compatiblePreviewFactors,STAGE_LABELS,UNITS,OUTPUTS,ESTIMATE_LIMIT} from '../../lib/mattercount/factorEstimate';
+import {blankEstimate,blankLine,buildEstimate,importEstimate,reviewDossier,relevantStages,PREVIEW_FACTORS,compatiblePreviewFactors,proposeExactFactor,STAGE_LABELS,UNITS,OUTPUTS,ESTIMATE_LIMIT} from '../../lib/mattercount/factorEstimate';
 import type {EstimateForm,EstimateLine,EstimateReport,Mode,Stage} from '../../lib/mattercount/factorEstimate';
 const choices=(v:readonly string[])=>[{value:'',label:'Choose'},...v.map(x=>({value:x,label:x}))];
 function Field({id,label,value,onChange,max=300,decimal=false}:{id:string;label:string;value:string;onChange:(v:string)=>void;max?:number;decimal?:boolean}){
@@ -27,7 +27,7 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
   const selected=PREVIEW_FACTORS.find(c=>c.id===id);if(!selected)return;const candidate=selected.fields;
   const version=rev.current;if(!(await confirm('Replace this estimate with a worked example using '+selected.label+' and an illustrative 1,000 units of activity?'))||version!==rev.current)return;
   const f=blankEstimate();
-  edit(()=>({...f,subject:'Worked example: '+selected.label,start:candidate.validFrom,end:candidate.validTo,boundary:candidate.boundary,rightsConfirmed:false,lines:[{...blankLine('L1'),...candidate,quantity:'1000',unit:candidate.factorUnit,geography:candidate.factorGeography,evidence:'Illustrative activity quantity, not a measured record'}]}));
+  edit(()=>({...f,subject:'Worked example: '+selected.label,start:candidate.validFrom,end:candidate.validTo,boundary:candidate.boundary,rightsConfirmed:false,lines:[{...blankLine('L1'),...candidate,quantity:'1000',unit:candidate.factorUnit,geography:candidate.factorGeography==='GLOBAL'?'IN':candidate.factorGeography,evidence:'Illustrative activity quantity, not a measured record'}]}));
  };
  const useFactor=async(id:string,choice:string)=>{
   const c=PREVIEW_FACTORS.find(x=>x.id===choice);if(!c)return;const version=rev.current;
@@ -35,6 +35,7 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
   row(id,c.fields);
  };
  const match=async(l:EstimateLine)=>{const matches=compatiblePreviewFactors(l,form.start,form.end);if(matches.length!==1){setNotice(matches.length?'Multiple compatible sources; choose explicitly.':'No exact published match for activity, unit, geography and period. Enter an applicable source manually.');return;}await useFactor(l.id,matches[0].id);};
+ const matchAll=async()=>{const t=rev.current,lines=form.lines.map(l=>proposeExactFactor(l,form.start,form.end)),count=lines.filter((l,i)=>l!==form.lines[i]).length;if(!count){setNotice('No new exact matches. Existing sources are preserved; select a compatible source manually.');return;}if(await confirm('Fill '+count+' exact source match(es)? Confirm applicability and rights before calculation.')&&t===rev.current)edit(f=>({...f,lines,rightsConfirmed:false,coverageConfirmed:false}));};
  const read=async(e:React.ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const version=++rev.current;try{
   if(file.size>1_000_000)throw Error('Choose JSON up to 1 MB.');const r=importEstimate(await file.text());if(version!==rev.current)return;
   if(!(await confirm('Replace this estimate with the selected file?'))||version!==rev.current)return;setForm(r.inputs);setReport(r);setNotice('');
@@ -46,7 +47,7 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
  <h2>Emission estimates and product footprints</h2><p>Calculate from published or customer-entered factors. Results remain separate from reviewed inventories.</p>
  <div className="gl-no-print">
  {pendingForm&&<fieldset className="gl-fieldset"><legend>Activity ready to calculate</legend><p>Use the copied activity quantity and evidence. Choose a compatible source and complete the missing details before calculating.</p><div className="gl-actions"><Button variant="primary" onClick={async()=>{const v=rev.current;if(await confirm('Replace the current estimate with this activity?')&&v===rev.current){edit(()=>pendingForm);onClearPending?.();}}}>Use selected activity</Button><Button variant="secondary" onClick={onClearPending}>Dismiss</Button></div></fieldset>}
- <div className="gl-actions"><Button variant="secondary" onClick={()=>void example('in-lifecycle-2025')}>Load India example</Button><Button variant="secondary" onClick={()=>void example('gb-gas-2026')}>Load UK fuel example</Button><Button variant="secondary" onClick={async()=>{const v=rev.current;if(await confirm('Clear all estimate entries?')&&v===rev.current)edit(()=>blankEstimate());}}>Clear estimate</Button></div>
+ <div className="gl-actions"><Button variant="secondary" onClick={()=>void matchAll()}>Match all empty factor fields</Button><Button variant="secondary" onClick={()=>void example('in-lifecycle-2025')}>Load India example</Button><Button variant="secondary" onClick={()=>void example('gb-gas-2026')}>Load UK fuel example</Button><Button variant="secondary" onClick={()=>void example('global-ncv-diesel-2026')}>Load net-CV diesel example</Button><Button variant="secondary" onClick={async()=>{const v=rev.current;if(await confirm('Clear all estimate entries?')&&v===rev.current)edit(()=>blankEstimate());}}>Clear estimate</Button></div>
  <div className="gl-field"><label htmlFor="mc-est-file" className="gl-label">Open estimate (JSON)</label><input id="mc-est-file" className="gl-file" type="file" accept=".json,application/json" data-public-file-field="" onChange={e=>void read(e)}/></div>
  <fieldset className="gl-fieldset"><legend>Calculation boundary</legend>
  <div className="gl-grid"><Choice id="mc-est-mode" label="Calculation type" value={form.mode} options={[{value:'activity',label:'Single activity calculation'},{value:'cradle_to_gate',label:'Product screening: cradle to gate'},{value:'cradle_to_grave',label:'Product screening: cradle to grave'}]} onChange={async v=>{if(v===form.mode)return;const ticket=rev.current;if(await confirm('Change calculation type and clear current activities?')&&ticket===rev.current)edit(()=>blankEstimate(v as Mode));}}/>
