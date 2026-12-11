@@ -1,5 +1,6 @@
 import React from 'react';
 import Button from '../ui/Button';
+import Checkbox from '../ui/Checkbox';
 import Select from '../ui/Select';
 import GlTable from '../greenLedger/GlTable';
 import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
@@ -74,7 +75,7 @@ export default function ReportingWorkspace({profile,scope12,scope3,initialForm,o
  {header:'Action',render:s=><Button variant="secondary" size="sm" onClick={()=>change(f=>({...f,source12:f.source12.filter(x=>x.inputsHash!==s.inputsHash),coverageDeclared:false}))}>Remove</Button>},
  ]}/>
  {form.source3&&<div className="gl-actions"><span>Scope 3 source: {form.source3.inputs.context.organisation||'UNKNOWN'} ({form.source3.inputs.lines.length} lines)</span><Button variant="secondary" onClick={()=>change(f=>({...f,source3:null,coverageDeclared:false}))}>Remove Scope 3 source</Button></div>}
- <label className="gl-label"><input type="checkbox" checked={form.coverageDeclared} onChange={e=>change(f=>({...f,coverageDeclared:e.target.checked}))}/> I have listed all included facilities and relevant sources, applied the stated boundary and allocation approach, and reviewed potential inter-site and cross-scope duplication.</label>
+ <label className="gl-label"><Checkbox checked={form.coverageDeclared} onChange={e=>change(f=>({...f,coverageDeclared:e.target.checked}))}/> I have listed all included facilities and relevant sources, applied the stated boundary and allocation approach, and reviewed potential inter-site and cross-scope duplication.</label>
  </fieldset>
  <fieldset className="gl-fieldset"><legend>4. Intensity and reduction scenario (optional)</legend><p className="gl-hint">Use a denominator covering the same organisation and reporting period. Targets are user-declared scenarios, not validated climate commitments.</p>
  <div className="gl-grid"><Field id="mc-corp-den-value" label="Period denominator quantity" decimal max={40} value={form.denominator.value} onChange={v=>patchDen('value',v)}/><Field id="mc-corp-den-unit" label="Denominator unit (e.g. tonne output, INR revenue)" max={80} value={form.denominator.unit} onChange={v=>patchDen('unit',v)}/><Field id="mc-corp-den-source" label="Denominator source and coverage" max={300} value={form.denominator.source} onChange={v=>patchDen('source',v)}/></div>
