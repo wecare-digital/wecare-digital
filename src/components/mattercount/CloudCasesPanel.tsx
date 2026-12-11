@@ -170,9 +170,10 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
       <div className="gl-actions">
         <Button variant="primary" loading={busy} disabled={!savedCase||dirty} onClick={save}>Save private snapshot</Button>
         <Button variant="secondary" disabled={busy} onClick={()=>void run(()=>loadPage(null))}>Refresh saved cases</Button>
-        <Button variant="ghost" onClick={disconnect}>Disconnect cloud</Button>
+        <Button variant="ghost" disabled={dirty} onClick={disconnect}>Disconnect cloud</Button>
       </div>
-      {(!savedCase||dirty)&&<p className="gl-hint">Save a local case version first, then save its private snapshot.</p>}
+      <p className="gl-hint">Cloud-opened cases are cleared from this tab when the session changes or you disconnect. Save local changes before leaving.</p>
+      {(!savedCase||dirty)&&<p className="gl-hint">Save a local case version first, then save its private snapshot.</p>
       {rows.length>0?<GlTable<Snapshot> label="Private snapshots" data={rows} columns={[
         {header:'Case',rowHeader:true,render:r=>r.title},
         {header:'Saved',render:r=>r.savedAt.slice(0,16).replace('T',' ')+' UTC'},
@@ -185,7 +186,7 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
         <p className="gl-hint">Selected immutable snapshot. PDFs attach to evidence in its latest version. Add the document's checksum in the local case before saving this snapshot.</p>
         <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>{if(getSession()?.accessToken!==token.current){disconnect();return;}download(caseFileName(selectedFile.title),new Blob([JSON.stringify(selectedFile,null,2)+'\n'],{type:'application/json'}));}}>Download private case JSON</Button></div>
         {selected.verification==='SERVER_RECOMPUTED'&&evidenceRows.length>0?<div className="gl-grid">
-          <Select label="Saved PDF evidence reference" value={rowId} options={[{value:'',label:'Choose reference'},...evidenceRows.map(r=>({value:r.id,label:r.fileName}))]} disabled={busy} onChange={v=>{setRowId(v);setPdf(null);setScan('');}}/>
+          <Select menuClassName="public-checkout-select" label="Saved PDF evidence reference" value={rowId} options={[{value:'',label:'Choose reference'},...evidenceRows.map(r=>({value:r.id,label:r.fileName}))]} disabled={busy} onChange={v=>{setRowId(v);setPdf(null);setScan('');}}/>
           <div className="gl-field"><label className="gl-label" htmlFor="mc-cloud-pdf">Matching PDF (up to 1 MB)</label>
             <input id="mc-cloud-pdf" className="gl-file" data-public-file-field="" type="file" accept=".pdf,application/pdf" disabled={!rowId||busy} onChange={e=>{setPdf(e.target.files?.[0]||null);e.target.value='';}}/>
             {pdf&&<p className="gl-hint">{pdf.name}</p>}
