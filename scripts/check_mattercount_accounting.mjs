@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildScope12Inventory,buildScope12ExportRecord,emptyScope12Form,emptyActivity,REVIEWED_METHOD_AUTO,REVIEWED_METHOD_VERSION} from '../src/lib/greenLedger/scope12.ts';
+import {deriveScope3Quantity} from '../src/lib/greenLedger/scope3Derivations.ts';
+import {buildCorporateReport,emptyCorporateForm,emptyFacility,corporateSource12,corporateCsv,importCorporateReport} from '../src/lib/mattercount/corporateReport.ts';
+import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
+import {documentCandidates} from '../src/lib/mattercount/documentCandidates.ts';
+import {bundleHashOf} from '../src/lib/greenLedger/registry/loader.ts';
+const factor={id:'SYN-S3-01',version:'1',name:'Synthetic arithmetic only',publisher:'Test fixture',jurisdiction:'TEST',sector:'TEST',activity_type:'scope3/1/material',gas:'CO2e',scope:'3',scope3_category:1,unit_in:'kg',unit_out:'kgCO2e',factor_value:'2.5',factor_unit:'kgCO2e/kg',gwp_basis:'TEST-GWP',calculation_method:'TEST',calculation_method_version:'1',boundary:'Test cradle-to-gate only',geography:'TEST',valid_from:'2026-01-01',valid_to:'2026-12-31',publication_date:'2026-01-01',source_url:'https://example.invalid/test',source_document:'Synthetic fixture',source_locator:'Line 1',licence:'Test only',redistribution_allowed:'yes',commercial_use_allowed:'yes',derivative_use_allowed:'yes',retrieval_date:'2026-01-01',last_reviewed_at:'2026-01-01',review_owner:'Test only',superseded_by:null,uncertainty:null,data_quality:'Synthetic fixture',notes:'Never ship',status:'ACTIVE',synthetic:true};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const diesel={...factor,id:'SYN-DIESEL',scope:'1',scope3_category:null,activity_type:'scope1/stationary_combustion/diesel',unit_in:'litre',unit_out:'kgCO2e',factor_value:'2.5',factor_unit:'kgCO2e/litre',boundary:'Synthetic combustion'};
+const bundle=entries=>{const b={schema:'green-ledger-registry-bundle/1',bundleVersion:'SYN-test',entries};return {...b,bundleHash:bundleHashOf(b)}};
+const registry=bundle([diesel]),t='2026-12-11T00:00:00.000Z';
+const f=emptyScope12Form();f.context={organisation:'SYN org',period_start:'2026-01-01',period_end:'2026-12-31',geography:'TEST',method_id:REVIEWED_METHOD_AUTO,method_version:REVIEWED_METHOD_VERSION,gwp_basis:'TEST-GWP'};
+f.lines=[{...emptyActivity('L1'),facility:'SYN plant',category:'stationary_combustion',energy_type:'diesel',quantity:'1000',unit:'litre',period_start:'2026-01-01',period_end:'2026-12-31',data_source:'Synthetic invoice',evidence_status:'held'}];
+const r=buildScope12Inventory(f,t,registry,{allowSynthetic:true});
+assert.equal(r.errors.length,0);
+assert.equal(r.lines[0].results[0].value,'2500');
+assert.equal(buildScope12Inventory(f,t,registry).lines[0].results[0].value,null);
+assert.equal(buildScope12Inventory(f,t,bundle([diesel,{...diesel,id:'SYN-SECOND'}]),{allowSynthetic:true}).lines[0].results[0].value,null);
+assert.equal(buildScope12Inventory(f,t,bundle([{...diesel,factor_value:'-1'}]),{allowSynthetic:true}).lines[0].results[0].value,null);
+assert.equal(deriveScope3Quantity(4,'freight','12','300').value,'3600');
+assert.equal(deriveScope3Quantity(5,'treatment','200','25').value,'50');
+assert.throws(()=>deriveScope3Quantity(5,'treatment','200','101'));
+assert.throws(()=>deriveScope3Quantity(1,'freight','12','300'));
+const c=emptyCorporateForm({organisation:'SYN org',periodStart:'2026-01-01',periodEnd:'2026-12-31',geography:'TEST',boundary:'operational_control',boundaryNote:'One synthetic plant only'});
+c.facilities=[{...emptyFacility('F1','TEST'),name:'SYN plant',scope1:'recorded',scope2:'not_applicable',note:'Synthetic complete scope declaration'}];c.coverageDeclared=true;
+c.source12=[corporateSource12(buildScope12ExportRecord(r))];c.denominator={value:'5',unit:'tonne of product',source:'Synthetic production'};
+c.plan={basis:'scope1',baseline:'5',baselineStart:'2025-01-01',baselineEnd:'2025-12-31',gwpBasis:'TEST-GWP',reductionPct:'20',targetYear:'2030',note:'Synthetic same boundary'};
+const report=buildCorporateReport(c,registry,true);
+assert.equal(report.issues.length,0,JSON.stringify(report.issues));
+assert.equal(report.totals[0].value,'2.5',JSON.stringify(report.totals));
+assert.equal(report.totals[1].status,'NOT_APPLICABLE');assert.equal(report.totals[1].value,null);
+assert.equal(report.intensity[0].value,'0.5');assert.equal(report.target.value,'4');assert.equal(report.target.actualReductionPct,'50');
+assert.equal(buildCorporateReport(c).totals[0].value,null);
+for(const change of [x=>x.coverageDeclared=false,x=>x.profile.organisation='Other',x=>x.facilities.push({...x.facilities[0],id:'F2'}),x=>x.source12.push(clone(x.source12[0])),x=>x.facilities[0].geography='IN']){
+ const input=clone(c);change(input);assert.equal(buildCorporateReport(input,registry,true).totals[0].value,null);
+}
+const missing=clone(f);missing.lines[0].evidence_status='missing';const x=clone(c);x.source12=[corporateSource12(buildScope12ExportRecord(buildScope12Inventory(missing,t,registry,{allowSynthetic:true})))];assert.equal(buildCorporateReport(x,registry,true).totals[0].value,null);
+const blank=buildCorporateReport(emptyCorporateForm());assert.equal(blank.totals.every(x=>x.value===null),true);
+const imported=importCorporateReport(JSON.stringify({...report,totals:[],target:{value:'99999'}}));assert.equal(imported.totals[0].value,null);
+assert.equal(rebuildRecord(report).kind,'corporate');assert.equal(rebuildRecord(report).record.totals[0].value,null);
+assert.throws(()=>importCorporateReport(JSON.stringify({...report,inputsHash:'fake'})));
+assert.ok(corporateCsv(report).includes('scope2_market'));
+const cand=documentCandidates(['Consumption 1,234.50 kWh. Invoice 123. Water 12 m3.','Diesel 40 litres']);
+assert.deepEqual(cand.map(x=>[x.page,x.raw,x.unit]),[[1,'1,234.50','kWh'],[1,'12','m3'],[2,'40','litres']]);
+assert.equal(documentCandidates(['Invoice 1234, amount 200 INR']).length,0);
+assert.equal(documentCandidates(Array(15).fill('1 kWh')).length,10);
+for(const p of ['src/components/mattercount/DocumentReview.tsx','src/components/mattercount/ReportingWorkspace.tsx']){
+ const s=readFileSync(new URL('../'+p,import.meta.url),'utf8');assert.doesNotMatch(s,/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB)\s*\(/);
+}
+console.log('MatterCount guided matching, corporate rebuilding, coverage, intensity, targets and document candidate contracts passed.');
