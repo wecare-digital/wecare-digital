@@ -17,14 +17,14 @@ if(process.env.PUBLIC_QA_CACHE_CONFIG){
   const config=await readFile(process.env.PUBLIC_QA_CACHE_CONFIG,'utf8');
   for(const block of config.split(/\n  - pattern: /).slice(1)){
     const pattern=block.match(/^"([^"]+)"/)?.[1];
-    if(!['/_next/static/**/*','/fonts/InterVariable-4.1.woff2','/vendor/global-public.*.css'].includes(pattern))continue;
+    if(!['/_next/static/**/*','/fonts/InterVariable-4.1.woff2','/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2','/vendor/global-public.*.css'].includes(pattern))continue;
     const cache=block.match(/- key: Cache-Control\s*\n\s*value: "([^"]+)"/)?.[1];
     if(cache==='public, max-age=31536000, immutable')cacheRules.set(pattern,cache);
   }
 }
 function assetCache(path){
   if(path.startsWith('/_next/static/'))return cacheRules.get('/_next/static/**/*');
-  if(path==='/fonts/InterVariable-4.1.woff2')return cacheRules.get(path);
+  if(path==='/fonts/InterVariable-4.1.woff2'||path==='/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2')return cacheRules.get(path);
   if(/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(path))return cacheRules.get('/vendor/global-public.*.css');
 }
 const server=createServer({key,cert},async(req,res)=>{

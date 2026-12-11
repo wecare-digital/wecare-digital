@@ -169,14 +169,17 @@ assert.ok(has(approvedShare, 'usePublicMotionReveal( rootRef, true, !managedMoti
 const approvedReveal = read('src/hooks/usePublicMotionReveal.ts');
 assert.ok(has(approvedReveal, 'rect.top < window.innerHeight') && has(approvedReveal, 'observer.disconnect()') && has(approvedReveal, "addEventListener( 'focusin', settle )") && has(approvedReveal, 'prefers-reduced-motion: reduce'), 'Progressive motion settles without hiding first paint');
 const approvedDocument = read('src/pages/_document.tsx');
-assert.ok(has(approvedDocument, 'id="wc-inter-font-face"') && has(approvedDocument, 'public/fonts/inter-4.1.css') && has(approvedDocument, 'rel="preload" href="/fonts/InterVariable-4.1.woff2"'), 'Reuse exact pinned Inter face and preload');
+assert.ok(has(approvedDocument, 'id="wc-inter-font-face"') && has(approvedDocument, 'public/fonts/inter-4.1.css') && has(approvedDocument, 'rel="preload" href="/fonts/InterVariable-4.1.woff2"'), 'Preserve exact pinned Inter face and preload on untracked routes');
 assert.ok(has(homePage, 'rel="preload" as="image" href={ PUBLIC_BRAND_LOGO_URL }'), 'Prioritize only the existing Home brand artwork');
+const publicInter = read('public/fonts/inter-4.1-public.css');
+assert.ok(has(approvedDocument, 'public/fonts/inter-4.1-public.css') && has(approvedDocument, "const PUBLIC_INTER_URL = '/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2'") && has(approvedDocument, 'tracked ? PUBLIC_INTER_FACE : INTER_FACE') && has(approvedDocument, 'href={ PUBLIC_INTER_URL }'), 'Public routes preload a versioned derived font; private routes keep the full upstream face');
+assert.ok(has(publicInter, "url('/fonts/InterVariable-4.1.woff2')") && has(publicInter, "url('/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2')") && (publicInter.match(/unicode-range:/g)||[]).length===2 && (publicInter.match(/font-display: swap/g)||[]).length===2, 'Retain full fallback coverage and the original variable face settings');
 const optimizedAuth = read('src/lib/customerAuth.ts');
 assert.ok(has(optimizedAuth, 'refreshRevision === revision') && has(optimizedAuth, 'currentMemorySession()'), 'Only current session revision may share refresh');
 const optimizedProfile = read('src/lib/customerProfile.ts');
 assert.ok(has(optimizedProfile, 'profileReads.get( accessToken )') && has(optimizedProfile, 'profileReads.delete( accessToken )') && has(optimizedProfile, "cache: 'no-store'") && has(optimizedProfile, "if ( signal || typeof window === 'undefined'"), 'Only in-flight same-token read sharing; independently cancellable calls unchanged');
 const optimizedHeaders = read('customHttp.yml');
-assert.ok(has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1.woff2"') && has(optimizedHeaders, 'pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');
+assert.ok(has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1.woff2"') && has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2"') && has(optimizedHeaders, 'pattern: "/vendor/global-public.*.css"'), 'Immutable static assets only');
 
 assert.ok(has(forms, 'background-size:24px 2px;')&&has(forms, 'border-style:dashed;background-color:var(--public-form-active-surface)')&&has(forms, 'border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&has(forms, 'box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(has(theme, 'public-form-spin')&&has(theme, 'transform: scale(.98)')&&has(theme, 'background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
