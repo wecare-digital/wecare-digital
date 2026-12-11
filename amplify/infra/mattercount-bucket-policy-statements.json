@@ -1,0 +1,144 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MatterCountDenyCloudFrontPrivateObjects",
+      "Effect": "Deny",
+      "Principal": {
+        "Service": "cloudfront.amazonaws.com"
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/*"
+    },
+    {
+      "Sid": "MatterCountPrivateRuntimeOnly",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:PutObject",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/assessments/v1/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:role/wecare-mattercount-runtime"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountConditionalWrite",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/assessments/v1/*",
+      "Condition": {
+        "Bool": {
+          "s3:ObjectCreationOperation": "true"
+        },
+        "StringNotEquals": {
+          "s3:if-none-match": "*"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceRuntimeScannerOnly",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectTagging",
+        "s3:GetObjectVersionTagging"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::775261844268:role/wecare-mattercount-runtime",
+            "arn:aws:iam::775261844268:role/wecare-f003-malware-scanner"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceRuntimeWriteOnly",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:role/wecare-mattercount-runtime"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceConditionalWrite",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "Bool": {
+          "s3:ObjectCreationOperation": "true"
+        },
+        "StringNotEquals": {
+          "s3:if-none-match": "*"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceNoForgedScanTag",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "ForAnyValue:StringEquals": {
+          "s3:RequestObjectTagKeys": "GuardDutyMalwareScanStatus"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceOnlyScannerTags",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:DeleteObjectTagging",
+        "s3:DeleteObjectVersionTagging"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:role/wecare-f003-malware-scanner"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountEvidenceDenyUnscannedRead",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/evidence/v1/*",
+      "Condition": {
+        "StringNotEquals": {
+          "s3:ExistingObjectTag/GuardDutyMalwareScanStatus": "NO_THREATS_FOUND"
+        },
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:role/wecare-f003-malware-scanner"
+        }
+      }
+    }
+  ]
+}
