@@ -149,8 +149,11 @@ export async function parseBulkXlsx(bytes:Uint8Array):Promise<BulkTable>{
  const relXml=files.get('xl/_rels/workbook.xml.rels')||'';
  const item=[...relXml.matchAll(/<Relationship(?=[\s>])([^>]*?)\/>/g)].find(m=>attr(m[1],'Id')===relation);
  const target=item?attr(item[1],'Target'):'worksheets/sheet1.xml';
- if(!target||target.startsWith('/')||target.includes('..')||target.includes('\\'))throw Error('Unsafe Excel sheet reference.');
- const path=target.startsWith('xl/')?target:'xl/'+target;
+ if(!target||target.includes('..')||target.includes('\\'))throw Error('Unsafe Excel sheet reference.');
+ // OOXML relationships may be relative (worksheets/sheet1.xml) or absolute
+ // (/xl/worksheets/sheet1.xml), as written by Excel and openpyxl.
+ const path=target.startsWith('/xl/worksheets/')?target.slice(1):target.startsWith('xl/worksheets/')?target:target.startsWith('worksheets/')?'xl/'+target:'';
+ if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error('Unsafe Excel sheet reference.');
  const sheet=files.get(path);
  if(!sheet)throw Error('The first Excel worksheet could not be read.');
  return table(parseSheet(sheet,shared),attr(first,'name')||'Sheet 1');
