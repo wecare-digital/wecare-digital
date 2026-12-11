@@ -143,8 +143,11 @@ export function buildCorporateReport(raw:unknown,registry:RegistryBundle=PRODUCT
   for(const name of used){if(seenSites.has(name))issues.push('Facility '+name+' appears in multiple source inventories; combine and check overlaps first.');seenSites.set(name,i);}
   return report;
  });
+ const instrumentCounts=new Map<string,number>();
+ for(const report of reports)for(const line of report.lines){const k=line.row.instrument_id.trim().toLowerCase();if(line.scope==='2'&&k)instrumentCounts.set(k,(instrumentCounts.get(k)??0)+1);}
+ const repeatedInstruments=[...instrumentCounts.values()].some(n=>n>1);
  const uniqueIssues=[...new Set(issues)];
- const facilities:FacilityResult[]=included.map(f=>({id:f.id,name:f.name,geography:f.geography,metrics:(['scope1','scope2_location','scope2_market'] as const).map(b=>siteMetric(f,b,reports))}));
+ const facilities:FacilityResult[]=included.map(f=>({id:f.id,name:f.name,geography:f.geography,metrics:(['scope1','scope2_location','scope2_market'] as const).map(b=>b==='scope2_market'&&repeatedInstruments?unknown(b,'A market instrument is repeated across selected activities; review allocation before consolidation.'):siteMetric(f,b,reports))}));
  const totals:CorporateMetric[]=(['scope1','scope2_location','scope2_market'] as const).map(b=>merge(b,facilities,uniqueIssues));
  let scope3=unknown('scope3','Add a single organisation-wide Scope 3 inventory.');
  if(inputs.source3){

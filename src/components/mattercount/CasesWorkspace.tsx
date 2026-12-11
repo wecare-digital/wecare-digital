@@ -17,6 +17,7 @@
 import React from 'react';
 import CloudCasesPanel from './CloudCasesPanel';
 import CloudRecordsPanel from './CloudRecordsPanel';
+import DocumentReview from './DocumentReview';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import ActionLink from '../ui/ActionLink';
 import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
@@ -328,6 +329,8 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
       <CloudCasesPanel savedCase={ savedCloudCase } caseId={ cloudCaseId } dirty={ dirty }
         onSaved={ bindCloudCase } onOpened={ openCloudCase } onDisconnect={ disconnectCloud } />
       <CloudRecordsPanel pendingRecord={pendingRecord} onClearRecord={onClearRecord} onOpenRecord={onOpenRecord} onDisconnect={onRecordsDisconnect} />
+
+      <DocumentReview />
 
       { model ? (
         <>
