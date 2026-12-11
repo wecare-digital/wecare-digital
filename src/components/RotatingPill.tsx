@@ -161,7 +161,9 @@ const RotatingPill: React.FC<RotatingPillProps> = ( { words, blockBelow } ) => {
           overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
         }
         @media(prefers-reduced-motion:reduce){
-          .rp-toggle{display:none}
+          /* The toggle is a shared <Button>, which does not receive the scoped
+             jsx class, so hide it through its data-wcs hook as well. */
+          .rp-toggle{display:none} :global([data-wcs="components-rotatingpill"].rp-toggle){display:none}
           .rp-mark,.rp-mark::before,.rp-mark-dot{transition:none;animation:none}
           .rp-cycle,.rp-cyc-word{transition:none}
         }
