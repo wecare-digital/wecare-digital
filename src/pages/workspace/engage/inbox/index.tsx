@@ -1079,7 +1079,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
     // Native WhatsApp typing indicator + read receipt while composing (throttled ~20s).
     useEffect( () => {
         if ( replyChannel !== 'whatsapp' || !replyText.trim() || !selected
-            || !canReplyWhatsApp ) return;
+            || !canReplyWhatsApp || !replyTarget.contactId ) return;
         const lastInbound = [ ...thread ].reverse().find( m => ( m.direction || '' ).toUpperCase() === 'INBOUND' && ( m as any ).whatsappMessageId );
         const wamid = lastInbound && ( lastInbound as any ).whatsappMessageId;
         if ( !wamid ) return;
@@ -1089,7 +1089,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         // The wamid belongs to the thread's own WABA, so the indicator must go out
         // on that one regardless of the dropdown — a mismatch is the code-100
         // "Message ID … does not exist" that produced 12 errors in 30 days.
-        api.sendTypingIndicator( replyTarget.waba || selectedWaba, wamid ).catch( () => { } );
+        api.sendTypingIndicator( replyTarget.waba || selectedWaba, wamid, replyTarget.contactId ).catch( () => { } );
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ replyText, selected, replyChannel, canReplyWhatsApp ] );
 
