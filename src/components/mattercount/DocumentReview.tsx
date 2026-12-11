@@ -12,13 +12,15 @@ import GlTable from '../greenLedger/GlTable';
 import {fileSha256} from '../../lib/mattercount/caseModel';
 import {documentCandidates,DOCUMENT_MAX_BYTES,DOCUMENT_MAX_PAGES,DOCUMENT_MAX_TEXT} from '../../lib/mattercount/documentCandidates';
 import type {QuantityCandidate} from '../../lib/mattercount/documentCandidates';
+import {labelledFields,activityHint} from '../../lib/mattercount/invoiceFields';
+import type {DocumentField} from '../../lib/mattercount/invoiceFields';
 
 export default function DocumentReview({onEstimateActivity}:{onEstimateActivity?:(f:EstimateForm)=>void}={}){
  const [confirm,dialog]=useMatterCountConfirm();
- const [busy,setBusy]=React.useState(false),[notice,setNotice]=React.useState(''),[file,setFile]=React.useState<{name:string;hash:string;pages:number}|null>(null),[rows,setRows]=React.useState<QuantityCandidate[]>([]);
+ const [busy,setBusy]=React.useState(false),[notice,setNotice]=React.useState(''),[file,setFile]=React.useState<{name:string;hash:string;pages:number}|null>(null),[rows,setRows]=React.useState<QuantityCandidate[]>([]),[fields,setFields]=React.useState<DocumentField[]>([]);
  const [scan,setScan]=React.useState(false),[language,setLanguage]=React.useState<OcrLanguage>('eng');
  const epoch=React.useRef(0),task=React.useRef<PDFDocumentLoadingTask|null>(null),ocr=React.useRef<ReturnType<typeof createLocalOcr>|null>(null);
- const clear=()=>{epoch.current++;ocr.current?.close();ocr.current=null;const t=task.current;task.current=null;if(t)void t.destroy().catch(()=>{});setBusy(false);setFile(null);setRows([]);setNotice('');};
+ const clear=()=>{epoch.current++;ocr.current?.close();ocr.current=null;const t=task.current;task.current=null;if(t)void t.destroy().catch(()=>{});setBusy(false);setFile(null);setRows([]);setFields([]);setNotice('');};
  React.useEffect(()=>()=>{epoch.current++;ocr.current?.close();if(task.current)void task.current.destroy().catch(()=>{});},[]);
  const read=async(e:React.ChangeEvent<HTMLInputElement>)=>{
   const f=e.target.files?.[0];e.target.value='';if(!f)return;clear();const ticket=epoch.current,scanRequested=scan,scanLanguage=language;
@@ -54,7 +56,7 @@ export default function DocumentReview({onEstimateActivity}:{onEstimateActivity?
     pages.push(extracted);page.cleanup();
    }
    if(ticket!==epoch.current)return;
-   const candidates=documentCandidates(pages);setRows(candidates);setFile({name:f.name.slice(0,200),hash,pages:pages.length});
+   const candidates=documentCandidates(pages);setRows(candidates);setFields(labelledFields(pages));setFile({name:f.name.slice(0,200),hash,pages:pages.length});
    setNotice((candidates.length?'Review the original PDF before manually using a candidate. No field was filled or confirmed.':'No supported quantity text found. Enter the activity manually.')+(scanned?' Local OCR attempted on '+scanned+' page(s).':'')+(scanFailed?' Local OCR could not complete; text candidates, if any, are retained.':''));
   }catch{if(ticket===epoch.current)setNotice('The PDF could not be read. Password-protected, damaged or scanned files may require manual entry.');}
   finally{window.clearTimeout(timer);if(ticket===epoch.current){ocr.current?.close();ocr.current=null;const t=task.current;task.current=null;if(t)void t.destroy().catch(()=>{});setBusy(false);}}
@@ -64,6 +66,6 @@ export default function DocumentReview({onEstimateActivity}:{onEstimateActivity?
  {scan&&<div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-doc-language">Recognition languages</label><Select id="mc-doc-language" ariaLabel="Recognition languages" className="gl-input" menuClassName="public-checkout-select" disabled={busy} value={language} options={[{value:'eng',label:'English'},{value:'eng+hin',label:'English and Hindi'},{value:'eng+ben',label:'English and Bengali'}]} onChange={v=>setLanguage(v as OcrLanguage)}/></div></div>}
  <div className="gl-field"><label className="gl-label" htmlFor="mc-doc-review">Choose an electricity, fuel, water or supplier document</label><input id="mc-doc-review" className="gl-input" type="file" accept="application/pdf,.pdf" data-public-form-field="" disabled={busy} onChange={e=>void read(e)}/></div>
  <Button variant="secondary" onClick={clear}>Clear document review</Button>{notice&&<p role="status">{notice}</p>}
- {file&&<><p className="gl-hint">{file.name} · {file.pages} page(s) read · SHA-256: <span style={{overflowWrap:'anywhere'}}>{file.hash}</span></p><GlTable label="Raw document quantity candidates" columns={[{header:'Page',rowHeader:true,render:r=>String(r.page)},{header:'Raw quantity',render:r=>r.raw+' '+r.unit},{header:'Text near quantity',render:r=>r.passage},...(onEstimateActivity?[{header:'Action',render:(r:QuantityCandidate)=><Button variant="secondary" onClick={async()=>{const ticket=epoch.current;try{const next=documentDraft(r,file.hash);if(await confirm('Use this quantity from the original PDF as an activity draft? Confirm the reading and complete the period, geography and factor in Estimates.')&&ticket===epoch.current)onEstimateActivity(next);}catch(e){setNotice(e instanceof Error?e.message:'Enter this quantity manually.');}}}>Estimate quantity</Button>}]:[])]} data={rows}/></>}
+ {file&&<><p className="gl-hint">{file.name} · {file.pages} page(s) read · SHA-256: <span style={{overflowWrap:'anywhere'}}>{file.hash}</span></p>{fields.length>0&&<GlTable label="Labelled invoice fields" data={fields} columns={[{header:'Page',rowHeader:true,render:f=>String(f.page)},{header:'Field',render:f=>f.kind.replace(/_/g,' ')},{header:'Candidate',render:f=>f.value},{header:'Original text',render:f=>f.passage}]}/>}<GlTable label="Raw document quantity candidates" columns={[{header:'Page',rowHeader:true,render:r=>String(r.page)},{header:'Raw quantity',render:r=>r.raw+' '+r.unit},{header:'Text near quantity',render:r=>r.passage},{header:'Possible activity',render:r=>activityHint(r)||'Check source'},...(onEstimateActivity?[{header:'Action',render:(r:QuantityCandidate)=><Button variant="secondary" onClick={async()=>{const ticket=epoch.current;try{const next=documentDraft(r,file.hash,fields);if(await confirm('Use this quantity and any unique labelled billing dates/reference as an activity draft? Compare all copied fields with the original and complete the missing details in Estimates.')&&ticket===epoch.current)onEstimateActivity(next);}catch(e){setNotice(e instanceof Error?e.message:'Enter this quantity manually.');}}}>Estimate quantity</Button>}]:[])]} data={rows}/></>}
  </section>;
 }

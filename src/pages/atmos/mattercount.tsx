@@ -11,6 +11,7 @@ import ResourceLedger from '../../components/greenLedger/ResourceLedger';
 import ReportingWorkspace from '../../components/mattercount/ReportingWorkspace';
 import FactorEstimate from '../../components/mattercount/FactorEstimate';
 import type {EstimateForm,EstimateReport} from '../../lib/mattercount/factorEstimate';
+import type {BatchSource} from '../../lib/mattercount/accountingBatch';
 import EnvironmentalProgramme from '../../components/mattercount/EnvironmentalProgramme';
 import CbamCalculation from '../../components/mattercount/CbamCalculation';
 import IndustrialWorkspace from '../../components/mattercount/IndustrialWorkspace';
@@ -103,6 +104,7 @@ export default function MatterCountPage() {
   };
 
   const prepareIndustrial=(kind:IndustrialSourceKind,report:IndustrialSourceReport)=>{setPendingIndustrial({kind,report});openTool('industrial');};
+  const scopeBatches:BatchSource[]=[];if(scope12Report)scopeBatches.push({kind:'scope12',form:scope12Report.inputs});if(scope3Report)scopeBatches.push({kind:'scope3',form:scope3Report.inputs});
   const prepareProgramme=(report:EstimateReport)=>{setPendingProgrammeEstimate(report);openTool('management');};
   const prepareFactor=(draft:EstimateForm)=>{setPendingFactor(draft);openTool('estimates');};
   const prepareRecord=(record:RebuiltRecord['record'])=>{setPendingRecord(record);openTool('cases');};
@@ -152,7 +154,7 @@ export default function MatterCountPage() {
                           : tool.id === 'cbam-calculation' ? <CbamCalculation key={(k?.revision??'local')+'-'+(n?.revision??'local')} initialForm={k?.record.kind==='cbamcalc'?k.record.record.inputs:undefined} initialCertificate={n?.record.kind==='cbamcert'?n.record.record.inputs:undefined} onPrepareRecord={prepareRecord} onPrepareCertificate={prepareRecord}/>
                           : tool.id === 'reports'
                                 ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} onUseIndustrial={(r,prior)=>prepareIndustrial(prior?'prior':'corporate',r)} />
-                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord} onUseInProgramme={prepareProgramme}/> : tool.id === 'management' ? <EnvironmentalProgramme key={(j?.revision??'local')+'-'+estimateReset} initialForm={j?.record.kind==='programme'?j.record.record.inputs:undefined} profile={profile} pendingEstimate={pendingProgrammeEstimate} onClearPending={()=>setPendingProgrammeEstimate(null)} onPrepareRecord={prepareRecord} onUseIndustrial={r=>prepareIndustrial('programme',r)}/> : tool.id === 'industrial' ? <IndustrialWorkspace key={l?.revision??'local'} initialForm={l?.record.kind==='industrial'?l.record.record.inputs:undefined} profile={profile} pending={pendingIndustrial} onClearPending={()=>setPendingIndustrial(null)} onUseProfile={setProfile} onEstimateActivity={prepareFactor} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
+                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord} onUseInProgramme={prepareProgramme}/> : tool.id === 'management' ? <EnvironmentalProgramme key={(j?.revision??'local')+'-'+estimateReset} initialForm={j?.record.kind==='programme'?j.record.record.inputs:undefined} profile={profile} pendingEstimate={pendingProgrammeEstimate} onClearPending={()=>setPendingProgrammeEstimate(null)} onPrepareRecord={prepareRecord} onUseIndustrial={r=>prepareIndustrial('programme',r)} scopeBatches={scopeBatches} onEstimateActivity={prepareFactor}/> : tool.id === 'industrial' ? <IndustrialWorkspace key={l?.revision??'local'} initialForm={l?.record.kind==='industrial'?l.record.record.inputs:undefined} profile={profile} pending={pendingIndustrial} onClearPending={()=>setPendingIndustrial(null)} onUseProfile={setProfile} onEstimateActivity={prepareFactor} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
             </section>
           );
         } ) }
