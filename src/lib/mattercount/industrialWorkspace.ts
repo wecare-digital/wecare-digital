@@ -130,6 +130,22 @@ export function buildIndustrial(raw:unknown){
  return {schemaVersion:INDUSTRIAL_SCHEMA,inputs,inputsHash:hashCanonical(inputs),issues,metrics,estimates,history,suppliers,intensities,target:cMatch?current!.target:null,limits:'Owner-scoped industrial preparation record. No shared-user permissions, complete BRSR filing or independent review. Corporate scope totals, selected estimates, water consumption/withdrawal and waste generation remain separate. Energy, coverage and source mapping are user declarations.'};
 }
 export type IndustrialReport=ReturnType<typeof buildIndustrial>;
+export type IndustrialReviewAction={section:string;label:string;reason:string};
+/** Report-only guidance: never turn unavailable evidence into a zero or an assurance claim. */
+export function industrialReviewSummary(report:IndustrialReport){
+ const available=report.metrics.filter(m=>m.value!==null).length;
+ const pendingSuppliers=report.suppliers.filter(s=>!s.ready).length;
+ const actions:IndustrialReviewAction[]=[];
+ const add=(section:string,label:string,reason:string)=>actions.push({section,label,reason});
+ if(report.issues.some(s=>s.startsWith('Complete the organisation')))add('mc-industrial-profile','Review organisation and facilities','Complete the profile, site coverage decisions and confirmation before relying on totals.');
+ if(report.issues.some(s=>s.startsWith('Selected corporate'))||report.metrics.some(m=>m.key.startsWith('scope')&&m.value===null))add('mc-industrial-sources','Review consolidated inventory','Select a matching verified corporate source; absent scope totals remain UNKNOWN.');
+ if(report.metrics.some(m=>m.key==='energy'&&m.value===null))add('mc-industrial-energy','Review consumed energy','Check each included facility, unit, period, source and duplicate record.');
+ if(report.metrics.some(m=>['water','water_withdrawal','waste'].includes(m.key)&&m.value===null))add('mc-industrial-sources','Review water and waste records','Import matching resource evidence; unavailable indicators remain UNKNOWN, including not-applicable activities.');
+ if(report.issues.some(s=>s.startsWith('Selected management')))add('mc-industrial-sources','Review management programme','Use a programme with matching organisation, period, boundary and facilities.');
+ if(pendingSuppliers)add('mc-industrial-suppliers','Review supplier declarations',pendingSuppliers+' supplier declaration(s) lack the required evidence or period.');
+ if(!report.intensities.some(m=>m.perINR!==null||m.perOutput!==null))add('mc-industrial-intensity','Review intensity denominators','Add supported turnover or physical-output evidence to calculate an available intensity.');
+ return {availableIndicators:available,unknownIndicators:report.metrics.length-available,readySuppliers:report.suppliers.length-pendingSuppliers,totalSuppliers:report.suppliers.length,actions};
+}
 export function importIndustrial(text:string){if(text.length>1_000_000)throw Error('Industrial file exceeds 1 MB.');const v:unknown=JSON.parse(text);if(!object(v)||v.schemaVersion!==INDUSTRIAL_SCHEMA)throw Error('Choose an industrial workspace JSON.');const r=buildIndustrial(v.inputs);if(v.inputsHash!==r.inputsHash)throw Error('Industrial input checksum mismatch.');return r;}
 export function industrialWorkbook(r:IndustrialReport){
  const p=r.inputs.profile;
