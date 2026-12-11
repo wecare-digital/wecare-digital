@@ -18,7 +18,7 @@ const tools: {id:Tool;title:string;description:string}[] = [
   {id:'resources',title:'Water and waste records',description:'Collect site resource data and treatment records.'},
   {id:'cbam-supplier-pack',title:'Products and suppliers',description:'Prepare CBAM supplier information; no embedded emissions calculation yet.'},
   {id:'permit-tracker',title:'Permits and obligations',description:'Track conditions, measurements and renewal dates.'},
-  {id:'cases',title:'Evidence and reports',description:'Local case files and private cloud energy assessment snapshots.'},
+  {id:'cases',title:'Evidence and reports',description:'Local cases, private environmental records and malware-scanned evidence.'},
   {id:'methods',title:'Methods and factors',description:'Inspect registry readiness and the approved source catalogue.'},
 ];
 export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChange}:{onOpen:(id:Tool)=>void;scope12:Scope12Inventory|null;scope3:Scope3Report|null;profile:MatterCountProfile;onProfileChange:(p:MatterCountProfile)=>void}) {
@@ -29,7 +29,7 @@ export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChan
   return <div className="gl-wrap" data-gl-tool="overview">
     <GreenLedgerStyles/>
     <h2>Environmental accounting workspace</h2>
-    <p>Collect activity data, review missing records and build traceable environmental assessments. Start without signing in. Sign in only when saving a private energy case.</p>
+    <p>Collect activity data, review missing records and build traceable environmental assessments. Start without signing in. Sign in only when saving or opening private cloud records.</p>
     <p className="gl-hint">Draft results from this tab only. Scope 1, 2 and 3 are not combined here. Confirm matching organisation, period, boundary and methods before using any figures together.</p>
     <div className="mc-overview-metrics">
       <section className="mc-overview-card"><h3>Scope 1</h3><strong>{amount(s1?.value,s1?.unit_out)}</strong><p>Direct emissions</p><p className="gl-hint">{scope12?'Recorded activities only':'No inventory built'}</p></section>
