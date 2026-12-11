@@ -21,8 +21,9 @@ import { BANNED_WORD_PATTERNS } from './report.ts';
 import { CBAM_EXTRA_BANNED } from './cbam.ts';
 import { hashCanonical } from './sha256.ts';
 
-export const PERMIT_SCHEMA_VERSION = 'gl-permit-register/1';
-export const PERMIT_TRACKER_VERSION = '1.0.0';
+export const LEGACY_PERMIT_SCHEMA_VERSION = 'gl-permit-register/1';
+export const PERMIT_SCHEMA_VERSION = 'gl-permit-register/2';
+export const PERMIT_TRACKER_VERSION = '2.0.0';
 
 export const MAX_ROWS = {
   permits: 50,
@@ -54,8 +55,6 @@ export interface PermitRow {
   reference: string;
   issue_date: string;
   valid_from: string;
-  valid_to: string;
-  renewal_lead_days: string;
   renewal_target_date: string;
   evidence_status: string;
   notes: string;
@@ -117,7 +116,7 @@ export interface PermitForm {
 export type TableName = keyof PermitForm;
 export const TABLE_PREFIX: Record<TableName, string> = { permits: 'P', conditions: 'C', parameters: 'R', measurements: 'M', actions: 'A', checklist: 'K' };
 
-export const emptyPermit = (id: string): PermitRow => ({ id, authority: '', authority_type: '', facility: '', permit_type: '', reference: '', issue_date: '', valid_from: '', valid_to: '', renewal_lead_days: '', renewal_target_date: '', evidence_status: '', notes: '' });
+export const emptyPermit = (id: string): PermitRow => ({ id, authority: '', authority_type: '', facility: '', permit_type: '', reference: '', issue_date: '', valid_from: '', renewal_target_date: '', evidence_status: '', notes: '' });
 export const emptyCondition = (id: string): ConditionRow => ({ id, permit_id: '', text: '', evidence_status: '' });
 export const emptyParameter = (id: string): ParameterRow => ({ id, permit_id: '', name: '', unit: '', limit_type: '', limit: '', limit_basis: '', monitoring_days: '' });
 export const emptyMeasurement = (id: string): MeasurementRow => ({ id, parameter_id: '', date: '', value: '', unit: '', lab_ref: '', evidence_status: '' });
@@ -178,56 +177,20 @@ export const daysBetween = (a: string, b: string): number | null => {
 
 // ---------------------------------------------------------------- derivations
 
-export type RenewalState = 'UNKNOWN' | 'NOT_OPEN' | 'DUE' | 'OVERDUE' | 'EXPIRED';
+export type RenewalState = 'UNKNOWN' | 'UPCOMING' | 'DUE' | 'OVERDUE';
 
 export const RENEWAL_STATE_TEXT: Record<RenewalState, string> = {
   UNKNOWN: 'UNKNOWN',
-  NOT_OPEN: 'Renewal window not open yet',
-  DUE: 'Renewal due: window open',
-  OVERDUE: 'Renewal overdue against your own target date',
-  EXPIRED: 'Past the end date you entered',
+  UPCOMING: 'Planned renewal date ahead',
+  DUE: 'Planned renewal date today',
+  OVERDUE: 'Planned renewal date passed',
 };
 
-export interface RenewalView {
-  state: RenewalState;
-  /** Whole days from today to the end date. Negative after the end date. null when the end date is not entered. */
-  days_to_expiry: number | null;
-  /** valid_to minus the lead time you entered. null when either is missing. */
-  renewal_start: string | null;
-  reason: string;
-}
-
-/**
- * Renewal state from the user's own dates.
- * EXPIRED: today is after valid_to. OVERDUE: today is after your target date and not after valid_to.
- * NOT_OPEN: today is before valid_to minus the lead time. DUE: from that day to valid_to, both included.
- * UNKNOWN: valid_to missing, or the lead time missing when no earlier rule applies.
- */
-export const renewalState = (p: Pick<PermitRow, 'valid_to' | 'renewal_lead_days' | 'renewal_target_date'>, today: string): RenewalView => {
-  const t = parseIsoDate(today);
-  const end = parseIsoDate(p.valid_to);
-  if (t === null) {
-    return { state: 'UNKNOWN', days_to_expiry: null, renewal_start: null, reason: 'Today is not a valid date.' };
-  }
-  if (end === null) {
-    return { state: 'UNKNOWN', days_to_expiry: null, renewal_start: null, reason: 'Valid to is not entered.' };
-  }
-  const days = end - t;
-  const lead = /^\d+$/.test(p.renewal_lead_days) ? Number(p.renewal_lead_days) : null;
-  const start = lead === null ? null : formatDayNumber(end - lead);
-  if (days < 0) {
-    return { state: 'EXPIRED', days_to_expiry: days, renewal_start: start, reason: 'Today is after the end date you entered.' };
-  }
-  const target = parseIsoDate(p.renewal_target_date);
-  if (target !== null && t > target) {
-    return { state: 'OVERDUE', days_to_expiry: days, renewal_start: start, reason: 'Today is after the renewal date you planned.' };
-  }
-  if (lead === null) {
-    return { state: 'UNKNOWN', days_to_expiry: days, renewal_start: null, reason: 'Renewal lead time is not entered.' };
-  }
-  return t < end - lead
-    ? { state: 'NOT_OPEN', days_to_expiry: days, renewal_start: start, reason: 'Today is before the start of your renewal window.' }
-    : { state: 'DUE', days_to_expiry: days, renewal_start: start, reason: 'Today is inside your renewal window.' };
+export const renewalState = (target: string, today: string): RenewalState => {
+  const days = daysBetween(today, target);
+  if (days === null) return 'UNKNOWN';
+  if (days < 0) return 'OVERDUE';
+  return days === 0 ? 'DUE' : 'UPCOMING';
 };
 
 export type LimitResult = 'EXCEEDS' | 'NOT_EXCEEDED' | 'UNKNOWN';
@@ -405,7 +368,7 @@ export const normalisePermitForm = (form: PermitForm): NormalisedForm => {
 
   const permits: PermitRow[] = form.permits.map((p) => {
     const k = (f: string): string => `permits.${p.id}.${f}`;
-    const row: PermitRow = {
+    return {
       id: p.id,
       authority: textOf(k('authority'), 'Issuing authority', p.authority, MAX_NAME_LENGTH),
       authority_type: textOf(k('authority_type'), 'Type of authority', p.authority_type, MAX_NAME_LENGTH),
@@ -414,18 +377,10 @@ export const normalisePermitForm = (form: PermitForm): NormalisedForm => {
       reference: textOf(k('reference'), 'Permit reference number', p.reference, MAX_NAME_LENGTH),
       issue_date: dateOf(k('issue_date'), 'Issue date', p.issue_date),
       valid_from: dateOf(k('valid_from'), 'Valid from', p.valid_from),
-      valid_to: dateOf(k('valid_to'), 'Valid to', p.valid_to),
-      renewal_lead_days: daysOf(k('renewal_lead_days'), 'Renewal lead time', p.renewal_lead_days),
       renewal_target_date: dateOf(k('renewal_target_date'), 'Date you plan to submit the renewal', p.renewal_target_date),
       evidence_status: choiceOf(k('evidence_status'), 'Permit document', p.evidence_status, EVIDENCE_OPTIONS),
       notes: textOf(k('notes'), 'Notes', p.notes, MAX_NOTE_LENGTH),
     };
-    const from = parseIsoDate(row.valid_from);
-    const to = parseIsoDate(row.valid_to);
-    if (from !== null && to !== null && from > to) {
-      err(k('valid_to'), 'Valid to must not be before Valid from.');
-    }
-    return row;
   });
   const permitIds = new Set(permits.map((p) => p.id));
 
@@ -504,7 +459,7 @@ export const normalisePermitForm = (form: PermitForm): NormalisedForm => {
 
 export interface PermitView {
   row: PermitRow;
-  renewal: RenewalView;
+  renewal: RenewalState;
 }
 
 export interface ParameterView {
@@ -526,7 +481,7 @@ export interface ActionView {
   overdue: boolean | null;
 }
 
-export type ReminderKind = 'RENEWAL_START' | 'RENEWAL_TARGET' | 'EXPIRY' | 'ACTION_DUE' | 'MONITORING_DUE';
+export type ReminderKind = 'RENEWAL_TARGET' | 'ACTION_DUE' | 'MONITORING_DUE';
 
 export interface Reminder {
   date: string;
@@ -537,10 +492,9 @@ export interface Reminder {
 
 export interface PermitSummary {
   permits: number;
-  expired: number;
   due: number;
   overdue: number;
-  not_open: number;
+  upcoming: number;
   unknown_renewal: number;
   exceedances: number;
   unknown_comparisons: number;
@@ -573,9 +527,7 @@ export const permitLabel = (p: PermitRow): string => {
 };
 
 const REMINDER_TITLES: Record<ReminderKind, string> = {
-  RENEWAL_START: 'Renewal window starts',
   RENEWAL_TARGET: 'Planned renewal submission date',
-  EXPIRY: 'End date of permit',
   ACTION_DUE: 'Action due',
   MONITORING_DUE: 'Next measurement due',
 };
@@ -590,7 +542,7 @@ export const buildPermitRegister = (form: PermitForm, today: string, generatedAt
   }
   const inputsHash = hashInputs(inputs);
 
-  const permits: PermitView[] = inputs.permits.map((row) => ({ row, renewal: renewalState(row, today) }));
+  const permits: PermitView[] = inputs.permits.map((row) => ({ row, renewal: renewalState(row.renewal_target_date, today) }));
   const parameters: ParameterView[] = inputs.parameters.map((row) => ({ row, monitoring: monitoringState(row, inputs.measurements, today) }));
   const measurements: MeasurementView[] = inputs.measurements.map((row) => {
     const p = inputs.parameters.find((x) => x.id === row.parameter_id);
@@ -620,9 +572,7 @@ export const buildPermitRegister = (form: PermitForm, today: string, generatedAt
   };
   for (const p of permits) {
     const subject = permitLabel(p.row);
-    push(p.renewal.renewal_start, 'RENEWAL_START', p.row.id, subject);
     push(p.row.renewal_target_date || null, 'RENEWAL_TARGET', p.row.id, subject);
-    push(p.row.valid_to || null, 'EXPIRY', p.row.id, subject);
   }
   for (const a of actions) {
     if (a.row.status === 'open') push(a.row.due_date || null, 'ACTION_DUE', a.row.id, a.row.description || `Action ${a.row.id}`);
@@ -632,14 +582,13 @@ export const buildPermitRegister = (form: PermitForm, today: string, generatedAt
   }
   reminders.sort((a, b) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.kind !== b.kind ? (a.kind < b.kind ? -1 : 1) : a.ref_id < b.ref_id ? -1 : a.ref_id > b.ref_id ? 1 : 0));
 
-  const count = (state: RenewalState): number => permits.filter((p) => p.renewal.state === state).length;
+  const count = (state: RenewalState): number => permits.filter((p) => p.renewal === state).length;
   const exceed = measurements.filter((m) => m.limit.result === 'EXCEEDS');
   const summary: PermitSummary = {
     permits: permits.length,
-    expired: count('EXPIRED'),
     due: count('DUE'),
     overdue: count('OVERDUE'),
-    not_open: count('NOT_OPEN'),
+    upcoming: count('UPCOMING'),
     unknown_renewal: count('UNKNOWN'),
     exceedances: exceed.length,
     unknown_comparisons: measurements.filter((m) => m.limit.result === 'UNKNOWN').length,
@@ -655,7 +604,7 @@ export const buildPermitRegister = (form: PermitForm, today: string, generatedAt
   const statusText =
     permits.length === 0
       ? `No permits entered. Figures are from your own entries, as of ${today}.`
-      : `${summary.permits} permit${summary.permits === 1 ? '' : 's'} entered: ${summary.expired} past the end date, ${summary.overdue} overdue against your target, ${summary.due} in the renewal window, ${summary.not_open} not yet open, ${summary.unknown_renewal} UNKNOWN. ${summary.exceedances} measurement${summary.exceedances === 1 ? '' : 's'} over a limit you entered, ${summary.unknown_comparisons} UNKNOWN. From your own entries, as of ${today}.`;
+      : `${summary.permits} permit${summary.permits === 1 ? '' : 's'} entered: ${summary.upcoming} upcoming renewal targets, ${summary.due} due today, ${summary.overdue} past target, ${summary.unknown_renewal} UNKNOWN. ${summary.exceedances} measurement${summary.exceedances === 1 ? '' : 's'} over a limit you entered, ${summary.unknown_comparisons} UNKNOWN. From your own entries, as of ${today}.`;
 
   return {
     errors,
@@ -769,7 +718,7 @@ export type CsvTable = (typeof CSV_TABLES)[number];
 const U = (s: string): string => (s === '' ? 'UNKNOWN' : s);
 
 export const PERMIT_CSV_HEADERS: Record<CsvTable, readonly string[]> = {
-  permits: ['id', 'authority', 'authority_type', 'facility', 'permit_type', 'reference', 'issue_date', 'valid_from', 'valid_to', 'renewal_lead_days', 'renewal_target_date', 'permit_document', 'notes', 'days_to_expiry', 'renewal_start', 'renewal_state'],
+  permits: ['id', 'authority', 'authority_type', 'facility', 'permit_type', 'reference', 'issue_date', 'valid_from', 'renewal_target_date', 'permit_document', 'notes', 'renewal_state'],
   conditions: ['id', 'permit_id', 'condition_text', 'record_status'],
   parameters: ['id', 'permit_id', 'parameter', 'unit', 'limit_type', 'limit', 'limit_basis', 'monitoring_days', 'last_measurement', 'next_due', 'monitoring_state'],
   measurements: ['id', 'parameter_id', 'parameter', 'date', 'value', 'unit', 'lab_ref', 'record_status', 'limit_result', 'limit_reason', 'action_ids'],
@@ -788,7 +737,7 @@ export const exportPermitCsv = (reg: PermitRegister, table: CsvTable): string =>
   const rows: string[][] = [];
   if (table === 'permits') {
     reg.permits.forEach(({ row: p, renewal: r }) =>
-      rows.push([t(p.id), t(p.authority), t(p.authority_type), t(p.facility), t(p.permit_type), t(p.reference), n(p.issue_date), n(p.valid_from), n(p.valid_to), n(p.renewal_lead_days), n(p.renewal_target_date), plain(EVIDENCE_TEXT(p.evidence_status)), t(p.notes), r.days_to_expiry === null ? 'UNKNOWN' : String(r.days_to_expiry), r.renewal_start ?? 'UNKNOWN', r.state]),
+      rows.push([t(p.id), t(p.authority), t(p.authority_type), t(p.facility), t(p.permit_type), t(p.reference), n(p.issue_date), n(p.valid_from), n(p.renewal_target_date), plain(EVIDENCE_TEXT(p.evidence_status)), t(p.notes), r]),
     );
   } else if (table === 'conditions') {
     reg.inputs.conditions.forEach((c) => rows.push([t(c.id), t(c.permit_id), t(c.text), plain(EVIDENCE_TEXT(c.evidence_status))]));
@@ -817,7 +766,7 @@ export const permitFileName = (reg: PermitRegister, extension: 'json' | 'ics' | 
 
 // ---------------------------------------------------------------- import
 
-export type PermitImportOutcome = { ok: true; form: PermitForm } | { ok: false; message: string };
+export type PermitImportOutcome = { ok: true; form: PermitForm; asOf?: string } | { ok: false; message: string };
 
 const strictKeys = (rec: Record<string, unknown>, allowed: readonly string[], path: string): void => {
   for (const key of Object.keys(rec)) {
@@ -853,7 +802,7 @@ const rowId = (r: Record<string, unknown>, p: string): string => {
   return id;
 };
 
-const PERMIT_KEYS = ['id', 'authority', 'authority_type', 'facility', 'permit_type', 'reference', 'issue_date', 'valid_from', 'valid_to', 'renewal_lead_days', 'renewal_target_date', 'evidence_status', 'notes'];
+const PERMIT_KEYS = ['id', 'authority', 'authority_type', 'facility', 'permit_type', 'reference', 'issue_date', 'valid_from', 'renewal_target_date', 'evidence_status', 'notes'];
 const CONDITION_KEYS = ['id', 'permit_id', 'text', 'evidence_status'];
 const PARAMETER_KEYS = ['id', 'permit_id', 'name', 'unit', 'limit_type', 'limit', 'limit_basis', 'monitoring_days'];
 const MEASUREMENT_KEYS = ['id', 'parameter_id', 'date', 'value', 'unit', 'lab_ref', 'evidence_status'];
@@ -861,14 +810,14 @@ const ACTION_KEYS = ['id', 'measurement_id', 'description', 'owner', 'due_date',
 const CHECKLIST_KEYS = ['id', 'permit_id', 'text', 'done'];
 const TOP_KEYS = ['schemaVersion', 'productName', 'trackerVersion', 'registerId', 'generatedAt', 'asOf', 'limits', 'inputs', 'inputsHash', 'summary'];
 
-const readInputs = (raw: unknown): PermitForm => {
+const readInputs = (raw: unknown, legacy: boolean): PermitForm => {
   if (!isRecord(raw)) {
     throw bad('inputs', 'must be an object');
   }
   strictKeys(raw, ['permits', 'conditions', 'parameters', 'measurements', 'actions', 'checklist'], 'inputs');
   return {
     permits: rowList(raw.permits, 'permits', (r, p) => {
-      strictKeys(r, PERMIT_KEYS, p);
+      strictKeys(r, legacy ? [...PERMIT_KEYS, 'valid_to', 'renewal_lead_days'] : PERMIT_KEYS, p);
       return {
         id: rowId(r, p),
         authority: str(r, 'authority', p, MAX_NAME_LENGTH),
@@ -878,8 +827,6 @@ const readInputs = (raw: unknown): PermitForm => {
         reference: str(r, 'reference', p, MAX_NAME_LENGTH),
         issue_date: str(r, 'issue_date', p, 10),
         valid_from: str(r, 'valid_from', p, 10),
-        valid_to: str(r, 'valid_to', p, 10),
-        renewal_lead_days: str(r, 'renewal_lead_days', p, 4),
         renewal_target_date: str(r, 'renewal_target_date', p, 10),
         evidence_status: pick(r, 'evidence_status', p, EVIDENCE_OPTIONS),
         notes: str(r, 'notes', p, MAX_NOTE_LENGTH),
@@ -950,19 +897,20 @@ export const parsePermitImport = (text: string): PermitImportOutcome => {
     } catch {
       throw new ImportError('IMPORT_NOT_JSON', 'The file is not valid JSON.');
     }
-    if (!isRecord(parsed) || parsed.schemaVersion !== PERMIT_SCHEMA_VERSION) {
+    if (!isRecord(parsed) || (parsed.schemaVersion !== PERMIT_SCHEMA_VERSION && parsed.schemaVersion !== LEGACY_PERMIT_SCHEMA_VERSION)) {
       throw new ImportError('IMPORT_SCHEMA_UNSUPPORTED', `The file is not a ${PERMIT_SCHEMA_VERSION} record.`);
     }
     strictKeys(parsed, TOP_KEYS, 'file');
-    const form = readInputs(parsed.inputs);
+    const legacy = parsed.schemaVersion === LEGACY_PERMIT_SCHEMA_VERSION;
+    const form = readInputs(parsed.inputs, legacy);
     const norm = normalisePermitForm(form);
     if (norm.errors.length > 0) {
       throw new ImportError('IMPORT_INVALID_FIELD', `The entries in the file are not readable: ${norm.errors[0].message}`);
     }
-    if (parsed.inputsHash !== hashInputs(norm.inputs)) {
+    if (parsed.inputsHash !== (legacy ? hashCanonical(parsed.inputs) : hashInputs(norm.inputs))) {
       throw new ImportError('IMPORT_HASH_MISMATCH', 'The inputs hash in the file does not match its inputs, so the file was not loaded. The file may be damaged or edited. The hash is a consistency check only. It does not prove who made the file or that nobody changed it.');
     }
-    return { ok: true, form: norm.inputs };
+    return { ok: true, form: norm.inputs, asOf: typeof parsed.asOf === 'string' && parseIsoDate(parsed.asOf) !== null ? parsed.asOf : undefined };
   } catch (e) {
     if (e instanceof ImportError) {
       return { ok: false, message: e.message };
