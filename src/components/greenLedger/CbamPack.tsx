@@ -11,9 +11,11 @@
  * styled-jsx blocks cannot be shared. scripts/check_green_ledger_ui.mjs checks scope, contrast variables and print rules.
  */
 import React from 'react';
+import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import {
   buildCbamPack,
+  buildCbamExportRecord,
   cbamFileName,
   emptyCbamForm,
   emptyEnergyRow,
@@ -59,8 +61,8 @@ const download = ( name: string, mime: string, text: string ): void => {
   URL.revokeObjectURL( url );
 };
 
-const CbamPackTool: React.FC = () => {
-  const [ form, setForm ] = React.useState<CbamForm>( emptyCbamForm );
+const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}> = ({initialForm,onPrepareRecord}) => {
+  const [ form, setForm ] = React.useState<CbamForm>( ()=>initialForm??emptyCbamForm() );
   const [ errors, setErrors ] = React.useState<CbamError[]>( [] );
   const [ pack, setPack ] = React.useState<CbamPack | null>( null );
   const [ notice, setNotice ] = React.useState<{ kind: 'ok' | 'error'; lines: string[] } | null>( null );
@@ -76,13 +78,14 @@ const CbamPackTool: React.FC = () => {
     else reportHeadingRef.current?.focus();
   }, [ focusTarget ] );
 
+  const editForm=(change:(f:CbamForm)=>CbamForm):void=>{setForm(change);setPack(null);};
   const setInst = ( key: keyof CbamForm['installation'], value: string ): void =>
-    setForm( ( f ) => ( { ...f, installation: { ...f.installation, [ key ]: value } } ) );
-  const setTop = <K extends keyof CbamForm>( key: K, value: CbamForm[ K ] ): void => setForm( ( f ) => ( { ...f, [ key ]: value } ) );
+    editForm( ( f ) => ( { ...f, installation: { ...f.installation, [ key ]: value } } ) );
+  const setTop = <K extends keyof CbamForm>( key: K, value: CbamForm[ K ] ): void => editForm( ( f ) => ( { ...f, [ key ]: value } ) );
   const patch = ( list: RowList, id: string, change: Record<string, string> ): void =>
-    setForm( ( f ) => ( { ...f, [ list ]: ( f[ list ] as { id: string }[] ).map( ( r ) => ( r.id === id ? { ...r, ...change } : r ) ) } ) );
+    editForm( ( f ) => ( { ...f, [ list ]: ( f[ list ] as { id: string }[] ).map( ( r ) => ( r.id === id ? { ...r, ...change } : r ) ) } ) );
   const removeRow = ( list: RowList, id: string ): void =>
-    setForm( ( f ) => ( { ...f, [ list ]: ( f[ list ] as { id: string }[] ).filter( ( r ) => r.id !== id ) } ) );
+    editForm( ( f ) => ( { ...f, [ list ]: ( f[ list ] as { id: string }[] ).filter( ( r ) => r.id !== id ) } ) );
 
   const build = ( state: CbamForm ): void => {
     const built = buildCbamPack( state, new Date().toISOString() );
@@ -142,7 +145,7 @@ const CbamPackTool: React.FC = () => {
         setAnnounce( `Import failed. ${ out.message }` );
         return;
       }
-      setForm( ( f ) => ( {
+      editForm( ( f ) => ( {
         ...f,
         energy: out.energy,
         installation: { ...f.installation, reporting_start: out.start || f.installation.reporting_start, reporting_end: out.end || f.installation.reporting_end },
@@ -226,7 +229,7 @@ const CbamPackTool: React.FC = () => {
           );
         } ) }
         <div className="gl-actions">
-          <Button type="button" className="gl-btn" variant="secondary" disabled={ form.products.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, products: [ ...f.products, emptyProduct( nextRowId( 'P', f.products ) ) ] } ) ) }>Add a product</Button>
+          <Button type="button" className="gl-btn" variant="secondary" disabled={ form.products.length >= MAX_CBAM_ROWS } onClick={ () => editForm( ( f ) => ( { ...f, products: [ ...f.products, emptyProduct( nextRowId( 'P', f.products ) ) ] } ) ) }>Add a product</Button>
         </div>
 
         { form.energy.map( ( r, index ) => {
@@ -248,7 +251,7 @@ const CbamPackTool: React.FC = () => {
           );
         } ) }
         <div className="gl-actions">
-          <Button type="button" className="gl-btn" variant="secondary" disabled={ form.energy.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, energy: [ ...f.energy, emptyEnergyRow( nextRowId( 'E', f.energy ) ) ] } ) ) }>Add an energy row</Button>
+          <Button type="button" className="gl-btn" variant="secondary" disabled={ form.energy.length >= MAX_CBAM_ROWS } onClick={ () => editForm( ( f ) => ( { ...f, energy: [ ...f.energy, emptyEnergyRow( nextRowId( 'E', f.energy ) ) ] } ) ) }>Add an energy row</Button>
         </div>
 
         <fieldset className="gl-fieldset">
@@ -284,7 +287,7 @@ const CbamPackTool: React.FC = () => {
             <CheckboxField idBase="cbam.no_precursors" spec={ O( 'no_precursors' ) } checked={ form.no_precursors } onChange={ ( v ) => setTop( 'no_precursors', v ) } />
           </div>
           <div className="gl-actions">
-            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.precursors.length >= MAX_CBAM_ROWS } onClick={ () => setForm( ( f ) => ( { ...f, precursors: [ ...f.precursors, emptyPrecursor( nextRowId( 'R', f.precursors ) ) ] } ) ) }>Add a precursor</Button>
+            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.precursors.length >= MAX_CBAM_ROWS } onClick={ () => editForm( ( f ) => ( { ...f, precursors: [ ...f.precursors, emptyPrecursor( nextRowId( 'R', f.precursors ) ) ] } ) ) }>Add a precursor</Button>
           </div>
         </fieldset>
 
@@ -318,6 +321,7 @@ const CbamPackTool: React.FC = () => {
         />
       ) : null }
 
+      {pack&&onPrepareRecord&&<div className="gl-actions gl-no-print"><Button variant="primary" onClick={()=>onPrepareRecord(buildCbamExportRecord(pack))}>Prepare private save</Button></div>}
       <GreenLedgerStyles />
     </div>
   );

@@ -61,6 +61,8 @@ CHECKS = (
     "check_mattercount_cloud.mjs",
     "check_mattercount_scope3.mjs",
     "check_mattercount_records.mjs",
+    "check_mattercount_factor_governance.mjs",
+    "check_mattercount_accounting.mjs",
 )
 
 
