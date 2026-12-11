@@ -7,7 +7,7 @@ Future setup must explicitly select a new destination. Do not reuse assumptions 
 - Set `WECARE_BACKUP_ACCOUNT` to the approved, separate account ID.
 - Set `WECARE_BACKUP_S3_BUCKET` to the approved, unique destination bucket when configuring S3.
 - Verify actual caller identities and active AWS Organizations membership. Provision the destination vault/bucket and verify their policies before applying source-side copy/replication. Existing scripts require explicit values and reject the production account as the backup target.
-- Confirm real completed copy jobs and a restore test before declaring cross-account recovery available. Keep primary backups enabled throughout.
+- Confirm real completed copy jobs and a restore test before declaring cross-account recovery available. The cross-account verifier requires an exact completed copy of each latest observed scheduled source recovery point per resource and rule; missing or non-completed copies fail. Independently reconcile current resource inventory against source backup coverage. Keep primary backups enabled throughout.
 - Use `scripts/provision_s3_replication.py` only when a replacement regional replica and its ongoing cost are approved. A separate regional copy is not independent account recovery.
 - Do not remove historical failure records or suppress alarms to report success.
 

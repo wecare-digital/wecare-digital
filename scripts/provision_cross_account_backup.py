@@ -37,8 +37,10 @@ PREREQUISITES (must be true before --apply does anything useful)
 This script requires active organization membership; verify the destination vault
 and its permissions before applying. It fails loudly if membership is absent, rather than creating a
 copy rule that silently never lands. `--verify` checks the copies themselves,
-not just the plan: the region setting in (4), and the latest copy job of every
-resource copied in the last `--days` days.
+not just the plan: the region setting in (4), and a completed copy of each
+latest scheduled source backup per resource and rule in the last `--days` days.
+This checks observed source jobs; independently verify source inventory coverage
+and perform a restore test before declaring disaster recovery available.
 
 Usage (set WECARE_BACKUP_ACCOUNT explicitly first)
 -----
@@ -115,26 +117,72 @@ def dynamodb_fully_managed() -> bool:
     return bool(prefs.get("DynamoDB"))
 
 
-def latest_copy_states(days: int) -> tuple[dict[str, str], collections.Counter]:
-    """State of the most recent copy job into DEST_VAULT_ARN, per source resource.
+def copy_coverage(source_jobs, copy_jobs, plan_id: str) -> tuple[dict, collections.Counter]:
+    """Match each latest scheduled source backup (resource and rule) to its exact copy.
 
-    Judged per resource rather than over the whole window, so a fix shows as healthy on
-    the next run instead of only once the old failures have aged out. Failure messages are
-    counted (they name a cause, never a credential) so a failing run says why.
+    A previous day's completed copy cannot cover a new recovery point. A missing,
+    pending, aborted, failed, partial, or otherwise unknown state is not healthy.
+    Ignore source backups from other plans and copies of unrelated recovery points.
     """
+    latest = {}
+    for job in source_jobs:
+        created_by = job.get("CreatedBy") or {}
+        if created_by.get("BackupPlanId") != plan_id:
+            continue
+        resource = job.get("ResourceArn")
+        rule = created_by.get("BackupRuleId")
+        if not resource or not rule or not job.get("CreationDate"):
+            # Missing source metadata cannot establish complete coverage.
+            return {("UNKNOWN", "UNKNOWN"): "INCOMPLETE_SOURCE_METADATA"}, collections.Counter()
+        key = (resource, rule)
+        if key not in latest or job["CreationDate"] > latest[key]["CreationDate"]:
+            latest[key] = job
+
+    copies = {}
+    reasons = collections.Counter()
+    for job in copy_jobs:
+        point = job.get("SourceRecoveryPointArn")
+        if point and job.get("CreationDate"):
+            previous = copies.get(point)
+            if previous is None or job["CreationDate"] > previous["CreationDate"]:
+                copies[point] = job
+        if job.get("State") == "FAILED":
+            reasons[(job.get("StatusMessage") or "no status message")[:160]] += 1
+
+    states = {}
+    for key, source in latest.items():
+        if source.get("State") != "COMPLETED":
+            states[key] = "SOURCE_" + (source.get("State") or "UNKNOWN")
+        elif not source.get("RecoveryPointArn"):
+            states[key] = "MISSING_SOURCE_RECOVERY_POINT"
+        else:
+            job = copies.get(source["RecoveryPointArn"])
+            states[key] = (job.get("State") or "UNKNOWN") if job else "MISSING_COPY"
+    return states, reasons
+
+
+def latest_copy_states(days: int, plan_id: str) -> tuple[dict, collections.Counter]:
+    """Read source and destination jobs for the same bounded verification window."""
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
-    latest: dict[str, tuple[dt.datetime, str]] = {}
-    reasons: collections.Counter = collections.Counter()
-    pages = backup().get_paginator("list_copy_jobs").paginate(
-        ByDestinationVaultArn=DEST_VAULT_ARN, ByCreatedAfter=since)
-    for page in pages:
-        for job in page.get("CopyJobs", []):
-            resource, created = job.get("ResourceArn", ""), job["CreationDate"]
-            if resource not in latest or created > latest[resource][0]:
-                latest[resource] = (created, job["State"])
-            if job["State"] == "FAILED":
-                reasons[(job.get("StatusMessage") or "no status message")[:160]] += 1
-    return {resource: state for resource, (_, state) in latest.items()}, reasons
+    client = backup()
+    sources = (
+        job
+        for page in client.get_paginator("list_backup_jobs").paginate(
+            ByBackupVaultName=DEST_VAULT, ByCreatedAfter=since)
+        for job in page.get("BackupJobs", [])
+    )
+    copies = (
+        job
+        for page in client.get_paginator("list_copy_jobs").paginate(
+            ByDestinationVaultArn=DEST_VAULT_ARN, ByCreatedAfter=since)
+        for job in page.get("CopyJobs", [])
+    )
+    return copy_coverage(sources, copies, plan_id)
+
+
+def copy_health(member: bool, configured: bool, managed: bool, states: dict) -> bool:
+    return bool(member and configured and managed and states
+                and all(state == "COMPLETED" for state in states.values()))
 
 
 def main() -> int:
@@ -146,6 +194,8 @@ def main() -> int:
     ap.add_argument("--days", type=int, default=3,
                     help="--verify: copy-job lookback window in days (default 3)")
     args = ap.parse_args()
+    if args.days < 1:
+        ap.error("--days must be positive")
     global BACKUP_ACCOUNT, DEST_VAULT_ARN
     BACKUP_ACCOUNT = cfg.require_backup_account()
     DEST_VAULT_ARN = f"arn:aws:backup:{REGION}:{BACKUP_ACCOUNT}:backup-vault:{DEST_VAULT}"
@@ -167,16 +217,14 @@ def main() -> int:
         print(f"destination vault : {DEST_VAULT_ARN}")
         managed = dynamodb_fully_managed()
         print(f"advanced DynamoDB backup management : {managed}")
-        states, reasons = latest_copy_states(args.days)
+        states, reasons = latest_copy_states(args.days, plan_id)
         tally = collections.Counter(states.values())
-        print(f"latest copy job per resource (last {args.days}d) : {len(states)} resource(s) "
+        print(f"latest source backup per resource/rule (last {args.days}d) : {len(states)} expected copy job(s) "
               + (", ".join(f"{state}={n}" for state, n in sorted(tally.items())) or "none"))
         for reason, n in reasons.most_common(3):
             print(f"   {n} failed copy job(s): {reason}")
-        # A copy rule that never lands is the failure this check exists for, so the plan
-        # alone is not a pass: the latest copy of every resource must have completed.
-        healthy = (already and managed and tally.get("COMPLETED", 0) > 0
-                   and not tally.get("FAILED") and not tally.get("PARTIAL"))
+        # No source coverage, a missing copy, or any non-completed state is a failure.
+        healthy = copy_health(member, already, managed, states)
         print("RESULT:", "PASS" if healthy else "FAIL")
         return 0 if healthy else 2
 
