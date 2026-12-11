@@ -62,6 +62,8 @@ export interface PopoverProps {
     maxHeight?: number;
     /** Match the anchor's width. A menu narrower than its trigger reads as a different control. */
     matchAnchorWidth?: boolean;
+    /** Minimum width for an anchor-sized menu, bounded by the viewport's 8px inset. */
+    minWidth?: number;
     layer?: PopoverLayer;
     className?: string;
 }
@@ -88,6 +90,7 @@ const Popover: React.FC<PopoverProps> = ( {
     children,
     maxHeight = 320,
     matchAnchorWidth = true,
+    minWidth = 0,
     layer = 'default',
     className,
 } ) => {
@@ -112,12 +115,14 @@ const Popover: React.FC<PopoverProps> = ( {
         if ( workspace ) {
             const measured = panelRef.current?.getBoundingClientRect();
             const next = { ...workspacePopoverGeometry( r, vw, vh, measured?.width || r.width, measured?.height || 0,
-                matchAnchorWidth, maxHeight, getComputedStyle( anchor ).direction === 'rtl' ), workspace };
+                matchAnchorWidth, maxHeight, getComputedStyle( anchor ).direction === 'rtl', minWidth ), workspace };
             setPos( prev => prev.top === next.top && prev.left === next.left && prev.width === next.width
                 && prev.placement === next.placement && prev.workspace === next.workspace ? prev : next );
             return;
         }
-        const width = matchAnchorWidth ? r.width : 0;
+        const width = matchAnchorWidth
+            ? Math.min( Math.max( 0, vw - MARGIN * 2 ), Math.max( 0, r.width, minWidth ) )
+            : 0;
 
         // The MEASURED height once the panel is in the DOM, the ceiling before that. A flip
         // decided on a guess is the reason InfoTooltip's 150px heuristic is not copied: a
@@ -136,11 +141,11 @@ const Popover: React.FC<PopoverProps> = ( {
             Math.max( MARGIN, rawTop ),
             Math.max( MARGIN, vh - MARGIN - height )
         );
-        // Under RTL a panel that is not anchor-width aligns to the anchor's inline-start (right)
-        // edge, then clamps to the viewport like the LTR case.
+        // Under RTL the panel aligns to the anchor's inline-start (right) edge,
+        // including when a menu's minimum width is wider than its compact trigger.
         const rtl = getComputedStyle( anchor ).direction === 'rtl';
         const panelWidth = width || measuredWidth;
-        const alignedLeft = rtl && !width && panelWidth ? r.right - panelWidth : r.left;
+        const alignedLeft = rtl && panelWidth ? r.right - panelWidth : r.left;
         const left = Math.min(
             Math.max( MARGIN, alignedLeft ),
             Math.max( MARGIN, vw - MARGIN - ( panelWidth || 0 ) )
@@ -155,7 +160,7 @@ const Popover: React.FC<PopoverProps> = ( {
                 ? prev
                 : { top, left, width, placement }
         ) );
-    }, [ anchorRef, matchAnchorWidth, maxHeight ] );
+    }, [ anchorRef, matchAnchorWidth, maxHeight, minWidth ] );
 
     /**
      * Position before paint, then RE-position on the next frame so the flip is decided on the panel's real
@@ -201,6 +206,7 @@ const Popover: React.FC<PopoverProps> = ( {
         const onResize = () => reposition();
         const onKeyDown = ( e: KeyboardEvent ) => {
             if ( e.key === 'Escape' ) {
+                if ( e.defaultPrevented || e.isComposing ) return;
                 onDismiss( 'escape' );
                 // Focus returns to the anchor. Nothing else can hold it: DOM focus never
                 // enters the panel, so without this the operator is dropped on <body>.
@@ -270,6 +276,16 @@ const Popover: React.FC<PopoverProps> = ( {
             data-workspace-popover={ pos.workspace }
             data-placement={ pos.placement }
             className={ [ 'ui-popover', className ].filter( Boolean ).join( ' ' ) }
+            onKeyDown={ event => {
+                if ( event.key !== 'Escape' || event.nativeEvent.isComposing ) return;
+                // A picker owns Escape before outer document/window shortcuts. A child
+                // that already handled it must not cause a second dismissal or focus move.
+                event.stopPropagation();
+                if ( event.defaultPrevented ) return;
+                event.preventDefault();
+                onDismiss( 'escape' );
+                anchorRef.current?.focus();
+            } }
             style={ {
                 top: pos.top,
                 left: pos.left,

@@ -14,6 +14,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
+import { createRequire } from 'node:module';
 import { verifyWorkspacePageShell } from './verify_workspace_page_shell.mjs';
 import { verifyWorkspaceControls } from './verify_workspace_controls.mjs';
 import { verifyWorkspaceDataPresentation } from './verify_workspace_data_presentation.mjs';
@@ -21,6 +22,8 @@ import { verifyWorkspaceDialogs } from './verify_workspace_dialogs.mjs';
 import { verifySharedV4Fields } from './verify_shared_v4_fields.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const scope = process.env.PUBLIC_DESIGN_SCOPE || 'all';
+assert.ok(['all', 'master'].includes(scope), 'Choose all or master gallery coverage');
 const mode = process.env.PUBLIC_DESIGN_MODE || 'check';
 assert.ok(['check', 'record', 'compare'].includes(mode), 'Choose check, record or compare');
 const baseline = process.env.PUBLIC_DESIGN_BASELINE ? resolve(process.env.PUBLIC_DESIGN_BASELINE) : null;
@@ -33,6 +36,17 @@ const { AxeBuilder } = await import('@axe-core/playwright').catch(() => { throw 
 const accessibilityTags = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 if (process.env.PUBLIC_QA_REVISION) assert.equal(revision, process.env.PUBLIC_QA_REVISION, 'Gallery checkout must match the expected revision');
+// A focused working-tree run records exact source hashes instead of claiming a
+// clean release revision. The existing all/record/compare gate remains strict.
+if (scope === 'master') {
+  assert.equal(mode, 'check', 'Master gallery coverage is independent of public screenshot baselines');
+  const focusedBrowser = await chromium.launch({ headless: true, ...(process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.PUBLIC_QA_CHROMIUM_EXECUTABLE } : {}) });
+  try {
+    await verifyMasterDesignReference({ browser: focusedBrowser, root, output, revision });
+  } finally { await focusedBrowser.close(); }
+  console.log('Master gallery focused QA complete; evidence: ' + output);
+  process.exit(0);
+}
 assert.equal(execFileSync('git', ['status','--porcelain','--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim(), '', 'Gallery requires a clean tracked checkout');
 const fixture = await mkdtemp(join(tmpdir(), 'wecare-public-design-fixture-'));
 const scenarios = [
@@ -519,6 +533,7 @@ try {
   }
   // Workspace evidence is independent of the approved public baseline.
   if (mode === 'check') {
+    await verifyMasterDesignReference({ browser, root, output, revision });
     await verifySharedV4Fields(browser);
     await verifyWorkspacePageShell({ browser, root, output, AxeBuilder });
     await verifyWorkspaceControls({ browser, root, output, AxeBuilder });
@@ -528,6 +543,7 @@ try {
   const manifest = { revision, environment, scenarios: evidence };
   // Keep the public record/compare schema stable; attach staff evidence only to checks.
   if (mode === 'check') manifest.workspaceEvidence = ['workspace-navigation.json', 'workspace-controls.json', 'workspace-data-region.json', 'workspace-data-presentation.json', 'workspace-dialogs.json'];
+  if (mode === 'check') manifest.masterGalleryEvidence = 'master-gallery.json';
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2));
   if (mode === 'record') {
     // Never replace an approved baseline automatically.
@@ -550,4 +566,239 @@ try {
   if (browser) await browser.close();
   if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
   await rm(fixture, { recursive: true, force: true });
+}
+
+/** Actual embedded master gallery, with production Workspace CSS and no auth or
+ * provider clients. Only the unused outer Layout/SEO and Next router are stubbed.
+ * Viewport sizes below are real browser viewports, not the gallery width preset. */
+async function verifyMasterDesignReference({ browser, root, output, revision }) {
+  const require = createRequire(import.meta.url);
+  const { build } = require('esbuild');
+  const { transformAsync } = require('@babel/core');
+  const styledJsx = require('styled-jsx/babel');
+  const { compileGlobalStyles, ORDER } = require('./generate-global-css.cjs');
+  const sha256 = value => createHash('sha256').update(value).digest('hex');
+  const sourceHashes = new Map();
+  const remember = async file => {
+    const content = await readFile(join(root, file));
+    sourceHashes.set(file, sha256(content));
+    return content;
+  };
+  for (const name of [...ORDER, 'tokens.css']) await remember(join('src/styles', name));
+  await remember('scripts/verify_public_design_reference.mjs');
+  const css = compileGlobalStyles(root).workspace;
+  let fonts = (await remember('public/fonts/inter-4.1.css')).toString();
+  for (const match of [...fonts.matchAll(/url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/g)]) {
+    const file = join('public/fonts', match[1].split('/').pop());
+    const data = await remember(file);
+    fonts = fonts.replace(match[0], 'url(data:font/woff2;base64,' + data.toString('base64') + ')');
+  }
+  const result = await build({
+    absWorkingDir: root, bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
+    define: { 'process.env': '{"NODE_ENV":"production"}' }, metafile: true,
+    stdin: { resolveDir: root, loader: 'tsx', contents: `
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {StyleRegistry} from 'styled-jsx';
+import DesignReference from './src/components/workspace/platform/DesignReference';
+import PageShell from './src/components/PageShell';
+import {ActionNotificationProvider} from './src/contexts/ActionNotificationProvider';
+createRoot(document.getElementById('root')).render(<StyleRegistry><ActionNotificationProvider scope="workspace">
+ <div className="layout workspace-shell" data-master-fixture=""><main className="main-content workspace-main"><div className="inner-content-container">
+  <PageShell title="Platform" subtitle="Synthetic component verification" tabs={[{id:'design-reference',label:'Design Reference'}]} defaultTab="design-reference">
+   {()=> <DesignReference embedded/>}
+  </PageShell>
+ </div></main></div>
+</ActionNotificationProvider></StyleRegistry>);
+` },
+    plugins: [{ name: 'master-gallery-boundaries', setup(build) {
+      build.onResolve({ filter: /^next(\/.*)?$/ }, args => ({ path: args.path, namespace: 'master-next' }));
+      build.onLoad({ filter: /.*/, namespace: 'master-next' }, () => ({ loader: 'tsx', resolveDir: root, contents: `
+import React from 'react';
+const events={on(){},off(){},emit(){}};
+const router={events,pathname:'/workspace/platform',asPath:'/workspace/platform/?view=design-reference',query:{view:'design-reference'},isReady:true,push:async()=>{throw Error('Unexpected fixture navigation')},replace:async()=>{throw Error('Unexpected fixture navigation')},prefetch:async()=>{}};
+export const useRouter=()=>router;
+export const usePathname=()=>router.pathname;
+export const useSearchParams=()=>new URLSearchParams('view=design-reference');
+export default Object.assign(({children})=>children??null,router);
+` }));
+      build.onResolve({ filter: /(?:^|\/)components\/(?:Layout|SEO)$/ }, args => args.importer.endsWith('/platform/DesignReference.tsx')
+        ? { path: args.path, namespace: 'master-unused-shell' } : undefined);
+      build.onLoad({ filter: /.*/, namespace: 'master-unused-shell' }, () => ({ contents: "export default function UnusedOuterShell(){throw Error('The master fixture must use the embedded production gallery');}" }));
+      build.onLoad({ filter: /\/src\/.*\.[cm]?[jt]sx?$/ }, async args => {
+        const file = args.path.slice(root.length).replace(/^[/\\]/, '');
+        const source = (await remember(file)).toString();
+        // Preserve production styled-jsx scoping; esbuild alone would leave
+        // :global selectors and jsx attributes as inert, unscoped markup.
+        const transformed = source.includes('<style jsx') ? await transformAsync(source, {
+          filename: args.path, babelrc: false, configFile: false,
+          parserOpts: { plugins: ['jsx', 'typescript'] }, plugins: [[styledJsx, { optimizeForSpeed: false }]],
+        }) : null;
+        return { contents: transformed?.code || source, loader: extname(args.path).endsWith('x') ? 'tsx' : 'ts' };
+      });
+    } }],
+  });
+  assert.deepEqual(Object.keys(result.metafile.inputs).filter(file => /^src\/(?:api|services)\//.test(file)), [], 'Master gallery fixture must not import provider clients');
+  const report = {
+    revision, trackedChanges: execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean),
+    syntheticOnly: true, authentication: 'No credentials or authenticated session; actual embedded component',
+    environment: { browser: browser.version(), platform: process.platform, arch: process.arch, deviceScaleFactor: 1, reducedMotion: 'reduce' },
+    workspaceCssSha256: sha256(css), bundleSha256: sha256(result.outputFiles[0].text),
+    sourceHashes: Object.fromEntries([...sourceHashes].sort(([a], [b]) => a.localeCompare(b))), scenarios: [],
+  };
+  const saveReport = () => writeFile(join(output, 'master-gallery.json'), JSON.stringify(report, null, 2));
+  for (const scenario of [
+    { name: 'master-desktop', width: 1440, height: 900 },
+    { name: 'master-phone', width: 390, height: 844 },
+    { name: 'master-fold-rtl', width: 280, height: 653, rtl: true },
+  ]) {
+    const context = await browser.newContext({ viewport: { width: scenario.width, height: scenario.height }, deviceScaleFactor: 1,
+      locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const page = await context.newPage(), blocked = [], errors = [];
+    const entry = { ...scenario, startedAt: new Date().toISOString(), screenshots: [], checks: {}, blocked, errors };
+    report.scenarios.push(entry);
+    page.on('pageerror', error => errors.push(error.stack || error.message));
+    await context.route('**/*', route => { blocked.push(route.request().method() + ' ' + route.request().url()); return route.abort(); });
+    if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => { blocked.push('WEBSOCKET ' + socket.url()); socket.close(); });
+    try {
+      await page.setContent('<!doctype html><html lang="en" dir="' + (scenario.rtl ? 'rtl' : 'ltr') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic master component gallery</title></head><body><div id="root"></div></body></html>');
+      // No microphone capability is exposed in this provider-free fixture.
+      await page.evaluate(() => {
+        Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: undefined });
+        Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: undefined });
+      });
+      await page.addStyleTag({ content: fonts + '\n' + css });
+      await page.addScriptTag({ content: result.outputFiles[0].text });
+      assert.deepEqual(errors, [], 'Master gallery initialization errors');
+      await page.getByRole('heading', { name: 'Design Reference — WECARE.DIGITAL', exact: true }).waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      entry.actualViewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, direction: getComputedStyle(document.documentElement).direction,
+        mobileQuery: matchMedia('(max-width: 768px)').matches, documentWidth: document.documentElement.clientWidth, documentScrollWidth: document.documentElement.scrollWidth }));
+      assert.equal(entry.actualViewport.width, scenario.width, 'Actual viewport width');
+      assert.equal(entry.actualViewport.height, scenario.height, 'Actual viewport height');
+      assert.equal(entry.actualViewport.mobileQuery, scenario.width <= 768, 'Actual mobile media query, not a container preset');
+      assert.equal(entry.actualViewport.direction, scenario.rtl ? 'rtl' : 'ltr');
+      assert.ok(await page.evaluate(() => [...document.fonts].some(font => font.family.replace(/["']/g, '').toLowerCase() === 'inter' && font.status === 'loaded')), 'Production Inter font loaded');
+      const catalog = page.locator('#master-workspace-catalog');
+      const section = title => catalog.locator(':scope > section').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+      const form = section('5. Form Inputs');
+      const labels = form.locator('.form-group').filter({ has: page.getByText('Checkbox + Radio', { exact: true }) });
+      const pairGeometry = await labels.locator(':scope > div').evaluate(row => {
+        const bounds = node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; };
+        return { row: bounds(row), flexWrap: getComputedStyle(row).flexWrap, pairs: [...row.children].map(label => {
+          const input = label.querySelector('input');
+          const text = [...label.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim()).flatMap(node => {
+            const range = document.createRange(); range.selectNodeContents(node);
+            return [...range.getClientRects()].map(r => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }));
+          });
+          return { label: label.textContent.trim(), bounds: bounds(label), input: bounds(input), text };
+        }) };
+      });
+      assert.equal(pairGeometry.flexWrap, 'wrap');
+      assert.ok(pairGeometry.row.left >= -1 && pairGeometry.row.right <= scenario.width + 1, 'Selection row fits the actual viewport');
+      assert.deepEqual(pairGeometry.pairs.map(pair => pair.label), ['WhatsApp', 'SMS', 'Active', 'Inactive']);
+      for (const pair of pairGeometry.pairs) {
+        assert.ok(pair.text.length > 0 && Math.max(...pair.text.map(r => r.top)) - Math.min(...pair.text.map(r => r.top)) <= 1, pair.label + ' stays on one text line');
+        assert.ok(pair.bounds.left >= pairGeometry.row.left - 1 && pair.bounds.right <= pairGeometry.row.right + 1, pair.label + ' fits its row');
+        assert.ok(pair.text.every(r => r.left >= pair.bounds.left - 1 && r.right <= pair.bounds.right + 1), pair.label + ' text stays within its label');
+        assert.ok(pair.text.every(r => scenario.rtl ? r.right <= pair.input.left - 5 : r.left >= pair.input.right + 5), pair.label + ' text does not overlap its control');
+        assert.equal(pair.input.width, scenario.width <= 768 ? 44 : 24, 'Native control keeps its responsive size');
+      }
+      const rowCount = new Set(pairGeometry.pairs.map(pair => Math.round(pair.bounds.top))).size;
+      if (scenario.width <= 390) assert.ok(rowCount > 1, 'Narrow labels wrap as intact pairs');
+      entry.checks.selectionLabels = { ...pairGeometry, rowCount };
+      await labels.getByRole('checkbox', { name: 'SMS', exact: true }).check();
+      await labels.getByRole('radio', { name: 'Inactive', exact: true }).check();
+      assert.ok(await labels.getByRole('checkbox', { name: 'SMS', exact: true }).isChecked());
+      assert.ok(!(await labels.getByRole('radio', { name: 'Active', exact: true }).isChecked()));
+      await labels.getByRole('checkbox', { name: 'SMS', exact: true }).uncheck();
+      await labels.getByRole('radio', { name: 'Active', exact: true }).check();
+      const screenshot = async (target, name) => {
+        const file = scenario.name + '-' + name + '.png';
+        const bytes = await target.screenshot({ path: join(output, file), animations: 'disabled', caret: 'hide', scale: 'css' });
+        entry.screenshots.push({ file, sha256: sha256(bytes) });
+      };
+      await screenshot(labels, 'selection-labels');
+      await screenshot(page, 'viewport');
+      const microCard = section('34. Micro-Components').locator('.inner-card').filter({ has: page.getByRole('heading', { name: 'Toggle Switch', exact: true }) });
+      const microSwitch = microCard.getByRole('switch', { name: 'Enabled', exact: true });
+      const disabledSwitch = microCard.getByRole('switch', { name: 'Disabled', exact: true });
+      const otherSwitch = section('8. Tabs & Navigation').getByRole('switch', { name: 'Enabled', exact: true });
+      assert.equal(await microSwitch.getAttribute('aria-checked'), 'true');
+      assert.equal(await otherSwitch.getAttribute('aria-checked'), 'true');
+      assert.ok(await disabledSwitch.isDisabled(), 'Disabled sample is a native disabled switch');
+      const switchGeometry = await microSwitch.evaluate(el => {
+        const track = el.querySelector('.public-switch-track,.ui-switch-track'), thumb = track.firstElementChild;
+        const a = track.getBoundingClientRect(), b = thumb.getBoundingClientRect();
+        return { track: { width: a.width, height: a.height }, thumb: { width: b.width, height: b.height }, thumbInset: b.top - a.top, targetHeight: el.getBoundingClientRect().height };
+      });
+      assert.deepEqual(switchGeometry.track, { width: 50, height: 28 });
+      assert.deepEqual(switchGeometry.thumb, { width: 22, height: 22 });
+      assert.equal(switchGeometry.thumbInset, 3);
+      assert.ok(switchGeometry.targetHeight >= 44);
+      await microSwitch.click();
+      assert.equal(await microSwitch.getAttribute('aria-checked'), 'false');
+      assert.equal(await otherSwitch.getAttribute('aria-checked'), 'true', 'Micro switch state is independent of section 8');
+      await otherSwitch.click();
+      await microSwitch.focus(); await microSwitch.press('Space');
+      assert.equal(await microSwitch.getAttribute('aria-checked'), 'true');
+      assert.equal(await otherSwitch.getAttribute('aria-checked'), 'false', 'Section 8 state is independent of micro switches');
+      await disabledSwitch.evaluate(el => el.click());
+      assert.equal(await disabledSwitch.getAttribute('aria-checked'), 'false', 'Disabled sample ignores native click');
+      await otherSwitch.click();
+      entry.checks.microSwitch = { ...switchGeometry, independentState: true, keyboardToggle: true, disabledIgnoresClick: true };
+      await screenshot(microCard, 'switches');
+      entry.checks.headers = {};
+      for (const [name, expected] of [ ['Responsive breakpoints', 'Breakpoint'], ['Motion tokens', 'Token'], ['Foundation files', 'File'],
+        ['Design token values', 'Token'], ['PWA and native patterns', 'Pattern'], ['Design rules checklist', '#'] ]) {
+        const actual = (await catalog.getByRole('table', { name, exact: true }).getByRole('columnheader').first().textContent()).trim();
+        assert.equal(actual, expected, name + ' has a plain first-column heading');
+        entry.checks.headers[name] = actual;
+      }
+      const ruleTable = catalog.getByRole('table', { name: 'Design rules checklist', exact: true });
+      const guidance = {};
+      for (const name of ['Field treatment', 'Input radius', 'Action feedback', 'Focus rings']) {
+        guidance[name] = await ruleTable.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) }).textContent();
+      }
+      assert.match(guidance['Field treatment'], /2px lime/);
+      assert.match(guidance['Input radius'], /outer frames: 13px/);
+      assert.match(guidance['Action feedback'], /page or dialog flow/);
+      assert.doesNotMatch(guidance['Action feedback'], /Top-right|max 3 visible/);
+      assert.match(guidance['Focus rings'], /3px olive outline/);
+      entry.checks.guidance = guidance;
+      const tabs = page.locator('[data-master-fixture] .tabs[data-wc-tabs]');
+      entry.checks.tabs = [];
+      for (let index = 0; index < await tabs.count(); index++) {
+        const group = tabs.nth(index), selected = group.getByRole('tab', { selected: true });
+        const inspect = async () => selected.evaluate(el => { const s = getComputedStyle(el); return {
+          text: el.textContent, radii: [s.borderTopLeftRadius, s.borderTopRightRadius, s.borderBottomRightRadius, s.borderBottomLeftRadius],
+          background: s.backgroundColor, height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width,
+        }; });
+        const initial = await inspect();
+        assert.deepEqual(initial.radii, ['8px', '8px', '8px', '8px'], 'Selected shared Tabs retain 8px corners in Workspace');
+        assert.equal(initial.background, 'rgb(209, 244, 112)');
+        await selected.focus(); await selected.press(scenario.rtl ? 'ArrowLeft' : 'ArrowRight');
+        const moved = await inspect();
+        assert.notEqual(moved.text, initial.text, 'Shared tab keyboard selection changes');
+        assert.deepEqual(moved.radii, initial.radii, 'Newly selected tab retains approved corners');
+        await group.getByRole('tab', { selected: true }).press('Home');
+        entry.checks.tabs.push({ index, initial, moved, keyboardDirection: scenario.rtl ? 'ArrowLeft' : 'ArrowRight' });
+      }
+      assert.ok(entry.checks.tabs.length >= 3, 'Reference, main and sub tab examples were checked');
+      await screenshot(section('8. Tabs & Navigation').locator('[data-wc-tabs]').first(), 'tabs');
+      assert.deepEqual(blocked, [], 'Master gallery attempted a network operation');
+      assert.deepEqual(errors, [], 'Master gallery browser errors');
+      entry.status = 'passed'; entry.completedAt = new Date().toISOString();
+      console.log(scenario.name + ': intact labels, shared switches, headers, guidance and tab geometry passed');
+    } catch (error) {
+      entry.status = 'failed'; entry.error = String(error); entry.completedAt = new Date().toISOString();
+      await page.screenshot({ path: join(output, scenario.name + '-failure.png'), animations: 'disabled' }).catch(() => {});
+      await saveReport();
+      throw error;
+    } finally { await context.close(); }
+    await saveReport();
+  }
+  for (const [file, expected] of sourceHashes) assert.equal(sha256(await readFile(join(root, file))), expected, 'Source changed during master gallery verification: ' + file);
+  report.completedAt = new Date().toISOString(); report.status = 'passed';
+  await saveReport();
 }

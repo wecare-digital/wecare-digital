@@ -73,6 +73,8 @@ type SelectBaseProps = {
     /** Layout only: width / flex / margin. Appearance belongs to form-controls.css. */
     style?: React.CSSProperties;
     maxMenuHeight?: number;
+    /** Keep compact triggers usable without narrowing their option labels to the trigger width. */
+    minMenuWidth?: number;
     layer?: PopoverLayer;
 };
 
@@ -114,6 +116,7 @@ const Select: React.FC<SelectProps> = ( {
     menuClassName,
     style,
     maxMenuHeight = 320,
+    minMenuWidth = 240,
     layer = 'default',
 } ) => {
     // useId's own output is not guaranteed to be selector-safe, and these ids are written into
@@ -348,7 +351,9 @@ const Select: React.FC<SelectProps> = ( {
                 return;
             }
             case 'Escape':
+                if ( e.nativeEvent.isComposing ) return;
                 e.preventDefault();
+                e.stopPropagation();
                 setOpen( false );
                 triggerRef.current?.focus();
                 return;
@@ -442,6 +447,7 @@ const Select: React.FC<SelectProps> = ( {
                 anchorRef={ triggerRef }
                 onDismiss={ onDismiss }
                 maxHeight={ maxMenuHeight }
+                minWidth={ minMenuWidth }
                 layer={ layer }
                 className={ menuClassName }
             >

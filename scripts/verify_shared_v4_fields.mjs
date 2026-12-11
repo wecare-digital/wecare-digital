@@ -34,7 +34,12 @@ import FieldFeedbackFrame from './src/components/ui/FieldFeedback';
 import Switch from './src/components/ui/Switch';
 import WorkspaceSearchField from './src/components/ui/WorkspaceSearchField';
 import Checkbox from './src/components/ui/Checkbox';
+import Tabs from './src/components/ui/Tabs';
 window.__sharedFieldFixture={submitted:[],forbiddenChanges:0};
+function TabExample({variant}){
+ const [tab,setTab]=useState('overview');
+ return <Tabs variant={variant} ariaLabel={variant+' sections'} items={[{id:'overview',label:'Overview'},{id:'orders',label:'Orders'},{id:'activity',label:'Activity'}]} activeTab={tab} onChange={setTab}/>;
+}
 function Fixture(){
  const [choice,setChoice]=useState('a'),[publicChoice,setPublicChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[color,setColor]=useState('#d1f470'),[email,setEmail]=useState('bad@'),[invalid,setInvalid]=useState(true),[checked,setChecked]=useState(false),[query,setQuery]=useState('');
  const ws=window.__sharedFixtureShell==='ws';
@@ -65,6 +70,8 @@ function Fixture(){
  <label><Checkbox name="disabledConsent" required/>Disabled consent</label>
  </fieldset>
  <input type="hidden" name="hiddenRecord" value="synthetic-record"/>
+ <TabExample variant="main"/>
+ <TabExample variant="sub"/>
  </form></main></div>
 }
 createRoot(document.getElementById('root')).render(<Fixture/>);
@@ -223,6 +230,39 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    assert.equal(await page.locator('input[name="hiddenRecord"]').evaluate(el=>getComputedStyle(el).display),'none','Hidden values stay hidden');
    const escaped=await page.locator('#fixture input,#fixture textarea,#fixture select,#fixture button').evaluateAll(nodes=>nodes.filter(el=>el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return {tag:el.tagName,name:el.getAttribute('name'),left:r.left,right:r.right};}).filter(r=>r.left<0||r.right>innerWidth+1));
    assert.deepEqual(escaped,[],'Native fields and inherited-disabled preview remain within the viewport');
+   // Exercise the real shared Tabs inside each staff shell. Legacy active-button
+   // rules must not change segment geometry when pointer or keyboard selection moves.
+   for(const variant of ['main','sub']){
+    const list=page.getByRole('tablist',{name:variant+' sections',exact:true});
+    const assertTabs=async selected=>{
+     // Selection changes retain the existing colour transition; assert its settled fill.
+     await page.waitForFunction(({variant,selected})=>{
+      const tab=document.querySelector('[role="tablist"][aria-label="'+variant+' sections"] [aria-selected="true"]');
+      return tab?.textContent===selected&&getComputedStyle(tab).backgroundColor==='rgb(209, 244, 112)';
+     },{variant,selected},{timeout:3000});
+     const skin=await list.evaluate(el=>{
+      const corners=node=>{const s=getComputedStyle(node);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomRightRadius,s.borderBottomLeftRadius];};
+      return {radii:corners(el),tabs:[...el.querySelectorAll('[role="tab"]')].map(tab=>({label:tab.textContent,selected:tab.getAttribute('aria-selected')==='true',tabIndex:tab.tabIndex,radii:corners(tab),height:tab.getBoundingClientRect().height,background:getComputedStyle(tab).backgroundColor}))};
+     });
+     const context=device.shell+' '+device.width+' '+variant+' tabs ('+selected+')';
+     assert.deepEqual(skin.radii,['10px','10px','10px','10px'],context+' group corners');
+     assert.equal(skin.tabs.length,3,context+' complete tab set');
+     assert.deepEqual(skin.tabs.filter(tab=>tab.selected).map(tab=>tab.label),[selected],context+' selected state');
+     for(const tab of skin.tabs){
+      assert.deepEqual(tab.radii,['8px','8px','8px','8px'],context+' '+tab.label+' segment corners');
+      assert.ok(tab.height>=44,context+' '+tab.label+' 44px minimum target');
+      assert.equal(tab.tabIndex,tab.selected?0:-1,context+' '+tab.label+' roving focus');
+      if(tab.selected)assert.equal(tab.background,'rgb(209, 244, 112)',context+' lime selected fill');
+     }
+    };
+    const overview=list.getByRole('tab',{name:'Overview',exact:true}),orders=list.getByRole('tab',{name:'Orders',exact:true}),activity=list.getByRole('tab',{name:'Activity',exact:true});
+    const focused=async tab=>assert.ok(await tab.evaluate(el=>el===document.activeElement),'Shared '+variant+' Tabs move keyboard focus with selection');
+    await assertTabs('Overview');
+    await orders.click();await assertTabs('Orders');
+    await orders.press('End');await focused(activity);await assertTabs('Activity');
+    await activity.press('Home');await focused(overview);await assertTabs('Overview');
+    await overview.press(device.rtl?'ArrowLeft':'ArrowRight');await focused(orders);await assertTabs('Orders');
+   }
    await page.emulateMedia({forcedColors:'active'});await name.focus();await page.keyboard.press('Tab');await page.keyboard.press('Tab');
    await filter.focus();assert.equal(await filter.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
    await native.focus();assert.equal(await native.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');

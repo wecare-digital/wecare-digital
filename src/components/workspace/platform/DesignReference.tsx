@@ -46,6 +46,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
     const [ sampleTab, setSampleTab ] = useState('overview');
     const [ sampleSubTab, setSampleSubTab ] = useState('all');
     const [ sampleSwitch, setSampleSwitch ] = useState(true);
+    const [ sampleMicroSwitch, setSampleMicroSwitch ] = useState(true);
     const [ sampleModal, setSampleModal ] = useState(false);
     const [ sampleDate, setSampleDate ] = useState( '' );
     const [ sampleTime, setSampleTime ] = useState( '09:00' );
@@ -285,11 +286,11 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             </FieldFeedbackFrame>
                             <div className="form-group">
                                 <label style={ { display: 'block', fontSize: 14, fontWeight: 500, color: '#374151', marginBottom: 8 } }>Checkbox + Radio</label>
-                                <div style={ { display: 'flex', gap: 16, alignItems: 'center' } }>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox defaultChecked /> WhatsApp</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Checkbox /> SMS</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" defaultChecked /> Active</label>
-                                    <label style={ { display: 'flex', alignItems: 'center', gap: 6, fontSize: 14 } }><Radio name="ch" /> Inactive</label>
+                                <div style={ { display: 'flex', flexWrap: 'wrap', gap: '12px 16px', alignItems: 'center' } }>
+                                    <label style={ { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, flex: '0 0 auto', whiteSpace: 'nowrap' } }><Checkbox defaultChecked /> WhatsApp</label>
+                                    <label style={ { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, flex: '0 0 auto', whiteSpace: 'nowrap' } }><Checkbox /> SMS</label>
+                                    <label style={ { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, flex: '0 0 auto', whiteSpace: 'nowrap' } }><Radio name="ch" defaultChecked /> Active</label>
+                                    <label style={ { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, flex: '0 0 auto', whiteSpace: 'nowrap' } }><Radio name="ch" /> Inactive</label>
                                 </div>
                             </div>
                         </div>
@@ -553,7 +554,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 2, c0: <><strong>Tablet</strong></>, c1: <>769–1024px</>, c2: <>2-3 col</>, c3: <>Collapsed</>, c4: <>24px</>, c5: <>Icons-only sidebar</> },
 { _k: 3, c0: <><strong>Desktop</strong></>, c1: <>1025–1440px</>, c2: <>auto-fit</>, c3: <>Full 240px</>, c4: <>24px</>, c5: <>Full layout</> },
 { _k: 4, c0: <><strong>Wide</strong></>, c1: <>&gt; 1440px</>, c2: <>auto-fit</>, c3: <>Full 240px</>, c4: <>24px</>, c5: <>Max-width 1400px centered</> }
-] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Breakpoint' }, { key: 'c1', header: 'Width' }, { key: 'c2', header: 'Grid' }, { key: 'c3', header: 'Sidebar' }, { key: 'c4', header: 'Padding' }, { key: 'c5', header: 'Notes' } ] } />
+] } columns={ [ { key: 'c0', header: 'Breakpoint' }, { key: 'c1', header: 'Width' }, { key: 'c2', header: 'Grid' }, { key: 'c3', header: 'Sidebar' }, { key: 'c4', header: 'Padding' }, { key: 'c5', header: 'Notes' } ] } />
                         </div>
                     </section>
 
@@ -612,7 +613,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 5, c0: <>Skeleton pulse</>, c1: <>1500ms</>, c2: <>ease-in-out (infinite)</>, c3: <>Loading placeholder</> },
 { _k: 6, c0: <>Spinner</>, c1: <>800ms</>, c2: <>linear (infinite)</>, c3: <>Loading rotation</> },
 { _k: 7, c0: <>Button active</>, c1: <>instant</>, c2: <>—</>, c3: <>scale(0.98)</> }
-] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Token' }, { key: 'c1', header: 'Duration' }, { key: 'c2', header: 'Easing' }, { key: 'c3', header: 'Use Case' } ] } />
+] } columns={ [ { key: 'c0', header: 'Token' }, { key: 'c1', header: 'Duration' }, { key: 'c2', header: 'Easing' }, { key: 'c3', header: 'Use Case' } ] } />
                         </div>
                     </section>
 
@@ -660,7 +661,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 13, c0: <><code>src/config/navigation.ts</code></>, c1: <>Sidebar navigation tree</>, c2: <>Config</> },
 { _k: 14, c0: <><code>src/components/Layout.tsx</code></>, c1: <>Main layout wrapper</>, c2: <>Core</> },
 { _k: 15, c0: <><code>src/components/SEO.tsx</code></>, c1: <>SEO meta tags component</>, c2: <>Core</> }
-] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>File' }, { key: 'c1', header: 'Purpose' }, { key: 'c2', header: 'Priority' } ] } />
+] } columns={ [ { key: 'c0', header: 'File' }, { key: 'c1', header: 'Purpose' }, { key: 'c2', header: 'Priority' } ] } />
                         </div>
                     </section>
 
@@ -706,7 +707,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 7, c0: <>fieldcontrol._focus.shadow</>, c1: <>0 0 0 3px rgba(209,244,112,0.3)</> },
 { _k: 8, c0: <>router.borderWidth</>, c1: <>0 (no border)</> },
 { _k: 9, c0: <>router.boxShadow</>, c1: <>0 4px 24px rgba(0,0,0,0.08)</> }
-] } columns={ [ { key: 'c0', header: "<tr style={ { background: C.lime } }><th style={ { padding: '10px 12px', textAlign: 'left', fontWeight: 600, color: C.primary } }>Token" }, { key: 'c1', header: 'Value' } ] } />
+] } columns={ [ { key: 'c0', header: 'Token' }, { key: 'c1', header: 'Value' } ] } />
                                 </div>
                                 <div style={ { marginTop: 12, fontSize: 13, color: C.text2 } }>
                                     <strong>Layout:</strong> Header + centered Authenticator + Footer. After login → redirect to /dashboard.
@@ -916,7 +917,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 8, c0: <>Double-Tap Zoom Block</>, c1: <>touch-action: manipulation on *</>, c2: <>tokens.css</> },
 { _k: 9, c0: <>Text Selection</>, c1: <>user-select: none on UI, text on content</>, c2: <>tokens.css</> },
 { _k: 10, c0: <>Momentum Scrolling</>, c1: <>-webkit-overflow-scrolling: touch</>, c2: <>tokens.css</> }
-] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>Pattern' }, { key: 'c1', header: 'Implementation' }, { key: 'c2', header: 'File' } ] } />
+] } columns={ [ { key: 'c0', header: 'Pattern' }, { key: 'c1', header: 'Implementation' }, { key: 'c2', header: 'File' } ] } />
                         </div>
                     </section>
 
@@ -1115,13 +1116,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 2, c0: <>3</>, c1: <>Page title</>, c2: <>h1, 28px, weight 700, color #1a1a1a</>, c3: <>✅</> },
 { _k: 3, c0: <>4</>, c1: <>Button radius</>, c2: <>All buttons: border-radius 13px</>, c3: <>✅</> },
 { _k: 4, c0: <>5</>, c1: <>Button height</>, c2: <>Min-height 44px (touch target)</>, c3: <>✅</> },
-{ _k: 5, c0: <>6</>, c1: <>Input borders</>, c2: <>1.5px solid #d1f470, focus: #1a1a1a</>, c3: <>✅</> },
-{ _k: 6, c0: <>7</>, c1: <>Input radius</>, c2: <>border-radius: 13px</>, c3: <>✅</> },
+{ _k: 5, c0: <>6</>, c1: <>Field treatment</>, c2: <>Connected label and pale resting surface; active surface and 2px lime perimeter on focus</>, c3: <>✅</> },
+{ _k: 6, c0: <>7</>, c1: <>Input radius</>, c2: <>Connected field and search outer frames: 13px. Nested picker surfaces retain their component tokens</>, c3: <>✅</> },
 { _k: 7, c0: <>8</>, c1: <>Card borders</>, c2: <>1.5px solid #d1f470, radius 16px</>, c3: <>✅</> },
 { _k: 8, c0: <>9</>, c1: <>Table headers</>, c2: <>Lime bg (#d1f470), uppercase, 12px</>, c3: <>✅</> },
 { _k: 9, c0: <>10</>, c1: <>Active tabs</>, c2: <>Lime fill (#d1f470), dark text (#1a1a1a)</>, c3: <>✅</> },
 { _k: 10, c0: <>11</>, c1: <>Sidebar active</>, c2: <>Lime left-border 3px + rgba bg</>, c3: <>✅</> },
-{ _k: 11, c0: <>12</>, c1: <>Toast position</>, c2: <>Top-right, max 3 visible</>, c3: <>✅</> },
+{ _k: 11, c0: <>12</>, c1: <>Action feedback</>, c2: <>One shared result in the active page or dialog flow; no fixed toast stack</>, c3: <>✅</> },
 { _k: 12, c0: <>13</>, c1: <>Empty states</>, c2: <>Icon 80px + title + desc + CTA button</>, c3: <>✅</> },
 { _k: 13, c0: <>14</>, c1: <>Loading</>, c2: <>Skeleton for initial, spinner for refresh</>, c3: <>✅</> },
 { _k: 14, c0: <>15</>, c1: <>Error handling</>, c2: <>ErrorState component with retry button</>, c3: <>✅</> },
@@ -1129,13 +1130,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
 { _k: 16, c0: <>17</>, c1: <>Font family</>, c2: <>Inter (system fallback)</>, c3: <>✅</> },
 { _k: 17, c0: <>18</>, c1: <>Monospace data</>, c2: <>Phone numbers, IDs, ARNs use monospace</>, c3: <>✅</> },
 { _k: 18, c0: <>19</>, c1: <>Mobile inputs</>, c2: <>font-size: 16px (prevent iOS zoom)</>, c3: <>✅</> },
-{ _k: 19, c0: <>20</>, c1: <>Focus rings</>, c2: <>0 0 0 3px rgba(26,26,26,0.3)</>, c3: <>✅</> },
+{ _k: 19, c0: <>20</>, c1: <>Focus rings</>, c2: <>Fields: 2px lime perimeter. Buttons and tabs: 3px olive outline. Checkbox and radio: 2px olive outline. Forced colours retain system indicators</>, c3: <>✅</> },
 { _k: 20, c0: <>21</>, c1: <>Hover states</>, c2: <>border-color → #1a1a1a, bg → #f9fafb</>, c3: <>✅</> },
 { _k: 21, c0: <>22</>, c1: <>Danger actions</>, c2: <>Charcoal border/text, neutral error surfaces</>, c3: <>✅</> },
 { _k: 22, c0: <>23</>, c1: <>One primary CTA</>, c2: <>Max 1 lime-filled button per section</>, c3: <>✅</> },
 { _k: 23, c0: <>24</>, c1: <>Responsive grid</>, c2: <>auto-fill minmax, stack on mobile</>, c3: <>✅</> },
 { _k: 24, c0: <>25</>, c1: <>Max content width</>, c2: <>1400px centered on wide screens</>, c3: <>✅</> }
-] } columns={ [ { key: 'c0', header: '\n                                    <tr>\n                                        <th>#' }, { key: 'c1', header: 'Rule' }, { key: 'c2', header: 'Implementation' }, { key: 'c3', header: 'Check' } ] } />
+] } columns={ [ { key: 'c0', header: '#' }, { key: 'c1', header: 'Rule' }, { key: 'c2', header: 'Implementation' }, { key: 'c3', header: 'Check' } ] } />
                         </div>
 
                         <div style={ { marginTop: 20, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '16px 20px', fontSize: 13 } }>
@@ -1159,15 +1160,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Toggle Switch */ }
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>Toggle Switch</h4>
-                                <div style={ { display: 'flex', gap: 16, alignItems: 'center', marginBottom: 12 } }>
-                                    <div style={ { width: 34, height: 18, borderRadius: 9, background: C.primary, position: 'relative', cursor: 'pointer' } }><div style={ { position: 'absolute', top: 2, left: 17, width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' } } /></div>
-                                    <span style={ { fontSize: 13 } }>Enabled</span>
+                                <div style={ { marginBottom: 12 } }>
+                                    <Switch checked={ sampleMicroSwitch } onChange={ setSampleMicroSwitch }>Enabled</Switch>
                                 </div>
-                                <div style={ { display: 'flex', gap: 16, alignItems: 'center', marginBottom: 12 } }>
-                                    <div style={ { width: 34, height: 18, borderRadius: 9, background: '#d1d5db', position: 'relative', cursor: 'pointer' } }><div style={ { position: 'absolute', top: 2, left: 2, width: 14, height: 14, borderRadius: '50%', background: '#fff', transition: 'left 0.2s' } } /></div>
-                                    <span style={ { fontSize: 13 } }>Disabled</span>
+                                <div style={ { marginBottom: 12 } }>
+                                    <Switch checked={ false } onChange={ () => {} } disabled>Disabled</Switch>
                                 </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>34×18px, radius 9px. ON: #1a1a1a. OFF: #d1d5db. Dot: 14px white circle.</div>
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>50×28px track; 22px thumb with 3px inset. On: lime track and forest thumb. Off: pale neutral track and muted thumb. Minimum 44px interaction target.</div>
                             </div>
 
                             {/* Pagination */ }

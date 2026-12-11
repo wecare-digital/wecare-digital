@@ -429,7 +429,7 @@ details[open] > summary[data-wc-action][data-public-disclosure-chevron]::after {
 .tabs[data-wc-tabs] > .tab-btn:hover, .layout .main-content .tabs[data-wc-tabs] > .tab-btn:hover,
 [data-public-choice-group="segments"] > [data-public-choice="segment"]:hover { background:var(--public-action-processing-fill)!important; }
 .tabs[data-wc-tabs] > .tab-btn.active, .layout .main-content .tabs[data-wc-tabs] > .tab-btn.active,
-[data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]) { background:var(--public-brand-lime,#d1f470)!important; font-weight:700!important; box-shadow:none!important; }
+[data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]) { background:var(--public-brand-lime,#d1f470)!important; border-radius:var(--public-selection-segment-radius)!important; font-weight:700!important; box-shadow:none!important; }
 .tabs[data-wc-tabs] > .tab-btn:focus-visible, [data-public-choice-group="segments"] > [data-public-choice="segment"]:focus-visible { outline:var(--public-focus-ring) solid var(--public-control-focus)!important; outline-offset:2px; }
 @media(forced-colors:active){[data-public-choice-group="segments"] > [data-public-choice="segment"]:is([aria-current="page"],[aria-pressed="true"]){outline:2px solid Highlight;outline-offset:-2px}}
 /* Native selection inputs use the canonical form-controls.css rules, including mixed state. */

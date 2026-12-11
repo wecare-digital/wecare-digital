@@ -1,34 +1,42 @@
 /** Provider-free real Modal and ConfirmProvider interactions. */
 import assert from 'node:assert/strict';
-import {buildSync} from 'esbuild';
+import {build} from 'esbuild';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 export async function verifyWorkspaceDialogs({browser,root,output,AxeBuilder}){
  const {workspace:css}=require('./generate-global-css.cjs').compileGlobalStyles(root);
- const code=buildSync({absWorkingDir:root,stdin:{contents:[
- "import React,{useState} from 'react';",
+ const code=(await build({absWorkingDir:root,stdin:{contents:[
+ "import React,{useEffect,useState} from 'react';",
  "import {createRoot} from 'react-dom/client';",
  "import Modal from './src/components/ui/Modal';",
+ "import Select from './src/components/ui/Select';",
  "import {ConfirmProvider,useConfirm,usePromptDialog} from './src/contexts/ConfirmContext';",
  "function Fixture(){",
  " const confirm=useConfirm(),prompt=usePromptDialog();",
- " const [open,setOpen]=useState(false),[nested,setNested]=useState(false),[empty,setEmpty]=useState(false),[text,setText]=useState(''),[result,setResult]=useState('pending');",
+ " const [open,setOpen]=useState(false),[nested,setNested]=useState(false),[empty,setEmpty]=useState(false),[text,setText]=useState(''),[result,setResult]=useState('pending'),[country,setCountry]=useState('in'),[hostEscapes,setHostEscapes]=useState(0);",
+ " const countries=[{value:'in',label:'+91 — India'},{value:'ae',label:'+971 — United Arab Emirates'},{value:'gb',label:'+44 — United Kingdom'}];",
+ " useEffect(()=>{if(!open)return;const handler=event=>{if(event.key==='Escape'&&event.target instanceof Element&&event.target.closest('[role=combobox]')){setHostEscapes(n=>n+1);setOpen(false);}};document.addEventListener('keydown',handler);window.addEventListener('keydown',handler);return()=>{document.removeEventListener('keydown',handler);window.removeEventListener('keydown',handler);};},[open]);",
  " const ask=()=>{setResult('pending');void confirm({title:'Synthetic confirmation',message:'Approve the example?',danger:true,confirmText:'Approve example'}).then(value=>setResult(String(value)));};",
  " const exact=()=>{setResult('pending');void confirm({title:'Synthetic typed approval',message:'Type the example word.',confirmInput:'EXAMPLE',danger:true,confirmText:'Approve example'}).then(value=>setResult(String(value)));};",
  " const reason=()=>{setResult('pending');void prompt({title:'Synthetic reason',label:'Example reason',minLength:4,multiline:true,confirmText:'Save example'}).then(value=>setResult(value===null?'cancelled':value));};",
  " return <div className='layout workspace-shell'><main className='main-content workspace-main'><div className='inner-content-container'>",
  " <h1>Workspace dialogs fixture</h1><button type='button' onClick={()=>setOpen(true)}>Open editor</button><button type='button' onClick={()=>setEmpty(true)}>Open empty dialog</button>",
- " <button type='button' onClick={ask}>Open confirmation</button><button type='button' onClick={exact}>Open typed approval</button><button type='button' onClick={reason}>Open reason</button><p id='result'>{result}</p>",
+ " <button type='button' onClick={ask}>Open confirmation</button><button type='button' onClick={exact}>Open typed approval</button><button type='button' onClick={reason}>Open reason</button><p id='result'>{result}</p><output id='host-escapes'>{hostEscapes}</output>",
  " <Modal isOpen={open} title='Synthetic editor' onClose={()=>setOpen(false)} footer={<button type='button' onClick={()=>setOpen(false)}>Done editing</button>}>",
- " <button type='button' hidden>Hidden action</button><button type='button' disabled>Disabled action</button><label htmlFor='example-field'>Example field</label><input id='example-field' value={text} onChange={e=>setText(e.target.value)}/><button type='button' onClick={()=>setNested(true)}>Open nested editor</button><button type='button' onClick={ask}>Ask approval</button></Modal>",
+ " <button type='button' hidden>Hidden action</button><button type='button' disabled>Disabled action</button><label htmlFor='example-field'>Example field</label><input id='example-field' value={text} onChange={e=>setText(e.target.value)}/><div style={{width:96,marginInlineStart:'auto'}}><Select label='Country code' name='country' value={country} onChange={setCountry} options={countries} layer='overlay'/><Select label='Searchable country code' name='public-country' value={country} onChange={setCountry} options={countries} menuClassName='public-checkout-select' layer='overlay'/></div><button type='button' onClick={()=>setNested(true)}>Open nested editor</button><button type='button' onClick={ask}>Ask approval</button></Modal>",
  " <Modal isOpen={nested} title='Nested editor' onClose={()=>setNested(false)}><p>Local example only.</p></Modal>",
  " <Modal isOpen={empty} title='No actions' showCloseButton={false} onClose={()=>setEmpty(false)}><p>Read-only example.</p></Modal>",
  " </div></main></div>;",
  "}",
  "createRoot(document.getElementById('root')).render(<ConfirmProvider><Fixture/></ConfirmProvider>);"
- ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'}}).outputFiles[0].text;
+ ].join('\n'),resolveDir:root,loader:'tsx'},bundle:true,write:false,platform:'browser',format:'iife',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{
+  name:'dialog-fixture-router',setup(builder){
+   builder.onResolve({filter:/^next\/router$/},()=>({path:'router',namespace:'dialog-fixture'}));
+   builder.onLoad({filter:/^router$/,namespace:'dialog-fixture'},()=>({contents:'const router={events:{on(){},off(){}}};export default router;'}));
+  }
+ }]})).outputFiles[0].text;
  const evidence=[];
  for(const scenario of [{name:'desktop',width:1440,height:900},{name:'phone',width:390,height:844},{name:'fold-rtl',width:280,height:653,rtl:true},{name:'forced-colors',width:390,height:844,forcedColors:'active'}]){
   const context=await browser.newContext({viewport:{width:scenario.width,height:scenario.height},reducedMotion:'reduce',forcedColors:scenario.forcedColors||'none',serviceWorkers:'block'});
@@ -52,6 +60,26 @@ export async function verifyWorkspaceDialogs({browser,root,output,AxeBuilder}){
    await close.press('Shift+Tab');await focused(done);await done.press('Tab');await focused(close);
    await field.fill('retained text');await field.press('End');
    await page.waitForTimeout(100);await focused(field);assert.equal(await field.inputValue(),'retained text');
+   // A compact trigger must open a readable, viewport-clamped menu. Its Escape
+   // belongs to the picker, even when host pages register their own native closers.
+   const pickerEvidence=[];
+   for(const label of ['Country code','Searchable country code']){
+    const picker=modal.getByRole('combobox',{name:label,exact:true});
+    const previousValue=await picker.innerText();
+    await picker.press('Enter');
+    const list=page.getByRole('listbox',{name:label,exact:true});await list.waitFor();
+    const panel=list.locator('..');
+    const geometry=await panel.evaluate(el=>{const r=el.getBoundingClientRect(),option=el.querySelector('[role="option"]');return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,viewportWidth:innerWidth,viewportHeight:innerHeight,firstOptionHeight:option?.getBoundingClientRect().height};});
+    assert.ok(geometry.width>=Math.min(240,geometry.viewportWidth-16)-1,label+' readable minimum: '+JSON.stringify(geometry));
+    assert.ok(geometry.left>=7&&geometry.right<=geometry.viewportWidth-7&&geometry.top>=7&&geometry.bottom<=geometry.viewportHeight-7,label+' viewport bounds: '+JSON.stringify(geometry));
+    assert.ok(geometry.firstOptionHeight>=43.5&&geometry.firstOptionHeight<=72,label+' readable country row: '+JSON.stringify(geometry));
+    const escapeTarget=label==='Country code'?picker:page.getByRole('combobox',{name:'Search searchable country code',exact:true});
+    await escapeTarget.press('Escape');await list.waitFor({state:'detached'});
+    assert.equal(await modal.isVisible(),true,label+' Escape must preserve the parent editor');
+    assert.equal(await page.locator('#host-escapes').innerText(),'0',label+' Escape must not reach document/window page shortcuts');
+    await focused(picker);assert.equal(await picker.innerText(),previousValue);assert.equal(await field.inputValue(),'retained text');
+    pickerEvidence.push({label,geometry,parentRetained:true,valueRetained:true,focusRestored:true});
+   }
    const nestedOpen=modal.getByRole('button',{name:'Open nested editor'});
    await nestedOpen.click();
    const inner=page.getByRole('dialog',{name:'Nested editor',exact:true});
@@ -66,6 +94,9 @@ export async function verifyWorkspaceDialogs({browser,root,output,AxeBuilder}){
    await cancel.press('Enter');await waitClosed(approval);await result('false');await focused(ask);await locked(true);
    await ask.click();await focused(cancel);await cancel.press('Escape');await waitClosed(approval);await result('false');await locked(true);
    await field.focus();await field.press('Escape');await waitClosed(modal);await focused(opener);await locked(false);
+   await opener.click();await focused(close);
+   await modal.getByRole('combobox',{name:'Country code',exact:true}).press('Escape');
+   await waitClosed(modal);await focused(opener);await locked(false);
    const emptyOpen=page.getByRole('button',{name:'Open empty dialog'});await emptyOpen.click();
    const empty=page.getByRole('dialog',{name:'No actions'});await focused(empty);await empty.press('Tab');await focused(empty);await empty.press('Escape');await waitClosed(empty);await focused(emptyOpen);
    const confirmOpen=page.getByRole('button',{name:'Open confirmation'});await confirmOpen.click();await focused(cancel);
@@ -91,7 +122,7 @@ export async function verifyWorkspaceDialogs({browser,root,output,AxeBuilder}){
    await page.screenshot({path:join(output,'workspace-dialog-'+scenario.name+'.png'),animations:'disabled'});
    await cancel.press('Escape');await waitClosed(approval);await result('false');await locked(false);
    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-   evidence.push({...scenario,dimensions,violations,nativeCancel:true,typedValidation:true,retainedFocus:true,syntheticOnly:true});
+   evidence.push({...scenario,dimensions,pickerEvidence,violations,nativeCancel:true,typedValidation:true,retainedFocus:true,syntheticOnly:true});
    console.log('Workspace dialogs '+scenario.name+': native cancel, typed approval, multiline validation, nested focus and scroll restoration passed');
   }catch(error){await page.screenshot({path:join(output,'workspace-dialog-'+scenario.name+'-failure.png'),fullPage:true}).catch(()=>{});throw error;}
   finally{await context.close();}
