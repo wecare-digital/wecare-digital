@@ -4,6 +4,8 @@ import Select from '../ui/Select';
 import GlTable from './GlTable';
 import GreenLedgerStyles from './GreenLedgerStyles';
 import { availableScope3Factors, buildScope3, emptyScope3, emptyScope3Line, exportScope3Csv, exportScope3Json, importScope3, SCOPE3_CATEGORIES, SCOPE3_MAX_IMPORT, SCOPE3_MAX_LINES } from '../../lib/greenLedger/scope3';
+import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
+import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import type { Boundary, CategoryState, EvidenceState, Scope3Form, Scope3Line, Scope3Report } from '../../lib/greenLedger/scope3';
 
 const categoryOptions=SCOPE3_CATEGORIES.map(c=>({value:String(c.id),label:c.id+'. '+c.name}));
@@ -28,8 +30,8 @@ function download(filename:string,type:string,data:string) {
   const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void}
-export default function Scope3Inventory({initialForm,onReport}:Props) {
+interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile}
+export default function Scope3Inventory({initialForm,onReport,profile}:Props) {
   const [form,setForm]=React.useState<Scope3Form>(()=>initialForm??emptyScope3());
   const [category,setCategory]=React.useState(1);
   const [report,setReport]=React.useState<Scope3Report|null>(null);
@@ -60,7 +62,7 @@ export default function Scope3Inventory({initialForm,onReport}:Props) {
     if(form.lines.length>=SCOPE3_MAX_LINES)return;
     let id='L'+nextId.current++;
     while(form.lines.some(r=>r.id===id))id='L'+nextId.current++;
-    mutate(old=>({...old,lines:[...old.lines,emptyScope3Line(id,category,old.context)]}));
+    mutate(old=>({...old,lines:[...old.lines,{...emptyScope3Line(id,category,old.context),geography:profile?.geography??''}]}));
   }
   function calculate() {
     try {const built=buildScope3(form);setReport(built);onReport?.(built);setError(built.errors.length>0);setNotice(built.errors.length?built.errors.join(' '):'Inventory rebuilt from your entries.');}
@@ -91,6 +93,7 @@ export default function Scope3Inventory({initialForm,onReport}:Props) {
       <div className="gl-import"><label htmlFor="mc-s3-import" className="gl-label">Open Scope 3 inventory (JSON)</label><input id="mc-s3-import" type="file" className="gl-file" data-public-file-field="" accept="application/json,.json" onChange={openFile}/></div>
       <fieldset className="gl-fieldset">
         <legend>1. Reporting organisation and boundary</legend>
+        {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={()=>{if(form.lines.length&&!window.confirm('Apply profile details? Existing activity dates and records will not change.'))return;mutate(f=>({...f,context:{organisation:profile.organisation||f.context.organisation,periodStart:profile.periodStart||f.context.periodStart,periodEnd:profile.periodEnd||f.context.periodEnd,boundary:profile.boundary||f.context.boundary,boundaryNote:profile.boundaryNote||f.context.boundaryNote}}));}}>Use workspace profile</Button></div>}
         <p className="gl-hint">Use the same reporting period and consolidation approach as your Scope 1 and 2 inventory. Dates use YYYY-MM-DD.</p>
         <div className="gl-grid">
           <Field id="mc-s3-org" label="Organisation" value={form.context.organisation} onChange={v=>context('organisation',v)}/>
