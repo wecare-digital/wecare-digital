@@ -74,7 +74,30 @@ function attr(tag:string,k:string){const m=tag.match(new RegExp('(?:\\s|^)'+k.re
 function xmlCheck(s:string){if(/<!DOCTYPE|<!ENTITY/i.test(s))throw Error('XML entities are not allowed in Excel files.');}
 function textTags(xml:string){return [...xml.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m=>xmlDecode(m[1])).join('');}
 function columnIndex(ref:string){const s=(ref.match(/^[A-Z]+/)||[])[0];if(!s)return -1;let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n-1;}
-function parseSheet(xml:string,shared:string[]):string[][]{
+function excelDateStyles(xml:string):Set<number>{
+ xmlCheck(xml);
+ const formats=new Map<number,string>();
+ for(const m of xml.matchAll(/<numFmt(?=[\s/>])([^>]*?)\/>/g)){
+  const id=Number(attr(m[1],'numFmtId')),fmt=attr(m[1],'formatCode');
+  if(Number.isInteger(id))formats.set(id,fmt);
+ }
+ const block=xml.match(/<cellXfs(?:\s[^>]*)?>([\s\S]*?)<\/cellXfs>/)?.[1]||'';
+ const styles=new Set<number>();
+ const xfs=[...block.matchAll(/<xf(?=[\s/>])([^>]*?)(?:\/>|>[\s\S]*?<\/xf>)/g)];
+ xfs.forEach((m,i)=>{
+  const id=Number(attr(m[1],'numFmtId'));
+  const fmt=(formats.get(id)||'').replace(/"[^"]*"|\\.|\\[[^\]]*\]/g,'').toLowerCase();
+  if([14,15,16,17,22,27,28,29,30,31,32,33,34,35,36,50,51,52,53,54,55,56,57,58].includes(id)||(/y/.test(fmt)&&/[md]/.test(fmt)))styles.add(i);
+ });
+ return styles;
+}
+function excelDateSerial(s:string,epoch1904:boolean){
+ const n=Number(s);
+ if(!/^\d+(?:\.0+)?$/.test(s)||!Number.isSafeInteger(n)||n>(epoch1904?2957003:2958465)||n<(epoch1904?0:1)||(!epoch1904&&n===60))throw Error('Unsupported Excel date serial. Use a YYYY-MM-DD date.');
+ const utc=(epoch1904?Date.UTC(1904,0,1):Date.UTC(1899,11,30))+n*86400000;
+ return new Date(utc).toISOString().slice(0,10);
+}
+function parseSheet(xml:string,shared:string[],dateStyles:Set<number>,epoch1904:boolean):string[][]{
  xmlCheck(xml);const result:string[][]=[];
  const rows=[...xml.matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)];
  if(rows.length>MAX_ROWS_FILE+1)throw Error('More than 500 data rows.');
@@ -93,6 +116,7 @@ function parseSheet(xml:string,shared:string[]):string[][]{
    if(typ==='e')throw Error('Excel error cells cannot be imported.');
    let value=typ==='inlineStr'?textTags(body):typ==='s'?shared[Number(val)]:xmlDecode(val);
    if(value===undefined)throw Error('Invalid Excel shared-string reference.');
+   if(dateStyles.has(Number(attr(c[1],'s')||'0'))&&typ!=='inlineStr'&&typ!=='s'&&typ!=='str'&&val)value=excelDateSerial(val,epoch1904);
    cells[col]=value;
   }
   if(cells.some(v=>v?.trim()))result.push(Array.from({length:cells.length},(_,i)=>cells[i]||''));
@@ -116,7 +140,7 @@ async function unzip(bytes:Uint8Array){
   const name=decoder.decode(bytes.slice(p+46,p+46+n));p+=46+n+extra+comment;
   if(name.includes('..')||name.startsWith('/')||name.includes('\\'))throw Error('Invalid Excel archive path.');
   total+=plain;if(total>MAX_XML)throw Error('Excel content exceeds the 8 MB limit.');
-  if(!/^(xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels|xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml)$/.test(name))continue;
+  if(!/^(xl\/workbook\.xml|xl\/_rels\/workbook\.xml\.rels|xl\/sharedStrings\.xml|xl\/styles\.xml|xl\/worksheets\/[^/]+\.xml)$/.test(name))continue;
   if(readU32(d,offset)!==0x04034b50)throw Error('Truncated XLSX file entry.');
   const localN=readU16(d,offset+26),localExtra=readU16(d,offset+28),from=offset+30+localN+localExtra;
   if(from+compressed>bytes.length)throw Error('Truncated XLSX payload.');
@@ -156,7 +180,9 @@ export async function parseBulkXlsx(bytes:Uint8Array):Promise<BulkTable>{
  if(!/^xl\/worksheets\/[^/]+\.xml$/.test(path))throw Error('Unsafe Excel sheet reference.');
  const sheet=files.get(path);
  if(!sheet)throw Error('The first Excel worksheet could not be read.');
- return table(parseSheet(sheet,shared),attr(first,'name')||'Sheet 1');
+ const dateStyles=excelDateStyles(files.get('xl/styles.xml')||'');
+ const epoch1904=/<workbookPr(?=[\s/>])[^>]*date1904="(?:1|true)"/.test(book);
+ return table(parseSheet(sheet,shared,dateStyles,epoch1904),attr(first,'name')||'Sheet 1');
 }
 export async function readBulkFile(file:File):Promise<BulkTable>{
  if(file.size>MAX_FILE)throw Error('Choose a CSV or XLSX file up to 2 MB.');
