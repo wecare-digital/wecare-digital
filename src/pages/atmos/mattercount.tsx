@@ -15,7 +15,7 @@ import type {BatchSource} from '../../lib/mattercount/accountingBatch';
 import EnvironmentalProgramme from '../../components/mattercount/EnvironmentalProgramme';
 import CbamCalculation from '../../components/mattercount/CbamCalculation';
 import IndustrialWorkspace from '../../components/mattercount/IndustrialWorkspace';
-import type {IndustrialSourceKind,IndustrialSourceReport} from '../../lib/mattercount/industrialWorkspace';
+import type {IndustrialForm,IndustrialSourceKind,IndustrialSourceReport} from '../../lib/mattercount/industrialWorkspace';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -65,6 +65,7 @@ export default function MatterCountPage() {
   const [ scope3Report, setScope3Report ] = useState<Scope3Report|null>( null );
   const [pendingIndustrial,setPendingIndustrial]=useState<{kind:IndustrialSourceKind;report:IndustrialSourceReport}|null>(null);
   const [privateReset,setPrivateReset]=useState(0);
+  const [supplierBatch,setSupplierBatch]=useState<IndustrialForm|null>(null);
   const [pendingProgrammeEstimate,setPendingProgrammeEstimate]=useState<EstimateReport|null>(null);
   const [pendingFactor,setPendingFactor]=useState<EstimateForm|null>(null);
   const [estimateReset,setEstimateReset]=useState(0);
@@ -104,7 +105,7 @@ export default function MatterCountPage() {
   };
 
   const prepareIndustrial=(kind:IndustrialSourceKind,report:IndustrialSourceReport)=>{setPendingIndustrial({kind,report});openTool('industrial');};
-  const scopeBatches:BatchSource[]=[];if(scope12Report)scopeBatches.push({kind:'scope12',form:scope12Report.inputs});if(scope3Report)scopeBatches.push({kind:'scope3',form:scope3Report.inputs});
+  const scopeBatches:BatchSource[]=[];if(scope12Report)scopeBatches.push({kind:'scope12',form:scope12Report.inputs});if(scope3Report)scopeBatches.push({kind:'scope3',form:scope3Report.inputs});if(supplierBatch)scopeBatches.push({kind:'supplier',form:supplierBatch});
   const prepareProgramme=(report:EstimateReport)=>{setPendingProgrammeEstimate(report);openTool('management');};
   const prepareFactor=(draft:EstimateForm)=>{setPendingFactor(draft);openTool('estimates');};
   const prepareRecord=(record:RebuiltRecord['record'])=>{setPendingRecord(record);openTool('cases');};
@@ -116,7 +117,7 @@ export default function MatterCountPage() {
     openTool(RECORD_TOOL[record.kind]);
   };
   const disconnectRecords=useCallback(()=>{
-    const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);setPendingFactor(null);setPendingProgrammeEstimate(null);setPendingIndustrial(null);
+    const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);setPendingFactor(null);setPendingProgrammeEstimate(null);setPendingIndustrial(null);setSupplierBatch(null);
     if(prior.scope12)setScope12Report(null);if(prior.scope3)setScope3Report(null);
     if(Object.keys(prior).length){setPrivateReset(v=>v+1);setProfile(emptyMatterCountProfile());setScope12Report(null);setScope3Report(null);setPendingEstimate(null);setEstimateReset(v=>v+1);setReportReset(v=>v+1);setCloudNotice('Private records disconnected. The workspace and unsaved drafts were cleared to prevent private data carried between tools from remaining visible. Saved snapshots remain available after sign-in.');}
   },[]);
@@ -154,7 +155,7 @@ export default function MatterCountPage() {
                           : tool.id === 'cbam-calculation' ? <CbamCalculation key={(k?.revision??'local')+'-'+(n?.revision??'local')} initialForm={k?.record.kind==='cbamcalc'?k.record.record.inputs:undefined} initialCertificate={n?.record.kind==='cbamcert'?n.record.record.inputs:undefined} onPrepareRecord={prepareRecord} onPrepareCertificate={prepareRecord}/>
                           : tool.id === 'reports'
                                 ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} onUseIndustrial={(r,prior)=>prepareIndustrial(prior?'prior':'corporate',r)} />
-                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord} onUseInProgramme={prepareProgramme}/> : tool.id === 'management' ? <EnvironmentalProgramme key={(j?.revision??'local')+'-'+estimateReset} initialForm={j?.record.kind==='programme'?j.record.record.inputs:undefined} profile={profile} pendingEstimate={pendingProgrammeEstimate} onClearPending={()=>setPendingProgrammeEstimate(null)} onPrepareRecord={prepareRecord} onUseIndustrial={r=>prepareIndustrial('programme',r)} scopeBatches={scopeBatches} onEstimateActivity={prepareFactor}/> : tool.id === 'industrial' ? <IndustrialWorkspace key={l?.revision??'local'} initialForm={l?.record.kind==='industrial'?l.record.record.inputs:undefined} profile={profile} pending={pendingIndustrial} onClearPending={()=>setPendingIndustrial(null)} onUseProfile={setProfile} onEstimateActivity={prepareFactor} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
+                                : tool.id === 'estimates' ? <FactorEstimate key={(h?.revision??'local')+'-'+estimateReset} initialForm={h?.record.kind==='estimate'?h.record.record.inputs:undefined} pendingForm={pendingFactor} onClearPending={()=>setPendingFactor(null)} onPrepareRecord={prepareRecord} onUseInProgramme={prepareProgramme}/> : tool.id === 'management' ? <EnvironmentalProgramme key={(j?.revision??'local')+'-'+estimateReset} initialForm={j?.record.kind==='programme'?j.record.record.inputs:undefined} profile={profile} pendingEstimate={pendingProgrammeEstimate} onClearPending={()=>setPendingProgrammeEstimate(null)} onPrepareRecord={prepareRecord} onUseIndustrial={r=>prepareIndustrial('programme',r)} scopeBatches={scopeBatches} onEstimateActivity={prepareFactor}/> : tool.id === 'industrial' ? <IndustrialWorkspace key={l?.revision??'local'} initialForm={l?.record.kind==='industrial'?l.record.record.inputs:undefined} profile={profile} pending={pendingIndustrial} onClearPending={()=>setPendingIndustrial(null)} onUseProfile={setProfile} onEstimateActivity={prepareFactor} onSupplierBatch={f=>{setSupplierBatch(f);openTool('management');}} onPrepareRecord={prepareRecord}/> : <MatterCountMethods /> ) }
             </section>
           );
         } ) }

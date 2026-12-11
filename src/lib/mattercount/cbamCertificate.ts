@@ -68,3 +68,25 @@ export function certificateWorkbook(r:CertificateReport){
  {name:'Legal sources',rows:[['Topic','URL'],...Object.entries(CERTIFICATE_SOURCES)]}
  ]);
 }
+
+/** User-supplied, source-traceable legal rows. No bundled default values or eligibility assumption. */
+export const DEFAULT_ROW_HEADER='country\tcn\tsector\troute\tunmarked_default\tbenchmark_b\tdefault_reference\tbenchmark_reference';
+export function lookupDefault2026(table:string,raw:CertificateForm):Partial<CertificateForm>{
+ const f=normalize(raw);
+ if(f.basis!=='default'||!f.producedIn2026||!f.importDate.startsWith('2026-')||!f.country||!f.cn||!f.sector||!f.route)throw Error('Choose the 2026 default method, country, exact CN/TARIC code, sector and applicable production route first.');
+ if(typeof table!=='string'||new TextEncoder().encode(table).length>200_000)throw Error('Use a TSV table of at most 200 KB.');
+ const lines=table.trim().split(/\r?\n/);
+ if(lines.shift()!==DEFAULT_ROW_HEADER||!lines.length||lines.length>1000)throw Error('Use the displayed eight-column TSV header and 1 to 1000 rows.');
+ const rows=lines.map(line=>{
+  const v=line.split('\t');if(v.length!==8)throw Error('Every row must contain exactly eight columns.');
+  const [country,cn,sector,route,rawDefault,rawBenchmark,defaultRef,benchmarkRef]=v;
+  if(!/^[A-Z]{2}$/.test(country)||!/^\d{8}(?:\d{2})?$/.test(cn)||!CBAM_MASS_SECTORS.includes(sector as CbamMassSector))throw Error('Invalid country, goods code or sector.');
+  const legalRoute=str(route,160),specific=num(rawDefault),benchmark=num(rawBenchmark),dr=str(defaultRef,250),br=str(benchmarkRef,200);
+  if(!legalRoute||!specific||!benchmark||!dr||!br)throw Error('Every row requires route, unmarked default, benchmark B and both legal references.');
+  return {country,cn,sector,route:legalRoute,specific,benchmark,dr,br};
+ });
+ const matches=rows.filter(r=>r.country===f.country&&r.cn===f.cn&&r.sector===f.sector&&r.route===f.route);
+ if(matches.length!==1)throw Error(matches.length?'Multiple exact matches. Resolve duplicate or ambiguous legal rows.':'No exact match. No country, CN prefix or route fallback is applied.');
+ const r=matches[0],freeAllocation=D.toString(D.mul(D.parseDecimal(r.benchmark),D.parseDecimal('0.975')));
+ return {specific:r.specific,emissionsReference:'User-supplied unmarked corrected default row: '+r.dr,freeAllocation,freeReference:'2025/2620 Eq. 6, 2026 factor 0.975, CSCF 1 (2026/1862), benchmark B '+r.benchmark+'; '+r.br,confirmed:false};
+}

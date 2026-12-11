@@ -106,7 +106,7 @@ export function programmeWorkbook(r:ProgrammeReport){
  const grid=(a:Group[])=>[head,...a.map(g=>[g.group,BASIS_NAMES[g.basis],String(g.count),g.value??'UNKNOWN',g.gwp??'',g.reason,g.intensity??'UNKNOWN'])];
  return buildWorkbook([
  {name:'Context',rows:[['Field','Value'],['Organisation',p.organisation],['Period start',p.start],['Period end',p.end],['Boundary',p.boundary],['Denominator',p.denominator],['Denominator unit',p.denominatorUnit],['Denominator source',p.denominatorEvidence],['Hash',r.inputsHash],['Limits',r.limits],...r.issues.map(x=>['Issue',x])]},
- {name:'Selected scope estimates',rows:grid(r.groups)},{name:'Facilities',rows:grid(r.facilities)},{name:'Months',rows:grid(r.monthly)},
+ {name:'CO2 only subtotals',rows:[['Basis','Known selected rows','Partial kgCO2 (not CO2e)'],...selectedCO2Only(r).map(g=>[BASIS_NAMES[g.basis],String(g.count),g.value??'UNKNOWN'])]},{name:'Selected scope estimates',rows:grid(r.groups)},{name:'Facilities',rows:grid(r.facilities)},{name:'Months',rows:grid(r.monthly)},
  {name:'Source estimates',rows:[['ID','Site','Basis','Category','Period start','Period end','Activity','Quantity','Unit','Geography','Evidence','Factor value','Factor unit','Factor output','Source','Source URL','Locator','Factor geography','Valid from','Valid to','GWP','Factor boundary','Rights','Mapping note','Instrument','Result','Output unit','Reason','Input hash'],...p.sources.map((s,i)=>{const l=s.inputs.lines[0],v=r.lines[i];return [s.id,s.facility,s.basis,s.category,s.inputs.start,s.inputs.end,l.activity,l.quantity,l.unit,l.geography,l.evidence,l.factorValue,l.factorUnit,l.output,l.source,l.sourceUrl,l.locator,l.factorGeography,l.validFrom,l.validTo,l.gwp,l.boundary,l.rights,s.mappingNote,s.instrument,v.value??'UNKNOWN',v.unit??'',v.reason,s.inputsHash];})]},
  {name:'Action register',rows:[['Action','Facility','Owner','Due','Status','Planned reduction kgCO2e','Observed change kgCO2e','Measurement period','Evidence','Calendar reminder','Note'],...p.actions.map((a,i)=>[a.title,a.facility,a.owner,a.due,a.status,a.plannedReduction,r.actions[i].observed??'UNKNOWN',a.measurementPeriod,a.evidence,a.reminder?'Yes':'No',r.actions[i].note])]},
  {name:'Disclosure preparation',rows:[['Topic','State','Owner','Stated value','Unit','Evidence','Note','Readiness'],...p.disclosures.map((d,i)=>[d.id+' '+(BRSR_TOPICS.find(([id])=>id===d.id)?.[1]??''),d.status,d.owner,d.value,d.unit,d.reference,d.note,r.disclosures[i].ready?'Evidence recorded':'Open'])]}
@@ -122,4 +122,23 @@ export function programmeCalendar(r:ProgrammeReport,stamp:string){
   rows.push('BEGIN:VEVENT','UID:'+hashCanonical([r.inputs.organisation,a.id,a.title,a.facility]).slice(0,40)+'@mattercount.local','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+a.due.replace(/-/g,''),'SUMMARY:'+icsText(a.title),'DESCRIPTION:'+icsText('MatterCount action due date. Facility: '+a.facility),'BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY','DESCRIPTION:'+icsText('MatterCount action reminder'),'END:VALARM','END:VEVENT');
  }
  rows.push('END:VCALENDAR');return rows.map(fold).join('\r\n')+'\r\n';
+}
+
+export function selectedCO2Only(r:Pick<ProgrammeReport,'lines'>){
+ return BASIS.map(b=>{
+  const rows=r.lines.filter(l=>l.basis===b&&l.unit==='kgCO2'&&l.value!==null);
+  return {basis:b,count:rows.length,value:rows.length?D.toString(rows.reduce((a,l)=>D.add(a,exact(l.value!)),D.ZERO)):null};
+ }).filter(x=>x.count);
+}
+export function programmeDueActions(r:ProgrammeReport,asOf:string){
+ if(!isIsoDate(asOf))throw Error('Choose a valid as-of date.');
+ const cutoff=new Date(asOf+'T00:00:00Z');cutoff.setUTCDate(cutoff.getUTCDate()+30);const until=cutoff.toISOString().slice(0,10);
+ return r.inputs.actions.filter(a=>a.title&&a.due&&a.status!=='completed'&&a.status!=='deferred'&&a.due<=until).sort((a,b)=>a.due.localeCompare(b.due)).map(a=>({id:a.id,title:a.title,facility:a.facility,owner:a.owner,due:a.due,status:a.due<asOf?'Overdue':a.due===asOf?'Due today':'Due within 30 days'}));
+}
+export function reportingReviewCalendar(organisation:string,start:string,cadence:'MONTHLY'|'QUARTERLY'|'ANNUAL',stamp:string){
+ const name=organisation.trim();if(!name||name.length>120||/[\u0000-\u001f\u007f]/u.test(name)||!isIsoDate(start)||!/^\d{8}T\d{6}Z$/.test(stamp)||!['MONTHLY','QUARTERLY','ANNUAL'].includes(cadence))throw Error('Provide an organisation, valid first review date and recurrence.');
+ // Restrict to day 1-28 so every requested period has a review date, including February.
+ if(Number(start.slice(8,10))>28)throw Error('Choose a review date on the 1st to 28th of a month.');
+ const rule=cadence==='ANNUAL'?'FREQ=YEARLY':cadence==='QUARTERLY'?'FREQ=MONTHLY;INTERVAL=3':'FREQ=MONTHLY';
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//WECARE.DIGITAL//MatterCount//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+hashCanonical([name,start,cadence,'reporting-review']).slice(0,40)+'@mattercount.local','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+start.replace(/-/g,''),'RRULE:'+rule,'SUMMARY:'+icsText(name+' - environmental reporting review'),'DESCRIPTION:Review reporting evidence and compliance dates. Not an automated report or statutory deadline.','BEGIN:VALARM','TRIGGER:-P7D','ACTION:DISPLAY','DESCRIPTION:Environmental reporting review','END:VALARM','END:VEVENT','END:VCALENDAR'].map(fold).join('\r\n')+'\r\n';
 }

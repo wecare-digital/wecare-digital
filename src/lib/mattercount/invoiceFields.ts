@@ -29,7 +29,7 @@ export function activityHint(row:QuantityCandidate):string{
  if(/\b(?:previous|current)\s+(?:meter\s+)?reading\b|\bmeter\s+reading\b|\b(?:maximum|contract|sanctioned)\s+demand\b/.test(s))return '';
  const energy=/^(?:kwh|mwh)$/i.test(row.unit),volume=/^(?:litres?|liters?|kl|m3|m³)$/i.test(row.unit);
  const hints:string[]=[];
- if(energy&&/\b(?:electricity|energy)\s+(?:consumption|consumed|usage|used)\b|\b(?:consumed|consumption)\s*(?::|=)/.test(s))hints.push('Purchased electricity');
+ if(energy&&/\b(?:electricity|electrical energy)\s+(?:consumption|consumed|usage|used)\b/.test(s))hints.push('Purchased electricity');
  if(volume&&/\bdiesel\s+(?:consumed|consumption|delivered|quantity|supplied)\b/.test(s))hints.push('Diesel');
  if(volume&&/\bpetrol\s+(?:consumed|consumption|delivered|quantity|supplied)\b/.test(s))hints.push('Petrol');
  if(volume&&/\bwater\s+(?:consumed|consumption|withdrawn|withdrawal)\b/.test(s))hints.push('Water quantity (resource record)');
