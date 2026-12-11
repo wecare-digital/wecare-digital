@@ -19,9 +19,9 @@ npm install --save-exact --ignore-scripts --no-audit --no-fund playwright@1.64.1
 mkdir -p bin
 # Pin release tags and verify the exact official GitHub release asset SHA-256.
 download_asset() {
-  local project="$1" version="$2" asset="$3"
-  curl -fsS --retry 2 --max-time 30 "https://api.github.com/repos/$project/releases/tags/$version" > release.json
-  python3 - "$project" "$version" "$asset" <<'PY'
+  local project="$1" version="$2" asset="$3" member="$4"
+  curl -fsS --retry 2 --max-time 30 "https://api.github.com/repos/$project/releases/tags/$version" > release.json || return 1
+  python3 - "$project" "$version" "$asset" <<'PY' || return 1
 import json,re,sys
 repo,tag,name=sys.argv[1:]
 data=json.load(open("release.json"))
@@ -31,13 +31,13 @@ assert a["browser_download_url"].startswith("https://github.com/"+repo+"/release
 assert re.fullmatch(r"sha256:[a-f0-9]{64}",a.get("digest",""))
 open("asset.sha256","w").write(a["digest"].split(":")[1]+"  "+name+"\n")
 PY
-  curl -fsSL --retry 2 --max-time 100 "https://github.com/$project/releases/download/$version/$asset" -o "$asset"
-  sha256sum -c asset.sha256
-  tar -xzf "$asset" -C bin --wildcards --no-anchored --strip-components=0 'trivy' '*/k6' 2>/dev/null || true
+  curl -fsSL --retry 2 --max-time 100 "https://github.com/$project/releases/download/$version/$asset" -o "$asset" || return 1
+  sha256sum -c asset.sha256 || return 1
+  tar -xzf "$asset" -C bin "$member" || return 1
 }
 # A failed optional scanner installation is reported, not silently treated as success.
-if download_asset aquasecurity/trivy v0.77.0 trivy_0.77.0_Linux-64bit.tar.gz && test -x bin/trivy; then echo 'TRIVY_INSTALL PASS'; else echo 'TRIVY_INSTALL FAILED'; fi
-if download_asset grafana/k6 v1.8.3 k6-v1.8.3-linux-amd64.tar.gz && test -x bin/k6-v1.8.3-linux-amd64/k6; then mv bin/k6-v1.8.3-linux-amd64/k6 bin/k6; echo 'K6_INSTALL PASS'; else echo 'K6_INSTALL FAILED'; fi
+if download_asset aquasecurity/trivy v0.77.0 trivy_0.77.0_Linux-64bit.tar.gz trivy && test -x bin/trivy; then echo 'TRIVY_INSTALL PASS'; else echo 'TRIVY_INSTALL FAILED'; fi
+if download_asset grafana/k6 v1.8.3 k6-v1.8.3-linux-amd64.tar.gz k6-v1.8.3-linux-amd64/k6 && test -x bin/k6-v1.8.3-linux-amd64/k6; then mv bin/k6-v1.8.3-linux-amd64/k6 bin/k6; echo 'K6_INSTALL PASS'; else echo 'K6_INSTALL FAILED'; fi
 export PATH="$work/bin:$work/node_modules/.bin:$PATH"
 cat > run.mjs <<'JS'
 import assert from 'node:assert/strict';
