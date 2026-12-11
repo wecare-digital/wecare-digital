@@ -11,7 +11,7 @@ import { availableScope3Factors } from '../../lib/greenLedger/scope3';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
 import type { Scope12Inventory } from '../../lib/greenLedger/scope12';
 
-type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports'|'estimates'|'management';
+type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports'|'estimates'|'management'|'cbam-calculation';
 export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChange}:{onOpen:(id:Tool)=>void;scope12:Scope12Inventory|null;scope3:Scope3Report|null;profile:MatterCountProfile;onProfileChange:(p:MatterCountProfile)=>void}) {
   const s1=scope12?.totals.find(t=>t.basis==='scope1');
   const location=scope12?.totals.find(t=>t.basis==='scope2_location');
