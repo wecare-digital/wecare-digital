@@ -89,7 +89,9 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport } ) => {
 
   const errorFor = ( key: string ): string | undefined => errors.find( ( e ) => e.field === key )?.message;
   const focusField = ( key: string ): void => {
-    ( document.getElementById( domId( `s12.${ key }` ) ) ?? formHeadingRef.current )?.focus();
+    const el=document.getElementById(domId(`s12.${ key }`))??formHeadingRef.current;
+    for(let p=el?.parentElement;p;p=p.parentElement)if(p instanceof HTMLDetailsElement)p.open=true;
+    el?.focus();
   };
 
   const onImport = ( e: React.ChangeEvent<HTMLInputElement> ): void => {
@@ -190,9 +192,9 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport } ) => {
             <div className="gl-grid">
               { ACTIVITY_FIELDS.filter(s=>!s.id.startsWith('instrument_')).map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
             </div>
-            { (r.category.startsWith('purchased_') || ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r]))) && <details open={ ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r])) || undefined }><summary>Market-based instrument details</summary><div className="gl-grid">
+            <details open={ ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r])) || errors.some(e=>e.field.startsWith('lines.'+r.id+'.instrument_')) || undefined }><summary>Market-based instrument details (Scope 2 only)</summary><div className="gl-grid">
               { ACTIVITY_FIELDS.filter(s=>s.id.startsWith('instrument_')).map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
-            </div></details> }
+            </div></details>
             <Button type="button" className="gl-btn" variant="secondary" onClick={ () => edit( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</Button>
           </fieldset>
         ) ) }
