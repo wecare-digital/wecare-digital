@@ -173,7 +173,7 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
         <Button variant="ghost" disabled={dirty} onClick={disconnect}>Disconnect cloud</Button>
       </div>
       <p className="gl-hint">Cloud-opened cases are cleared from this tab when the session changes or you disconnect. Save local changes before leaving.</p>
-      {(!savedCase||dirty)&&<p className="gl-hint">Save a local case version first, then save its private snapshot.</p>
+      {(!savedCase||dirty)&&<p className="gl-hint">Save a local case version first, then save its private snapshot.</p>}
       {rows.length>0?<GlTable<Snapshot> label="Private snapshots" data={rows} columns={[
         {header:'Case',rowHeader:true,render:r=>r.title},
         {header:'Saved',render:r=>r.savedAt.slice(0,16).replace('T',' ')+' UTC'},
