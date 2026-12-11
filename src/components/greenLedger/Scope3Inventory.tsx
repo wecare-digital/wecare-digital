@@ -9,6 +9,7 @@ import { availableScope3Factors, buildScope3, emptyScope3, emptyScope3Line, expo
 import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import type { Boundary, CategoryState, EvidenceState, Scope3Form, Scope3Line, Scope3Report } from '../../lib/greenLedger/scope3';
+import { useMatterCountConfirm } from '../mattercount/useMatterCountConfirm';
 
 const categoryOptions=SCOPE3_CATEGORIES.map(c=>({value:String(c.id),label:c.id+'. '+c.name}));
 const states=[{value:'unassessed',label:'Not assessed'},{value:'included',label:'Included: relevant sources recorded'},{value:'not_applicable',label:'Not applicable'},{value:'excluded',label:'Excluded: explain why'}];
@@ -34,6 +35,7 @@ function download(filename:string,type:string,data:string) {
 }
 interface Props {initialForm?:Scope3Form;onReport?:(report:Scope3Report|null)=>void;profile?:MatterCountProfile;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}
 export default function Scope3Inventory({initialForm,onReport,profile,onPrepareRecord}:Props) {
+  const [ askConfirm, confirmDialog ] = useMatterCountConfirm();
   const [form,setForm]=React.useState<Scope3Form>(()=>initialForm??emptyScope3());
   const [category,setCategory]=React.useState(1);
   const [report,setReport]=React.useState<Scope3Report|null>(null);
@@ -73,7 +75,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
   React.useEffect(()=>{if(report)reportRef.current?.focus();else if(notice&&error)noticeRef.current?.focus();},[report,notice,error]);
   async function openFile(e:React.ChangeEvent<HTMLInputElement>) {
     const f=e.target.files?.[0];e.target.value='';if(!f)return;
-    if(dirty&&!window.confirm('Replace the current Scope 3 entries with this local file?'))return;
+    if(dirty&&!(await askConfirm('Replace the current Scope 3 entries with this local file?')))return;
     const epoch=++revision.current;
     try {
       if(f.size>SCOPE3_MAX_IMPORT*4)throw Error('The file is too large.');
@@ -81,12 +83,12 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
       const built=importScope3(text);setForm(built.inputs);setReport(built);onReport?.(built);setDirty(false);setError(built.errors.length>0);setNotice('File opened. Results were rebuilt using the current reviewed registry. '+built.errors.join(' '));
     }catch(e){if(epoch!==revision.current)return;setError(true);setNotice(e instanceof Error?e.message:'File could not be read.');}
   }
-  function clear() {
-    if(dirty&&!window.confirm('Clear this Scope 3 inventory from the page?'))return;
+  async function clear() {
+    if(dirty&&!(await askConfirm('Clear this Scope 3 inventory from the page?')))return;
     revision.current++;setForm(emptyScope3());setReport(null);onReport?.(null);setCategory(1);setDirty(false);setNotice('Inventory cleared.');setError(false);
   }
   const knownCategories=form.categories.filter(c=>c.state!=='unassessed').length;
-  return <div className="gl-wrap" data-gl-tool="scope3">
+  return <div className="gl-wrap" data-gl-tool="scope3">{confirmDialog}
     <GreenLedgerStyles/>
     <div className="gl-no-print">
       <h2>Scope 3 value chain inventory</h2>
@@ -95,7 +97,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
       <div className="gl-import"><label htmlFor="mc-s3-import" className="gl-label">Open Scope 3 inventory (JSON)</label><input id="mc-s3-import" type="file" className="gl-file" data-public-file-field="" accept="application/json,.json" onChange={openFile}/></div>
       <fieldset className="gl-fieldset">
         <legend>1. Reporting organisation and boundary</legend>
-        {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={()=>{if(form.lines.length&&!window.confirm('Apply profile details? Existing activity dates and records will not change.'))return;mutate(f=>({...f,context:{organisation:profile.organisation||f.context.organisation,periodStart:profile.periodStart||f.context.periodStart,periodEnd:profile.periodEnd||f.context.periodEnd,boundary:profile.boundary||f.context.boundary,boundaryNote:profile.boundaryNote||f.context.boundaryNote}}));}}>Use workspace profile</Button></div>}
+        {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={async()=>{if(form.lines.length&&!(await askConfirm('Apply profile details? Existing activity dates and records will not change.')))return;mutate(f=>({...f,context:{organisation:profile.organisation||f.context.organisation,periodStart:profile.periodStart||f.context.periodStart,periodEnd:profile.periodEnd||f.context.periodEnd,boundary:profile.boundary||f.context.boundary,boundaryNote:profile.boundaryNote||f.context.boundaryNote}}));}}>Use workspace profile</Button></div>}
         <p className="gl-hint">Use the same reporting period and consolidation approach as your Scope 1 and 2 inventory. Dates use YYYY-MM-DD.</p>
         <div className="gl-grid">
           <Field id="mc-s3-org" label="Organisation" value={form.context.organisation} onChange={v=>context('organisation',v)}/>
@@ -127,7 +129,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
       </fieldset>
       <fieldset className="gl-fieldset">
         <legend>3. Activity records for category {category}</legend>
-        <p className="gl-hint">Keep quantities in the factor's unit. Do not count Scope 1 or 2 emissions or another Scope 3 category again. Provide an evidence reference, not a private file or account number. Use a factor only if its activity and boundary match your record.</p>
+        <p className="gl-hint">Keep quantities in the factor&apos;s unit. Do not count Scope 1 or 2 emissions or another Scope 3 category again. Provide an evidence reference, not a private file or account number. Use a factor only if its activity and boundary match your record.</p>
         {rows.map((r,index)=>{
           const choices=factors.filter(f=>f.scope3_category===category);
           const selected=choices.find(f=>f.id===r.factorId&&f.version===r.factorVersion);
@@ -147,8 +149,8 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
               <Choice id={id+'-evidence'} label="Supporting record" options={evidenceStates} value={r.evidence} onChange={v=>line(r.id,{evidence:v as EvidenceState})}/>
               <Field id={id+'-ref'} label="Evidence reference or page" max={300} value={r.reference} onChange={v=>line(r.id,{reference:v})}/>
             </div>
-            <Scope3QuantityHelper category={category} id={id+'-derived'} onApply={v=>{
-              if(!window.confirm('Replace quantity and unit with the derived activity and record its calculation in the source note?'))return;
+            <Scope3QuantityHelper category={category} id={id+'-derived'} onApply={async v=>{
+              if(!(await askConfirm('Replace quantity and unit with the derived activity and record its calculation in the source note?')))return;
               // Keep prior source text; refuse rather than truncate supporting evidence.
               const note=[r.source,v.trace].filter(Boolean).join(' ');
               if(note.length>300){setError(true);setNotice('Source note is too long to preserve the derivation. Shorten it first.');return;}

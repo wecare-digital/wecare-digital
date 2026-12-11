@@ -8,6 +8,7 @@ import {buildResourceRegister,emptyResourceForm,emptyResourceRow,importResources
 import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import type {ResourceForm,ResourceRow,ResourceReport} from '../../lib/greenLedger/resources';
+import { useMatterCountConfirm } from '../mattercount/useMatterCountConfirm';
 
 function Field({id,label,value,onChange,max=120,decimal=false}:{id:string;label:string;value:string;onChange:(v:string)=>void;max?:number;decimal?:boolean}) {
   return <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor={id} className="gl-label">{label}</label><input id={id} type="text" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" autoComplete="off" maxLength={max} inputMode={decimal?'decimal':'text'} value={value} onChange={e=>onChange(e.target.value)}/></div></div>;
@@ -20,6 +21,7 @@ function download(name:string,type:string,value:string) {
   const url=URL.createObjectURL(new Blob([value],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export default function ResourceLedger({profile,initialForm,onPrepareRecord}:{profile?:MatterCountProfile;initialForm?:ResourceForm;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}){
+  const [ askConfirm, confirmDialog ] = useMatterCountConfirm();
   const [form,setForm]=React.useState<ResourceForm>(()=>initialForm??emptyResourceForm());
   const [report,setReport]=React.useState<ResourceReport|null>(null);
   const [notice,setNotice]=React.useState('');
@@ -34,19 +36,19 @@ export default function ResourceLedger({profile,initialForm,onPrepareRecord}:{pr
   const build=()=>{try{setReport(buildResourceRegister(form));setNotice('Register rebuilt from your records.');setError(false);}catch(e){setReport(null);setError(true);setNotice(e instanceof Error?e.message:'Invalid record.');}};
   const open=async(e:React.ChangeEvent<HTMLInputElement>)=>{
     const f=e.target.files?.[0];e.target.value='';if(!f)return;
-    if(dirty&&!window.confirm('Replace current water and waste records?'))return;const epoch=++revision.current;
+    if(dirty&&!(await askConfirm('Replace current water and waste records?')))return;const epoch=++revision.current;
     try{if(f.size>4_000_000)throw Error('File is too large.');const t=await f.text();if(epoch!==revision.current)return;const r=importResources(t);setForm(r.inputs);setReport(r);setDirty(false);setNotice('Register opened and rebuilt.');setError(false);}
     catch(e){if(epoch!==revision.current)return;setError(true);setNotice(e instanceof Error?e.message:'File could not be opened.');}
   };
-  const clear=()=>{if(dirty&&!window.confirm('Clear current water and waste records?'))return;revision.current++;setForm(emptyResourceForm());setReport(null);setNotice('Register cleared.');setError(false);setDirty(false);};
+  const clear=async()=>{if(dirty&&!(await askConfirm('Clear current water and waste records?')))return;revision.current++;setForm(emptyResourceForm());setReport(null);setNotice('Register cleared.');setError(false);setDirty(false);};
   React.useEffect(()=>{if(report)heading.current?.focus();else if(error&&notice)feedback.current?.focus();},[report,error,notice]);
-  return <div className="gl-wrap" data-gl-tool="resources"><GreenLedgerStyles/>
+  return <div className="gl-wrap" data-gl-tool="resources">{confirmDialog}<GreenLedgerStyles/>
     <div className="gl-no-print">
       <h2>Water and waste activity register</h2>
       <p>Keep a separate record of water withdrawal, discharge, consumption and reuse, or waste generated and treatment routes. No emission factors, water balance or regulatory conclusions are assumed. Data stays in this tab until you export it.</p>
       <div className="gl-import"><label className="gl-label" htmlFor="mc-res-import">Open saved resource register (JSON)</label><input id="mc-res-import" type="file" className="gl-file" data-public-file-field="" accept=".json,application/json" onChange={open}/></div>
       <fieldset className="gl-fieldset"><legend>Organisation and period</legend>
-      {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={()=>{if(form.rows.length&&!window.confirm('Apply profile details? Existing activity dates and records will not change.'))return;mutate(f=>({...f,organisation:profile.organisation||f.organisation,start:profile.periodStart||f.start,end:profile.periodEnd||f.end}));}}>Use workspace profile</Button></div>}
+      {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={async()=>{if(form.rows.length&&!(await askConfirm('Apply profile details? Existing activity dates and records will not change.')))return;mutate(f=>({...f,organisation:profile.organisation||f.organisation,start:profile.periodStart||f.start,end:profile.periodEnd||f.end}));}}>Use workspace profile</Button></div>}
       <div className="gl-grid">
         <Field id="mc-res-org" label="Organisation" value={form.organisation} onChange={v=>mutate(f=>({...f,organisation:v}))}/>
         <Field id="mc-res-start" label="Period start (YYYY-MM-DD)" max={10} value={form.start} onChange={v=>mutate(f=>({...f,start:v}))}/>

@@ -63,6 +63,10 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-banner{border:2px dashed var(--gl-forest);padding:8px 12px;border-radius:8px;background:var(--gl-tint)}
         .gl-page .gl-headline{font-size:clamp(19px,2.4vw,24px);font-weight:700;color:var(--gl-forest);background:var(--gl-lime);padding:12px 14px;border-radius:10px}
         .gl-page .gl-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:10px 0;border:1px solid var(--gl-hairline);border-radius:8px}
+        /* Tables with four or more columns keep a readable width and scroll inside their focusable region
+           on narrow screens, instead of squeezing cells until words break letter by letter. */
+        .gl-page .gl-table.gl-table-wide td,.gl-page .gl-table.gl-table-wide th{overflow-wrap:normal;word-break:normal;min-width:7.5rem}
+        .gl-page .gl-table.gl-cols-4{min-width:36rem!important}.gl-page .gl-table.gl-cols-5{min-width:44rem!important}.gl-page .gl-table.gl-cols-6,.gl-page .gl-table.gl-cols-7,.gl-page .gl-table.gl-cols-8{min-width:52rem!important}
         .gl-page .gl-table{border-collapse:collapse;width:100%;font-size:16px}
         /* Global CSS sets white-space:nowrap on cells; cells here must wrap so tables reflow at 320px. */
         .gl-page .gl-table th,.gl-page .gl-table td{text-align:start;vertical-align:top;padding:var(--public-table-cell-block) var(--public-table-cell-inline);border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere;white-space:normal}
@@ -94,6 +98,7 @@ export default function GreenLedgerStyles() {
           .gl-page .gl-report{border:0;padding:0;overflow:visible}
           .gl-page .gl-wrap{padding:0;max-width:none;font-size:11pt}
           .gl-page .gl-table-wrap{overflow:visible;border:0}
+          .gl-page .gl-table.gl-table-wide{min-width:0!important}
           .gl-page .gl-report section{break-inside:avoid-page}
           .gl-page .gl-watermark{position:fixed;color:rgba(0,0,0,.18)}
           .gl-page .gl-print-only{display:block}
