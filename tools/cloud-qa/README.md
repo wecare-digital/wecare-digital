@@ -1,26 +1,18 @@
-# WECARE.DIGITAL cloud QA
+# Cloud QA and operations (Phase 3)
 
-This on-demand AWS CodeBuild project is deliberately independent of the production release pipeline and any particular developer's Mac.
+The AWS CodeBuild project wecare-cloud-qa is separate from production CI/CD. Use the [CodeBuild project](https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/wecare-cloud-qa?region=us-east-1) from any authorized device; it also has a daily 09:00 Asia/Kolkata schedule.
 
-## Run from any device
+## Scope and safeguards
 
-1. Sign in to the authorized AWS account using your approved authentication method.
-2. Open [CodeBuild project wecare-cloud-qa](https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/wecare-cloud-qa?region=us-east-1).
-3. Select **Start build**. Read the build status and CloudWatch logs. Do not add buildspec, role, image or environment overrides.
-4. Look for `QA_RESULT`, `OTEL_QA` and `QA_SUMMARY`. The suite's exit status and individual check records distinguish execution failures from reported findings.
+- One small Linux build at a time; 15-minute timeout, 7-day QA log retention, no privileged mode and no permanent server. The QA role only writes its own logs. Scheduler role only starts this project; no automatic retries.
+- Registered public routes: anonymous read-only HTTP and mobile browser smoke. Home/shop desktop/mobile axe checks, public API health, selected dependency manifests, bounded offline Lighthouse and k6 fixtures. Not authenticated live testing, full WCAG certification, field performance, or backend capacity testing.
+- Business regression: download source at the observed deployed revision, extract a bounded set of public source files, install hash-pinned Python CI dependencies, and run selected website auth/ownership/legal/checkout/payment/request fixtures with simulated AWS/provider clients. Use dummy credentials, disable metadata and credential files, and deny external Python socket operations and subprocess audit events. Allow local socket creation and ephemeral loopback bind only for runtime capability checks. This is a trusted-fixture guard, not an OS-level sandbox. Never use actual customer tokens, payment credentials, OTPs, or messages.
+- OpenTelemetry spans cover QA operations and summarize to CloudWatch. Existing production X-Ray is separate; this QA project does not install runtime instrumentation in production functions.
+- Read `QA_SUMMARY`, `QA_RESULT`, `OTEL_QA`, `BUSINESS_REGRESSIONS`, `PUBLIC_INVENTORY`, `PUBLIC_BROWSER_SMOKE` and `LIGHTHOUSE_DIAGNOSTICS` log markers. Saved Logs Insights queries are on demand; no continuously refreshed paid log-query dashboard.
+- Lighthouse reports an offline controlled snapshot and a 90+ performance target. A successfully executed audit does not mean the target passed. Per-asset unused-resource findings are candidates for measured source-level optimization, not authorization to delete CSS or JS.
 
-The build is manual, limited to one concurrent small Linux build and 15 minutes, with 7-day log retention. It uses no permanent server, no VPC/NAT gateway, no Docker privileged mode, no S3 artifacts, no paid WAF and no production API credentials. The build role can write only to its own log group.
+## Deployment
 
-## Scope
+The readable source is `run.sh`. The CloudFormation template embeds the same script as deterministic gzip/base64 plus SHA-256 validation because CodeBuild limits inline buildspec size. The runner is not dependent on a temporary branch or workstation. For each update, review and test source first, regenerate the compressed payload and checksum, and update the dedicated stack. The operations template includes scheduled QA, restricted role, build-failure, scheduler-delivery and backup-copy-failure alerts using existing notifications. Existing platform health dashboard is reused.
 
-- Public site: anonymous, revision-pinned GET-only observations of home and shop on desktop/mobile. Third-party calls and other URLs blocked. Accessibility findings and lab timings are reported, not a full certification.
-- Bruno, Lighthouse and k6: isolated synthetic loopback fixture, no load testing of live services.
-- Trivy: high/critical dependency findings from public root npm and CI Python manifests for the observed deployed revision. Not a full security audit.
-- OpenTelemetry: manual test-operation spans exported to an in-memory exporter and summarized in the QA log. Does not instrument production Lambdas or ship customer data to a telemetry vendor.
-- Public package and release downloads are performed only during a build. Selected top-level package versions are pinned; transitive npm resolution is not yet locked in this cloud setup.
-
-CloudFormation source: `cloudformation.json`. The buildspec fetches `run.sh` from the immutable Git commit referenced in the template. To update, review and commit the script, then update that reference and the dedicated stack; never change the production CI or release service role.
-
-CloudWatch logs expire after 7 days. Use your approved internal evidence repository if longer retention is required. This project is a test runner rather than an interactive cloud IDE; source editing continues in GitHub or your chosen development environment.
-
-Compute and log usage can incur AWS charges. Do not schedule or repeatedly run the project without reviewing budget and coverage. Do not use production API credentials or configure production load tests.
+No production workflow files, production Lambda environment, backup permissions, API access rules, or live application code are modified by these QA stacks. Actual production end-to-end provider tests require a dedicated test tenant and test credentials. AWS usage remains metered; do not raise the concurrency, schedule frequency, or timeout without reviewing cost and coverage.
