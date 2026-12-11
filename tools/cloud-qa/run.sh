@@ -78,7 +78,7 @@ cat > offline-test.py <<'TEST_PY'
 import sys,os,json,unittest,importlib.util,io
 blocked=[]
 def offline(event,args):
- if event in {'socket.connect','socket.getaddrinfo','socket.gethostbyname','socket.gethostbyname_ex','socket.getnameinfo','socket.sendto','socket.sendmsg','subprocess.Popen','os.system','os.posix_spawn','os.exec'}:
+ if event.startswith(('socket.','subprocess.')) or event in {'os.system','os.posix_spawn','os.exec'}:
   blocked.append(event)
   raise PermissionError('External network and child processes forbidden in business regression')
 sys.addaudithook(offline)
