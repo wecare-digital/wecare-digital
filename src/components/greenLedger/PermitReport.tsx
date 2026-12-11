@@ -17,9 +17,7 @@ const LIMIT_TEXT = { EXCEEDS: 'Over your entered limit', NOT_EXCEEDED: 'Not over
 const MONITOR_TEXT = { UNKNOWN: 'UNKNOWN', NO_MEASUREMENT: 'No measurement entered', ON_TIME: 'Next date not passed', OVERDUE: 'Next date passed' } as const;
 const EVIDENCE_TEXT: Record<string, string> = { held: 'Held', missing: 'Missing', none: 'None exists' };
 const KIND_TEXT: Record<string, string> = {
-  RENEWAL_START: 'Renewal window starts',
   RENEWAL_TARGET: 'Planned renewal date',
-  EXPIRY: 'End date',
   ACTION_DUE: 'Action due',
   MONITORING_DUE: 'Next measurement',
 };
@@ -91,10 +89,8 @@ const PermitReport: React.FC<Props> = ( { reg, headingRef, onDownloadJson, onDow
         { reg.permits.length === 0 ? <p>No permits entered.</p> : (
           <GlTable label="Permits and renewal dates" data={ reg.permits } columns={ [
             { header: 'Permit', rowHeader: true, render: ( { row } ) => <>{ row.id }: <Val text={ row.reference || row.permit_type } />{ row.authority ? ` (${ row.authority })` : '' }</> },
-            { header: 'Valid to', render: ( { row } ) => <Val text={ row.valid_to } /> },
-            { header: 'Days to end date', render: ( { renewal } ) => <Val text={ renewal.days_to_expiry === null ? null : String( renewal.days_to_expiry ) } /> },
-            { header: 'Renewal window starts', render: ( { renewal } ) => <Val text={ renewal.renewal_start } /> },
-            { header: 'State', render: ( { renewal } ) => renewal.state === 'UNKNOWN' ? <Unknown /> : RENEWAL_STATE_TEXT[ renewal.state ] },
+            { header: 'Planned renewal date', render: ( { row } ) => <Val text={ row.renewal_target_date } /> },
+            { header: 'Renewal status', render: ( { renewal } ) => renewal === 'UNKNOWN' ? <Unknown /> : RENEWAL_STATE_TEXT[ renewal ] },
             { header: 'Permit document', render: ( { row } ) => <Val text={ EVIDENCE_TEXT[ row.evidence_status ] } /> },
           ] } />
         ) }

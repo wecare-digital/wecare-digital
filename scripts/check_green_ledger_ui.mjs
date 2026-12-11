@@ -522,7 +522,7 @@ try {
   });
   check('permit form: unique ids, every control labelled, every field has a "Why do we need this?" disclosure', () => {
     ok(new Set(permitIds).size === permitIds.length, `duplicate ids: ${permitIds.filter((x, i) => permitIds.indexOf(x) !== i).join(', ')}`);
-    ok(permitCtl.length >= 35, `expected at least 35 controls, found ${permitCtl.length}`);
+    ok(permitCtl.length >= 33, `expected at least 35 controls, found ${permitCtl.length}`);
     for (const c of permitCtl) {
       const id = attr(c, 'id');
       ok(id && permitLabelFors.has(id), `control ${id} has no <label for>`);
@@ -595,7 +595,7 @@ try {
     return { reg, html, text: textOf(html) };
   };
   const permitFilled = m.permits.emptyPermitForm();
-  permitFilled.permits = [{ ...m.permits.emptyPermit('P1'), reference: 'SYN-1', valid_to: '2026-03-31', renewal_lead_days: '60' }, m.permits.emptyPermit('P2')];
+  permitFilled.permits = [{ ...m.permits.emptyPermit('P1'), reference: 'SYN-1', renewal_target_date: '2026-03-31' }, m.permits.emptyPermit('P2')];
   permitFilled.parameters = [{ ...m.permits.emptyParameter('R1'), permit_id: 'P1', name: 'Param A', unit: 'mg/L', limit_type: 'maximum', limit: '100', monitoring_days: '30' }];
   permitFilled.measurements = [
     { ...m.permits.emptyMeasurement('M1'), parameter_id: 'R1', date: '2026-02-10', value: '120', unit: 'mg/L' },
@@ -616,7 +616,7 @@ try {
       ok(total === good, `${total - good} UNKNOWN cells lack the symbol or the word`);
       if (name === 'partly filled') {
         ok(total > 0, 'no UNKNOWN cells rendered');
-        ok(text.includes('Over your entered limit') && text.includes('Renewal due: window open'), 'derived states missing');
+        ok(text.includes('Over your entered limit') && text.includes('Planned renewal date ahead'), 'derived states missing');
         ok(!/compliant|within permit|in compliance/i.test(text), 'compliance wording');
       }
     });
@@ -625,9 +625,11 @@ try {
     const { reg } = permitHtml(permitFilled, '2026-01-01');
     ok(/UNKNOWN/.test(m.permits.exportPermitCsv(reg, 'permits')), 'CSV must write UNKNOWN');
     ok(/,UNKNOWN,/.test(m.permits.exportPermitCsv(reg, 'measurements')), 'measurement CSV must write UNKNOWN');
-    ok(JSON.parse(m.permits.exportPermitJson(reg)).inputs.permits[1].valid_to === '', 'JSON keeps blank entries blank');
+    const permits = JSON.parse(m.permits.exportPermitJson(reg)).inputs.permits;
+    ok(permits[1].renewal_target_date === '', 'JSON keeps blank entries blank');
+    ok(!('valid_to' in permits[0]) && !('renewal_lead_days' in permits[0]), 'JSON must omit retired fields');
     const ics = m.permits.exportPermitIcs(reg);
-    ok(/BEGIN:VEVENT/.test(ics) && !/https?:|ATTACH|URL[:;]/i.test(ics), 'calendar file must hold events and no links');
+    ok(/BEGIN:VEVENT/.test(ics) && !/https?:|ATTACH|URL[:;]|EXPIRY|End date of permit/i.test(ics), 'calendar file must hold planned events without expiry or links');
   });
   // ---------------------------------------------------------------- Scope 1 and 2 inventory
   const s12Src = readFileSync('src/components/greenLedger/Scope12Inventory.tsx', 'utf8');

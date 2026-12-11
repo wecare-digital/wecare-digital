@@ -1,5 +1,6 @@
 /** Customer opt-in storage for validated local MatterCount JSON exports. No implicit cloud sync. */
 import React from 'react';
+import {useConfirm} from '../../contexts/ConfirmContext';
 import Button from '../ui/Button';
 import ActionLink from '../ui/ActionLink';
 import ContextualFeedback from '../ui/ContextualFeedback';
@@ -29,6 +30,7 @@ function toBase64(bytes:ArrayBuffer){
   return btoa(value);
 }
 export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRecord,onDisconnect}:{pendingRecord?:RebuiltRecord['record']|null;onClearRecord?:()=>void;onOpenRecord?:(record:RebuiltRecord)=>void;onDisconnect?:()=>void}={}){
+  const confirm=useConfirm();
   const [connected,setConnected]=React.useState(false);
   const [busy,setBusy]=React.useState(false);
   const [notice,setNotice]=React.useState<Notice|null>(null);
@@ -97,13 +99,18 @@ export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRec
   });
   const usePending=()=>void run(async()=>{
     check();if(!pendingRecord)return;
-    if(local&&!window.confirm('Replace the currently prepared record and its unsaved evidence references?'))return;
+    if(local&&!(await confirm('Replace the currently prepared record and its unsaved evidence references?')))return;
+    check();
     const next=rebuildRecord(pendingRecord);setLocal(next);setAttachments([]);setTitle(RECORD_LABELS[next.kind]);pending.current=null;onClearRecord?.();
     setNotice({ok:true,title:'Current report prepared.',detail:'Review the title and references. Saving remains an explicit action.'});
   });
   const openInTool=()=>void run(async()=>{
     check();if(!stored||!onOpenRecord)return;
-    if(!window.confirm('Open this private snapshot in its original tool? This replaces the current entries in that tool. The reopened form will be cleared on private-record disconnection.'))return;
+    if(!(await confirm({
+      title:'Open private snapshot',
+      message:'Opening this snapshot replaces the entries in its original tool. Disconnecting private records clears the reopened form.',
+      confirmText:'Open snapshot'
+    })))return;
     const built=rebuildRecord(stored.record);check();onOpenRecord(built);
   });
   const pickAttachments=(files:File[])=>void run(async()=>{
@@ -175,7 +182,7 @@ export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRec
       {after&&<Button variant="secondary" disabled={busy} onClick={()=>void run(()=>load(after))}>Load more records</Button>}
       {selected&&stored&&<section aria-label="Selected private environmental snapshot">
         <h3>{selected.title}</h3><p className="gl-hint">Server-rebuilt immutable snapshot. Not independently verified.</p>{onOpenRecord&&<div className="gl-actions"><Button variant="primary" disabled={busy} onClick={openInTool}>Open in original tool</Button></div>}
-        <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();download('mattercount-'+selected.kind+'.json',new Blob([JSON.stringify(stored.record,null,2)+'\n'],{type:'application/json'}));})}>Download record JSON</Button><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();download('mattercount-'+selected.kind+'-evidence-index.json',new Blob([JSON.stringify({recordId:selected.recordId,snapshotId:selected.snapshotId,attachments:stored.attachments},null,2)+'\n'],{type:'application/json'}));})}>Download evidence index</Button></div>
+        <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();const record=stored.kind==='permits'?rebuildRecord(stored.record).record:stored.record;download('mattercount-'+selected.kind+'.json',new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'}));})}>Download record JSON</Button><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();download('mattercount-'+selected.kind+'-evidence-index.json',new Blob([JSON.stringify({recordId:selected.recordId,snapshotId:selected.snapshotId,attachments:stored.attachments},null,2)+'\n'],{type:'application/json'}));})}>Download evidence index</Button></div>
         {stored.attachments.length>0&&<div className="gl-grid">
           <Select label="Saved evidence reference" menuClassName="public-checkout-select" value={rowId} options={[{value:'',label:'Choose reference'},...stored.attachments.map(a=>({value:a.id,label:a.fileName+(a.reference?' — '+a.reference:'')}))]} disabled={busy} onChange={v=>{setRowId(v);setScan('');setPdf(null);}}/>
           <div className="gl-field"><label htmlFor="mc-record-pdf" className="gl-label">Matching original PDF</label><input id="mc-record-pdf" type="file" accept=".pdf,application/pdf" className="gl-file" data-public-file-field="" disabled={busy||!row} onChange={e=>{setPdf(e.target.files?.[0]||null);e.target.value='';}}/>{pdf&&<p className="gl-hint">{pdf.name}</p>}</div>

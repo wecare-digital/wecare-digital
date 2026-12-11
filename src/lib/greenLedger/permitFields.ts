@@ -84,23 +84,6 @@ export const PERMIT_FIELDS: readonly FieldSpec[] = [
     collect: 'The start of the validity period on the permit.',
   },
   {
-    id: 'valid_to',
-    label: 'Valid to',
-    kind: 'text',
-    maxLength: 10,
-    help: `The last day the permit applies, copied from the document. Days to expiry and renewal dates are counted from this date. The tool never works out a validity period itself. ${ DATE_HELP }`,
-    collect: 'The end of the validity period on the permit.',
-  },
-  {
-    id: 'renewal_lead_days',
-    label: 'Renewal lead time',
-    unit: 'days',
-    kind: 'integer',
-    maxLength: 4,
-    help: 'How many days before the end date you want to start renewing. You choose this, for example from the authority\'s instructions or your own plan. The tool supplies no value.',
-    collect: 'How many days before expiry you plan to start renewal.',
-  },
-  {
     id: 'renewal_target_date',
     label: 'Date you plan to submit the renewal',
     kind: 'text',
