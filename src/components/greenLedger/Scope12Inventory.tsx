@@ -17,6 +17,9 @@ import Button from '../ui/Button';
 import {
   buildScope12Inventory,
   buildScope12ExportRecord,
+  reviewedScope12Bases,
+  REVIEWED_METHOD_AUTO,
+  REVIEWED_METHOD_VERSION,
   emptyActivity,
   emptyScope12Form,
   exportScope12Csv,
@@ -135,6 +138,8 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
   const patchLine = ( rowId: string, id: string, v: string ): void =>
     edit( ( f ) => ( { ...f, lines: f.lines.map( ( r ) => ( r.id === rowId ? { ...r, [ id ]: v } : r ) ) } ) );
 
+  const bases=reviewedScope12Bases(form.context);
+  const guidedSpec:FieldSpec={id:'reviewed-method',label:'Choose greenhouse gas basis for guided factor matching',kind:'select',options:[{value:'',label:'Choose basis'},...bases.map(b=>({value:b,label:b}))],help:'When you select a basis, each line must match exactly one active reviewed factor for its geography, dates, activity and unit. Ambiguities remain UNKNOWN.',collect:'The greenhouse gas basis required for your report.'};
   const control = ( key: string, spec: FieldSpec, value: string, onChange: ( v: string ) => void ): React.ReactNode =>
     spec.kind === 'select'
       ? <SelectField key={ key } idBase={ `s12.${ key }` } spec={ spec } value={ value } options={ spec.options ?? [] } onChange={ onChange } error={ errorFor( key ) } />
@@ -181,6 +186,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
           <div className="gl-grid">
             { CONTEXT_FIELDS.filter(s=>!['method_id','method_version','gwp_basis'].includes(s.id)).map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
           </div>
+          {bases.length>0?<SelectField idBase="s12.guided-method" spec={guidedSpec} value={form.context.method_id===REVIEWED_METHOD_AUTO?form.context.gwp_basis:''} options={guidedSpec.options??[]} onChange={v=>edit(f=>({...f,context:{...f.context,method_id:v?REVIEWED_METHOD_AUTO:'',method_version:v?REVIEWED_METHOD_VERSION:'',gwp_basis:v}}))}/>:<p className="gl-hint">No reviewed methods match the stated geography and reporting period yet.</p>}
           <details open={ Boolean(form.context.method_id || form.context.method_version || form.context.gwp_basis) || undefined }><summary>Calculation method and GWP details (advanced)</summary><p className="gl-hint">Activity records can be collected first. Choose method details only when a reviewed factor is applicable.</p><div className="gl-grid">
             { CONTEXT_FIELDS.filter(s=>['method_id','method_version','gwp_basis'].includes(s.id)).map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
           </div></details>

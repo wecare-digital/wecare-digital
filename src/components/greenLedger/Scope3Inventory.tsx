@@ -1,4 +1,5 @@
 import React from 'react';
+import Scope3QuantityHelper from './Scope3QuantityHelper';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
@@ -146,6 +147,13 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
               <Choice id={id+'-evidence'} label="Supporting record" options={evidenceStates} value={r.evidence} onChange={v=>line(r.id,{evidence:v as EvidenceState})}/>
               <Field id={id+'-ref'} label="Evidence reference or page" max={300} value={r.reference} onChange={v=>line(r.id,{reference:v})}/>
             </div>
+            <Scope3QuantityHelper category={category} id={id+'-derived'} onApply={v=>{
+              if(!window.confirm('Replace quantity and unit with the derived activity and record its calculation in the source note?'))return;
+              // Keep prior source text; refuse rather than truncate supporting evidence.
+              const note=[r.source,v.trace].filter(Boolean).join(' ');
+              if(note.length>300){setError(true);setNotice('Source note is too long to preserve the derivation. Shorten it first.');return;}
+              line(r.id,{quantity:v.value,unit:v.unit,source:note,factorId:'',factorVersion:''});
+            }}/>
             {selected&&<p className="gl-hint">Factor: {selected.name}; {selected.factor_value} {selected.unit_out}/{selected.unit_in}. Boundary: {selected.boundary}. Method: {selected.calculation_method} {selected.calculation_method_version}. GWP: {selected.gwp_basis}. Source: {selected.source_document}, {selected.source_locator}.</p>}
             <Button variant="secondary" onClick={()=>mutate(old=>({...old,lines:old.lines.filter(l=>l.id!==r.id)}))}>Remove activity {index+1}</Button>
           </fieldset>;
