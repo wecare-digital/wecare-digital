@@ -23,7 +23,10 @@ export function createLocalOcr(language:OcrLanguage='eng'){
  const get=()=>initialising??(initialising=(async()=>{
   const api=await loadApi();if(closed)throw Error('OCR cancelled.');
   const path=new URL(base,window.location.origin).href;
-  const w=await api.createWorker(language,1,{workerPath:path+'worker.min.js',corePath:path+'core/tesseract-core-lstm.wasm.js',langPath:path+'lang',workerBlobURL:false,cacheMethod:'none',legacyCore:false,legacyLang:false,gzip:true,errorHandler:()=>{}});
+  // Tesseract's first language has recognition priority. Bengali-first preserves native digits;
+  // English remains loaded for Latin-script units (kWh, kg, etc.).
+  const primary=language==='eng+ben'?'ben+eng':language;
+  const w=await api.createWorker(primary,1,{workerPath:path+'worker.min.js',corePath:path+'core/tesseract-core-lstm.wasm.js',langPath:path+'lang',workerBlobURL:false,cacheMethod:'none',legacyCore:false,legacyLang:false,gzip:true,errorHandler:()=>{}});
   if(closed){void w.terminate().catch(()=>{});throw Error('OCR cancelled.');}
   worker=w;return w;
  })());
