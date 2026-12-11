@@ -45,6 +45,35 @@ function assembleGlobalStyles(root) {
     workspace: join(ORDER),
   };
 }
+// A public page has no staff Layout wrapper. Remove only positively scoped
+// rules from its generated variant; mixed selector lists, globals, keyframes
+// and unsupported nesting remain intact. Preserve original public and workspace
+// variants byte-for-byte for private handoff and authenticated routes.
+function pruneStaffLayoutRules(css) {
+  // Use the PostCSS version already pinned by Next in the root lockfile.
+  const postcss = require(require.resolve('postcss', { paths: [path.dirname(require.resolve('next/package.json'))] }));
+  const tree = postcss.parse(css);
+  let removed = 0;
+  tree.walkRules(rule => {
+    let parent = rule.parent;
+    while (parent && parent.type !== 'root') {
+      if (parent.type !== 'atrule' || !['media','supports'].includes(parent.name.toLowerCase())) return;
+      parent = parent.parent;
+    }
+    if (!parent || rule.nodes.some(node => node.type !== 'decl' && node.type !== 'comment')) return;
+    if (rule.selectors.every(selector => /^\.layout(?=$|[ \t\r\n\f.:#\[>+~])/.test(selector.trim()))) {
+      rule.remove(); removed++;
+    }
+  });
+  return { css: tree.toString(), removed };
+}
+function compilePublicLiteStyles(root) {
+  const {css, removed} = pruneStaffLayoutRules(assembleGlobalStyles(root).public);
+  assert.ok(removed > 0, 'Expected staff layout CSS rules');
+  const result = require('esbuild').transformSync(css, {loader:'css', minify:true, legalComments:'inline'});
+  assert.equal(result.warnings.length, 0, JSON.stringify(result.warnings));
+  return result.code;
+}
 function compileGlobalStyles(root) {
   const esbuild = require('esbuild');
   const assembled = assembleGlobalStyles(root);
@@ -69,6 +98,15 @@ function globalStylesheetUrls(root, versioned) {
     return [name, '/vendor/' + filename];
   }));
 }
+function publicLiteStylesheetUrl(root, versioned) {
+  // Development stays on the full stable alias for hot reload.
+  if (!versioned) return '/vendor/global-public.css';
+  const vendor = path.join(root, 'public', 'vendor');
+  const css = fs.readFileSync(path.join(vendor, 'global-public-lite.css'));
+  const filename = globalStylesheetName('public', css);
+  assert.ok(fs.readFileSync(path.join(vendor, filename)).equals(css), 'Versioned lite stylesheet bytes differ');
+  return '/vendor/' + filename;
+}
 function writeGlobalStyles(root, destination = path.join(root, 'public', 'vendor'), {versioned = true} = {}) {
   const variants = compileGlobalStyles(root);
   fs.mkdirSync(destination, { recursive: true });
@@ -79,7 +117,12 @@ function writeGlobalStyles(root, destination = path.join(root, 'public', 'vendor
     if (versioned) fs.writeFileSync(path.join(destination, globalStylesheetName(name, css)), css, 'utf8');
     console.log('global-css:', name, Buffer.byteLength(css), 'compiled bytes');
   }
+  const lite = compilePublicLiteStyles(root);
+  assert.ok(Buffer.byteLength(lite) < Buffer.byteLength(variants.public), 'Lite stylesheet must be smaller');
+  fs.writeFileSync(path.join(destination, 'global-public-lite.css'), lite, 'utf8');
+  if (versioned) fs.writeFileSync(path.join(destination, globalStylesheetName('public', lite)), lite, 'utf8');
+  console.log('global-css: public-lite', Buffer.byteLength(lite), 'compiled bytes');
   return variants;
 }
-module.exports = { EARLY, WORKSPACE, LATE, ORDER, assembleGlobalStyles, compileGlobalStyles, writeGlobalStyles, globalStylesheetName, globalStylesheetUrls };
+module.exports = { EARLY, WORKSPACE, LATE, ORDER, assembleGlobalStyles, compileGlobalStyles, writeGlobalStyles, globalStylesheetName, globalStylesheetUrls, pruneStaffLayoutRules, compilePublicLiteStyles, publicLiteStylesheetUrl };
 if (require.main === module) writeGlobalStyles(path.resolve(__dirname, '..'));

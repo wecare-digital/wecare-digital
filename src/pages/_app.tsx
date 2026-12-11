@@ -213,6 +213,8 @@ const AMPLIFY_UI_STYLESHEET = '/vendor/amplify-ui.css';
 // Next config pins the generated production variants to their content hashes.
 // Development uses the stable aliases so the existing CSS watcher still works.
 const GLOBAL_PUBLIC_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_PUBLIC_CSS || '/vendor/global-public.css';
+// Only the public chrome branch omits positively staff-scoped rules; private routes keep the full original.
+const GLOBAL_PUBLIC_LITE_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_PUBLIC_LITE_CSS || GLOBAL_PUBLIC_STYLESHEET;
 const GLOBAL_WORKSPACE_STYLESHEET = process.env.NEXT_PUBLIC_GLOBAL_WORKSPACE_CSS || '/vendor/global-workspace.css';
 
 /* `authTheme` MOVED TO src/components/AuthShell.tsx, together with AuthGate and the
@@ -807,7 +809,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The keys are placed after href. next/head dedupes by key, so a page that wants a
             different icon overrides this one instead of appending a second. */}
         <Head>
-          <link rel="stylesheet" href={ GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
+          <link rel="stylesheet" href={ GLOBAL_PUBLIC_LITE_STYLESHEET } key="global-css" />
           <link rel="icon" href={ FAVICON_URL } key="icon" />
           <link rel="apple-touch-icon" href={ LOGO_URL } key="apple-touch-icon" />
           {/* THE VIEWPORT, THEME COLOUR AND MANIFEST ARE OUT OF THE GATE TOO, for the favicon's
