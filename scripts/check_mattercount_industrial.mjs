@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {blankIndustrial,blankSite,blankEnergy,blankSupplier,buildIndustrial,importIndustrial,industrialWorkbook,supplierDraft,industrialSource} from '../src/lib/mattercount/industrialWorkspace.ts';
+import {blankIndustrial,blankSite,blankEnergy,blankSupplier,buildIndustrial,importIndustrial,industrialWorkbook,industrialReviewSummary,supplierDraft,industrialSource} from '../src/lib/mattercount/industrialWorkspace.ts';
 import {buildResourceRegister,emptyResourceForm,emptyResourceRow} from '../src/lib/greenLedger/resources.ts';
 import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
 const f=blankIndustrial();f.profile={organisation:'SYN org',periodStart:'2026-01-01',periodEnd:'2026-12-31',geography:'IN',boundary:'operational_control',boundaryNote:'Synthetic facility boundary'};f.sites=[{...blankSite('F1','IN'),name:'Plant',note:'Synthetic complete records',energy:'recorded',water:'recorded',waste:'recorded'}];f.coverageConfirmed=true;f.energy=[{...blankEnergy('E1'),site:'Plant',activity:'Electricity consumed',quantity:'1000',unit:'kWh',start:f.profile.periodStart,end:f.profile.periodEnd,reference:'Test bill'},{...blankEnergy('E2'),site:'Plant',activity:'Other net thermal input',quantity:'3.6',unit:'GJ',start:f.profile.periodStart,end:f.profile.periodEnd,reference:'Test heat meter'}];
@@ -9,4 +9,20 @@ f.suppliers=[{...blankSupplier('S1'),supplier:'SYN supplier',material:'Steel',si
 const r=buildIndustrial(f);assert.equal(r.metrics.find(x=>x.key==='energy').value,'2');assert.equal(r.metrics.find(x=>x.key==='water').value,'1');assert.equal(r.metrics.find(x=>x.key==='water_withdrawal').value,null);assert.equal(r.metrics.find(x=>x.key==='waste').value,'0.5');assert.equal(r.metrics[0].value,null);assert.equal(r.intensities.find(x=>x.metric==='Energy consumed').perOutput,'0.2');assert.equal(r.suppliers[0].ready,true);assert.equal(r.suppliers[0].factorReady,false);assert.equal(supplierDraft(f,f.suppliers[0]).rightsConfirmed,false);
 const clone=x=>JSON.parse(JSON.stringify(x));let q=clone(f);q.sites[0].energy='unassessed';assert.equal(buildIndustrial(q).metrics.find(x=>x.key==='energy').value,null);q=clone(f);q.energy.push({...q.energy[0],id:'E3'});assert.equal(buildIndustrial(q).metrics.find(x=>x.key==='energy').value,null);q=clone(f);q.profile.organisation='Other';assert.equal(buildIndustrial(q).metrics.find(x=>x.key==='water').value,null);q=clone(f);q.resources.inputsHash='fake';assert.throws(()=>buildIndustrial(q));
 assert.equal(rebuildRecord({...r,metrics:[{value:'9999'}]}).record.metrics.find(x=>x.key==='energy').value,'2');assert.throws(()=>importIndustrial(JSON.stringify({...r,inputsHash:'fake'})));assert.ok(industrialWorkbook(r).length>1000);assert.equal(buildIndustrial(blankIndustrial()).metrics.every(x=>x.value===null),true);
+const summary=industrialReviewSummary(r);
+assert.equal(summary.availableIndicators,3);
+assert.equal(summary.unknownIndicators,r.metrics.length-3);
+assert.equal(summary.readySuppliers,1);
+assert.equal(summary.totalSuppliers,1);
+assert.equal(summary.actions.some(a=>a.section==='mc-industrial-sources'),true);
+assert.equal(summary.actions.some(a=>a.section==='mc-industrial-energy'),false);
+assert.equal(summary.actions.some(a=>a.section==='mc-industrial-suppliers'),false);
+const noEnergy=clone(f);noEnergy.energy=[];
+assert.equal(industrialReviewSummary(buildIndustrial(noEnergy)).actions.some(a=>a.section==='mc-industrial-energy'),true);
+const noSupplierEvidence=clone(f);noSupplierEvidence.suppliers[0].declaration='';
+assert.equal(industrialReviewSummary(buildIndustrial(noSupplierEvidence)).actions.some(a=>a.section==='mc-industrial-suppliers'),true);
+const emptySummary=industrialReviewSummary(buildIndustrial(blankIndustrial()));
+assert.equal(emptySummary.availableIndicators,0);
+assert.equal(emptySummary.unknownIndicators,8);
+assert.equal(emptySummary.actions.some(a=>a.section==='mc-industrial-profile'),true);
 console.log('MatterCount industrial facility coverage, source rebuilding, supplier drafts, resource metrics and exports passed.');
