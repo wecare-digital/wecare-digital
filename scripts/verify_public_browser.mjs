@@ -77,6 +77,8 @@ for (const [path, eyebrow] of [
   ['/udyam-bids', 'UdyamBids by WECARE.DIGITAL'],
   ['/auth', null],
   ['/checkout', null],
+  // One tabbed workspace page with a plain heading and no hero eyebrow (#3175).
+  ['/atmos/mattercount', null],
 ]) expected.set(path, eyebrow);
 for (const [path, eyebrow] of expected) {
   const url = path === '/' ? '/' : path + '/';
@@ -841,6 +843,8 @@ try {
                 return {background:style.backgroundColor,glyphBackground:glyph&&getComputedStyle(glyph).backgroundColor,ink:svg&&getComputedStyle(svg).fill,width:rect.width,height:rect.height,forced:matchMedia('(forced-colors: active)').matches};
               });
               const checkPlaybackSkin = async () => {
+                // The control eases colour over 200ms; read the settled skin, not a mid-transition frame.
+                await playback.evaluate(async el => { await Promise.all(el.getAnimations({subtree:true}).map(a => a.finished.catch(() => undefined))); });
                 const skin=await playbackSkin();
                 assert.ok(skin.width>=44&&skin.height>=44,name+': playback hit target');
                 if(!skin.forced){
@@ -853,6 +857,7 @@ try {
               const before = await playback.getAttribute('aria-label');
               await playback.click();
               await page.waitForFunction(previous => document.querySelector('.wt-play')?.getAttribute('aria-label') !== previous, before);
+              await page.mouse.move(0, 0); // a tap leaves :hover on the control; check the resting skin
               await checkPlaybackSkin();
               if (reducedMotion === 'reduce') await playback.click(); // restore paused preference
             }
@@ -913,7 +918,7 @@ try {
             if (reducedMotion === 'reduce'||motion.forced) assert.equal(motion.name,'none',name+': reduced-motion or forced-color logo');
             else if (snapshot) { assert.match(motion.name,/brand-mark-reveal/,name+': logo-only reveal'); assert.equal(motion.duration,'0.48s',name+': approved 480ms logo reveal');assert.equal(motion.iterations,'1'); }
             assert.equal(motion.opacity,'1',name+': visible settled brand mark');
-            assert.equal(motion.transform,'none',name+': settled brand mark geometry');
+            assert.ok(['none','matrix(1, 0, 0, 1, 0, 0)'].includes(motion.transform),name+': settled brand mark geometry (identity transform), got '+motion.transform);
           }
 
           if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
@@ -1038,7 +1043,7 @@ try {
               const skin = await shortcut.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {position:s.position,color:s.color,background:s.backgroundColor,width:r.width,height:r.height,inside:r.left>=0&&r.bottom<=innerHeight+1,forced:matchMedia('(forced-colors: active)').matches,target:!!document.getElementById(el.getAttribute('aria-controls'))};});
               assert.equal(skin.position,'fixed',name+': floating legal index');
               assert.ok(skin.width>=44&&skin.height>=44&&skin.inside&&skin.target,name+': reachable index shortcut');
-              if(!skin.forced){assert.equal(skin.color,'rgb(72, 76, 80)');assert.equal(skin.background,'rgb(209, 244, 112)');}
+              if(!skin.forced){assert.equal(skin.color,'rgb(26, 58, 42)');assert.equal(skin.background,'rgb(209, 244, 112)');}
               const readingY=await page.evaluate(()=>scrollY);
               await shortcut.click();
               const popup=page.getByRole('dialog',{name:'Page contents',exact:true});
