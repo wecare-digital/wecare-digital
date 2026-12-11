@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PageMeta from '../../components/PageMeta';
 import Tabs from '../../components/ui/Tabs';
 import EnergyCalculator from '../../components/greenLedger/EnergyCalculator';
@@ -8,6 +8,7 @@ import CbamPack from '../../components/greenLedger/CbamPack';
 import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
 import Scope3Inventory from '../../components/greenLedger/Scope3Inventory';
 import ResourceLedger from '../../components/greenLedger/ResourceLedger';
+import ReportingWorkspace from '../../components/mattercount/ReportingWorkspace';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -16,11 +17,12 @@ import { MATTERCOUNT_PATH, MATTERCOUNT_TOOLS } from '../../content/mattercountTo
 import { symbol } from '../../config/materialSymbols';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
 import type { ReportModel } from '../../lib/greenLedger/report';
+import type {RecordKind,RebuiltRecord} from '../../lib/mattercount/recordModel';
 
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
 const DEFAULT_TOOL: ToolId = 'overview';
-const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','cases','methods'];
+const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods'];
 const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
 const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
@@ -30,6 +32,8 @@ const TABS = ORDERED_TOOLS.map( tool => ( {
   panelId: 'mc-panel-' + tool.id,
   icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,
 } ) );
+const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack',corporate:'reports'};
+type OpenedRecords=Partial<Record<RecordKind,{revision:number;record:RebuiltRecord}>>;
 const TOOL_COMPONENTS = {
   'energy-calculator': EnergyCalculator,
   'permit-tracker': PermitTracker,
@@ -39,6 +43,7 @@ const TOOL_COMPONENTS = {
   'scope-3-inventory': Scope3Inventory,
   resources: ResourceLedger,
   methods: MatterCountMethods,
+  reports: ReportingWorkspace,
 };
 
 function currentTool(): ToolId {
@@ -51,6 +56,12 @@ export default function MatterCountPage() {
   const [ profile, setProfile ] = useState(emptyMatterCountProfile);
   const [ scope12Report, setScope12Report ] = useState<Scope12Report|null>( null );
   const [ scope3Report, setScope3Report ] = useState<Scope3Report|null>( null );
+  const [pendingRecord,setPendingRecord]=useState<RebuiltRecord['record']|null>(null);
+  const [opened,setOpened]=useState<OpenedRecords>({});
+  const openedRef=useRef<OpenedRecords>({});
+  const nextRevision=useRef(0);
+  const [cloudNotice,setCloudNotice]=useState('');
+  const [reportReset,setReportReset]=useState(0);
   const [ pendingEstimate, setPendingEstimate ] = useState<ReportModel | null>( null );
   const [ visited, setVisited ] = useState<ReadonlySet<ToolId>>( () => new Set( [ DEFAULT_TOOL ] ) );
 
@@ -80,6 +91,20 @@ export default function MatterCountPage() {
     document.getElementById( 'mc-tab-' + id )?.focus();
   };
 
+  const prepareRecord=(record:RebuiltRecord['record'])=>{setPendingRecord(record);openTool('cases');};
+  const openRecord=(record:RebuiltRecord)=>{
+    const next={...openedRef.current,[record.kind]:{revision:++nextRevision.current,record}};
+    openedRef.current=next;setOpened(next);setCloudNotice('Private snapshot opened. Build the report to refresh calculations. Disconnecting private records clears this reopened form.');
+    if(record.kind==='scope12')setScope12Report(null);
+    if(record.kind==='scope3')setScope3Report(null);
+    openTool(RECORD_TOOL[record.kind]);
+  };
+  const disconnectRecords=useCallback(()=>{
+    const prior=openedRef.current;openedRef.current={};setOpened({});setPendingRecord(null);
+    if(prior.scope12)setScope12Report(null);if(prior.scope3)setScope3Report(null);
+    if(Object.keys(prior).length){setReportReset(v=>v+1);setCloudNotice('Private records disconnected. Reopened private forms and their unsaved edits were cleared. Saved snapshots remain available after sign-in.');}
+  },[]);
+  const a=opened.scope12,b=opened.scope3,c=opened.resources,d=opened.permits,e=opened.cbam,g=opened.corporate;
   return (
     <>
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
@@ -89,22 +114,29 @@ export default function MatterCountPage() {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
           if ( tool ) select( tool.id );
         } } className="mc-tabs" ariaLabel="MatterCount tools" />
+        {cloudNotice&&<p role="status" className="gl-hint gl-no-print">{cloudNotice}</p>}
         { ORDERED_TOOLS.map( tool => {
           return (
             <section key={ tool.id } id={ 'mc-panel-' + tool.id } role="tabpanel" aria-labelledby={ 'mc-tab-' + tool.id } hidden={ active !== tool.id }>
               { visited.has( tool.id ) && ( tool.id === 'overview'
                 ? <MatterCountOverview onOpen={ openTool } scope12={ scope12Report } scope3={ scope3Report } profile={profile} onProfileChange={setProfile} />
                 : tool.id === 'cases'
-                  ? <CasesWorkspace onOpenCalculator={ () => openTool( 'energy-calculator' ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } />
+                  ? <CasesWorkspace onOpenCalculator={ () => openTool( 'energy-calculator' ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } pendingRecord={pendingRecord} onClearRecord={()=>setPendingRecord(null)} onOpenRecord={openRecord} onRecordsDisconnect={disconnectRecords} />
                   : tool.id === 'energy-calculator'
                     ? <EnergyCalculator onPrepareCase={ report => { setPendingEstimate( report ); openTool( 'cases' ); } } />
                     : tool.id === 'scope-1-2-inventory'
-                      ? <Scope12Inventory onReport={ setScope12Report } profile={profile} />
+                      ? <Scope12Inventory key={a?.revision??'local'} initialForm={a?.record.kind==='scope12'?a.record.record.inputs:undefined} onReport={report=>{if(openedRef.current.scope12?.revision===a?.revision)setScope12Report(report);}} profile={profile} onPrepareRecord={prepareRecord} />
                       : tool.id === 'scope-3-inventory'
-                        ? <Scope3Inventory onReport={ setScope3Report } profile={profile} />
+                        ? <Scope3Inventory key={b?.revision??'local'} initialForm={b?.record.kind==='scope3'?b.record.record.inputs:undefined} onReport={report=>{if(openedRef.current.scope3?.revision===b?.revision)setScope3Report(report);}} profile={profile} onPrepareRecord={prepareRecord} />
                         : tool.id === 'resources'
-                          ? <ResourceLedger profile={profile} />
-                          : (()=>{ const Component=TOOL_COMPONENTS[tool.id]; return <Component />; })() ) }
+                          ? <ResourceLedger key={c?.revision??'local'} initialForm={c?.record.kind==='resources'?c.record.record.inputs:undefined} profile={profile} onPrepareRecord={prepareRecord} />
+                          : tool.id === 'permit-tracker'
+                            ? <PermitTracker key={d?.revision??'local'} initialForm={d?.record.kind==='permits'?d.record.record.inputs:undefined} initialAsOf={d?.record.kind==='permits'?d.record.record.asOf:undefined} onPrepareRecord={prepareRecord} />
+                            : tool.id === 'cbam-supplier-pack'
+                              ? <CbamPack key={e?.revision??'local'} initialForm={e?.record.kind==='cbam'?e.record.record.inputs:undefined} onPrepareRecord={prepareRecord} />
+                          : tool.id === 'reports'
+                                ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} />
+                                : <MatterCountMethods /> ) }
             </section>
           );
         } ) }

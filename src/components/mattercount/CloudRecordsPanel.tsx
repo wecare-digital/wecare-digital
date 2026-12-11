@@ -28,7 +28,7 @@ function toBase64(bytes:ArrayBuffer){
   for(let i=0;i<a.length;i+=16384)value+=String.fromCharCode(...a.subarray(i,i+16384));
   return btoa(value);
 }
-export default function CloudRecordsPanel(){
+export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRecord,onDisconnect}:{pendingRecord?:RebuiltRecord['record']|null;onClearRecord?:()=>void;onOpenRecord?:(record:RebuiltRecord)=>void;onDisconnect?:()=>void}={}){
   const [connected,setConnected]=React.useState(false);
   const [busy,setBusy]=React.useState(false);
   const [notice,setNotice]=React.useState<Notice|null>(null);
@@ -50,12 +50,14 @@ export default function CloudRecordsPanel(){
     epoch.current++;token.current='';lock.current=false;pending.current=null;
     setConnected(false);setBusy(false);setRows([]);setAfter(null);setLocal(null);setTitle('');setAttachments([]);setSelected(null);setStored(null);setRowId('');setScan('');setPdf(null);
     setNotice({ok:false,title:'Private records disconnected.',detail:'Connect again to access your saved snapshots.'});
-  },[]);
+    onDisconnect?.();
+  },[onDisconnect]);
   React.useEffect(()=>{
     const check=()=>{if(token.current&&getSession()?.accessToken!==token.current)disconnect();};
     window.addEventListener('storage',check);window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
-    return ()=>{window.removeEventListener('storage',check);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};
-  },[disconnect]);
+    const timer=connected?window.setInterval(check,2000):undefined;
+    return ()=>{window.removeEventListener('storage',check);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);if(timer!==undefined)window.clearInterval(timer);};
+  },[disconnect,connected]);
   function check(access=token.current){
     if(!access||getSession()?.accessToken!==access){disconnect();throw Error(errors.UNAUTHORIZED);}
   }
@@ -92,6 +94,17 @@ export default function CloudRecordsPanel(){
     const next=rebuildRecord(JSON.parse(await file.text()));
     if(serial!==epoch.current)return;check(access);setLocal(next);setAttachments([]);setTitle(RECORD_LABELS[next.kind]);
     setNotice({ok:true,title:'Local record validated.',detail:'Review the title and optional PDF references before saving.'});
+  });
+  const usePending=()=>void run(async()=>{
+    check();if(!pendingRecord)return;
+    if(local&&!window.confirm('Replace the currently prepared record and its unsaved evidence references?'))return;
+    const next=rebuildRecord(pendingRecord);setLocal(next);setAttachments([]);setTitle(RECORD_LABELS[next.kind]);pending.current=null;onClearRecord?.();
+    setNotice({ok:true,title:'Current report prepared.',detail:'Review the title and references. Saving remains an explicit action.'});
+  });
+  const openInTool=()=>void run(async()=>{
+    check();if(!stored||!onOpenRecord)return;
+    if(!window.confirm('Open this private snapshot in its original tool? This replaces the current entries in that tool. The reopened form will be cleared on private-record disconnection.'))return;
+    const built=rebuildRecord(stored.record);check();onOpenRecord(built);
   });
   const pickAttachments=(files:File[])=>void run(async()=>{
     if(!local||!files.length)return;const serial=epoch.current,access=token.current;check(access);
@@ -143,8 +156,9 @@ export default function CloudRecordsPanel(){
   });
   return <fieldset className="gl-fieldset gl-no-print">
     <legend>Private inventories and environmental records</legend>
-    <p className="gl-hint">Save Scope 1 and 2, Scope 3, water/waste, permits and CBAM JSON exports as private immutable snapshots. Reopen by downloading the stored JSON and importing it in the corresponding tool. No cloud save happens without your action.</p>
+    <p className="gl-hint">Save Scope 1 and 2, Scope 3, water/waste, permits, CBAM and consolidated reports as private immutable snapshots. Prepare a report directly from its tool or import a JSON file. Reopen a snapshot in its original tool or download its JSON. No cloud save happens without your action.</p>
     {notice&&<ContextualFeedback kind={notice.ok?'saved':'retry'} type={notice.ok?'success':'error'} title={notice.title} subtitle={notice.detail}/>}
+    {pendingRecord&&<section className="mc-estimate-transfer"><p><strong>A current MatterCount report is ready to prepare.</strong> Connect to your private records, then review and save it.</p><div className="gl-actions"><Button variant="primary" disabled={!connected||busy} onClick={usePending}>Use current report</Button><Button variant="secondary" disabled={busy} onClick={onClearRecord}>Dismiss report</Button></div></section>}
     {!connected?<div className="gl-actions"><ActionLink variant="secondary" href="/auth/" target="_blank">Sign in in a new tab</ActionLink><Button variant="primary" loading={busy} onClick={connect}>Connect to my records</Button></div>:<>
       <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>void run(()=>load(null))}>Refresh records</Button><Button variant="ghost" onClick={disconnect}>Disconnect records</Button></div>
       <div className="gl-field"><label htmlFor="mc-record-json" className="gl-label">MatterCount JSON export (up to 1 MB)</label><input id="mc-record-json" type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" disabled={busy} onChange={e=>{const f=e.target.files?.[0]||null;e.target.value='';pickRecord(f);}}/></div>
@@ -160,7 +174,7 @@ export default function CloudRecordsPanel(){
       ]}/>:<p className="gl-hint">No private environmental snapshots on this page.</p>}
       {after&&<Button variant="secondary" disabled={busy} onClick={()=>void run(()=>load(after))}>Load more records</Button>}
       {selected&&stored&&<section aria-label="Selected private environmental snapshot">
-        <h3>{selected.title}</h3><p className="gl-hint">Server-rebuilt immutable snapshot. Not independently verified.</p>
+        <h3>{selected.title}</h3><p className="gl-hint">Server-rebuilt immutable snapshot. Not independently verified.</p>{onOpenRecord&&<div className="gl-actions"><Button variant="primary" disabled={busy} onClick={openInTool}>Open in original tool</Button></div>}
         <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();download('mattercount-'+selected.kind+'.json',new Blob([JSON.stringify(stored.record,null,2)+'\n'],{type:'application/json'}));})}>Download record JSON</Button><Button variant="secondary" disabled={busy} onClick={()=>void run(async()=>{check();download('mattercount-'+selected.kind+'-evidence-index.json',new Blob([JSON.stringify({recordId:selected.recordId,snapshotId:selected.snapshotId,attachments:stored.attachments},null,2)+'\n'],{type:'application/json'}));})}>Download evidence index</Button></div>
         {stored.attachments.length>0&&<div className="gl-grid">
           <Select label="Saved evidence reference" menuClassName="public-checkout-select" value={rowId} options={[{value:'',label:'Choose reference'},...stored.attachments.map(a=>({value:a.id,label:a.fileName+(a.reference?' — '+a.reference:'')}))]} disabled={busy} onChange={v=>{setRowId(v);setScan('');setPdf(null);}}/>
