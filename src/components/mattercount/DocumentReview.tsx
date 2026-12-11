@@ -21,7 +21,7 @@ export default function DocumentReview(){
    if(String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error('The file is not a PDF.');
    const hash=await fileSha256(f),pdf=await import('pdfjs-dist/legacy/build/pdf.mjs');if(ticket!==epoch.current)return;
    const assets='/vendor/pdfjs/'+pdf.version+'/';pdf.GlobalWorkerOptions.workerSrc=assets+'pdf.worker.min.mjs';
-   const loading=pdf.getDocument({data:bytes,disableRange:true,disableStream:true,enableXfa:false,isEvalSupported:false,disableWorkerRendering:true,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/'});
+   const loading=pdf.getDocument({data:bytes,disableRange:true,disableStream:true,enableXfa:false,disableWorkerRendering:true,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/'});
    task.current=loading;const doc=await loading.promise;if(ticket!==epoch.current)return;
    const pages:string[]=[];let remaining=DOCUMENT_MAX_TEXT;
    for(let n=1;n<=Math.min(doc.numPages,DOCUMENT_MAX_PAGES)&&remaining>0;n++){
