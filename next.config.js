@@ -46,6 +46,7 @@ const nextConfig = {
     NEXT_PUBLIC_SEND_MODE: 'LIVE',
     NEXT_PUBLIC_ENV: 'production',
     NEXT_PUBLIC_GLOBAL_PUBLIC_CSS: globalCss.public,
+    NEXT_PUBLIC_GLOBAL_PUBLIC_LITE_CSS: globalStyles.publicLiteStylesheetUrl(projectRoot, process.env.NODE_ENV === 'production'),
     NEXT_PUBLIC_GLOBAL_WORKSPACE_CSS: globalCss.workspace,
     // Specialize the existing opt-in rollback layout at build time, including
     // when its public environment variable is absent. Preserve exact-true opt-in.
