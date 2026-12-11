@@ -5,17 +5,20 @@ import type {Scope3Form} from '../greenLedger/scope3.ts';
 import {scopeOf} from '../greenLedger/scope12Fields.ts';
 import {sourceFromEstimate,MAX_PROGRAMME_ITEMS} from './environmentalProgramme.ts';
 import type {ProgrammeForm,ProgrammeSource} from './environmentalProgramme.ts';
+import {supplierDraft,buildIndustrial} from './industrialWorkspace.ts';
+import type {IndustrialForm} from './industrialWorkspace.ts';
 import {hashCanonical} from '../greenLedger/sha256.ts';
-export type BatchSource={kind:'scope12';form:Scope12Form}|{kind:'scope3';form:Scope3Form};
+export type BatchSource={kind:'scope12';form:Scope12Form}|{kind:'scope3';form:Scope3Form}|{kind:'supplier';form:IndustrialForm};
 export function prepareScopeBatch(source:BatchSource){
- if(!source.form.lines.length||source.form.lines.length>MAX_PROGRAMME_ITEMS)throw Error('Select an inventory of 1 to 100 activity lines for a single management batch.');
+ const size=source.kind==='supplier'?source.form.suppliers.length:source.form.lines.length;
+ if(!size||size>MAX_PROGRAMME_ITEMS)throw Error('Select an inventory of 1 to 100 activity lines for a single management batch.');
  const rows=source.kind==='scope12'?source.form.lines.map(row=>{
   const f=scope12Draft(source.form,row),scope=scopeOf(row.category);
   return {form:f,facility:row.facility,basis:scope==='1'?'scope1':scope==='2'?'scope2_location':'',category:'',note:'Copied Scope 1/2 activity '+row.id+'; confirm boundary and location-based mapping. No market instrument inferred.'} as const;
- }):source.form.lines.map(row=>{
+ }):source.kind==='scope3'?source.form.lines.map(row=>{
   const f=scope3Draft(source.form,row);
   return {form:f,facility:row.facility,basis:'scope3',category:String(row.category),note:'Copied Scope 3 activity '+row.id+'; confirm category decision and boundary.'} as const;
- });
+ }):(()=>{const r=buildIndustrial(source.form);return r.inputs.suppliers.map((row,i)=>{if(!r.suppliers[i].ready)throw Error('Complete each supplier declaration, period, quantity and receiving facility before preparing the batch.');return {form:supplierDraft(r.inputs,row),facility:row.site,basis:'scope3',category:''} as const;});})();
  const sources=rows.map(({form,facility,basis,category},i)=>{
   const matched=proposeExactFactor(form.lines[0],form.start,form.end);
   const r=buildEstimate({...form,lines:[matched],rightsConfirmed:false});
