@@ -7,7 +7,7 @@ Every protection so far lives in the production account `775261844268`. A copy o
 the backups in a SEPARATE account is the only thing that survives losing that
 account — a credential compromise that deletes the backups too, or an account
 suspension. `docs/migrations/backup-and-dr-plan.md` names this as the final
-hardening step. The dedicated backup account is `991322955408`
+hardening step. The dedicated backup account is (`WECARE_BACKUP_ACCOUNT`)
 (WECARE DIGITAL BHARATWORKS), a native member of org o-plhlfh8drl.
 
 This runs in the PRODUCTION account and adds a cross-account copy action to the
@@ -18,14 +18,14 @@ there — so a prod-account compromise cannot reach them.
 
 PREREQUISITES (must be true before --apply does anything useful)
 ----------------------------------------------------------------
-1. The backup account `991322955408` has ACCEPTED the AWS Organizations invite
+1. The backup account (`WECARE_BACKUP_ACCOUNT`) has ACCEPTED the AWS Organizations invite
    (handshake sent from the management account) and is an org member.
    Check: `aws organizations list-accounts`.
 2. Cross-account backup is enabled org-wide (done:
    `aws backup update-global-settings isCrossAccountBackupEnabled=true`).
 3. A destination vault exists IN THE BACKUP ACCOUNT. Create it there with the
    backup account's own credentials — see `provision_backup_account_side.py`
-   (that script runs in 991322955408, not here).
+   (that script runs in the backup account, not here).
 4. AWS Backup ADVANCED DynamoDB management is enabled in this Region
    (`aws backup update-region-settings --resource-type-management-preference
    DynamoDB=true,EFS=true`). Without it a DynamoDB recovery point is a native
@@ -48,6 +48,8 @@ Usage
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import collections
 import datetime as dt
 import sys
@@ -57,7 +59,8 @@ from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 PROD_ACCOUNT = "775261844268"
-BACKUP_ACCOUNT = "991322955408"
+# No default on purpose: the old backup account was retired (Dec 2026).
+BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
 
 PLAN_NAME = "wecare-backup-plan"
 # The destination vault lives in the backup account. Convention: same vault name
@@ -138,6 +141,10 @@ def latest_copy_states(days: int) -> tuple[dict[str, str], collections.Counter]:
 
 
 def main() -> int:
+    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
+        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
+              "No backup account is configured; the previous one was retired.")
+        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
@@ -200,13 +207,13 @@ def main() -> int:
                   f"{COPY_LIFECYCLE.get(r['RuleName'])}")
         if not member:
             print("\nNOTE: backup account is NOT an org member yet — accept the "
-                  "org invite from 991322955408 before --apply, or the copy jobs "
+                  f"org invite from {BACKUP_ACCOUNT} before --apply, or the copy jobs "
                   "will fail at run time.")
         return 0
 
     # --apply
     if not member:
-        print("REFUSING to apply: backup account 991322955408 has not accepted the "
+        print(f"REFUSING to apply: backup account {BACKUP_ACCOUNT} has not accepted the "
               "org invite yet. A copy rule to a non-member vault silently fails every "
               "backup. Accept the invite, then re-run.", file=sys.stderr)
         return 2

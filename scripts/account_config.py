@@ -18,7 +18,7 @@ Resolution order for each value:
   3. the production default (so existing prod runs behave exactly as before).
 
 This keeps production behaviour identical (defaults = today's values) while making a
-build in `991322955408` or any recovery account correct instead of prod-pinned.
+build in any recovery account correct instead of prod-pinned.
 
     import account_config as cfg
     acct = cfg.account_id()           # live account, never a hardcoded guess

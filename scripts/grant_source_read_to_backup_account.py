@@ -8,7 +8,7 @@ backfill the pre-existing media into the backup account's bucket, the backup
 account must `aws s3 sync` FROM the source bucket `wecare-digital-get` — which needs
 read (GetObject + ListBucket) on the source, granted by the SOURCE bucket's policy.
 This runs in PRODUCTION (which owns the source bucket) and adds exactly that grant,
-scoped to the backup account `991322955408`, read-only.
+scoped to the backup account (`WECARE_BACKUP_ACCOUNT`), read-only.
 
 It is additive and reversible: it appends two statements to the existing bucket
 policy and can be removed with --revoke once the backfill is done. It never grants
@@ -21,6 +21,8 @@ write or delete on the source.
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import json
 import sys
 
@@ -30,7 +32,8 @@ from botocore.exceptions import ClientError
 REGION = "us-east-1"
 SRC_BUCKET = "wecare-digital-get"
 SRC_ARN = f"arn:aws:s3:::{SRC_BUCKET}"
-BACKUP_ACCOUNT = "991322955408"
+# No default on purpose: the old backup account was retired (Dec 2026).
+BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
 SID_OBJ = "BackupAccountBackfillRead"
 SID_LIST = "BackupAccountBackfillList"
 
@@ -59,6 +62,10 @@ def grant_statements() -> list[dict]:
 
 
 def main() -> int:
+    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
+        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
+              "No backup account is configured; the previous one was retired.")
+        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
@@ -92,7 +99,7 @@ def main() -> int:
               f"{exc.response['Error']['Message']}", file=sys.stderr)
         return 1
     print(f"granted {BACKUP_ACCOUNT} read-only on {SRC_BUCKET} for backfill.")
-    print("Now, in the BACKUP ACCOUNT (991322955408):")
+    print(f"Now, in the BACKUP ACCOUNT ({BACKUP_ACCOUNT}):")
     print(f"  aws s3 sync s3://{SRC_BUCKET}/ s3://wecare-digital-get-replica-xacct/ "
           "--source-region us-east-1 --region us-east-1")
     print("Then revoke: python scripts/grant_source_read_to_backup_account.py --revoke")

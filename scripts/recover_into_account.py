@@ -10,7 +10,7 @@ It reads the committed `docs/execution/infra-snapshot/*.json` (from
 `export_infrastructure_snapshot.py`) and the in-repo `provision_*.py` fleet, and
 drives them against a TARGET account in dependency order.
 
-Designed for the dedicated recovery account `991322955408`, but takes any account
+Takes any recovery account
 via --target-account so it can also validate against a throwaway account.
 
 RTO expectation, stated honestly
@@ -30,9 +30,9 @@ S3 replica, which already exist) and it does not repoint DNS/providers (delibera
 human gate — you do not want an automated failover flipping live phone/payment
 routing). It PRINTS those as the final manual steps.
 
-    python scripts/recover_into_account.py --plan   --target-account 991322955408
-    python scripts/recover_into_account.py --apply  --target-account 991322955408
-    python scripts/recover_into_account.py --verify --target-account 991322955408
+    python scripts/recover_into_account.py --plan   --target-account <account-id>
+    python scripts/recover_into_account.py --apply  --target-account <account-id>
+    python scripts/recover_into_account.py --verify --target-account <account-id>
 
 SAFETY: --apply refuses to run against the production account 775261844268 (you do
 not "recover" onto the live account), and refuses unless the caller's credentials
@@ -111,7 +111,7 @@ def main() -> int:
     g.add_argument("--apply", action="store_true")
     g.add_argument("--verify", action="store_true")
     ap.add_argument("--target-account", required=True,
-                    help="the recovery account to build into (e.g. 991322955408)")
+                    help="the recovery account to build into (12-digit account id)")
     args = ap.parse_args()
 
     snap = load_snapshot()

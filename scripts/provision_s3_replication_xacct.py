@@ -6,7 +6,7 @@ Why this exists
 `provision_s3_replication.py` set up cross-REGION replication to a same-account
 bucket (`wecare-digital-get-replica-usw2`) — that survives a region outage. This
 adds a SECOND replication destination: a bucket in the dedicated backup account
-`991322955408`, which survives losing the PRODUCTION account entirely (compromise
+(`WECARE_BACKUP_ACCOUNT`), which survives losing the PRODUCTION account entirely (compromise
 or suspension). Both rules coexist; this does not replace the region replica.
 
 Runs in PRODUCTION (`775261844268`). The destination bucket and its bucket policy
@@ -33,6 +33,8 @@ Exit codes: 0 success, 1 failure, 2 --verify found the cross-account rule absent
 from __future__ import annotations
 
 import argparse
+import os
+import re
 import json
 import sys
 
@@ -41,7 +43,8 @@ from botocore.exceptions import ClientError
 
 SRC_REGION = "us-east-1"
 PROD_ACCOUNT = "775261844268"
-BACKUP_ACCOUNT = "991322955408"
+# No default on purpose: the old backup account was retired (Dec 2026).
+BACKUP_ACCOUNT = os.environ.get("WECARE_BACKUP_ACCOUNT", "").strip()
 SRC_BUCKET = "wecare-digital-get"
 XACCT_BUCKET = "wecare-digital-get-replica-xacct"
 XACCT_ARN = f"arn:aws:s3:::{XACCT_BUCKET}"
@@ -98,6 +101,10 @@ def has_xacct_rule(rules) -> bool:
 
 
 def main() -> int:
+    if not re.fullmatch(r"\d{12}", BACKUP_ACCOUNT):
+        print("REFUSING: set WECARE_BACKUP_ACCOUNT to the 12-digit backup account id. "
+              "No backup account is configured; the previous one was retired.")
+        return 2
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--plan", action="store_true")
