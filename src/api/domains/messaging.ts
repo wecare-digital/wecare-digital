@@ -532,14 +532,15 @@ export async function unblockWhatsAppUser ( request: { contactId?: string; phone
  * Send a native WhatsApp typing indicator + read receipt.
  * Meta requires the WAMID of the customer's most recent inbound message.
  * Shows a typing bubble for up to 25s (or until a message is sent).
+ * The saved contact keeps the server's recipient and account checks in force.
  */
-export async function sendTypingIndicator ( phoneNumberId: string, messageId: string ): Promise<boolean> {
-  if ( !messageId ) return false;
+export async function sendTypingIndicator ( phoneNumberId: string, messageId: string, contactId: string ): Promise<boolean> {
+  if ( !contactId?.trim() || !phoneNumberId?.trim() || !messageId?.trim() ) return false;
   try
   {
     const data = await apiCall<any>( `${API_BASE}/whatsapp/send`, {
       method: 'POST',
-      body: JSON.stringify( { isTypingIndicator: true, phoneNumberId, messageId } ),
+      body: JSON.stringify( { isTypingIndicator: true, contactId, phoneNumberId, messageId } ),
     } );
     return data?.success === true;
   } catch
