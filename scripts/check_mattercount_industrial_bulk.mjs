@@ -17,11 +17,12 @@ assert.deepEqual(xl.rows,[row]);
 
 /* A conventional Excel producer uses an absolute /xl/worksheets/... relationship
    and deflate-compressed OOXML entries, unlike the application's own stored ZIP export. */
-function realExcelFixture(absoluteTarget='/xl/worksheets/sheet1.xml'){
+function realExcelFixture(absoluteTarget='/xl/worksheets/sheet1.xml',columns=header,values=row,excelDates=false){
  const entries=[
   ['xl/workbook.xml','<workbook><sheets><sheet name="Facilities" r:id="rId1"/></sheets></workbook>'],
   ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="'+absoluteTarget+'"/></Relationships>'],
-  ['xl/worksheets/sheet1.xml','<worksheet><sheetData><row r="1">'+header.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row><row r="2">'+row.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'2" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row></sheetData></worksheet>']
+  ['xl/worksheets/sheet1.xml','<worksheet><sheetData><row r="1">'+columns.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row><row r="2">'+values.map((v,i)=>excelDates&&(i===4||i===5)?'<c r="'+String.fromCharCode(65+i)+'2" s="1"><v>'+v+'</v></c>':'<c r="'+String.fromCharCode(65+i)+'2" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row></sheetData></worksheet>'],
+  ...(excelDates?[['xl/styles.xml','<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>']]:[])
  ];
  const local=[],central=[];let offset=0;
  const crcTable=Array.from({length:256},(_,v)=>{for(let n=0;n<8;n++)v=(v&1)?(0xedb88320^(v>>>1)):v>>>1;return v>>>0;});
@@ -41,6 +42,12 @@ assert.deepEqual(genuineXlsx.headers,header);
 assert.deepEqual(genuineXlsx.rows,[row]);
 await assert.rejects(parseBulkXlsx(realExcelFixture('/xl/../evil.xml')),/Unsafe Excel sheet reference/);
 
+// Native Excel date cells use numeric serial values plus a date number format.
+const datesHeaders=['Facility','Consumed energy activity','Quantity','Unit','Start date YYYY-MM-DD','End date YYYY-MM-DD','Source evidence'];
+const datesRow=['Plant A','Electricity','1000','kWh','46023','46387','Synthetic meter'];
+const nativeDates=await parseBulkXlsx(realExcelFixture('/xl/worksheets/sheet1.xml',datesHeaders,datesRow,true));
+assert.equal(nativeDates.rows[0][4],'2026-01-01');
+assert.equal(nativeDates.rows[0][5],'2026-12-31');
 const map=guessBulkMapping('facilities',xl.headers);
 assert.equal(map.name,'Facility');
 assert.equal(map.note,'Coverage and exclusion explanation');
