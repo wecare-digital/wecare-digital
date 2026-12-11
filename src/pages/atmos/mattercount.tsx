@@ -6,6 +6,12 @@ import PermitTracker from '../../components/greenLedger/PermitTracker';
 import Scope12Inventory from '../../components/greenLedger/Scope12Inventory';
 import CbamPack from '../../components/greenLedger/CbamPack';
 import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
+import Scope3Inventory from '../../components/greenLedger/Scope3Inventory';
+import ResourceLedger from '../../components/greenLedger/ResourceLedger';
+import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
+import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
+import type { Scope3Report } from '../../lib/greenLedger/scope3';
+import { emptyMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import { MATTERCOUNT_PATH, MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import { symbol } from '../../config/materialSymbols';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
@@ -13,8 +19,10 @@ import type { ReportModel } from '../../lib/greenLedger/report';
 
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
-const DEFAULT_TOOL: ToolId = 'energy-calculator';
-const TABS = MATTERCOUNT_TOOLS.map( tool => ( {
+const DEFAULT_TOOL: ToolId = 'overview';
+const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','cases','methods'];
+const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
+const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
   label: tool.tab,
   accessibleLabel: tool.label.toLowerCase().includes( tool.tab.toLowerCase() ) ? tool.label : `${ tool.tab }: ${ tool.label }`,
@@ -28,7 +36,10 @@ const TOOL_COMPONENTS = {
   'scope-1-2-inventory': Scope12Inventory,
   'cbam-supplier-pack': CbamPack,
   cases: CasesWorkspace,
-} satisfies Record<ToolId, React.ComponentType>;
+  'scope-3-inventory': Scope3Inventory,
+  resources: ResourceLedger,
+  methods: MatterCountMethods,
+};
 
 function currentTool(): ToolId {
   const query = new URLSearchParams( window.location.search ).get( 'tool' );
@@ -37,6 +48,9 @@ function currentTool(): ToolId {
 
 export default function MatterCountPage() {
   const [ active, setActive ] = useState<ToolId>( DEFAULT_TOOL );
+  const [ profile, setProfile ] = useState(emptyMatterCountProfile);
+  const [ scope12Report, setScope12Report ] = useState<Scope12Report|null>( null );
+  const [ scope3Report, setScope3Report ] = useState<Scope3Report|null>( null );
   const [ pendingEstimate, setPendingEstimate ] = useState<ReportModel | null>( null );
   const [ visited, setVisited ] = useState<ReadonlySet<ToolId>>( () => new Set( [ DEFAULT_TOOL ] ) );
 
@@ -68,22 +82,29 @@ export default function MatterCountPage() {
 
   return (
     <>
-      <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one browser-based workspace." path={ MATTERCOUNT_PATH } />
+      <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
       <main className="gl-page mc-page">
         <h1>{ PRODUCT_NAME }</h1>
         <Tabs variant="band" items={ TABS } activeTab={ active } onChange={ id => {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
           if ( tool ) select( tool.id );
         } } className="mc-tabs" ariaLabel="MatterCount tools" />
-        { MATTERCOUNT_TOOLS.map( tool => {
-          const Component = TOOL_COMPONENTS[ tool.id ];
+        { ORDERED_TOOLS.map( tool => {
           return (
             <section key={ tool.id } id={ 'mc-panel-' + tool.id } role="tabpanel" aria-labelledby={ 'mc-tab-' + tool.id } hidden={ active !== tool.id }>
-              { visited.has( tool.id ) && ( tool.id === 'cases'
-                ? <CasesWorkspace onOpenCalculator={ () => openTool( DEFAULT_TOOL ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } />
-                : tool.id === DEFAULT_TOOL
-                  ? <EnergyCalculator onPrepareCase={ report => { setPendingEstimate( report ); openTool( 'cases' ); } } />
-                  : <Component /> ) }
+              { visited.has( tool.id ) && ( tool.id === 'overview'
+                ? <MatterCountOverview onOpen={ openTool } scope12={ scope12Report } scope3={ scope3Report } profile={profile} onProfileChange={setProfile} />
+                : tool.id === 'cases'
+                  ? <CasesWorkspace onOpenCalculator={ () => openTool( 'energy-calculator' ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } />
+                  : tool.id === 'energy-calculator'
+                    ? <EnergyCalculator onPrepareCase={ report => { setPendingEstimate( report ); openTool( 'cases' ); } } />
+                    : tool.id === 'scope-1-2-inventory'
+                      ? <Scope12Inventory onReport={ setScope12Report } profile={profile} />
+                      : tool.id === 'scope-3-inventory'
+                        ? <Scope3Inventory onReport={ setScope3Report } profile={profile} />
+                        : tool.id === 'resources'
+                          ? <ResourceLedger profile={profile} />
+                          : (()=>{ const Component=TOOL_COMPONENTS[tool.id]; return <Component />; })() ) }
             </section>
           );
         } ) }
@@ -108,8 +129,8 @@ export default function MatterCountPage() {
         .mc-page :global(.gl-field .public-outlined-field){inline-size:100%;max-inline-size:100%}
         [role="tabpanel"][hidden]{display:none}
         @media (max-width:640px){
-          .mc-page :global(.mc-tabs){gap:2px;padding-inline:3px}
-          .mc-page :global(.mc-tabs) > :global(.tab-btn){flex-direction:column;gap:3px;padding:4px 1px 8px;min-height:49px;font-size:clamp(10px,2.8vw,14px);overflow-wrap:anywhere}
+          .mc-page :global(.mc-tabs){grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding-inline:3px}
+          .mc-page :global(.mc-tabs) > :global(.tab-btn){flex-direction:column;gap:3px;padding:4px 1px 8px;min-height:52px;font-size:clamp(12px,3.2vw,14px);overflow-wrap:anywhere}
           .mc-page :global(.mc-icon){width:25px;height:25px;font-size:17px}
         }
         @media print{

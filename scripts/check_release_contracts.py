@@ -59,6 +59,7 @@ CHECKS = (
     "check_unified_search_skin.cjs",
     "check_workspace_css_scope.cjs",
     "check_mattercount_cloud.mjs",
+    "check_mattercount_scope3.mjs",
 )
 
 
