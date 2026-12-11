@@ -9,7 +9,7 @@ const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
   const origin = new URL(base);
   test('public stylesheet loads from the approved origin: ' + base, () => {
-    for (const path of ['/vendor/global-public.css','/vendor/global-public.'+'a'.repeat(64)+'.css','/fonts/inter-4.1.css','/fonts/InterVariable-4.1.woff2']) {
+    for (const path of ['/vendor/global-public.css','/vendor/global-public.'+'a'.repeat(64)+'.css','/fonts/inter-4.1.css','/fonts/InterVariable-4.1.woff2','/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2']) {
       assert.equal(allowedCheckoutStatic(new URL(path, origin), origin), true, path);
     }
   });
