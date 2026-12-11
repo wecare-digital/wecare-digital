@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
 import {buildWorkbook} from '../src/lib/mattercount/workbookExport.ts';
-import {blankIndustrial,blankSite} from '../src/lib/mattercount/industrialWorkspace.ts';
+import {blankIndustrial,blankSite,buildIndustrial,importIndustrial,industrialWorkbook} from '../src/lib/mattercount/industrialWorkspace.ts';
 import {BULK_COLUMNS,guessBulkMapping,parseBulkCsv,parseBulkXlsx,previewBulkImport} from '../src/lib/mattercount/industrialBulkImport.ts';
 
 const header=['Facility','Geography','Included','Coverage and exclusion explanation','Energy coverage','Water coverage','Waste coverage'];
@@ -83,4 +83,35 @@ assert.equal(sp.next.suppliers[0].state,'received');
 assert.equal(sp.next.suppliers[0].rights,'');
 assert.equal(sp.next.coverageConfirmed,false);
 assert.equal(BULK_COLUMNS.suppliers.some(c=>c.key==='factor'),false);
+// End-to-end synthetic pilot: import facilities, energy from genuine compressed
+// Excel date cells, and supplier declarations, then build + export a report.
+const pilot=blankIndustrial();
+pilot.profile={organisation:'SYN Pilot Ltd',periodStart:'2026-01-01',periodEnd:'2026-12-31',geography:'IN',boundary:'operational_control',boundaryNote:'Synthetic industrial test boundary'};
+const importedSites=previewBulkImport('facilities',xl,guessBulkMapping('facilities',xl.headers),pilot);
+assert.ok(importedSites.next);
+assert.equal(importedSites.next.sites.length,1);
+assert.equal(importedSites.next.coverageConfirmed,false);
+const importedEnergy=previewBulkImport('energy',nativeDates,guessBulkMapping('energy',nativeDates.headers),importedSites.next);
+assert.ok(importedEnergy.next);
+assert.equal(importedEnergy.next.energy[0].start,'2026-01-01');
+assert.equal(importedEnergy.next.energy[0].end,'2026-12-31');
+const importedSuppliers=previewBulkImport('suppliers',supplierTable,guessBulkMapping('suppliers',supplierTable.headers),importedEnergy.next);
+assert.ok(importedSuppliers.next);
+assert.equal(importedSuppliers.next.suppliers.length,1);
+const declared={...importedSuppliers.next,coverageConfirmed:true};
+const pilotReport=buildIndustrial(declared);
+assert.equal(pilotReport.metrics.find(m=>m.key==='energy').value,'1');
+assert.equal(pilotReport.metrics.find(m=>m.key==='scope1').value,null);
+assert.equal(pilotReport.suppliers[0].ready,true);
+assert.equal(pilotReport.inputsHash,importIndustrial(JSON.stringify(pilotReport)).inputsHash);
+const pilotExcel=industrialWorkbook(pilotReport);
+assert.equal(pilotExcel[0],0x50);
+assert.equal(pilotExcel[1],0x4b);
+assert.ok(pilotExcel.length>1200);
+assert.equal(previewBulkImport('energy',nativeDates,guessBulkMapping('energy',nativeDates.headers),declared).next,null);
+assert.equal(declared.coverageConfirmed,true);
+const mixed=previewBulkImport('energy',{...energyTable,rows:[energyRows[0],energyRows[0].map((v,i)=>i===2?'-10':v)]},guessBulkMapping('energy',energyTable.headers),importedSites.next);
+assert.equal(mixed.next,null);
+assert.equal(mixed.valid,0);
+assert.equal(importedSites.next.energy.length,0);
 console.log('MatterCount CSV/XLSX bounded import, mapping, duplicate, invalid-row and atomic preview checks passed.');
