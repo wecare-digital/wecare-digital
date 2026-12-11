@@ -31,6 +31,8 @@ import type { FieldSpec } from '../../lib/greenLedger/fields';
 import Scope12Report from './Scope12Report';
 import { domId, SelectField, TextField } from './FormFields';
 import GreenLedgerStyles from './GreenLedgerStyles';
+import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
+import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 
 const download = ( name: string, mime: string, text: string ): void => {
   const url = URL.createObjectURL( new Blob( [ text ], { type: `${ mime };charset=utf-8` } ) );
@@ -47,9 +49,10 @@ interface Props {
   /** Used by the offline UI check to render rows. The page never passes it, so nothing is prefilled. */
   initialForm?: Scope12Form;
   onReport?: (report: Scope12Inventory|null) => void;
+  profile?: MatterCountProfile;
 }
 
-const Scope12Tool: React.FC<Props> = ( { initialForm, onReport } ) => {
+const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile } ) => {
   const [ form, setForm ] = React.useState<Scope12Form>( () => initialForm ?? emptyScope12Form() );
   const [ errors, setErrors ] = React.useState<Scope12Error[]>( [] );
   const [ inv, setInv ] = React.useState<Scope12Inventory | null>( null );
@@ -171,6 +174,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport } ) => {
 
         <fieldset className="gl-fieldset">
           <legend>Organisation and reporting period</legend>
+          {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={()=>{if(form.lines.length&&!window.confirm('Apply profile details? Existing activity dates and records will not change.'))return;edit(f=>({...f,context:{...f.context,organisation:profile.organisation||f.context.organisation,period_start:profile.periodStart||f.context.period_start,period_end:profile.periodEnd||f.context.period_end,geography:profile.geography||f.context.geography}}));}}>Use workspace profile</Button></div>}
           <div className="gl-grid">
             { CONTEXT_FIELDS.filter(s=>!['method_id','method_version','gwp_basis'].includes(s.id)).map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
           </div>
