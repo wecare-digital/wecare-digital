@@ -307,6 +307,31 @@ def attach_trigger(dry_run: bool) -> str:
     return "attached"
 
 
+def mfa_configuration_problems(mfa: dict) -> list[str]:
+    problems: list[str] = []
+    if mfa.get("MfaConfiguration") != "OPTIONAL":
+        problems.append(f"MfaConfiguration is {mfa.get('MfaConfiguration')!r}, expected OPTIONAL")
+    if not mfa.get("EmailMfaConfiguration"):
+        problems.append("EmailMfaConfiguration is absent; review the pool's historical configuration before restoring it")
+    if not (mfa.get("SoftwareTokenMfaConfiguration") or {}).get("Enabled"):
+        problems.append("software token (TOTP) is not enabled")
+    if not mfa.get("SmsMfaConfiguration"):
+        problems.append("SmsMfaConfiguration is absent")
+    return problems
+
+
+def provisioning_preflight() -> list[str]:
+    """Fail before ANY provisioning mutation if current authentication drifts.
+
+    Never repair a pool's MFA settings implicitly while provisioning a trigger.
+    """
+    pool = cognito().describe_user_pool(UserPoolId=POOL_ID)["UserPool"]
+    problems = mfa_configuration_problems(cognito().get_user_pool_mfa_config(UserPoolId=POOL_ID))
+    if (pool.get("EmailConfiguration") or {}).get("EmailSendingAccount") != "DEVELOPER":
+        problems.append("EmailSendingAccount must be DEVELOPER for branded HTML email")
+    return problems
+
+
 def verify() -> int:
     problems: list[str] = []
 
@@ -336,15 +361,7 @@ def verify() -> int:
 
     # MFA must have survived the UpdateUserPool call.
     mfa = cognito().get_user_pool_mfa_config(UserPoolId=POOL_ID)
-    if mfa.get("MfaConfiguration") != "OPTIONAL":
-        problems.append(f"MfaConfiguration is {mfa.get('MfaConfiguration')!r}, "
-                        f"expected OPTIONAL")
-    if not mfa.get("EmailMfaConfiguration"):
-        problems.append("EmailMfaConfiguration was lost")
-    if not (mfa.get("SoftwareTokenMfaConfiguration") or {}).get("Enabled"):
-        problems.append("software token (TOTP) is no longer enabled")
-    if not mfa.get("SmsMfaConfiguration"):
-        problems.append("SmsMfaConfiguration was lost")
+    problems.extend(mfa_configuration_problems(mfa))
 
     # The function must be least-privilege: logs only.
     fn = lam().get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier=LIVE_ALIAS)
@@ -387,6 +404,12 @@ def main(argv=None) -> int:
 
     if args.verify:
         return verify()
+
+    if problems := provisioning_preflight():
+        print("REFUSING provisioning: authentication preflight failed")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
 
     print(f"region: {REGION}   pool: {POOL_ID}")
     print(f"dry run: {args.dry_run}\n")

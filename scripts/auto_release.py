@@ -167,7 +167,7 @@ def release_payment(dry_run: bool) -> None:
         problem = f"deploy_all_lambdas.py exited {proc.returncode}"
     elif shas["wecare-checkout"] != shas["wecare-commerce"]:
         problem = "checkout and commerce live code differ"
-    else:
+    elif changed:
         time.sleep(WATCH_SECONDS)
         errors = {n: v for n, v in lambda_errors(changed, started).items() if v > 0}
         if errors:
@@ -177,6 +177,12 @@ def release_payment(dry_run: bool) -> None:
             lam.update_alias(FunctionName=n, Name="live", FunctionVersion=previous[n])
         failures.append(f"PAYMENT RELEASE ROLLED BACK ({problem}). Restored: "
                         + ", ".join(f"{n} v{moved[n]}->v{previous[n]}" for n in changed))
+        return
+    if not changed:
+        # A concurrent reconciler may have caught up after the dry-run check.
+        # No newly moved alias exists to watch; the deploy status and parity
+        # check above are still mandatory. Do not pay for an empty watch.
+        log("Payment aliases unchanged; no new version to watch.")
         return
     report.append("Payment functions deployed (no errors in watch window): "
                   + ", ".join(f"{n} v{previous[n]}->v{moved[n]}" for n in changed)

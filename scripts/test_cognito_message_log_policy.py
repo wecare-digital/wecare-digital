@@ -74,5 +74,22 @@ class LogPolicyTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 p.role_logging_mode(new_arn)
 
+    def test_mfa_preflight_fails_before_any_provisioning_write(self):
+        mfa = {"MfaConfiguration": "OPTIONAL",
+               "SoftwareTokenMfaConfiguration": {"Enabled": True},
+               "SmsMfaConfiguration": {"SmsAuthenticationMessage": "code"}}
+        client = Mock()
+        client.describe_user_pool.return_value = {"UserPool": {"EmailConfiguration": {"EmailSendingAccount": "DEVELOPER"}}}
+        client.get_user_pool_mfa_config.return_value = mfa
+        with patch.object(p, "cognito", return_value=client), patch.object(p, "ensure_role") as mutate:
+            self.assertEqual(p.main([]), 1)
+            self.assertEqual(p.main(["--dry-run"]), 1)
+            mutate.assert_not_called()
+            client.update_user_pool.assert_not_called()
+            client.set_user_pool_mfa_config.assert_not_called()
+            self.assertIn("EmailMfaConfiguration", p.provisioning_preflight()[0])
+            mfa["EmailMfaConfiguration"] = {"Subject": "Code", "Message": "Code {####}"}
+            self.assertEqual(p.provisioning_preflight(), [])
+
 if __name__ == "__main__":
     unittest.main()
