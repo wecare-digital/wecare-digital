@@ -1379,6 +1379,26 @@ def main() -> int:
                 lam.get_waiter("function_updated_v2").wait(FunctionName=spec.name)
                 current = lam.get_function_configuration(FunctionName=spec.name)
 
+        # ALREADY-LIVE FAST PATH (Phase 9 release-cost cut). These exact bytes are already
+        # $LATEST AND the `live` alias, so validating, re-uploading and publishing them can change
+        # nothing; it cost ~4 s per function on every automated release (about 4 of the 4.7 min
+        # per wecare-release-automation run). Taken only when this run changed no layer or runtime
+        # setting and the function has no payment environment to reconcile; otherwise, and on any
+        # read error, the full path below runs unchanged.
+        packaged_sha = base64.b64encode(hashlib.sha256(zip_bytes).digest()).decode()
+        if (packaged_sha == current.get("CodeSha256") and not missing_layers and not runtime_changes
+                and spec.name not in PAYMENT_CONFIG_TARGETS):
+            try:
+                live_sha = lam.get_function_configuration(
+                    FunctionName=spec.name, Qualifier="live").get("CodeSha256")
+            except ClientError:
+                live_sha = None
+            if live_sha == packaged_sha:
+                print(f"    already live: $LATEST and :live match the package "
+                      f"({packaged_sha[:12]}...), skipping")
+                tally["unchanged"] += 1
+                continue
+
         provided: frozenset = frozenset()
         for arn in sorted(set(current_layer_arns) | set(spec.required_layers)):
             provided |= layer_modules(lam, arn)

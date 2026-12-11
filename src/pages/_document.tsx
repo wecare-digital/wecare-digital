@@ -242,7 +242,11 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
         <meta name="color-scheme" content="light" />
         {/* Pinned, same-origin Inter v4.1; keep the established family and fallback chain.
             Local font delivery works in isolated snapshots and native WebViews. */ }
-        <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* Preload only on wide viewports. On a throttled mobile link the 352 KB font competed with the
+            render-blocking CSS and delayed LCP by about 290 ms (Phase 9 lab, median of 3); the face is
+            font-display:swap, so mobile text paints in the fallback either way. On desktop the preload
+            lands Inter before first paint, so no swap is visible there. */ }
+        <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" media="(min-width: 768px)" />
         <style id="wc-inter-font-face">{ INTER_FACE }</style>
         {/* Material Symbols still uses its separate provider stylesheet. */ }
         <link rel="preconnect" href="https://fonts.googleapis.com" />
