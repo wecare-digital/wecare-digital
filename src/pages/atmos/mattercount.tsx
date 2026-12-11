@@ -9,6 +9,7 @@ import CasesWorkspace from '../../components/mattercount/CasesWorkspace';
 import Scope3Inventory from '../../components/greenLedger/Scope3Inventory';
 import ResourceLedger from '../../components/greenLedger/ResourceLedger';
 import ReportingWorkspace from '../../components/mattercount/ReportingWorkspace';
+import FactorEstimate from '../../components/mattercount/FactorEstimate';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -22,7 +23,7 @@ import type {RecordKind,RebuiltRecord} from '../../lib/mattercount/recordModel';
 type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 
 const DEFAULT_TOOL: ToolId = 'overview';
-const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods'];
+const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','permit-tracker','reports','cases','methods','estimates'];
 const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
 const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
@@ -137,7 +138,7 @@ export default function MatterCountPage() {
                               ? <CbamPack key={e?.revision??'local'} initialForm={e?.record.kind==='cbam'?e.record.record.inputs:undefined} onPrepareRecord={prepareRecord} />
                           : tool.id === 'reports'
                                 ? <ReportingWorkspace key={(g?.revision??'local')+'-'+reportReset} initialForm={g?.record.kind==='corporate'?g.record.record.inputs:undefined} profile={profile} scope12={scope12Report} scope3={scope3Report} onPrepareRecord={prepareRecord} />
-                                : <MatterCountMethods /> ) }
+                                : tool.id === 'estimates' ? <FactorEstimate /> : <MatterCountMethods /> ) }
             </section>
           );
         } ) }

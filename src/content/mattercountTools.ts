@@ -11,6 +11,7 @@ export const MATTERCOUNT_TOOLS = ([
   { id: 'scope-3-inventory', tab: 'Scope 3', label: 'Scope 3 value chain inventory', icon: 'group', description: 'All 15 value chain categories' },
   { id: 'resources', tab: 'Resources', label: 'Water and waste activity register', icon: 'inventory_2', description: 'Water and waste records' },
   { id: 'reports', tab: 'Reports', label: 'Organisation, facilities and reporting', icon: 'assignment', description: 'Facility consolidation, intensity and reduction planning' },
+  { id: 'estimates', tab: 'Estimates', label: 'Emission estimates and product footprints', icon: 'assignment', description: 'Source-based activity and lifecycle estimates' },
   { id: 'methods', tab: 'Methods', label: 'Methods and emission factors', icon: 'description', description: 'Reviewed emission factor catalogue' },
 ] as const).map(tool => ({ ...tool, href: MATTERCOUNT_PATH + '?tool=' + tool.id }));
 

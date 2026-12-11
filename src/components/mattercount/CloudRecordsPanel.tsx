@@ -98,20 +98,21 @@ export default function CloudRecordsPanel({pendingRecord,onClearRecord,onOpenRec
     setNotice({ok:true,title:'Local record validated.',detail:'Review the title and optional PDF references before saving.'});
   });
   const usePending=()=>void run(async()=>{
-    check();if(!pendingRecord)return;
+    const serial=epoch.current,access=token.current;check(access);if(!pendingRecord)return;
     if(local&&!(await confirm('Replace the currently prepared record and its unsaved evidence references?')))return;
-    check();
+    if(serial!==epoch.current)return;check(access);
     const next=rebuildRecord(pendingRecord);setLocal(next);setAttachments([]);setTitle(RECORD_LABELS[next.kind]);pending.current=null;onClearRecord?.();
     setNotice({ok:true,title:'Current report prepared.',detail:'Review the title and references. Saving remains an explicit action.'});
   });
   const openInTool=()=>void run(async()=>{
-    check();if(!stored||!onOpenRecord)return;
+    const serial=epoch.current,access=token.current;check(access);if(!stored||!onOpenRecord)return;
     if(!(await confirm({
       title:'Open private snapshot',
       message:'Opening this snapshot replaces the entries in its original tool. Disconnecting private records clears the reopened form.',
       confirmText:'Open snapshot'
     })))return;
-    const built=rebuildRecord(stored.record);check();onOpenRecord(built);
+    if(serial!==epoch.current)return;check(access);
+    const built=rebuildRecord(stored.record);check(access);onOpenRecord(built);
   });
   const pickAttachments=(files:File[])=>void run(async()=>{
     if(!local||!files.length)return;const serial=epoch.current,access=token.current;check(access);
