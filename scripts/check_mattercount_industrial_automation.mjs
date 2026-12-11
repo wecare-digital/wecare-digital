@@ -35,3 +35,7 @@ const industrial={...blankIndustrial(),profile:{...blankIndustrial().profile,org
 const sb=prepareScopeBatch({kind:'supplier',form:industrial});assert.equal(sb.sources[0].basis,'scope3');assert.equal(sb.sources[0].category,'');assert.equal(sb.sources[0].inputs.rightsConfirmed,false);
 const book=brsrEvidenceWorkbook(buildIndustrial(industrial),'scope2_location');assert.ok(book.byteLength>1000);assert.throws(()=>brsrEvidenceWorkbook(buildIndustrial(industrial),'invalid'));
 console.log('MatterCount legal-row lookup, supplier batches, calendar reviews and BRSR evidence tests passed.');
+
+const foreign=buildProgramme({...blankProgramme(),organisation:'SYN other organisation',start:'2026-04-01',end:'2026-04-30',boundary:'Different reporting boundary',disclosures:blankProgramme().disclosures.map((d,i)=>i===0?{...d,value:'SYN_UNMATCHED_EVIDENCE'}:d)});
+const mismatch=buildIndustrial({...industrial,programme:{inputs:foreign.inputs,inputsHash:foreign.inputsHash}});assert.equal(mismatch.estimates.length,0);assert.ok(!new TextDecoder().decode(brsrEvidenceWorkbook(mismatch,'scope2_location')).includes('SYN_UNMATCHED_EVIDENCE'));
+console.log('BRSR export rejects nonmatching programme evidence.');
