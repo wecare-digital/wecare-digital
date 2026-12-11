@@ -109,3 +109,12 @@ test('public policy tail is split only from the homepage, without disabling SSR'
   assert.match(app,/const PublicPolicyDetails = dynamic\( \(\) => import\( '\.\.\/components\/public\/PublicPolicyDetails' \) \);/);
   assert.match(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary> \}/);
 });
+
+test('public-lite excludes verified workspace-specific classes but retains mixed selectors', () => {
+  const {pruneStaffLayoutRules} = require('./generate-global-css.cjs');
+  const result = pruneStaffLayoutRules('.whatsapp-inbox .row{color:red}.waba-selector{color:red}.floating-agent-container{color:red}.pf-preset-table td{color:red}.pf-item-fields{color:red}.waba-selector,.public{color:blue}.pf-item-fields-extra{color:blue}');
+  assert.equal(result.removed, 5);
+  assert.doesNotMatch(result.css, /color:red/);
+  assert.match(result.css, /\.waba-selector,\.public/);
+  assert.match(result.css, /\.pf-item-fields-extra/);
+});

@@ -4,7 +4,6 @@ import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
 import { publicSupportGeometry } from '../lib/publicSupportGeometry';
-import { planTranslationBatches, assembleTranslations } from '../lib/siteLanguageBatches';
 import Button from './ui/Button';
 
 /**
@@ -300,6 +299,7 @@ const PANEL_GAP = 10;
 
 const SupportWidget: React.FC = () => {
   const [ langs, setLangs ] = useState<Lang[]>( [] );
+  const [ catalogueState, setCatalogueState ] = useState<'idle' | 'loading' | 'unavailable'>( 'idle' );
   const [ current, setCurrent ] = useState( 'en' );
   const [ busy, setBusy ] = useState( false );
   const [ status, setStatus ] = useState( '' );
@@ -463,6 +463,8 @@ const SupportWidget: React.FC = () => {
     }
 
     try {
+      const { planTranslationBatches, assembleTranslations } = await import( '../lib/siteLanguageBatches' );
+      if ( signal.aborted ) return;
       const plan = planTranslationBatches( uniqueTexts );
       const replies = new Map<number, string>();
       for ( const batch of plan.batches ) {
@@ -607,12 +609,16 @@ const SupportWidget: React.FC = () => {
 
   useEffect( () => () => { resetTranslation(); }, [ resetTranslation ] );
 
+  // A catalogue read is useful only after opening the picker. Retain the
+  // successful catalogue for this mounted widget; never translate on page load.
   useEffect( () => {
-    let cancelled = false;
+    if ( !open || langs.length >= 2 ) return;
+    const controller = new AbortController();
+    setCatalogueState( 'loading' );
     ( async () => {
       try {
-        const response = await fetch( `${API_BASE}/languages` );
-        if ( !response.ok ) return;
+        const response = await fetch( `${API_BASE}/languages`, { signal: controller.signal } );
+        if ( !response.ok ) throw new Error( 'language catalogue unavailable' );
         const rows: Array<{ code: string; name: string }> = ( await response.json() ).languages || [];
         const normalized = rows.filter( row => !DROP_CODES.has( row.code ) ).map( row => {
           const base = row.code.toLowerCase().split( '-' )[ 0 ];
@@ -622,31 +628,16 @@ const SupportWidget: React.FC = () => {
           if ( b.code === 'en' ) return 1;
           return a.name.localeCompare( b.name );
         } );
-        if ( cancelled ) return;
+        if ( normalized.length < 2 || !normalized.some( row => row.code === 'en' ) ) throw new Error( 'language catalogue incomplete' );
+        if ( controller.signal.aborted ) return;
         setLangs( normalized );
-
-        /**
-         * NOTHING IS RESTORED HERE ANY MORE, AND THAT IS THE POINT.
-         *
-         * A saved language used to be read back from localStorage at this moment and
-         * re-applied, so a visitor who once chose Hindi got the whole page re-translated on
-         * EVERY subsequent page load, for as long as the key survived. Translation is billed
-         * per character and the DynamoDB cache only helps where the same strings recur, so a
-         * reader moving through the site paid for each new page again and again - silently,
-         * with no action on their part and nothing on screen to say it was happening.
-         *
-         * The page now always arrives in English and translates only when someone asks it to.
-         * That is both the instruction and the single largest reduction in billed characters
-         * available on the client: it removes every translation nobody requested.
-         *
-         * The cost of it, stated honestly: a reader who wants Hindi has to choose Hindi on
-         * each page. That is a real loss of convenience, and it is the right trade while the
-         * endpoint is billed per character and reachable without a session.
-         */
-      } catch { /* stay quiet if language services are unavailable */ }
+        setCatalogueState( 'idle' );
+      } catch {
+        if ( !controller.signal.aborted ) setCatalogueState( 'unavailable' );
+      }
     } )();
-    return () => { cancelled = true; };
-  }, [] );
+    return () => controller.abort();
+  }, [ open, langs.length ] );
 
   // Selection is scoped to the current page. The language catalogue owns the displayed label.
   const applyLanguage = useCallback( async ( code: string ) => {
@@ -831,14 +822,7 @@ const SupportWidget: React.FC = () => {
     };
   }, [ open ] );
 
-  /**
-   * The widget ALWAYS renders. Two early returns used to sit here and both were bugs:
-   *  - `pathname === '/'` hid translation from the home page, the most visited route
-   *  - `langs.length < 2` returned null when the catalogue failed to load, which would now
-   *    take the WhatsApp button down with the translation API
-   * The catalogue failing hides the language chip alone.
-   */
-  const canTranslate = langs.length >= 2;
+  // Keep the picker visible before its first request, and offer retry on reopen.
   const hits = searchLanguages( langs, query );
   // The combobox owns keyboard focus; keep its active option visible in the
   // list's own scrollport without scrolling the document or raising the keyboard.
@@ -854,7 +838,7 @@ const SupportWidget: React.FC = () => {
   }, [ open, active, query, panelMax, langs ] );
   // Keep the established uppercase base language code in the compact pill.
   const chipLabel = ( current.split( '-' )[ 0 ] || 'en' ).toUpperCase();
-  const chipName = langs.find( lang => lang.code === current )?.name || chipLabel;
+  const chipName = langs.find( lang => lang.code === current )?.name || ( current === 'en' ? 'English' : chipLabel );
 
   return (
     <div
@@ -1117,7 +1101,7 @@ const SupportWidget: React.FC = () => {
           </svg>
         </a>
 
-        { canTranslate && <span className="wc-sep" aria-hidden="true" /> }
+        <span className="wc-sep" aria-hidden="true" />
 
         {/* THE CHIP USES aria-disabled, NOT disabled, and that was a real bug caught by
             driving the keyboard rather than looking at it. The disabled attribute was
@@ -1132,7 +1116,6 @@ const SupportWidget: React.FC = () => {
             Note for future edits: this comment lives HERE, outside the parentheses, because
             a JSX comment placed inside `cond && ( ... )` is a second expression where only
             one is allowed, and Turbopack reports it as a parse error on the line after it. */}
-        { canTranslate && (
           <Button data-wcs="components-supportwidget" variant="bare"
             ref={ chipRef }
             className={ `wc-chip ${busy ? 'is-busy' : ''}`.trim() }
@@ -1153,10 +1136,9 @@ const SupportWidget: React.FC = () => {
             <span className="wc-arw" aria-hidden="true" />
             { busy && <span className="wc-sweep" aria-hidden="true" /> }
           </Button>
-        ) }
       </div>
 
-      { canTranslate && open && (
+      { open && (
         <div
           className="wc-panel" data-public-picker-panel=""
           id="wc-lang-panel"
@@ -1211,7 +1193,7 @@ const SupportWidget: React.FC = () => {
             <PublicSearchAccessories query={ query } inline onClear={ () => { setQuery( '' ); setActive( 0 ); } } onTranscript={ value => { setQuery( value.slice( 0, 120 ) ); setActive( 0 ); } } />
           </div>
 
-          <div className="wc-sr" role="status" aria-live="polite" aria-atomic="true">{ hits.length } { hits.length === 1 ? 'language' : 'languages' } found</div>
+          <div className="wc-sr" role="status" aria-live="polite" aria-atomic="true">{ catalogueState === 'unavailable' ? 'Languages unavailable. Close and reopen to retry.' : langs.length < 2 ? 'Loading languages' : `${hits.length} ${hits.length === 1 ? 'language' : 'languages'} found` }</div>
           <div className="wc-rows" id="wc-lang-list" role="listbox" aria-label="Languages" ref={ listRef }>
             { hits.slice( 0, MAX_ROWS ).map( ( lang, index ) => (
               <Button data-wcs="components-supportwidget" variant="bare"
@@ -1240,7 +1222,7 @@ const SupportWidget: React.FC = () => {
                 <span className="wc-row-code">{ lang.code.toUpperCase() }</span><PublicResultCheck selected={ lang.code === current } />
               </Button>
             ) ) }
-            { !hits.length && <p className="wc-empty">No language matches that.</p> }
+            { !hits.length && <p className="wc-empty">{ catalogueState === 'unavailable' ? 'Languages unavailable. Close and reopen to retry.' : langs.length < 2 ? 'Loading languages…' : 'No language matches that.' }</p> }
           </div>
 
           {/* Only reachable on a one-letter or empty query: two letters never return more
