@@ -72,7 +72,9 @@ test('contribution is unique and last even if in the menu',()=>{
 });
 
 test('MatterCount tools are detail-only even if metadata or menu rows are supplied',()=>{
-  assert.equal(MATTERCOUNT_TOOLS.length,5);
+  assert.equal(MATTERCOUNT_TOOLS.length,9);
+  assert.ok(MATTERCOUNT_TOOLS.some(t=>t.id==='scope-3-inventory'));
+  assert.ok(MATTERCOUNT_TOOLS.some(t=>t.id==='overview'));
   const parent=row('mattercount','MatterCount','/atmos/mattercount/');
   const tools=MATTERCOUNT_TOOLS.map((tool,index)=>row('tool-'+index,tool.label,tool.href,{sku:'TOOL000'+index}));
   const tree=[{sections:[{heading:'Products',links:[
