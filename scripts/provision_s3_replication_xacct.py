@@ -5,9 +5,10 @@ Why this exists
 ---------------
 `provision_s3_replication.py` set up cross-REGION replication to a same-account
 bucket (`wecare-digital-get-replica-usw2`) — that survives a region outage. This
-adds a SECOND replication destination: a bucket in the dedicated backup account
-`991322955408`, which survives losing the PRODUCTION account entirely (compromise
-or suspension). Both rules coexist; this does not replace the region replica.
+adds an explicitly configured cross-account replication destination, which can
+survive losing the production account. There is no default secondary destination.
+Set WECARE_BACKUP_ACCOUNT_ID and WECARE_BACKUP_S3_BUCKET before use. Existing
+valid regional rules are preserved; the regional replica is provisioned separately.
 
 Runs in PRODUCTION (`775261844268`). The destination bucket and its bucket policy
 (granting this account's replication role write access) are created in the backup
@@ -37,14 +38,15 @@ import json
 import sys
 
 import boto3
+import account_config as cfg
 from botocore.exceptions import ClientError
 
 SRC_REGION = "us-east-1"
 PROD_ACCOUNT = "775261844268"
-BACKUP_ACCOUNT = "991322955408"
+BACKUP_ACCOUNT = ""
 SRC_BUCKET = "wecare-digital-get"
-XACCT_BUCKET = "wecare-digital-get-replica-xacct"
-XACCT_ARN = f"arn:aws:s3:::{XACCT_BUCKET}"
+XACCT_BUCKET = ""
+XACCT_ARN = ""
 ROLE = "wecare-s3-replication-role"
 ROLE_ARN = f"arn:aws:iam::{PROD_ACCOUNT}:role/{ROLE}"
 RULE_ID = "replicate-all-to-backup-account"
@@ -89,7 +91,9 @@ def current_rules():
         cfg = s3().get_bucket_replication(Bucket=SRC_BUCKET)
         return cfg["ReplicationConfiguration"]["Rules"], \
                cfg["ReplicationConfiguration"]["Role"]
-    except ClientError:
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ReplicationConfigurationNotFoundError":
+            raise
         return [], ROLE_ARN
 
 
@@ -104,8 +108,17 @@ def main() -> int:
     g.add_argument("--apply", action="store_true")
     g.add_argument("--verify", action="store_true")
     args = ap.parse_args()
+    global BACKUP_ACCOUNT, XACCT_BUCKET, XACCT_ARN
+    BACKUP_ACCOUNT = cfg.require_backup_account()
+    XACCT_BUCKET = cfg.require_backup_bucket()
+    XACCT_ARN = f"arn:aws:s3:::{XACCT_BUCKET}"
+    cfg.require_production_caller()
 
     rules, role = current_rules()
+    if role != ROLE_ARN:
+        raise SystemExit("Existing replication role differs; inspect it before changing the configuration.")
+    if any(r.get("Destination", {}).get("Account") not in (None, PROD_ACCOUNT, BACKUP_ACCOUNT) for r in rules):
+        raise SystemExit("Another cross-account destination is configured; retire or retain it explicitly before applying.")
 
     if args.verify:
         present = has_xacct_rule(rules)
@@ -137,7 +150,7 @@ def main() -> int:
         new_rules.append(rr)
     new_rules.append({
         "ID": RULE_ID,
-        "Priority": 1,
+        "Priority": max((r.get("Priority", 0) for r in new_rules), default=-1) + 1,
         "Status": "Enabled",
         "Filter": {},
         "DeleteMarkerReplication": {"Status": "Disabled"},

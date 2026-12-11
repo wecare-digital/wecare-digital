@@ -18,7 +18,7 @@ Resolution order for each value:
   3. the production default (so existing prod runs behave exactly as before).
 
 This keeps production behaviour identical (defaults = today's values) while making a
-build in `991322955408` or any recovery account correct instead of prod-pinned.
+build in an explicitly configured recovery account correct instead of prod-pinned.
 
     import account_config as cfg
     acct = cfg.account_id()           # live account, never a hardcoded guess
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import functools
 import os
+import re
 
 import boto3
 
@@ -91,6 +92,31 @@ def alarm_topic_arn() -> str:
     if override:
         return override
     return f"arn:aws:sns:{REGION}:{account_id()}:{ALARM_TOPIC_NAME}"
+
+
+def require_backup_account() -> str:
+    """No default destination. A future secondary account must be explicitly chosen."""
+    value = os.environ.get("WECARE_BACKUP_ACCOUNT_ID", "").strip()
+    if not re.fullmatch(r"[0-9]{12}", value) or value == PROD_ACCOUNT:
+        raise SystemExit("Set WECARE_BACKUP_ACCOUNT_ID to an explicitly approved, separate 12-digit AWS account before running backup provisioners.")
+    return value
+
+
+def require_backup_bucket() -> str:
+    """Require an explicit new destination bucket; never reuse a hardcoded destination."""
+    value = os.environ.get("WECARE_BACKUP_S3_BUCKET", "").strip()
+    if (not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", value)
+            or ".." in value or value in {"wecare-digital-get", "wecare-digital-get-replica-usw2"}
+            or re.fullmatch(r"\d+\.\d+\.\d+\.\d+", value)):
+        raise SystemExit("Set WECARE_BACKUP_S3_BUCKET to an explicitly approved destination bucket.")
+    return value
+
+
+def require_production_caller() -> None:
+    """A live STS identity check, not the fallback/override used for configuration."""
+    actual = boto3.client("sts", region_name=REGION).get_caller_identity()["Account"]
+    if actual != PROD_ACCOUNT:
+        raise SystemExit("Refusing source-side backup changes outside the production account.")
 
 
 def is_production() -> bool:
