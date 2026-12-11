@@ -77,7 +77,13 @@ cd repo
 cat > offline-test.py <<'TEST_PY'
 import sys,os,json,unittest,importlib.util,io
 blocked=[]
+socket_creations=[]
 def offline(event,args):
+ # Libraries can construct a local socket to check platform capability. Only
+ # construction is allowed; every other socket audit event remains denied.
+ if event.startswith('socket.') and event.split('.')[-1]=='__new__':
+  socket_creations.append(1)
+  return
  if event.startswith(('socket.','subprocess.')) or event in {'os.system','os.posix_spawn','os.exec'}:
   blocked.append(event)
   raise PermissionError('External network and child processes forbidden in business regression')
@@ -87,7 +93,7 @@ if sys.argv[1]=='auth':
  mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
  suite=unittest.defaultTestLoader.loadTestsFromModule(mod)
  result=unittest.TextTestRunner(stream=io.StringIO(),verbosity=0).run(suite)
- data={'suite':'website-auth','executed':result.testsRun,'failed':len(result.failures)+len(result.errors),'skipped':len(result.skipped),'blocked_network_or_process_attempts':len(blocked),'blocked_event_names':sorted(set(blocked)),'failed_tests':[t.id() for t,_ in result.failures+result.errors]}
+ data={'suite':'website-auth','executed':result.testsRun,'failed':len(result.failures)+len(result.errors),'skipped':len(result.skipped),'blocked_network_or_process_attempts':len(blocked),'blocked_event_names':sorted(set(blocked)),'local_socket_creations':len(socket_creations),'failed_tests':[t.id() for t,_ in result.failures+result.errors]}
  print('BUSINESS_TEST_RESULT '+json.dumps(data))
  sys.exit(0 if result.wasSuccessful() and result.testsRun>0 and not result.skipped and not blocked else 1)
 import pytest
@@ -103,7 +109,7 @@ paths=['tests/python/ecommerce/test_website_nonpayment.py','tests/python/ecommer
 from contextlib import redirect_stdout,redirect_stderr
 with redirect_stdout(io.StringIO()),redirect_stderr(io.StringIO()):
  rc=pytest.main(['-q','-p','no:cacheprovider','--tb=no',*paths],plugins=[c])
-data={'suite':'customer-ownership-legal-checkout-payment-request-fixtures','passed':len(c.passed-c.failed-c.skipped),'failed':len(c.failed),'skipped':len(c.skipped),'blocked_network_or_process_attempts':len(blocked),'blocked_event_names':sorted(set(blocked)),'exit_code':int(rc),'failed_tests':sorted(c.failed),'skipped_tests':sorted(c.skipped)}
+data={'suite':'customer-ownership-legal-checkout-payment-request-fixtures','passed':len(c.passed-c.failed-c.skipped),'failed':len(c.failed),'skipped':len(c.skipped),'blocked_network_or_process_attempts':len(blocked),'blocked_event_names':sorted(set(blocked)),'local_socket_creations':len(socket_creations),'exit_code':int(rc),'failed_tests':sorted(c.failed),'skipped_tests':sorted(c.skipped)}
 print('BUSINESS_TEST_RESULT '+json.dumps(data))
 sys.exit(0 if rc==0 and c.passed and not c.failed and not c.skipped and not blocked else 1)
 TEST_PY
