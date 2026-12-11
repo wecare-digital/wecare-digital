@@ -2,6 +2,8 @@
 
 The primary production account retains its locked AWS Backup vault, daily 35-day and monthly 365-day DynamoDB backup rules, and S3 source-bucket versioning. External replication is not configured. The former cross-account destination was retired; the former regional S3 destination no longer existed. No recovery points or source objects were deleted. There is currently no independent account or regional replica.
 
+Use `scripts/provision_aws_backup.py --verify` to reconcile current in-scope DynamoDB tables (project prefix, explicit additions and backup tag) with actual latest scheduled jobs in the previous 48 hours, verify the plan, selectors and vault lock, and report tables outside policy. S3 versioning, AWS Backup opt-in and recovery points are reported separately. A primary DynamoDB pass is not independent recovery. Do not expand retention to excluded tables without reviewing their data lifecycle.
+
 Future setup must explicitly select a new destination. Do not reuse assumptions from historical copy jobs or deployment logs.
 
 - Set `WECARE_BACKUP_ACCOUNT` to the approved, separate account ID.

@@ -41,11 +41,13 @@ Usage
     python scripts/provision_aws_backup.py --apply
     python scripts/provision_aws_backup.py --verify
 
-Exit codes: 0 success, 1 an operation failed, 2 --verify found the plan absent.
+Exit codes: 0 success, 1 an operation failed, 2 --verify found incomplete primary DynamoDB backup coverage or configuration.
+Verification reports S3 as a separate surface; a primary DynamoDB pass is not a disaster-recovery certification.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 import time
@@ -335,6 +337,51 @@ def ensure_vault_lock_governance(apply: bool) -> None:
               "— reversible by an administrator")
 
 
+def primary_coverage(table_arns, backup_jobs, pid):
+    """Latest scheduled source job per expected table, never a stale PASS."""
+    expected = set(table_arns)
+    latest = {}
+    for job in backup_jobs:
+        resource = job.get("ResourceArn")
+        if resource not in expected or (job.get("CreatedBy") or {}).get("BackupPlanId") != pid:
+            continue
+        created = job.get("CreationDate")
+        if not created:
+            # A job without creation metadata cannot establish freshness.
+            continue
+        if resource not in latest or created > latest[resource]["CreationDate"]:
+            latest[resource] = job
+    return {
+        arn: ((latest[arn].get("State") or "UNKNOWN")
+              if latest[arn].get("RecoveryPointArn") else "NO_RECOVERY_POINT")
+        if arn in latest else "MISSING"
+        for arn in sorted(expected)
+    }
+
+
+def primary_configuration_ok(plan, selections, vault):
+    expected_rules = {r["RuleName"]: r for r in PLAN_RULES["Rules"]}
+    actual_rules = {r.get("RuleName"): r for r in plan.get("Rules", [])}
+    if any(not all(actual_rules.get(name, {}).get(k) == rule[k]
+                   for k in ("TargetBackupVaultName", "ScheduleExpression", "Lifecycle"))
+           for name, rule in expected_rules.items()):
+        return False
+    tags = selections.get(SELECTION, {})
+    arn_selection = selections.get(ARN_SELECTION, {})
+    # Require the two additive selectors actually used by the production plan.
+    tag_ok = any(t.get("ConditionType") == "STRINGEQUALS"
+                 and t.get("ConditionKey") == BACKUP_TAG_KEY
+                 and t.get("ConditionValue") == BACKUP_TAG_VALUE
+                 for t in tags.get("ListOfTags", []))
+    arn_ok = DDB_PREFIX_ARN in arn_selection.get("Resources", [])
+    return bool(tag_ok and arn_ok and vault.get("Locked")
+                and not tags.get("NotResources") and not arn_selection.get("NotResources"))
+
+
+def primary_health(configured, states):
+    return bool(configured and states and all(state == "COMPLETED" for state in states.values()))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     g = ap.add_mutually_exclusive_group(required=True)
@@ -353,29 +400,57 @@ def main() -> int:
         print(f"plan present      : {bool(pid)}")
         if not pid:
             return 2
-        try:
-            c.describe_backup_vault(BackupVaultName=VAULT)
-            print(f"vault present     : True ({VAULT})")
-        except ClientError:
-            print("vault present     : False")
-            return 2
-        sels = []
+        vault = c.describe_backup_vault(BackupVaultName=VAULT)
+        plan = c.get_backup_plan(BackupPlanId=pid)["BackupPlan"]
+        selections = {}
         for page in c.get_paginator("list_backup_selections").paginate(BackupPlanId=pid):
-            sels += [s["SelectionName"] for s in page.get("BackupSelectionsList", [])]
-        print(f"selections        : {sels}")
+            for item in page.get("BackupSelectionsList", []):
+                selections[item["SelectionName"]] = c.get_backup_selection(
+                    BackupPlanId=pid, SelectionId=item["SelectionId"])["BackupSelection"]
+        print(f"selections        : {sorted(selections)}")
         d = ddb()
-        tagged = 0
-        for name in project_tables(d):
+        names = sorted({name for page in d.get_paginator("list_tables").paginate()
+                        for name in page.get("TableNames", [])})
+        expected = set()
+        excluded = []
+        for name in names:
             arn = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{name}"
             tags = d.list_tags_of_resource(ResourceArn=arn).get("Tags", [])
-            if any(t["Key"] == BACKUP_TAG_KEY and t["Value"] == BACKUP_TAG_VALUE
-                   for t in tags):
-                tagged += 1
-        print(f"tables tagged     : {tagged}/{len(project_tables(d))}")
-        v = c.describe_backup_vault(BackupVaultName=VAULT)
-        print(f"vault locked      : {v.get('Locked')} "
-              f"(min={v.get('MinRetentionDays')}, max={v.get('MaxRetentionDays')})")
-        return 0
+            tagged = any(t["Key"] == BACKUP_TAG_KEY and t["Value"] == BACKUP_TAG_VALUE
+                         for t in tags)
+            if name.startswith(DDB_PREFIX) or name in EXTRA_DDB or tagged:
+                expected.add(arn)
+            else:
+                excluded.append(name)
+        since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)
+        jobs = (job for page in c.get_paginator("list_backup_jobs").paginate(
+                    ByBackupVaultName=VAULT, ByCreatedAfter=since)
+                for job in page.get("BackupJobs", []))
+        states = primary_coverage(expected, jobs, pid)
+        configured = primary_configuration_ok(plan, selections, vault)
+        print(f"vault locked      : {vault.get('Locked')}")
+        print(f"plan/selection/lock configuration : {configured}")
+        print(f"scheduled DynamoDB tables with completed latest job in 48h: "
+              f"{sum(state == 'COMPLETED' for state in states.values())}/{len(states)}")
+        for arn, state in states.items():
+            if state != "COMPLETED":
+                print(f"  UNVERIFIED: {arn.split('/')[-1]}: {state}")
+        print(f"tables outside the configured project/tag scope: {len(excluded)}")
+        for name in excluded:
+            print(f"  RETENTION REVIEW: {name}")
+        # S3 is explicitly a separate protection surface. Do not quietly equate
+        # versioning with AWS Backup or an independent replica.
+        s3_opted_in = c.describe_region_settings().get("ResourceTypeOptInPreference", {}).get("S3", False)
+        points = sum(len(page.get("RecoveryPoints", [])) for page in
+                     c.get_paginator("list_recovery_points_by_resource").paginate(
+                         ResourceArn=f"arn:aws:s3:::{MEDIA_BUCKET}"))
+        versioning = s3().get_bucket_versioning(Bucket=MEDIA_BUCKET).get("Status", "Disabled")
+        print(f"S3 versioning={versioning}; AWS Backup opt-in={s3_opted_in}; recovery points={points}")
+        if not s3_opted_in or not points:
+            print("S3 AWS Backup coverage NOT VERIFIED; independent recovery requires separate evidence.")
+        healthy = primary_health(configured, states)
+        print("PRIMARY DYNAMODB RESULT:", "PASS" if healthy else "FAIL")
+        return 0 if healthy else 2
 
     print(f"=== AWS Backup provisioning ({'APPLY' if apply else 'PLAN'}) ===")
     ensure_role(apply)
