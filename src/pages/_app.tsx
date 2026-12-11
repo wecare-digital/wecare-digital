@@ -93,7 +93,9 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import PublicShare from '../components/PublicShare';
 import PublicPageFoundation from '../components/public/PublicPageFoundation';
-import PublicPolicyDetails from '../components/public/PublicPolicyDetails';
+// Home intentionally renders no policy tail. Keep its route-specific copy and
+// renderer out of the initial homepage chunk; SSR remains enabled on other routes.
+const PublicPolicyDetails = dynamic( () => import( '../components/public/PublicPolicyDetails' ) );
 import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
 import { VERIFICATION } from '../config/analytics';
@@ -1030,7 +1032,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             throws, it disappears and the page around it stays, instead of the error card
             replacing checkout or the article. */}
         { !focusedCheckout && <>
-        <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary>
+        { router.pathname !== '/' && <ErrorBoundary fallback={ null }><PublicPolicyDetails /></ErrorBoundary> }
         <div className="public-action-tail" data-public-auth-button-theme={ router.pathname === '/' ? undefined : 'active' }>
           <ErrorBoundary fallback={ null }><PublicShare managedMotion={ router.pathname === '/' } /></ErrorBoundary>
         </div>

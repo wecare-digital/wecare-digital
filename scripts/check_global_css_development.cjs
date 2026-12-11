@@ -92,3 +92,20 @@ test('public-lite prunes only positively staff Layout-scoped rules', () => {
   assert.match(app,/if \( isPublic \)[\s\S]*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_LITE_STYLESHEET \}/);
   assert.match(app,/router\.pathname === '\/vault'[\s\S]*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_STYLESHEET \}/);
 });
+
+test('public-lite also excludes explicitly staff-only authenticated surface roots', () => {
+  const {pruneStaffLayoutRules} = require('./generate-global-css.cjs');
+  const source = '.workspace-shell .a{color:red}.pf-auth-surface .a{color:red}.contacts-auth-surface:hover{color:red}.contacts-auth-modal .a{color:red}.workspace-shell-extra{color:blue}.pf-auth-surface,.public{color:blue}:not(.contacts-auth-modal){color:blue}@media(min-width:1px){.contacts-auth-modal .b{color:red}}';
+  const result = pruneStaffLayoutRules(source);
+  assert.equal(result.removed, 5);
+  assert.doesNotMatch(result.css, /color:red/);
+  assert.match(result.css, /\.workspace-shell-extra/);
+  assert.match(result.css, /\.pf-auth-surface,\.public/);
+  assert.match(result.css, /:not\(\.contacts-auth-modal\)/);
+});
+
+test('public policy tail is split only from the homepage, without disabling SSR', () => {
+  const app=readFileSync(join(__dirname,'..','src/pages/_app.tsx'),'utf8');
+  assert.match(app,/const PublicPolicyDetails = dynamic\( \(\) => import\( '\.\.\/components\/public\/PublicPolicyDetails' \) \);/);
+  assert.match(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary> \}/);
+});
