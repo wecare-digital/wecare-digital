@@ -22,8 +22,8 @@ cleanup, voice or workspace. So this tool does NOT silently rewrite a live polic
 
 The tightened policy keeps READ broad (GetObject/ListBucket on the whole bucket - reads are not
 the risk and several paths read legacy keys during migration) but narrows WRITE
-(PutObject/DeleteObject) to exactly the two roots the fleet writes under - the public-delivery
-subtree `secure/d/public/*` and the public root `o/*` - plus the upload prefixes `secure/u/*`.
+(PutObject/DeleteObject) to exactly the two roots the fleet writes under - the delivery
+subtree `secure/d/*` and the public root `o/*` - plus the upload prefixes `secure/u/*`.
 It removes the ability to write to the BUCKET ROOT and to the gated `secure/` top level outside
 those sub-roots. The existing `DenyLegacyMediaWrites` statement is preserved verbatim.
 
@@ -62,11 +62,21 @@ POLICY = "wecare-digital-lambda-permissions"
 BUCKET = mp.BUCKET  # wecare-digital-get
 SID_S3 = "SharedMediaS3"
 SID_DENY = "DenyLegacyMediaWrites"
+GUARD_POLICY = "LegacyMediaWriteGuard"
+# The role's 18 inline policies sit at IAM's 10,240-byte aggregate quota (10,223 bytes on
+# 2026-12-11), so the scoped S3 statements live in their own customer-managed policy.
+# It is attached BEFORE the broad inline statement is removed, so there is no window
+# without S3 access. Not shared with scope_shared_lambda_role.py, which rebuilds
+# wecare-shared-role-scoped-access from scratch.
+MANAGED_POLICY = "wecare-shared-role-s3-media"
 
 # The two write roots the fleet legitimately writes under, plus uploads, derived from the
 # contract. WRITE is scoped to these; the bucket ROOT and bare secure/ are intentionally out.
 WRITE_ROOTS = [
-    mp.PUBLIC_DELIVERABLE_ROOT,  # secure/d/public/
+    # secure/d/ (not only secure/d/public/): wecare-docs-scraper runs on this role and
+    # writes media_paths.SCRAPED_DOCS_PREFIX = secure/d/docs-scraper/ (its DOCS_PREFIX env
+    # o/stream/media/docs is not gated, so the code falls back to the gated prefix).
+    mp.SECURE_ROOT + "d/",       # secure/d/ (public/, docs-scraper/)
     mp.PUBLIC_ROOT,              # o/
     mp.SECURE_UPLOAD_ROOT,       # secure/u/
 ]
@@ -82,10 +92,16 @@ MUST_ALLOW_WRITE = [
     mp.PUBLIC_STREAM_MEDIA_M_PREFIX + "x.png",
     mp.DROP_DOCS_UPLOAD_PREFIX + "x.pdf",
     mp.SERVICE_REQUEST_UPLOAD_PREFIX + "x.pdf",
+    mp.SCRAPED_DOCS_PREFIX + "_index.json",
+    mp.WHATSAPP_TRANSCRIPTIONS_PREFIX + "x.json",
+    mp.PUBLIC_STREAM_MEDIA_REPORTS_PREFIX + "x.csv",
+    mp.PUBLIC_STREAM_MEDIA_DOCS_PREFIX + "x.pdf",
 ]
 MUST_DENY_WRITE = [
     "x-at-root.bin",                                  # bucket root
-    "secure/private-top-level.bin",                   # bare secure/ (not u/ or d/public)
+    "secure/private-top-level.bin",                   # bare secure/ (not u/ or d/)
+    "payflow/releases/x/wecare-checkout.zip",         # payment Lambda release packages
+    "analytics/athena-results/x.csv",                 # analytics root
     mp.INVOICE_CUSTOMER_IMAGE_PREFIX.replace("secure/d/public/", "secure/") + "x.png",  # legacy Invoice (Deny guard)
     "o/stack/whatsapp-media/x.pdf",                   # legacy whatsapp (Deny guard)
 ]
@@ -124,7 +140,6 @@ def proposed_s3_statements() -> list[dict]:
             "Action": ["s3:PutObject", "s3:DeleteObject"],
             "Resource": sorted(write_resources),
         },
-        deny_statement(),
     ]
 
 
@@ -150,8 +165,7 @@ def proposed_full(live: dict) -> dict:
         if sid in s3_sids or is_s3:
             continue
         kept.append(st)
-    return {"Version": live.get("Version", "2012-10-17"),
-            "Statement": kept + proposed_s3_statements()}
+    return {"Version": live.get("Version", "2012-10-17"), "Statement": kept}
 
 
 def simulate(iam, policy: dict) -> int:
@@ -198,6 +212,26 @@ def simulate(iam, policy: dict) -> int:
     return 1 if failures else 0
 
 
+def apply_managed(iam, statements: list[dict]) -> None:
+    """Create or update MANAGED_POLICY with the scoped S3 statements and attach it."""
+    account = boto3_account()
+    arn = f"arn:aws:iam::{account}:policy/{MANAGED_POLICY}"
+    doc = json.dumps({"Version": "2012-10-17", "Statement": statements}, separators=(",", ":"))
+    try:
+        iam.get_policy(PolicyArn=arn)
+        versions = iam.list_policy_versions(PolicyArn=arn)["Versions"]
+        old = sorted((v for v in versions if not v["IsDefaultVersion"]), key=lambda v: v["CreateDate"])
+        if len(versions) >= 5:
+            iam.delete_policy_version(PolicyArn=arn, VersionId=old[0]["VersionId"])
+        iam.create_policy_version(PolicyArn=arn, PolicyDocument=doc, SetAsDefault=True)
+    except iam.exceptions.NoSuchEntityException:
+        iam.create_policy(PolicyName=MANAGED_POLICY, PolicyDocument=doc,
+                          Description="Scoped S3 access for wecare-digital-lambda-role")
+    iam.attach_role_policy(RoleName=ROLE, PolicyArn=arn)
+    print(f"attached {MANAGED_POLICY} to {ROLE}")
+def boto3_account() -> str:
+    import boto3
+    return boto3.client("sts", region_name=REGION).get_caller_identity()["Account"]
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--simulate", action="store_true", help="run iam:simulate-custom-policy (reads AWS)")
@@ -222,13 +256,24 @@ def main() -> int:
     print("\n--- live policy vs proposed (unified diff) ---")
     print("\n".join(difflib.unified_diff(before, after, "live", "proposed", lineterm="")))
 
-    sim = simulate(iam, new)
+    # The retired-path Deny lives in its own inline policy (LegacyMediaWriteGuard). It is
+    # NOT repeated here: the role is at the 10,240-byte inline-policy quota. Simulate with
+    # it so the must-deny legacy checks still prove the combined effect.
+    guard = iam.get_role_policy(RoleName=ROLE, PolicyName=GUARD_POLICY)["PolicyDocument"]
+    guard_sids = {st.get("Sid") for st in guard.get("Statement", [])}
+    if SID_DENY not in guard_sids:
+        print(f"\nREFUSING: {GUARD_POLICY} no longer holds {SID_DENY}.", file=sys.stderr)
+        return 1
+    sim = simulate(iam, {"Version": new["Version"],
+                         "Statement": new["Statement"] + proposed_s3 + [deny_statement()]})
     if sim != 0:
         print("\nREFUSING to apply: simulation regressed.", file=sys.stderr)
         return 1
 
     if args.apply:
-        iam.put_role_policy(RoleName=ROLE, PolicyName=POLICY, PolicyDocument=json.dumps(new))
+        apply_managed(iam, proposed_s3)
+        iam.put_role_policy(RoleName=ROLE, PolicyName=POLICY,
+                            PolicyDocument=json.dumps(new, separators=(",", ":")))
         print(f"\napplied least-privilege S3 scope to {ROLE}/{POLICY}")
     else:
         print("\nsimulation clean. Re-run with --apply to put the policy.")
