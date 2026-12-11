@@ -62,7 +62,7 @@ function pruneStaffLayoutRules(css) {
       parent = parent.parent;
     }
     if (!parent || rule.nodes.some(node => node.type !== 'decl' && node.type !== 'comment')) return;
-    if (rule.selectors.every(selector => /^\.(?:layout|workspace-shell|pf-auth-surface|contacts-auth-surface|contacts-auth-modal)(?=$|[ \t\r\n\f.:#\[>+~])/.test(selector.trim()))) {
+    if (rule.selectors.every(selector => /^\.(?:layout|workspace-shell|pf-auth-surface|contacts-auth-surface|contacts-auth-modal|whatsapp-inbox|waba-selector|floating-agent-container|pf-preset-table|pf-item-fields)(?=$|[ \t\r\n\f.:#\[>+~])/.test(selector.trim()))) {
       rule.remove(); removed++;
     }
   });
