@@ -10,8 +10,7 @@ It reads the committed `docs/execution/infra-snapshot/*.json` (from
 `export_infrastructure_snapshot.py`) and the in-repo `provision_*.py` fleet, and
 drives them against a TARGET account in dependency order.
 
-Takes any recovery account
-via --target-account so it can also validate against a throwaway account.
+Requires an explicitly chosen, separate recovery account via --target-account.
 
 RTO expectation, stated honestly
 --------------------------------
@@ -26,7 +25,7 @@ every step is scripted rather than a runbook someone follows by hand.
 What it does NOT do
 -------------------
 It does not move data by itself (that is the AWS Backup cross-account restore +
-S3 replica, which already exist) and it does not repoint DNS/providers (deliberate
+S3 replica, which must be provisioned and verified for the chosen account) and it does not repoint DNS/providers (deliberate
 human gate — you do not want an automated failover flipping live phone/payment
 routing). It PRINTS those as the final manual steps.
 
@@ -111,11 +110,13 @@ def main() -> int:
     g.add_argument("--apply", action="store_true")
     g.add_argument("--verify", action="store_true")
     ap.add_argument("--target-account", required=True,
-                    help="the recovery account to build into (12-digit account id)")
+                    help="the recovery account to build into (separate 12-digit AWS account ID)")
     args = ap.parse_args()
 
-    snap = load_snapshot()
     target = args.target_account
+    if len(target) != 12 or not target.isascii() or not target.isdigit() or target == PROD_ACCOUNT:
+        ap.error("--target-account must be a separate, explicitly chosen 12-digit AWS account")
+    snap = load_snapshot()
     present = [s for s in ORDER if (REPO / "scripts" / s).exists()]
     missing = [s for s in ORDER if not (REPO / "scripts" / s).exists()]
 

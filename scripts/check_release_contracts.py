@@ -101,6 +101,17 @@ def main() -> int:
     print("Release automation build-list pagination guard passed.", flush=True)
     print("== test_release_retry_budget.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_retry_budget.py")], cwd=ROOT, check=True)
+    print("== recovery target validation ==", flush=True)
+    for mode in ("--plan", "--apply", "--verify"):
+        for target in ("123", "abcdefgh1234", "１２３４５６７８９０１２", "775261844268"):
+            invalid = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "recover_into_account.py"),
+                 mode, "--target-account", target],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+            assert invalid.returncode == 2 and "separate, explicitly chosen 12-digit AWS account" in invalid.stderr, (
+                mode, target, invalid.returncode, invalid.stderr
+            )
     print("== test_amplify_revision.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
     for name in CHECKS:
