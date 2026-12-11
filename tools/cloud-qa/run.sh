@@ -84,6 +84,10 @@ def offline(event,args):
  if event.startswith('socket.') and event.split('.')[-1]=='__new__':
   socket_creations.append(1)
   return
+ # urllib3 checks IPv6 availability by binding an ephemeral loopback socket.
+ # This does not permit connecting, resolving DNS, or transmitting data.
+ if event.startswith('socket.') and event.split('.')[-1]=='bind' and len(args)>1 and isinstance(args[1],tuple) and len(args[1])>=2 and args[1][0] in ('::1','127.0.0.1') and args[1][1]==0:
+  return
  if event.startswith(('socket.','subprocess.')) or event in {'os.system','os.posix_spawn','os.exec'}:
   blocked.append(event)
   raise PermissionError('External network and child processes forbidden in business regression')
