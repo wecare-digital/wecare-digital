@@ -1,29 +1,44 @@
-# MatterCount private draft storage foundation
+# MatterCount private cloud cases
 
-This CloudFormation template owns the dedicated `wecare-mattercount` Lambda, on-demand DynamoDB table, runtime IAM role and log group in us-east-1. It does not own or replace the shared Get bucket or any existing API Gateway routes.
+## Deployment ownership
 
-## Shared bucket contract
+The us-east-1 `wecare-mattercount` stack owns the dedicated Lambda, on-demand DynamoDB index, runtime IAM role, log group, customer JWT authorizer, integration and POST /mattercount/v1 route on the existing HTTP API. It does not own the shared API, stage, Get bucket, or customer/staff pools. The staff authorizer and existing customer authentication remain unchanged.
 
-Use `wecare-digital-get/secure/u/mattercount/assessments/v1/`. The path follows the private upload convention used by Drop Docs, but **do not store MatterCount files in the Drop Docs prefix** or change the Drop Docs malware scanner or retention rules.
+The function is Node.js 24 arm64 (512 MB, 20 s timeout, reserved concurrency 5); logs expire after 14 days. Table encryption, point-in-time recovery, deletion protection and Retain policies are enabled. The template's historical description is retained from the original stack; its resources are the current deployed contract.
 
-The live Get bucket policy was extended with exactly these three statement IDs. Preserve all other statements; do not deploy a replacement bucket policy. Use the account-specific ARN returned by the stack's RuntimeRoleArn output when applying the second statement.
+## Shared bucket and scanning contract
 
-- `MatterCountDenyCloudFrontPrivateObjects`: explicit Deny for the cloudfront.amazonaws.com service principal, s3:GetObject and s3:GetObjectVersion on arn:aws:s3:::wecare-digital-get/secure/u/mattercount/*.
-- `MatterCountPrivateRuntimeOnly`: explicit Deny for all principals on s3:GetObject, s3:GetObjectVersion, s3:PutObject, s3:PutObjectTagging, and s3:PutObjectVersionTagging on arn:aws:s3:::wecare-digital-get/secure/u/mattercount/assessments/v1/* unless aws:PrincipalArn equals the dedicated runtime role ARN.
-- `MatterCountConditionalWrite`: explicit Deny on s3:PutObject in the v1 prefix where s3:ObjectCreationOperation is true and s3:if-none-match is not "*".
+Use the existing versioned, encrypted, public-access-blocked `wecare-digital-get` bucket:
+- `secure/u/mattercount/assessments/v1/{hashed-owner}/{case-uuid}/versions/{snapshot-uuid}.json`
+- `secure/u/mattercount/evidence/v1/{hashed-owner}/{case-uuid}/{snapshot-uuid}/{hashed-evidence-id}.pdf`
 
-Versioning, default encryption, HTTPS-only transport and public-access blocking remain the existing bucket settings. No folder marker or new bucket is necessary; S3 creates the visible prefix on the first saved object.
+The owner hash is derived from the validated customer Cognito subject. Do not use the Drop Docs folder for MatterCount data. No folder marker or new bucket is needed.
 
-## Internal contract and release boundary
+`mattercount-bucket-policy-statements.json` records the nine live MatterCount-specific Deny statements. **Merge these statements by Sid into the existing policy; never replace the shared policy with this fragment.** Preserve all unrelated statements. CloudFront cannot read any MatterCount object. The runtime can only write conditionally, cannot forge scan tags, and cannot retrieve a PDF without the clean GuardDuty tag. Only the existing scanner role can change its scan tags; the scanner is allowed to read evidence for inspection.
 
-The Lambda is IAM-invocation-only and rejects HTTP-shaped events. Do not attach API Gateway, a Function URL or any customer-facing invocation permission to this implementation. The ownerSub value is an internal parameter, not an authentication credential. A reviewed customer-auth adapter must derive it from verified identity claims, enforce ownership and request limits, and not accept it from the browser.
+The existing `wecare-f003-drop-docs-malware` stack was updated in place to scan the MatterCount evidence prefix as well as its original Drop Docs prefix. No plan replacement, no separate scanner or new bucket.
 
-Supported internal operations: health, saveDraft, getDraft and listDrafts. Save uses a v4 UUID case ID and snapshot ID, the existing mattercount-case/1 JSON envelope, conditional S3 writes, a SHA-256 digest and an on-demand DynamoDB index. Repeat saves with the same content are idempotent; a changed payload for an existing snapshot conflicts. The index is scoped by hashed owner, with snapshot sort keys. An interrupted save can be retried with the same IDs and content. These are **unverified drafts** only: the calculator's authoritative server recomputation, complete schema validation, malware scanning and binary evidence upload, customer authorization adapter and UI release remain separate work. Do not interpret a stored browser report as verified.
+## Customer contract
 
-CloudFormation termination protection, DynamoDB deletion protection and point-in-time recovery are enabled; Lambda has reserved concurrency 5 and 14-day log retention. Reuse existing monitoring where possible, add focused error/throttle alarms and assess scoped S3 data-event auditing costs before customer launch.
+All six operations use POST /api/mattercount/v1 with a customer access token. The API checks the customer JWT issuer, app client, and required scope. Lambda also checks the exact route, access-token claims and live Cognito GetUser result before deriving the owner; a request-supplied owner is never trusted. The internal synthetic acceptance namespace cannot represent a customer UUID.
+
+- saveDraft: validates a mattercount-case/1 file, recomputes each energy estimate with the shared engine, verifies the input hash, replaces submitted results, writes an immutable snapshot, and returns its summary. Case and snapshot IDs are client-generated UUIDv4s; identical retries succeed and conflicting writes return 409.
+- listDrafts / getDraft: owner-scoped index query (20 items per page) and integrity-checked read.
+- uploadEvidence: PDF only, up to 1 MB, matching a saved evidence reference's exact size and SHA-256.
+- evidenceStatus / downloadEvidence: pending or blocked files cannot be downloaded; a clean download is checksum-verified.
+
+Case JSON is capped at 2 MB and calculation work is bounded. All snapshots remain estimates, not independently reviewed reports; evidence notes and confirmation states remain customer assertions. No public links or document extraction are enabled.
+
+The Cases workspace keeps offline calculator and local file workflows available. Cloud actions require explicit connection after existing customer sign-in. Save a local version before storing a snapshot. PDF upload is a separate explicit action. Disconnect/account change clears private cloud data from the tab. Download the local case before leaving if edits must be retained. Public UI uses shared controls.
+
+## Package provenance
+
+Source: `amplify/functions/core/mattercount/index.mjs`, commit `697ab4cc59d613c4080de3b03138621bc0a69b02`. Package the exact 18 source blobs at that commit with esbuild 0.28.2 (node24 ESM; external AWS SDK packages). Do not reimplement the energy engine. Native CodeBuild project `wecare-mattercount-release-20261211`, build `fef31691-a3e4-4759-96a8-451046b0bb49`, succeeded with pinned blob verification. Artifact is the versioned S3 object referenced in the CloudFormation template. ZIP SHA-256: `79f3c7e9606f965e5d06ba1271da0a688a3c1ef01acfec1e1219e4ad8ad1841f`. Lambda code digest matched the package. Do not pass binary ZIP bytes through a text-only connector.
 
 ## Acceptance evidence (11 December 2026 IST)
 
-The stack reached CREATE_COMPLETE and the function was Active. The live template was compared with this tracked JSON template. The following IAM-invoked tests used only synthetic data: save/retrieve exact JSON and digest, list by owner, duplicate retry, conflicting write (409), different owner get (404) and list (empty), rejection of HTTP-shaped event (403), direct S3 read denied. The synthetic object version and index row were removed and their absence verified. Bucket policy read-back preserved the 21 original statements and showed all three added statements. A live CloudFront HTTP request was not exercised. No API integration, public Lambda resource policy, Function URL or frontend change was created.
+Both CloudFormation stack updates completed. The existing malware plan is ACTIVE with both prefixes. All 24 pre-existing shared-bucket statements were preserved when adding six evidence protections (30 total). The native build and live Lambda health checks passed. Live synthetic tests checked shared-engine recalculation (INR 200,000 annual saving fixture), manipulated result replacement, altered hash rejection, save/list/reopen, same-ID retry, conflicting write rejection, and cross-owner denial. A 609-byte synthetic PDF uploaded successfully, was denied before clearance, became CLEAN, then downloaded with the original hash. Both synthetic S3 versions and index rows were removed and absence verified.
 
-The cloud-saving UI and customer-facing API are not released by this template.
+HTTP smoke build `54355844-2004-483a-84b5-608d7c71dcc1` succeeded: absent and invalid bearer tokens returned 401 on both the existing direct HTTP API and website /api route. A real customer WhatsApp-OTP browser session was not exercised. Do not treat this as a full positive-path sign-in acceptance test. A route-specific throttle update was rejected due to an unrelated stale ANY /mcp stage setting; the existing stage settings were not changed. Lambda reserved concurrency still limits this runtime.
+
+Frontend publication follows the existing GitHub Verify and Amplify release pipeline. The source contract check `scripts/check_mattercount_cloud.mjs` is included in its release runner.
