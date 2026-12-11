@@ -4,6 +4,8 @@ import Select from '../ui/Select';
 import GreenLedgerStyles from './GreenLedgerStyles';
 import GlTable from './GlTable';
 import {buildResourceRegister,emptyResourceForm,emptyResourceRow,importResources,resourcesCsv,RESOURCE_KINDS,RESOURCE_MAX_ROWS} from '../../lib/greenLedger/resources';
+import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
+import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import type {ResourceForm,ResourceRow,ResourceReport} from '../../lib/greenLedger/resources';
 
 function Field({id,label,value,onChange,max=120,decimal=false}:{id:string;label:string;value:string;onChange:(v:string)=>void;max?:number;decimal?:boolean}) {
@@ -16,7 +18,7 @@ const options=[{value:'',label:'Choose resource activity'},...RESOURCE_KINDS.map
 function download(name:string,type:string,value:string) {
   const url=URL.createObjectURL(new Blob([value],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-export default function ResourceLedger(){
+export default function ResourceLedger({profile}:{profile?:MatterCountProfile}){
   const [form,setForm]=React.useState<ResourceForm>(emptyResourceForm);
   const [report,setReport]=React.useState<ResourceReport|null>(null);
   const [notice,setNotice]=React.useState('');
@@ -42,7 +44,9 @@ export default function ResourceLedger(){
       <h2>Water and waste activity register</h2>
       <p>Keep a separate record of water withdrawal, discharge, consumption and reuse, or waste generated and treatment routes. No emission factors, water balance or regulatory conclusions are assumed. Data stays in this tab until you export it.</p>
       <div className="gl-import"><label className="gl-label" htmlFor="mc-res-import">Open saved resource register (JSON)</label><input id="mc-res-import" type="file" className="gl-file" data-public-file-field="" accept=".json,application/json" onChange={open}/></div>
-      <fieldset className="gl-fieldset"><legend>Organisation and period</legend><div className="gl-grid">
+      <fieldset className="gl-fieldset"><legend>Organisation and period</legend>
+      {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={()=>{if(form.rows.length&&!window.confirm('Apply profile details? Existing activity dates and records will not change.'))return;mutate(f=>({...f,organisation:profile.organisation||f.organisation,start:profile.periodStart||f.start,end:profile.periodEnd||f.end}));}}>Use workspace profile</Button></div>}
+      <div className="gl-grid">
         <Field id="mc-res-org" label="Organisation" value={form.organisation} onChange={v=>mutate(f=>({...f,organisation:v}))}/>
         <Field id="mc-res-start" label="Period start (YYYY-MM-DD)" max={10} value={form.start} onChange={v=>mutate(f=>({...f,start:v}))}/>
         <Field id="mc-res-end" label="Period end (YYYY-MM-DD)" max={10} value={form.end} onChange={v=>mutate(f=>({...f,end:v}))}/>
