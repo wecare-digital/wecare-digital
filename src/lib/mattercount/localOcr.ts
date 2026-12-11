@@ -14,13 +14,16 @@ function loadApi(){
  }).catch(e=>{apiLoad=null;throw e;});
  return apiLoad;
 }
-export function createLocalOcr(){
+export const OCR_LANGUAGES=['eng','eng+hin','eng+ben'] as const;
+export type OcrLanguage=typeof OCR_LANGUAGES[number];
+export function createLocalOcr(language:OcrLanguage='eng'){
+ if(!OCR_LANGUAGES.includes(language))throw Error('Unsupported OCR language.');
  let closed=false,worker:WorkerHandle|null=null,initialising:Promise<WorkerHandle>|null=null;
  const close=()=>{closed=true;const w=worker;worker=null;if(w)void w.terminate().catch(()=>{});};
  const get=()=>initialising??(initialising=(async()=>{
   const api=await loadApi();if(closed)throw Error('OCR cancelled.');
   const path=new URL(base,window.location.origin).href;
-  const w=await api.createWorker('eng',1,{workerPath:path+'worker.min.js',corePath:path+'core/tesseract-core-lstm.wasm.js',langPath:path+'lang',workerBlobURL:false,cacheMethod:'none',legacyCore:false,legacyLang:false,gzip:true,errorHandler:()=>{}});
+  const w=await api.createWorker(language,1,{workerPath:path+'worker.min.js',corePath:path+'core/tesseract-core-lstm.wasm.js',langPath:path+'lang',workerBlobURL:false,cacheMethod:'none',legacyCore:false,legacyLang:false,gzip:true,errorHandler:()=>{}});
   if(closed){void w.terminate().catch(()=>{});throw Error('OCR cancelled.');}
   worker=w;return w;
  })());
