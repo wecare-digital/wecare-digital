@@ -17,27 +17,17 @@ node -v
 npm install --save-exact --ignore-scripts --no-audit --no-fund playwright@1.64.1 @axe-core/playwright@4.14.1 lighthouse@13.8.0 @usebruno/cli@4.4.0 @opentelemetry/sdk-trace-base@2.0.1
 ./node_modules/.bin/playwright install --with-deps chromium
 mkdir -p bin
-# Pin release tags and verify the exact official GitHub release asset SHA-256.
+# Pin official release assets and SHA-256 digests verified from release metadata.
+# Do not query the unauthenticated GitHub API on every build (shared rate limit).
 download_asset() {
-  local project="$1" version="$2" asset="$3" member="$4"
-  curl -fsS --retry 2 --max-time 30 "https://api.github.com/repos/$project/releases/tags/$version" > release.json || return 1
-  python3 - "$project" "$version" "$asset" <<'PY' || return 1
-import json,re,sys
-repo,tag,name=sys.argv[1:]
-data=json.load(open("release.json"))
-assert data["tag_name"]==tag
-a=next(x for x in data["assets"] if x["name"]==name)
-assert a["browser_download_url"].startswith("https://github.com/"+repo+"/releases/download/"+tag+"/")
-assert re.fullmatch(r"sha256:[a-f0-9]{64}",a.get("digest",""))
-open("asset.sha256","w").write(a["digest"].split(":")[1]+"  "+name+"\n")
-PY
+  local project="$1" version="$2" asset="$3" member="$4" digest="$5"
+  echo "Downloading pinned $project $version"
   curl -fsSL --retry 2 --max-time 100 "https://github.com/$project/releases/download/$version/$asset" -o "$asset" || return 1
-  sha256sum -c asset.sha256 || return 1
+  printf '%s  %s\n' "$digest" "$asset" | sha256sum -c - || return 1
   tar -xzf "$asset" -C bin "$member" || return 1
 }
-# A failed optional scanner installation is reported, not silently treated as success.
-if download_asset aquasecurity/trivy v0.77.0 trivy_0.77.0_Linux-64bit.tar.gz trivy && test -x bin/trivy; then echo 'TRIVY_INSTALL PASS'; else echo 'TRIVY_INSTALL FAILED'; fi
-if download_asset grafana/k6 v1.8.3 k6-v1.8.3-linux-amd64.tar.gz k6-v1.8.3-linux-amd64/k6 && test -x bin/k6-v1.8.3-linux-amd64/k6; then mv bin/k6-v1.8.3-linux-amd64/k6 bin/k6; echo 'K6_INSTALL PASS'; else echo 'K6_INSTALL FAILED'; fi
+if download_asset aquasecurity/trivy v0.77.0 trivy_0.77.0_Linux-64bit.tar.gz trivy c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6 && test -x bin/trivy; then echo 'TRIVY_INSTALL PASS'; else echo 'TRIVY_INSTALL FAILED'; fi
+if download_asset grafana/k6 v1.8.3 k6-v1.8.3-linux-amd64.tar.gz k6-v1.8.3-linux-amd64/k6 c4f9525c6fbd544a27e9bd72edbb318627ecdb16a4b9cd0ffd8b6ea1006bd8a3 && test -x bin/k6-v1.8.3-linux-amd64/k6; then mv bin/k6-v1.8.3-linux-amd64/k6 bin/k6; echo 'K6_INSTALL PASS'; else echo 'K6_INSTALL FAILED'; fi
 export PATH="$work/bin:$work/node_modules/.bin:$PATH"
 cat > run.mjs <<'JS'
 import assert from 'node:assert/strict';
@@ -189,7 +179,7 @@ try {
   });
   await check('k6-application-snapshot-load',async()=>{
     assert.ok(snapshot.has('/')&&snapshot.has('/shop/'),'Page captures missing');
-    await writeFile('load-app.js',"import http from 'k6/http'; import {check} from 'k6'; export const options={vus:2,iterations:10,maxDuration:'20s',thresholds:{checks:['rate==1'],http_req_failed:['rate==0']}}; export default function(){const path=__ITER%2?'/shop/':'/'; const r=http.get('http://127.0.0.1:18766'+path,{redirects:0});check(r,{'status 200':x=>x.status===200});} export function handleSummary(data){return {'load-summary.json':JSON.stringify(data)};}");
+    await writeFile('load-app.js',"import http from 'k6/http'; import {check} from 'k6'; export const options={scenarios:{snapshot:{executor:'shared-iterations',vus:2,iterations:10,maxDuration:'20s'}},thresholds:{checks:['rate==1'],http_req_failed:['rate==0']}}; export default function(){const path=__ITER%2?'/shop/':'/'; const r=http.get('http://127.0.0.1:18766'+path,{redirects:0});check(r,{'status 200':x=>x.status===200});} export function handleSummary(data){return {'load-summary.json':JSON.stringify(data)};}");
     await exec('k6',['run','load-app.js'],{timeout:35000});
     const m=JSON.parse(await readFile('load-summary.json','utf8')).metrics;
     return {scope:'isolated snapshot serving only; no production load or backend capacity assertion',virtualUsers:2,iterations:m.iterations?.values?.count,requests:m.http_reqs?.values?.count,p95Ms:m.http_req_duration?.values?.['p(95)']};
