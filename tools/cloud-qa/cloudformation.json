@@ -1,0 +1,148 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "WECARE.DIGITAL isolated on-demand QA, no production access",
+  "Resources": {
+    "QaLog": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/codebuild/wecare-cloud-qa",
+        "RetentionInDays": 7
+      }
+    },
+    "QaRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "codebuild.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnEquals": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/wecare-cloud-qa"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "qa-logs-only",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogStream",
+                    "logs:PutLogEvents"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa:log-stream:*"
+                  }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:DescribeLogStreams"
+                  ],
+                  "Resource": [
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa"
+                    },
+                    {
+                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/wecare-cloud-qa:*"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "QaProject": {
+      "Type": "AWS::CodeBuild::Project",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "wecare-cloud-qa",
+        "Description": "On-demand anonymous read-only browser and synthetic API, load and dependency QA",
+        "ServiceRole": {
+          "Fn::GetAtt": [
+            "QaRole",
+            "Arn"
+          ]
+        },
+        "Artifacts": {
+          "Type": "NO_ARTIFACTS"
+        },
+        "Source": {
+          "Type": "NO_SOURCE",
+          "BuildSpec": "version: 0.2\nphases:\n  install:\n    runtime-versions:\n      nodejs: 26\n  build:\n    commands:\n      - |\n        set -eu\n        curl -fsS --retry 2 --max-time 60 https://raw.githubusercontent.com/wecare-digital/wecare-digital/bfabe72a8f51efcd85c816af6276c638fc3d400b/tools/cloud-qa/run.sh -o /tmp/wecare-cloud-qa.sh\n        bash -n /tmp/wecare-cloud-qa.sh\n        bash /tmp/wecare-cloud-qa.sh\n"
+        },
+        "Environment": {
+          "Type": "LINUX_CONTAINER",
+          "ComputeType": "BUILD_GENERAL1_SMALL",
+          "Image": "aws/codebuild/standard:8.0",
+          "ImagePullCredentialsType": "CODEBUILD",
+          "PrivilegedMode": false
+        },
+        "TimeoutInMinutes": 15,
+        "QueuedTimeoutInMinutes": 5,
+        "ConcurrentBuildLimit": 1,
+        "LogsConfig": {
+          "CloudWatchLogs": {
+            "Status": "ENABLED",
+            "GroupName": "/aws/codebuild/wecare-cloud-qa"
+          },
+          "S3Logs": {
+            "Status": "DISABLED"
+          }
+        },
+        "Tags": [
+          {
+            "Key": "Project",
+            "Value": "WECARE.DIGITAL"
+          },
+          {
+            "Key": "Environment",
+            "Value": "qa"
+          },
+          {
+            "Key": "Purpose",
+            "Value": "device-independent-on-demand-testing"
+          }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "Project": {
+      "Value": {
+        "Ref": "QaProject"
+      }
+    },
+    "LogGroup": {
+      "Value": {
+        "Ref": "QaLog"
+      }
+    },
+    "SourceRevision": {
+      "Value": "bfabe72a8f51efcd85c816af6276c638fc3d400b"
+    }
+  }
+}
