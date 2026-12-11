@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {deflateRawSync} from 'node:zlib';
 import {buildWorkbook} from '../src/lib/mattercount/workbookExport.ts';
-import {blankIndustrial,blankSite} from '../src/lib/mattercount/industrialWorkspace.ts';
+import {blankIndustrial,blankSite,buildIndustrial,importIndustrial,industrialWorkbook} from '../src/lib/mattercount/industrialWorkspace.ts';
 import {BULK_COLUMNS,guessBulkMapping,parseBulkCsv,parseBulkXlsx,previewBulkImport} from '../src/lib/mattercount/industrialBulkImport.ts';
 
 const header=['Facility','Geography','Included','Coverage and exclusion explanation','Energy coverage','Water coverage','Waste coverage'];
@@ -17,11 +17,12 @@ assert.deepEqual(xl.rows,[row]);
 
 /* A conventional Excel producer uses an absolute /xl/worksheets/... relationship
    and deflate-compressed OOXML entries, unlike the application's own stored ZIP export. */
-function realExcelFixture(absoluteTarget='/xl/worksheets/sheet1.xml'){
+function realExcelFixture(absoluteTarget='/xl/worksheets/sheet1.xml',columns=header,values=row,excelDates=false){
  const entries=[
   ['xl/workbook.xml','<workbook><sheets><sheet name="Facilities" r:id="rId1"/></sheets></workbook>'],
   ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="'+absoluteTarget+'"/></Relationships>'],
-  ['xl/worksheets/sheet1.xml','<worksheet><sheetData><row r="1">'+header.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row><row r="2">'+row.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'2" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row></sheetData></worksheet>']
+  ['xl/worksheets/sheet1.xml','<worksheet><sheetData><row r="1">'+columns.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row><row r="2">'+values.map((v,i)=>excelDates&&(i===4||i===5)?'<c r="'+String.fromCharCode(65+i)+'2" s="1"><v>'+v+'</v></c>':'<c r="'+String.fromCharCode(65+i)+'2" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row></sheetData></worksheet>'],
+  ...(excelDates?[['xl/styles.xml','<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>']]:[])
  ];
  const local=[],central=[];let offset=0;
  const crcTable=Array.from({length:256},(_,v)=>{for(let n=0;n<8;n++)v=(v&1)?(0xedb88320^(v>>>1)):v>>>1;return v>>>0;});
@@ -41,6 +42,12 @@ assert.deepEqual(genuineXlsx.headers,header);
 assert.deepEqual(genuineXlsx.rows,[row]);
 await assert.rejects(parseBulkXlsx(realExcelFixture('/xl/../evil.xml')),/Unsafe Excel sheet reference/);
 
+// Native Excel date cells use numeric serial values plus a date number format.
+const datesHeaders=['Facility','Consumed energy activity','Quantity','Unit','Start date YYYY-MM-DD','End date YYYY-MM-DD','Source evidence'];
+const datesRow=['Plant A','Electricity','1000','kWh','46023','46387','Synthetic meter'];
+const nativeDates=await parseBulkXlsx(realExcelFixture('/xl/worksheets/sheet1.xml',datesHeaders,datesRow,true));
+assert.equal(nativeDates.rows[0][4],'2026-01-01');
+assert.equal(nativeDates.rows[0][5],'2026-12-31');
 const map=guessBulkMapping('facilities',xl.headers);
 assert.equal(map.name,'Facility');
 assert.equal(map.note,'Coverage and exclusion explanation');
@@ -76,4 +83,35 @@ assert.equal(sp.next.suppliers[0].state,'received');
 assert.equal(sp.next.suppliers[0].rights,'');
 assert.equal(sp.next.coverageConfirmed,false);
 assert.equal(BULK_COLUMNS.suppliers.some(c=>c.key==='factor'),false);
+// End-to-end synthetic pilot: import facilities, energy from genuine compressed
+// Excel date cells, and supplier declarations, then build + export a report.
+const pilot=blankIndustrial();
+pilot.profile={organisation:'SYN Pilot Ltd',periodStart:'2026-01-01',periodEnd:'2026-12-31',geography:'IN',boundary:'operational_control',boundaryNote:'Synthetic industrial test boundary'};
+const importedSites=previewBulkImport('facilities',xl,guessBulkMapping('facilities',xl.headers),pilot);
+assert.ok(importedSites.next);
+assert.equal(importedSites.next.sites.length,1);
+assert.equal(importedSites.next.coverageConfirmed,false);
+const importedEnergy=previewBulkImport('energy',nativeDates,guessBulkMapping('energy',nativeDates.headers),importedSites.next);
+assert.ok(importedEnergy.next);
+assert.equal(importedEnergy.next.energy[0].start,'2026-01-01');
+assert.equal(importedEnergy.next.energy[0].end,'2026-12-31');
+const importedSuppliers=previewBulkImport('suppliers',supplierTable,guessBulkMapping('suppliers',supplierTable.headers),importedEnergy.next);
+assert.ok(importedSuppliers.next);
+assert.equal(importedSuppliers.next.suppliers.length,1);
+const declared={...importedSuppliers.next,coverageConfirmed:true};
+const pilotReport=buildIndustrial(declared);
+assert.equal(pilotReport.metrics.find(m=>m.key==='energy').value,'1');
+assert.equal(pilotReport.metrics.find(m=>m.key==='scope1').value,null);
+assert.equal(pilotReport.suppliers[0].ready,true);
+assert.equal(pilotReport.inputsHash,importIndustrial(JSON.stringify(pilotReport)).inputsHash);
+const pilotExcel=industrialWorkbook(pilotReport);
+assert.equal(pilotExcel[0],0x50);
+assert.equal(pilotExcel[1],0x4b);
+assert.ok(pilotExcel.length>1200);
+assert.equal(previewBulkImport('energy',nativeDates,guessBulkMapping('energy',nativeDates.headers),declared).next,null);
+assert.equal(declared.coverageConfirmed,true);
+const mixed=previewBulkImport('energy',{...energyTable,rows:[energyRows[0],energyRows[0].map((v,i)=>i===2?'-10':v)]},guessBulkMapping('energy',energyTable.headers),importedSites.next);
+assert.equal(mixed.next,null);
+assert.equal(mixed.valid,0);
+assert.equal(importedSites.next.energy.length,0);
 console.log('MatterCount CSV/XLSX bounded import, mapping, duplicate, invalid-row and atomic preview checks passed.');
