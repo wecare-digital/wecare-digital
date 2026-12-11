@@ -92,7 +92,7 @@
         },
         "Source": {
           "Type": "NO_SOURCE",
-          "BuildSpec": "version: 0.2\nphases:\n  install:\n    runtime-versions:\n      nodejs: 26\n  build:\n    commands:\n      - |\n        set -euo pipefail\n        curl -fsS --retry 2 --max-time 60 https://raw.githubusercontent.com/wecare-digital/wecare-digital/bfabe72a8f51efcd85c816af6276c638fc3d400b/tools/cloud-qa/run.sh -o /tmp/wecare-cloud-qa.sh\n        bash -n /tmp/wecare-cloud-qa.sh\n        bash /tmp/wecare-cloud-qa.sh\n"
+          "BuildSpec": "version: 0.2\nphases:\n  install:\n    runtime-versions:\n      nodejs: 26\n  build:\n    commands:\n      - |\n        set -eu\n        curl -fsS --retry 2 --max-time 60 https://raw.githubusercontent.com/wecare-digital/wecare-digital/bfabe72a8f51efcd85c816af6276c638fc3d400b/tools/cloud-qa/run.sh -o /tmp/wecare-cloud-qa.sh\n        bash -n /tmp/wecare-cloud-qa.sh\n        bash /tmp/wecare-cloud-qa.sh\n"
         },
         "Environment": {
           "Type": "LINUX_CONTAINER",
