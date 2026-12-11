@@ -31,10 +31,6 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-TXZ8JT78';
 // Avoid an extra render-blocking request without changing the font or fallback.
 const INTER_FACE = readFileSync( join( process.cwd(), 'public/fonts/inter-4.1.css' ), 'utf8' )
   .replace( "url('./InterVariable-4.1.woff2')", "url('/fonts/InterVariable-4.1.woff2')" );
-// Derived from the exact upstream face, with disjoint Unicode coverage. Keep
-// the original full preload and face for the untracked authenticated routes.
-const PUBLIC_INTER_FACE = readFileSync( join( process.cwd(), 'public/fonts/inter-4.1-public.css' ), 'utf8' );
-const PUBLIC_INTER_URL = '/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2';
 
 /**
  * Routes that get no Google Tag Manager and no Meta Pixel, with their sub-paths. The staff apps
@@ -246,9 +242,8 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
         <meta name="color-scheme" content="light" />
         {/* Pinned, same-origin Inter v4.1; keep the established family and fallback chain.
             Local font delivery works in isolated snapshots and native WebViews. */ }
-        { tracked ? <link rel="preload" href={ PUBLIC_INTER_URL } as="font" type="font/woff2" crossOrigin="anonymous" />
-          : <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /> }
-        <style id="wc-inter-font-face">{ tracked ? PUBLIC_INTER_FACE : INTER_FACE }</style>
+        <link rel="preload" href="/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <style id="wc-inter-font-face">{ INTER_FACE }</style>
         {/* Material Symbols still uses its separate provider stylesheet. */ }
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

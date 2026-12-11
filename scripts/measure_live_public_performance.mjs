@@ -53,7 +53,7 @@ try{
       report.samples.push(record);console.log('LIVE_PERF '+JSON.stringify(record));await save();
     }finally{await context.close();}
   }
-  const paths=['/','/fonts/InterVariable-4.1.woff2','/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2',...new Set(report.samples.map(s=>s.css).filter(Boolean))];
+  const paths=['/','/fonts/InterVariable-4.1.woff2',...new Set(report.samples.map(s=>s.css).filter(Boolean))];
   for(const path of paths){
     const r=await fetch(new URL(path,canonicalOrigin),{method:'HEAD',redirect:'error',signal:AbortSignal.timeout(15000)});
     assert.equal(r.status,200,path);

@@ -213,7 +213,7 @@ async function warmCache(){
   // Keep the same browser page for both ordinary navigations; no reload bypass.
   const context=await browser.newContext({viewport:{width:1440,height:900},ignoreHTTPSErrors:false,serviceWorkers:'block'});
   const cacheHeaders={};
-  const assetKind=path=>(path==='/fonts/InterVariable-4.1.woff2'||path==='/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2')?'font':/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(path)?'css':null;
+  const assetKind=path=>path==='/fonts/InterVariable-4.1.woff2'?'font':/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(path)?'css':null;
   try{
     const page=await context.newPage();
     const cdp=await context.newCDPSession(page);
@@ -230,7 +230,7 @@ async function warmCache(){
       await page.goto(new URL('/',origin).href,{waitUntil:'load'});await settle(page);
       const result=await page.evaluate(()=>{
         const entries=performance.getEntriesByType('resource');
-        const font=entries.find(e=>new URL(e.name).origin===location.origin&&new URL(e.name).pathname==='/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2');
+        const font=entries.find(e=>new URL(e.name).origin===location.origin&&new URL(e.name).pathname==='/fonts/InterVariable-4.1.woff2');
         const css=entries.find(e=>new URL(e.name).origin===location.origin&&/^\/vendor\/global-public\.[a-f0-9]{64}\.css$/.test(new URL(e.name).pathname));
         return {fontBytes:font?.transferSize??null,cssBytes:css?.transferSize??null};
       });

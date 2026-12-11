@@ -464,10 +464,6 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: "public, max-age=31536000, immutable"
-  - pattern: "/fonts/InterVariable-4.1-public-latin-55f4af088839cc94.woff2"
-    headers:
-      - key: Cache-Control
-        value: "public, max-age=31536000, immutable"
       - key: X-Frame-Options
         value: SAMEORIGIN
       - key: X-Content-Type-Options
