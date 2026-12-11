@@ -20,7 +20,7 @@ const options=[{value:'',label:'Choose resource activity'},...RESOURCE_KINDS.map
 function download(name:string,type:string,value:string) {
   const url=URL.createObjectURL(new Blob([value],{type:type+';charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-export default function ResourceLedger({profile,initialForm,onPrepareRecord}:{profile?:MatterCountProfile;initialForm?:ResourceForm;onPrepareRecord?: (record:RebuiltRecord['record'])=>void}){
+export default function ResourceLedger({profile,initialForm,onPrepareRecord,onUseIndustrial}:{profile?:MatterCountProfile;initialForm?:ResourceForm;onPrepareRecord?: (record:RebuiltRecord['record'])=>void;onUseIndustrial?:(r:ReturnType<typeof buildResourceRegister>)=>void}){
   const [ askConfirm, confirmDialog ] = useMatterCountConfirm();
   const [form,setForm]=React.useState<ResourceForm>(()=>initialForm??emptyResourceForm());
   const [report,setReport]=React.useState<ResourceReport|null>(null);
@@ -83,7 +83,7 @@ export default function ResourceLedger({profile,initialForm,onPrepareRecord}:{pr
         {header:'Gaps',render:r=>[...(report.missing.find(x=>x.id===r.id)?.items??[]),...(report.duplicateIds.includes(r.id)?['Possible duplicate']:[]),...(report.outsidePeriod.includes(r.id)?['Outside period']:[])].join('; ')||'No missing fields detected'},
       ]}/>
       <p>{report.limits}</p><p className="gl-hint">Inputs checksum: {report.inputsHash}</p>
-      <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}<Button variant="secondary" onClick={()=>download('mattercount-resources.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-resources.csv','text/csv',resourcesCsv(report))}>Download CSV</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div>
+      <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}{onUseIndustrial&&<Button variant="secondary" onClick={()=>onUseIndustrial(report)}>Use in industrial dashboard</Button>}<Button variant="secondary" onClick={()=>download('mattercount-resources.json','application/json',JSON.stringify(report,null,2))}>Download JSON</Button><Button variant="secondary" onClick={()=>download('mattercount-resources.csv','text/csv',resourcesCsv(report))}>Download CSV</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div>
     </article>}
   </div>;
 }
