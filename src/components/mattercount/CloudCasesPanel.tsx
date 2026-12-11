@@ -16,7 +16,7 @@ type Props = {
   savedCase: CaseFile | null;
   caseId: string | null;
   dirty: boolean;
-  onSaved: (caseId:string) => void;
+  onSaved: (caseId:string,file:CaseFile) => void;
   onOpened: (file:CaseFile,caseId:string) => boolean;
   onDisconnect: () => void;
 };
@@ -83,10 +83,12 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
     if(!access || getSession()?.accessToken!==access) {disconnect();throw Error(ERRORS.UNAUTHORIZED);}
     const serial=epoch.current;
     const response=await fetch(ENDPOINT,{method:'POST',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(25000)});
-    if(serial!==epoch.current || getSession()?.accessToken!==access) {disconnect();throw Error(ERRORS.UNAUTHORIZED);}
+    if(serial!==epoch.current) throw Error(ERRORS.UNAUTHORIZED);
+    if(getSession()?.accessToken!==access) {disconnect();throw Error(ERRORS.UNAUTHORIZED);}
     if(response.status===401||response.status===403){disconnect();throw Error(ERRORS.UNAUTHORIZED);}
     const data=await response.json() as Reply;
-    if(serial!==epoch.current || getSession()?.accessToken!==access){disconnect();throw Error(ERRORS.UNAUTHORIZED);}
+    if(serial!==epoch.current) throw Error(ERRORS.UNAUTHORIZED);
+    if(getSession()?.accessToken!==access){disconnect();throw Error(ERRORS.UNAUTHORIZED);}
     if(!response.ok||data.status>=400) throw Error(ERRORS[data.error||'']||'Cloud request failed. Your local file is unchanged.');
     return data;
   };
@@ -115,11 +117,11 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
     const serialized=JSON.stringify(savedCase);
     if(new TextEncoder().encode(serialized).length>2_000_000)throw Error(ERRORS.CASE_TOO_LARGE);
     const existing=pending.current;
-    const target=caseId||existing?.caseId||crypto.randomUUID();
+    const target=caseId||(existing?.serialized===serialized?existing.caseId:crypto.randomUUID());
     const retry=existing?.serialized===serialized && existing.caseId===target?existing:{caseId:target,snapshotId:crypto.randomUUID(),serialized};
     pending.current=retry;
     const reply=asSnapshot(await call({operation:'saveDraft',caseId:retry.caseId,snapshotId:retry.snapshotId,draft:savedCase}));
-    pending.current=null; onSaved(reply.caseId);
+    pending.current=null; onSaved(reply.caseId,savedCase);
     const stored=await call({operation:'getDraft',caseId:reply.caseId,snapshotId:reply.snapshotId});
     const parsed=parseCaseFile(JSON.stringify(stored.draft));
     if(!parsed.ok)throw Error(parsed.message);
@@ -140,12 +142,15 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
   const evidenceRow:EvidenceRow|undefined=evidenceRows.find(r=>r.id===rowId);
   const evidenceAction=(operation:'uploadEvidence'|'evidenceStatus'|'downloadEvidence')=>void run(async()=>{
     if(!selected||!evidenceRow)throw Error('Select a saved evidence reference.');
+    const access=token.current;
+    const serial=epoch.current;
     const payload:Record<string,unknown>={operation,caseId:selected.caseId,snapshotId:selected.snapshotId,rowId:evidenceRow.id};
     if(operation==='uploadEvidence'){
       if(!pdf||pdf.size!==evidenceRow.sizeBytes||pdf.size>MAX_PDF||await fileSha256(pdf)!==evidenceRow.sha256)throw Error(ERRORS.PDF_MUST_MATCH_EVIDENCE);
       payload.pdf=toBase64(await pdf.arrayBuffer());
     }
-    const reply=await call(payload);setScan(reply.scan||'');
+    if(serial!==epoch.current) return;
+    const reply=await call(payload,access);setScan(reply.scan||'');
     if(operation==='uploadEvidence'){setPdf(null);setNotice({ok:true,title:'PDF uploaded for malware scanning.',detail:'Check scan status before downloading. The uploaded bytes match the case evidence reference.'});}
     if(operation==='downloadEvidence'){
       if(reply.scan!=='CLEAN'||!reply.pdf)throw Error(ERRORS.EVIDENCE_NOT_CLEAN);
@@ -178,7 +183,7 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
       {selected&&selectedFile&&<section aria-label="Selected private snapshot">
         <h3>{selected.title}</h3>
         <p className="gl-hint">Selected immutable snapshot. PDFs attach to evidence in its latest version. Add the document's checksum in the local case before saving this snapshot.</p>
-        <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>download(caseFileName(selectedFile.title),new Blob([JSON.stringify(selectedFile,null,2)+'\n'],{type:'application/json'}))}>Download private case JSON</Button></div>
+        <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>{if(getSession()?.accessToken!==token.current){disconnect();return;}download(caseFileName(selectedFile.title),new Blob([JSON.stringify(selectedFile,null,2)+'\n'],{type:'application/json'}));}}>Download private case JSON</Button></div>
         {selected.verification==='SERVER_RECOMPUTED'&&evidenceRows.length>0?<div className="gl-grid">
           <Select label="Saved PDF evidence reference" value={rowId} options={[{value:'',label:'Choose reference'},...evidenceRows.map(r=>({value:r.id,label:r.fileName}))]} disabled={busy} onChange={v=>{setRowId(v);setPdf(null);setScan('');}}/>
           <div className="gl-field"><label className="gl-label" htmlFor="mc-cloud-pdf">Matching PDF (up to 1 MB)</label>
