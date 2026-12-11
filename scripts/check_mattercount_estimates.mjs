@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {blankEstimate,blankLine,buildEstimate,importEstimate,reviewDossier,PREVIEW_FACTORS,ESTIMATE_SCHEMA} from '../src/lib/mattercount/factorEstimate.ts';
 import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
 import {PRODUCTION_BUNDLE} from '../src/lib/greenLedger/registry/productionBundle.ts';
@@ -19,3 +20,7 @@ assert.throws(()=>importEstimate(JSON.stringify({...r,inputsHash:'bad'})));
 assert.throws(()=>rebuildRecord(r));assert.equal(PRODUCTION_BUNDLE.entries.filter(e=>PREVIEW_FACTORS.some(p=>p.id===e.id)).length,0);
 assert.equal(reviewDossier(r).status,'PENDING_INDEPENDENT_REVIEW');assert.equal(reviewDossier(r).proposals[0].checks.rights,false);assert.equal(r.schemaVersion,ESTIMATE_SCHEMA);
 console.log('MatterCount estimate arithmetic, applicability, product coverage, and registry separation passed.');
+
+// An open confirmation must not carry another account's private data across disconnect/reconnect.
+const panel=readFileSync(new URL('../src/components/mattercount/CloudRecordsPanel.tsx',import.meta.url),'utf8');
+for(const [start,end] of [['const usePending=','const openInTool='],['const openInTool=','const pickAttachments=']]){const block=panel.slice(panel.indexOf(start),panel.indexOf(end));assert.match(block,/const serial=epoch\.current,access=token\.current;check\(access\)/);assert.match(block,/await confirm[\s\S]+if\(serial!==epoch\.current\)return;check\(access\)/);}
