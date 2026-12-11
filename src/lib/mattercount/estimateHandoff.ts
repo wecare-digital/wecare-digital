@@ -4,6 +4,7 @@ import type {EstimateForm,EstimateLine} from './factorEstimate.ts';
 import type {Scope12Form,ActivityRow} from '../greenLedger/scope12.ts';
 import type {Scope3Form,Scope3Line} from '../greenLedger/scope3.ts';
 import {scopeOf} from '../greenLedger/scope12Fields.ts';
+import {documentDigits} from './documentCandidates.ts';
 import type {QuantityCandidate} from './documentCandidates.ts';
 import {isDecimalText,parseDecimal,isNegative,toString} from '../greenLedger/decimal.ts';
 
@@ -16,7 +17,7 @@ export function scope3Draft(form:Scope3Form,r:Scope3Line):EstimateForm{
  return {...blankEstimate(),subject:form.context.organisation,start:r.periodStart,end:r.periodEnd,boundary:('Activity handoff: Scope 3 category '+r.category+' / '+r.facility+'. '+form.context.boundaryNote).slice(0,500),lines:[{...blankLine('L1'),activity:r.activity.slice(0,120),quantity:r.quantity,unit:asEstimateUnit(r.unit),geography:r.geography.slice(0,40),evidence:[r.source,r.reference].filter(Boolean).join('; ').slice(0,300)}]};
 }
 export function documentDraft(row:QuantityCandidate,hash:string):EstimateForm{
- const raw=row.raw.trim();
+ const raw=documentDigits(row.raw.trim());
  if(!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d+)?$/.test(raw))throw Error('Check the original quantity and enter it manually.');
  const quantity=raw.replace(/,/g,'');
  if(!isDecimalText(quantity)||isNegative(parseDecimal(quantity)))throw Error('Invalid quantity.');

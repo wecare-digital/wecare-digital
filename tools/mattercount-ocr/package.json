@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
-    "tesseract.js": "7.0.0",
-    "@tesseract.js-data/eng": "1.0.0"
+    "@tesseract.js-data/ben": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/hin": "1.0.0",
+    "tesseract.js": "7.0.0"
   }
 }
