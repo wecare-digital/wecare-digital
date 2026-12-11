@@ -17,10 +17,15 @@ const dup=copy(product);dup.lines.push({...dup.lines[0],id:'L2'});assert.equal(b
 const wrong=copy(product);wrong.lines[0].stage='use';assert.equal(buildEstimate(wrong).totalKg,null);
 assert.equal(importEstimate(JSON.stringify({...r,totalKg:'999'})).totalKg,'182.31');
 assert.throws(()=>importEstimate(JSON.stringify({...r,inputsHash:'bad'})));
-assert.throws(()=>rebuildRecord(r));assert.equal(PRODUCTION_BUNDLE.entries.filter(e=>PREVIEW_FACTORS.some(p=>p.id===e.id)).length,0);
+assert.equal(rebuildRecord(r).kind,'estimate');assert.equal(rebuildRecord({...r,totalKg:'999',classification:'APPROVED'}).record.totalKg,'182.31');assert.equal(rebuildRecord(r).record.classification,'CALCULATION_ESTIMATE');assert.equal(PRODUCTION_BUNDLE.entries.filter(e=>PREVIEW_FACTORS.some(p=>p.id===e.id)).length,0);
 assert.equal(reviewDossier(r).status,'PENDING_INDEPENDENT_REVIEW');assert.equal(reviewDossier(r).proposals[0].checks.rights,false);assert.equal(r.schemaVersion,ESTIMATE_SCHEMA);
 console.log('MatterCount estimate arithmetic, applicability, product coverage, and registry separation passed.');
 
 // An open confirmation must not carry another account's private data across disconnect/reconnect.
 const panel=readFileSync(new URL('../src/components/mattercount/CloudRecordsPanel.tsx',import.meta.url),'utf8');
 for(const [start,end] of [['const usePending=','const openInTool='],['const openInTool=','const pickAttachments=']]){const block=panel.slice(panel.indexOf(start),panel.indexOf(end));assert.match(block,/const serial=epoch\.current,access=token\.current;check\(access\)/);assert.match(block,/await confirm[\s\S]+if\(serial!==epoch\.current\)return;check\(access\)/);}
+
+import {scope12Draft,scope3Draft,documentDraft} from '../src/lib/mattercount/estimateHandoff.ts';
+import {emptyActivity,emptyScope12Form} from '../src/lib/greenLedger/scope12.ts';
+import {emptyScope3,emptyScope3Line} from '../src/lib/greenLedger/scope3.ts';
+const af=emptyScope12Form();af.context.organisation='SYN org';af.context.geography='IN';const al={...emptyActivity('L1'),quantity:'123',unit:'litre',energy_type:'diesel',data_source:'Invoice',category:'stationary_combustion'};assert.equal(scope12Draft(af,al).lines[0].quantity,'123');assert.equal(scope12Draft(af,al).rightsConfirmed,false);const sf=emptyScope3();const sl={...emptyScope3Line('L1',4,sf.context),quantity:'12',unit:'tonne-km',geography:'IN'};assert.equal(scope3Draft(sf,sl).lines[0].unit,'tonne-km');const pdf=documentDraft({page:1,raw:'1,23,456.25',unit:'kWh',passage:'Consumption'},'a'.repeat(64));assert.equal(pdf.lines[0].quantity,'123456.25');assert.throws(()=>documentDraft({page:1,raw:'12,34',unit:'kWh',passage:'bad'},'a'.repeat(64)));assert.throws(()=>documentDraft({page:1,raw:'100',unit:'kgCO2e',passage:'not activity'},'a'.repeat(64)));
