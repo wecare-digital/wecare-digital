@@ -12,8 +12,8 @@ WHY ITS OWN IAM ROLE: all 61 existing functions share
 secret-reading inline policies. This function formats an email string and needs
 nothing but CloudWatch Logs. Attaching it to the shared role would give a trigger
 that fires on every authentication attempt the ability to read every application
-secret, which is a bad trade for the convenience of skipping one role. It gets
-AWSLambdaBasicExecutionRole and nothing else.
+secret, which is a bad trade for the convenience of skipping one role. New roles receive a function-specific log policy. An existing legacy managed
+logging policy is recognized but is never automatically migrated by this provisioner.
 
 THE COUPLING TO WATCH: `emailMessage` is honoured only while the pool's
 EmailSendingAccount is DEVELOPER. It is DEVELOPER today (SES, one@wecare.digital).
@@ -45,6 +45,8 @@ POOL_ID = "us-east-1_cSx0RHCIR"
 FUNCTION_NAME = "wecare-cognito-custom-message"
 LIVE_ALIAS = "live"
 ROLE_NAME = "wecare-cognito-custom-message-role"
+LOG_POLICY_NAME = "cognito-custom-message-log-group-only"
+LEGACY_LOG_POLICY_ARN = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 FUNCTION_SOURCE = (
     Path(__file__).resolve().parents[1]
     / "amplify/functions/auth/cognito-custom-message/handler.py"
@@ -84,15 +86,50 @@ def _zip_handler() -> bytes:
     return buf.getvalue()
 
 
+def scoped_log_policy(role_arn: str) -> dict:
+    parts = role_arn.split(":")
+    if (len(parts) != 6 or parts[:4] != ["arn", "aws", "iam", ""]
+            or len(parts[4]) != 12 or not parts[4].isascii() or not parts[4].isdigit()
+            or parts[5] != f"role/{ROLE_NAME}"):
+        raise ValueError("Unexpected dedicated execution role ARN")
+    group = f"arn:aws:logs:{REGION}:{parts[4]}:log-group:/aws/lambda/{FUNCTION_NAME}"
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {"Effect": "Allow", "Action": "logs:CreateLogGroup", "Resource": group},
+            {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+             "Resource": group + ":*"},
+        ],
+    }
+
+
+def role_logging_mode(role_arn: str) -> str:
+    expected = scoped_log_policy(role_arn)
+    attached = iam().list_attached_role_policies(RoleName=ROLE_NAME)
+    inline = iam().list_role_policies(RoleName=ROLE_NAME)
+    if attached.get("IsTruncated") or inline.get("IsTruncated"):
+        raise ValueError("Incomplete role policy inventory")
+    arns = [p["PolicyArn"] for p in attached.get("AttachedPolicies", [])]
+    names = inline.get("PolicyNames", [])
+    if arns == [LEGACY_LOG_POLICY_ARN] and not names:
+        return "legacy"
+    if not arns and names == [LOG_POLICY_NAME]:
+        doc = iam().get_role_policy(RoleName=ROLE_NAME, PolicyName=LOG_POLICY_NAME)["PolicyDocument"]
+        if doc == expected:
+            return "scoped"
+    raise ValueError("Unexpected dedicated role permissions; refusing automatic changes")
+
+
 def ensure_role(dry_run: bool) -> str:
     try:
-        iam().get_role(RoleName=ROLE_NAME)
-        return "exists"
+        role = iam().get_role(RoleName=ROLE_NAME)["Role"]
+        mode = role_logging_mode(role["Arn"])
+        return "exists; scoped logs" if mode == "scoped" else "exists; legacy logs policy (migration requires separate approval)"
     except ClientError as exc:
         if not _missing(exc, "NoSuchEntity"):
             raise
     if dry_run:
-        return "would create (AWSLambdaBasicExecutionRole only)"
+        return "would create (function-specific log group only)"
 
     assume = {
         "Version": "2012-10-17",
@@ -102,7 +139,7 @@ def ensure_role(dry_run: bool) -> str:
             "Action": "sts:AssumeRole",
         }],
     }
-    iam().create_role(
+    created = iam().create_role(
         RoleName=ROLE_NAME,
         AssumeRolePolicyDocument=json.dumps(assume),
         Description=(
@@ -114,13 +151,12 @@ def ensure_role(dry_run: bool) -> str:
             {"Key": "Purpose", "Value": "CognitoCustomMessage"},
         ],
     )
-    iam().attach_role_policy(
+    iam().put_role_policy(
         RoleName=ROLE_NAME,
-        PolicyArn=(
-            "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-        ),
+        PolicyName=LOG_POLICY_NAME,
+        PolicyDocument=json.dumps(scoped_log_policy(created["Role"]["Arn"])),
     )
-    return "created"
+    return "created; function-specific log group only"
 
 
 def ensure_log_group(dry_run: bool) -> str:
@@ -315,13 +351,12 @@ def verify() -> int:
         problems.append(f"function uses role {role!r}, expected the dedicated "
                         f"least-privilege role")
     else:
-        att = iam().list_attached_role_policies(RoleName=ROLE_NAME)
-        names = [p["PolicyName"] for p in att.get("AttachedPolicies", [])]
-        if names != ["AWSLambdaBasicExecutionRole"]:
-            problems.append(f"role has unexpected policies: {names}")
-        inline = iam().list_role_policies(RoleName=ROLE_NAME).get("PolicyNames", [])
-        if inline:
-            problems.append(f"role has inline policies: {inline}")
+        try:
+            mode = role_logging_mode(fn["Role"])
+            if mode == "legacy":
+                print("WARNING: legacy broad logging policy retained; scope migration pending")
+        except (ValueError, KeyError) as exc:
+            problems.append(str(exc))
 
     print(f"pool: {POOL_ID}")
     print(f"EmailSendingAccount: {sending}")
