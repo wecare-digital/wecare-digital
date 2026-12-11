@@ -15,6 +15,7 @@
  * the public form-field skin (data-public-form-field) and the MatterCount report/table components.
  */
 import React from 'react';
+import { ConfirmProvider } from '../../contexts/ConfirmContext';
 import CloudCasesPanel from './CloudCasesPanel';
 import CloudRecordsPanel from './CloudRecordsPanel';
 import DocumentReview from './DocumentReview';
@@ -328,7 +329,9 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
 
       <CloudCasesPanel savedCase={ savedCloudCase } caseId={ cloudCaseId } dirty={ dirty }
         onSaved={ bindCloudCase } onOpened={ openCloudCase } onDisconnect={ disconnectCloud } />
-      <CloudRecordsPanel pendingRecord={pendingRecord} onClearRecord={onClearRecord} onOpenRecord={onOpenRecord} onDisconnect={onRecordsDisconnect} />
+      <ConfirmProvider>
+        <CloudRecordsPanel pendingRecord={pendingRecord} onClearRecord={onClearRecord} onOpenRecord={onOpenRecord} onDisconnect={onRecordsDisconnect} />
+      </ConfirmProvider>
 
       <DocumentReview />
 

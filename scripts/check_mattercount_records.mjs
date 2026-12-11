@@ -43,5 +43,7 @@ assert.ok(server.includes("PREFIX+owner+'/records/'")&&server.includes("EVIDENCE
 assert.ok(server.includes('built=rebuildRecord(req.record)')&&server.includes('hash(bytes)===item.sha256.S'));
 assert.ok(server.includes("case 'downloadRecordEvidence': return evidenceOperation(owner,")&&server.includes("require(scan==='CLEAN'")&&server.includes('hash(bytes)===row.sha256'));
 assert.ok(panel.includes("Authorization:'Bearer '+access")&&panel.includes('restoreSession()')&&panel.includes('epoch.current'));
+const cases=read('src/components/mattercount/CasesWorkspace.tsx');
+assert.match(cases, /<ConfirmProvider>\s*<CloudRecordsPanel[\s\S]*?\/>\s*<\/ConfirmProvider>/, 'public Cases must provide the private record confirmation dialog');
 assert.ok(panel.includes("disabled={busy||scan!=='CLEAN'}")&&panel.includes('fileSha256(pdf)'));
 console.log('MatterCount private record rebuild, isolation and evidence contracts passed.');
