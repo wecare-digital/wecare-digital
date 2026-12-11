@@ -93,6 +93,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
   const [ asOf, setAsOf ] = React.useState( initialAsOf??'' );
   const [ errors, setErrors ] = React.useState<PermitError[]>( [] );
   const [ reg, setReg ] = React.useState<PermitRegister | null>( null );
+  const [ needsBuild, setNeedsBuild ] = React.useState(false);
   const [ notice, setNotice ] = React.useState<{ kind: 'ok' | 'error'; lines: string[] } | null>( null );
   const [ announce, setAnnounce ] = React.useState( '' );
   const [ starterPermit, setStarterPermit ] = React.useState( '' );
@@ -108,7 +109,11 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
     else reportHeadingRef.current?.focus();
   }, [ focusTarget ] );
 
-  const editForm=(change:(f:PermitForm)=>PermitForm):void=>{setForm(change);setReg(null);};
+  const invalidate = (): void => {
+    if (reg) setNeedsBuild(true);
+    setReg(null);
+  };
+  const editForm=(change:(f:PermitForm)=>PermitForm):void=>{setForm(change);invalidate();};
   const patch = ( table: TableName, id: string, change: Record<string, string | boolean> ): void =>
     editForm( ( f ) => ( { ...f, [ table ]: ( f[ table ] as { id: string }[] ).map( ( r ) => ( r.id === id ? { ...r, ...change } : r ) ) } ) );
   const removeRow = ( table: TableName, id: string ): void =>
@@ -116,7 +121,7 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
 
   const attention = ( r: PermitRegister ): number => {
     const s = r.summary;
-    return s.expired + s.overdue + s.due + s.exceedances + s.monitoring_overdue + s.actions_overdue + s.exceedances_without_action;
+    return s.overdue + s.due + s.exceedances + s.monitoring_overdue + s.actions_overdue + s.exceedances_without_action;
   };
 
   const notifyNow = ( r: PermitRegister ): void => {
@@ -125,8 +130,9 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
     new Notification( `${ PRODUCT_NAME } permit tracker`, { body: n === 0 ? 'No items need attention from your entries.' : `${ n } item${ n === 1 ? '' : 's' } from your entries need attention. Open the page for details.` } );
   };
 
-  const build = ( state: PermitForm ): void => {
-    const day = asOf.trim() === '' ? deviceToday() : asOf.trim();
+  const build = ( state: PermitForm, referenceDate = asOf ): void => {
+    setNeedsBuild(false);
+    const day = referenceDate.trim() === '' ? deviceToday() : referenceDate.trim();
     const built = buildPermitRegister( state, day, new Date().toISOString() );
     if ( parseIsoDate( day ) === null ) {
       built.errors = built.errors.map( ( e ) => ( e.field === 'today' ? { field: 'as_of', message: 'The date to count from must be a real date written YYYY-MM-DD.' } : e ) );
@@ -153,7 +159,10 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
 
   const errorFor = ( key: string ): string | undefined => errors.find( ( e ) => e.field === key )?.message;
   const focusField = ( key: string ): void => {
-    ( document.getElementById( domId( `permit.${ key }` ) ) ?? formHeadingRef.current )?.focus();
+    const field = document.getElementById(domId(`permit.${key}`));
+    const disclosure = field?.closest('details.gl-import-disclosure');
+    if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
+    (field ?? formHeadingRef.current)?.focus();
   };
 
   const onImport = ( e: React.ChangeEvent<HTMLInputElement> ): void => {
@@ -171,13 +180,16 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
         setAnnounce( `Import failed. ${ out.message }` );
         return;
       }
+      const date = out.asOf ?? '';
+      setAsOf(date);
       setForm( out.form );
       setNotice( { kind: 'ok', lines: [ 'File loaded. The register was rebuilt from its entries.' ] } );
-      build( out.form );
+      build( out.form, date );
     } ).catch( () => setNotice( { kind: 'error', lines: [ 'The file could not be read.' ] } ) );
   };
 
   const onClear = (): void => {
+    setNeedsBuild(false);
     setForm( emptyPermitForm() );
     setAsOf( '' );
     setErrors( [] );
@@ -266,20 +278,6 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
 
   return (
     <div className="gl-wrap">
-      <section className="gl-intro" aria-label="Import permit register">
-        <div className="gl-import gl-no-print">
-          <label htmlFor="gl-import-file-permit" className="gl-label">Open a saved register (JSON file)</label>
-          <input id="gl-import-file-permit" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
-
-        </div>
-        { notice ? (
-          <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
-            <strong>{ notice.kind === 'error' ? 'Error: ' : 'Done. ' }</strong>
-            { notice.lines.map( ( l, i ) => <p key={ i }>{ l }</p> ) }
-          </div>
-        ) : null }
-      </section>
-
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
       <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-permit">
@@ -299,14 +297,21 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
           </div>
         ) : null }
 
-        <fieldset className="gl-fieldset">
-          <legend>Date to count from</legend>
-          <div className="gl-grid">
-            <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ v=>{setAsOf(v);setReg(null);} } error={ errorFor( 'as_of' ) } />
-          </div>
-        </fieldset>
-
         { section( 'permits', 'Permits and consents', 'Permit', PERMIT_FIELDS, form.permits, {}, () => editForm( ( f ) => ( { ...f, permits: [ ...f.permits, emptyPermit( nextRowId( 'permits', f.permits ) ) ] } ) ) ) }
+        <details className="gl-import-disclosure">
+          <summary data-public-disclosure="action" data-public-disclosure-chevron="">Import or set reference date</summary>
+          <div className="gl-import gl-no-print">
+            <label htmlFor="gl-import-file-permit" className="gl-label">Open a saved register (JSON file)</label>
+            <input id="gl-import-file-permit" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+          </div>
+          <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ value=>{setAsOf(value);invalidate();} } error={ errorFor( 'as_of' ) } />
+        </details>
+        { notice ? (
+          <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
+            <strong>{ notice.kind === 'error' ? 'Error: ' : 'Done. ' }</strong>
+            { notice.lines.map( ( l, i ) => <p key={ i }>{ l }</p> ) }
+          </div>
+        ) : null }
         { section( 'conditions', 'Conditions written on a permit', 'Condition', CONDITION_FIELDS, form.conditions, { permit_id: permitOptions }, () => editForm( ( f ) => ( { ...f, conditions: [ ...f.conditions, emptyCondition( nextRowId( 'conditions', f.conditions ) ) ] } ) ), 'Add a permit first, then its conditions.' ) }
         { section( 'parameters', 'Limits on a permit', 'Parameter', PARAMETER_FIELDS, form.parameters, { permit_id: permitOptions }, () => editForm( ( f ) => ( { ...f, parameters: [ ...f.parameters, emptyParameter( nextRowId( 'parameters', f.parameters ) ) ] } ) ), 'Copy each limit from your permit. The tool supplies none.' ) }
         { section( 'measurements', 'Your measurements', 'Measurement', MEASUREMENT_FIELDS, form.measurements, { parameter_id: parameterOptions }, () => editForm( ( f ) => ( { ...f, measurements: [ ...f.measurements, emptyMeasurement( nextRowId( 'measurements', f.measurements ) ) ] } ) ), 'Add a parameter first, then its measurements.' ) }
@@ -333,8 +338,9 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
           </fieldset>
         ) ) }
 
+        { needsBuild && <p role="status">Entries changed. Build the register again to use the current entries.</p> }
         <div className="gl-actions">
-          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ reg ? 'Build the register again' : 'Build the register' }</Button>
+          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ reg || needsBuild ? 'Build the register again' : 'Build the register' }</Button>
           <Button type="button" className="gl-btn" variant="secondary" onClick={ onClear }>Clear the form</Button>
         </div>
       </form>

@@ -12,17 +12,6 @@ import type { Scope3Report } from '../../lib/greenLedger/scope3';
 import type { Scope12Inventory } from '../../lib/greenLedger/scope12';
 
 type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports';
-const tools: {id:Tool;title:string;description:string}[] = [
-  {id:'scope-1-2-inventory',title:'Scope 1 and 2 inventory',description:'Direct and purchased energy activity data, two Scope 2 methods.'},
-  {id:'scope-3-inventory',title:'Scope 3 value chain',description:'Review all 15 categories, sources and evidence.'},
-  {id:'energy-calculator',title:'Energy savings',description:'Estimate annual energy and cost savings, payback and NPV.'},
-  {id:'resources',title:'Water and waste records',description:'Collect site resource data and treatment records.'},
-  {id:'cbam-supplier-pack',title:'Products and suppliers',description:'Prepare CBAM supplier information; no embedded emissions calculation yet.'},
-  {id:'permit-tracker',title:'Permits and obligations',description:'Track conditions, measurements and renewal dates.'},
-  {id:'reports',title:'Organisation and reporting',description:'Facility consolidation, intensity, reduction scenarios and disclosure evidence.'},
-  {id:'cases',title:'Evidence and reports',description:'Local cases, private environmental records and malware-scanned evidence.'},
-  {id:'methods',title:'Methods and factors',description:'Inspect registry readiness and the approved source catalogue.'},
-];
 export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChange}:{onOpen:(id:Tool)=>void;scope12:Scope12Inventory|null;scope3:Scope3Report|null;profile:MatterCountProfile;onProfileChange:(p:MatterCountProfile)=>void}) {
   const s1=scope12?.totals.find(t=>t.basis==='scope1');
   const location=scope12?.totals.find(t=>t.basis==='scope2_location');
@@ -46,19 +35,16 @@ export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChan
         <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="mc-profile-boundary" className="gl-label">Consolidation approach</label><Select id="mc-profile-boundary" ariaLabel="Consolidation approach" menuClassName="public-checkout-select" className="gl-input" value={profile.boundary} onChange={v=>onProfileChange({...profile,boundary:v as Boundary})} options={[{value:'',label:'Not stated'},{value:'operational_control',label:'Operational control'},{value:'financial_control',label:'Financial control'},{value:'equity_share',label:'Equity share'}]}/></div></div>
       </div>
     </fieldset>
-    <h3>Choose a workflow</h3>
-    <div className="mc-overview-grid">{tools.map(t=><section className="mc-overview-card" key={t.id}><h3>{t.title}</h3><p>{t.description}</p><Button variant="secondary" onClick={()=>onOpen(t.id)}>Open {t.title}</Button></section>)}</div>
     <h3>Suggested order</h3><ol className="gl-list"><li>Define your organisation, reporting period and included sites.</li><li>Record direct emissions, purchased energy and relevant value-chain activities.</li><li>Review data gaps and factor applicability.</li><li>Explore energy-saving opportunities and prepare evidence.</li><li>Export the separate records; do not present them as an independently reviewed report.</li></ol>
     <style jsx>{`
-      .mc-overview-metrics,.mc-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
-      .mc-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .mc-overview-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
       .mc-overview-card,.mc-overview-status{border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);padding:var(--public-card-padding);overflow-wrap:anywhere}
       .mc-overview-card h3{margin:0 0 8px}
       .mc-overview-card p{margin:8px 0}
       .mc-overview-card strong{font-size:var(--public-card-size);color:var(--public-heading)}
       .mc-overview-status{margin-block:var(--space-4);background:var(--public-lime-tint)}
       .mc-overview-status :global(button){margin-top:var(--space-2)}
-      @media(max-width:640px){.mc-overview-metrics,.mc-overview-grid{grid-template-columns:minmax(0,1fr)}}
+      @media(max-width:640px){.mc-overview-metrics{grid-template-columns:minmax(0,1fr)}}
     `}</style>
   </div>;
 }

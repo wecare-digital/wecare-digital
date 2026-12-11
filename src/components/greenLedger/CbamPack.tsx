@@ -65,6 +65,7 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
   const [ form, setForm ] = React.useState<CbamForm>( ()=>initialForm??emptyCbamForm() );
   const [ errors, setErrors ] = React.useState<CbamError[]>( [] );
   const [ pack, setPack ] = React.useState<CbamPack | null>( null );
+  const [ needsBuild, setNeedsBuild ] = React.useState(false);
   const [ notice, setNotice ] = React.useState<{ kind: 'ok' | 'error'; lines: string[] } | null>( null );
   const [ announce, setAnnounce ] = React.useState( '' );
   const [ focusTarget, setFocusTarget ] = React.useState<{ what: 'errors' | 'report'; n: number }>( { what: 'report', n: 0 } );
@@ -78,7 +79,11 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
     else reportHeadingRef.current?.focus();
   }, [ focusTarget ] );
 
-  const editForm=(change:(f:CbamForm)=>CbamForm):void=>{setForm(change);setPack(null);};
+  const editForm=(change:(f:CbamForm)=>CbamForm):void=>{
+    if (pack) setNeedsBuild(true);
+    setForm(change);
+    setPack(null);
+  };
   const setInst = ( key: keyof CbamForm['installation'], value: string ): void =>
     editForm( ( f ) => ( { ...f, installation: { ...f.installation, [ key ]: value } } ) );
   const setTop = <K extends keyof CbamForm>( key: K, value: CbamForm[ K ] ): void => editForm( ( f ) => ( { ...f, [ key ]: value } ) );
@@ -88,6 +93,7 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
     editForm( ( f ) => ( { ...f, [ list ]: ( f[ list ] as { id: string }[] ).filter( ( r ) => r.id !== id ) } ) );
 
   const build = ( state: CbamForm ): void => {
+    setNeedsBuild(false);
     const built = buildCbamPack( state, new Date().toISOString() );
     if ( built.errors.length > 0 ) {
       setPack( null );
@@ -156,6 +162,7 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
     } );
 
   const onClear = (): void => {
+    setNeedsBuild(false);
     setForm( emptyCbamForm() );
     setErrors( [] );
     setPack( null );
@@ -167,14 +174,15 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
   return (
     <div className="gl-wrap">
       <section className="gl-intro" aria-label="Import CBAM data">
-        <div className="gl-import gl-no-print">
+        <details className="gl-import gl-no-print gl-import-disclosure">
+          <summary data-public-disclosure="action" data-public-disclosure-chevron="">Import data</summary>
           <label htmlFor="gl-import-file-cbam" className="gl-label">Open a saved data list (JSON file)</label>
           <input id="gl-import-file-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportPack } />
 
           <label htmlFor="gl-import-calculator-cbam" className="gl-label">Copy energy rows from an energy calculator file (JSON)</label>
           <input id="gl-import-calculator-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportCalculator } />
 
-        </div>
+        </details>
         { notice ? (
           <div className={ `gl-notice ${ notice.kind === 'error' ? 'is-error' : 'is-ok' }` } role={ notice.kind === 'error' ? 'alert' : 'status' }>
             <strong>{ notice.kind === 'error' ? 'Error: ' : 'Done. ' }</strong>
@@ -304,8 +312,9 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
           </div>
         </fieldset>
 
+        { needsBuild && <p role="status">Entries changed. Build the data list again to use the current entries.</p> }
         <div className="gl-actions">
-          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ pack ? 'Build the data list again' : 'Build the data list' }</Button>
+          <Button type="submit" className="gl-btn gl-btn-primary" variant="primary">{ pack || needsBuild ? 'Build the data list again' : 'Build the data list' }</Button>
           <Button type="button" className="gl-btn" variant="secondary" onClick={ onClear }>Clear the form</Button>
         </div>
       </form>

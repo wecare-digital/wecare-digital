@@ -4,7 +4,8 @@ import {rebuildRecord,RECORD_KINDS} from '../src/lib/mattercount/recordModel.ts'
 import {emptyScope12Form,buildScope12Inventory,buildScope12ExportRecord} from '../src/lib/greenLedger/scope12.ts';
 import {emptyScope3,buildScope3} from '../src/lib/greenLedger/scope3.ts';
 import {emptyResourceForm,buildResourceRegister} from '../src/lib/greenLedger/resources.ts';
-import {emptyPermitForm,buildPermitRegister,buildPermitExportRecord} from '../src/lib/greenLedger/permits.ts';
+import {hashCanonical} from '../src/lib/greenLedger/sha256.ts';
+import {emptyPermit,emptyPermitForm,buildPermitRegister,buildPermitExportRecord} from '../src/lib/greenLedger/permits.ts';
 import {emptyCbamForm,buildCbamPack,buildCbamExportRecord} from '../src/lib/greenLedger/cbam.ts';
 const t='2026-01-01T00:00:00.000Z';
 const records=[
@@ -21,6 +22,14 @@ for(const [i,r] of records.entries()){
   assert.throws(()=>rebuildRecord({...r,inputsHash:'0'.repeat(64)}));
   assert.deepEqual(rebuildRecord(JSON.parse(JSON.stringify(rebuilt.record))),rebuilt);
 }
+const legacyInputs={...emptyPermitForm(),permits:[{...emptyPermit('P1'),valid_to:'2027-01-24',renewal_lead_days:'60',renewal_target_date:'2027-01-17'}]};
+const legacyPermit={...records[3],schemaVersion:'gl-permit-register/1',inputs:legacyInputs,inputsHash:hashCanonical(legacyInputs)};
+const migratedPermit=rebuildRecord(legacyPermit).record;
+assert.equal(migratedPermit.schemaVersion,'gl-permit-register/2');
+assert.equal(migratedPermit.inputs.permits[0].renewal_target_date,'2027-01-17');
+assert.ok(!JSON.stringify(migratedPermit).includes('2027-01-24'));
+assert.ok(!Object.hasOwn(migratedPermit.inputs.permits[0],'valid_to'));
+assert.throws(()=>rebuildRecord({...legacyPermit,inputsHash:'0'.repeat(64)}));
 assert.throws(()=>rebuildRecord({schemaVersion:'unknown',inputs:{}}));
 assert.throws(()=>rebuildRecord({...records[0],generatedAt:'invalid'}));
 assert.throws(()=>rebuildRecord({...records[3],asOf:'invalid'}));
@@ -34,5 +43,7 @@ assert.ok(server.includes("PREFIX+owner+'/records/'")&&server.includes("EVIDENCE
 assert.ok(server.includes('built=rebuildRecord(req.record)')&&server.includes('hash(bytes)===item.sha256.S'));
 assert.ok(server.includes("case 'downloadRecordEvidence': return evidenceOperation(owner,")&&server.includes("require(scan==='CLEAN'")&&server.includes('hash(bytes)===row.sha256'));
 assert.ok(panel.includes("Authorization:'Bearer '+access")&&panel.includes('restoreSession()')&&panel.includes('epoch.current'));
+const cases=read('src/components/mattercount/CasesWorkspace.tsx');
+assert.match(cases, /<ConfirmProvider>\s*<CloudRecordsPanel[\s\S]*?\/>\s*<\/ConfirmProvider>/, 'public Cases must provide the private record confirmation dialog');
 assert.ok(panel.includes("disabled={busy||scan!=='CLEAN'}")&&panel.includes('fileSha256(pdf)'));
 console.log('MatterCount private record rebuild, isolation and evidence contracts passed.');

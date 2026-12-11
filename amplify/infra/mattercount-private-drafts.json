@@ -191,8 +191,8 @@
         },
         "Code": {
           "S3Bucket": "cdk-hnb659fds-assets-775261844268-us-east-1",
-          "S3Key": "mattercount/releases/1e4e235840c60f538abd46af56b9db44c95972bd-native.zip",
-          "S3ObjectVersion": "aBwkL34178Udp5o.LweiFajYUM7pJfOV"
+          "S3Key": "mattercount/releases/1d79000986947e1353b8cd038f2026b28e2298e4-permit-v2.zip",
+          "S3ObjectVersion": "Sv6SPsDD9umcyg02tpksKlXykQqI2h.D"
         },
         "Tags": [
           {
@@ -201,9 +201,18 @@
           },
           {
             "Key": "SourceCommit",
-            "Value": "1e4e235840c60f538abd46af56b9db44c95972bd"
+            "Value": "1d79000986947e1353b8cd038f2026b28e2298e4"
           }
         ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Rebuild and validate customer-owned MatterCount records and preserve immutable private versions.",
+          "must": [
+            "Keep the Lambda package pinned to an immutable S3 object version.",
+            "Read both permit export schemas while writing the current format."
+          ]
+        }
       }
     },
     "CustomerAuthorizer": {
@@ -306,6 +315,11 @@
       "Value": {
         "Ref": "CustomerRoute"
       }
+    }
+  },
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
     }
   }
 }

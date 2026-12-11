@@ -2,7 +2,7 @@
 import {SCOPE12_SCHEMA_VERSION,parseScope12Import,buildScope12Inventory,buildScope12ExportRecord} from '../greenLedger/scope12.ts';
 import {SCOPE3_SCHEMA,importScope3} from '../greenLedger/scope3.ts';
 import {RESOURCE_SCHEMA,importResources} from '../greenLedger/resources.ts';
-import {PERMIT_SCHEMA_VERSION,parsePermitImport,buildPermitRegister,buildPermitExportRecord} from '../greenLedger/permits.ts';
+import {LEGACY_PERMIT_SCHEMA_VERSION,PERMIT_SCHEMA_VERSION,parsePermitImport,buildPermitRegister,buildPermitExportRecord} from '../greenLedger/permits.ts';
 import {CBAM_SCHEMA_VERSION,parseCbamImport,buildCbamPack,buildCbamExportRecord} from '../greenLedger/cbam.ts';
 import {CORPORATE_SCHEMA,importCorporateReport} from './corporateReport.ts';
 export const RECORD_KINDS=['scope12','scope3','resources','permits','cbam','corporate'] as const;
@@ -29,6 +29,7 @@ export function rebuildRecord(raw:unknown){
     case SCOPE3_SCHEMA:return {kind:'scope3' as const,record:importScope3(serialized)};
     case RESOURCE_SCHEMA:return {kind:'resources' as const,record:importResources(serialized)};
     case CORPORATE_SCHEMA:return {kind:'corporate' as const,record:importCorporateReport(serialized)};
+    case LEGACY_PERMIT_SCHEMA_VERSION:
     case PERMIT_SCHEMA_VERSION:{
       const p=parsePermitImport(serialized);if(!p.ok)throw Error(p.message);
       if(typeof raw.asOf!=='string')throw Error('Missing register reference date.');
