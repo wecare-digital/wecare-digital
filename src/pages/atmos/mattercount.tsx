@@ -11,6 +11,7 @@ import ResourceLedger from '../../components/greenLedger/ResourceLedger';
 import { MatterCountOverview, MatterCountMethods } from '../../components/mattercount/MatterCountOverview';
 import type { Scope12Inventory as Scope12Report } from '../../lib/greenLedger/scope12';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
+import { emptyMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import { MATTERCOUNT_PATH, MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import { symbol } from '../../config/materialSymbols';
 import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
@@ -47,6 +48,7 @@ function currentTool(): ToolId {
 
 export default function MatterCountPage() {
   const [ active, setActive ] = useState<ToolId>( DEFAULT_TOOL );
+  const [ profile, setProfile ] = useState(emptyMatterCountProfile);
   const [ scope12Report, setScope12Report ] = useState<Scope12Report|null>( null );
   const [ scope3Report, setScope3Report ] = useState<Scope3Report|null>( null );
   const [ pendingEstimate, setPendingEstimate ] = useState<ReportModel | null>( null );
@@ -91,16 +93,18 @@ export default function MatterCountPage() {
           return (
             <section key={ tool.id } id={ 'mc-panel-' + tool.id } role="tabpanel" aria-labelledby={ 'mc-tab-' + tool.id } hidden={ active !== tool.id }>
               { visited.has( tool.id ) && ( tool.id === 'overview'
-                ? <MatterCountOverview onOpen={ openTool } scope12={ scope12Report } scope3={ scope3Report } />
+                ? <MatterCountOverview onOpen={ openTool } scope12={ scope12Report } scope3={ scope3Report } profile={profile} onProfileChange={setProfile} />
                 : tool.id === 'cases'
                   ? <CasesWorkspace onOpenCalculator={ () => openTool( 'energy-calculator' ) } pendingEstimate={ pendingEstimate } onClearEstimate={ () => setPendingEstimate( null ) } />
                   : tool.id === 'energy-calculator'
                     ? <EnergyCalculator onPrepareCase={ report => { setPendingEstimate( report ); openTool( 'cases' ); } } />
                     : tool.id === 'scope-1-2-inventory'
-                      ? <Scope12Inventory onReport={ setScope12Report } />
+                      ? <Scope12Inventory onReport={ setScope12Report } profile={profile} />
                       : tool.id === 'scope-3-inventory'
-                        ? <Scope3Inventory onReport={ setScope3Report } />
-                        : (()=>{ const Component=TOOL_COMPONENTS[tool.id]; return <Component />; })() ) }
+                        ? <Scope3Inventory onReport={ setScope3Report } profile={profile} />
+                        : tool.id === 'resources'
+                          ? <ResourceLedger profile={profile} />
+                          : (()=>{ const Component=TOOL_COMPONENTS[tool.id]; return <Component />; })() ) }
             </section>
           );
         } ) }
