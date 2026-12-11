@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Move one Lambda function off the shared `wecare-digital-lambda-role` onto its own
+least-privilege execution role, without changing its code.
+
+Each function's grant is written down in MANIFEST below, derived from the code the package
+actually reaches (handler directory plus the lambda_utils modules it imports). Add a
+function here only after that review; nothing is inferred at run time.
+
+Steps, per function (all refuse to continue on any mismatch):
+1. plan      : print the role, policy and current live version; no writes.
+2. simulate  : create/refresh the role and its inline policy, then IAM-simulate every
+               allowed action (must be allowed) and a set of shared-role actions the
+               function must NOT keep (must be denied). Function untouched.
+3. apply     : point $LATEST at the new role, publish a version whose CodeSha256 equals
+               the live one, invoke that version with a harmless unauthenticated probe,
+               then move the `live` alias. Prints the exact rollback command.
+
+Rollback: aws lambda update-alias --function-name <fn> --name live --function-version <old>
+(and update-function-configuration --role <shared role ARN> to restore $LATEST).
+
+Usage:
+  python scripts/migrate_lambda_scoped_role.py plan|simulate|apply <function> [...]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+
+import boto3
+from botocore.exceptions import ClientError
+
+REGION = "us-east-1"
+ACCOUNT = "775261844268"
+SHARED_ROLE = f"arn:aws:iam::{ACCOUNT}:role/wecare-digital-lambda-role"
+STAFF_POOL = f"arn:aws:cognito-idp:{REGION}:{ACCOUNT}:userpool/us-east-1_cSx0RHCIR"
+POLICY_NAME = "function-scoped-access"
+
+XRAY = {"Sid": "XRayWrite", "Effect": "Allow",
+        "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"}
+STAFF_AUTH = {"Sid": "StaffPoolAuthorisation", "Effect": "Allow",
+              "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"],
+              "Resource": STAFF_POOL}
+
+def api_probe(path: str) -> dict:
+    """An unauthenticated API Gateway-shaped GET. It must carry an API Gateway request context:
+    require_auth() treats an event without one as an internal Lambda-to-Lambda call and skips auth."""
+    return {"httpMethod": "GET", "path": path, "headers": {},
+            "requestContext": {"apiId": "zllr9lrg7j", "domainName": "probe.invalid",
+                               "http": {"method": "GET", "sourceIp": "192.0.2.1", "path": path}}}
+
+
+# Reviewed 11 Dec 2026. Both reach only lambda_utils.middleware/customer_auth/response/
+# logging/validation: cognito get_user(AccessToken) (no IAM needed), admin_list_groups_for_user
+# and admin_get_user on the staff pool. No DynamoDB, S3, secrets, SQS or Lambda calls; no async
+# destination, DLQ, VPC or event-source mapping. Tracing is Active.
+MANIFEST: dict[str, dict] = {
+    "wecare-auth-middleware": {"statements": [STAFF_AUTH, XRAY],
+                               "probe": api_probe("/auth/verify")},
+    "wecare-faq-handler": {"statements": [STAFF_AUTH, XRAY],
+                           "probe": api_probe("/faq")},
+}
+
+# Actions the shared role grants that a migrated function must no longer have.
+MUST_DENY = [
+    ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay-AbCdEf"),
+    ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/base-wecare-digital-ContactsTable"),
+    ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/x"),
+    ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files"),
+    ("logs:PutLogEvents", f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-checkout:log-stream:x"),
+]
+
+session = boto3.session.Session(region_name=REGION)
+iam = session.client("iam")
+lam = session.client("lambda")
+
+
+def role_name(fn: str) -> str:
+    return f"{fn}-scoped-role"
+
+
+def policy_for(fn: str) -> dict:
+    group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}"
+    logs = {"Sid": "OwnLogGroupOnly", "Effect": "Allow",
+            "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": f"{group}:*"}
+    return {"Version": "2012-10-17", "Statement": [logs, *MANIFEST[fn]["statements"]]}
+
+
+def trust() -> dict:
+    return {"Version": "2012-10-17", "Statement": [{
+        "Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole",
+        "Condition": {"StringEquals": {"aws:SourceAccount": ACCOUNT}}}]}
+
+
+def live(fn: str) -> dict:
+    return lam.get_function_configuration(FunctionName=fn, Qualifier="live")
+
+
+def ensure_role(fn: str) -> str:
+    name = role_name(fn)
+    try:
+        arn = iam.get_role(RoleName=name)["Role"]["Arn"]
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "NoSuchEntity":
+            raise
+        arn = iam.create_role(RoleName=name, AssumeRolePolicyDocument=json.dumps(trust()),
+                              Description=f"Least-privilege execution role for {fn}",
+                              Tags=[{"Key": "Project", "Value": "WECARE.DIGITAL"},
+                                    {"Key": "Purpose", "Value": "ScopedLambdaRole"}])["Role"]["Arn"]
+    iam.put_role_policy(RoleName=name, PolicyName=POLICY_NAME, PolicyDocument=json.dumps(policy_for(fn)))
+    if iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]:
+        raise RuntimeError(f"{name} has attached managed policies; refusing")
+    if set(iam.list_role_policies(RoleName=name)["PolicyNames"]) != {POLICY_NAME}:
+        raise RuntimeError(f"{name} has unexpected inline policies; refusing")
+    return arn
+
+
+def simulate(fn: str, arn: str) -> list[str]:
+    problems = []
+    for st in policy_for(fn)["Statement"]:
+        res = st["Resource"].replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogGroupOnly" else st["Resource"]
+        for action in st["Action"]:
+            r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
+            if r["EvaluationResults"][0]["EvalDecision"] != "allowed":
+                problems.append(f"expected ALLOW {action} on {res}")
+    for action, res in MUST_DENY:
+        r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
+        if r["EvaluationResults"][0]["EvalDecision"] == "allowed":
+            problems.append(f"expected DENY {action} on {res}")
+    return problems
+
+
+def wait_role_usable(fn: str, arn: str) -> None:
+    # New roles take a few seconds to become assumable by Lambda.
+    for attempt in range(12):
+        try:
+            lam.update_function_configuration(FunctionName=fn, Role=arn)
+            lam.get_waiter("function_updated_v2").wait(FunctionName=fn)
+            return
+        except ClientError as exc:
+            if "cannot be assumed" not in str(exc) or attempt == 11:
+                raise
+            time.sleep(5)
+
+
+def apply(fn: str, arn: str) -> None:
+    before = live(fn)
+    if before["Role"] not in (SHARED_ROLE, arn):
+        raise RuntimeError(f"{fn}:live uses {before['Role']}, not the shared role; refusing")
+    latest = lam.get_function_configuration(FunctionName=fn)
+    if latest["CodeSha256"] != before["CodeSha256"]:
+        raise RuntimeError(f"{fn}: $LATEST code differs from :live; release it first")
+    wait_role_usable(fn, arn)
+    published = lam.publish_version(FunctionName=fn, CodeSha256=before["CodeSha256"],
+                                    Description=f"Scoped role {role_name(fn)}; code unchanged")
+    version = published["Version"]
+    lam.get_waiter("published_version_active").wait(FunctionName=fn, Qualifier=version)
+    if published["CodeSha256"] != before["CodeSha256"] or published["Role"] != arn:
+        raise RuntimeError(f"{fn}: published version {version} does not match code/role")
+    probe = lam.invoke(FunctionName=fn, Qualifier=version, Payload=json.dumps(MANIFEST[fn]["probe"]).encode())
+    body = json.loads(probe["Payload"].read() or b"{}")
+    if probe.get("FunctionError") or not isinstance(body, dict) or body.get("statusCode") not in (401, 403):
+        raise RuntimeError(f"{fn} v{version} probe failed: {probe.get('FunctionError')} {str(body)[:200]}")
+    lam.update_alias(FunctionName=fn, Name="live", FunctionVersion=version)
+    after = live(fn)
+    assert after["Version"] == version and after["Role"] == arn and after["CodeSha256"] == before["CodeSha256"]
+    print(f"  {fn}: live v{before['Version']} -> v{version}, role {role_name(fn)}, "
+          f"code {before['CodeSha256'][:12]} unchanged, probe {body.get('statusCode')}")
+    print(f"  rollback: aws lambda update-alias --function-name {fn} --name live "
+          f"--function-version {before['Version']}")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("step", choices=["plan", "simulate", "apply"])
+    ap.add_argument("functions", nargs="+")
+    args = ap.parse_args()
+    unknown = [f for f in args.functions if f not in MANIFEST]
+    if unknown:
+        sys.exit(f"Not in MANIFEST (review the code first): {', '.join(unknown)}")
+    rc = 0
+    for fn in args.functions:
+        cfg = live(fn)
+        print(f"== {fn}  live v{cfg['Version']}  role {cfg['Role'].split('/')[-1]}")
+        if args.step == "plan":
+            print(json.dumps(policy_for(fn), indent=1))
+            continue
+        arn = ensure_role(fn)
+        problems = simulate(fn, arn)
+        print(f"  simulation: {'PASS' if not problems else 'FAIL'}"
+              f" ({sum(len(s['Action']) for s in policy_for(fn)['Statement'])} allow, {len(MUST_DENY)} deny)")
+        for p in problems:
+            print("   ", p)
+        if problems:
+            rc = 1
+            continue
+        if args.step == "apply":
+            apply(fn, arn)
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

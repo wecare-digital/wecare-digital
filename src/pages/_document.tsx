@@ -98,6 +98,12 @@ const GTM_SRC_BASE = GTM_GATEWAY_PATH
   ? `${GTM_GATEWAY_PATH}?id=`
   : 'https://www.googletagmanager.com/gtm.js?id=';
 
+// FIRST INTERACTION, OR 5 s AFTER `load` (Phase 10, 11 Dec 2026). Both third-party loaders below wait for
+// the visitor's first pointerdown/keydown/touchstart/scroll after `load`, falling back to 5 s, then
+// still yield to idle time. Mobile lab (DevTools throttling, median of 3): TBT 434 -> 30 ms, TTI
+// 9.75 -> 3.64 s, Lighthouse 88 -> 99. Nothing is dropped: dataLayer pushes and fbq calls queue until
+// the scripts arrive; only a visitor who leaves within 5 s of load without interacting is not counted.
+const TAG_FALLBACK_MS = 5000;
 // DEFERRED UNTIL THE PAGE HAS LOADED (2026-10-27 audit). The container and the tags it pulls in
 // are about 590 KB of third-party script that competed with the LCP on every public page. It now
 // starts after the window `load` event, in idle time (at most 3 s later). Consent Mode still runs
@@ -109,7 +115,10 @@ var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+
 j.async=true;j.src='${GTM_SRC_BASE}'+i+dl;f.parentNode.insertBefore(j,f);
 })(w,d,'script','dataLayer','${GTM_ID}');}
 function idle(){'requestIdleCallback' in w?w.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1);}
-d.readyState==='complete'?idle():w.addEventListener('load',idle,{once:true});})(window,document);
+function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
+ev.forEach(function(e){w.removeEventListener(e,fire,true)});idle();}
+ev.forEach(function(e){w.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS });}
+d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:true});})(window,document);
 `.trim();
 
 /**
@@ -128,7 +137,7 @@ d.readyState==='complete'?idle():w.addEventListener('load',idle,{once:true});})(
  * Set NEXT_PUBLIC_META_PIXEL_ID to '' to disable the Pixel at build time.
  */
 // Deferred like the GTM loader: the fbq stub, init and PageView run now and queue, and only the
-// fbevents.js download waits until after `load`, so no event is lost.
+// fbevents.js download waits (first interaction or 5 s after `load`), so no queued event is lost.
 const pixelBootstrap = `
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -138,7 +147,10 @@ n.queue=[];function go(){t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}
 function idle(){'requestIdleCallback' in f?f.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1)}
-b.readyState==='complete'?idle():f.addEventListener('load',idle,{once:!0})}(window,document,'script',
+function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
+ev.forEach(function(e){f.removeEventListener(e,fire,true)});idle()}
+ev.forEach(function(e){f.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS })}
+b.readyState==='complete'?arm():f.addEventListener('load',arm,{once:!0})}(window,document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '${META.pixelId}');
 fbq('track', 'PageView');
