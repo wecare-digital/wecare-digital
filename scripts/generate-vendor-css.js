@@ -83,3 +83,5 @@ copyFileSync(join(pdfRoot,'legacy','build','pdf.worker.min.mjs'),join(pdfDest,'p
 // Publish only its decoder assets, excluding the unused QuickJS evaluator.
 for(const folder of ['cmaps','standard_fonts','wasm'])cpSync(join(pdfRoot,folder),join(pdfDest,folder),{recursive:true,filter:src=>!['quickjs-eval.js','quickjs-eval.wasm'].includes(basename(src))});
 console.log('vendor-pdf: matching PDF worker, fonts and decoders copied for private browser previews');
+
+await import('./generate-mattercount-ocr.mjs');
