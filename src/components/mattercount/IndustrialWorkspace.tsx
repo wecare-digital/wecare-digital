@@ -11,6 +11,8 @@ import type {Scope2Basis} from '../../lib/mattercount/brsrEvidence';
 import {blankIndustrial,blankSite,blankEnergy,blankSupplier,industrialSource,buildIndustrial,importIndustrial,industrialWorkbook,industrialReviewSummary,supplierDraft,ENERGY_UNITS,SUPPLIER_STATES,MAX_SITES,MAX_ROWS,MAX_SUPPLIERS} from '../../lib/mattercount/industrialWorkspace';
 import type {IndustrialForm,IndustrialReport,IndustrialSite,EnergyActivity,SupplierMaterial,IndustrialSourceKind,IndustrialSourceReport} from '../../lib/mattercount/industrialWorkspace';
 import {UNITS,OUTPUTS} from '../../lib/mattercount/factorEstimate';
+import {BULK_COLUMNS,guessBulkMapping,previewBulkImport,readBulkFile} from '../../lib/mattercount/industrialBulkImport';
+import type {BulkKind,BulkTable} from '../../lib/mattercount/industrialBulkImport';
 import type {EstimateForm} from '../../lib/mattercount/factorEstimate';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 type Pending={kind:IndustrialSourceKind;report:IndustrialSourceReport};
@@ -28,6 +30,11 @@ function download(raw:unknown){const u=URL.createObjectURL(new Blob([JSON.string
 export default function IndustrialWorkspace({profile,initialForm,pending,onClearPending,onUseProfile,onPrepareRecord,onEstimateActivity,onSupplierBatch}:{profile:MatterCountProfile;initialForm?:IndustrialForm;pending?:Pending|null;onClearPending?:()=>void;onUseProfile?:(p:MatterCountProfile)=>void;onPrepareRecord?:(r:IndustrialReport)=>void;onEstimateActivity?:(f:EstimateForm)=>void;onSupplierBatch?:(f:IndustrialForm)=>void}){
  const [form,setForm]=React.useState(()=>initialForm??blankIndustrial()),[report,setReport]=React.useState<IndustrialReport|null>(null),[notice,setNotice]=React.useState(''),[brsrBasis,setBrsrBasis]=React.useState<Scope2Basis>('scope2_location');
  const [confirm,dialog]=useMatterCountConfirm(),rev=React.useRef(0),counter=React.useRef(1);
+ const [bulkKind,setBulkKind]=React.useState<BulkKind>('facilities');
+ const [bulkTable,setBulkTable]=React.useState<BulkTable|null>(null);
+ const [bulkMapping,setBulkMapping]=React.useState<Record<string,string>>({});
+ const [bulkNotice,setBulkNotice]=React.useState('');
+ const bulkTicket=React.useRef(0);
  const edit=(fn:(f:IndustrialForm)=>IndustrialForm)=>{rev.current++;setForm(fn);setReport(null);setNotice('');};
  const fail=(e:unknown)=>setNotice(e instanceof Error?e.message:'Unable to process industrial record.');
  const fresh=(prefix:string)=>{let id=prefix+counter.current++;while([...form.sites,...form.energy,...form.suppliers].some(s=>s.id===id))id=prefix+counter.current++;return id;};
@@ -50,10 +57,40 @@ export default function IndustrialWorkspace({profile,initialForm,pending,onClear
   }catch(e){if(ticket===rev.current)fail(e);}
  };
  const file=(kind:IndustrialSourceKind|'workspace',label:string)=><div className="gl-field"><label htmlFor={'mc-industrial-file-'+kind} className="gl-label">{label}</label><input id={'mc-industrial-file-'+kind} type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" onChange={e=>void read(e,kind)}/></div>;
+ const bulkPreview=bulkTable?previewBulkImport(bulkKind,bulkTable,bulkMapping,form):null;
+ const changeBulkKind=(kind:BulkKind)=>{bulkTicket.current++;setBulkKind(kind);setBulkTable(null);setBulkMapping({});setBulkNotice('');};
+ const loadBulk=async(e:React.ChangeEvent<HTMLInputElement>)=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;const ticket=++bulkTicket.current;
+  setBulkNotice('');setBulkTable(null);
+  try{const table=await readBulkFile(f);if(ticket!==bulkTicket.current)return;setBulkTable(table);setBulkMapping(guessBulkMapping(bulkKind,table.headers));}
+  catch(err){if(ticket===bulkTicket.current)setBulkNotice(err instanceof Error?err.message:'Could not read the import file.');}
+ };
+ const applyBulk=async()=>{
+  if(!bulkPreview?.next)return;
+  const ticket=rev.current,load=bulkTicket.current,kind=bulkKind,recordCount=bulkPreview.total;
+  if(!(await confirm('Add '+recordCount+' '+kind+' record(s) to the current workspace? This clears the coverage confirmation. Nothing is saved to cloud automatically.')))return;
+  if(ticket!==rev.current||load!==bulkTicket.current)return;
+  const updated=previewBulkImport(kind,bulkTable!,bulkMapping,form);
+  if(!updated.next){setBulkNotice('The workspace changed. Review the import again.');return;}
+  edit(()=>updated.next!);bulkTicket.current++;setBulkTable(null);setBulkMapping({});setBulkNotice(recordCount+' '+kind+' record(s) added to the local draft. Review evidence and coverage before saving.');
+ };
  const summary=report?industrialReviewSummary(report):null;
  const siteOptions=[{value:'',label:'Choose included facility'},...form.sites.filter(s=>s.included&&s.name).map(s=>({value:s.name,label:s.name}))];
  return <div className="gl-wrap" data-gl-tool="industrial"><GreenLedgerStyles/>{dialog}<h2>Industrial workspace</h2><p>Maintain organisation and facility records, combine selected environmental reports and prepare supplier declarations. Save and reopen owner-private snapshots in Cases; sharing with other users is not enabled.</p>
  <div className="gl-no-print">{file('workspace','Open industrial workspace JSON')}
+ <section className="gl-fieldset" aria-label="Import industrial records" id="mc-industrial-bulk-import"><h3>Bulk import facilities, energy or supplier declarations</h3>
+ <p className="gl-hint">Import CSV or XLSX (Excel, up to 2 MB and 500 data rows). Data is read locally in your browser; no upload or cloud save occurs. Import one record type per file. Import facilities before energy or suppliers. All rows must pass validation before anything changes.</p>
+ <div className="gl-grid"><Choice id="mc-industrial-bulk-kind" label="Record type" value={bulkKind} options={[{value:'facilities',label:'Facilities'},{value:'energy',label:'Energy consumption'},{value:'suppliers',label:'Supplier declarations'}]} onChange={v=>changeBulkKind(v as BulkKind)}/>
+ <div className="gl-field"><label className="gl-label" htmlFor="mc-industrial-bulk-file">Choose CSV or Excel (.xlsx)</label><input id="mc-industrial-bulk-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="gl-file" data-public-file-field="" onChange={e=>void loadBulk(e)}/></div></div>
+ <p className="gl-hint">Expected columns: {BULK_COLUMNS[bulkKind].map(f=>f.label+(f.required?' *':'')).join(', ')}. Asterisk means required. Use ISO YYYY-MM-DD text dates; formulas are rejected.</p>
+ {bulkTable&&<><p role="status">File: {bulkTable.sheet}; {bulkPreview?.total} data row(s). Match spreadsheet headers to the MatterCount fields.</p>
+ <div className="gl-grid">{BULK_COLUMNS[bulkKind].map(f=><Choice key={f.key} id={'mc-industrial-map-'+f.key} label={f.label+(f.required?' (required)':'')} value={bulkMapping[f.key]||''} options={[{value:'',label:'Not mapped'},...bulkTable.headers.map(h=>({value:h,label:h}))]} onChange={h=>setBulkMapping(m=>({...m,[f.key]:h}))}/>)}</div>
+ {bulkPreview&&<><h4>Preview — {bulkPreview.valid} of {bulkPreview.total} rows eligible</h4>
+ <div style={{overflowX:'auto'}}><GlTable label="Import preview (up to 10 rows)" data={bulkPreview.sample} columns={BULK_COLUMNS[bulkKind].map(f=>({header:f.label,render:(row:Record<string,string>)=>row[f.key]||'—'}))}/></div>
+ {bulkPreview.issues.length>0&&<div role="alert"><p>Import blocked: correct all issues in the source file or mapping. No changes were made.</p><ul className="gl-list">{bulkPreview.issues.slice(0,30).map((issue,i)=><li key={i}>Row {issue.row}: {issue.message}</li>)}</ul>{bulkPreview.issues.length>30&&<p>Additional issues were detected.</p>}</div>}
+ <div className="gl-actions"><Button variant="primary" disabled={!bulkPreview.next||bulkPreview.total===0} onClick={()=>void applyBulk()}>Confirm and add {bulkPreview.total} record(s)</Button><Button variant="secondary" onClick={()=>{bulkTicket.current++;setBulkTable(null);setBulkMapping({});setBulkNotice('');}}>Discard import preview</Button></div></>}
+ </>}
+ {bulkNotice&&<p role="status">{bulkNotice}</p>}</section>
  <fieldset className="gl-fieldset" id="mc-industrial-profile"><legend>1. Organisation and reporting year</legend>
  <div className="gl-actions"><Button variant="secondary" onClick={async()=>{const v=rev.current;if(await confirm('Copy the current workspace profile?')&&v===rev.current)edit(f=>({...f,profile:{...profile},coverageConfirmed:false}));}}>Use workspace profile</Button>{onUseProfile&&<Button variant="secondary" onClick={async()=>{const v=rev.current;if(await confirm('Use this organisation profile in the other MatterCount tools? Existing inventories remain unchanged.')&&v===rev.current)onUseProfile({...form.profile});}}>Use in other tools</Button>}</div>
  <div className="gl-grid">{([{k:'organisation',l:'Organisation',m:120},{k:'periodStart',l:'Reporting start (YYYY-MM-DD)',m:10},{k:'periodEnd',l:'Reporting end (YYYY-MM-DD)',m:10},{k:'geography',l:'Default geography',m:40},{k:'boundaryNote',l:'Boundary, included entities and exclusions',m:500}] as const).map(x=><Field key={x.k} id={'mc-industrial-'+x.k} label={x.l} max={x.m} value={form.profile[x.k]} onChange={v=>patchProfile(x.k,v)}/>)}
