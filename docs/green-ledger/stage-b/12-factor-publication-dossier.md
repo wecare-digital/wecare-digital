@@ -1,4 +1,4 @@
-# Factor publication dossier — 11 December 2026
+# Factor publication dossier - 11 December 2026
 
 The registry remains empty. No person has independently signed off a new factor. Do not treat a source link, an AI-generated assessment or an owner request to implement the software as an approval.
 
