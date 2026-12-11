@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {blankCertificate,buildCertificate,importCertificate,certificateWorkbook} from '../src/lib/mattercount/cbamCertificate.ts';
+import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
+const f={...blankCertificate(),product:'SYN goods',cn:'72081000',country:'IN',sector:'iron_steel',importDate:'2026-01-31',producedIn2026:true,mass:'100',basis:'default',specific:'2',emissionsReference:'Synthetic unmarked default test value',route:'SYN route',freeAllocation:'1',freeReference:'Synthetic adjustment',carbonDeduction:'0.1',carbonReference:'Synthetic deduction',confirmed:true};
+const r=buildCertificate(f);assert.deepEqual(r.issues,[]);assert.equal(r.specific,'2.2');assert.equal(r.certificates,'110');assert.equal(r.costEUR,'8289.6');assert.equal(r.priceEUR,'75.36');
+const a=buildCertificate({...f,basis:'actual'});assert.equal(a.specific,'2');assert.equal(a.certificates,'90');
+assert.equal(buildCertificate({...f,sector:'fertilisers',cn:'31021012'}).specific,'2.02');
+assert.equal(buildCertificate({...f,importDate:'2026-04-01'}).priceEUR,'75.28');assert.equal(buildCertificate({...f,importDate:'2026-09-30'}).priceEUR,'82.32');
+const q=buildCertificate({...f,importDate:'2026-10-01'});assert.equal(q.certificates,'110');assert.equal(q.costEUR,null);
+assert.equal(buildCertificate({...f,freeAllocation:'3'}).certificates,'0');
+for(const patch of [{confirmed:false},{producedIn2026:false},{importDate:'2027-01-01'},{freeAllocation:''},{carbonReference:''},{emissionsReference:''},{mass:'0'}])assert.equal(buildCertificate({...f,...patch}).certificates,null);
+assert.equal(rebuildRecord({...r,certificates:'999'}).record.certificates,'110');assert.throws(()=>importCertificate(JSON.stringify({...r,inputsHash:'bad'})));
+assert.ok(certificateWorkbook(r).length>1000);console.log('MatterCount 2026 certificate planning mark-up, adjustment, quarter price, missing value and private rebuild checks passed.');
