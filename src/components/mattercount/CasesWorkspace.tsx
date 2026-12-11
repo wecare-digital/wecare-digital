@@ -1,8 +1,8 @@
 /**
  * MatterCount cases: keep an energy assessment with its evidence and checks, in numbered versions.
  *
- * Open to everyone: no login, no server call, no browser storage. The case lives in one JSON file
- * that the user downloads and opens again, the same contract as the free calculator.
+ * Local cases remain open to everyone with no sign-in or network call. The optional private
+ * CloudCasesPanel saves explicit snapshots after customer sign-in.
  *
  *  - Every figure is recomputed in the browser from the saved inputs (src/lib/greenLedger).
  *  - Evidence is an index: file name, SHA-256 of the file, where a value appears and the passage.
@@ -15,6 +15,7 @@
  * the public form-field skin (data-public-form-field) and the MatterCount report/table components.
  */
 import React from 'react';
+import CloudCasesPanel from './CloudCasesPanel';
 import ActionLink from '../ui/ActionLink';
 import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import Button from '../ui/Button';
@@ -68,6 +69,10 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
   const [ versions, setVersions ] = React.useState<CaseVersion[]>( [] );
   const [ openVersion, setOpenVersion ] = React.useState( 0 );
   const [ dirty, setDirty ] = React.useState( false );
+  const [ cloudCaseId, setCloudCaseId ] = React.useState<string|null>( null );
+  const [ cloudLoaded, setCloudLoaded ] = React.useState( false );
+  const latestDirty = React.useRef( false );
+  React.useEffect( () => { latestDirty.current = dirty; }, [ dirty ] );
   const [ notice, setNotice ] = React.useState<Notice>( null );
   const [ draft, setDraft ] = React.useState( emptyDraft );
   const fileRead = React.useRef( 0 );
@@ -132,6 +137,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
     setDirty( true );
     resetEvidenceDraft();
     if ( !keepCase ) {
+      setCloudCaseId( null ); setCloudLoaded( false );
       setTitle( estimate.header.projectName || 'Energy assessment' );
       setSite( estimate.header.siteLabel || '' );
       setEvidence( [] );
@@ -157,11 +163,13 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
   const onOpenCase = ( e: React.ChangeEvent<HTMLInputElement> ): void => readFile( e, MAX_CASE_FILE_CHARS, ( text ) => {
     const out = parseCaseFile( text );
     if ( !out.ok ) { setNotice( { ok: false, title: 'The case file could not be opened.', detail: out.message } ); return; }
+    if ( !loadVersion( out.file, out.file.versions.length - 1 ) ) return;
+    setCloudCaseId( null ); setCloudLoaded( false );
     setTitle( out.file.title );
     setSite( out.file.siteLabel );
     setVersions( out.file.versions );
     resetEvidenceDraft();
-    if ( loadVersion( out.file, out.file.versions.length - 1 ) ) focusCase();
+    focusCase();
   } );
 
   const caseFile = ( list: CaseVersion[] ): CaseFile => ( { schemaVersion: CASE_SCHEMA_VERSION, title: title.trim(), siteLabel: site.trim(), versions: list } );
@@ -252,9 +260,27 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
   };
 
   const onNewCase = (): void => {
+    setCloudCaseId( null ); setCloudLoaded( false );
     resetEvidenceDraft();
     setTitle( '' ); setSite( '' ); setModel( null ); setEvidence( [] ); setConfirmations( {} );
     setVersions( [] ); setOpenVersion( 0 ); setDirty( false ); setNotice( null ); setShowReport( false );
+  };
+
+  const savedCloudCase = !dirty && latest && openVersion === latest.version ? caseFile( versions ) : null;
+  const latestCloudCase = React.useRef<CaseFile|null>( null );
+  React.useEffect( () => { latestCloudCase.current = savedCloudCase; }, [ savedCloudCase ] );
+  const openCloudCase = ( file: CaseFile, id: string ): boolean => {
+    if ( latestDirty.current || !loadVersion( file, file.versions.length - 1 ) ) return false;
+    setTitle( file.title ); setSite( file.siteLabel ); setVersions( file.versions );
+    setCloudCaseId( id ); setCloudLoaded( true ); resetEvidenceDraft(); focusCase();
+    return true;
+  };
+  const bindCloudCase = ( id: string, file: CaseFile ): void => {
+    if ( JSON.stringify( latestCloudCase.current ) === JSON.stringify( file ) ) setCloudCaseId( id );
+  };
+  const disconnectCloud = (): void => {
+    if ( cloudLoaded ) onNewCase();
+    else setCloudCaseId( null );
   };
 
   const evidenceOptions = [ { value: '', label: 'None' }, ...evidence.map( ( r ) => ( { value: r.id, label: `${ r.id }: ${ r.fileName }` } ) ) ];
@@ -293,6 +319,9 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
         { !model ? <NoticeView notice={ notice } /> : null }
       </section>
 
+      <CloudCasesPanel savedCase={ savedCloudCase } caseId={ cloudCaseId } dirty={ dirty }
+        onSaved={ bindCloudCase } onOpened={ openCloudCase } onDisconnect={ disconnectCloud } />
+
       { model ? (
         <>
           <h2 tabIndex={ -1 } ref={ caseHeading }>{ title || 'Untitled case' }</h2>
@@ -326,7 +355,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
           ) : null }
 
           <fieldset className="gl-fieldset"><legend>3. Evidence</legend>
-            <p className="gl-hint">Files stay on this device. A checksum checks for changes.</p>
+            <p className="gl-hint">Choosing a file here only calculates its checksum on your device. Use private cloud cases to upload a matching PDF after saving.</p>
             <div className="gl-grid">
               <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-file">Choose a file (optional)</label>
                 <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } />
