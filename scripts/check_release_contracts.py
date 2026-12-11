@@ -113,6 +113,10 @@ def main() -> int:
             assert invalid.returncode == 2 and "separate, explicitly chosen 12-digit AWS account" in invalid.stderr, (
                 mode, target, invalid.returncode, invalid.stderr
             )
+    print("== test_primary_backup_verification.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_primary_backup_verification.py")], cwd=ROOT, check=True)
+    print("== test_cross_account_copy_verification.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_cross_account_copy_verification.py")], cwd=ROOT, check=True)
     print("== test_amplify_revision.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
     for name in CHECKS:

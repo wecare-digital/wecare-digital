@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Provider-free tests for primary backup verification."""
+import copy
+import datetime as dt
+import unittest
+from provision_aws_backup import (
+    ARN_SELECTION, BACKUP_TAG_KEY, BACKUP_TAG_VALUE, DDB_PREFIX_ARN,
+    PLAN_RULES, SELECTION, primary_configuration_ok, primary_coverage, primary_health,
+)
+
+NOW = dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc)
+
+
+def job(resource, hours=0, state="COMPLETED", plan="plan", point="recovery"):
+    return {"ResourceArn": resource, "CreationDate": NOW + dt.timedelta(hours=hours),
+            "State": state, "RecoveryPointArn": point, "CreatedBy": {"BackupPlanId": plan}}
+
+
+class PrimaryVerification(unittest.TestCase):
+    def test_missing_resource_fails(self):
+        states = primary_coverage(["a", "b"], [job("a")], "plan")
+        self.assertEqual(states, {"a": "COMPLETED", "b": "MISSING"})
+        self.assertFalse(primary_health(True, states))
+        self.assertTrue(primary_health(True, primary_coverage(["a", "b"], [job("a"), job("b")], "plan")))
+
+    def test_newest_noncompleted_job_not_hidden_by_old_success(self):
+        states = primary_coverage(["a"], [job("a", -24), job("a", state="FAILED")], "plan")
+        self.assertFalse(primary_health(True, states))
+
+    def test_other_plan_missing_point_empty_scope(self):
+        self.assertFalse(primary_health(True, primary_coverage(["a"], [job("a", plan="other")], "plan")))
+        self.assertFalse(primary_health(True, primary_coverage(["a"], [job("a", point=None)], "plan")))
+        self.assertFalse(primary_health(True, {}))
+
+    def test_configuration(self):
+        selections = {
+            SELECTION: {"ListOfTags": [{"ConditionType": "STRINGEQUALS",
+                       "ConditionKey": BACKUP_TAG_KEY, "ConditionValue": BACKUP_TAG_VALUE}]},
+            ARN_SELECTION: {"Resources": [DDB_PREFIX_ARN]},
+        }
+        self.assertTrue(primary_configuration_ok(PLAN_RULES, selections, {"Locked": True}))
+        self.assertFalse(primary_configuration_ok(PLAN_RULES, selections, {"Locked": False}))
+        self.assertFalse(primary_configuration_ok(PLAN_RULES, {SELECTION: selections[SELECTION]}, {"Locked": True}))
+        bad_plan = copy.deepcopy(PLAN_RULES)
+        bad_plan["Rules"][0]["Lifecycle"]["DeleteAfterDays"] = 1
+        self.assertFalse(primary_configuration_ok(bad_plan, selections, {"Locked": True}))
+        self.assertFalse(primary_health(False, {"a": "COMPLETED"}))
+
+
+if __name__ == "__main__":
+    unittest.main()
