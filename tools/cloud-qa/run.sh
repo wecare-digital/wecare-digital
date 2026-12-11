@@ -93,10 +93,10 @@ if sys.argv[1]=='auth':
 import pytest
 class Counts:
  def __init__(self):self.passed=set();self.failed=set();self.skipped=set()
- def pytest_runtest_logreport(self,r):
-  if r.failed:self.failed.add(r.nodeid)
-  elif r.skipped:self.skipped.add(r.nodeid)
-  elif r.when=='call' and r.passed:self.passed.add(r.nodeid)
+ def pytest_runtest_logreport(self,report):
+  if report.failed:self.failed.add(report.nodeid)
+  elif report.skipped:self.skipped.add(report.nodeid)
+  elif report.when=='call' and report.passed:self.passed.add(report.nodeid)
 c=Counts()
 paths=['tests/python/ecommerce/test_website_nonpayment.py','tests/python/ecommerce/test_website_pickup.py','tests/python/legal/test_legal_acceptance.py','tests/python/legal/test_checkout_legal_gate.py','scripts/acceptance/test_customer_checkout_slot.py','scripts/acceptance/test_dues_release.py','scripts/acceptance/test_website_payment_recheck.py','scripts/acceptance/test_website_request_replies.py']
 # Suppress detailed output; public synthetic fixture identifiers and totals only.
