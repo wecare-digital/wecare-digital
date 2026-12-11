@@ -110,6 +110,7 @@ export default function MatterCountPage() {
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
       <main className="gl-page mc-page">
         <h1>{ PRODUCT_NAME }</h1>
+        <p className="mc-privacy">Free, no login. The tools run in your browser and nothing you enter leaves this device unless you sign in and choose to save a private copy. Results are estimates from your figures, not an audit or certification.</p>
         <Tabs variant="band" items={ TABS } activeTab={ active } onChange={ id => {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
           if ( tool ) select( tool.id );
@@ -143,7 +144,8 @@ export default function MatterCountPage() {
       </main>
       <style jsx>{`
         .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--space-4)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
-        h1{margin:0 0 var(--public-card-padding);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
+        .mc-privacy{margin:0 0 var(--public-card-padding);max-width:var(--public-reading-max);color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
+        h1{margin:0 0 var(--space-2);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
         .mc-page :global(.mc-tabs){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0}
         .mc-page :global(.mc-tabs) > :global(.tab-btn){position:relative;display:flex;justify-content:center;align-items:center;gap:9px;min-height:52px;min-width:0;padding:6px 4px;border:0;border-radius:13px;background:transparent;color:var(--public-heading);font:inherit;font-weight:700}
         .mc-page :global(.mc-tabs) > :global(.tab-btn:hover){background:var(--public-lime-tint)}
@@ -166,7 +168,7 @@ export default function MatterCountPage() {
           .mc-page :global(.mc-icon){width:25px;height:25px;font-size:17px}
         }
         @media print{
-          .mc-page :global(.mc-tabs),h1{display:none}
+          .mc-page :global(.mc-tabs),h1,.mc-privacy{display:none}
           .mc-page{padding:0;max-width:none}
         }
       `}</style>

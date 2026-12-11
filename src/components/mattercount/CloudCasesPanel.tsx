@@ -183,7 +183,7 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
       {after&&<Button variant="secondary" disabled={busy} onClick={()=>void run(()=>loadPage(after))}>Load more snapshots</Button>}
       {selected&&selectedFile&&<section aria-label="Selected private snapshot">
         <h3>{selected.title}</h3>
-        <p className="gl-hint">Selected immutable snapshot. PDFs attach to evidence in its latest version. Add the document's checksum in the local case before saving this snapshot.</p>
+        <p className="gl-hint">Selected immutable snapshot. PDFs attach to evidence in its latest version. Add the document&apos;s checksum in the local case before saving this snapshot.</p>
         <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>{if(getSession()?.accessToken!==token.current){disconnect();return;}download(caseFileName(selectedFile.title),new Blob([JSON.stringify(selectedFile,null,2)+'\n'],{type:'application/json'}));}}>Download private case JSON</Button></div>
         {selected.verification==='SERVER_RECOMPUTED'&&evidenceRows.length>0?<div className="gl-grid">
           <Select menuClassName="public-checkout-select" label="Saved PDF evidence reference" value={rowId} options={[{value:'',label:'Choose reference'},...evidenceRows.map(r=>({value:r.id,label:r.fileName}))]} disabled={busy} onChange={v=>{setRowId(v);setPdf(null);setScan('');}}/>
