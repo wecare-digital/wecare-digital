@@ -219,3 +219,6 @@ public/vendor/global-workspace.*.css
 
 # Rebuilt from the pinned PDF.js package; no vendored version drift.
 public/vendor/pdfjs/
+
+# Generated pinned local OCR runtime assets.
+public/vendor/mattercount-ocr/
