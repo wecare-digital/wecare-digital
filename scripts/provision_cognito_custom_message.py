@@ -45,6 +45,7 @@ POOL_ID = "us-east-1_cSx0RHCIR"
 FUNCTION_NAME = "wecare-cognito-custom-message"
 LIVE_ALIAS = "live"
 ROLE_NAME = "wecare-cognito-custom-message-role"
+SCOPED_ROLE_NAME = "wecare-cognito-custom-message-scoped-role"
 LOG_POLICY_NAME = "cognito-custom-message-log-group-only"
 LEGACY_LOG_POLICY_ARN = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 FUNCTION_SOURCE = (
@@ -90,7 +91,7 @@ def scoped_log_policy(role_arn: str) -> dict:
     parts = role_arn.split(":")
     if (len(parts) != 6 or parts[:4] != ["arn", "aws", "iam", ""]
             or len(parts[4]) != 12 or not parts[4].isascii() or not parts[4].isdigit()
-            or parts[5] != f"role/{ROLE_NAME}"):
+            or parts[5] not in {f"role/{ROLE_NAME}", f"role/{SCOPED_ROLE_NAME}"}):
         raise ValueError("Unexpected dedicated execution role ARN")
     group = f"arn:aws:logs:{REGION}:{parts[4]}:log-group:/aws/lambda/{FUNCTION_NAME}"
     return {
@@ -105,16 +106,17 @@ def scoped_log_policy(role_arn: str) -> dict:
 
 def role_logging_mode(role_arn: str) -> str:
     expected = scoped_log_policy(role_arn)
-    attached = iam().list_attached_role_policies(RoleName=ROLE_NAME)
-    inline = iam().list_role_policies(RoleName=ROLE_NAME)
+    role_name = role_arn.rsplit("/", 1)[-1]
+    attached = iam().list_attached_role_policies(RoleName=role_name)
+    inline = iam().list_role_policies(RoleName=role_name)
     if attached.get("IsTruncated") or inline.get("IsTruncated"):
         raise ValueError("Incomplete role policy inventory")
     arns = [p["PolicyArn"] for p in attached.get("AttachedPolicies", [])]
     names = inline.get("PolicyNames", [])
-    if arns == [LEGACY_LOG_POLICY_ARN] and not names:
+    if role_name == ROLE_NAME and arns == [LEGACY_LOG_POLICY_ARN] and not names:
         return "legacy"
     if not arns and names == [LOG_POLICY_NAME]:
-        doc = iam().get_role_policy(RoleName=ROLE_NAME, PolicyName=LOG_POLICY_NAME)["PolicyDocument"]
+        doc = iam().get_role_policy(RoleName=role_name, PolicyName=LOG_POLICY_NAME)["PolicyDocument"]
         if doc == expected:
             return "scoped"
     raise ValueError("Unexpected dedicated role permissions; refusing automatic changes")
@@ -345,9 +347,9 @@ def verify() -> int:
         problems.append("SmsMfaConfiguration was lost")
 
     # The function must be least-privilege: logs only.
-    fn = lam().get_function(FunctionName=FUNCTION_NAME)["Configuration"]
+    fn = lam().get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier=LIVE_ALIAS)
     role = (fn.get("Role") or "").split("/")[-1]
-    if role != ROLE_NAME:
+    if role not in {ROLE_NAME, SCOPED_ROLE_NAME}:
         problems.append(f"function uses role {role!r}, expected the dedicated "
                         f"least-privilege role")
     else:
