@@ -5,6 +5,7 @@ import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import type {Boundary} from '../../lib/greenLedger/scope3';
 import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
 import GlTable from '../greenLedger/GlTable';
+import { FACTOR_SOURCE_CANDIDATES } from '../../lib/greenLedger/registry/sourceCandidates';
 import { PRODUCTION_BUNDLE } from '../../lib/greenLedger/registry/productionBundle';
 import { availableScope3Factors } from '../../lib/greenLedger/scope3';
 import type { Scope3Report } from '../../lib/greenLedger/scope3';
@@ -77,6 +78,14 @@ export function MatterCountMethods() {
     ]}/>}
     <h3>Method rules</h3>
     <ul className="gl-list"><li>Scope 2 location-based and market-based results are separate. Grid project margin factors do not belong in corporate purchased-energy totals.</li><li>Scope 3 uses category-specific boundaries; exclusions and unknowns are not zero.</li><li>Every registered factor requires documented source, validity and reuse permissions, independent review and versioning.</li><li>CO2-only figures are not silently presented as CO2e.</li></ul>
+    <h3>Source readiness and review queue</h3>
+    <p className="gl-hint">These are publisher references, not approved factors. No numeric values enter the production registry until documented rights and a distinct reviewer are recorded.</p>
+    <GlTable label="Source review queue" data={FACTOR_SOURCE_CANDIDATES} columns={[
+      {header:'Publisher and dataset',rowHeader:true,render:s=><a href={s.source} target="_blank" rel="noopener noreferrer">{s.publisher}: {s.dataset}</a>},
+      {header:'Scope / geography',render:s=>s.scope+' / '+s.geography},
+      {header:'Status',render:s=>s.status},
+      {header:'Next review',render:s=><>{s.next}{s.terms&&<> <a href={s.terms} target="_blank" rel="noopener noreferrer">Terms</a></>}</>},
+    ]}/>
     <h3>Source references for research</h3>
     <ul className="gl-list">
       <li><a href="https://ghgprotocol.org/corporate-standard" target="_blank" rel="noopener noreferrer">GHG Protocol Corporate Standard</a></li>
