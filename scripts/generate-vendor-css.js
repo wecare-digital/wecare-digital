@@ -47,6 +47,7 @@
  */
 
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, copyFileSync, cpSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,4 +85,5 @@ copyFileSync(join(pdfRoot,'legacy','build','pdf.worker.min.mjs'),join(pdfDest,'p
 for(const folder of ['cmaps','standard_fonts','wasm'])cpSync(join(pdfRoot,folder),join(pdfDest,folder),{recursive:true,filter:src=>!['quickjs-eval.js','quickjs-eval.wasm'].includes(basename(src))});
 console.log('vendor-pdf: matching PDF worker, fonts and decoders copied for private browser previews');
 
-await import('./generate-mattercount-ocr.mjs');
+const ocrAssets=spawnSync(process.execPath,[join(root,'scripts','generate-mattercount-ocr.mjs')],{stdio:'inherit'});
+if(ocrAssets.status!==0)throw Error('Local OCR asset generation failed.');
