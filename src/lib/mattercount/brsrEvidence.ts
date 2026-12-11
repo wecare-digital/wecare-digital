@@ -17,7 +17,8 @@ export function brsrEvidenceWorkbook(raw:IndustrialReport,basis:Scope2Basis){
  const g1=corporate?.totals.find(x=>x.basis==='scope1')?.gwpBasis,g2=corporate?.totals.find(x=>x.basis===basis)?.gwpBasis;
  const combined=a!==null&&b!==null&&g1&&g1===g2?D.toString(D.add(D.parseDecimal(a),D.parseDecimal(b))):null;
  const energy=value('energy'),gj=energy===null?null:D.toString(D.mul(D.parseDecimal(energy),D.parseDecimal('3.6')));
- const proof=p.programme?.inputs.disclosures??[];
+ // The industrial builder emits estimate groups only when the programme context and facilities match.
+ const proof=r.estimates.length?(p.programme?.inputs.disclosures??[]):[];
  const rows=[['Indicator / evidence prompt','Current period','Unit','Basis or next evidence step','Prior period (complete manually)','Source / owner']];
  const add=(n:string,v:string|null,u:string,note:string,source='')=>rows.push([n,v??open,u,note,'',source]);
  add('Scope 1',a,'tCO2e',metric('scope1')?.reason??'',p.corporate?.inputsHash);
