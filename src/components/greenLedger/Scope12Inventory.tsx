@@ -46,9 +46,10 @@ const download = ( name: string, mime: string, text: string ): void => {
 interface Props {
   /** Used by the offline UI check to render rows. The page never passes it, so nothing is prefilled. */
   initialForm?: Scope12Form;
+  onReport?: (report: Scope12Inventory|null) => void;
 }
 
-const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
+const Scope12Tool: React.FC<Props> = ( { initialForm, onReport } ) => {
   const [ form, setForm ] = React.useState<Scope12Form>( () => initialForm ?? emptyScope12Form() );
   const [ errors, setErrors ] = React.useState<Scope12Error[]>( [] );
   const [ inv, setInv ] = React.useState<Scope12Inventory | null>( null );
@@ -68,14 +69,14 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
   const build = ( state: Scope12Form ): void => {
     const built = buildScope12Inventory( state, new Date().toISOString() );
     if ( built.errors.length > 0 ) {
-      setInv( null );
+      setInv( null ); onReport?.(null);
       setErrors( built.errors );
       setAnnounce( `${ built.errors.length } problems found. Fix them and build the inventory again.` );
       setFocusTarget( ( t ) => ( { what: 'errors', n: t.n + 1 } ) );
       return;
     }
     setErrors( [] );
-    setInv( built );
+    setInv( built ); onReport?.(built);
     setAnnounce( `Inventory built. ${ built.statusText }` );
     setFocusTarget( ( t ) => ( { what: 'report', n: t.n + 1 } ) );
   };
@@ -115,15 +116,16 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
   const onClear = (): void => {
     setForm( emptyScope12Form() );
     setErrors( [] );
-    setInv( null );
+    setInv( null ); onReport?.(null);
     setNotice( null );
     setAnnounce( 'Form cleared.' );
     formHeadingRef.current?.focus();
   };
 
-  const patchContext = ( id: string, v: string ): void => setForm( ( f ) => ( { ...f, context: { ...f.context, [ id ]: v } } ) );
+  const edit = (change: (form:Scope12Form)=>Scope12Form):void => {setForm(change);setInv(null);onReport?.(null);};
+  const patchContext = ( id: string, v: string ): void => edit( ( f ) => ( { ...f, context: { ...f.context, [ id ]: v } } ) );
   const patchLine = ( rowId: string, id: string, v: string ): void =>
-    setForm( ( f ) => ( { ...f, lines: f.lines.map( ( r ) => ( r.id === rowId ? { ...r, [ id ]: v } : r ) ) } ) );
+    edit( ( f ) => ( { ...f, lines: f.lines.map( ( r ) => ( r.id === rowId ? { ...r, [ id ]: v } : r ) ) } ) );
 
   const control = ( key: string, spec: FieldSpec, value: string, onChange: ( v: string ) => void ): React.ReactNode =>
     spec.kind === 'select'
@@ -166,26 +168,32 @@ const Scope12Tool: React.FC<Props> = ( { initialForm } ) => {
         ) : null }
 
         <fieldset className="gl-fieldset">
-          <legend>Organisation, period and method</legend>
+          <legend>Organisation and reporting period</legend>
           <div className="gl-grid">
-            { CONTEXT_FIELDS.map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
+            { CONTEXT_FIELDS.filter(s=>!['method_id','method_version','gwp_basis'].includes(s.id)).map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
           </div>
+          <details open={ Boolean(form.context.method_id || form.context.method_version || form.context.gwp_basis) || undefined }><summary>Calculation method and GWP details (advanced)</summary><p className="gl-hint">Activity records can be collected first. Choose method details only when a reviewed factor is applicable.</p><div className="gl-grid">
+            { CONTEXT_FIELDS.filter(s=>['method_id','method_version','gwp_basis'].includes(s.id)).map( ( s ) => control( `context.${ s.id }`, s, form.context[ s.id as keyof typeof form.context ], ( v ) => patchContext( s.id, v ) ) ) }
+          </div></details>
         </fieldset>
 
         <fieldset className="gl-fieldset">
           <legend>Activity lines</legend>
           <p className="gl-hint">Add one line for each fuel or purchased energy use at each site and period. Instrument fields are for Scope 2 market-based only.</p>
           <div className="gl-actions">
-            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.lines.length >= MAX_LINES } onClick={ () => setForm( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</Button>
+            <Button type="button" className="gl-btn" variant="secondary" disabled={ form.lines.length >= MAX_LINES } onClick={ () => edit( ( f ) => ( { ...f, lines: [ ...f.lines, emptyActivity( nextLineId( f.lines ) ) ] } ) ) }>Add an activity line</Button>
           </div>
         </fieldset>
         { form.lines.map( ( r, index ) => (
           <fieldset className="gl-fieldset gl-line" key={ r.id }>
             <legend>Activity line { index + 1 } ({ r.id })</legend>
             <div className="gl-grid">
-              { ACTIVITY_FIELDS.map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
+              { ACTIVITY_FIELDS.filter(s=>!s.id.startsWith('instrument_')).map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
             </div>
-            <Button type="button" className="gl-btn" variant="secondary" onClick={ () => setForm( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</Button>
+            { (r.category.startsWith('purchased_') || ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r]))) && <details open={ ACTIVITY_FIELDS.some(s=>s.id.startsWith('instrument_') && Boolean(r[s.id as keyof typeof r])) || undefined }><summary>Market-based instrument details</summary><div className="gl-grid">
+              { ACTIVITY_FIELDS.filter(s=>s.id.startsWith('instrument_')).map( ( s ) => control( `lines.${ r.id }.${ s.id }`, s, r[ s.id as keyof typeof r ], ( v ) => patchLine( r.id, s.id, v ) ) ) }
+            </div></details> }
+            <Button type="button" className="gl-btn" variant="secondary" onClick={ () => edit( ( f ) => ( { ...f, lines: f.lines.filter( ( x ) => x.id !== r.id ) } ) ) }>Remove activity line { index + 1 }</Button>
           </fieldset>
         ) ) }
 
