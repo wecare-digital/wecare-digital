@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {deflateRawSync} from 'node:zlib';
 import {buildWorkbook} from '../src/lib/mattercount/workbookExport.ts';
 import {blankIndustrial,blankSite} from '../src/lib/mattercount/industrialWorkspace.ts';
 import {BULK_COLUMNS,guessBulkMapping,parseBulkCsv,parseBulkXlsx,previewBulkImport} from '../src/lib/mattercount/industrialBulkImport.ts';
@@ -13,6 +14,33 @@ assert.throws(()=>parseBulkCsv('Name\n"unterminated'),/Unclosed/);
 const xl=await parseBulkXlsx(buildWorkbook([{name:'Facilities',rows:[header,row]}]));
 assert.deepEqual(xl.headers,header);
 assert.deepEqual(xl.rows,[row]);
+
+/* A conventional Excel producer uses an absolute /xl/worksheets/... relationship
+   and deflate-compressed OOXML entries, unlike the application's own stored ZIP export. */
+function realExcelFixture(absoluteTarget='/xl/worksheets/sheet1.xml'){
+ const entries=[
+  ['xl/workbook.xml','<workbook><sheets><sheet name="Facilities" r:id="rId1"/></sheets></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<Relationships><Relationship Id="rId1" Target="'+absoluteTarget+'"/></Relationships>'],
+  ['xl/worksheets/sheet1.xml','<worksheet><sheetData><row r="1">'+header.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'1" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row><row r="2">'+row.map((v,i)=>'<c r="'+String.fromCharCode(65+i)+'2" t="inlineStr"><is><t>'+v+'</t></is></c>').join('')+'</row></sheetData></worksheet>']
+ ];
+ const local=[],central=[];let offset=0;
+ const crcTable=Array.from({length:256},(_,v)=>{for(let n=0;n<8;n++)v=(v&1)?(0xedb88320^(v>>>1)):v>>>1;return v>>>0;});
+ const crc=bytes=>{let c=0xffffffff;for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+ for(const [name,xml] of entries){
+  const nameBytes=Buffer.from(name),raw=Buffer.from(xml),body=deflateRawSync(raw),sum=crc(raw);
+  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(8,8);h.writeUInt32LE(sum,14);h.writeUInt32LE(body.length,18);h.writeUInt32LE(raw.length,22);h.writeUInt16LE(nameBytes.length,26);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(8,10);c.writeUInt32LE(sum,16);c.writeUInt32LE(body.length,20);c.writeUInt32LE(raw.length,24);c.writeUInt16LE(nameBytes.length,28);c.writeUInt32LE(offset,42);
+  local.push(h,nameBytes,body);central.push(c,nameBytes);offset+=h.length+nameBytes.length+body.length;
+ }
+ const centralSize=central.reduce((n,b)=>n+b.length,0),end=Buffer.alloc(22);
+ end.writeUInt32LE(0x06054b50,0);end.writeUInt16LE(entries.length,8);end.writeUInt16LE(entries.length,10);end.writeUInt32LE(centralSize,12);end.writeUInt32LE(offset,16);
+ return Buffer.concat([...local,...central,end]);
+}
+const genuineXlsx=await parseBulkXlsx(realExcelFixture());
+assert.deepEqual(genuineXlsx.headers,header);
+assert.deepEqual(genuineXlsx.rows,[row]);
+await assert.rejects(parseBulkXlsx(realExcelFixture('/xl/../evil.xml')),/Unsafe Excel sheet reference/);
+
 const map=guessBulkMapping('facilities',xl.headers);
 assert.equal(map.name,'Facility');
 assert.equal(map.note,'Coverage and exclusion explanation');
