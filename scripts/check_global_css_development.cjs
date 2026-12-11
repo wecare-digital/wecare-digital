@@ -80,3 +80,15 @@ test('production stylesheet URLs pin exact bytes; development retains stable ali
     assert.throws(()=>globalStylesheetUrls(root,true),/Versioned stylesheet bytes differ/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+test('public-lite prunes only positively staff Layout-scoped rules', () => {
+  const {pruneStaffLayoutRules} = require('./generate-global-css.cjs');
+  const source = '.layout .a{color:red}.layout,.public{color:blue}.layout-other{color:green}:root{--x:1}@media(min-width:1px){.layout:hover{color:pink}.public{color:black}}@keyframes move{from{opacity:0}to{opacity:1}}';
+  const result = pruneStaffLayoutRules(source);
+  assert.equal(result.removed, 2);
+  assert.doesNotMatch(result.css, /color:red|color:pink/);
+  for (const keep of ['.layout,.public','.layout-other',':root','color:black','@keyframes move']) assert.ok(result.css.includes(keep), keep);
+  const app = readFileSync(join(__dirname,'..','src/pages/_app.tsx'),'utf8');
+  assert.match(app,/if \( isPublic \)[\s\S]*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_LITE_STYLESHEET \}/);
+  assert.match(app,/router\.pathname === '\/vault'[\s\S]*?<link rel="stylesheet" href=\{ GLOBAL_PUBLIC_STYLESHEET \}/);
+});
