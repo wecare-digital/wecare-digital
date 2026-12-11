@@ -1,0 +1,48 @@
+import React from 'react';
+import Button from '../ui/Button';
+import Select from '../ui/Select';
+import Checkbox from '../ui/Checkbox';
+import GlTable from '../greenLedger/GlTable';
+import {useMatterCountConfirm} from './useMatterCountConfirm';
+import {downloadWorkbook} from './downloadWorkbook';
+import {blankCertificate,buildCertificate,importCertificate,certificateWorkbook,CERTIFICATE_SOURCES,CBAM_MASS_SECTORS,SECTOR_NAMES} from '../../lib/mattercount/cbamCertificate';
+import type {CertificateForm,CertificateReport} from '../../lib/mattercount/cbamCertificate';
+function Field({id,label,value,onChange,max=300,decimal=false}:{id:string;label:string;value:string;onChange:(s:string)=>void;max?:number;decimal?:boolean}){
+ return <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor={id} className="gl-label">{label}</label><input id={id} type="text" inputMode={decimal?'decimal':'text'} className="gl-input" data-public-form-field="" maxLength={max} value={value} onChange={e=>onChange(e.target.value)}/></div></div>;
+}
+function Choice({id,label,value,options,onChange}:{id:string;label:string;value:string;options:{value:string;label:string}[];onChange:(s:string)=>void}){
+ return <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor={id} className="gl-label">{label}</label><Select id={id} ariaLabel={label} value={value} options={options} onChange={onChange} className="gl-input" menuClassName="public-checkout-select"/></div></div>;
+}
+function download(r:CertificateReport){const u=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mattercount-cbam-certificates.json';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(u),1000);}
+export default function CbamCertificate({initialForm,onPrepareRecord}:{initialForm?:CertificateForm;onPrepareRecord?:(r:CertificateReport)=>void}={}){
+ const [form,setForm]=React.useState(()=>initialForm??blankCertificate()),[report,setReport]=React.useState<CertificateReport|null>(null),[notice,setNotice]=React.useState('');
+ const [confirm,dialog]=useMatterCountConfirm(),rev=React.useRef(0);
+ const edit=(fn:(f:CertificateForm)=>CertificateForm)=>{rev.current++;setForm(fn);setReport(null);setNotice('');};
+ const field=(key:keyof CertificateForm,value:string)=>edit(f=>({...f,[key]:value,confirmed:false}));
+ const read=async(e:React.ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const ticket=++rev.current;try{if(file.size>1_000_000)throw Error('Choose JSON up to 1 MB.');const r=importCertificate(await file.text());if(ticket!==rev.current)return;if(await confirm('Replace the certificate planning entries?')&&ticket===rev.current){setForm(r.inputs);setReport(r);setNotice('');}}catch(e){if(ticket===rev.current)setNotice(e instanceof Error?e.message:'Import failed.');}};
+ return <section className="gl-section" aria-label="CBAM certificate planning">{dialog}<h2>CBAM certificate planning — 2026 imports</h2><p>Estimate certificates and indicative EUR exposure for a single mass-based good produced and imported during 2026. Use applicable verified actual values or the corrected default-value table. This is separate from the engineering worksheet above.</p>
+ <div className="gl-no-print">
+ <p><a href={CERTIFICATE_SOURCES.defaultValues} target="_blank" rel="noopener noreferrer">Corrected default values (EU 2026/1740)</a> · <a href={CERTIFICATE_SOURCES.freeAllocation} target="_blank" rel="noopener noreferrer">Free allocation rules</a> · <a href={CERTIFICATE_SOURCES.carbonPrice} target="_blank" rel="noopener noreferrer">Carbon-price deduction rules</a> · <a href={CERTIFICATE_SOURCES.prices} target="_blank" rel="noopener noreferrer">Official certificate prices</a></p>
+ <div className="gl-field"><label htmlFor="mc-cert-open" className="gl-label">Open certificate planning JSON</label><input id="mc-cert-open" type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" onChange={e=>void read(e)}/></div>
+ <fieldset className="gl-fieldset"><legend>Goods and import period</legend><div className="gl-grid">
+ {([{k:'product',l:'Good description',m:120},{k:'cn',l:'Eight-digit CN or ten-digit TARIC code',m:10},{k:'country',l:'Production country (e.g. IN)',m:2},{k:'importDate',l:'Import date (YYYY-MM-DD)',m:10},{k:'mass',l:'Imported tonnes',m:40}] as const).map(x=><Field key={x.k} id={'mc-cert-'+x.k} label={x.l} max={x.m} decimal={x.k==='mass'} value={form[x.k]} onChange={v=>field(x.k,v)}/>)}
+ <Choice id="mc-cert-sector" label="Goods sector" value={form.sector} options={[{value:'',label:'Choose sector'},...CBAM_MASS_SECTORS.map(s=>({value:s,label:SECTOR_NAMES[s]}))]} onChange={v=>field('sector',v)}/></div>
+ <label><Checkbox checked={form.producedIn2026} onChange={e=>edit(f=>({...f,producedIn2026:e.target.checked,confirmed:false}))}/> Goods were produced in 2026 and use a tonne-based specific value for this import period.</label></fieldset>
+ <fieldset className="gl-fieldset"><legend>Embedded emissions and adjustments</legend><div className="gl-grid">
+ <Choice id="mc-cert-basis" label="Emissions basis" value={form.basis} options={[{value:'',label:'Choose basis'},{value:'actual',label:'Applicable verified actual value'},{value:'default',label:'Applicable corrected default total, before mark-up'}]} onChange={v=>edit(f=>({...f,basis:v as CertificateForm['basis'],specific:'',emissionsReference:'',confirmed:false}))}/>
+ <Field id="mc-cert-specific" label={form.basis==='default'?'Unmarked default total (tCO2e/tonne)':'Specific embedded emissions (tCO2e/tonne)'} value={form.specific} onChange={v=>field('specific',v)} max={40} decimal/>
+ <Field id="mc-cert-emissionsReference" label="Actual verified report or legal default country/CN/TARIC row reference" value={form.emissionsReference} onChange={v=>field('emissionsReference',v)} max={500}/>
+ <Field id="mc-cert-route" label="Production route / benchmark method and boundary" value={form.route} onChange={v=>field('route',v)} max={500}/>
+ <Field id="mc-cert-freeAllocation" label="Specific embedded free allocation (tCO2e/tonne)" value={form.freeAllocation} onChange={v=>field('freeAllocation',v)} max={40} decimal/>
+ <Field id="mc-cert-freeReference" label="Free allocation calculation, benchmark and evidence" value={form.freeReference} onChange={v=>field('freeReference',v)} max={500}/>
+ <Field id="mc-cert-carbonDeduction" label="Specific emissions covered by effective carbon price (tCO2e/tonne; not currency)" value={form.carbonDeduction} onChange={v=>field('carbonDeduction',v)} max={40} decimal/>
+ <Field id="mc-cert-carbonReference" label="Carbon-price reduction calculation/evidence or documented zero" value={form.carbonReference} onChange={v=>field('carbonReference',v)} max={500}/></div>
+ <p className="gl-hint">For default values, the 2026 mark-up is 1% for fertilisers and 10% for the other listed sectors. Do not enter a value that already includes the mark-up. Choose the correct total and functional unit from the legal annex. No automatic free-allocation or paid-carbon deduction is inferred.</p></fieldset>
+ <p><label><Checkbox checked={form.confirmed} onChange={e=>edit(f=>({...f,confirmed:e.target.checked}))}/> I checked the goods eligibility, tonne-based unit, source version, production and import dates, route, benchmark and legal adjustment evidence.</label></p>
+ <div className="gl-actions"><Button variant="primary" onClick={()=>{try{setReport(buildCertificate(form));setNotice('');}catch(e){setReport(null);setNotice(e instanceof Error?e.message:'Calculation failed.');}}}>Estimate certificates</Button><Button variant="secondary" onClick={async()=>{const v=rev.current;if(await confirm('Clear certificate planning entries?')&&v===rev.current)edit(()=>blankCertificate());}}>Clear certificate planning</Button></div>{notice&&<p role="alert">{notice}</p>}</div>
+ {report&&<article className="gl-report"><h3>Certificate planning results</h3><p>{report.inputs.product||'UNKNOWN'} / {report.inputs.cn||'UNKNOWN'} / {report.inputs.importDate||'UNKNOWN'}</p>
+ {report.issues.length>0&&<ul className="gl-list">{report.issues.map(x=><li key={x}>{x}</li>)}</ul>}
+ <GlTable label="Certificate calculation" data={[{k:'Default mark-up (%)',v:report.markupPct},{k:'Specific embedded emissions (tCO2e/tonne)',v:report.specific},{k:'Imported embedded emissions (tCO2e)',v:report.embedded},{k:'Free allocation adjustment (tCO2e)',v:report.freeTotal},{k:'Carbon-price adjustment (tCO2e)',v:report.creditTotal},{k:'Estimated certificates (unrounded)',v:report.certificates},{k:'Official quarter price (EUR)',v:report.priceEUR},{k:'Indicative cost (EUR)',v:report.costEUR}]} columns={[{header:'Metric',rowHeader:true,render:r=>r.k},{header:'Result',render:r=>r.v??'UNKNOWN'}]}/>
+ <p>{report.priceNote} {report.limits}</p><p className="gl-hint">Input checksum: {report.inputsHash}</p>
+ <div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private certificate save</Button>}<Button variant="secondary" onClick={()=>download(report)}>Download certificate JSON</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-cbam-certificates.xlsx',certificateWorkbook(report));}catch(e){setNotice(e instanceof Error?e.message:'Export failed.');}}}>Download certificate Excel</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}</section>;
+}

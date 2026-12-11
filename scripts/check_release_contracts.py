@@ -71,6 +71,7 @@ CHECKS = (
     "check_mattercount_factor_matching.mjs",
     "check_mattercount_industrial.mjs",
     "check_mattercount_document_languages.mjs",
+    "check_mattercount_cbam_certificates.mjs",
 )
 
 

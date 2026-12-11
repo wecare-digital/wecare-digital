@@ -6,6 +6,8 @@ import GlTable from '../greenLedger/GlTable';
 import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {downloadWorkbook} from './downloadWorkbook';
+import CbamCertificate from './CbamCertificate';
+import type {CertificateForm,CertificateReport} from '../../lib/mattercount/cbamCertificate';
 import {blankCbamCalculation,blankPrecursor,buildCbamCalculation,importCbamCalculation,cbamCalculationWorkbook,CBAM_RULE_URL,MAX_PRECURSORS} from '../../lib/mattercount/cbamCalculation';
 import type {CbamCalculationForm,CbamCalculationReport,Precursor} from '../../lib/mattercount/cbamCalculation';
 function Field({id,label,value,onChange,max=300,decimal=false}:{id:string;label:string;value:string;onChange:(v:string)=>void;max?:number;decimal?:boolean}){
@@ -16,7 +18,7 @@ function Choice({id,label,value,options,onChange}:{id:string;label:string;value:
 }
 const indirectChoices=[{value:'',label:'Choose applicability'},{value:'included',label:'Included under selected method'},{value:'not_applicable',label:'Not applicable (document why)'}];
 function download(raw:unknown){const u=URL.createObjectURL(new Blob([JSON.stringify(raw,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mattercount-cbam-calculation.json';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(u),1000);}
-export default function CbamCalculation({initialForm,onPrepareRecord}:{initialForm?:CbamCalculationForm;onPrepareRecord?:(r:CbamCalculationReport)=>void}={}){
+export default function CbamCalculation({initialForm,onPrepareRecord,initialCertificate,onPrepareCertificate}:{initialForm?:CbamCalculationForm;onPrepareRecord?:(r:CbamCalculationReport)=>void;initialCertificate?:CertificateForm;onPrepareCertificate?:(r:CertificateReport)=>void}={}){
  const [form,setForm]=React.useState(()=>initialForm??blankCbamCalculation()),[report,setReport]=React.useState<CbamCalculationReport|null>(null),[notice,setNotice]=React.useState('');
  const [confirm,dialog]=useMatterCountConfirm(),rev=React.useRef(0),next=React.useRef(1);
  const edit=(fn:(f:CbamCalculationForm)=>CbamCalculationForm)=>{rev.current++;setForm(fn);setReport(null);setNotice('');};
@@ -43,5 +45,6 @@ export default function CbamCalculation({initialForm,onPrepareRecord}:{initialFo
  {report&&<article className="gl-report"><h2>Embedded emissions calculation</h2><p>{report.inputs.product||'UNKNOWN'} / {report.inputs.installation||'UNKNOWN'} / {report.inputs.start||'UNKNOWN'} to {report.inputs.end||'UNKNOWN'}</p>{report.issues.length>0&&<ul className="gl-list">{report.issues.map(x=><li key={x}>{x}</li>)}</ul>}
  <GlTable label="Embedded emissions results" data={[{k:'Direct attributed plus precursor total (tCO2e)',v:report.directTotal},{k:'Indirect attributed plus precursor total (tCO2e)',v:report.indirectTotal},{k:'Specific direct emissions (tCO2e/tonne)',v:report.specificDirect},{k:'Specific indirect emissions (tCO2e/tonne)',v:report.specificIndirect},{k:'Combined specific emissions when applicable (tCO2e/tonne)',v:report.combined}]} columns={[{header:'Metric',rowHeader:true,render:r=>r.k},{header:'Result',render:r=>r.v??'UNKNOWN / not applicable'}]}/>
  <GlTable label="Precursor emissions" data={report.rows} columns={[{header:'Precursor ID',rowHeader:true,render:r=>r.id},{header:'Direct tCO2e',render:r=>r.direct??'UNKNOWN'},{header:'Indirect tCO2e',render:r=>r.indirect??(r.indirectState==='not_applicable'?'Not applicable':'UNKNOWN')},{header:'Note',render:r=>r.reason}]}/>
- <p>{report.limits}</p><p className="gl-hint">Input checksum: {report.inputsHash}</p><div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}<Button variant="secondary" onClick={()=>download(report)}>Download JSON</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-cbam-calculation.xlsx',cbamCalculationWorkbook(report));}catch(e){setNotice(e instanceof Error?e.message:'Export failed.');}}}>Download Excel</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}</div>;
+ <p>{report.limits}</p><p className="gl-hint">Input checksum: {report.inputsHash}</p><div className="gl-actions gl-no-print">{onPrepareRecord&&<Button variant="primary" onClick={()=>onPrepareRecord(report)}>Prepare private save</Button>}<Button variant="secondary" onClick={()=>download(report)}>Download JSON</Button><Button variant="secondary" onClick={()=>{try{downloadWorkbook('mattercount-cbam-calculation.xlsx',cbamCalculationWorkbook(report));}catch(e){setNotice(e instanceof Error?e.message:'Export failed.');}}}>Download Excel</Button><Button variant="secondary" onClick={()=>window.print()}>Print or save as PDF</Button></div></article>}
+ <CbamCertificate initialForm={initialCertificate} onPrepareRecord={onPrepareCertificate}/></div>;
 }
