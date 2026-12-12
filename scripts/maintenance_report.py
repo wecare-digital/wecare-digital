@@ -21,6 +21,7 @@ detected in the output.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -609,6 +610,56 @@ def render_txt(d: dict) -> str:
     return "\n".join(L) + "\n"
 
 
+def _aws_json(args: list[str]) -> dict:
+    proc = subprocess.run(
+        ["aws", *args, "--region", "us-east-1", "--output", "json", "--no-cli-pager"],
+        capture_output=True, text=True, timeout=120, check=True,
+    )
+    response = json.loads(proc.stdout)
+    if not isinstance(response, dict):
+        raise ValueError("Expected AWS JSON object")
+    return response
+
+
+def upload_report_files(outdir: Path, ts: str, aws_json=_aws_json) -> list[tuple[str, str]]:
+    """Fail closed at the existing source until destination access is approved."""
+    account = "775261844268"
+    if S3_BUCKET != "wecare-maintenance-reports-" + account:
+        raise ValueError("Unapproved maintenance report destination")
+    if not re.fullmatch(r"\d{8}-\d{6}Z", ts):
+        raise ValueError("Invalid report timestamp")
+    if aws_json(["sts", "get-caller-identity"]).get("Account") != account:
+        raise ValueError("Unexpected AWS account")
+    verified = []
+    for name in ("maintenance-report.txt", "maintenance-report.json"):
+        path = outdir / name
+        data = path.read_bytes()
+        checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+        key = f"{S3_PREFIX}/{ts}/{name}"
+        result = aws_json([
+            "s3api", "put-object", "--bucket", S3_BUCKET, "--key", key,
+            "--body", str(path), "--expected-bucket-owner", account,
+            "--server-side-encryption", "aws:kms",
+            "--checksum-algorithm", "SHA256", "--checksum-sha256", checksum,
+            "--if-none-match", "*",
+        ])
+        version = result.get("VersionId")
+        if not isinstance(version, str) or not version or version == "null":
+            raise RuntimeError("Missing immutable S3 version")
+        readback = aws_json([
+            "s3api", "head-object", "--bucket", S3_BUCKET, "--key", key,
+            "--version-id", version, "--expected-bucket-owner", account,
+            "--checksum-mode", "ENABLED",
+        ])
+        if (readback.get("VersionId") != version
+                or readback.get("ChecksumSHA256") != checksum
+                or readback.get("ContentLength") != len(data)
+                or readback.get("ServerSideEncryption") != "aws:kms"):
+            raise RuntimeError("S3 version verification failed")
+        verified.append((name, version))
+    return verified
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--s3", action="store_true", help="also upload to S3 (needs AWS auth)")
@@ -654,16 +705,14 @@ def main() -> int:
     print(f"pointer:    {REPORTS / 'LATEST-maintenance-report.txt'}")
 
     if args.s3:
-        if d["aws_auth"] != "OK":
-            print(f"\nAWS report synchronization: PENDING (auth {d['aws_auth']})")
-            return 0
-        key = f"{S3_PREFIX}/{ts}"
-        for f in ("maintenance-report.txt", "maintenance-report.json"):
-            out = sh(f"aws s3api put-object --bucket {S3_BUCKET} --key {key}/{f} "
-                     f"--body {outdir/f} --server-side-encryption aws:kms "
-                     f"--output json", cwd=None)
-            print(f"uploaded {f}: {out[:200]}")
-        print(f"\ns3://{S3_BUCKET}/{key}/")
+        try:
+            verified = upload_report_files(outdir, ts)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
+            print(f"\nAWS report synchronization: FAILED ({type(exc).__name__}); local reports retained.")
+            return 1
+        for name, version in verified:
+            print(f"uploaded and verified {name}: version {version}")
+        print(f"\ns3://{S3_BUCKET}/{S3_PREFIX}/{ts}/")
     else:
         print("\nAWS report synchronization: PENDING (run with --s3 once authenticated)")
     return 0

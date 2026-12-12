@@ -1,0 +1,994 @@
+{
+  "asOf": "2026-12-12",
+  "scope": "Landing-page evidence only. All sources remain link-only; no ingestion or API activation.",
+  "sourceCount": 119,
+  "initialContentResponses": 65,
+  "retryContentResponses": 21,
+  "totalContentResponses": 86,
+  "unresolvedDirectProbes": 33,
+  "policyGroups": {
+    "ogd": {
+      "url": "https://data.gov.in/Godl",
+      "scope": "Eligible shareable datasets, attribution and exclusions; verify specific resource."
+    },
+    "ip": {
+      "url": "https://ipindia.gov.in/copyright-policy",
+      "scope": "Accurate attributed official materials, excluding third-party works and logos."
+    },
+    "api": {
+      "url": "https://docs.apisetu.gov.in/document-central/terms-of-use/Permitted%20Use%20and%20Access.html",
+      "scope": "Authorized credentials and approved purposes."
+    },
+    "nse": {
+      "url": "https://www.nseindia.in/static/market-data/nse-data-policy",
+      "scope": "Agreement required for commercial market-data use and redistribution."
+    }
+  },
+  "entries": [
+    {
+      "id": "nse",
+      "name": "NSE",
+      "url": "https://www.nseindia.in/",
+      "probe": "initial_content_response",
+      "policyGroup": "nse",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "bse",
+      "name": "BSE",
+      "url": "https://www.bseindia.com/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "sebi",
+      "name": "SEBI market data directory",
+      "url": "https://www.sebi.gov.in/Curation_Links_for_Securities_Market_Data.html",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ipo",
+      "name": "NSE public issues",
+      "url": "https://www.nseindia.in/market-data/all-upcoming-issues-ipo",
+      "probe": "initial_content_response",
+      "policyGroup": "nse",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "nifty",
+      "name": "Nifty Indices",
+      "url": "https://www.niftyindices.com/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "amfi",
+      "name": "AMFI NAV",
+      "url": "https://www.amfiindia.com/net-asset-value/nav-download",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "rbi",
+      "name": "RBI Database on Indian Economy",
+      "url": "https://data.rbi.org.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "rbimain",
+      "name": "Reserve Bank of India",
+      "url": "https://www.rbi.org.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mcx",
+      "name": "MCX",
+      "url": "https://www.mcxindia.com/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ncdex",
+      "name": "NCDEX",
+      "url": "https://www.ncdex.com/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mca",
+      "name": "Ministry of Corporate Affairs",
+      "url": "https://www.mca.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mospi",
+      "name": "eSankhyiki",
+      "url": "https://esankhyiki.mospi.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ogd",
+      "name": "Open Government Data",
+      "url": "https://data.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "separateOfficialEvidence": "https://data.gov.in/Godl",
+      "policyGroup": "ogd",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ndap",
+      "name": "National Data and Analytics Platform",
+      "url": "https://ndap.niti.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "budget",
+      "name": "Union Budget",
+      "url": "https://www.indiabudget.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "finmin",
+      "name": "Ministry of Finance",
+      "url": "https://finmin.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "commerce",
+      "name": "Department of Commerce",
+      "url": "https://commerce.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "dgcis",
+      "name": "DGCI&S",
+      "url": "https://www.dgciskol.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "labour",
+      "name": "Ministry of Labour and Employment",
+      "url": "https://labour.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "umang",
+      "name": "UMANG",
+      "url": "https://web.umang.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "india",
+      "name": "National Portal of India",
+      "url": "https://www.india.gov.in/services/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "digilocker",
+      "name": "DigiLocker",
+      "url": "https://www.digilocker.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "uidai",
+      "name": "UIDAI",
+      "url": "https://uidai.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "tax",
+      "name": "Income Tax Department",
+      "url": "https://www.incometax.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "eci",
+      "name": "Election Commission of India",
+      "url": "https://www.eci.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "voters",
+      "name": "Voters' Service Portal",
+      "url": "https://voters.eci.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "agri",
+      "name": "Ministry of Agriculture and Farmers Welfare",
+      "url": "https://agriwelfare.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "agmark",
+      "name": "AGMARKNET",
+      "url": "https://agmarknet.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "edu",
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Response may be script/loading shell; usable content not established"
+    },
+    {
+      "id": "scholar",
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "health",
+      "name": "Ministry of Health and Family Welfare",
+      "url": "https://mohfw.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Response may be script/loading shell; usable content not established"
+    },
+    {
+      "id": "blood",
+      "name": "eRaktKosh",
+      "url": "https://eraktkosh.mohfw.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ncs",
+      "name": "National Career Service",
+      "url": "https://www.ncs.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "epfo",
+      "name": "EPFO",
+      "url": "https://www.epfindia.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "life",
+      "name": "Jeevan Pramaan",
+      "url": "https://jeevanpramaan.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "pfrda",
+      "name": "PFRDA",
+      "url": "https://www.pfrda.org.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "parivahan",
+      "name": "Parivahan",
+      "url": "https://parivahan.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "rail",
+      "name": "Indian Railways",
+      "url": "https://indianrailways.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mohua",
+      "name": "Ministry of Housing and Urban Affairs",
+      "url": "https://mohua.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Response may be script/loading shell; usable content not established"
+    },
+    {
+      "id": "jal",
+      "name": "Jal Jeevan Mission",
+      "url": "https://jaljeevanmission.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "gst",
+      "name": "GST portal",
+      "url": "https://www.gst.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "gstsearch",
+      "name": "GST taxpayer search",
+      "url": "https://services.gst.gov.in/services/searchtp",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "udyam",
+      "name": "Udyam registration",
+      "url": "https://udyamregistration.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "fssai",
+      "name": "FoSCoS",
+      "url": "https://foscos.fssai.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "startup",
+      "name": "Startup India",
+      "url": "https://www.startupindia.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ngo",
+      "name": "NGO Darpan",
+      "url": "https://ngodarpan.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "nmc",
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "icai",
+      "name": "ICAI",
+      "url": "https://www.icai.org/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "courts",
+      "name": "eCourts Services",
+      "url": "https://services.ecourts.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "grievance",
+      "name": "CPGRAMS",
+      "url": "https://pgportal.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "passport",
+      "name": "Passport Seva",
+      "url": "https://www.passportindia.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mea",
+      "name": "Ministry of External Affairs",
+      "url": "https://www.mea.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "nfsa",
+      "name": "National Food Security Portal",
+      "url": "https://nfsa.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "schemes",
+      "name": "myScheme",
+      "url": "https://www.myscheme.gov.in/search",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "schemehome",
+      "name": "myScheme eligibility",
+      "url": "https://search.myscheme.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "setu",
+      "name": "API Setu directory",
+      "url": "https://directory.apisetu.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": "api",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "setudocs",
+      "name": "API Setu documentation",
+      "url": "https://docs.apisetu.gov.in/document-central/explore-apisetu/Overview.html",
+      "probe": "initial_content_response",
+      "policyGroup": "api",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ip",
+      "name": "IP India e-services",
+      "url": "https://ipindia.gov.in/pages/e-services",
+      "probe": "initial_content_response",
+      "policyGroup": "ip",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "iphome",
+      "name": "IP India",
+      "url": "https://ipindia.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": "ip",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "copyright",
+      "name": "Copyright Office",
+      "url": "https://ipindia.gov.in/page-content/basic-of-copyright-1",
+      "probe": "retry_content_response",
+      "separateOfficialEvidence": "https://copyright.gov.in/",
+      "policyGroup": "ip",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "wipo",
+      "name": "WIPO India profile",
+      "url": "https://www.wipo.int/en/web/country-profiles/IN",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "epo",
+      "name": "European Patent Office",
+      "url": "https://www.epo.org/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "lgd",
+      "name": "Local Government Directory",
+      "url": "https://lgdirectory.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "lgddata",
+      "name": "LGD open datasets",
+      "url": "https://data.gov.in/catalog/local-government-directory-lgd",
+      "probe": "direct_probe_unresolved",
+      "separateOfficialEvidence": "https://data.gov.in/catalog/local-government-directory-lgd",
+      "policyGroup": "ogd",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "census",
+      "name": "Census India",
+      "url": "https://censusindia.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "post",
+      "name": "India Post",
+      "url": "https://www.indiapost.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "bhuvan",
+      "name": "Bhuvan",
+      "url": "https://bhuvan.nrsc.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "odop",
+      "name": "DPIIT — One District One Product",
+      "url": "https://data.gov.in/catalog/one-district-one-product",
+      "probe": "direct_probe_unresolved",
+      "separateOfficialEvidence": "https://data.gov.in/catalog/one-district-one-product",
+      "policyGroup": "ogd",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "udise",
+      "name": "UDISE+",
+      "url": "https://udiseplus.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "cea",
+      "name": "Central Electricity Authority",
+      "url": "https://cea.nic.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "cpcb",
+      "name": "Central Pollution Control Board",
+      "url": "https://cpcb.nic.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ncrb",
+      "name": "National Crime Records Bureau",
+      "url": "https://www.ncrb.mha.gov.in/",
+      "probe": "retry_content_response",
+      "separateOfficialEvidence": "https://www.ncrb.mha.gov.in/",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "tourism",
+      "name": "Ministry of Tourism",
+      "url": "https://tourism.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "separateOfficialEvidence": "https://www.data.tourism.gov.in/",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Separate ministry statistics portal; not a replacement for destination information"
+    },
+    {
+      "id": "micro",
+      "name": "MoSPI Microdata",
+      "url": "https://microdata.gov.in/nada43/index.php/home",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "esdata",
+      "name": "eSankhyiki open datasets",
+      "url": "https://data.gov.in/catalog/e-sankhyiki",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": "ogd",
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "pmkisan",
+      "name": "PM-KISAN",
+      "url": "https://pmkisan.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "pmjdy",
+      "name": "PM Jan Dhan Yojana",
+      "url": "https://pmjdy.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "mudra",
+      "name": "MUDRA",
+      "url": "https://www.mudra.org.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "nha",
+      "name": "National Health Authority",
+      "url": "https://nha.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "pmay",
+      "name": "PMAY Urban",
+      "url": "https://pmay-urban.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "pmayg",
+      "name": "PMAY Gramin",
+      "url": "https://pmayg.nic.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "skill",
+      "name": "Skill India Digital",
+      "url": "https://www.skillindiadigital.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "rural",
+      "name": "Ministry of Rural Development",
+      "url": "https://rural.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Response may be script/loading shell; usable content not established"
+    },
+    {
+      "id": "culture",
+      "name": "Ministry of Culture",
+      "url": "https://www.indiaculture.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "sports",
+      "name": "Ministry of Youth Affairs and Sports",
+      "url": "https://yas.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "dst",
+      "name": "Department of Science and Technology",
+      "url": "https://dst.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "wcd",
+      "name": "Ministry of Women and Child Development",
+      "url": "https://wcd.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "social",
+      "name": "Department of Social Justice and Empowerment",
+      "url": "https://socialjustice.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "ujjwala",
+      "name": "PM Ujjwala Yojana",
+      "url": "https://www.pmuy.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "law",
+      "name": "Department of Justice",
+      "url": "https://doj.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "infra",
+      "name": "Ministry of Road Transport and Highways",
+      "url": "https://morth.nic.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-agriculture-and-rural",
+      "name": "myScheme – Agriculture & Rural",
+      "url": "https://www.myscheme.gov.in/search/category/Agriculture%2CRural%20%26%20Environment",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-banking-and-insurance",
+      "name": "myScheme – Banking & Insurance",
+      "url": "https://www.myscheme.gov.in/search/category/Banking%2CFinancial%20Services%20and%20Insurance",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-business",
+      "name": "myScheme – Business",
+      "url": "https://www.myscheme.gov.in/search/category/Business%20%26%20Entrepreneurship",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-education",
+      "name": "myScheme – Education",
+      "url": "https://www.myscheme.gov.in/search/category/Education%20%26%20Learning",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-health",
+      "name": "myScheme – Health",
+      "url": "https://www.myscheme.gov.in/search/category/Health%20%26%20Wellness",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-housing",
+      "name": "myScheme – Housing",
+      "url": "https://www.myscheme.gov.in/search/category/Housing%20%26%20Shelter",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-law-and-safety",
+      "name": "myScheme – Law & Safety",
+      "url": "https://www.myscheme.gov.in/search/category/Public%20Safety%2CLaw%20%26%20Justice",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-science-and-technology",
+      "name": "myScheme – Science & Technology",
+      "url": "https://www.myscheme.gov.in/search/category/Science%2C%20IT%20%26%20Communications",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-skills-and-employment",
+      "name": "myScheme – Skills & Employment",
+      "url": "https://www.myscheme.gov.in/search/category/Skills%20%26%20Employment",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-social-welfare",
+      "name": "myScheme – Social Welfare",
+      "url": "https://www.myscheme.gov.in/search/category/Social%20welfare%20%26%20Empowerment",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-sports-and-culture",
+      "name": "myScheme – Sports & Culture",
+      "url": "https://www.myscheme.gov.in/search/category/Sports%20%26%20Culture",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-transport",
+      "name": "myScheme – Transport",
+      "url": "https://www.myscheme.gov.in/search/category/Transport%20%26%20Infrastructure",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-travel-and-tourism",
+      "name": "myScheme – Travel & Tourism",
+      "url": "https://www.myscheme.gov.in/search/category/Travel%20%26%20Tourism",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-utilities",
+      "name": "myScheme – Utilities",
+      "url": "https://www.myscheme.gov.in/search/category/Utility%20%26%20Sanitation",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "scheme-women-and-child",
+      "name": "myScheme – Women & Child",
+      "url": "https://www.myscheme.gov.in/search/category/Women%20and%20Child",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "panchayat-profile",
+      "name": "eGramSwaraj",
+      "url": "https://egramswaraj.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "lok-sabha",
+      "name": "Digital Sansad — Lok Sabha",
+      "url": "https://sansad.in/ls/members",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "rajya-sabha",
+      "name": "Digital Sansad — Rajya Sabha",
+      "url": "https://sansad.in/rs/members",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "neva",
+      "name": "National e-Vidhan Application",
+      "url": "https://neva.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "gov-directory",
+      "name": "Integrated Government Online Directory",
+      "url": "https://igod.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "gov-state-directory",
+      "name": "National Portal of India — State and UT services",
+      "url": "https://www.india.gov.in/",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "civil-service",
+      "name": "Department of Personnel and Training",
+      "url": "https://dopt.gov.in/",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "census-pca",
+      "name": "Census Population Finder 2011",
+      "url": "https://censusindia.gov.in/census.website/data/population-finder",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "state-populations",
+      "name": "Agricultural Statistics at a Glance 2017, Table 2.2",
+      "url": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "probe": "direct_probe_unresolved",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "election-results",
+      "name": "Election Commission of India — Results",
+      "url": "https://results.eci.gov.in/",
+      "probe": "retry_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "state-ut-boundaries",
+      "name": "Ministry of Home Affairs — Jammu & Kashmir and Ladakh Affairs",
+      "url": "https://www.mha.gov.in/jammu-kashmir-ladakh-affairs",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    },
+    {
+      "id": "gi-register",
+      "name": "GI Registry — Registered Geographical Indications",
+      "url": "https://ipindia.gov.in/geographical-indications-track-application-list-of-registered-geographical-indications-and-authorised-users-part-a-register-list-of-registered-gi-of-india",
+      "probe": "initial_content_response",
+      "separateOfficialEvidence": "https://www.ipindia.gov.in/geographical-indications-track-application-list-of-registered-geographical-indications-and-authorised-users-part-a-register-list-of-registered-gi-of-india",
+      "policyGroup": "ip",
+      "redistribution": "not_approved_for_ingestion",
+      "note": "Index exists; document retrieval not verified"
+    },
+    {
+      "id": "incredible-india",
+      "name": "Incredible India",
+      "url": "https://www.incredibleindia.gov.in/en/experiences",
+      "probe": "initial_content_response",
+      "policyGroup": null,
+      "redistribution": "not_approved_for_ingestion"
+    }
+  ]
+}
