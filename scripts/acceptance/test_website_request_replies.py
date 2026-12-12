@@ -43,7 +43,7 @@ class Table:
         self.queries = []
         self.writes = []
 
-    def get_item(self, *, Key, ConsistentRead):
+    def get_item(self, *, Key, ConsistentRead, **projection):
         assert ConsistentRead is True
         key = next(iter(Key.values()))
         self.reads.append(key)

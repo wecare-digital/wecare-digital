@@ -94,7 +94,7 @@ def payment_state(keys, attempts, submissions, owner, oid, number, request_key):
 
 
 def document_page(documents, cursor):
-    kwargs = dict(Limit=100,
+    kwargs = dict(Select="SPECIFIC_ATTRIBUTES", Limit=100,
                   FilterExpression="(sourceType = :flow AND attribute_exists(dropDocsRequestId)) OR sourceType = :web",
                   ExpressionAttributeValues={":flow": "flow", ":web": "website-drop-docs"},
                   ProjectionExpression="documentId, sourceType, dropDocsRequestId, dropDocsPaymentAttemptId, "
@@ -116,7 +116,7 @@ def document_page(documents, cursor):
 
 
 def uploads(keys, cursor):
-    kwargs = dict(Limit=150, FilterExpression="#kind = :kind",
+    kwargs = dict(Select="SPECIFIC_ATTRIBUTES", Limit=150, FilterExpression="#kind = :kind",
                   ExpressionAttributeNames={"#kind": "kind"},
                   ExpressionAttributeValues={":kind": "WEBSITE_F003_UPLOAD_V1"},
                   ProjectionExpression="customerId, orderNumber, createdAt, files, validatedVersions, uploadExpiresAt, paymentAttemptId")
@@ -197,7 +197,9 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
         file_id = body.get("fileId") or ""
         if file_id:
             require(isinstance(file_id, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", file_id))
-            file = view._read(vault, "fileId", file_id)
+            file = vault.get_item(Key={"fileId": file_id}, ConsistentRead=True,
+                                  ProjectionExpression="fileId, ownerCustomerId, #state, orderNumber, orderId",
+                                  ExpressionAttributeNames={"#state": "status"}).get("Item") or {}
             require(file.get("ownerCustomerId") == owner and file.get("status") == "active"
                     and file.get("orderNumber", number) == number and file.get("orderId", oid) == oid)
         view.publish_update(submissions, row, dict(id=rid, text=body.get("text")),
