@@ -28,12 +28,18 @@ const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { plac
       .then( async res => res.ok ? parsePollenForecast( await res.json() ) : [] )
       .then( days => { if ( !ac.signal.aborted ) setState( { key, status: days.length ? 'ready' : 'unavailable', days } ); } )
       .catch( () => { if ( !ac.signal.aborted ) setState( { key, status: 'unavailable', days: [] } ); } );
-    return () => ac.abort();
+    return () => {
+      ac.abort();
+      // An aborted request never settles; reset so returning to the tab refetches.
+      setState( prev => prev.key === key && prev.status === 'loading' ? { key: '', status: 'idle', days: [] } : prev );
+    };
     // place is covered by key; state.key guards repeat loads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ active, key ] );
 
   const today = state.days[ 0 ];
+  // Collapse the whole section when the provider has no data for this location.
+  if ( state.status === 'unavailable' ) return null;
   const advice = today?.types.find( t => t.advice.length )?.advice[ 0 ];
   return (
     <section className="vl-live-section nc-pollen" aria-labelledby="nc-pollen-title" aria-busy={ state.status === 'loading' }>
@@ -46,7 +52,7 @@ const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { plac
           </div> ) }
         </div>
         { advice && <p className="nc-pollen-note">{ advice }</p> }
-      </> : <p role="status">{ state.status === 'loading' ? 'Loading pollen…' : state.status === 'idle' ? '' : 'Pollen is not available for this location.' }</p> }
+      </> : <p role="status">{ state.status === 'loading' ? 'Loading pollen…' : '' }</p> }
       <style jsx>{`
         .nc-pollen-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
         .nc-pollen-day{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--public-border,#e8eed9);border-radius:12px;min-width:0}

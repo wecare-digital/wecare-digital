@@ -1484,12 +1484,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     return startForecast( 'air', 24, false );
   }, [ forecastRequested, deferredDataReady, airTrendsEnabled, hasSelection, mapViewRequested, airCanLoadExtended, airForecastRetry, startForecast ] );
 
+  // A boolean dependency keeps an in-flight alert-region request from restarting when Forecast first opens.
+  const weatherForecastWanted = LEGACY_MAP_ENABLED || forecastRequested || WEATHER_ALERT_REGION_CODES.has( String( place.regionCode || '' ).toUpperCase() );
   useEffect( () => {
     if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !weatherTrendsEnabled || typeof window === 'undefined' ) return;
     // Alerts are safety information on Now, so regions that support them load with the hourly forecast.
-    if ( !LEGACY_MAP_ENABLED && !forecastRequested && !WEATHER_ALERT_REGION_CODES.has( String( place.regionCode || '' ).toUpperCase() ) ) return;
+    if ( !weatherForecastWanted ) return;
     return startForecast( 'weather', weatherRequestHours, shortWeatherCoverage );
-  }, [ forecastRequested, place.regionCode, deferredDataReady, weatherTrendsEnabled, hasSelection, mapViewRequested, weatherRequestHours, shortWeatherCoverage, weatherForecastRetry, startForecast ] );
+  }, [ weatherForecastWanted, deferredDataReady, weatherTrendsEnabled, hasSelection, mapViewRequested, weatherRequestHours, shortWeatherCoverage, weatherForecastRetry, startForecast ] );
 
   useEffect( () => {
     if ( !weatherHistoryRequested || !deferredDataReady || !mapViewRequested || !weatherTrendsEnabled || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;

@@ -202,7 +202,9 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
 
 const pollenSource = readFileSync('src/components/VayuLokPollen.tsx', 'utf8');
 assert.ok(pollenSource.includes("fetchVayuLokReading( 'pollen_forecast'"),'pollen loads through the queued client');
-assert.ok(pollenSource.includes('Pollen is not available for this location.'));
+assert.ok(pollenSource.includes("state.status === 'unavailable' ) return null"),'pollen collapses when unavailable');
+assert.ok(pollenSource.includes("prev.key === key && prev.status === 'loading'"),'pollen resets an aborted loading state so the tab refetches');
+assert.ok(source.includes('weatherForecastWanted'),'alert-region weather forecast does not restart on first Forecast open');
 assert.ok(pollenSource.includes('if ( !active ||'),'pollen loads lazily');
 assert.ok(source.includes("<VayuLokPollen place={ place } active={ climateTab === 'forecast' } />"));
 execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
