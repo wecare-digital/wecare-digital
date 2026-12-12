@@ -436,6 +436,7 @@ button[data-field-feedback-icon]{cursor:pointer}
 [data-public-control-shelf] .pcs-search{display:flex;flex:0 0 min(260px,100%);min-inline-size:0;max-inline-size:100%;margin:0}
 [data-public-control-shelf] .pcs-search-field{flex:1;min-inline-size:0}
 [data-public-control-shelf] .pcs-search-field > input{font:var(--public-body-weight) var(--public-supporting-size)/1.4 var(--font-sans);min-inline-size:0}
+[data-public-control-shelf] .pcs-search-field > input::-webkit-search-cancel-button,[data-public-control-shelf] .pcs-search-field > input::-webkit-search-decoration{display:none;-webkit-appearance:none}
 [data-public-control-shelf] .public-control-tabs{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:stretch;gap:var(--space-2);min-inline-size:max-content;margin:0;padding:0}
 [data-public-control-shelf] .public-control-tabs > .tab-btn{position:relative;display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;justify-content:flex-start;min-inline-size:132px;max-inline-size:224px;min-block-size:var(--public-cta-height);margin:0;padding:0;border:2px solid transparent;border-radius:var(--public-search-shell-radius);background:var(--public-search-field-surface);color:var(--public-forest-ink);font:inherit;text-align:start;box-shadow:none;cursor:pointer;overflow:hidden;white-space:normal}
 [data-public-control-shelf] .public-control-tabs > .tab-btn > [data-public-field-label-row]{flex:0 0 auto;display:flex}
