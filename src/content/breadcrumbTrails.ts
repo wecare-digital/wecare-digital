@@ -11,6 +11,14 @@ const SHOP: Crumb = { label: 'Shop', href: '/shop/' };
 const here = ( label: string ): Crumb => ( { label } );
 
 const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
+  '/bharat-search/indices': [ HOME, here( 'Indices' ) ],
+  '/bharat-search/economy': [ HOME, here( 'Economy' ) ],
+  '/bharat-search/jan-suvidha': [ HOME, here( 'Jan Suvidha' ) ],
+  '/bharat-search/registry': [ HOME, here( 'Registry' ) ],
+  '/bharat-search/yojana': [ HOME, here( 'Yojana' ) ],
+  '/bharat-search/intellect': [ HOME, here( 'Intellect' ) ],
+  '/bharat-search/geography': [ HOME, here( 'Geography' ) ],
+  '/bharat-search/statistics': [ HOME, here( 'Statistics' ) ],
   '/atmos/mattercount': [ HOME, here( 'MatterCount' ) ],
   '/elsewhere/rail': [ HOME, here( 'Rail' ) ],
   '/elsewhere/cruise': [ HOME, here( 'Cruise' ) ],

@@ -45,6 +45,14 @@ const PUBLIC_EXACT = new Set( [
   '/terms',
   '/atmos/nano-climate',
   '/atmos/mattercount',
+  '/bharat-search/indices',
+  '/bharat-search/economy',
+  '/bharat-search/jan-suvidha',
+  '/bharat-search/registry',
+  '/bharat-search/yojana',
+  '/bharat-search/intellect',
+  '/bharat-search/geography',
+  '/bharat-search/statistics',
   // Product CHILD pages. Family labels such as Dastavez, Aastha, Hunar and
   // Shipments deliberately have no public parent page. These concrete destinations must
   // stay in step with PUBLIC_PAGE_META in _app.tsx: a route missing there renders an

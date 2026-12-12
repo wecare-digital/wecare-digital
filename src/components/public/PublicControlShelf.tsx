@@ -22,11 +22,17 @@ interface PublicControlShelfProps {
   placeholder: string;
   ariaLabel: string;
   previewVoice?: boolean;
+  /** Opt-in controlled search lets a directory search sources and topics with one field. */
+  queryValue?: string;
+  onQueryChange?: (value: string) => void;
+  resultNoun?: string;
 }
 
 /** V14: local discovery and a single native horizontal rail. Product state belongs to the caller. */
-export default function PublicControlShelf({ items, activeTab, onChange, searchLabel, placeholder, ariaLabel, previewVoice = false }: PublicControlShelfProps) {
-  const [query, setQuery] = useState('');
+export default function PublicControlShelf({ items, activeTab, onChange, searchLabel, placeholder, ariaLabel, previewVoice = false, queryValue, onQueryChange, resultNoun = 'tool' }: PublicControlShelfProps) {
+  const [localQuery, setLocalQuery] = useState('');
+  const query = queryValue ?? localQuery;
+  const setQuery = onQueryChange ?? setLocalQuery;
   const inputId = useId();
   const previousActive = useRef(activeTab);
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLDivElement>(items);
@@ -110,7 +116,7 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
       <PublicProgressSlider value={shelfProgress} step={0.1} onChange={scrollShelf} aria-label={'Scroll ' + ariaLabel} />
     </div>}
     {query.trim() && <section className="pcs-results" aria-label={'Matching ' + ariaLabel}>
-      <p role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? 'tool' : 'tools') : 'No matching tools.'}</p>
+      <p role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
       {matches.length > 0 && <ul>{matches.map(item => <li key={item.id}>
         <Button variant="secondary" size="sm" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result">
           <span className="pcs-result-copy"><strong>{item.label}</strong><span>{item.contextLabel} · {item.description}</span></span>

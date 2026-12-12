@@ -46,7 +46,23 @@ const MATTERCOUNT_FREE_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
   refunds: 'No payment is required to use this tool. Refund and cancellation conditions for any separately purchased service remain governed by its disclosed terms and applicable law.',
 };
 
+/** Free public source discovery; no transactions or private record lookups. */
+const BHARAT_SEARCH_POLICY: PublicPolicyCopy = {
+  shipping: 'Public source discovery is supplied digitally. External services follow the relevant provider’s arrangements.',
+  returns: 'There is no purchased item to return for free directory use. Refer to the publisher to correct or update source information.',
+  refunds: 'No payment is required for this directory. Any separately purchased service remains subject to its own disclosed terms and applicable refund rights.',
+  disclaimer: 'Bharat Search is an independent WECARE.DIGITAL directory, not a government portal. Check current information, permissions and eligibility with the source. Do not enter personal identifiers. Market links are not investment recommendations.',
+};
+
 const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
+  '/bharat-search/indices': BHARAT_SEARCH_POLICY,
+  '/bharat-search/economy': BHARAT_SEARCH_POLICY,
+  '/bharat-search/jan-suvidha': BHARAT_SEARCH_POLICY,
+  '/bharat-search/registry': BHARAT_SEARCH_POLICY,
+  '/bharat-search/yojana': BHARAT_SEARCH_POLICY,
+  '/bharat-search/intellect': BHARAT_SEARCH_POLICY,
+  '/bharat-search/geography': BHARAT_SEARCH_POLICY,
+  '/bharat-search/statistics': BHARAT_SEARCH_POLICY,
   '/get-kosh': {
     shipping: 'Prepaid card services are not yet available. Any future fulfilment arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return and replacement conditions and applicable consumer remedies will apply.',

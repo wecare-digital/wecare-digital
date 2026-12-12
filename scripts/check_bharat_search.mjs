@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { test } from 'node:test';
+import directory from '../src/content/bharatSearch.json' with { type: 'json' };
+import { publicControlShareUrl } from '../src/lib/publicControlRoutes.ts';
+
+const read = path => readFileSync(path, 'utf8');
+test('approved eight pages, 111 tabs, no research route; every tab links to a known HTTPS source', () => {
+  assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','intellect','geography','statistics']);
+  assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,12,16]);
+  for (const p of directory.pages) {
+    assert.equal(new Set(p.tabs.map(t=>t.id)).size,p.tabs.length);
+    const path='/bharat-search/'+p.id;
+    assert.ok(existsSync('src/pages'+path+'.tsx'));
+    for (const file of ['src/pages/_app.tsx','scripts/generate-sitemap.js','scripts/generate-public-pages.js','src/lib/publicNavigation.ts']) assert.ok(read(file).includes(path),file+' '+path);
+    for (const tab of p.tabs) {
+      assert.ok(tab.description && tab.contextLabel && tab.sourceIds.length);
+      for (const id of tab.sourceIds) {
+        const source=directory.sources[id];
+        assert.ok(source && source.name && source.description);
+        const url=new URL(source.url);
+        assert.equal(url.protocol,'https:');
+        assert.ok(!url.username && !url.password && !url.hash);
+      }
+    }
+    const canonical='https://wecare.digital'+path+'/';
+    const tab=p.tabs[1].id;
+    assert.equal(publicControlShareUrl(canonical,canonical+'?tab='+tab+'&query=private#private'),canonical+'?tab='+tab);
+    assert.equal(publicControlShareUrl(canonical,canonical+'?tab=private'),canonical);
+    assert.equal(publicControlShareUrl(canonical,canonical+'?tab='+tab+'&tab='+p.tabs[0].id),canonical);
+  }
+});
+test('directory reuses V14 and does not call external providers or collect private records',()=>{
+  const source=read('src/components/public/BharatSearchPage.tsx');
+  assert.match(source,/<PublicControlShelf/);
+  assert.match(source,/rankPickerOptions/);
+  assert.match(source,/queryValue=\{query\}/);
+  assert.match(source,/<ActionLink href=\{source.url\}/);
+  assert.match(source,/independent WECARE.DIGITAL information directory/);
+  assert.doesNotMatch(source,/\bfetch\s*\(|localStorage|sessionStorage|dangerouslySetInnerHTML/);
+  assert.equal(directory.pages.find(p=>p.id==='yojana').tabs.length,17);
+  assert.equal(directory.pages.find(p=>p.id==='jan-suvidha').tabs.length,19);
+});
