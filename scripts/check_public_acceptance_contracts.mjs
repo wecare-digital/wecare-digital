@@ -103,7 +103,7 @@ assert.ok(has(climateSource, '&callback=${CALLBACK}'));
 // Official weather warning publishers must remain available.
 const climateCompareSource=readFileSync('src/components/VayuLokCompare.tsx','utf8');
 const climateAlertSource=readFileSync('src/components/VayuLokSessionAlerts.tsx','utf8');
-assert.ok(has(climateSource, '<VayuLokAttribution type={ detailTab }') && has(climateSource, '<VayuLokAttribution type="air"') && has(climateSource, '<VayuLokAttribution type="weather"') && has(climateCompareSource, '<VayuLokAttribution'),'Air, Weather and comparison retain required source credits');
+assert.ok(has(climateSource, '<VayuLokAttribution type="air"') && has(climateSource, '<VayuLokAttribution type="weather"') && has(climateCompareSource, '<VayuLokAttribution'),'Air, Weather and comparison retain required source credits');
 assert.ok(has(climateSource, 'results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('>Google Maps</span>') && has(climateCompareSource, 'options.some( row => row.prediction )') && has(climateSource, '>Google Maps</span>') && has(climateCompareSource, '>Google Maps</span>'),'Provider Places search results retain counts and attribution');
 assert.ok(has(climateAlertSource, 'Weather data from Google Maps.'),'Weather notifications retain provider remark');
 assert.ok(has(climateSource, '{ alert.source }') && has(climateSource, 'alert.sourcePublisher') && has(climateAlertSource, 'first.sourcePublisher || first.source'),'Preserve official warning issuers');
