@@ -5,6 +5,28 @@ import directory from '../src/content/bharatSearch.json' with { type: 'json' };
 import { publicControlShareUrl } from '../src/lib/publicControlRoutes.ts';
 
 const read = path => readFileSync(path, 'utf8');
+test('publisher review reconciles the complete source directory without granting ingestion rights', () => {
+  const review = JSON.parse(read('docs/execution/bharat-search-publisher-review-20261212.json'));
+  const entries = review.entries;
+  const ids = entries.map(entry => entry.id);
+  assert.equal(new Set(ids).size, ids.length, 'duplicate publisher review');
+  assert.deepEqual([...ids].sort(), Object.keys(directory.sources).sort(), 'publisher review coverage');
+  assert.equal(review.sourceCount, entries.length);
+  const counts = {initial_content_response: 0, retry_content_response: 0, direct_probe_unresolved: 0};
+  for (const entry of entries) {
+    const source = directory.sources[entry.id];
+    assert.equal(entry.url, source.url, entry.id + ' reviewed URL');
+    assert.equal(entry.name, source.name, entry.id + ' reviewed name');
+    assert.ok(Object.hasOwn(counts, entry.probe), entry.id + ' review status');
+    counts[entry.probe]++;
+    assert.equal(entry.redistribution, 'not_approved_for_ingestion', entry.id + ' review is link-only');
+    assert.ok(entry.policyGroup === null || Object.hasOwn(review.policyGroups, entry.policyGroup), entry.id + ' policy reference');
+  }
+  assert.equal(review.initialContentResponses, counts.initial_content_response);
+  assert.equal(review.retryContentResponses, counts.retry_content_response);
+  assert.equal(review.totalContentResponses, counts.initial_content_response + counts.retry_content_response);
+  assert.equal(review.unresolvedDirectProbes, counts.direct_probe_unresolved);
+});
 test('approved eight pages, 126 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
   assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','ip','geography','statistics']);
   assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,27,16]);

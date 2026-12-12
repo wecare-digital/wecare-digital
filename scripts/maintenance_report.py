@@ -628,13 +628,19 @@ def upload_report_files(outdir: Path, ts: str, aws_json=_aws_json) -> list[tuple
         raise ValueError("Unapproved maintenance report destination")
     if not re.fullmatch(r"\d{8}-\d{6}Z", ts):
         raise ValueError("Invalid report timestamp")
-    if aws_json(["sts", "get-caller-identity"]).get("Account") != account:
-        raise ValueError("Unexpected AWS account")
-    verified = []
+    # Validate both local files before the first remote operation.
+    prepared = []
     for name in ("maintenance-report.txt", "maintenance-report.json"):
         path = outdir / name
         data = path.read_bytes()
+        if not data:
+            raise ValueError("Empty maintenance report")
         checksum = base64.b64encode(hashlib.sha256(data).digest()).decode("ascii")
+        prepared.append((name, path, len(data), checksum))
+    if aws_json(["sts", "get-caller-identity"]).get("Account") != account:
+        raise ValueError("Unexpected AWS account")
+    verified = []
+    for name, path, size, checksum in prepared:
         key = f"{S3_PREFIX}/{ts}/{name}"
         result = aws_json([
             "s3api", "put-object", "--bucket", S3_BUCKET, "--key", key,
@@ -653,7 +659,7 @@ def upload_report_files(outdir: Path, ts: str, aws_json=_aws_json) -> list[tuple
         ])
         if (readback.get("VersionId") != version
                 or readback.get("ChecksumSHA256") != checksum
-                or readback.get("ContentLength") != len(data)
+                or readback.get("ContentLength") != size
                 or readback.get("ServerSideEncryption") != "aws:kms"):
             raise RuntimeError("S3 version verification failed")
         verified.append((name, version))
@@ -668,7 +674,11 @@ def main() -> int:
     d = collect_live()
     ts = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%SZ")
     outdir = REPORTS / ts
-    outdir.mkdir(parents=True, exist_ok=True)
+    try:
+        outdir.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        print("Maintenance report timestamp already exists; existing archive retained.", file=sys.stderr)
+        return 1
 
     txt = render_txt(d)
     payload = {
