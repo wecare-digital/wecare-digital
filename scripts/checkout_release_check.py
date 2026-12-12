@@ -67,6 +67,124 @@ class Page(HTMLParser):
             self.header_depth = max(0, self.header_depth - 1)
 
 
+class ShopCards(HTMLParser):
+    """Inspect actual server-rendered cards, not serialized React props."""
+    def __init__(self):
+        super().__init__()
+        self.cards = []
+        self.card = None
+        self.article_depth = 0
+        self.in_description = False
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = (attrs.get('class') or '').split()
+        if tag == 'article':
+            if self.card is not None:
+                self.article_depth += 1
+            elif 'shop-card' in classes:
+                self.card = {'slug': attrs.get('data-shop-slug'), 'links': [], 'descriptions': []}
+                self.article_depth = 1
+        if self.card is None:
+            return
+        if tag == 'p' and 'shop-card-tag' in classes:
+            self.card['descriptions'].append('')
+            self.in_description = True
+        if tag == 'a':
+            self.card['links'].append((attrs.get('href') or '', 'shop-card-action' in classes))
+
+    def handle_data(self, data):
+        if self.card is not None and self.in_description:
+            self.card['descriptions'][-1] += data
+
+    def handle_endtag(self, tag):
+        if self.card is None:
+            return
+        if tag == 'p':
+            self.in_description = False
+        if tag == 'article':
+            self.article_depth -= 1
+            if self.article_depth == 0:
+                self.cards.append(self.card)
+                self.card = None
+                self.in_description = False
+
+
+def retired_shop_slugs():
+    # The historical pricing register explicitly identifies retired products;
+    # also honor archived/retired statuses in the current display projection.
+    slugs = set()
+    for filename in ('cataloguePricing20261207.json', 'shopCatalogueDisplay.json'):
+        rows = json.loads((ROOT / 'src/content' / filename).read_text(encoding='utf-8'))
+        slugs.update(row['slug'] for row in rows
+                     if row.get('status') in ('retired', 'archived'))
+    return slugs
+
+
+def check_shop_cards(html, retired_slugs):
+    parser = ShopCards()
+    parser.feed(html)
+    failures = []
+    if not parser.cards:
+        failures.append('/shop/: no rendered product cards')
+    if parser.card is not None:
+        failures.append('/shop/: unclosed product card')
+    seen = set()
+    for card in parser.cards:
+        slug = card['slug']
+        prefix = f'/shop/: card {slug}'
+        if not slug or slug in seen:
+            failures.append(f'{prefix}: missing or duplicate identity')
+        seen.add(slug)
+        if slug in retired_slugs:
+            failures.append(f'{prefix}: retired or archived product rendered')
+        descriptions = card['descriptions']
+        if (len(descriptions) != 1 or not descriptions[0].strip()
+                or len(descriptions[0].strip().encode('utf-16-le')) // 2 > 50):
+            failures.append(f'{prefix}: expected one description of 1-50 characters')
+        links = card['links']
+        if len(links) != 1 or not links[0][1]:
+            failures.append(f'{prefix}: expected exactly one Open link')
+            continue
+        href = links[0][0]
+        parsed = urlsplit(href)
+        if (not href.startswith('/') or href.startswith('//') or parsed.netloc
+                or parsed.scheme or parsed.path.rstrip('/') in ('', '/shop')):
+            failures.append(f'{prefix}: not a real Shop destination: {href}')
+    return failures
+
+
+def check_shop_card_contract():
+    """Exercise the generic release gate without a build or AWS credentials."""
+    def card(slug='product', description='Short description', href='/product/', extra=''):
+        link = '' if href is None else f'<a class="shop-card-action" href="{href}">Open</a>'
+        return (f'<article class="shop-card" data-shop-slug="{slug}">'
+                f'<h2>Product</h2><p class="shop-card-tag">{description}</p>{link}{extra}</article>')
+
+    cases = [
+        ('valid', card(description='x' * 50), None),
+        ('planned page', card(slug='draft', href='/draft/'), None),
+        ('Orders action', card(href='/orders/#request=submit-request'), None),
+        ('no shelf', '<main></main>', 'no rendered product cards'),
+        ('retired placeholder', card(slug='retired', href=None), 'retired or archived product'),
+        ('retired even with a link', card(slug='retired'), 'retired or archived product'),
+        ('unlinked card', card(href=None), 'exactly one Open link'),
+        ('duplicate links', card(extra='<a href="/other/">Other</a>'), 'exactly one Open link'),
+        ('self link', card(href='/shop/'), 'not a real Shop destination'),
+        ('home link', card(href='/'), 'not a real Shop destination'),
+        ('external link', card(href='https://example.com/'), 'not a real Shop destination'),
+        ('overlong copy', card(description='x' * 51), '1-50 characters'),
+        ('empty copy', card(description=''), '1-50 characters'),
+        ('duplicate identity', card() + card(), 'missing or duplicate identity'),
+    ]
+    failures = []
+    for label, html, expected in cases:
+        actual = check_shop_cards(html, {'retired'})
+        if (expected is None and actual) or (expected is not None and not any(expected in item for item in actual)):
+            failures.append(f'Shop card fixture {label}: {actual}')
+    return failures
+
+
 def check_html(path, html, export_dir=None):
     page = Page()
     page.feed(html)
@@ -89,6 +207,8 @@ def check_html(path, html, export_dir=None):
     focused_checkout = path in ('/checkout/', '/orders/', '/orders/request/')
     required_tags = ('header', 'h1', 'main') if focused_checkout else ('header', 'footer', 'h1', 'main')
     failures = [f'{path}: missing {tag}' for tag in required_tags if tag not in page.tags]
+    if path == '/shop/':
+        failures.extend(check_shop_cards(html, retired_shop_slugs()))
     if focused_checkout:
         if path == '/checkout/' and page.checkout_loading_shells != 1:
             failures.append(f'{path}: expected one static busy checkout shell')
@@ -396,7 +516,7 @@ def main():
 
     # Run the same source checks in GitHub Verify and before Amplify deploy.
     # --live validates public HTML only and cannot attest an authenticated UI.
-    failures = [] if args.live else check_focused_checkout_contract() + check_orders_history_source() + check_checkout_basket_source()
+    failures = [] if args.live else check_focused_checkout_contract() + check_shop_card_contract() + check_orders_history_source() + check_checkout_basket_source()
     checked_paths = [] if args.source_only else paths()
     if checked_paths:
         with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
