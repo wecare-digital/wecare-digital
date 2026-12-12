@@ -1,3 +1,4 @@
+import Application, { type FormSpec } from './RequestApplication';
 import React, { useEffect, useState } from 'react';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 
@@ -12,7 +13,7 @@ export function servicePaymentLabel ( sku: string ): string {
 type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]>; trackUnavailable: Record<string, boolean> };
 const EMPTY: History = { rows: {}, payments: {}, trackUnavailable: {} };
 
-type CustomerUpdate = { text: string; postedAt: number };
+type CustomerUpdate = { id?: string; forms?: FormSpec[]; fileId?: string; text: string; postedAt: number };
 export type CustomerRequest = {
   reference: string;
   status: string;
@@ -112,8 +113,8 @@ function RequestTime ( { value }: { value: number } ): React.ReactElement {
 }
 
 export default function CustomerOrderRequests ( {
-  id, requests, initiallyOpen = false,
-}: { id: string; requests: CustomerRequest[]; initiallyOpen?: boolean } ): React.ReactElement {
+  id, requests, application, initiallyOpen = false,
+}: { application?: { order?: string; token: string }; id: string; requests: CustomerRequest[]; initiallyOpen?: boolean } ): React.ReactElement {
   const active = requests.some( request => request.active );
   return <details className="order-requests" id={ id } open={ initiallyOpen || undefined }>
     <summary>{ active ? 'View request' : 'Request history' }</summary>
@@ -130,6 +131,9 @@ export default function CustomerOrderRequests ( {
           { request.updates.map( ( update, index ) => <li key={ `${update.postedAt}-${index}` }>
             <RequestTime value={ update.postedAt } />
             <p>{ update.text }</p>
+            { application && update.fileId && <a href={ '/vault/?file=' + encodeURIComponent(update.fileId) }>View Vault file and access terms</a> }
+            { application?.order && update.id && update.forms?.map(form => <Application key={update.id + form.version}
+              token={application.token} form={form} order={application.order!} reference={request.reference} response={update.id!} />) }
           </li> ) }
         </ul> : <p>No response has been shared yet.</p> }
       </li> ) }

@@ -164,7 +164,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   const linked = orderNumbers.includes( chosen ) ? chosen : '';
   const flow = FLOWS[ action ];
   const close = <Button type="button" className="osf-action" variant="ghost" onClick={ onClose }>Cancel</Button>;
-  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } onClose={ onClose } editing={ action === 'customer-information' } />;
+  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } onClose={ onClose } editing />;
   if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" heading="Give back" description="Review your contribution before continuing to website checkout.">
     <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
@@ -190,7 +190,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     const loaded = Boolean( linked && Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) );
     const rows = linked ? requestsByOrder[ linked ] || [] : [];
     return <OrderServiceFrame title="View Response" heading="Read your replies" orderNumber={ linked } description="Responses shared by our team for this order.">
-      { loaded ? rows.length ? <CustomerOrderRequests id="attached-response-history" requests={ rows } initiallyOpen />
+      { loaded ? rows.length ? <CustomerOrderRequests id="attached-response-history" requests={ rows } application={ { order: linked, token } } initiallyOpen />
         : <p role="status">{ trackUnavailable?.[ linked ] ? "No paid-service response has been shared for this order yet." : "No response has been shared for this order yet." }</p>
         : <p role="status">Responses are not available. Refresh My Orders and try again.</p> }
       { linked && trackUnavailable?.[ linked ] && <p role="alert">Tracking replies are temporarily unavailable. Refresh Orders to try again.</p> }
