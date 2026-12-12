@@ -1,0 +1,260 @@
+{
+  "/bharat-search/indices": {
+    "scope": "Published reference information and planned market-data sources. A candidate exchange or publisher is not a connected data feed.",
+    "rights": "Exchange and index data can be subject to separate commercial licences. Public access does not permit redistribution.",
+    "accuracy": "Check reference periods and official exchange information. No live market feed or investment recommendation is offered."
+  },
+  "/bharat-search/economy": {
+    "scope": "Economic indicators, public statistics and planned official datasets.",
+    "rights": "Rights vary by dataset; an open-data licence must apply to the particular resource.",
+    "accuracy": "Check publication periods, revisions, units and methodology against the issuing authority."
+  },
+  "/bharat-search/geography": {
+    "scope": "Historical population records and planned geographic information, including state and district data.",
+    "rights": "Reuse depends on the licence for the particular census, boundary or other dataset.",
+    "accuracy": "Historical population counts are not current estimates. Check the reference year and official boundary definitions."
+  },
+  "/bharat-search/statistics": {
+    "scope": "Published reference statistics and planned official statistical datasets.",
+    "rights": "Dataset-specific permissions, attribution and exclusions apply.",
+    "accuracy": "Check reference periods, definitions, units, missing observations and revisions."
+  },
+  "/bharat-search/registry": {
+    "scope": "Public registry reference information and planned publisher coverage, not private record verification.",
+    "rights": "Public accessibility does not establish a right to collect, republish or profile individuals.",
+    "accuracy": "Check the original register for current status; this is not an official extract.",
+    "privacy": "Do not enter private identifiers or information about other people."
+  },
+  "/bharat-search/ip": {
+    "scope": "Intellectual-property reference topics and planned official records.",
+    "rights": "Rights in trademarks, patents, designs, documents and publisher content remain with the applicable rights holders.",
+    "accuracy": "Check official registers and current status before relying on a record; this is not a clearance opinion."
+  },
+  "/bharat-search/jan-suvidha": {
+    "scope": "Government-service reference information and planned publisher coverage.",
+    "rights": "Official access and reuse conditions vary. This platform does not grant access to restricted government records.",
+    "accuracy": "Confirm service availability, requirements and procedures with the responsible authority.",
+    "privacy": "Do not enter Aadhaar, PAN or private credentials for a lookup."
+  },
+  "/bharat-search/yojana": {
+    "scope": "Government scheme reference information and planned official sources.",
+    "rights": "Publisher-specific reuse conditions apply to scheme documents and supporting content.",
+    "accuracy": "Verify eligibility, application windows and benefits with the responsible authority; no eligibility decision is made here."
+  },
+  "/atmos/nano-climate": {
+    "scope": "Weather, air-quality, location and map information may include external provider data and derived readings.",
+    "rights": "Map, environmental and other provider data are subject to applicable provider rights and agreed use conditions; no independent redistribution licence is granted here.",
+    "accuracy": "Readings, estimates, alerts and forecasts may change or be delayed. Follow official safety advisories.",
+    "privacy": "Location or a selected place may be used to request environmental information. Review device permissions and the Privacy Policy."
+  },
+  "/atmos/mattercount": {
+    "scope": "User-supplied activity data, factors, calculations and reporting workbooks; factor provenance depends on the selected input.",
+    "rights": "Source-specific factor and methodology permissions apply. Users must be authorised to use uploaded records.",
+    "accuracy": "Check units, boundaries, factors, assumptions and reporting periods. Outputs are estimates or drafts, not independent certification.",
+    "privacy": "Use only authorised records. Review the tool's local or account-backed storage notices before saving or sharing."
+  },
+  "/dastavez/legal-reference": {
+    "scope": "Legal references, public documents and supporting reference material.",
+    "rights": "Rights and reuse conditions differ by document, publisher and edition.",
+    "accuracy": "Check current official text, amendments and jurisdiction; reference information is not legal advice."
+  },
+  "/dastavez/drafting": {
+    "scope": "User-provided documents and official or third-party reference material used in the confirmed service.",
+    "rights": "Submit only documents you are authorised to provide; third-party material remains subject to its own rights.",
+    "accuracy": "Check names, dates, current requirements and draft accuracy before submission; authorities control acceptance.",
+    "privacy": "Do not send confidential or identity documents through an unrelated public enquiry."
+  },
+  "/dastavez/registration": {
+    "scope": "User-provided documents and official or third-party reference material used in the confirmed service.",
+    "rights": "Submit only documents you are authorised to provide; third-party material remains subject to its own rights.",
+    "accuracy": "Check names, dates, current requirements and draft accuracy before submission; authorities control acceptance.",
+    "privacy": "Do not send confidential or identity documents through an unrelated public enquiry."
+  },
+  "/aastha/panchang": {
+    "scope": "Traditional calendar, astronomical calculations and interpretive information.",
+    "rights": "Calendar data, editorial material and illustrations may have separate rights and reuse conditions.",
+    "accuracy": "Check date, time zone, location and calculation assumptions. Traditional interpretation is not a guaranteed prediction."
+  },
+  "/aastha/vidhi": {
+    "scope": "Traditional guidance, product descriptions and service information.",
+    "rights": "Texts, photographs, illustrations and third-party materials may have separate rights.",
+    "accuracy": "Practices and materials vary by tradition, location and availability; confirm the agreed service or product."
+  },
+  "/aastha/samagri": {
+    "scope": "Traditional guidance, product descriptions and service information.",
+    "rights": "Texts, photographs, illustrations and third-party materials may have separate rights.",
+    "accuracy": "Practices and materials vary by tradition, location and availability; confirm the agreed service or product."
+  },
+  "/elsewhere/air": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/rail": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/cruise": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/trip": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/activities": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/visa": {
+    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
+    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
+    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
+  },
+  "/elsewhere/arogya-yatra": {
+    "scope": "Appointment and travel coordination information and third-party professional details.",
+    "rights": "Provider information and supporting material remain subject to applicable rights.",
+    "accuracy": "Verify current availability, professional credentials and agreed appointment details; this is not medical advice.",
+    "privacy": "Share health or identity information only through the appropriate authorised service."
+  },
+  "/hunar/kaushal": {
+    "scope": "Learning resources, training and presentation materials.",
+    "rights": "Third-party course material, images, examples and templates may be licensed separately. Access does not transfer ownership.",
+    "accuracy": "Confirm the current scope, prerequisites and provider qualifications where relevant."
+  },
+  "/hunar/prastuti": {
+    "scope": "Learning resources, training and presentation materials.",
+    "rights": "Third-party course material, images, examples and templates may be licensed separately. Access does not transfer ownership.",
+    "accuracy": "Confirm the current scope, prerequisites and provider qualifications where relevant."
+  },
+  "/niji-setu/parichay": {
+    "scope": "Planned digital profiles and user-supplied profile information.",
+    "rights": "Use only content and images you have permission to publish.",
+    "accuracy": "Confirm profile details and intended audience before sharing; the service is not currently available.",
+    "privacy": "Share personal information only with intended recipients."
+  },
+  "/niji-setu/khata": {
+    "scope": "Planned invoice tools and user-supplied transaction details.",
+    "rights": "Use only records and materials you have authority to process.",
+    "accuracy": "Check invoice values, tax requirements and dates; this is not tax or accounting advice and the service is not currently available.",
+    "privacy": "Keep client and transaction details private unless disclosure is authorised."
+  },
+  "/udyam-bids": {
+    "scope": "Tender reference information and planned tender discovery and tracking.",
+    "rights": "Official portals and tender documents may impose separate access and reuse conditions.",
+    "accuracy": "Confirm current deadlines, eligibility, amendments and tender terms with the issuing authority; discovery and tracking are not currently available."
+  },
+  "/get-kosh": {
+    "scope": "Information about planned prepaid card services.",
+    "rights": "Issuer and payment-provider conditions and regulatory requirements apply if a service is offered.",
+    "accuracy": "Card issuance, activation and payment services are not currently available."
+  },
+  "/relay-os": {
+    "scope": "Consultation and integration information; external services may be involved in separately agreed work.",
+    "rights": "External platforms, API providers and software remain subject to their own licences and conditions.",
+    "accuracy": "Verify supported integrations, permissions and availability before authorising an implementation.",
+    "privacy": "Review provider-specific data access and purposes before connecting an account."
+  },
+  "/expo-week": {
+    "scope": "Event, exhibitor and promotional information where supplied.",
+    "rights": "Exhibitor content, marks and images may have separate ownership and permissions.",
+    "accuracy": "Confirm current schedules, exhibitor information and access conditions."
+  },
+  "/anew": {
+    "scope": "Product, service and supporting editorial information where supplied.",
+    "rights": "Third-party images, materials and brands may have separate rights.",
+    "accuracy": "Verify the current description, availability and agreed scope."
+  },
+  "/vault": {
+    "scope": "Authorised files and document-access information.",
+    "rights": "Ownership remains with the relevant rights holder; access does not authorise republication.",
+    "accuracy": "Check the document version and intended recipient; report incorrect or missing files.",
+    "privacy": "Protect file links and verification codes and review applicable retention notices."
+  },
+  "/contact": {
+    "scope": "Contact details and location or map information.",
+    "rights": "Map and related provider information is subject to applicable provider terms.",
+    "accuracy": "Check contact details and map location before travel.",
+    "privacy": "Use the relevant service channel for confidential submissions."
+  },
+  "/shop": {
+    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
+    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
+    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
+  },
+  "/shop/[slug]": {
+    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
+    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
+    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
+  },
+  "/shop/page/[page]": {
+    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
+    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
+    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
+  },
+  "/blog": {
+    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
+    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
+    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
+  },
+  "/blog/page/[page]": {
+    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
+    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
+    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
+  },
+  "/blog/topic/[topic]": {
+    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
+    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
+    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
+  },
+  "/blog/topic/[topic]/page/[page]": {
+    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
+    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
+    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
+  },
+  "/post/[slug]": {
+    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
+    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
+    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
+  },
+  "/orders": {
+    "scope": "Customer transaction details and information supplied by service or payment providers.",
+    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
+    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
+    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  },
+  "/orders/request": {
+    "scope": "Customer transaction details and information supplied by service or payment providers.",
+    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
+    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
+    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  },
+  "/checkout": {
+    "scope": "Customer transaction details and information supplied by service or payment providers.",
+    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
+    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
+    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  },
+  "/checkout/status": {
+    "scope": "Customer transaction details and information supplied by service or payment providers.",
+    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
+    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
+    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  },
+  "/checkout/success": {
+    "scope": "Customer transaction details and information supplied by service or payment providers.",
+    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
+    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
+    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  },
+  "/auth": {
+    "scope": "Account and sign-in information and identity-provider services where used.",
+    "rights": "Identity and external sign-in services remain subject to their applicable conditions.",
+    "accuracy": "Check your account details and report incorrect or unauthorised changes.",
+    "privacy": "Do not share passwords or verification codes."
+  }
+}
