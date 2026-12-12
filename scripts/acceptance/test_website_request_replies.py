@@ -140,3 +140,90 @@ def test_bounded_incomplete_index_not_reported_empty():
     assert unavailable == {NUMBER}
     assert history == {NUMBER: []}
     assert len(submissions.queries) == view.MAX_TRACK_PAGES
+
+
+def test_application_snapshot_owner_consent_version_and_revision(monkeypatch):
+    import json
+    from lambda_utils.ecommerce import request_applications as app
+    row = track()
+    keys, orders, submissions = stores([row])
+    vault = Table({"file": {"status": "active", "ownerCustomerId": OWNER}})
+    keys.put_item = lambda Item, **kwargs: keys.rows.update({Item["orderId"]: deepcopy(Item)})
+    base = dict(order=NUMBER, reference=row["submissionId"], response=REPLY_ID)
+
+    def call(op, staff=False, customer=OWNER, **params):
+        submissions.pages = [{"Items": [{"submissionId": row["submissionId"]}]}]
+        return app.execute(dict(base, op=op, **params), keys, orders, submissions, vault,
+                           actor=STAFF if staff else None, customer=None if staff else customer)
+
+    raw = dict(title="Apply", fields=[dict(type="consent", label="Confirm")])
+    publish = dict(forms=[raw], text="Please complete", fileId="file")
+    with pytest.raises(ValueError):
+        call("publish", **publish)
+    with pytest.raises(ValueError):
+        call("publish", staff=True, **dict(publish, fileId="unknown"))
+    for _ in range(2):
+        assert call("publish", staff=True, **publish)["published"]
+    assert len(submissions.writes) == 1
+    version = call("read", staff=True)["requests"][0]["updates"][0]["forms"][0]["version"]
+    raw["title"] = "Changed"
+    with pytest.raises(ValueError):
+        call("publish", staff=True, **publish)
+    with pytest.raises(ValueError):
+        call("load", version=version, customer="someone-else")
+    with pytest.raises(ValueError):
+        call("load", version="other")
+    assert call("save", version=version, revision=0, answers=[False])["revision"] == 1
+    assert call("load", version=version)["answers"] == [False]
+    with pytest.raises(ValueError):
+        call("save", version=version, revision=0, answers=[True])
+    with pytest.raises(ValueError):
+        call("quote", version=version, revision=1, answers=[False])
+    monkeypatch.delenv("REQUEST_APPLICATION_PRICING", raising=False)
+    assert app.quote(version) is None
+    policy = {"tax": "exclusive", "gstBasisPoints": 1800, "charges": [{"label": "Test", "paise": 100}]}
+    monkeypatch.setenv("REQUEST_APPLICATION_PRICING", json.dumps({version: policy}))
+    result = call("quote", version=version, revision=1, answers=[True], totalPaise=1)
+    assert result["quote"]["totalPaise"] == 23600
+    assert result["quote"]["lines"][0]["paise"] == 19900
+    assert result["paymentEnabled"] is False
+    assert result["quote"]["expiresAt"] - result["quote"]["createdAt"] == 900
+    assert result["quote"]["formVersion"] == version
+    assert result["quote"]["assignmentId"] == result["assignmentId"]
+    replay = call("quote", version=version, revision=1, answers=[True])
+    assert replay == result
+    repeat = call("quote", version=version, revision=2, answers=[True])
+    assert repeat == result
+    state = call("application-state", staff=True, version=version)
+    assert state["state"] == "quote_ready"
+    assert "answers" not in state
+    assert call("load", version=version)["quote"] == result["quote"]
+    monkeypatch.setenv("REQUEST_APPLICATION_PRICING", json.dumps({version: {**policy, "charges": []}}))
+    assert call("load", version=version)["quote"] is None
+    assert call("quote", version=version, revision=2, answers=[True])["quote"]["pricingVersion"] != result["quote"]["pricingVersion"]
+
+
+def test_upload_projection_excludes_private_paths():
+    from lambda_utils.ecommerce import request_applications as app
+    keys = Table({})
+    keys.scan = lambda **kwargs: {"Items": [dict(orderNumber=NUMBER, createdAt=1, uploadExpiresAt=2,
+        files=[dict(documentId="a", fileName="a.pdf", stagingKey="private")])]}
+    result = app.uploads(keys, "")
+    assert result["rows"][0]["status"] == "Expired / unverified"
+    assert "private" not in str(result)
+
+
+def test_document_page_keeps_rejected_rows_without_download_capability():
+    from lambda_utils.ecommerce import request_applications as app
+    docs = Table({})
+
+    def scan(**args):
+        assert args["ExclusiveStartKey"] == {"documentId": "previous"}
+        return {"Items": [dict(documentId="rejected", sourceType="flow", verificationStatus="rejected",
+                               dropDocsRequestId="request", storageKey="private", url="private")],
+                "LastEvaluatedKey": {"documentId": "next"}}
+    docs.scan = scan
+    result = app.document_page(docs, "previous")
+    assert result["cursor"] == "next"
+    assert result["rows"][0]["status"] == "rejected"
+    assert "private" not in str(result)

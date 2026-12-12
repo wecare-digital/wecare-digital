@@ -15,8 +15,11 @@ const Submissions = dynamic(() => import('../../../components/workspace/whatsapp
 const DropDocs = dynamic(() => import('../../../components/workspace/service/CustomerDropDocs'), { ssr: false });
 const Vault = dynamic(() => import('../../../components/workspace/pay/VaultWorkbench'), { ssr: false });
 const Invoices = dynamic(() => import('../../../components/workspace/pay/InvoiceRecords'), { ssr: false });
+const Applications = dynamic(() => import('../../../components/workspace/service/RequestApplicationWorkbench'), { ssr: false });
+const Reservations = dynamic(() => import('../../../components/workspace/service/RequestApplicationWorkbench').then(m => m.UploadReservations), { ssr: false });
 const TABS = [
   { id: 'orders', label: 'Orders & responses' },
+  { id: 'applications', label: 'Custom applications' },
   { id: 'submissions', label: 'Form submissions' },
   { id: 'drop-docs', label: 'Drop Docs' },
   { id: 'vault', label: 'Vault files' },
@@ -29,7 +32,7 @@ export default function RequestWorkspace ({ signOut, user }: PageProps) {
   // Keep write-capable legacy panels off Viewer and Partner surfaces. Each
   // existing API must still independently validate staff role and ownership.
   const operator = role === 'Admin' || role === 'Operator';
-  const tabs = operator ? TABS : TABS.filter(tab => tab.id === 'submissions');
+  const tabs = role === 'Admin' ? TABS : operator ? TABS.filter(tab => tab.id !== 'applications') : TABS.filter(tab => tab.id === 'submissions');
   const requested = typeof router.query.view === 'string' ? router.query.view : '';
   const view = tabs.some(tab => tab.id === requested) ? requested : tabs[0].id;
   return <>
@@ -41,7 +44,8 @@ export default function RequestWorkspace ({ signOut, user }: PageProps) {
           onTabChange={ next => { if (tabs.some(tab => tab.id === next)) void router.push({ pathname: '/workspace/request', query: { view: next } }); } }>
         { () => view === 'submissions' ? <Submissions key={ view } signOut={ signOut } user={ user } embedded responsesOnly />
           : view === 'orders' ? <Orders key={ view } signOut={ signOut } user={ user } embedded />
-          : view === 'drop-docs' ? <DropDocs key={ view } />
+          : view === 'applications' && role === 'Admin' ? <Applications key={ view } />
+          : view === 'drop-docs' ? <div key={ view }><DropDocs />{role === 'Admin' && <Reservations />}</div>
           : view === 'vault' ? <section key={ view }><p><Link href="/workspace/vault">Upload and publish a private file in Vault</Link></p><Vault embedded workspaceView="display" /></section>
           : <Invoices key={ view } signOut={ signOut } user={ user } embedded /> }
       </PageShell> }

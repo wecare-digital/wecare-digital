@@ -666,7 +666,7 @@ def _body(event: Dict[str, Any]) -> Dict[str, Any]:
 def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
     explicit = str(body.get("action") or event.get("action") or "").strip().lower()
     if explicit:
-        if explicit in ("create", "status", "active-checkout", "resume-checkout", "prepare", "quote", "verify", "profile",
+        if explicit in ("request-application", "create", "status", "active-checkout", "resume-checkout", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
                         "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
@@ -855,7 +855,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     staff_candidate = _body(event)
     staff_action = (str(staff_candidate.get("action") or "").strip().lower()
                     if isinstance(staff_candidate, dict) else "")
-    if staff_action in (_STAFF_CONTRIBUTION_ACTION, _STAFF_CONTRIBUTION_READINESS, _STAFF_ITEM_ACTION):
+    if staff_action in (_STAFF_CONTRIBUTION_ACTION, _STAFF_CONTRIBUTION_READINESS, _STAFF_ITEM_ACTION, "staff-request"):
         from lambda_utils.middleware import require_auth
         staff_path = str(event.get("rawPath") or event.get("path")
                          or rc.get("http", {}).get("path") or "").rstrip("/").lower()
@@ -884,6 +884,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             actor_hash = hashlib.sha256(
                 ("wecare-contribute-staff:" + username).encode("utf-8")
             ).hexdigest()
+            if staff_action == "staff-request":
+                return _request_record(staff_candidate, origin, actor=actor_hash)
             if staff_action == _STAFF_ITEM_ACTION:
                 return _staff_item_service_send(staff_candidate, origin, staff_actor_hash=actor_hash)
             return _staff_contribution_send(
@@ -1025,6 +1027,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             except Exception as exc:
                 logger.warning(json.dumps({"event": "drop_docs_history_unavailable", "reason": type(exc).__name__}))
                 return _hardened(cors_response(503, {"error": "DROP_DOCS_UNAVAILABLE"}, origin))
+        if action == "request-application":
+            if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
+            return _request_record(body, origin, customer=identity.customer_id)
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
@@ -5377,3 +5383,20 @@ def _release_wa_cart(key: str, token: str) -> None:
         # A held slot expires on its own within WA_CART_LIVE_SECONDS; nothing is lost.
         logger.warning(json.dumps({'event': 'native_cart_live_slot_release_failed',
                                    'error': type(error).__name__}))
+
+
+def _request_record(body, origin, **principal):
+    from lambda_utils.ecommerce import request_applications
+    try:
+        data = request_applications.execute(
+            body, _keys_table(), _orders_table(), _table(shared_tables.flow_submissions_table_name()),
+            _table("stack-wecare-digital-SecureFilesTable"), attempts=_attempts_table(),
+            invoices=_table(shared_tables.invoices_table_name()),
+            documents=_table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable"),
+            **principal)
+        return _hardened(cors_response(200, data, origin))
+    except (ValueError, TypeError, KeyError):
+        return _hardened(cors_response(400, {"error": "REQUEST_UNAVAILABLE"}, origin))
+    except Exception as exc:
+        logger.warning(json.dumps({"event": "request_record_failed", "reason": type(exc).__name__}))
+        return _hardened(cors_response(503, {"error": "REQUEST_UNAVAILABLE"}, origin))

@@ -69,7 +69,10 @@ def _public_updates(raw):
         text = _clean_text(update.get("text"))
         posted_at = _timestamp(update.get("postedAt"))
         if text and posted_at:
-            result.append({"text": text, "postedAt": posted_at})
+            public = {"text": text, "postedAt": posted_at}
+            if update.get("forms") or update.get("fileId"):
+                public.update(id=update["id"], forms=update.get("forms", []), fileId=update.get("fileId", ""))
+            result.append(public)
     return result
 
 
@@ -187,7 +190,7 @@ def summaries(keys, orders, submissions, owner, numbers):
     return history(keys, orders, submissions, owner, numbers)[0]
 
 
-def publish_update(table, item, update, now, *, actor):
+def publish_update(table, item, update, now, *, actor, attachments=None):
     """Append a staff update once, without reading or copying the internal notes field."""
     reference = item.get("submissionId")
     paid = (isinstance(reference, str) and _REQUEST_REFERENCE.fullmatch(reference)
@@ -206,11 +209,11 @@ def publish_update(table, item, update, now, *, actor):
         raise ValueError("CUSTOMER_UPDATE_UNAVAILABLE")
     for row in previous:
         if isinstance(row, dict) and row.get("id") == update_id:
-            if row.get("text") != text:
+            if row.get("text") != text or any(row.get(k) != v for k, v in (attachments or {}).items()):
                 raise ValueError("CUSTOMER_UPDATE_CONFLICT")
             return False
     next_updates = previous + [
-        {"id": update_id, "text": text, "postedAt": now, "postedBy": actor},
+        {"id": update_id, "text": text, "postedAt": now, "postedBy": actor, **(attachments or {})},
     ]
     values = {
         ":next": next_updates,

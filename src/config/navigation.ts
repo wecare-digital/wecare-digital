@@ -120,6 +120,7 @@ export const navigationConfig: NavItem[] = [
     icon: 'order',
     children: [
       { path: '/workspace/request?view=orders', label: 'Orders & responses' },
+      { path: '/workspace/request?view=applications', label: 'Custom applications' },
       { path: '/workspace/request?view=submissions', label: 'Form submissions' },
       { path: '/workspace/request?view=drop-docs', label: 'Drop Docs' },
       { path: '/workspace/request?view=vault', label: 'Vault files' },
