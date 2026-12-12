@@ -29,7 +29,7 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
     <ActionDisclosure summary="Price breakdown" size="sm">
       <dl>{[['Base price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=><div key={String(label)}><dt>{String(label)}</dt><dd>{Number(value)<0?'−':''}{rupees(Math.abs(Number(value)))}</dd></div>)}</dl>
     </ActionDisclosure>
-    <ActionLink href="/samples/nano-climate-historical-report.html" variant="secondary">View sample report</ActionLink>
+    <ActionLink href="https://wecare.digital/get/secure/d/public/nano-climate/historical-report-sample.html" variant="secondary">View sample report</ActionLink>
     <ActionDisclosure summary="Report contents and availability" size="sm">
       <p>Daily and hourly temperature, humidity, dew point, precipitation, pressure, visibility, UV index, wind and cloud-cover data where available. Air-quality data is a separate entitlement. Forecast archives must be labelled as model predictions, not observations. The final payable amount follows the existing checkout pricing engine; no payment is enabled here yet.</p>
     </ActionDisclosure>

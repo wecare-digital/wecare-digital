@@ -36,6 +36,8 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
             errors.append("identity/variant mismatch")
         if v.get("priceMinor") != item["basePricePaise"]:
             errors.append("base price mismatch")
+        if slug == "vayulok" and row.get("priceMinor") != item["basePricePaise"]:
+            errors.append("Nano Climate parent base price mismatch")
         if v.get("expressPaise") != item["expressPaise"]:
             errors.append("Express mismatch")
         if row.get("status") != "active" and slug != "niji-setu":
