@@ -1,0 +1,207 @@
+{
+  "reviewAsOf": "2026-12-12",
+  "scope": "Initial evidence index, not an exhaustive rights inventory, permission grant, or determination that existing use is unauthorized.",
+  "entries": [
+    {
+      "id": "bharat-candidate-publishers",
+      "routes": [
+        "/bharat-search/*"
+      ],
+      "source": "119 candidate publishers; see owning per-publisher evidence file",
+      "evidence": "docs/execution/bharat-search-publisher-review-20261212.json",
+      "policyUrl": null,
+      "permissionState": "LINK_ONLY",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "No candidate is approved for ingestion; verify each dataset, not merely its landing page."
+    },
+    {
+      "id": "bharat-historical-population",
+      "routes": [
+        "/bharat-search/geography"
+      ],
+      "source": "Historical population reference records",
+      "evidence": "src/content/bharatStates.json",
+      "policyUrl": null,
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Confirm dataset identifier, publisher, release year and reuse conditions for the published records."
+    },
+    {
+      "id": "google-maps",
+      "routes": [
+        "/contact",
+        "/atmos/nano-climate"
+      ],
+      "source": "Google Maps Platform",
+      "evidence": "docs/public-provider-presentation.md",
+      "policyUrl": "https://developers.google.com/maps/documentation/javascript/policies",
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Owner-reported agreement; obtain restricted evidence reference and verify scope before making licence claims."
+    },
+    {
+      "id": "google-weather",
+      "routes": [
+        "/atmos/nano-climate"
+      ],
+      "source": "Google Weather API",
+      "evidence": "docs/public-provider-presentation.md",
+      "policyUrl": "https://developers.google.com/maps/documentation/weather/policies",
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Verify display, cache, export and regional credits against written terms."
+    },
+    {
+      "id": "google-air-quality",
+      "routes": [
+        "/atmos/nano-climate"
+      ],
+      "source": "Google Air Quality API",
+      "evidence": "docs/public-provider-presentation.md",
+      "policyUrl": "https://developers.google.com/maps/documentation/air-quality/policies",
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Verify the actual agreement and permitted display, caching and derivation."
+    },
+    {
+      "id": "google-places",
+      "routes": [
+        "/atmos/nano-climate"
+      ],
+      "source": "Google Places API",
+      "evidence": "docs/public-provider-presentation.md",
+      "policyUrl": "https://developers.google.com/maps/documentation/places/web-service/policies",
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Verify location-query processing and permitted place-data handling."
+    },
+    {
+      "id": "mattercount-factors",
+      "routes": [
+        "/atmos/mattercount"
+      ],
+      "source": "Emission-factor source candidates and publication dossier",
+      "evidence": "docs/green-ledger/stage-b/12-factor-publication-dossier.md",
+      "policyUrl": null,
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Review actual source-level evidence, licences, user input, export and derived report permissions."
+    },
+    {
+      "id": "internal-docs-scraper",
+      "routes": [],
+      "source": "Documentation source archive",
+      "evidence": "amplify/functions/operations/docs-scraper/handler.py",
+      "policyUrl": null,
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Confirm scope of internal retrieval, storage and downstream use; no public-use approval inferred."
+    },
+    {
+      "id": "external-integrations",
+      "routes": [
+        "/relay-os"
+      ],
+      "source": "External integration evidence index",
+      "evidence": "src/content/integration-registry.json",
+      "policyUrl": null,
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Access status is not licence status; review each integration and any actual public outputs."
+    },
+    {
+      "id": "shop-and-editorial",
+      "routes": [
+        "/shop/*",
+        "/blog/*",
+        "/post/*"
+      ],
+      "source": "Catalogue and editorial assets",
+      "evidence": "src/content/shopCatalogueDisplay.json",
+      "policyUrl": null,
+      "permissionState": "UNVERIFIED",
+      "approvedOperations": [],
+      "reviewStatus": "REVIEW_REQUIRED",
+      "referencePeriod": null,
+      "lastRetrievedAt": null,
+      "lastVerifiedAt": null,
+      "agreementReference": null,
+      "allowedCacheSeconds": null,
+      "attributionRequirements": null,
+      "privacyReview": null,
+      "review": "Inventory individual third-party images, assets and content; record source terms and rights evidence."
+    }
+  ]
+}

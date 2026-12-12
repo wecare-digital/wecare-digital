@@ -58,6 +58,7 @@ CHECKS = (
     "check_whatsapp_typing_contract.cjs",
     "check_payflow_release_safety.cjs",
     "check_legal_acceptance_contracts.cjs",
+    "check_product_data_policies.mjs",
     "check_braces_depth_guard.cjs",
     "check_checkout_routes.mjs",
     "check_public_native_links.mjs",

@@ -6,6 +6,7 @@
  * Lab timings in headless browsers are evidence, not field Core Web Vitals.
  */
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
+const productDataPolicies = JSON.parse(await readFile(new URL('../src/content/productDataPolicies.json', import.meta.url), 'utf8'));
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
@@ -468,6 +469,8 @@ try {
           const expected = route.path === '/privacy/'
             ? ['Delivery information', 'Return and replacement information', 'Payment and refund information', 'Your rights and choices']
             : ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations'];
+          const dataPolicy = productDataPolicies[route.path.replace(/\/$/, '')];
+          if (dataPolicy) expected.push('Data and information sources', 'Licensing and intellectual property', 'Accuracy and freshness', ...(dataPolicy.privacy ? ['Privacy and data handling'] : []), 'Corrections and removal', 'Applicable policies');
           if (JSON.stringify(labels) !== JSON.stringify(expected)) result.failures.push('Missing or duplicate policy concepts: '+JSON.stringify(labels));
           if (route.path !== '/privacy/' && !(await details.locator('.wc-policy-table tfoot td').textContent())?.trim()) result.failures.push('Required disclaimer copy missing from policy table');
           const copy = (await details.locator('.wc-policy-body').textContent()) || '';
