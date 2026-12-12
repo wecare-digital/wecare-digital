@@ -1156,6 +1156,31 @@ try {
             }
           }
           if (route.name === 'atmos-nano-climate') {
+            const climate = page.getByRole('region',{name:'Nano Climate conditions',exact:true});
+            const current = climate.locator('#vl-live-current-readings');
+            const tabs = climate.getByRole('tablist',{name:'Climate readings',exact:true});
+            const forecast = tabs.getByRole('tab',{name:'Forecast',exact:true});
+            const history = tabs.getByRole('tab',{name:'History',exact:true});
+            const forecastPanel = climate.locator('#nc-trend-forecast');
+            const historyPanel = climate.locator('#nc-trend-history');
+            await forecast.waitFor({state:'visible'});
+            assert.equal(await forecast.getAttribute('aria-selected'),'true',name+': default forecast tab');
+            assert.ok(await current.locator('.nc-current-air').isVisible()&&await current.locator('.nc-current-weather').isVisible(),name+': both current readings always visible');
+            assert.ok(await forecastPanel.isVisible()&&!(await historyPanel.isVisible()),name+': only selected trend panel visible');
+            assert.ok(await forecastPanel.getByRole('heading',{name:'Air forecast',exact:true}).isVisible()&&await forecastPanel.getByRole('heading',{name:'Weather forecast',exact:true}).isVisible(),name+': both forecast domains');
+            await forecast.focus();
+            await forecast.press('End');
+            assert.equal(await history.getAttribute('aria-selected'),'true',name+': keyboard selects History');
+            assert.ok(await historyPanel.isVisible()&&!(await forecastPanel.isVisible()),name+': history reveals without unmounting forecasts');
+            assert.ok(await historyPanel.getByRole('heading',{name:'Air history',exact:true}).isVisible()&&await historyPanel.getByRole('heading',{name:'Weather history',exact:true}).isVisible(),name+': both history domains');
+            await history.press('Home');
+            assert.equal(await forecast.getAttribute('aria-selected'),'true',name+': keyboard restores Forecast');
+            const geometry=await climate.evaluate(root=>{
+              const current=root.querySelector('#vl-live-current-readings'),trends=root.querySelector('.nc-trend-shell'),map=root.querySelector('.vl-live-side-map');
+              const r=el=>el.getBoundingClientRect();
+              return Boolean(current&&trends&&map&&r(current).bottom<=r(trends).top+2&&r(trends).bottom<=r(map).top+2&&[current,trends,map].every(el=>el.scrollWidth<=el.clientWidth+2));
+            });
+            assert.ok(geometry,name+': reading-first layout without horizontal overflow');
             for (const side of ['from', 'to']) {
               const field = page.locator('#vl-live-world-' + side);
               const shell = field.locator('..');
