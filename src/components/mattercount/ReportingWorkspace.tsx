@@ -51,7 +51,7 @@ export default function ReportingWorkspace({profile,scope12,scope3,initialForm,o
  };
  const build=()=>{try{const r=buildCorporateReport(form);setReport(r);setError(false);setNotice('Consolidation rebuilt. Review all UNKNOWN results and coverage notes.');}catch(e){setReport(null);failure(e);}};
  React.useEffect(()=>{if(report)heading.current?.focus();},[report]);
- const input=(id:string,label:string,kind:'scope12'|'scope3'|'corporate')=><div className="gl-field"><label className="gl-label" htmlFor={id}>{label}</label><input id={id} type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" onChange={e=>void read(e,kind)}/></div>;
+ const input=(id:string,label:string,kind:'scope12'|'scope3'|'corporate')=><div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor={id}>{label}</label><input id={id} type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" onChange={e=>void read(e,kind)}/></div></div>;
  return <div className="gl-wrap" data-gl-tool="corporate">{confirmDialog}<GreenLedgerStyles/>
  <div className="gl-no-print"><h2>Organisation, facilities and reporting</h2><p>Build a consolidated evidence-backed draft from explicit source inventories. Scope 1, Scope 2 location and market, and Scope 3 are kept separate. The tool never turns unknown or non-applicable sources into zero.</p>
  {input('mc-corp-file','Open a saved consolidated report (JSON)','corporate')}

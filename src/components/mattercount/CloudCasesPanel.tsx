@@ -187,8 +187,8 @@ export default function CloudCasesPanel({savedCase,caseId,dirty,onSaved,onOpened
         <div className="gl-actions"><Button variant="secondary" disabled={busy} onClick={()=>{if(getSession()?.accessToken!==token.current){disconnect();return;}download(caseFileName(selectedFile.title),new Blob([JSON.stringify(selectedFile,null,2)+'\n'],{type:'application/json'}));}}>Download private case JSON</Button></div>
         {selected.verification==='SERVER_RECOMPUTED'&&evidenceRows.length>0?<div className="gl-grid">
           <Select menuClassName="public-checkout-select" label="Saved PDF evidence reference" value={rowId} options={[{value:'',label:'Choose reference'},...evidenceRows.map(r=>({value:r.id,label:r.fileName}))]} disabled={busy} onChange={v=>{setRowId(v);setPdf(null);setScan('');}}/>
-          <div className="gl-field"><label className="gl-label" htmlFor="mc-cloud-pdf">Matching PDF (up to 1 MB)</label>
-            <input id="mc-cloud-pdf" className="gl-file" data-public-file-field="" type="file" accept=".pdf,application/pdf" disabled={!rowId||busy} onChange={e=>{setPdf(e.target.files?.[0]||null);e.target.value='';}}/>
+          <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-cloud-pdf">Matching PDF (up to 1 MB)</label>
+            <input id="mc-cloud-pdf" className="gl-file" data-public-file-field="" type="file" accept=".pdf,application/pdf" disabled={!rowId||busy} onChange={e=>{setPdf(e.target.files?.[0]||null);e.target.value='';}}/></div>
             {pdf&&<p className="gl-hint">{pdf.name}</p>}
           </div>
           <div className="gl-actions">

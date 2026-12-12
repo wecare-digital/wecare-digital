@@ -301,8 +301,8 @@ const PermitTrackerTool: React.FC<Props> = ( { initialForm, initialAsOf, onPrepa
         <details className="gl-import-disclosure">
           <summary data-public-disclosure="action" data-public-disclosure-chevron="">Import or set reference date</summary>
           <div className="gl-import gl-no-print">
-            <label htmlFor="gl-import-file-permit" className="gl-label">Open a saved register (JSON file)</label>
-            <input id="gl-import-file-permit" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+            <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="gl-import-file-permit" className="gl-label">Open a saved register (JSON file)</label>
+            <input id="gl-import-file-permit" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } /></div>
           </div>
           <TextField idBase="permit.as_of" spec={ AS_OF_SPEC } value={ asOf } onChange={ value=>{setAsOf(value);invalidate();} } error={ errorFor( 'as_of' ) } />
         </details>

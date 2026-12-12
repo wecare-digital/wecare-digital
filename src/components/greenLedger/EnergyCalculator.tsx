@@ -178,8 +178,8 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
         <div className="gl-energy-start gl-no-print">
           <h2 id="gl-form-heading" tabIndex={ -1 } ref={ formHeadingRef }>Estimate energy savings</h2>
           <ActionDisclosure className="gl-import gl-import-disclosure gl-no-print" summary="Open assessment file" variant="quiet" size="sm">
-            <label htmlFor="gl-import-file" className="gl-label">Assessment file (JSON)</label>
-            <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+            <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="gl-import-file" className="gl-label">Assessment file (JSON)</label>
+            <input id="gl-import-file" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } /></div>
           </ActionDisclosure>
         </div>
         { notice ? (
