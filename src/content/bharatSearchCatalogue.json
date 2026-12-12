@@ -1,34 +1,42 @@
 [
   {
     "pageId": "indices",
-    "sku": "BSI8K4M2"
+    "sku": "BSI8K4M2",
+    "priceMinor": 4900
   },
   {
     "pageId": "economy",
-    "sku": "BSE7K5M3"
+    "sku": "BSE7K5M3",
+    "priceMinor": 4900
   },
   {
     "pageId": "jan-suvidha",
-    "sku": "BSJ6Q8K4"
+    "sku": "BSJ6Q8K4",
+    "priceMinor": 4900
   },
   {
     "pageId": "registry",
-    "sku": "BSR9M2K5"
+    "sku": "BSR9M2K5",
+    "priceMinor": 4900
   },
   {
     "pageId": "yojana",
-    "sku": "BSY5K8Q2"
+    "sku": "BSY5K8Q2",
+    "priceMinor": 4900
   },
   {
     "pageId": "ip",
-    "sku": "BIP7Q4M6"
+    "sku": "BIP7Q4M6",
+    "priceMinor": 4900
   },
   {
     "pageId": "geography",
-    "sku": "BSG8M5Q3"
+    "sku": "BSG8M5Q3",
+    "priceMinor": 4900
   },
   {
     "pageId": "statistics",
-    "sku": "BSS6K7P4"
+    "sku": "BSS6K7P4",
+    "priceMinor": 4900
   }
 ]

@@ -219,7 +219,7 @@ def check_checkout_basket_source():
     receipt_path = ROOT / 'src/components/cart/CheckoutReceipt.tsx'
     receipt = receipt_path.read_text(encoding='utf-8') if receipt_path.exists() else ''
     required_price_labels = (
-        "Base price subtotal", "Supply GST (18%)", "Delight (0.5%)",
+        "Items subtotal", "Supply GST (18%)", "Delight (0.5%)",
         "Convenience fee (2.5%)", "GST on convenience fee (18%)", "Amount payable",
     )
     if ("<CheckoutReceipt quote={ quote } invoiceSummary />" not in body

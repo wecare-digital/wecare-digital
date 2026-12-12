@@ -35,9 +35,9 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
         if row.get("slug") != slug or v.get("sku") != item["variantId"]:
             errors.append("identity/variant mismatch")
         if v.get("priceMinor") != item["basePricePaise"]:
-            errors.append("base price mismatch")
+            errors.append("catalogue price mismatch")
         if row.get("priceMinor") != item["basePricePaise"]:
-            errors.append("parent base price mismatch")
+            errors.append("parent catalogue price mismatch")
         if v.get("expressPaise") != item["expressPaise"]:
             errors.append("Express mismatch")
         if row.get("status") != "active" and slug != "niji-setu":
@@ -80,8 +80,8 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
         if (row.get("slug") != slug or row.get("canonicalPath") != "/bharat-search/" + page + "/"
                 or v.get("sku") != item["sku"]):
             errors.append("discovery identity/variant mismatch")
-        if row.get("priceMinor") != 0 or v.get("priceMinor") != 0 or v.get("expressPaise") != 4900:
-            errors.append("unpriced draft metadata mismatch")
+        if row.get("priceMinor") != item["priceMinor"] or v.get("priceMinor") != item["priceMinor"] or v.get("expressPaise") != 4900:
+            errors.append("draft price metadata mismatch")
         if row.get("status") != "draft" or row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False:
             errors.append("discovery commerce publication mismatch")
         report.append({"slug": slug, "status": "discovery draft", "issues": errors})

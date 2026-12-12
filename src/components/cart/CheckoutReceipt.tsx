@@ -25,7 +25,7 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
               <strong>{ item.name }</strong>
               { requestSummary ? <small>SKU: <span data-wc-no-translate="true">{ itemSku }</span>{ item.quantity > 1 ? ` · Qty ${ item.quantity }` : null }</small> : <>
                 { itemSku && items.length === 1 && <small data-wc-no-translate="true">{ itemSku }</small> }
-                <small>Qty { item.quantity } · { money( item.unitPricePaise ) } base each</small>
+                <small>Qty { item.quantity } · { money( item.unitPricePaise ) } each</small>
               </> }
             </div>
             { !requestSummary && <span data-wc-no-translate="true">{ money( item.totalPaise ) }</span> }
@@ -40,7 +40,7 @@ export default function CheckoutReceipt ( { quote, consolidateGst = false, itemS
         { charges.supplyGstPaise + charges.convenienceGstPaise > 0 && <div><dt>GST</dt><dd data-wc-no-translate="true">{ money( charges.supplyGstPaise + charges.convenienceGstPaise ) }</dd></div> }
         <div className="receipt-total"><dt>{ paid ? 'Amount paid' : 'Amount payable' }</dt><dd data-wc-no-translate="true">{ money( charges.totalPaise ) }</dd></div>
       </dl> : <dl className="receipt-charges">
-        { !requestSummary && <div><dt>{ items.length === 1 ? 'Base price' : 'Base price subtotal' }</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div> }
+        { !requestSummary && <div><dt>{ items.length === 1 ? 'Price' : 'Items subtotal' }</dt><dd data-wc-no-translate="true">{ money( charges.merchandisePaise ) }</dd></div> }
         { !consolidateGst && <div><dt>Supply GST (18%)</dt><dd data-wc-no-translate="true">+{ money( charges.supplyGstPaise ) }</dd></div> }
         <div><dt>{ !requestSummary && charges.discountLabel === 'Delight' ? 'Delight (0.5%)' : ( charges.discountLabel || 'Delight' ) }</dt><dd data-wc-no-translate="true">−{ money( charges.discountPaise ) }</dd></div>
         <div><dt>{ charges.deliveryLabel || 'Delivery' }</dt><dd data-wc-no-translate="true">{ charges.deliveryPaise > 0 ? `+${money( charges.deliveryPaise )}` : money( 0 ) }</dd></div>

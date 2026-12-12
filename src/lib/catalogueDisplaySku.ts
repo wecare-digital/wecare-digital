@@ -16,8 +16,8 @@ export function catalogueDisplaySku(row: {href:string;sku?:string;displaySku?:st
   return row.displaySku || row.sku || browseCatalogueSku(row.href);
 }
 /** Registered draft variants verified against ProductsTable and the 7 Dec register.
- * Display/search metadata only: no prices, publication flags or checkout
- * identities are projected for unpublished products. A published listing wins. */
+ * Display/search metadata only: no publication flags or checkout identities are
+ * projected for unpublished products. A published listing wins. */
 const REGISTERED_DRAFT_SKUS: Readonly<Record<string,string>> = {
   ...Object.fromEntries(bharatCatalogue.map(({pageId, sku}) => ['bharat-search-' + pageId, sku])),
   'atmos-mattercount':'MCT7Q4K2', 'elsewhere-air':'EAI8M3Q7',

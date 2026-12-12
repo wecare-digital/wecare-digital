@@ -20,6 +20,8 @@ if (snapshot) assert.equal(origin.href, snapshotOrigin.href, 'Snapshot QA must u
 if (process.env.PUBLIC_QA_REVISION) assert.equal(origin.protocol, 'https:', 'Pinned QA requires TLS');
 const startRevision = await verifyQaRevision(origin);
 const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
+for(const row of JSON.parse(await readFile(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8')))shopDraftSkus.set('bharat-search-'+row.pageId,row.sku);
+const shopDisplayRows=new Map(JSON.parse(await readFile(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8')).map(row=>[row.slug,row]));
 if (!['http:', 'https:'].includes(origin.protocol)) throw new Error('HTTP(S) base required');
 const output = process.env.PUBLIC_QA_OUTPUT || join(tmpdir(), 'wecare-public-qa-' + Date.now());
 await mkdir(output, {recursive: true});
@@ -664,7 +666,8 @@ try {
                 actionFill:link&&getComputedStyle(link).backgroundColor,actionGlyph:link&&getComputedStyle(link,'::after').backgroundColor,actionInk:link&&getComputedStyle(link).color,actionRadius:link&&getComputedStyle(link).borderTopLeftRadius,actionDecoration:link&&getComputedStyle(link).textDecorationLine,
                 fill:style.backgroundColor,border:style.borderTopColor,radius:style.borderTopLeftRadius,
                 discovery:el.getAttribute('data-shop-discovery'),
-                clutter:!!el.querySelector('.shop-card-category,.shop-card-foot,.shop-card-price,.checkout-action,.shop-card-actions small'),
+                price:el.querySelector('.shop-card-price')?.textContent || null,
+                clutter:!!el.querySelector('.shop-card-category,.shop-card-foot,.checkout-action,.shop-card-actions small'),
                 interactive:el.querySelectorAll('a,button,input').length,
                 ink:getComputedStyle(el.querySelector('.shop-card-name')).color,descriptionInk:getComputedStyle(el.querySelector('.shop-card-tag')).color};
             }));
@@ -673,12 +676,23 @@ try {
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const actionPaint=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
             const glyphPaint=[...cataloguePaint.slice(0,4),'rgb(232, 245, 189)'];
-            if(width>=390&&cards.every(c=>c.descriptionSize<=16)) assert.ok(cards.every(c=>c.height<=340),name+': compact Shop shelf at ordinary text sizes');
+            // Full catalogue lead, price and draft availability add content; retain uniform, bounded, unclipped cards.
+            if(width>=390&&cards.every(c=>c.descriptionSize<=16)) assert.ok(cards.every(c=>c.height<=480),name+': Shop shelf fits catalogue metadata at ordinary text sizes');
             const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');
             assert.ok(logoUrls.includes(headerMark),name+': canonical Header mark');
             assert.ok(cards.every((c,i)=>logoUrls.includes(c.logo)&&c.logoDecorative==='true'&&!c.logoWordmark&&c.logoBackground==='rgba(0, 0, 0, 0)'&&c.logoImageBackground==='rgba(0, 0, 0, 0)'&&c.border===actionPaint[i%5]&&c.titleAccent===actionPaint[i%5]&&(!c.href||(c.actionFill===actionPaint[i%5]&&c.actionGlyph===glyphPaint[i%5]))),name+': shared Header mark and five matching card, title, V6 action and glyph colour pairs');
-            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler, price or Checkout controls');
+            assert.ok(cards.every(c=>!c.clutter),name+': clean browse cards have no category filler or Checkout controls');
+            for(const c of cards){
+              const row=shopDisplayRows.get(c.slug);
+              let expected=null;
+              if(row&&c.displaySku&&c.slug!=='niji-setu'){
+                const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(row.priceMinor/100);
+                const label=row.status==='draft'?'Draft price':c.slug==='vayulok'?'Report price':c.slug==='contribute'?'Total':'Price';
+                expected=row.priceMinor===0?'Free':label+': '+money+(row.status==='draft'?' · Not for sale':'');
+              }
+              assert.equal(c.price,expected,name+': correct display-only catalogue price for '+c.slug);
+            }
             assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=54&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
@@ -697,12 +711,12 @@ try {
             assert.deepEqual(cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href),[...new Set(requiredOrder)],name+': Shop exactly follows actual menu destinations');
             assert.equal(cards.filter(c=>c.href==='/atmos/mattercount/').length,1,name+': one MatterCount card');
             assert.ok(!cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'),name+': no separate MatterCount tool cards');
-            assert.ok(cards.every(c=>{const expected=c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku===expected&&c.displaySku===expected&&(!expected||/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));}),name+': every visible SKU is a real registered code, and non-products show none');
+            assert.ok(cards.every(c=>{const expected=c.displaySku&&c.sku&&c.sku.length!==8?c.displaySku:c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku===expected&&c.displaySku===expected&&(!expected||/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));}),name+': every visible SKU is a real registered code, and non-products show none');
             const shownSkus=cards.map(c=>c.displaySku).filter(Boolean);
             assert.equal(new Set(shownSkus).size,shownSkus.length,name+': registered card display codes unique');
             assert.equal(cards.findIndex(c=>c.href==='/elsewhere/air/'),cards.findIndex(c=>c.href==='/elsewhere/trip/')+1,name+': Air immediately follows Trip');
             const pricedCards=cards.filter(c=>!c.discovery);
-            assert.ok(pricedCards.every(c=>c.sku&&/^[A-Z0-9]{8}$/.test(c.sku)),name+': commerce SKU identity remains available for search');
+            assert.ok(pricedCards.every(c=>c.sku&&c.displaySku&&/^[A-Y0-9][A-Z0-9]{7}$/.test(c.displaySku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');
             assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.clutter&&['Pricing not listed','Not launched','Free tool','Sign-in required'].includes(c.discovery)),name+': browse-only routes do not enter checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout/}).count(),0,name+': all purchases start on the detail page');

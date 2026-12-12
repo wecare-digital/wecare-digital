@@ -16,53 +16,23 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 import { registeredShopSku } from '../lib/catalogueDisplaySku';
+import { shopCatalogueDisplay, shopCardPrice } from '../content/shopCatalogueDisplay';
+import { toParagraphs } from '../content/shop';
 
-/** Browse-only discovery copy. Detail pages own pricing and availability. */
-const SHOP_CARD_COPY: Readonly<Record<string, string>> = {
-  'grahak-os':'Customer workflows and automation',
-  vayulok:'Air quality and weather insights',
-  'atmos-mattercount':'Environmental records and sustainability',
-  sehat:'Medical travel and appointment planning',
-  'elsewhere-visa':'Visa preparation and tracking',
-  'elsewhere-trip':'Trip and itinerary planning',
-  'elsewhere-air':'Flight planning and air journey enquiries',
-  'elsewhere-activities':'Activity planning',
-  'elsewhere-rail':'Rail journey enquiries',
-  'elsewhere-cruise':'Cruise journey enquiries',
-  'expo-week':'Virtual travel fair',
-  'dastavez-drafting':'Business document drafting',
-  'dastavez-registration':'Registration paperwork and filing support',
-  'dastavez-legal-reference':'Legal research and references',
-  'guided-resolution':'Guided resolution and coordination',
-  'file-assist':'Case material preparation and submission',
-  paperwork:'Document preparation',
-  'ritual-guru-puja-guidance':'Self-led puja guidance',
-  'ritual-guru-diy-puja-kit':'Puja essentials and checklist',
-  'ritual-guru-ritva':'Traditional calendar and ritual guidance',
-  anew:'Written reflection on a decision',
-  'hunar-kaushal':'Learning and skills development',
-  'hunar-prastuti':'CV, profile and pitch deck support',
-  'niji-setu-parichay':'Planned digital profile tool',
-  'niji-setu-khata':'Planned invoice creation tool',
-  'udyam-bids':'Planned tender discovery',
-  'get-kosh':'Planned prepaid card services',
-  'submit-request':'Raise a request for an existing order',
-  'request-amendment':'Change an existing request',
-  'drop-docs':'Document upload',
-  vault:'Request eligible private file access',
-  'shipments-track':'Shipment tracking request',
-  'request-pickup':'Pickup request',
-  merchandise:'Partner merchandise',
-  kiosk:'Kiosk setup',
-  contribute:'Support WECARE.DIGITAL',
-  'niji-setu':'Currently unavailable',
-};
 const SHOP_ACTION_COPY: Readonly<Record<string,string>> = {
   '/orders/':'View your order history',
   '/orders/#service=leave-review':'Share your experience',
   '/orders/#service=subscribe':'Manage your subscription',
   '/orders/#service=referral':'Referral enquiry',
 };
+/** The same catalogue description supplies both the card and detail page.
+ * Keep the shelf to its first sentence; the detail retains the full scope and limits. */
+function shopCardDescription(listing: ShopListing):string {
+  if (listing.slug==='niji-setu') return 'Currently unavailable for purchase.';
+  const row=shopCatalogueDisplay(listing.slug);
+  const copy=row ? toParagraphs(row.descriptionHtml).join(' ') : '';
+  return (copy.match(/^.*?[.!?](?=\s|$)/)?.[0] || copy) || SHOP_ACTION_COPY[listing.href] || listing.blurb;
+}
 function shopCategory(listing: ShopListing) {
   const href=listing.href;
   if(href==='/relay-os/')return 'Enterprise';
@@ -88,9 +58,9 @@ function shopCategory(listing: ShopListing) {
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   ...bharatSearchDiscoveryListings(),
   { slug:'atmos-mattercount', name:'MatterCount', blurb:'Explore environmental records, emissions estimates and sustainability tools.', href:'/atmos/mattercount/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'elsewhere-air', name:'Elsewhere · Air', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/air/', discoveryStatus:'Pricing not listed', source:'catalogue' },
-  { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Pricing not listed', source:'catalogue' },
-  { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  { slug:'elsewhere-air', name:'Elsewhere · Air', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/air/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'niji-setu-parichay', name:'Niji Setu · Parichay', blurb:'Planned digital bio and personal profile tool.', href:'/niji-setu/parichay/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'niji-setu-khata', name:'Niji Setu · Khata', blurb:'Planned professional invoice creation tool.', href:'/niji-setu/khata/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'udyam-bids', name:'UdyamBids', blurb:'Tender discovery and tracking are not yet available.', href:'/udyam-bids/', discoveryStatus:'Not launched', source:'catalogue' },
@@ -162,7 +132,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
     if ( !filtering ) return shelfListings;
     return pinContributionLast( rankPublicContent( shelfListings, query, listing => listing.name, listing => {
       const leaf = listing.name.split( '·' ).pop()?.trim() || listing.name;
-      return [ listing.blurb, SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || '', shopCategory(listing), registeredShopSku(listing) || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
+      return [ listing.blurb, shopCardDescription(listing), shopCategory(listing), registeredShopSku(listing) || '', listing.sku || '', ...( NAV_DISCOVERY[ leaf ] || [] ), ...(listing.href === '/atmos/mattercount/' ? MATTERCOUNT_TOOL_SEARCH_TERMS : []) ];
     } ) );
   }, [ filtering, query, shelfListings ] );
 
@@ -197,6 +167,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           noun="products"
         />
 
+        <p className="shop-price-note">Prices are in INR. Applicable taxes and fees are shown at checkout. Unavailable products cannot be purchased.</p>
         { visible.length > 0 ? (
           <div className="shop-shelf">
           <section
@@ -216,7 +187,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 style={ { '--shop-card-fill': cardPaletteBySlug.get( listing.slug )?.fill, '--shop-card-accent': cardPaletteBySlug.get( listing.slug )?.accent, '--shop-card-glyph-fill': cardPaletteBySlug.get( listing.slug )?.accent === 'var(--public-brand-lime)' ? 'var(--public-action-primary-glyph-fill)' : cardPaletteBySlug.get( listing.slug )?.fill } as React.CSSProperties }>
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2>
-                <p className="shop-card-tag">{ SHOP_CARD_COPY[ listing.slug ] || SHOP_ACTION_COPY[ listing.href ] || listing.blurb }</p>
+                <p className="shop-card-tag">{ shopCardDescription(listing) }</p>
+                { shopCardPrice(listing.slug, registeredShopSku(listing)) && <p className="shop-card-price">{ shopCardPrice(listing.slug, registeredShopSku(listing)) }</p> }
+                { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
                   <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
@@ -245,6 +218,8 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
           .shop-card-name::after{content:'';display:block;width:36px;max-width:100%;height:3px;margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))}
           .shop-card-name{margin:0;font-size:max(20px,var(--public-supporting-size));font-weight:var(--public-card-weight);line-height:1.2;letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .shop-card-tag{margin:0;font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3;letter-spacing:var(--public-body-tracking);color:var(--public-brand-green)}
+          .shop-price-note{margin:0;font-size:var(--public-meta-size);color:var(--public-muted)}
+          .shop-card-price{margin:0;font-size:var(--public-supporting-size);font-weight:600;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku{margin:0;font-size:var(--public-meta-size);font-weight:400;line-height:1.35;color:var(--public-brand-green);overflow-wrap:anywhere}
           .shop-card-sku strong{font-weight:600}
           .shop-card-actions{display:flex;align-items:center;min-width:0;margin-top:auto;padding-top:0}
