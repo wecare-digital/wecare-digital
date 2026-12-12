@@ -4226,7 +4226,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .nc-v15-hero-left>.vl-live-map-search{grid-area:search;min-width:0;width:100%;max-width:none;margin:0 0 18px}
         .vl-live-connected-workspace .nc-v15-hero-left>.vl-live-workspace-location{grid-area:location;min-width:0;max-width:100%;container-type:inline-size}
         .vl-live-connected-workspace .vl-live-current-slot{grid-area:current;min-width:0;max-width:100%;container-type:inline-size}
-        .vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace>.nc-panel-details>.vl-live-shell{grid-area:panel;width:100%;max-width:none;margin:0;padding:0 0 24px;min-width:0;container-type:inline-size}
+        .vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace>:global(.nc-panel-details)>.vl-live-shell{grid-area:panel;width:100%;max-width:none;margin:0;padding:0 0 24px;min-width:0;container-type:inline-size}
         .vl-live-legacy-workspace .nc-v15-hero-left>.vl-live-workspace-location{max-width:var(--public-content-max);margin:auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right)}
         .vl-live-side-map{grid-area:map;min-width:0;max-width:100%;display:grid;align-self:start;gap:12px;padding:14px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);margin:0 0 24px;color:var(--public-body);overflow-wrap:anywhere}
         .vl-live-side-map-context p{margin:0;font-size:var(--public-meta-size);line-height:var(--public-body-leading);color:var(--public-muted)}
