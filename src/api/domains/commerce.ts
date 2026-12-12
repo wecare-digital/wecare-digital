@@ -1279,6 +1279,22 @@ export interface DropDocsOrderPage {
   nextCursor: string | null;
 }
 
+export const REQUEST_DROP_DOCS_INDEX_CONTRACT = 'request-drop-docs-index-v1';
+export type RequestDropDocsChannel = 'website' | 'whatsapp';
+export interface RequestDropDocsIndexPage {
+  contract: string;
+  channel: RequestDropDocsChannel;
+  documents: { documentId: string; orderNumber: string; requestReference: string;
+    paymentReference: string; name: string; contentType: string; status: string; createdAt: number }[];
+  nextCursor: string | null;
+  unavailableCount: number;
+}
+export async function listRequestDropDocsIndex ( channel: RequestDropDocsChannel, cursor?: string ) {
+  const params = new URLSearchParams({ source: 'request-drop-docs', channel });
+  if (cursor) params.set('cursor', cursor);
+  return apiCallResult<RequestDropDocsIndexPage>(`${DOCUMENTS_BASE}?${params}`);
+}
+
 export async function listWebsiteDropDocsOrder ( orderNumber: string, cursor?: string ) {
   const params = new URLSearchParams( { source: 'website-drop-docs', orderNumber } );
   if ( cursor ) params.set( 'cursor', cursor );

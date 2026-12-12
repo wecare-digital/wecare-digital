@@ -104,6 +104,96 @@ def download_params(keys, orders, attempts, documents, *, document_id, owner=Non
             "VersionId": row["storageVersionId"], "ResponseContentDisposition": "attachment"}
 
 
+# Staff cross-order index. This is metadata only; an index row is NOT authority
+# to read bytes, sign a URL, change review status, or issue an entitlement.
+REQUEST_INDEX_CONTRACT = "request-drop-docs-index-v1"
+_INDEX_CURSOR = re.compile(r"[A-Za-z0-9_-]{1,128}")
+_INDEX_PAGE_SIZE = 25
+
+
+def request_document_index(orders, documents, *, channel, cursor=None):
+    from boto3.dynamodb.conditions import Key
+
+    if channel not in ("website", "whatsapp"):
+        raise upload.UploadRejected("INVALID_DROP_DOCS_CHANNEL")
+    source = paid.SOURCE if channel == "website" else "flow"
+    if cursor is not None and (not isinstance(cursor, str) or not _INDEX_CURSOR.fullmatch(cursor)):
+        raise upload.UploadRejected("INVALID_CURSOR")
+    query = {"IndexName": "sourceType",
+             "KeyConditionExpression": Key("sourceType").eq(source),
+             "ProjectionExpression": "documentId",
+             "Limit": _INDEX_PAGE_SIZE}
+    if cursor is not None:
+        query["ExclusiveStartKey"] = {"sourceType": source, "documentId": cursor}
+    page = documents.query(**query)
+    last = page.get("LastEvaluatedKey")
+    next_cursor = None
+    if last:
+        next_cursor = last.get("documentId")
+        if (last.get("sourceType") != source or not isinstance(next_cursor, str)
+                or not _INDEX_CURSOR.fullmatch(next_cursor) or next_cursor == cursor):
+            raise upload.UploadRejected("INVALID_CURSOR")
+
+    def text(value, limit=240):
+        return value[:limit] if isinstance(value, str) else ""
+
+    rows = []
+    unavailable = 0
+    order_cache = {}
+    for item in page.get("Items", []):
+        document_id = item.get("documentId")
+        if not isinstance(document_id, str) or not _INDEX_CURSOR.fullmatch(document_id):
+            unavailable += 1
+            continue
+        row = paid._read(documents, "documentId", document_id)
+        if row.get("sourceType") != source:
+            unavailable += 1
+            continue
+        if channel == "whatsapp" and not (row.get("dropDocsRequestId") and row.get("dropDocsPaymentAttemptId")):
+            # Exclude unrelated Flow attachments, exactly as the existing F003 queue.
+            continue
+        if row.get("archivedAt"):
+            continue
+        order_id = row.get("orderId") or row.get("dropDocsOrderId")
+        if (not isinstance(order_id, str) or not order_id
+                or (row.get("dropDocsOrderId") and row["dropDocsOrderId"] != order_id)):
+            unavailable += 1
+            continue
+        if order_id not in order_cache:
+            try:
+                order_cache[order_id] = _staff_order(orders, order_id)
+            except upload.UploadRejected:
+                order_cache[order_id] = None
+        order = order_cache[order_id]
+        if not order or (row.get("customerId") and row["customerId"] != order["customerId"]):
+            unavailable += 1
+            continue
+        if channel == "website":
+            # Native rows must also be members of the completed owner-bound
+            # order activity. The existing exact-version download route still
+            # re-proves the whole batch and payment before signing anything.
+            if row.get("customerId") != order["customerId"] or not any(
+                    activity["paymentAttemptId"] == row.get("dropDocsPaymentAttemptId")
+                    and document_id in activity["dropDocsDocumentIds"]
+                    for _, activity in _completed(order)):
+                unavailable += 1
+                continue
+        try:
+            created_at = paid._integer(row.get("createdAt"))
+        except upload.UploadRejected:
+            created_at = 0
+        rows.append({"documentId": document_id,
+                     "orderNumber": order["orderNumber"],
+                     "requestReference": text(row.get("dropDocsRequestId"), 128),
+                     "paymentReference": text(row.get("dropDocsPaymentReference"), 128),
+                     "name": text(row.get("originalFileName") or row.get("fileName")) or "Customer document",
+                     "contentType": text(row.get("mimeType"), 80),
+                     "status": text(row.get("verificationStatus") or row.get("status"), 80) or "unknown",
+                     "createdAt": created_at if 0 < created_at <= 253402300799 else 0})
+    return {"contract": REQUEST_INDEX_CONTRACT, "channel": channel,
+            "documents": rows, "nextCursor": next_cursor, "unavailableCount": unavailable}
+
+
 def _responses(order):
     raw = order.get(RESPONSES, [])
     if not isinstance(raw, list) or len(raw) > MAX_RESPONSES:

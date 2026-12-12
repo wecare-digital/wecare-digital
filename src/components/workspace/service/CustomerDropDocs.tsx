@@ -16,6 +16,7 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import ServiceDataState from '../../../components/service/ServiceDataState';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
 import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
+import RequestDropDocsIndex from './RequestDropDocsIndex';
 import Button from '../../ui/Button';
 
 function maskedPhone(value?: string): string {
@@ -147,6 +148,7 @@ export default function CustomerDropDocs() {
         <PaymentTemplateMedia serviceLabel="Drop Docs" templates={templates} />
       </section>
 
+      <RequestDropDocsIndex />
       <WebsiteDropDocsOrders />
       <section className="cdd-panel" aria-label="Customer-submitted Drop Docs files">
         <div className="cdd-rowhead">
