@@ -5263,10 +5263,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:58px}
 
         /* Combined current results use stable semantic surfaces in both trend modes. */
-        .vl-live-connected-workspace[data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content'}
-        .vl-live-connected-workspace[data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}
-        .vl-live-connected-workspace[data-nc-combined=true]>.nc-v13-current{background:var(--public-bg);border:1px solid var(--public-card-hairline);min-width:0;min-height:0;padding:var(--public-card-padding)}
-        .vl-live-connected-workspace[data-nc-combined=true]>.nc-v13-context{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-current{background:var(--public-bg);border:1px solid var(--public-card-hairline);min-width:0;min-height:0;padding:var(--public-card-padding)}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-context{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
         .nc-v13-current>h2{margin:0;font-size:var(--public-card-size);color:var(--public-heading)}
         .nc-combined-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);min-width:0}
         .nc-current-air,.nc-current-weather{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);overflow-wrap:anywhere}
@@ -5279,7 +5279,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-detail-caption{font-size:var(--public-meta-size);color:var(--public-muted)}
         .nc-detail-selection :global(.nc-detail-tabs){max-width:100%;min-width:0;flex-wrap:wrap}
         @media(max-width:1100px){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}}
-        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-nc-combined=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content'}.nc-combined-readings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content'}.nc-combined-readings{grid-template-columns:repeat(2,minmax(0,1fr))}}
         @media(max-width:500px),(horizontal-viewport-segments:2){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}}
 `}</style>
     </section>

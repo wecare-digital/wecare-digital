@@ -48,6 +48,7 @@ CHECKS = (
     "check_public_hero_trace.mjs",
     "check_nano_climate_build_flags.mjs",
     "check_nano_climate_hero.mjs",
+    "check_nano_climate_unified.mjs",
     "check_unify_hero.mjs",
     "check_home_mobile_pilot.mjs",
     "check_public_initial_metrics.mjs",

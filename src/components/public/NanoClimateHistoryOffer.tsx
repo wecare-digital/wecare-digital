@@ -9,6 +9,7 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
     <h2 id="nc-historical-title">Historical Climate Report</h2>
     <p>One location, one historical period, a combined air and weather report.</p>
     <div className="nc-history-price"><strong>₹299</strong><span>Proposed base price per report</span></div>
+    <p role="status">Report preview only — purchasing is not available yet.</p>
     <dl><div><dt>Location</dt><dd>{placeName}</dd></div><div><dt>Proposed scope</dt><dd>Up to 30 days, subject to licensed data coverage</dd></div><div><dt>Format</dt><dd>PDF and daily data, where permitted</dd></div></dl>
     <ActionLink href="/samples/nano-climate-historical-report.html" variant="secondary">View sample report</ActionLink>
     <ActionDisclosure summary="Report contents and availability" size="sm">
