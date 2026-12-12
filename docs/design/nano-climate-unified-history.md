@@ -1,0 +1,7 @@
+# Nano Climate — unified results and historical report
+
+Retire currency and distance/route utility; keep World time. Both current readings, pollutant and atmospheric measurements render together with separate freshness and source attribution. Shared Tabs select extended trends, comparison and map layer only; preserve the existing provider queue and cost controls.
+
+Proposed separate report product, base INR 29900 paise, one location and up to 30 days subject to approved coverage and data rights. Existing INR 9900 paise Standard variant is unchanged. Preview only: no active catalogue variant or checkout. Use authoritative server price/tax, report coverage preflight, existing customer order/payment receipt and secure customer file delivery. Real report separate from receipt. The sample uses receipt_layout.py palette and explicit fictional values. No payment or real measurements represented. Verify source license and cost/coverage before opening purchases. BigQuery weather_history_in view metadata confirmed; no historical rows queried or entitlement verified. Google Maps Environment API terms restrict permitted use, storage and export. Appropriate separately licensed historical datasets required.
+
+Verify both current readings, independent unavailable states, no currency or route requests, responsive widths and RTL, sample link, report copy and existing provider contracts before deployment. No backend, AWS/GCP settings, catalogue or payment mutations.

@@ -468,8 +468,8 @@ assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'no-resul
   'Place search must keep no-results distinct from service unavailability');
 assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/,
   'Unavailable search must use the shared blocked notice');
-assert.match(read('src/components/VayuLokLive.tsx'), /vl-live-route-unavailable[^\n]*publicActionText\( 'blocked' \)/,
-  'Unavailable route must use the shared blocked notice');
+assert.doesNotMatch(read('src/components/VayuLokLive.tsx'), /className="vl-live-route-unavailable"|const checkRoute =/,
+  'Retired route tool must not render or make requests');
 
 
 const customerPayments = loadTypeScript('src/lib/orderStatusLabels.ts', name => {
