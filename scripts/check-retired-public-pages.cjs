@@ -143,6 +143,7 @@ for (const file of publicPageFiles) {
 const ALLOWED_PUBLIC_HTML = new Set([
   'public/google907ae7b9233a31c5.html',
   'public/samples/nano-climate-historical-report.html',
+  'public/samples/nano-climate-historical-report.html',
   'public/vayulok-globe.html',
 ]);
 for (const file of listFiles('public').filter(file => /\.html?$/i.test(file))) {
