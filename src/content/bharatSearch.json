@@ -2,7 +2,7 @@
   "sources": {
     "nse": {
       "name": "NSE",
-      "url": "https://www.nseindia.com/",
+      "url": "https://www.nseindia.in/",
       "description": "Exchange market and listed-security information"
     },
     "bse": {
@@ -17,7 +17,7 @@
     },
     "ipo": {
       "name": "NSE public issues",
-      "url": "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+      "url": "https://www.nseindia.in/market-data/all-upcoming-issues-ipo",
       "description": "Current and upcoming public issues"
     },
     "nifty": {
