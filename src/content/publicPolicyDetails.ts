@@ -205,8 +205,9 @@ const SHOP_PAGE_POLICY: PublicPolicyCopy = {
 };
 
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
-  // Home is the sole public content-page exception. A redirect-only 404 is not a content page.
-  if ( pathname === '/' || pathname === '/404' ) return null;
+  // The compact Home notice uses route-specific rows only. A redirect-only 404 has no content policy.
+  if ( pathname === '/' ) return { shipping: '', returns: '', refunds: '', disclaimer: '' };
+  if ( pathname === '/404' ) return null;
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;
 
   if (

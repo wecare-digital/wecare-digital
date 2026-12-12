@@ -132,7 +132,7 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     disclaimer: 'Panchang, astrology and Vastu are traditional interpretive practices, not guaranteed predictions or regulated professional advice.',
   },
   'anew': {
-    shipping: 'Reflection sessions or written materials are supplied according to the confirmed service arrangements.',
+    shipping: 'You receive a written reflection, usually within two to three business days after the required information is received. One short written clarification is included.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Anew offers reflection-led support, not therapy or personalised medical, legal, financial or tax advice.',
   },

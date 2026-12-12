@@ -10,17 +10,27 @@ const pagePath = fileURLToPath(pageRoot);
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)]);
 }
-const excluded = new Set(['/', '/404', '/terms', '/privacy']);
+const excluded = new Set(['/404']);
 const routes = walk(pagePath).filter(p => p.endsWith('.tsx')).map(p => '/' + relative(pagePath, p).split(sep).join('/').replace(/\.tsx$/, '').replace(/(^|\/)index$/, '')).map(p => p.replace(/\/$/, '') || '/').filter(p => !excluded.has(p) && !/^\/(?:_|api(?:\/|$)|workspace(?:\/|$)|ws(?:\/|$)|admin(?:\/|$))/.test(p));
 assert.deepEqual(Object.keys(policies).sort(), [...new Set(routes)].sort(), 'Every applicable public page must have an explicit data-policy entry (or reviewed exception)');
+const forbiddenLabels = ['Data and information sources', 'Licensing and intellectual property', 'Accuracy and freshness', 'Privacy and data handling', 'Corrections and removal'];
 for (const [route, policy] of Object.entries(policies)) {
-  for (const field of ['scope', 'rights', 'accuracy']) assert.ok(typeof policy[field] === 'string' && policy[field].trim().length > 20, route + ': missing ' + field);
-  if ('privacy' in policy) assert.ok(typeof policy.privacy === 'string' && policy.privacy.trim().length > 20, route + ': invalid privacy notice');
+  assert.equal(typeof policy.commerce, 'boolean', route + ': explicit commerce decision');
+  assert.ok(Array.isArray(policy.rows) && (policy.commerce || policy.rows.length > 0), route + ': substantive policy rows');
+  assert.equal(new Set(policy.rows.map(row => row.label)).size, policy.rows.length, route + ': unique row headings');
+  for (const row of policy.rows) {
+    assert.ok(row.label.trim() && typeof row.text === 'string' && row.text.trim().length > 20, route + ': substantive row');
+    assert.ok(!forbiddenLabels.includes(row.label), route + ': no compulsory generic headings');
+    for (const link of row.links ?? []) assert.ok(link.label.trim() && /^(?:https:\/\/|mailto:one@wecare\.digital$|\/(?:terms|privacy)\/$)/.test(link.href), route + ': safe policy link');
+  }
 }
+for (const route of ['/atmos/mattercount','/atmos/nano-climate','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
+for (const route of Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
+assert.deepEqual(policies['/relay-os'].rows.map(row => row.label), ['Third-party services'], 'Relay OS consultation only');
+assert.ok(policies['/relay-os'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
 const ui = read('src/components/public/PolicyDetails.tsx');
-for (const label of ['Data and information sources', 'Licensing and intellectual property', 'Accuracy and freshness', 'Corrections and removal', 'Applicable policies']) assert.ok(ui.includes(label), 'Missing policy row: ' + label);
-assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('mailto:one@wecare.digital') && ui.includes('href="/terms/"') && ui.includes('href="/privacy/"'), 'Shared policy lookup and existing legal/contact routes');
-assert.ok(!policies['/'] && !policies['/404'], 'Preserve existing Home/404 disclosure exceptions');
+assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
+assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and redirect-only 404 exception');
 console.log('Product data policy coverage: ' + routes.length + ' public route templates');
 
 const rights = JSON.parse(read('docs/execution/product-data-rights-review-20261212.json'));

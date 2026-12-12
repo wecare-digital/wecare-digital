@@ -20,9 +20,9 @@ interface PolicyDetailsProps extends PolicyDetailsCopy {
 /**
  * Canonical public commerce and product data-policy disclosure.
  *
- * Three labelled policy rows; retain the existing disclaimer as unlabelled copy.
- * A route-specific fourth heading (for example Privacy rights) remains explicit.
- * The final note is deliberately neutral, not another highlighted category.
+ * Commerce terms remain in the existing product policy. Information-only pages
+ * use their own relevant rows without transaction placeholders. The first three
+ * topics keep the shared accents and subsequent rows are neutral.
  */
 const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   shipping,
@@ -34,27 +34,27 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
 } ) => {
   const { pathname } = useRouter();
   const dataPolicy = productDataPolicyForRoute(pathname);
-  const paragraphs = disclaimer.split( /\n{2,}/ ).map( ( paragraph, index ) => <p key={ index }>{ paragraph.trim() }</p> );
+  const commerce = dataPolicy?.commerce ?? true;
+  const footer = dataPolicy?.footer ?? (commerce ? disclaimer : '');
+  const paragraphs = footer ? footer.split( /\n{2,}/ ).map( ( paragraph, index ) => <p key={ index }>{ paragraph.trim() }</p> ) : undefined;
+  const baseRows = commerce ? [
+    { label: labels[0], content: dataPolicy?.delivery ?? shipping },
+    { label: labels[1], content: returns },
+    { label: labels[2], content: refunds },
+    ...( labels[3] !== 'Important information' ? [ { label: labels[3], content: paragraphs, note: true } ] : [] ),
+  ] : [];
+  const contextualRows = (dataPolicy?.rows ?? []).map((row, index) => ({
+    label: row.label,
+    content: <p>{row.text}{row.links?.map(link => <React.Fragment key={link.href}>{' '}<a href={link.href}>{link.label}</a>.</React.Fragment>)}</p>,
+    note: baseRows.length + index >= 3,
+  }));
   return (
     <ActionDisclosure className={ ['wc-policy', className].filter( Boolean ).join( ' ' ) } summary="Policy details">
       <div className="wc-policy-body">
         <PolicyTable
           ariaLabel="Policy details"
-          rows={ [
-            { label: labels[0], content: shipping },
-            { label: labels[1], content: returns },
-            { label: labels[2], content: refunds },
-            ...( labels[3] !== 'Important information' ? [ { label: labels[3], content: paragraphs, note: true } ] : [] ),
-            ...(dataPolicy ? [
-              { label: 'Data and information sources', content: dataPolicy.scope, note: true },
-              { label: 'Licensing and intellectual property', content: dataPolicy.rights, note: true },
-              { label: 'Accuracy and freshness', content: dataPolicy.accuracy, note: true },
-              ...(dataPolicy.privacy ? [{ label: 'Privacy and data handling', content: dataPolicy.privacy, note: true }] : []),
-              { label: 'Corrections and removal', content: <p>Report incorrect, outdated, disputed or unauthorised material to <a href="mailto:one@wecare.digital?subject=Published%20information%20correction">one@wecare.digital</a>. Include the page URL, affected information and a reliable reference if available. Do not send passwords, verification codes or unnecessary personal information. We can review our copy; only the original publisher may be able to amend its record.</p>, note: true },
-              { label: 'Applicable policies', content: <p>See our <a href="/terms/">Terms of Service</a> and <a href="/privacy/">Privacy Policy</a>. Source-specific rights and applicable law remain in effect.</p>, note: true },
-            ] : []),
-          ] }
-          footer={ labels[3] === 'Important information' ? paragraphs : undefined }
+          rows={ [...baseRows, ...contextualRows] }
+          footer={ (!commerce || labels[3] === 'Important information') ? paragraphs : undefined }
         />
       </div>
 
