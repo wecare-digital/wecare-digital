@@ -19,6 +19,7 @@ const snapshot = process.env.PUBLIC_QA_SNAPSHOT === '1';
 if (snapshot) assert.equal(origin.href, snapshotOrigin.href, 'Snapshot QA must use the fixed TLS loopback export');
 if (process.env.PUBLIC_QA_REVISION) assert.equal(origin.protocol, 'https:', 'Pinned QA requires TLS');
 const startRevision = await verifyQaRevision(origin);
+const productDataPolicies = JSON.parse(await readFile(new URL('../src/content/productDataPolicies.json', import.meta.url), 'utf8'));
 const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
 for(const row of JSON.parse(await readFile(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8')))shopDraftSkus.set('bharat-search-'+row.pageId,row.sku);
 const shopDisplayRows=new Map(JSON.parse(await readFile(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8')).map(row=>[row.slug,row]));
@@ -992,12 +993,15 @@ try {
                 assert.ok(bodySkin.inside,name+': policy body fits viewport');
                 if(!bodySkin.forced){assert.equal(bodySkin.background,'rgb(255, 255, 255)');assert.equal(bodySkin.edge,'rgb(209, 244, 112)');assert.equal(bodySkin.ink,'rgb(26, 58, 42)');}
                 const labels=await policyBody.locator('tbody th[scope="row"]').allTextContents();
-                assert.deepEqual(labels,route.path==='/privacy/'?['Delivery information','Return and replacement information','Payment and refund information','Your rights and choices']:['Delivery and fulfilment','Returns','Refunds and cancellations'],name+': customer-facing policy topics');
+                const dataPolicy=productDataPolicies[route.path.replace(/\/$/, '')];
+                const extraLabels=dataPolicy?['Data and information sources','Licensing and intellectual property','Accuracy and freshness',...(dataPolicy.privacy?['Privacy and data handling']:[]),'Corrections and removal','Applicable policies']:[];
+                const baseLabels=route.path==='/privacy/'?['Delivery information','Return and replacement information','Payment and refund information','Your rights and choices']:['Delivery and fulfilment','Returns','Refunds and cancellations'];
+                assert.deepEqual(labels,[...baseLabels,...extraLabels],name+': customer-facing policy topics');
                 if(route.path!=='/privacy/') assert.ok((await policyBody.locator('tfoot td').textContent())?.trim(),name+': retained disclaimer copy');
                 const policyRows=await policyBody.locator('tbody th[scope="row"]').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return {bg:s.backgroundColor,accent:s.borderInlineStartColor,font:s.fontFamily};}));
                 if(!bodySkin.forced){
-                  assert.deepEqual(policyRows.map(row=>row.bg),['rgb(224, 247, 200)','rgb(219, 234, 254)','rgb(237, 233, 254)',...(route.path==='/privacy/'?['rgb(243, 245, 240)']:[])]);
-                  assert.deepEqual(policyRows.map(row=>row.accent),['rgb(61, 163, 90)','rgb(37, 99, 235)','rgb(152, 73, 232)',...(route.path==='/privacy/'?['rgb(229, 232, 221)']:[])]);
+                  assert.deepEqual(policyRows.map(row=>row.bg),['rgb(224, 247, 200)','rgb(219, 234, 254)','rgb(237, 233, 254)',...(route.path==='/privacy/'?['rgb(243, 245, 240)']:[]),...extraLabels.map(()=> 'rgb(243, 245, 240)')]);
+                  assert.deepEqual(policyRows.map(row=>row.accent),['rgb(61, 163, 90)','rgb(37, 99, 235)','rgb(152, 73, 232)',...(route.path==='/privacy/'?['rgb(229, 232, 221)']:[]),...extraLabels.map(()=> 'rgb(229, 232, 221)')]);
                   assert.ok(policyRows.every(row=>row.font.includes('Inter')),name+': shared Home typography');
                    const lastNote=policyBody.locator(route.path==='/privacy/'?'.wc-policy-note td':'tfoot td');
                    assert.equal(await lastNote.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(243, 245, 240)',name+': neutral final policy note');

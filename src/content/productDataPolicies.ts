@@ -12,5 +12,6 @@ export interface ProductDataPolicy {
 const policies: Readonly<Record<string, ProductDataPolicy>> = registry;
 
 export function productDataPolicyForRoute(pathname: string): ProductDataPolicy | undefined {
-  return policies[pathname.replace(/\\/+$|^$/g, '') || '/'];
+  const route = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
+  return Object.hasOwn(policies, route) ? policies[route] : undefined;
 }

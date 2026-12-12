@@ -10,6 +10,8 @@ The existing PolicyDetails component now resolves product-specific data disclosu
 
 Reuse existing registries, do not create duplicate credentials or publish private contract terms. Record **each dataset, asset set, integration or content licence**, not merely a provider name. Fields: product/routes, source owner and exact resource URL/ID, dataset version/reference period, last retrieval and verification dates, terms/rights evidence URL or restricted agreement reference, reviewer and review date, allowed retrieval/storage/cache TTL/transformation/display/export/redistribution scope, required attribution, personal-data lawful basis and purpose, processor role and retention, region, permission state, expiry/renewal, correction contact and publication owner. Mark unknown fields UNVERIFIED. A public URL, credential, successful API call or an owner design decision is not a licence. Never attach private agreement contents or credentials to a public disclosure.
 
+The initial machine-readable evidence index is in `docs/execution/product-data-rights-review-20261212.json`. Its entries are review leads, not approval records. Keep source-level decisions in their owning registries and reference them here.
+
 Initial evidence register (not publication authorization):
 
 | Product/source | Evidence | Review required |
