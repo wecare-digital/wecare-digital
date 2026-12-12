@@ -21,9 +21,9 @@ test('canonical brand and separate rotating line; Home remains unchanged',()=>{
  assert.deepEqual(Object.keys(heroes),directory.pages.map(p=>p.id));
  for(const h of Object.values(heroes)){assert.equal(h.words.length,4);assert.equal(new Set(h.words.map(w=>w.word)).size,4);assert.equal(new Set(h.words.map(w=>w.tint)).size,4);}
 });
-test('all 26 Geography tabs and 36 historical profiles; share only public scope',()=>{
+test('all 27 Geography tabs and 36 historical profiles; share only public scope',()=>{
  const geo=directory.pages.find(p=>p.id==='geography');
- assert.equal(geo.tabs.length,26);assert.equal(directory.pages.reduce((n,p)=>n+p.tabs.length,0),125);
+ assert.equal(geo.tabs.length,27);assert.equal(directory.pages.reduce((n,p)=>n+p.tabs.length,0),126);
  for(const id of ['my-area','states-and-uts','panchayats','municipalities','wards','mps','mlas','mlcs','councillors','panchayat-members','government-offices','government-officers','public-facilities','jurisdictions'])assert.ok(geo.tabs.some(t=>t.id===id),id);
  assert.equal(stateCatalogue.referenceYear,2011);assert.equal(states.length,36);assert.equal(new Set(states.map(s=>s.id)).size,36);
  assert.equal(states.filter(s=>s.type==='State').length,28);

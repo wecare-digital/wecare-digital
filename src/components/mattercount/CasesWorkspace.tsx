@@ -315,12 +315,12 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
         ) }
         <div className="gl-grid gl-no-print">
           <div className="gl-field">
-            <label htmlFor="mc-start" className="gl-label">New case from a calculator file (JSON)</label>
-            <input id="mc-start" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onStartFromCalculator } />
+            <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="mc-start" className="gl-label">New case from a calculator file (JSON)</label>
+            <input id="mc-start" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onStartFromCalculator } /></div>
           </div>
           <div className="gl-field">
-            <label htmlFor="mc-open" className="gl-label">Open a saved case file (JSON)</label>
-            <input id="mc-open" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onOpenCase } />
+            <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="mc-open" className="gl-label">Open a saved case file (JSON)</label>
+            <input id="mc-open" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onOpenCase } /></div>
           </div>
         </div>
         <div className="gl-actions gl-no-print">
@@ -372,8 +372,8 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
           <fieldset className="gl-fieldset"><legend>3. Evidence</legend>
             <p className="gl-hint">Choosing a file here only calculates its checksum on your device. Use private cloud cases to upload a matching PDF after saving.</p>
             <div className="gl-grid">
-              <div className="gl-field"><label className="gl-label" htmlFor="mc-ev-file">Choose a file (optional)</label>
-                <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } />
+              <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-ev-file">Choose a file (optional)</label>
+                <input id="mc-ev-file" className="gl-file" data-public-file-field="" type="file" onChange={ ( e ) => void onEvidenceFile( e ) } /></div>
                 { checkingFile && <p className="gl-hint" role="status">Checking file…</p> }
                 { draftFile ? <p className="gl-hint">Checksum { draftFile.sha256.slice( 0, 16 ) }…</p> : null }</div>
               <div className="gl-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-ev-name">Document name</label>

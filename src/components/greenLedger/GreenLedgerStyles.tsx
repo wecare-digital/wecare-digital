@@ -62,16 +62,14 @@ export default function GreenLedgerStyles() {
         .gl-page .gl-hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;word-break:break-all}
         .gl-page .gl-banner{border:2px dashed var(--gl-forest);padding:8px 12px;border-radius:8px;background:var(--gl-tint)}
         .gl-page .gl-headline{font-size:clamp(19px,2.4vw,24px);font-weight:700;color:var(--gl-forest);background:var(--gl-lime);padding:12px 14px;border-radius:10px}
-        .gl-page .gl-table-wrap{width:100%;max-width:100%;overflow-x:auto;margin:10px 0;border:1px solid var(--gl-hairline);border-radius:8px}
+        .gl-page [data-public-table-frame]{margin:var(--space-3) 0}
+        .gl-page .gl-table-wrap{width:100%;max-width:100%}
         /* Tables with four or more columns keep a readable width and scroll inside their focusable region
            on narrow screens, instead of squeezing cells until words break letter by letter. */
         .gl-page .gl-table.gl-table-wide td,.gl-page .gl-table.gl-table-wide th{overflow-wrap:normal;word-break:normal;min-width:7.5rem}
         .gl-page .gl-table.gl-cols-4{min-width:36rem!important}.gl-page .gl-table.gl-cols-5{min-width:44rem!important}.gl-page .gl-table.gl-cols-6,.gl-page .gl-table.gl-cols-7,.gl-page .gl-table.gl-cols-8{min-width:52rem!important}
-        .gl-page .gl-table{border-collapse:collapse;width:100%;font-size:16px}
         /* Global CSS sets white-space:nowrap on cells; cells here must wrap so tables reflow at 320px. */
-        .gl-page .gl-table th,.gl-page .gl-table td{text-align:start;vertical-align:top;padding:var(--public-table-cell-block) var(--public-table-cell-inline);border-bottom:1px solid var(--gl-hairline);overflow-wrap:anywhere;white-space:normal}
-        .gl-page .gl-table tbody th{font-weight:600;width:42%}
-        .gl-page .gl-table thead th{background:var(--gl-forest);color:var(--gl-lime)}
+        .gl-page .gl-table:not(.gl-table-wide) tbody th{width:42%}
         .gl-page .gl-unknown{font-weight:700;color:var(--gl-ink);border-bottom:2px dashed var(--gl-ink)}
         .gl-page .gl-notachieved{font-weight:700;color:var(--gl-forest);border-bottom:2px dotted var(--gl-forest)}
         .gl-page .gl-steps{padding-left:22px}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only 41-entry catalogue release reconciliation; never writes or charges.
+"""Read-only commerce and discovery catalogue reconciliation; never writes or charges.
 
 Exit 0 means catalogue rows and publication flags reconcile, not that payment
 cutover, live checkout acceptance or legal sign-off are complete. Exit 1 means
@@ -22,7 +22,7 @@ TARGETS = ("wecare-checkout", "wecare-commerce", "wecare-invoice-engine", "wecar
 def load(path):
     return json.loads((ROOT / path).read_text())
 
-def reconcile(menu, registered, drafts, rows):
+def reconcile(menu, registered, drafts, rows, discovery=()):
     by_id = {row["id"]: row for row in rows}
     issues = []
     report = []
@@ -63,7 +63,28 @@ def reconcile(menu, registered, drafts, rows):
         report.append({"slug": slug, "expectedExpressPaise": 4900,
                        "actualExpressPaise": v.get("expressPaise"), "issues": errors})
         issues.extend(f"{slug}: {error}" for error in errors)
-    expected_ids = {item["productId"] for item in [*registered, *drafts]}
+    discovery_ids = set()
+    for item in discovery:
+        page = item["pageId"]
+        slug = "bharat-search-" + page
+        pid = "native:" + slug
+        row = by_id.get(pid, {})
+        variants = row.get("variants", [])
+        v = variants[0] if len(variants) == 1 else {}
+        errors = []
+        if pid in discovery_ids:
+            errors.append("duplicate discovery identity")
+        discovery_ids.add(pid)
+        if (row.get("slug") != slug or row.get("canonicalPath") != "/bharat-search/" + page + "/"
+                or v.get("sku") != item["sku"]):
+            errors.append("discovery identity/variant mismatch")
+        if row.get("priceMinor") != 0 or v.get("priceMinor") != 0 or v.get("expressPaise") != 4900:
+            errors.append("unpriced draft metadata mismatch")
+        if row.get("status") != "draft" or row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False:
+            errors.append("discovery commerce publication mismatch")
+        report.append({"slug": slug, "status": "discovery draft", "issues": errors})
+        issues.extend(f"{slug}: {error}" for error in errors)
+    expected_ids = {item["productId"] for item in [*registered, *drafts]} | discovery_ids
     qa_ids = {"native:commerce-test-1", "native:commerce-test-2"}
     for row in rows:
         if row["id"] in qa_ids:
@@ -80,6 +101,7 @@ def reconcile(menu, registered, drafts, rows):
         issues.append("unregistered menu action is not free")
     return {"menuEntries": len(menu), "registeredRows": len(registered),
             "draftRows": len(drafts), "freeMenuOnlyActions": len(nonpayment),
+            "discoveryRows": len(discovery_ids), "totalMenuEntries": len(menu) + len(discovery_ids),
             "observedTableRows": len(rows), "rows": report, "issues": issues,
             "catalogueReconciled": not issues}
 
@@ -100,7 +122,8 @@ def main():
         scan["ExclusiveStartKey"] = page["LastEvaluatedKey"]
     result = reconcile(load("src/content/cataloguePricing20261207.json"),
                        load("scripts/shop_express_register_20261207.json")["items"],
-                       load("scripts/catalogue_drafts_20261207.json")["products"], rows)
+                       load("scripts/catalogue_drafts_20261207.json")["products"], rows,
+                       load("src/content/bharatSearchCatalogue.json"))
     lam = session.client("lambda")
     aliases = {}
     for name in TARGETS:

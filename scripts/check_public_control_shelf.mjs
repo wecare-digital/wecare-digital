@@ -46,3 +46,16 @@ test('products and gallery reuse one shelf; old grid rules are removed', () => {
   assert.doesNotMatch(read('src/pages/atmos/mattercount.tsx'),/\.mc-tabs/);
   assert.doesNotMatch(read('src/components/ElsewhereTravelAssistant.tsx'),/\.eta-tabs/);
 });
+
+test('MatterCount file fields and report tables use shared public styles',()=>{
+  const read=path=>readFileSync(path,'utf8');
+  for(const path of ['src/components/greenLedger/EnergyCalculator.tsx','src/components/greenLedger/CbamPack.tsx','src/components/greenLedger/PermitTracker.tsx','src/components/greenLedger/Scope12Inventory.tsx','src/components/greenLedger/Scope3Inventory.tsx','src/components/greenLedger/ResourceLedger.tsx','src/components/mattercount/CasesWorkspace.tsx','src/components/mattercount/CloudCasesPanel.tsx','src/components/mattercount/CloudRecordsPanel.tsx','src/components/mattercount/DocumentReview.tsx','src/components/mattercount/FactorEstimate.tsx','src/components/mattercount/IndustrialWorkspace.tsx','src/components/mattercount/ReportingWorkspace.tsx','src/components/mattercount/EnvironmentalProgramme.tsx','src/components/mattercount/CbamCalculation.tsx','src/components/mattercount/CbamCertificate.tsx']){
+    const src=read(path);
+    assert.match(src,/<div className="public-outlined-field" data-public-integrated-field=""><label[^>]*>[^<]*<\/label>\s*<input\b(?=[\s\S]*?type="file")/,path);
+  }
+  assert.match(read('src/components/greenLedger/Scope3QuantityHelper.tsx'),/<Select[^>]*label="Quantity method"/);
+  const styles=read('src/components/greenLedger/GreenLedgerStyles.tsx');
+  assert.match(styles,/\[data-public-table-frame\]/);
+  assert.doesNotMatch(styles,/\.gl-table thead th\{background:var\(--gl-forest\)/);
+  assert.match(styles,/\.gl-table\.gl-table-wide\{min-width:0!important\}/);
+});

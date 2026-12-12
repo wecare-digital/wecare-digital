@@ -50,7 +50,7 @@ const PUBLIC_EXACT = new Set( [
   '/bharat-search/jan-suvidha',
   '/bharat-search/registry',
   '/bharat-search/yojana',
-  '/bharat-search/intellect',
+  '/bharat-search/ip',
   '/bharat-search/geography',
   '/bharat-search/statistics',
   // Product CHILD pages. Family labels such as Dastavez, Aastha, Hunar and

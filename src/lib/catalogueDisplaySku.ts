@@ -1,3 +1,5 @@
+import bharatCatalogue from '../content/bharatSearchCatalogue.json' with { type: 'json' };
+
 /** Reserved Z-prefixed public reference codes are NOT commerce/variant IDs.
  * Stable across menu insertion, deletion and reordering. Keep the existing
  * backend canonical and display SKUs for real ProductsTable identities.
@@ -17,6 +19,7 @@ export function catalogueDisplaySku(row: {href:string;sku?:string;displaySku?:st
  * Display/search metadata only: no prices, publication flags or checkout
  * identities are projected for unpublished products. A published listing wins. */
 const REGISTERED_DRAFT_SKUS: Readonly<Record<string,string>> = {
+  ...Object.fromEntries(bharatCatalogue.map(({pageId, sku}) => ['bharat-search-' + pageId, sku])),
   'atmos-mattercount':'MCT7Q4K2', 'elsewhere-air':'EAI8M3Q7',
   'elsewhere-rail':'ERL5K8Q2', 'elsewhere-cruise':'ECR9Q4M6',
   'niji-setu-parichay':'NJP7M4Q2', 'niji-setu-khata':'NJK6Q8M3',

@@ -5,7 +5,7 @@ export const BHARAT_SEARCH_HEROES = {
   "jan-suvidha": { frame: "Discover public", words: homeHeroWords(["Services","Documents","Facilities","Resources"]), sub: "Explore government information and citizen services across Bharat." },
   "registry": { frame: "Explore public", words: homeHeroWords(["Records","Registers","Entities","Licences"]), sub: "Discover authorized business, institutional and professional information." },
   "yojana": { frame: "Discover public", words: homeHeroWords(["Schemes","Benefits","Grants","Support"]), sub: "Explore government programmes, benefits and eligibility requirements." },
-  "intellect": { frame: "Discover Bharat’s", words: homeHeroWords(["Patents","Designs","Trademarks","Copyrights"]), sub: "Explore intellectual property, innovation and published records." },
+  "ip": { frame: "Discover Bharat’s", words: homeHeroWords(["Patents","Designs","Trademarks","Copyrights"]), sub: "Explore intellectual property, innovation and published records." },
   "geography": { frame: "Explore Bharat’s", words: homeHeroWords(["Regions","Districts","Communities","Governance"]), sub: "Discover places, population, representatives and public administration." },
   "statistics": { frame: "Understand Bharat through", words: homeHeroWords(["Data","Trends","Surveys","Indicators"]), sub: "Explore national and regional statistics through authoritative datasets." },
 };

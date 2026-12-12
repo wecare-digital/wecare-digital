@@ -16,7 +16,7 @@ const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   '/bharat-search/jan-suvidha': [ HOME, here( 'Jan Suvidha' ) ],
   '/bharat-search/registry': [ HOME, here( 'Registry' ) ],
   '/bharat-search/yojana': [ HOME, here( 'Yojana' ) ],
-  '/bharat-search/intellect': [ HOME, here( 'Intellect' ) ],
+  '/bharat-search/ip': [ HOME, here( 'IP' ) ],
   '/bharat-search/geography': [ HOME, here( 'Geography' ) ],
   '/bharat-search/statistics': [ HOME, here( 'Statistics' ) ],
   '/atmos/mattercount': [ HOME, here( 'MatterCount' ) ],

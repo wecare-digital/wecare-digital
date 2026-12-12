@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
 import { PUBLIC_NAV_COLUMNS } from '../lib/publicNavigation';
-import { buildPublicShopShelf, cataloguePaletteBySlug, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
+import { buildPublicShopShelf, bharatSearchDiscoveryListings, cataloguePaletteBySlug, pinContributionLast, type ShopDisplayListing } from '../lib/publicCatalogueOrder';
 import RotatingHero from './RotatingHero';
 import PageShell from './public/PageShell';
 import BlogSearch from './BlogSearch';
@@ -76,6 +76,7 @@ function shopCategory(listing: ShopListing) {
   if(href.startsWith('/niji-setu/')||listing.slug==='niji-setu')return 'Identity';
   if(href==='/udyam-bids/')return 'Business';
   if(href==='/get-kosh/')return 'Finance';
+  if(href.startsWith('/bharat-search/'))return 'Bharat Search';
   if(listing.slug==='contribute')return 'Community';
   if(['merchandise','kiosk'].includes(listing.slug)||href.endsWith('#service=referral'))return 'Partner';
   if(href.startsWith('/orders/'))return 'Customer services';
@@ -85,7 +86,8 @@ function shopCategory(listing: ShopListing) {
 // yet have a published commerce listing. Registered draft SKUs are display/search only;
 // never invent a SKU, imply booking/launch availability, or feed drafts into cart/payment.
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
-  { slug:'atmos-mattercount', name:'MatterCount', blurb:'Environmental records and sustainability tracking. Scope and availability are being defined.', href:'/atmos/mattercount/', discoveryStatus:'Pricing not listed', source:'catalogue' },
+  ...bharatSearchDiscoveryListings(),
+  { slug:'atmos-mattercount', name:'MatterCount', blurb:'Explore environmental records, emissions estimates and sustainability tools.', href:'/atmos/mattercount/', discoveryStatus:'Free tool', source:'catalogue' },
   { slug:'elsewhere-air', name:'Elsewhere · Air', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/air/', discoveryStatus:'Pricing not listed', source:'catalogue' },
   { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Pricing not listed', source:'catalogue' },
   { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Pricing not listed', source:'catalogue' },

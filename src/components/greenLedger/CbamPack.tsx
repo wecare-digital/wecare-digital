@@ -176,11 +176,11 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
       <section className="gl-intro" aria-label="Import CBAM data">
         <details className="gl-import gl-no-print gl-import-disclosure">
           <summary data-public-disclosure="action" data-public-disclosure-chevron="">Import data</summary>
-          <label htmlFor="gl-import-file-cbam" className="gl-label">Open a saved data list (JSON file)</label>
-          <input id="gl-import-file-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportPack } />
+          <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="gl-import-file-cbam" className="gl-label">Open a saved data list (JSON file)</label>
+          <input id="gl-import-file-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportPack } /></div>
 
-          <label htmlFor="gl-import-calculator-cbam" className="gl-label">Copy energy rows from an energy calculator file (JSON)</label>
-          <input id="gl-import-calculator-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportCalculator } />
+          <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="gl-import-calculator-cbam" className="gl-label">Copy energy rows from an energy calculator file (JSON)</label>
+          <input id="gl-import-calculator-cbam" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImportCalculator } /></div>
 
         </details>
         { notice ? (

@@ -154,8 +154,8 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
     <div className="gl-wrap">{confirmDialog}
       <section className="gl-intro" aria-label="Import inventory">
         <div className="gl-import gl-no-print">
-          <label htmlFor="gl-import-file-s12" className="gl-label">Open a saved inventory (JSON file)</label>
-          <input id="gl-import-file-s12" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } />
+          <div className="public-outlined-field" data-public-integrated-field=""><label htmlFor="gl-import-file-s12" className="gl-label">Open a saved inventory (JSON file)</label>
+          <input id="gl-import-file-s12" className="gl-file" data-public-file-field="" type="file" accept="application/json,.json" onChange={ onImport } /></div>
 
         </div>
         { notice ? (

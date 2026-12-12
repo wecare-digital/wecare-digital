@@ -336,9 +336,9 @@
       "description": "India geospatial maps and data"
     },
     "odop": {
-      "name": "One District One Product",
-      "url": "https://www.india.gov.in/",
-      "description": "National Portal of India; Explore India includes ODOP"
+      "name": "DPIIT — One District One Product",
+      "url": "https://data.gov.in/catalog/one-district-one-product",
+      "description": "Official district product catalogue and product descriptions"
     },
     "udise": {
       "name": "UDISE+",
@@ -584,6 +584,16 @@
       "name": "Ministry of Home Affairs — Jammu & Kashmir and Ladakh Affairs",
       "url": "https://www.mha.gov.in/jammu-kashmir-ladakh-affairs",
       "description": "Reorganised UT population and administrative background."
+    },
+    "gi-register": {
+      "name": "GI Registry — Registered Geographical Indications",
+      "url": "https://ipindia.gov.in/geographical-indications-track-application-list-of-registered-geographical-indications-and-authorised-users-part-a-register-list-of-registered-gi-of-india",
+      "description": "Official consolidated and state-wise registration lists"
+    },
+    "incredible-india": {
+      "name": "Incredible India",
+      "url": "https://www.incredibleindia.gov.in/en/experiences",
+      "description": "Tourism destinations, heritage, nature, rural and cultural experiences"
     }
   },
   "pages": [
@@ -1631,8 +1641,8 @@
       ]
     },
     {
-      "id": "intellect",
-      "name": "Intellect",
+      "id": "ip",
+      "name": "IP",
       "description": "Find patents, trademarks, designs and related intellectual property information at official sources.",
       "placeholder": "Search intellectual property…",
       "tabs": [
@@ -1710,7 +1720,8 @@
           "description": "Find geographical indication information at IP India.",
           "sourceIds": [
             "iphome",
-            "ip"
+            "ip",
+            "gi-register"
           ],
           "keywords": [
             "GI geographical indication"
@@ -1759,8 +1770,8 @@
     {
       "id": "geography",
       "name": "Geography",
-      "description": "Explore places, population, elected representatives, public offices and government administration across Bharat.",
-      "placeholder": "Search places, offices, representatives…",
+      "description": "Explore places, population, public administration, representatives, district products and tourism across Bharat.",
+      "placeholder": "Search places, offices, representatives, products, tourism…",
       "tabs": [
         {
           "id": "my-area",
@@ -2151,15 +2162,55 @@
         },
         {
           "id": "odop",
-          "label": "ODOP",
+          "label": "District Product",
           "contextLabel": "Discover",
-          "description": "Explore One District One Product information at the National Portal.",
+          "description": "Discover local products, crafts and industries across Bharat.",
           "sourceIds": [
             "odop",
-            "india"
+            "india",
+            "gi-register",
+            "iphome",
+            "lgd"
           ],
           "keywords": [
-            "ODOP local product district"
+            "ODOP",
+            "One District One Product",
+            "district product",
+            "local products",
+            "handicrafts",
+            "handloom",
+            "district industries",
+            "GI products",
+            "GI tag",
+            "geographical indication",
+            "registered GI",
+            "traditional products",
+            "product origin"
+          ]
+        },
+        {
+          "id": "tourism",
+          "label": "Tourism",
+          "contextLabel": "Discover",
+          "description": "Explore destinations, attractions, heritage, festivals, nature, rural tourism and cultural experiences across Bharat.",
+          "sourceIds": [
+            "tourism",
+            "incredible-india",
+            "culture",
+            "lgd"
+          ],
+          "keywords": [
+            "tourist places",
+            "destinations",
+            "attractions",
+            "heritage",
+            "festivals",
+            "pilgrimage",
+            "ecotourism",
+            "rural tourism",
+            "craft tourism",
+            "cultural tourism",
+            "travel"
           ]
         },
         {
