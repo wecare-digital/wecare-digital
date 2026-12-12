@@ -1,7 +1,7 @@
 /** Shop shelf copy only. Keep the complete catalogue descriptions and payment
  * metadata in their existing sources. These short, reviewed phrases are not
  * product scope, publication or checkout authority. */
-export const SHOP_CARD_DESCRIPTION_MAX = 60;
+export const SHOP_CARD_DESCRIPTION_MAX = 50;
 const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "anew": "Written reflection on a personal decision",
   "atmos-mattercount": "Environmental records and free emissions tools",
@@ -41,7 +41,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "request-pickup": "Arrange paperwork collection",
   "ritual-guru-diy-puja-kit": "Puja essentials and checklist",
   "ritual-guru-puja-guidance": "Step-by-step self-led puja guidance",
-  "ritual-guru-ritva": "Traditional Panchang, astrology and Vastu guidance",
+  "ritual-guru-ritva": "Panchang, astrology and Vastu guidance",
   "sehat": "Medical travel and appointment planning",
   "shipments-track": "Track your shipment",
   "submit-request": "Raise a request for an existing order",

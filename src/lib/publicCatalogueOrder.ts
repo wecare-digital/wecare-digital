@@ -84,11 +84,6 @@ export function buildPublicShopShelf(
     }
     const nextFamily = [...family,link.label];
     for (const child of link.children || []) visit(child, nextFamily, request);
-    // Retired non-navigable identity retained only while its family is in the menu.
-    if (link.shopIdentitySlug) {
-      const identity = known.find(row => row.slug === link.shopIdentitySlug);
-      if (identity) add(identity);
-    }
   };
   roots.forEach(({link,request})=>visit(link, [], request));
   const contribution = known.find(row => row.slug === 'contribute' && keyFor(row.href) === '/shop/contribute')

@@ -29,7 +29,7 @@ function shopCategory(listing: ShopListing) {
   if(href.startsWith('/aastha/'))return 'Culture';
   if(href==='/anew/')return 'Reflection';
   if(href.startsWith('/hunar/'))return 'Skills';
-  if(href.startsWith('/niji-setu/')||listing.slug==='niji-setu')return 'Identity';
+  if(href.startsWith('/niji-setu/'))return 'Identity';
   if(href==='/udyam-bids/')return 'Business';
   if(href==='/get-kosh/')return 'Finance';
   if(href.startsWith('/bharat-search/'))return 'Bharat Search';
@@ -66,8 +66,6 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
   slug:item.id, name:REQUEST_NAMES[item.id], sku:REQUEST_SKUS[item.id],
   blurb:item.description, href:orderRequestMenuHref(item.label, '/orders/'), source:'catalogue',
 }));
-// Retain the master identity in the catalogue without reviving the retired public route.
-const UNAVAILABLE_LISTING: ShopListing = { slug:'niji-setu', name:'Niji Setu', sku:'NJS5K8Q3', blurb:'Currently unavailable for purchase.', href:'/shop/', source:'catalogue' };
 
 interface ShopListingViewProps {
   /** This page's slice, in order. */
@@ -102,7 +100,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
 
   const shelfListings = useMemo( () => buildPublicShopShelf(
     PUBLIC_NAV_COLUMNS,
-    [...allListings, ...REQUEST_LISTINGS, ...(allListings.some(row => row.slug === 'niji-setu') ? [] : [UNAVAILABLE_LISTING])],
+    [...allListings, ...REQUEST_LISTINGS],
     DISCOVERY_LISTINGS,
     orderRequestMenuHref,
   ), [ allListings ] );
@@ -177,9 +175,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 { shopCardPrice(listing.slug, registeredShopSku(listing)) && <p className="shop-card-price">{ shopCardPrice(listing.slug, registeredShopSku(listing)) }</p> }
                 { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
-                { listing.slug !== 'niji-setu' && <div className="shop-card-actions">
+                <div className="shop-card-actions">
                   <Link className="shop-card-action" data-wc-action="primary" data-wc-action-arrow="" href={ listing.href } prefetch={ false } aria-label={ ( listing.href.startsWith('/orders/') ? 'Open in Orders: ' : 'Open ' ) + listing.name }>Open</Link>
-                </div> }
+                </div>
               </article>
             ) ) }
           </section>

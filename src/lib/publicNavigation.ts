@@ -13,8 +13,6 @@ export interface NavLink {
   searchTerms?: string[];
   /** Child destinations shown directly beneath this family item. */
   children?: NavLink[];
-  /** Existing retired catalogue identity, retained only with its menu family. */
-  shopIdentitySlug?: string;
   /** True for absolute URLs off this app. Same tab either way. */
   external?: boolean;
 }
@@ -120,7 +118,6 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
           },
           {
             label: 'Niji Setu',
-            shopIdentitySlug: 'niji-setu',
             searchTerms: [ 'identity', 'bio', 'invoicing' ],
             children: [
               { label: 'Parichay', href: '/niji-setu/parichay/', match: '/niji-setu/parichay', searchTerms: [ 'bio', 'digital identity', 'profile', 'links' ] },
