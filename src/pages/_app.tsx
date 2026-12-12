@@ -400,7 +400,7 @@ const PUBLIC_PAGE_META: Record<string, {
   '/bharat-search/registry': { name: 'Registry', type: 'WebPage', description: 'Find official business, professional and institutional registers and verification services.' },
   '/bharat-search/yojana': { name: 'Yojana', type: 'WebPage', description: 'Discover government schemes by topic and use official portals to check eligibility, benefits and applications.' },
   '/bharat-search/ip': { name: 'IP', type: 'WebPage', description: 'Find patents, trademarks, designs and related intellectual property information at official sources.' },
-  '/bharat-search/geography': { name: 'Geography', type: 'WebPage', description: 'Explore places, population, public administration, representatives, district products, geographical indications and tourism across Bharat.' },
+  '/bharat-search/geography': { name: 'Geography', type: 'WebPage', description: 'Explore places, population, public administration, representatives, district products and tourism across Bharat.' },
   '/bharat-search/statistics': { name: 'Statistics', type: 'WebPage', description: 'Find authoritative national, state and sectoral statistical datasets and survey resources.' },
   '/atmos/mattercount': { name: 'MatterCount', type: 'WebPage', description: 'Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one workspace.' },
   '/contact': { name: 'Contact', type: 'ContactPage', description: 'Submit, amend or track a request, drop documents, or leave a review.' },

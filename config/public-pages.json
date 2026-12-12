@@ -257,7 +257,7 @@
       "path": "/bharat-search/geography",
       "group": "services",
       "name": "Geography",
-      "description": "Explore places, population, public administration, representatives, district products, geographical indications and tourism across Bharat."
+      "description": "Explore places, population, public administration, representatives, district products and tourism across Bharat."
     },
     {
       "path": "/bharat-search/statistics",
