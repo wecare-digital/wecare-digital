@@ -231,6 +231,8 @@ assert.ok(page.includes('--nc-weather-surface:var(--public-weather-surface)') &&
 assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));
 assert.ok(source.includes('grid-area:guidance;background:var(--nc-health-surface,#f2f7e1)'));
 assert.ok(referencePanel.includes('role="group" aria-label="Weather measurement units"'));
+assert.ok(referencePanel.includes('Air &amp; weather now') && referencePanel.includes('nc-current-air') && referencePanel.includes('nc-current-weather'));
+assert.ok(source.includes('<Tabs variant="main" className="nc-detail-tabs"'));
 assert.ok(!block03.includes('className="vl-v10-scene-heading nc-v13-unitbar"'));
 assert.ok(source.includes('const groupedWeatherMeasurements') && block03.includes('groupedWeatherMeasurements.map'));
 assert.ok(clockSource.includes('.vl-clock:after') && clockSource.includes('viewBox="0 0 400 200"'));

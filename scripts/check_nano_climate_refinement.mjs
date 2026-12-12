@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-// Ensure both utility panels remain visible and no second tab or redundant labels return.
+// World time remains. Currency and route were retired.
 const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
 const globe = readFileSync('public/vayulok-globe.html', 'utf8');
 const localSource = readFileSync('src/components/VayuLokLocalCities.ts', 'utf8');
@@ -12,18 +12,17 @@ const localRows = JSON.parse(localSource.split('const LOCAL_CITIES = ')[1].split
 const globeRows = [...globe.matchAll(/\{id:'([^']+)',\s+name:'([^']+)',\s+lat:\s*([-\d.]+),\s+lon:\s*([-\d.]+),\s+timeZone:'([^']+)'/g)];
 assert.equal(localRows.length, globeRows.length);
 assert.deepEqual(localRows.map(({name,lat,lng,timeZone})=>[name,lat,lng,timeZone]),globeRows.map(m=>[m[2],Number(m[3]),Number(m[4]),m[5]]));
-const utilities = source.slice(source.indexOf('<section className="vl-live-tools"'), source.indexOf('{ ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">'));
+const utilities = source.slice(source.indexOf('<section className="vl-live-tools"'), source.indexOf('<VayuLokCompare key='));
 assert.ok(utilities.includes('id="vl-live-world-title"'));
-assert.ok(utilities.includes('id="vl-live-currency-title"'));
-assert.ok(utilities.includes('</svg>Currency</h2>'));
-assert.ok(!utilities.includes('Currency converter'));
-assert.equal((utilities.match(/compactCurrency/g) || []).length, 2);
+assert.ok(!utilities.includes('vl-live-currency-title') && !utilities.includes('Check route'));
+assert.ok(utilities.includes('<NanoClimateHistoryOffer'));
+assert.doesNotMatch(source,/\b(?:loadFxRate|checkRoute|FX_API_BASE|currencyPanelRef)\b/);
 assert.ok(!utilities.includes('role="tabpanel"'));
 assert.ok(!utilities.includes('Local time &amp; currency'));
 assert.ok(!utilities.includes('<span>From place</span>'));
 assert.ok(!utilities.includes('<span>To place</span>'));
 assert.ok(!source.includes('const [ toolTab,'));
-assert.ok(source.includes('observer.observe( panel )'));
+assert.ok(source.includes('data-nc-combined='));
 assert.ok(!source.includes('Weather warnings unavailable.'));
 assert.ok(source.includes("weatherAlertStatus === 'active' && weatherAlerts.length > 0"));
 for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLokWeatherTimeline.tsx','vl-timeline-selected']]) {
@@ -154,7 +153,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('weatherLayerLocation'));
  assert.ok(source.includes("setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation )"));
  assert.ok(!source.includes('>Map view<'));
- assert.ok(source.includes('<VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />'),'Current and detailed readings have visible source-credit');
+ assert.ok(source.includes('<VayuLokAttribution type="air" regionCode={place.regionCode}/>') && source.includes('<VayuLokAttribution type="weather" regionCode={place.regionCode}/>'),'Both current and detailed readings retain source-credit');
  assert.ok(source.includes('height:clamp(320px,30vw,440px);min-height:240px'));
  assert.ok(!source.includes("grid-template-areas:'hero map'"));
  assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));

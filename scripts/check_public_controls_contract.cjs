@@ -94,7 +94,7 @@ const publicSelect=read('src/components/ui/Select.tsx');
 assert.ok(has(publicSelect, 'className="public-select-search" data-public-picker-search=""'),'Checkout selector opts into shared search');
 assert.ok(!/className="public-select-search"[^>]*>\s*<svg/.test(publicSelect),'No leading magnifier in public Select');
 assert.ok(has(read('src/pages/auth.tsx'), 'className="country-search" data-public-picker-search=""'),'Country search shares picker shell');
-assert.ok(/<SearchableLocationField\s*className="vl-live-utility-search"\s*size="standard"/.test(climate) && has(read('src/components/ui/SearchableLocationField.tsx'), 'data-public-search-field={ size }'),'Optional route uses shared search');
+assert.ok(!climate.includes('className="vl-live-utility-search"') && !climate.includes('vl-live-route-check"'),'Retired route lookup has no interactive control');
 assert.ok(has(publicSelect, 'No matching items') && has(publicSelect, 'public-select-count') && has(publicSelect, 'aria-activedescendant'),'Preserve real result, empty and keyboard states');
 assert.ok(!climate.includes('.vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight);opacity:1}'),'World time must not override focused placeholder');
 console.log('Shared public controls contract passed.');

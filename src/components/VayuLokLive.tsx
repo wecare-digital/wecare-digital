@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import Button from './ui/Button';
+import Tabs from './ui/Tabs';
+import NanoClimateHistoryOffer from './public/NanoClimateHistoryOffer';
 import Image from 'next/image';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import SearchableLocationField from './ui/SearchableLocationField';
@@ -20,7 +22,7 @@ import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
 import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
 import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
 import IconButton from './ui/IconButton';
-import PublicSearchDropdown, { PublicLimeArrow } from './PublicSearchDropdown';
+import { PublicLimeArrow } from './PublicSearchDropdown';
 import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
 import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
 import {
@@ -28,7 +30,6 @@ import {
   VayuLokFreshnessStamp,
   VayuLokUiStyles,
 } from './VayuLokUiPrimitives';
-import { API_BASE } from '../config/constants';
 import { publicActionText } from '../lib/publicActionNotices';
 
 /**
@@ -60,13 +61,9 @@ import { publicActionText } from '../lib/publicActionNotices';
 import type {
   AirPoint,
   AirState,
-  CurrencySide,
-  FxRateState,
   LocationTimeState,
   PlaceState,
-  RouteResultState,
   SearchResult,
-  UtilityPlaceSlot,
   VayuLokExternalLocation,
   VayuLokLiveProps,
   WeatherAlertRow,
@@ -84,8 +81,6 @@ import {
   DEFAULT_PLACE,
   DEFAULT_WORLD_TIME_DESTINATION,
   weatherPrecipitationMapType,
-  FALLBACK_CURRENCY_CODES,
-  FX_API_BASE,
   FX_RATE_TTL_MS,
   INDIA_OVERVIEW_BOUNDS,
   LOCATION_MARKER_ICON,
@@ -94,7 +89,6 @@ import {
   MATERIAL_SYMBOL_PATHS,
   PENDING_LOCATION_TIME,
   PM25_HEATMAP_MAP_TYPE,
-  ROUTE_REQUEST_ENABLED,
   SEARCH_DEBOUNCE_MS,
   UNAVAILABLE_LOCATION_TIME,
   WEATHER_ALERT_REGION_CODES,
@@ -109,7 +103,6 @@ import {
   formatTimelineDayLabel,
   formatTimelineHourLabel,
   formatCompactTimelinePointLabel,
-  formatReferenceDate,
   weatherHoursOnDay,
   weatherHoursForDay,
   weatherForecastDayLabel,
@@ -117,7 +110,6 @@ import {
   aqiCategory,
   clamp,
   coordinatePlace,
-  directDistanceKm,
   dominantPollutantLabel,
   formatHistoryPointLabel,
   formatLocationClock,
@@ -128,8 +120,6 @@ import {
   pruneReadingCache,
   apiTimestamp,
   relativeAgeLabel,
-  routeDistanceLabel,
-  routeDurationLabel,
   severityFromCategory,
   timeZoneShortLabel,
   unitTermLabel,
@@ -174,6 +164,8 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
   Pressure: 'M4 19a9 9 0 1 1 16 0H4ZM12 15l4-5M5 12h2m5-6v2m5 4h2',
   'Cloud cover': 'M6 18a4 4 0 1 1 0-8 6 6 0 0 1 11-2 5 5 0 1 1 1 10Z',
 };
+
+type UtilityPlaceSlot = 'world-from' | 'world-to';
 
 // Retain the legacy layout only as an explicit rollback option.
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
@@ -286,11 +278,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const [ open, setOpen ] = useState( false );
   const [ active, setActive ] = useState( -1 );
 
-  // Both utilities remain mounted below either climate mode; currency loading is deferred.
-  const [ currencyReady, setCurrencyReady ] = useState( false );
+  // World time is the only remaining general utility.
   const [ healthPersonaId, setHealthPersonaId ] = useState( 'general' );
   const [ utilityQueries, setUtilityQueries ] = useState<Record<UtilityPlaceSlot, string>>( {
-    'world-from': '', 'world-to': '', 'route-from': '', 'route-to': '',
+    'world-from': '', 'world-to': '',
   } );
   const [ utilityResults, setUtilityResults ] = useState<SearchResult[]>( [] );
   const [ utilityOpenSlot, setUtilityOpenSlot ] = useState<UtilityPlaceSlot | null>( null );
@@ -298,23 +289,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const [ utilitySearchStatus, setUtilitySearchStatus ] = useState<'idle' | 'searching' | 'no-results' | 'unavailable'>( 'idle' );
   const [ worldSource, setWorldSource ] = useState<WorldTimeDestination | null>( null );
   const [ worldDestination, setWorldDestination ] = useState<WorldTimeDestination>( DEFAULT_WORLD_TIME_DESTINATION );
-  const [ routeFrom, setRouteFrom ] = useState<PlaceState | null>( null );
-  const [ routeTo, setRouteTo ] = useState<PlaceState | null>( null );
-  const [ routeResult, setRouteResult ] = useState<RouteResultState | null>( null );
-  const [ routeLoading, setRouteLoading ] = useState( false );
-  const [ routeError, setRouteError ] = useState( false );
-
-  const [ fxAmount, setFxAmount ] = useState( '1' );
-  const [ fxBase, setFxBase ] = useState( 'USD' );
-  const [ fxQuote, setFxQuote ] = useState( 'INR' );
-  // Currency choices come from the rate provider when the converter approaches the viewport.
-  // The compact fallback list is provider-safe and keeps the control usable if that catalogue
-  // request is temporarily unavailable. No browser-wide Intl catalogue is exposed.
-  const [ currencyCodes, setCurrencyCodes ] = useState<string[]>( FALLBACK_CURRENCY_CODES );
-  const currencyCodeSet = useMemo( () => new Set( currencyCodes ), [ currencyCodes ] );
-  const [ fxRate, setFxRate ] = useState<FxRateState | null>( null );
-  const [ fxLoading, setFxLoading ] = useState( false );
-  const [ fxError, setFxError ] = useState( false );
   const [ deferredDataReady, setDeferredDataReady ] = useState( false );
 
   // Bumped by the map-failed "Try again" button to re-run the map init + timeout effects.
@@ -374,10 +348,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const utilitySearchTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
   const utilitySearchSeqRef = useRef( 0 );
   const utilityAutocompleteTokenRef = useRef<unknown>( null );
-  const fxRateCache = useRef<Record<string, FxRateState>>( {} );
-  const fxRequestSeqRef = useRef( 0 );
-  const currencyCatalogLoadedRef = useRef( false );
-  const currencyPanelRef = useRef<HTMLElement | null>( null );
   const historyPanelRef = useRef<HTMLElement | null>( null );
   // A documented provider tile overlay is constructed only when explicitly selected,
   // and detached on map/mode changes or unmount. The keyless path never constructs it.
@@ -1982,117 +1952,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     );
   };
 
-  const loadFxRate = useCallback( async ( base: string, quote: string ) => {
-    const pair = `${base}/${quote}`;
-    const seq = ++fxRequestSeqRef.current;
-    if ( base === quote ) {
-      const same: FxRateState = { base, quote, rate: 1, date: new Date().toISOString().slice( 0, 10 ), ts: Date.now() };
-      fxRateCache.current[ pair ] = same;
-      setFxRate( same );
-      setFxLoading( false );
-      setFxError( false );
-      return;
-    }
-    const cached = fxRateCache.current[ pair ];
-    if ( cached && Date.now() - cached.ts < FX_RATE_TTL_MS ) {
-      setFxRate( cached );
-      setFxLoading( false );
-      setFxError( false );
-      return;
-    }
-    setFxLoading( true );
-    setFxError( false );
-    try {
-      const response = await fetch(
-        `${FX_API_BASE}/rate/${encodeURIComponent( base.toLowerCase() )}/${encodeURIComponent( quote.toLowerCase() )}`,
-        { cache: 'no-store', headers: { Accept: 'application/json' } },
-      );
-      const data = response.ok ? await response.json() : null;
-      const rate = typeof data?.rate === 'number' || ( typeof data?.rate === 'string' && data.rate.trim() ) ? Number( data.rate ) : NaN;
-      if ( !Number.isFinite( rate ) || rate <= 0 ) throw new Error( 'invalid rate' );
-      const next: FxRateState = {
-        base,
-        quote,
-        rate,
-        date: typeof data?.date === 'string' ? data.date : '',
-        ts: Date.now(),
-      };
-      fxRateCache.current[ pair ] = next;
-      if ( seq === fxRequestSeqRef.current ) setFxRate( next );
-    } catch {
-      if ( seq === fxRequestSeqRef.current ) setFxError( true );
-    } finally {
-      if ( seq === fxRequestSeqRef.current ) setFxLoading( false );
-    }
-  }, [] );
-
-  useEffect( () => {
-    if ( currencyReady ) return;
-    const panel = currencyPanelRef.current;
-    if ( !panel ) return;
-    if ( typeof IntersectionObserver === 'undefined' ) { setCurrencyReady( true ); return; }
-    const observer = new IntersectionObserver( entries => {
-      if ( entries.some( entry => entry.isIntersecting ) ) {
-        setCurrencyReady( true );
-        observer.disconnect();
-      }
-    }, { rootMargin: '160px 0px' } );
-    observer.observe( panel );
-    return () => observer.disconnect();
-  }, [ currencyReady ] );
-
-  useEffect( () => {
-    if ( !currencyReady ) return;
-    void loadFxRate( fxBase, fxQuote );
-  }, [ currencyReady, fxBase, fxQuote, loadFxRate ] );
-
-  useEffect( () => {
-    if ( !currencyReady || currencyCatalogLoadedRef.current ) return;
-    currencyCatalogLoadedRef.current = true;
-    void fetch( `${FX_API_BASE}/currencies`, {
-      cache: 'no-store',
-      headers: { Accept: 'application/json' },
-    } )
-      .then( async response => response.ok ? response.json() : null )
-      .then( data => {
-        const rows = Array.isArray( data ) ? data : [];
-        const codes = rows
-          .map( row => typeof row?.iso_code === 'string' ? row.iso_code.toUpperCase() : '' )
-          .filter( code => /^[A-Z]{3}$/.test( code ) );
-        if ( !codes.length ) {
-          currencyCatalogLoadedRef.current = false;
-          return;
-        }
-        const preferred = [ 'USD', 'INR' ];
-        const seen = new Set<string>();
-        const ordered = [ ...preferred, ...codes ].filter( code => codes.includes( code ) && !seen.has( code ) && seen.add( code ) );
-        setCurrencyCodes( ordered );
-      } )
-      .catch( () => {
-        currencyCatalogLoadedRef.current = false;
-      } );
-  }, [ currencyReady ] );
-
-
   const chooseUtilityPlace = useCallback( async ( slot: UtilityPlaceSlot, result: SearchResult ) => {
     ++utilitySearchSeqRef.current;
     const resolved = await resolveUtilityPlace( result );
     if ( !resolved ) {
       setUtilitySearchStatus( 'unavailable' );
-      return;
-    }
-
-    if ( slot === 'route-from' || slot === 'route-to' ) {
-      if ( slot === 'route-from' ) setRouteFrom( resolved );
-      else setRouteTo( resolved );
-      setRouteResult( null );
-      setRouteError( false );
-      setUtilityQueries( current => ( { ...current, [ slot ]: '' } ) );
-      setUtilityResults( [] );
-      setUtilityOpenSlot( null );
-      setUtilityActive( -1 );
-      setUtilitySearchStatus( 'idle' );
-      utilityAutocompleteTokenRef.current = null;
       return;
     }
 
@@ -2144,83 +2008,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     utilityAutocompleteTokenRef.current = null;
     setUtilityQueries( current => ( { ...current, [ slot ]: transcript } ) );
     void runUtilityPlaceSearch( slot, transcript );
-  };
-
-  const swapRoutePlaces = () => {
-    const nextFrom = routeTo;
-    const nextTo = routeFrom;
-    setRouteFrom( nextFrom );
-    setRouteTo( nextTo );
-    setRouteResult( null );
-    setRouteError( false );
-  };
-
-  const checkRoute = async () => {
-    if ( !ROUTE_REQUEST_ENABLED || !routeFrom || !routeTo || routeLoading ) return;
-    setRouteLoading( true );
-    setRouteError( false );
-    setRouteResult( null );
-    try {
-      const response = await fetch( `${API_BASE}/vayulok/environment`, {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify( {
-          operation: 'route_drive',
-          originLatitude: routeFrom.lat,
-          originLongitude: routeFrom.lng,
-          destinationLatitude: routeTo.lat,
-          destinationLongitude: routeTo.lng,
-        } ),
-      } );
-      const data = response.ok ? await response.json() : null;
-      const row = Array.isArray( data?.routes ) ? data.routes[ 0 ] : null;
-      const distanceMeters = Number( row?.distanceMeters );
-      const durationText = typeof row?.duration === 'string' ? row.duration : '';
-      const durationSeconds = Number( durationText.replace( /s$/, '' ) );
-      if ( !Number.isFinite( distanceMeters ) || !Number.isFinite( durationSeconds ) ) throw new Error( 'invalid route' );
-      setRouteResult( {
-        distanceMeters,
-        durationSeconds,
-        ...( typeof row?.polyline?.encodedPolyline === 'string' ? { encodedPolyline: row.polyline.encodedPolyline } : {} ),
-      } );
-    } catch {
-      setRouteError( true );
-    } finally {
-      setRouteLoading( false );
-    }
-  };
-
-  const swapFxPair = () => {
-    const nextBase = fxQuote;
-    const nextQuote = fxBase;
-    ++fxRequestSeqRef.current;
-    setFxBase( nextBase );
-    setFxQuote( nextQuote );
-    if ( fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote && fxRate.rate > 0 ) {
-      const reciprocal: FxRateState = {
-        base: nextBase,
-        quote: nextQuote,
-        rate: 1 / fxRate.rate,
-        date: fxRate.date,
-        ts: fxRate.ts,
-      };
-      fxRateCache.current[ `${nextBase}/${nextQuote}` ] = reciprocal;
-      setFxRate( reciprocal );
-      setFxError( false );
-    } else {
-      setFxRate( null );
-    }
-  };
-
-  const currencyOptions = useMemo( () => {
-    const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames( [ 'en' ], { type: 'currency' } ) : null;
-    return Array.from( new Set( [ ...currencyCodes, fxBase, fxQuote ] ) ).map( code => ( { key: code, label: names?.of( code ) || code, unit: code } ) );
-  }, [ currencyCodes, fxBase, fxQuote ] );
-  const chooseCurrency = ( side: CurrencySide, code: string ) => {
-    if ( !currencyCodeSet.has( code ) && code !== fxBase && code !== fxQuote ) return;
-    if ( side === 'base' && code !== fxQuote && code !== fxBase ) { setFxBase( code ); setFxRate( null ); }
-    if ( side === 'quote' && code !== fxBase && code !== fxQuote ) { setFxQuote( code ); setFxRate( null ); }
   };
 
   const runSearch = useCallback( async ( text: string ) => {
@@ -2647,8 +2434,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     ...weatherMeasurementSections.map( section => ( { title: section.title, rows: weatherMeasurementRows.filter( item => section.keys.includes( item.k ) ) } ) ),
     { title: 'Other measurements', rows: weatherMeasurementRows.filter( item => !weatherMeasurementSections.some( section => section.keys.includes( item.k ) ) ) },
   ].filter( section => section.rows.length > 0 );
-  const fxNumber = fxAmount.trim() === '' ? NaN : Number( fxAmount );
-  const fxConverted = fxRate && Number.isFinite( fxNumber ) && fxNumber >= 0 ? fxNumber * fxRate.rate : NaN;
   const precipitationAvailable = Boolean( weatherPrecipitationMapType( place ) );
   const locationDetail = place.addr && place.addr !== place.name
     ? ( place.addr.startsWith( place.name + ',' ) ? place.addr.slice( place.name.length + 1 ).trim() : place.addr )
@@ -2667,7 +2452,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       <VayuLokUiStyles />
       { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
       { hero && ( LEGACY_MAP_ENABLED || !heroClock ) && <div className="vl-live-workspace-hero">{ hero }{ LEGACY_MAP_ENABLED && heroClock }</div> }
-      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? detailTab : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
+      <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? detailTab : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
       <div className="nc-v15-hero-frame"><div className="nc-v15-hero-left">
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-copy">{ hero }</div> }
       {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
@@ -2766,8 +2551,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     </span> }
                   </div>
 
-                  {/* A single selected mode drives the hero, readings and existing map layers. */}
-                  <div className="vl-live-air-toggle" data-selected-mode={ detailTab } role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
+                  {/* Combined readings are independent of the detail selector. */}
+                  { !LEGACY_MAP_ENABLED && <div className="nc-detail-selection">
+                    <span className="nc-detail-caption">Forecast, history, comparison and map layers</span>
+                    <Tabs variant="main" className="nc-detail-tabs" ariaLabel="Trends and map layers" activeTab={detailTab}
+                      items={[{id:'air',label:'Air',tabId:'vl-live-air-tab',panelId:detailTab==='air'?'vl-live-air-panel':undefined},{id:'weather',label:'Weather',tabId:'vl-live-weather-tab',panelId:detailTab==='weather'?'vl-live-weather-panel':undefined}]}
+                      onChange={id=>{if(id==='air'||id==='weather')selectDetailTab(id);}} />
+                  </div> }
+                  { LEGACY_MAP_ENABLED && <div className="vl-live-air-toggle" data-selected-mode={ detailTab } role="tablist" aria-label="Air or weather details" onKeyDown={ event => {
                     if ( ![ 'ArrowLeft', 'ArrowRight', 'Home', 'End' ].includes( event.key ) ) return;
                     event.preventDefault();
                     const next = event.key === 'Home' ? 'air' : event.key === 'End' ? 'weather' : detailTab === 'air' ? 'weather' : 'air';
@@ -2807,7 +2598,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                       <svg className="vl-live-mode-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3V1M20 5l2-2M21 11h2M9 5 7 3M14 5a5 5 0 0 1 5 6M6 20a4 4 0 1 1 0-8 6 6 0 0 1 11 2 3 3 0 1 1 1 6Z"/></svg>
                     { !LEGACY_MAP_ENABLED && <span className="vl-live-mode-label">Weather</span> }
                     </button>
-                  </div>
+                  </div> }
                 </div>
 
                         { LEGACY_MAP_ENABLED && detailTab === 'weather' && <div className="vl-live-unit-prefs" role="group" aria-label="Weather measurement units">
@@ -2816,7 +2607,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         </div> }
                         { sharedLocationNotice && <p className="vl-live-shared-location-notice" role="status">{ sharedLocationNotice }</p> }
                         {/* Show actual warnings only; absence of a panel is not an all-clear. */}
-                        { detailTab === 'weather' && weatherAlertStatus === 'active' && weatherAlerts.length > 0 && (
+                        { weatherAlertStatus === 'active' && weatherAlerts.length > 0 && (
                           <section className="vl-live-section vl-live-wx-alerts" aria-label="Weather alerts">
                             <h2 className="vl-live-air-forecast-title">Weather alerts</h2>
                             { weatherAlerts.map( alert => (
@@ -2869,8 +2660,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-clock">{ heroClock }</div> }
       </div>
       { !LEGACY_MAP_ENABLED && <section className="vl-live-current-slot vl-v10-current-panel nc-v13-current" id="vl-live-current-readings" aria-labelledby="nc-v13-current-title">
-        <div className="nc-v13-card-heading"><h2 id="nc-v13-current-title">{ detailTab === 'air' ? 'Current air quality' : 'Current weather' }</h2><small>{ ( detailTab === 'air' ? airAge : weatherAge )?.stale ? 'Older reading · ' : '' }{ ( detailTab === 'air' ? airAge : weatherAge )?.label || 'Update time unavailable' }</small>{ detailTab === 'weather' && <div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button></div> }</div>
-        { detailTab === 'air' ? ( displayAir && <>
+        <h2 id="nc-v13-current-title">Air &amp; weather now</h2>
+        <div className="nc-combined-readings">
+          <article className="nc-current-air" aria-label="Current air quality">
+            <div className="nc-v13-card-heading"><h3>Air quality</h3><small>{airAge?.stale ? 'Older reading · ' : ''}{airAge?.label || 'Update time unavailable'}</small></div>
+            { displayAir ? <>
           <div className="nc-v13-reading-line"><strong className="vl-v10-gauge-number nc-v13-reading-number" data-wc-no-translate="true">{ displayAir.aqiDisplay || String( displayAir.aqi ) }</strong><b>AQI</b></div>
           <div className="vl-v10-category nc-v13-category"><strong>{ currentAirCategory }</strong></div>
           { displayAir.dominant && <p className="vl-v10-support">Dominant pollutant: { dominantPollutantLabel( displayAir.dominant, displayAir.pollutants ) }</p> }
@@ -2884,7 +2678,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           </div> }
           { airPrevious && !historyLoading && <p className="nc-v14-reading-change"><strong data-wc-no-translate="true">{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change, true ) } AQI</strong><span>Since { timelineCompact( airPrevious.time ) }</span></p> }
           { displayAir.updatedAt && Number.isFinite( apiTimestamp( displayAir.updatedAt ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( displayAir.updatedAt ) ) }</small> }
-        </> ) : ( weather && <>
+
+            </> : <p role="status">{dataLoading?'Loading air quality…':!hasSelection?'Choose a place.':publicActionText( airRateLimited ? 'blocked' : 'failure' )}</p> }
+            {displayAir && <VayuLokAttribution type="air" regionCode={place.regionCode}/>}
+          </article>
+          <article className="nc-current-weather" aria-label="Current weather">
+            <div className="nc-v13-card-heading"><h3>Weather</h3><small>{weatherAge?.stale ? 'Older reading · ' : ''}{weatherAge?.label || 'Update time unavailable'}</small><div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button></div></div>
+            {weather ? <>
           <div className="vl-v10-temperature">{ weather.icon && <Image unoptimized src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }<strong className="vl-v10-big-number nc-v13-reading-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? measure( weather.temp, '°C' ) : '—' }</strong></div>
           <p className="vl-v10-support">{ weather.condition }{ typeof weather.isDaytime === 'boolean' && ( weather.condition ? ' · ' : '' ) + ( weather.isDaytime ? 'Daytime' : 'Nighttime' ) }</p>
           { Number.isFinite( weather.feelsLike ) && <p className="vl-v10-support">Feels like { measure( weather.feelsLike, '°C' ) }</p> }
@@ -2892,9 +2692,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           { weatherRange && <div className="vl-v10-range"><p className="vl-v10-support">{ todayRange ? 'Daily forecast range' : 'Past 24 hours' }</p><div className="vl-v10-range-labels"><strong>{ measure( weatherRange.low, '°C' ) }</strong><strong>{ measure( weatherRange.high, '°C' ) }</strong></div><div className="vl-v10-range-track"><PublicProgressIndicator value={ weatherRange.fraction !== null ? weatherRange.fraction * 100 : null } /></div></div> }
           <div className="vl-v10-panel-rule nc-v13-context-rows">{ primaryWeatherRows.filter( item => currentWeatherHighlights.has( item.k ) ).map( item => <div key={ item.k }><span>{ item.k === 'Humidity' ? 'Relative humidity' : 'Wind speed' }</span><b>{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
-        </> ) }
-        { !( detailTab === 'air' ? air : weather ) && <><p role="status">{ dataLoading ? 'Loading current readings…' : !hasSelection ? 'Choose a place.' : ( detailTab === 'air' ? airRateLimited : weatherRateLimited ) ? 'Readings temporarily unavailable.' : 'Data unavailable.' }</p>{ !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }</> }
-        { ( detailTab === 'air' ? displayAir : weather ) && <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } /> }
+
+            </> : <p role="status">{dataLoading?'Loading weather…':!hasSelection?'Choose a place.':publicActionText( weatherRateLimited ? 'blocked' : 'failure' )}</p>}
+            {weather && <VayuLokAttribution type="weather" regionCode={place.regionCode}/>}
+          </article>
+        </div>
+        {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={retryCurrentReadings}>Try again</VayuLokCompactPill>}
       </section> }
       { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">
@@ -2919,23 +2722,22 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           </div> }
         </div> }
       </aside> }
-      { !LEGACY_MAP_ENABLED && detailTab === 'air' && <div className="vl-live-current-guidance nc-v13-health">
+      { !LEGACY_MAP_ENABLED && <div className="vl-live-current-guidance nc-v13-health">
           { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) ? <VayuLokHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> : <><h2>Health guidance</h2><p role="status">{ dataLoading ? 'Loading guidance…' : 'Guidance unavailable.' }</p></> }
         { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) && <VayuLokAttribution type="air" /> }
       </div> }
-      { !LEGACY_MAP_ENABLED && <article className="nc-v13-context" aria-label={ detailTab === 'air' ? 'Current weather' : 'Weather context' }>
-        <div className="nc-v13-card-heading"><h2>{ detailTab === 'air' ? 'Current weather' : 'Weather context' }</h2><small>{ weatherAge?.stale ? 'Older reading · ' : '' }{ weatherAge?.label || '' }</small></div>
+      { !LEGACY_MAP_ENABLED && <article className="nc-v13-context" aria-label="Atmospheric context">
+        <div className="nc-v13-card-heading"><h2>Atmospheric context</h2><small>{ weatherAge?.stale ? 'Older reading · ' : '' }{ weatherAge?.label || '' }</small></div>
         { weather ? <>
-          { detailTab === 'air' && <><div className="nc-v13-weather-temp">{ Number.isFinite( weather.temp ) ? measure( weather.temp, '°C' ) : '—' }</div><div className="nc-v13-weather-condition">{ Number.isFinite( weather.feelsLike ) && <div>Feels like { measure( weather.feelsLike, '°C' ) }</div> }{ weather.condition }</div></> }
-          <div className="nc-v13-context-rows">{ primaryWeatherRows.filter( item => ( detailTab === 'air' ? [ 'Humidity', 'Visibility', 'Wind' ] : [ 'Visibility', 'Precipitation chance', 'UV index', 'Sea-level pressure' ] ).includes( item.k ) ).map( item => <div key={ item.k }><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] || WEATHER_METRIC_ICON_PATHS['Cloud cover'] } /></svg><span>{ item.k === 'Humidity' ? 'Relative humidity' : item.k === 'Wind' ? 'Wind speed' : item.k }</span><b data-wc-no-translate="true">{ item.v }</b></div> ) }</div>
+          <div className="nc-v13-context-rows">{ primaryWeatherRows.filter( item => [ 'Visibility', 'Precipitation chance', 'UV index', 'Sea-level pressure', 'Cloud cover' ].includes( item.k ) ).map( item => <div key={ item.k }><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] || WEATHER_METRIC_ICON_PATHS['Cloud cover'] } /></svg><span>{ item.k === 'Humidity' ? 'Relative humidity' : item.k === 'Wind' ? 'Wind speed' : item.k }</span><b data-wc-no-translate="true">{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
         </> : <p role="status">{ dataLoading ? 'Loading weather…' : publicActionText( 'blocked' ) }</p> }
         { weather && <VayuLokAttribution type="weather" regionCode={ place.regionCode } /> }
       </article> }
-      { !LEGACY_MAP_ENABLED && ( detailTab === 'air' ? air && displayAir && air.pollutants.length > 0 : weather ) && (
-        <section className="vl-live-environment-details nc-v10-measurements" aria-label={ detailTab === 'air' ? 'Pollutant concentrations' : 'Detailed weather conditions' }>
-          <div className="nc-v13-section-head"><h2 className="nc-v10-measure-title">{ detailTab === 'air' ? 'Air pollutants' : 'Atmospheric conditions' }</h2><p>{ detailTab === 'air' ? 'Concentrations in the air at ' : 'Weather measurements at ' }{ place.name }</p></div>
-          { detailTab === 'air' && displayAir ? <div className="nc-v13-pollutant-layout">
+      { !LEGACY_MAP_ENABLED && ( ( air && displayAir && air.pollutants.length > 0 ) || weather ) && (
+        <section className="vl-live-environment-details nc-v10-measurements" aria-label="Air pollutants and atmospheric conditions">
+          <div className="nc-v13-section-head"><h2 className="nc-v10-measure-title">Environmental measurements</h2><p>Air and weather measurements at {place.name}</p></div>
+          { displayAir && air && air.pollutants.length > 0 && <><h3 className="nc-combined-subheading">Air pollutants</h3><div className="nc-v13-pollutant-layout">
             <article className="nc-v13-dominant"><span>Dominant pollutant</span>{ dominantReading ? <><h3>{ dominantReading.label }</h3><div className="nc-v13-dominant-value">{ formatPollutantValue( dominantReading.value, true ) } <small>{ dominantReading.unit }</small></div>{ dominantReading.fullName && <p>{ dominantReading.fullName }</p> }</> : <p>{ displayAir.dominant ? dominantPollutantLabel( displayAir.dominant, displayAir.pollutants ) : 'Not reported' }</p> }</article>
             <div className="nc-v13-measure-table">
               <div className="nc-v13-table-head"><span>Pollutant</span><span>Concentration</span><span>Relative to its recorded peak</span><span /></div>
@@ -2951,7 +2753,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 } ) }
               </ul><p className="nc-v13-table-note">Each bar compares the current reading with its own recorded maximum over the previous 24 hours, where compatible history is available. Not a severity scale.</p>
             </div>
-          </div> : <div className="nc-v13-weather-groups">
+          </div><VayuLokAttribution type="air" regionCode={place.regionCode}/></> }
+          { weather && <><h3 className="nc-combined-subheading">Atmospheric conditions</h3><div className="nc-v13-weather-groups">
             { groupedWeatherMeasurements.map( section => <section key={ section.title } className="nc-v13-measure-table nc-v13-weather-table">
               <h3 className="nc-v13-weather-group-title">{ section.title }</h3><ul className="nc-v10-measure-grid">
               { section.rows.map( item => <li key={ item.k } className="nc-v10-measure">
@@ -2962,8 +2765,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                 { item.k === 'Wind' && windBearing !== null && <div className="nc-v14-wind-compass" role="img" aria-label={ 'Wind from ' + windBearing + ' degrees' }><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9d9e6" strokeWidth="1.5"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="50" y="11">N</text><text x="50" y="96">S</text><text x="9" y="53">W</text><text x="91" y="53">E</text></g><g transform={ 'rotate(' + windBearing + ' 50 50)' }><path d="M50 23L41 53L50 48L59 53Z" fill="#1a1a1a"/><path d="M50 77L41 53L50 48L59 53Z" fill="#a7c8da"/></g><circle cx="50" cy="50" r="2" fill="#1a1a1a"/></svg><small>From { windBearing }°</small></div> }
               </li> ) }</ul>
             </section> ) }
-          </div> }
-          <VayuLokAttribution type={ detailTab } regionCode={ place.regionCode } />
+          </div><VayuLokAttribution type="weather" regionCode={place.regionCode}/></> }
         </section>
       ) }
 
@@ -3156,7 +2958,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
                       <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" }>
                         <section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
-                          <h2 id="vl-live-air-forecast-title" className="vl-live-section-title">Forecast</h2>
+                          <h2 id="vl-live-air-forecast-title" className="vl-live-section-title">Air forecast</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
                             { ( [ 24, 48, 96 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</VayuLokCompactPill> ) }
                           </div> }
@@ -3167,7 +2969,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                           ) : <><p role="status">Air forecast unavailable.</p><VayuLokCompactPill onClick={ retryForecast }>Try again</VayuLokCompactPill></> }
                         </section>
                         <section className="vl-live-section vl-live-history-card" ref={ historyPanelRef } aria-labelledby="vl-live-air-history-title" aria-busy={ !airHistoryRequested || historyLoading }>
-                          <h2 id="vl-live-air-history-title" className="vl-live-section-title">History</h2>
+                          <h2 id="vl-live-air-history-title" className="vl-live-section-title">Air history</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air history range">
                             { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => { setHistoryRange( hours ); setAirHistoryRequested( true ); } }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
                           </div> }
@@ -3254,7 +3056,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         ) }
                         <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" }>
                         <section className="vl-live-section vl-live-unified-forecast" aria-labelledby="vl-live-weather-forecast-title">
-                          <h2 id="vl-live-weather-forecast-title" className="vl-live-section-title">Forecast</h2>
+                          <h2 id="vl-live-weather-forecast-title" className="vl-live-section-title">Weather forecast</h2>
                         { !LEGACY_MAP_ENABLED ? <>
                            { effectiveWeatherPeriod === 0 ? <VayuLokReferenceDaily days={ forecastDays } selectedTime={ selectedDayTime } onSelect={ chooseForecastDay } period={ weatherPeriodControl } units={ climateUnits } formatEvent={ timelineTime } />
                              : weatherForecastLoading || !referenceWeatherHours.length ? <><ReferenceControlRow period={ weatherPeriodControl } metrics={ [] } onMetricChange={ () => {} } /><p className="vl-live-reading-note" role="status">{ weatherForecastLoading ? 'Loading hourly forecast…' : 'Hourly forecast unavailable.' }</p></>
@@ -3345,7 +3147,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         </> }
                          </section>
                         <section className="vl-live-section vl-live-history-card" ref={ historyPanelRef } aria-labelledby="vl-live-weather-history-title" aria-busy={ !weatherHistoryRequested || weatherHistoryLoading }>
-                          <h2 id="vl-live-weather-history-title" className="vl-live-section-title">History</h2>
+                          <h2 id="vl-live-weather-history-title" className="vl-live-section-title">Weather history</h2>
                           { LEGACY_MAP_ENABLED && <p className="vl-live-reading-note">Last 24 hours</p> }
                            { !LEGACY_MAP_ENABLED && ( !weatherHistoryRequested || weatherHistoryLoading || !weatherHistory.length ) && <ReferenceControlRow period={ weatherHistoryPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
                           { LEGACY_MAP_ENABLED && !weatherHistoryLoading && ( tempPrevious || humidityPrevious ) && <div className="vl-live-history-change">{ tempPrevious && <p>Temperature vs { timelineCompact( tempPrevious.time ) }: <strong>{ tempPrevious.change > 0 ? '+' : '' }{ measure( tempPrevious.change, '°C', true ) }</strong></p> }{ humidityPrevious && <p>Humidity vs { timelineCompact( humidityPrevious.time ) }: <strong>{ humidityPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( humidityPrevious.change ) } pp</strong></p> }</div> }
@@ -3437,7 +3239,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           </section>
         </div>
 
-        <section className="vl-live-tools" aria-label="World time and currency">
+        <section className="vl-live-tools" aria-label="World time and historical climate reports">
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
                 <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
@@ -3535,137 +3337,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                     </div>
                   ) }
                 </section>
-                <section className="nc-v10-utility" ref={ currencyPanelRef } aria-labelledby="vl-live-currency-title" onFocusCapture={ () => setCurrencyReady( true ) } onPointerDownCapture={ () => setCurrencyReady( true ) }>
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-currency-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18m-4-4 4 4-4 4M21 17H3m4-4-4 4 4 4"/></svg>Currency</h2></div><IconButton icon="swap" appearance="public" onClick={ swapFxPair } ariaLabel="Swap currencies" /></div>
-                  <div className="nc-v10-utility-pair" aria-label="Currency pair">
-                    <div className="nc-v10-utility-pane">
-                      <div className="nc-v10-fx-picker">
-                        <span className="nc-v10-field-label">From</span><PublicSearchDropdown quiet label="Base currency" compactCurrency currencyLayout="stacked" searchPlaceholder="Search currencies" value={ fxBase } options={ currencyOptions.filter( item => item.key !== fxQuote ) } onChange={ code => chooseCurrency( 'base', code ) } />
-                      </div>
-                      <label className="nc-v10-amount-field"><span>Amount</span>
-                        <span className="nc-v10-amount-line"><input type="number" min="0" step="any" inputMode="decimal" value={ fxAmount } onChange={ e => setFxAmount( e.target.value ) } /><small data-wc-no-translate="true">{ fxBase }</small></span>
-                      </label>
-                    </div>
-                    
-                    <div className="nc-v10-utility-pane">
-                      <div className="nc-v10-fx-picker">
-                        <span className="nc-v10-field-label">To</span><PublicSearchDropdown quiet label="Target currency" compactCurrency currencyLayout="stacked" searchPlaceholder="Search currencies" value={ fxQuote } options={ currencyOptions.filter( item => item.key !== fxBase ) } onChange={ code => chooseCurrency( 'quote', code ) } />
-                      </div>
-                      <div className="nc-v10-fx-result" aria-live="polite" aria-busy={ fxLoading }>
-                        { fxLoading ? (
-                          <span>Loading…</span>
-                        ) : fxError ? (
-                          <span>Rate unavailable.</span>
-                        ) : fxRate && fxRate.base === fxBase && fxRate.quote === fxQuote ? (
-                          <>
-                            <span className="nc-v10-amount-label">Converted amount</span>
-                            <strong data-wc-no-translate="true">
-                              { Number.isFinite( fxConverted ) ? fxConverted.toLocaleString( 'en-IN', { style: 'currency', currency: fxQuote, maximumFractionDigits: 6 } ) : '—' }
-                            </strong>
-                            <small data-wc-no-translate="true">1 { fxBase } = { fxRate.rate.toLocaleString( 'en-IN', { maximumFractionDigits: 6 } ) } { fxQuote }{ fxRate.date ? ' · ' + formatReferenceDate( fxRate.date ) : '' }</small>
-                            { !Number.isFinite( fxConverted ) && <span>Enter a valid amount.</span> }
-                          </>
-                        ) : (
-                          <span>—</span>
-                        ) }
-                      </div>
-                    </div>
-                  </div>
-                </section>
+                <NanoClimateHistoryOffer placeName={ place.name } />
             </div>
-            { ROUTE_REQUEST_ENABLED && <div className="vl-live-tools-right">
-              <div className="vl-live-tools-head">
-                <h2 className="vl-live-card-title">Route</h2>
-                <p>Time and distance, at a glance.</p>
-              </div>
-
-              <article className="vl-live-tool-card is-route-tool" aria-label="Route tool">
-                <div className="vl-live-tool-panel">
-                  <div className="vl-live-route-pair">
-                    { ( [ 'route-from', 'route-to' ] as const ).map( slot => {
-                      const selected = slot === 'route-from' ? routeFrom : routeTo;
-                      const label = slot === 'route-from' ? 'From place' : 'To place';
-                      const resultId = `vl-live-${slot}-results`;
-                      return (
-                        <React.Fragment key={ slot }>
-                          <div className="vl-live-route-place">
-                          <span>{ label }</span>
-                          <SearchableLocationField
-                            className="vl-live-utility-search"
-                            size="standard"
-                            label="Search city or PIN code"
-                            value={ utilityQueries[ slot ] }
-                            onChange={ value => onUtilityQueryChange( slot, value ) }
-                            onFocus={ () => {
-                              void ensurePlacesLibrary();
-                              const value = utilityQueries[ slot ];
-                              if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( slot, value );
-                            } }
-                            onKeyDown={ e => onUtilityKeyDown( slot, e ) }
-                            ariaLabel={ `${label} for route` }
-                            placeholder="Search city or pincode"
-                            listId={ resultId }
-                            optionIdPrefix={ `${resultId}-option-` }
-                            listLabel={ `${label} suggestions` }
-                            open={ utilityOpenSlot === slot }
-                            results={ utilityResults }
-                            activeIndex={ utilityActive }
-                            onActiveIndexChange={ setUtilityActive }
-                            onChoose={ result => { void chooseUtilityPlace( slot, result ); } }
-                            status={ utilitySearchStatus }
-                            unavailableText={ publicActionText( 'blocked' ) }
-                            onClear={ () => onUtilityQueryChange( slot, '' ) }
-                            voiceAriaLabel={ `Search ${label.toLowerCase()} by voice` }
-                            onTranscript={ transcript => onUtilityVoice( slot, transcript ) }
-                            hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
-                          />
-                          { selected && (
-                            <>
-                              <strong>{ selected.name }</strong>
-                              <small>{ selected.addr }</small>
-                            </>
-                          ) }
-                          </div>
-                          { slot === 'route-from' && (
-                            <IconButton icon="swap" appearance="public" onClick={ swapRoutePlaces } ariaLabel="Swap route places" />
-                          ) }
-                        </React.Fragment>
-                      );
-                    } ) }
-                  </div>
-
-                  <div className="vl-live-route-result" aria-live="polite">
-                    <Button data-wcs="components-vayuloklive" variant="primary"
-                      className="vl-live-route-check"
-                      aria-busy={ routeLoading || undefined }
-                      disabled={ !routeFrom || !routeTo || routeLoading }
-                      onClick={ () => { void checkRoute(); } }
-                    >
-                      <span>{ routeLoading ? 'Checking route…' : 'Check route' }</span>
-                    </Button>
-                    { routeError && (
-                      <span className="vl-live-route-unavailable" role="status">{ publicActionText( 'blocked' ) }</span>
-                    ) }
-                    { routeResult && routeFrom && routeTo && (
-                      <div className="vl-live-route-metrics">
-                        <div>
-                          <span>Driving time</span>
-                          <strong data-wc-no-translate="true">{ routeDurationLabel( routeResult.durationSeconds ) }</strong>
-                        </div>
-                        <div>
-                          <span>Driving distance</span>
-                          <strong data-wc-no-translate="true">{ routeDistanceLabel( routeResult.distanceMeters ) }</strong>
-                        </div>
-                        <div>
-                          <span>Direct distance</span>
-                          <strong data-wc-no-translate="true">{ directDistanceKm( routeFrom, routeTo ).toFixed( 1 ) } km</strong>
-                        </div>
-                      </div>
-                    ) }
-                  </div>
-                </div>
-              </article>
-            </div> }
           </div>
         </section>
         { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) + ':' + detailTab } place={ place } mode={ detailTab } units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
@@ -5588,6 +5261,26 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
         @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:58px}
+
+        /* Combined current results use stable semantic surfaces in both trend modes. */
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-current{background:var(--public-bg);border:1px solid var(--public-card-hairline);min-width:0;min-height:0;padding:var(--public-card-padding)}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-context{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
+        .nc-v13-current>h2{margin:0;font-size:var(--public-card-size);color:var(--public-heading)}
+        .nc-combined-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);min-width:0}
+        .nc-current-air,.nc-current-weather{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);overflow-wrap:anywhere}
+        .nc-current-air{background:var(--nc-air-surface)}
+        .nc-current-weather{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
+        .nc-current-air h3,.nc-current-weather h3{margin:0;font-size:var(--public-supporting-size);font-weight:650;color:var(--public-heading)}
+        .nc-current-air .nc-v13-reading-number,.nc-current-weather .nc-v13-reading-number{font-size:clamp(32px,4vw,52px);overflow-wrap:anywhere}
+        .nc-combined-subheading{margin-block:var(--space-4) var(--space-3);font-size:var(--public-card-size);color:var(--public-heading)}
+        .nc-detail-selection{min-width:0;display:flex;flex-direction:column;gap:var(--space-1)}
+        .nc-detail-caption{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .nc-detail-selection :global(.nc-detail-tabs){max-width:100%;min-width:0;flex-wrap:wrap}
+        @media(max-width:1100px){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content'}.nc-combined-readings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:500px),(horizontal-viewport-segments:2){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}}
 `}</style>
     </section>
   );
