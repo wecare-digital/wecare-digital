@@ -1,0 +1,120 @@
+{
+  "bucket": "wecare-digital-get",
+  "account": "775261844268",
+  "region": "us-east-1",
+  "purpose": "Live readback evidence only; not a full bucket policy or lifecycle replacement",
+  "policyStatements": [
+    {
+      "Sid": "MaintenanceArchiveRestrictedStaging",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/operations/maintenance-reports/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:root"
+        }
+      }
+    },
+    {
+      "Sid": "HomeFallbackV2DenyNonRootReads",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectAttributes",
+        "s3:GetObjectVersionAttributes",
+        "s3:GetObjectTagging",
+        "s3:GetObjectVersionTagging"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/logs/cloudfront/home-fallback/v2/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:root"
+        }
+      }
+    },
+    {
+      "Sid": "HomeFallbackV2RestrictObjectWrites",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging",
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/logs/cloudfront/home-fallback/v2/*",
+      "Condition": {
+        "StringNotEqualsIfExists": {
+          "aws:PrincipalServiceName": "delivery.logs.amazonaws.com"
+        },
+        "ArnNotEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::775261844268:root"
+        }
+      }
+    },
+    {
+      "Sid": "AWSLogDeliveryWrite",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "delivery.logs.amazonaws.com"
+      },
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/internal/logs/cloudfront/home-fallback/v2/*",
+      "Condition": {
+        "StringEquals": {
+          "s3:x-amz-acl": "bucket-owner-full-control",
+          "aws:SourceAccount": "775261844268"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:logs:us-east-1:775261844268:delivery-source:*"
+        }
+      }
+    },
+    {
+      "Sid": "AWSLogDeliveryAclCheck",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "delivery.logs.amazonaws.com"
+      },
+      "Action": "s3:GetBucketAcl",
+      "Resource": "arn:aws:s3:::wecare-digital-get",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "775261844268"
+        },
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:logs:us-east-1:775261844268:delivery-source:*"
+        }
+      }
+    }
+  ],
+  "lifecycleRules": [
+    {
+      "Expiration": {
+        "Days": 30
+      },
+      "ID": "expire-home-fallback-v2-logs-30d",
+      "Filter": {
+        "Prefix": "secure/d/internal/logs/cloudfront/home-fallback/v2/"
+      },
+      "Status": "Enabled",
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 1
+      }
+    },
+    {
+      "Expiration": {
+        "ExpiredObjectDeleteMarker": true
+      },
+      "ID": "expire-home-fallback-v2-delete-markers",
+      "Filter": {
+        "Prefix": "secure/d/internal/logs/cloudfront/home-fallback/v2/"
+      },
+      "Status": "Enabled"
+    }
+  ]
+}
