@@ -84,7 +84,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
         <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) || 'Amount unavailable' }</span></label> }
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
         <Radio name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
-        <span><strong>{ servicePaymentLabel( payment.sku ) } invoice { payments.slice( index ).filter( item => item.sku === payment.sku ).length }</strong>
+        <span><strong>{ servicePaymentLabel( payment.sku, payment.application ) } invoice { payments.slice( index ).filter( item => item.sku === payment.sku && Boolean( item.application ) === Boolean( payment.application ) ).length }</strong>
           <small>{ date( payment.paidAt ) }</small>
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>

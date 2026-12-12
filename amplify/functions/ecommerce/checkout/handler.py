@@ -1030,7 +1030,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if action == "request-application":
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
-            return _request_record(body, origin, customer=identity.customer_id)
+            return _request_record(body, origin, identity=identity, customer=identity.customer_id)
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
@@ -1669,7 +1669,7 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
 
 
 def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, now: int, *,
-                  f004_scope=None):
+                  f004_scope=None, application=False):
     """Price a basket of `catalogReference` line items into a native QuoteSnapshot.
 
     A line names a ProductsTable product (`catalogItemId`) and variant (`options.variantId`).
@@ -1718,6 +1718,14 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
         # public browser is never pricing authority; unknown variant IDs never fall back to a
         # product's price.
         price = native_cart._unit_price_paise(reader, product_id, variant_id)
+        if application:
+            # A validated attached application is a fixed-price Submit Request subtype.
+            # Its base never changes the ordinary product or its registered Express fee.
+            from lambda_utils.ecommerce import request_applications
+            contract = request_service_contracts.request_service_contract("SUBMIT_REQUEST")
+            if not f004_scope or canonical != [(contract.product_id, contract.sku, 1)]:
+                raise ValueError("INVALID_APPLICATION_CART")
+            price = request_applications.APPLICATION_BASE
         native_lines.append({
             "productId": product_id,
             "variantId": variant_id,
@@ -3504,7 +3512,7 @@ def _website_f003_payment(identity, body, origin, action):
 
 
 
-def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
+def _website_f004_ready(spec=website_submit_request.SUBMIT, *, application=False) -> bool:
     """Read-only handshake with the active post-invoice receiver."""
     try:
         response = _lambda_client().invoke(
@@ -3516,12 +3524,13 @@ def _website_f004_ready(spec=website_submit_request.SUBMIT) -> bool:
         )
         result = json.loads(response["Payload"].read())
         return (not response.get("FunctionError")
-                and result.get("version") == spec.version)
+                and result.get("version") == spec.version
+                and (not application or result.get("applicationVersion") == website_submit_request.APPLICATION_VERSION))
     except Exception:
         return False
 
 
-def _website_f004(identity, body, origin, action, spec=website_submit_request.SUBMIT):
+def _website_f004(identity, body, origin, action, spec=website_submit_request.SUBMIT, *, application=None):
     """Authenticated order-scoped quote, start and status for the F004 website form."""
     from lambda_utils.ecommerce import website_pickup
 
@@ -3531,6 +3540,8 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         return _hardened(cors_response(code, data, origin))
 
     def receiver_ready():
+        if application:
+            return _website_f004_ready(application=True)
         return _website_f004_ready() if spec is website_submit_request.SUBMIT else _website_f004_ready(spec)
 
     allowed = {"action", "selectedOrderNumber"}
@@ -3737,7 +3748,9 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
         # Distinct requests for the same SKU must not share the generic cart's
         # permanent paid-basket lock. The server-owned order and one-use F004
         # key scope the cart; the F004 pointer still excludes concurrent payments.
-        snapshot = _native_quote(identity, line_items, now, f004_scope=[oid, key] if spec is website_submit_request.SUBMIT else [oid, spec.service, key])
+        snapshot = _native_quote(identity, line_items, now,
+                                 f004_scope=[oid, key] if spec is website_submit_request.SUBMIT else [oid, spec.service, key],
+                                 **({"application": True} if application else {}))
         if website_submit_request.quote(snapshot, number)["totalPayablePaise"] != amount:
             return answer(409, {"error": "SERVICE_PRICE_CHANGED"})
         invoice_lines = _website_invoice_lines(snapshot)
@@ -3775,6 +3788,11 @@ def _website_f004(identity, body, origin, action, spec=website_submit_request.SU
             "websiteForm": spec.version, "websiteRequestKey": key,
             "websiteRequestNote": note,
         }
+        if application:
+            if spec is not website_submit_request.SUBMIT or application["order"] != number:
+                raise ValueError("INVALID_APPLICATION_CONTEXT")
+            invoice_lines["lines"][0]["name"] = "Submit Application"
+            attempt_fields["applicationSnapshot"] = json.dumps(application, sort_keys=True)
         if spec is website_submit_request.AMENDMENT:
             attempt_fields["websiteExistingRequest"] = existing_request
         if spec is website_submit_request.PICKUP:
@@ -5385,15 +5403,32 @@ def _release_wa_cart(key: str, token: str) -> None:
                                    'error': type(error).__name__}))
 
 
-def _request_record(body, origin, **principal):
+def _request_record(body, origin, identity=None, **principal):
     from lambda_utils.ecommerce import request_applications
+
+    def checkout(op, key, snapshot, amount):
+        number = body["order"].strip().upper()
+        command = {"selectedOrderNumber": number}
+        if op == "status":
+            command["reconcile"] = True
+        else:
+            command.update(requestKey=key, expectedTotalPaise=amount)
+        if op == "pay":
+            command["note"] = "Application for " + snapshot["reference"] + " · " + snapshot["form"]["title"]
+        action = "request-service-web-" + ("prepare" if op == "pay" else op)
+        result = _website_f004(identity, command, origin, action, application=snapshot)
+        reply = json.loads(result["body"])
+        if result["statusCode"] != 200 or reply.get("requestKey") != key:
+            raise ValueError("APPLICATION_PAYMENT_UNAVAILABLE")
+        return {k: reply[k] for k in ("state", "options", "amountPaise", "supportReference") if k in reply}
+
     try:
         data = request_applications.execute(
             body, _keys_table(), _orders_table(), _table(shared_tables.flow_submissions_table_name()),
             _table("stack-wecare-digital-SecureFilesTable"), attempts=_attempts_table(),
             invoices=_table(shared_tables.invoices_table_name()),
             documents=_table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable"),
-            **principal)
+            checkout=checkout, **principal)
         return _hardened(cors_response(200, data, origin))
     except (ValueError, TypeError, KeyError):
         return _hardened(cors_response(400, {"error": "REQUEST_UNAVAILABLE"}, origin))

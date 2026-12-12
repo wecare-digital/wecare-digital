@@ -6,8 +6,9 @@ const STATUS_LABELS = new Map( [
   [ 'open', 'Received' ], [ 'in_progress', 'In progress' ], [ 'resolved', 'Resolved' ],
   [ 'closed', 'Closed' ], [ 'cancelled', 'Cancelled' ], [ 'submitted', 'Received' ], [ 'awaiting_order_verification', 'In review' ], [ 'pending_confirmation', 'Awaiting pickup confirmation' ],
 ] );
-export type ServicePayment = { referenceId: string; sku: string; amountPaise: number; currency: 'INR'; paidAt: number; requestReference: string; saved: boolean };
-export function servicePaymentLabel ( sku: string ): string {
+export type ServicePayment = { referenceId: string; sku: string; amountPaise: number; currency: 'INR'; paidAt: number; requestReference: string; saved: boolean; application?: boolean };
+export function servicePaymentLabel ( sku: string, application = false ): string {
+  if ( sku === 'RSR7M2P9' && application ) return 'Submit Application';
   return sku === 'SHP7Q4N9' ? 'Pickup Request' : sku === 'RDD9P3M7' ? 'Drop Docs' : sku === 'RAM5Q8K4' ? 'Request Amendment' : 'Submit Request';
 }
 type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]>; trackUnavailable: Record<string, boolean> };
@@ -55,6 +56,7 @@ export function parsePayments ( value: unknown ): ServicePayment[] {
     seen.add( row.referenceId );
     return [ { referenceId: row.referenceId, sku: row.sku, amountPaise: row.amountPaise,
       currency: 'INR' as const, paidAt: row.paidAt, saved: row.saved,
+      ...( row.sku === 'RSR7M2P9' && row.saved && row.application === true ? { application: true } : {} ),
       requestReference: typeof row.requestReference === 'string' && /^WD-(?:SR|AMD|PU)-[A-F0-9]{8}(?:-[A-F0-9]{24})?$/.test( row.requestReference ) ? row.requestReference : '' } ];
   } );
 }

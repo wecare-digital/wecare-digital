@@ -1,14 +1,24 @@
+import Table from '../../components/ui/Table';
+import Button from '../../components/ui/Button';
+import Checkbox from '../../components/ui/Checkbox';
 import React, { useState } from 'react';
-import { API_BASE } from '../../../config/constants';
-import { authFetch } from '../../../api/core';
+import { API_BASE } from '../../config/constants';
+import { authFetch } from '../../api/core';
 
-import type { CustomerRequest, ServicePayment } from '../../orders/CustomerOrderRequests';
-import type { Field } from '../../orders/RequestApplication';
-import { isOrderNumber } from '../../../lib/paymentVocabulary';
+import type { CustomerRequest, ServicePayment } from '../../components/orders/CustomerOrderRequests';
+import type { Field } from '../../components/orders/RequestApplication';
+import WebsiteDropDocsOrders from '../../components/workspace/service/WebsiteDropDocsOrders';
+import RequestDropDocsIndex from '../../components/workspace/service/RequestDropDocsIndex';
+import { useUserRole } from '../../hooks/useUserRole';
+import SEO from '../../components/SEO';
+import Link from 'next/link';
+import { isOrderNumber } from '../../lib/paymentVocabulary';
 
 type RecordView = {
   details: { reference: string; number: string; currency: string; total: string }[];
-  requests: CustomerRequest[];
+  requests: (CustomerRequest & {
+    application?: { reference: string; form: Template; answers: (string | boolean)[] };
+  })[];
   invoices: ServicePayment[];
   reference?: string;
 };
@@ -25,7 +35,6 @@ type Upload = {
   size?: number;
 };
 type Template = { title: string; fields: Field[] };
-type ApplicationState = { assignmentId: string; state: 'assigned' | 'draft' | 'quote_ready'; revision: number; quote?: { totalPaise: number; expiresAt: number; quoteId: string } | null; paymentEnabled: false };
 async function request<T>(body: object): Promise<T> {
   const result = await authFetch(API_BASE + '/ecommerce/checkout', {
     method: 'POST',
@@ -36,10 +45,10 @@ async function request<T>(body: object): Promise<T> {
   return result.json();
 }
 
-export function UploadReservations() {
+function Documents() {
   const [rows, setRows] = useState<Upload[]>([]);
   const [cursor, setCursor] = useState<string | null>('');
-  const source = 'reservations';
+  const [source, setSource] = useState('documents');
   const [filter, setFilter] = useState('');
   const [message, setMessage] = useState('');
   const load = async () => {
@@ -58,11 +67,27 @@ export function UploadReservations() {
     }
   };
   return (
-    <section className="request-workspace" aria-label="Website upload reservations">
-      <h2>Website upload reservations</h2>
+    <section>
+      <h2>Drop Docs</h2>
+      <RequestDropDocsIndex />
       <p>
-        Metadata from upload reservations, including files awaiting security verification and expired reservations. Verification alone does not grant access. These are not proof of payment or file availability.
+        Website and WhatsApp records. Check upload reservations for files still processing. Verification alone
+        does not grant access.
       </p>
+      <select
+        aria-label="Document source"
+        disabled={message === 'Loading…'}
+        value={source}
+        onChange={(e) => {
+          setSource(e.target.value);
+          setRows([]);
+          setCursor('');
+          setMessage('');
+        }}
+      >
+        <option value="documents">Drop Docs records</option>
+        <option value="reservations">Website upload reservations</option>
+      </select>
       <input
         aria-label="Filter loaded uploads"
         placeholder="Filter loaded records"
@@ -70,68 +95,44 @@ export function UploadReservations() {
         onChange={(e) => setFilter(e.target.value)}
       />
       {cursor !== null && (
-        <button disabled={message === 'Loading…'} onClick={load}>
+        <Button disabled={message === 'Loading…'} onClick={load}>
           {cursor ? 'Load next page' : 'Load uploads'}
-        </button>
+        </Button>
       )}
       <p role="status">{message}</p>
       <div style={{ overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              {[
-                'Source',
-                'Customer',
-                'Order / request',
-                'File',
-                'Bytes',
-                'Reference',
-                'Created',
-                'Status',
-                'Payment attempt',
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows
-              .filter((r) => Object.values(r).join(' ').toLowerCase().includes(filter.toLowerCase()))
-              .map((r) => (
-                <tr key={r.id}>
-                  <td>{r.source || 'Website'}</td>
-                  <td>{r.customer}</td>
-                  <td>
-                    {r.order} {r.request}
-                  </td>
-                  <td>{r.name}</td>
-                  <td>{r.size}</td>
-                  <td>{r.id}</td>
-                  <td>{r.created ? new Date(r.created * 1000).toLocaleString() : '—'}</td>
-                  <td>{r.status}</td>
-                  <td>{r.payment || '—'}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <Table<Upload>
+          keyField="id"
+          ariaLabel="Customer Drop Docs"
+          appearance="workspace"
+          data={rows.filter((r) => Object.values(r).join(' ').toLowerCase().includes(filter.toLowerCase()))}
+          columns={[
+            { key: 'source', header: 'Source', render: (r) => r.source || 'Website' },
+            { key: 'customer', header: 'Customer' },
+            {
+              key: 'order',
+              header: 'Order / request',
+              render: (r) => [r.order, r.request].filter(Boolean).join(' · '),
+            },
+            { key: 'name', header: 'File' },
+            { key: 'size', header: 'Bytes' },
+            { key: 'id', header: 'Reference' },
+            {
+              key: 'created',
+              header: 'Created',
+              render: (r) => (r.created ? new Date(r.created * 1000).toLocaleString() : '—'),
+            },
+            { key: 'status', header: 'Status' },
+            { key: 'payment', header: 'Payment attempt' },
+          ]}
+        />
       </div>
+      <details>
+        <summary>Verified website documents and review</summary>
+        <WebsiteDropDocsOrders />
+      </details>
     </section>
   );
-}
-
-function ApplicationStatus({order, reference, response, version}: {order: string; reference: string; response: string; version: string}) {
-  const [state, setState] = useState<ApplicationState>();
-  const [message, setMessage] = useState('');
-  const inspect = async () => {
-    setMessage('Checking…'); setState(undefined);
-    try { const result = await request<ApplicationState>({op:'application-state', order, reference, response, version});
-      if (result.paymentEnabled !== false) throw Error('Unexpected payment contract');
-      setState(result); setMessage('');
-    } catch { setMessage('Application state unavailable.'); }
-  };
-  return <div><button type="button" disabled={message === 'Checking…'} onClick={inspect}>Check application status</button>
-    {state && <p>{state.state === 'quote_ready' ? 'Quote ready' : state.state === 'draft' ? 'Draft saved' : 'Assigned'} · Revision {state.revision}{state.quote && ' · ₹' + (state.quote.totalPaise / 100).toFixed(2)} · Payment disabled</p>}
-    <p role="status">{message}</p></div>;
 }
 
 function Reply({ order, reference, reload }: { order: string; reference: string; reload: () => void }) {
@@ -233,24 +234,23 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                       />
                     )}
                     <label>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         disabled={f.type === 'consent'}
                         checked={f.required || f.type === 'consent'}
                         onChange={(e) => change({ required: e.target.checked })}
                       />{' '}
                       Required
                     </label>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => edit({ fields: form.fields.filter((_, j) => j !== k) })}
                     >
                       Remove field
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
-              <button
+              <Button
                 type="button"
                 disabled={form.fields.length >= 20}
                 onClick={() =>
@@ -260,28 +260,30 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                 }
               >
                 Add field
-              </button>
-              <button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
+              </Button>
+              <Button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
                 Remove form
-              </button>
+              </Button>
             </fieldset>
           );
         })}
-        <button
+        <Button
           type="button"
           disabled={forms.length >= 3}
           onClick={() => setForms([...forms, { title: '', fields: [] }])}
         >
           Attach application form
-        </button>
-        <button disabled={forms.some((f) => !f.fields.length)}>Publish response and freeze forms</button>
+        </Button>
+        <Button type="submit" disabled={forms.some((f) => !f.fields.length)}>
+          Publish response and freeze forms
+        </Button>
         <p role="status">{message}</p>
       </fieldset>
     </form>
   );
 }
 
-export default function RequestApplicationWorkbench() {
+function AdminRequestWorkspace() {
   const [order, setOrder] = useState('');
   const [record, setRecord] = useState<RecordView>();
   const [status, setStatus] = useState('');
@@ -291,17 +293,17 @@ export default function RequestApplicationWorkbench() {
     setStatus('Loading…');
     try {
       const number = order.trim().toUpperCase();
-      const result = await request<RecordView>({ op: 'read', order: number });
+      setRecord(await request<RecordView>({ op: 'read', order: number }));
       setOrder(number);
-      setRecord(result);
       setStatus('');
     } catch {
       setStatus('Order unavailable. Check the number and administrator access.');
     }
   };
   return (
-    <section className="request-workspace" aria-label="Order response and application workbench">
-      <h2>Order responses & custom applications</h2>
+    <main className="request-workspace">
+      <h1>Request</h1>
+      <nav aria-label="Request operations"><Link href="/workspace/vault">Vault files and publication</Link>{' · '}<Link href="/workspace/payments?view=ledger">Invoice records</Link></nav>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -321,7 +323,9 @@ export default function RequestApplicationWorkbench() {
             }}
           />
         </label>
-        <button disabled={status === 'Loading…'}>Open order</button>
+        <Button type="submit" disabled={status === 'Loading…'}>
+          Open order
+        </Button>
       </form>
       <p role="status">{status}</p>
       {record && (
@@ -345,13 +349,28 @@ export default function RequestApplicationWorkbench() {
               <h3>
                 {r.reference} · {r.status}
               </h3>
+              {r.application && (
+                <details>
+                  <summary>
+                    Paid application · {r.application.form.title} · {r.application.reference}
+                  </summary>
+                  <dl>
+                    {r.application.form.fields.map((field, i) => (
+                      <React.Fragment key={i}>
+                        <dt>{field.label}</dt>
+                        <dd>{String(r.application?.answers[i] ?? '')}</dd>
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                </details>
+              )}
               {r.updates.map((u) => (
                 <blockquote key={u.id || u.postedAt}>
                   {u.text}
                   {u.forms?.map((f) => (
-                    <div key={f.version}><p>{f.title} · {f.version.slice(0, 8)}</p>
-                      {u.id && <ApplicationStatus order={order} reference={r.reference} response={u.id} version={f.version} />}
-                    </div>
+                    <p key={f.version}>
+                      {f.title} · {f.version}
+                    </p>
                   ))}
                   {u.fileId && <p>Vault · {u.fileId}</p>}
                 </blockquote>
@@ -361,6 +380,7 @@ export default function RequestApplicationWorkbench() {
           ))}
         </section>
       )}
+      <Documents />
       <style jsx global>{`
         .request-workspace {
           max-width: 1080px;
@@ -403,6 +423,16 @@ export default function RequestApplicationWorkbench() {
           min-width: 125px;
         }
       `}</style>
-    </section>
+    </main>
   );
+}
+
+/** Backend staff-request currently requires Admin + MFA. Do not mount the
+ * privileged composer or document requests before the staff role is known. */
+export default function RequestWorkspace() {
+  const { role, loading } = useUserRole();
+  return <><SEO title="Request" description="Order responses, applications and private document operations." noindex />
+    {loading ? <p role="status">Checking staff access…</p> : role === 'Admin' ? <AdminRequestWorkspace />
+      : <p role="alert">Custom application operations require administrator access.</p>}
+  </>;
 }

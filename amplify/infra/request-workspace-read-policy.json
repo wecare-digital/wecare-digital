@@ -1,0 +1,75 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:Scan",
+      "Resource": "arn:aws:dynamodb:us-east-1:775261844268:table/stack-wecare-digital-DocumentTable",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:Attributes": [
+            "documentId",
+            "sourceType",
+            "dropDocsRequestId",
+            "dropDocsPaymentAttemptId",
+            "orderNumber",
+            "targetReference",
+            "originalFileName",
+            "fileName",
+            "verificationStatus",
+            "createdAt",
+            "archivedAt",
+            "customerName",
+            "customerId",
+            "fileSize"
+          ]
+        },
+        "StringEquals": {
+          "dynamodb:Select": "SPECIFIC_ATTRIBUTES"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:Scan",
+      "Resource": "arn:aws:dynamodb:us-east-1:775261844268:table/stack-wecare-digital-CommerceKeys",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:Attributes": [
+            "orderId",
+            "kind",
+            "customerId",
+            "orderNumber",
+            "createdAt",
+            "files",
+            "validatedVersions",
+            "uploadExpiresAt",
+            "paymentAttemptId"
+          ]
+        },
+        "StringEquals": {
+          "dynamodb:Select": "SPECIFIC_ATTRIBUTES"
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": "dynamodb:GetItem",
+      "Resource": "arn:aws:dynamodb:us-east-1:775261844268:table/stack-wecare-digital-SecureFilesTable",
+      "Condition": {
+        "ForAllValues:StringEquals": {
+          "dynamodb:Attributes": [
+            "fileId",
+            "ownerCustomerId",
+            "status",
+            "orderNumber",
+            "orderId"
+          ]
+        },
+        "Null": {
+          "dynamodb:Attributes": "false"
+        }
+      }
+    }
+  ]
+}

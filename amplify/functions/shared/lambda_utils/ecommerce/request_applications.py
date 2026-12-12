@@ -1,16 +1,12 @@
-"""Order-bound response attachments. No payment authority in this module."""
+"""Order-bound response attachments. Customer payments use the verified website request rail."""
 import datetime
 import hashlib
 import json
-import os
 import re
 import time
 from decimal import Decimal
 
-QUOTE_TTL_SECONDS = 15 * 60
-MAX_CHARGES = 20
-MAX_TOTAL_PAISE = 5_000_000
-DRAFT_KIND = "WEBSITE_REQUEST_APPLICATION_DRAFT_V1"
+QUOTE_SECONDS = 900
 
 
 def require(ok):
@@ -65,85 +61,85 @@ def validate(form, answers, complete):
     require(len(json.dumps(answers)) <= 16000)
 
 
+APPLICATION_BASE = 19900
+
+
+def quote():
+    from . import unified_pricing
+    parts = unified_pricing.price_components(APPLICATION_BASE)
+    lines = [
+        ("Application", parts["itemSubtotalPaise"]),
+        ("GST (18%)", parts["supplyGstPaise"]),
+        ("Delight", -parts["delightPaise"]),
+        ("Express", parts["expressPaise"]),
+        ("Convenience fee", parts["convenienceFeePaise"]),
+        ("GST on convenience fee (18%)", parts["convenienceGstPaise"]),
+    ]
+    return dict(currency="INR", lines=[dict(label=k, paise=v) for k, v in lines],
+                tax="exclusive", totalPaise=parts["totalPayablePaise"])
+
+
 def _digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
-                                     ensure_ascii=True).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def _integer(value):
-    if type(value) is int:
-        return value
-    if isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value():
+def _whole(value):
+    if type(value) is int or (isinstance(value, Decimal) and value.is_finite()
+                              and value == value.to_integral_value()):
         return int(value)
-    raise ValueError("INVALID_STORED_INTEGER")
+    raise ValueError("INVALID_INTEGER")
 
 
-def quote(version):
-    """No policy means no quote. No browser-supplied amount or tax authority."""
-    policies = json.loads(os.getenv("REQUEST_APPLICATION_PRICING", "{}"))
-    require(isinstance(policies, dict))
-    policy = policies.get(version)
-    if policy is None:
-        return None
-    require(isinstance(policy, dict) and policy.get("tax") in ("inclusive", "exclusive"))
-    charges = policy.get("charges")
-    require(isinstance(charges, list) and len(charges) <= MAX_CHARGES)
-    lines = [{"label": "Application", "paise": 19900}]
-    for charge in charges:
-        require(isinstance(charge, dict) and set(charge) == {"label", "paise"})
-        amount = charge["paise"]
-        require(type(amount) is int and 0 < amount <= MAX_TOTAL_PAISE)
-        lines.append(dict(label=label(charge["label"]), paise=amount))
-    if policy["tax"] == "exclusive":
-        rate = policy.get("gstBasisPoints")
-        require(type(rate) is int and 0 <= rate <= 10000)
-        lines.append(dict(label="GST", paise=(sum(x["paise"] for x in lines)*rate+5000)//10000))
-    total = sum(x["paise"] for x in lines)
-    require(19900 <= total <= MAX_TOTAL_PAISE)
-    pricing = dict(currency="INR", lines=lines, tax=policy["tax"], totalPaise=total)
-    pricing["pricingVersion"] = _digest({"version": version, "policy": policy})
-    return pricing
+def quote_identity(key, revision, answers, pricing, expires):
+    return _digest([key, revision, answers, pricing, expires])
 
 
-def _bound_quote(pricing, binding, answers, now):
-    if pricing is None:
-        return None
-    record = {**pricing, "createdAt": now, "expiresAt": now + QUOTE_TTL_SECONDS,
-              "answersHash": _digest(answers), "assignmentId": binding["assignmentId"],
-              "formVersion": binding["formVersion"]}
-    record["quoteId"] = _digest({**record, "binding": binding})
-    return record
-
-
-def _public_quote(draft, binding, pricing, now):
-    """Only return a current quote matching the saved answers and policy.
-    DynamoDB numeric attributes may be Decimal; convert before hashing.
-    """
-    value = draft.get("quote")
-    if not isinstance(value, dict) or not isinstance(pricing, dict):
-        return None
+def current_quote(draft, key, pricing, now):
+    """Read a saved quote, not an amount or quote supplied by the browser."""
     try:
-        created = _integer(value.get("createdAt"))
-        if not created <= now < _integer(value.get("expiresAt")):
+        expires = _whole(draft.get("expires"))
+        revision = _whole(draft.get("revision"))
+        if revision < 1 or expires <= now or draft.get("quote") != pricing:
             return None
-        expected = _bound_quote(pricing, binding, draft["answers"], created)
-        if value != expected:
+        qid = quote_identity(key, revision, draft["answers"], pricing, expires)
+        # Legacy drafts predate quoteId; the existing stored answer, price and
+        # revision checks still apply. A present but contradictory ID fails.
+        if draft.get("quoteId", qid) != qid:
             return None
-        return expected
+        return {**pricing, "quoteId": qid, "pricingVersion": _digest(pricing),
+                "expiresAt": expires}
     except (ValueError, KeyError, TypeError):
         return None
 
 
-def _draft_matches(draft, binding):
-    # Earlier development snapshots have only a hash-derived key and no kind;
-    # allow reading those exact legacy records but never another key namespace.
-    return (not draft or
-            (draft.get("kind") is None and set(draft) <= {"orderId", "revision", "answers", "updatedAt"}) or
-            (draft.get("kind") == DRAFT_KIND and all(draft.get(k) == v for k, v in binding.items())))
+def payment_context(keys, attempts, submissions, owner, oid, number, request_key):
+    from . import website_submit_request as rail
+    click = rail._read(keys, "orderId", rail._click_id(owner, request_key))
+    if not click:
+        return None, {}, None
+    require(click.get("customerId") == owner and click.get("selectedOrderId") == oid
+            and click.get("selectedOrderNumber") == number and click.get("requestKey") == request_key)
+    attempt = rail._owned_attempt(attempts, click)
+    if not attempt:
+        return "pending", {}, None
+    snapshot = json.loads(attempt.get("applicationSnapshot") or "null")
+    require(isinstance(snapshot, dict) and snapshot.get("order") == number
+            and _whole(attempt.get("amountPaise")) > 0
+            and snapshot.get("quote", {}).get("totalPaise") == _whole(attempt["amountPaise"]))
+    if attempt.get("status") == rail.payment_attempt.PAYMENT_PAID:
+        phase = "received" if rail._request_saved(
+            submissions, attempt, owner=owner, order_id=oid, number=number) else "saving"
+    else:
+        phase = "pending"
+    return phase, attempt, snapshot
+
+
+def payment_state(keys, attempts, submissions, owner, oid, number, request_key):
+    return payment_context(keys, attempts, submissions, owner, oid, number, request_key)[0]
 
 
 def document_page(documents, cursor):
-    kwargs = dict(Limit=100,
+    kwargs = dict(Select="SPECIFIC_ATTRIBUTES", Limit=100,
                   FilterExpression="(sourceType = :flow AND attribute_exists(dropDocsRequestId)) OR sourceType = :web",
                   ExpressionAttributeValues={":flow": "flow", ":web": "website-drop-docs"},
                   ProjectionExpression="documentId, sourceType, dropDocsRequestId, dropDocsPaymentAttemptId, "
@@ -165,27 +161,20 @@ def document_page(documents, cursor):
 
 
 def uploads(keys, cursor):
-    kwargs = dict(Limit=25, FilterExpression="#kind = :kind",
+    kwargs = dict(Select="SPECIFIC_ATTRIBUTES", Limit=150, FilterExpression="#kind = :kind",
                   ExpressionAttributeNames={"#kind": "kind"},
                   ExpressionAttributeValues={":kind": "WEBSITE_F003_UPLOAD_V1"},
-                  ProjectionExpression="customerId, orderNumber, createdAt, files, validatedVersions, verifiedFiles, uploadExpiresAt, paymentAttemptId")
+                  ProjectionExpression="customerId, orderNumber, createdAt, files, validatedVersions, uploadExpiresAt, paymentAttemptId")
     if cursor:
         kwargs["ExclusiveStartKey"] = {"orderId": label(cursor)}
     page = keys.scan(**kwargs)
     rows = []
     for m in page.get("Items", []):
-        verified = set(m.get("validatedVersions", {})) | {
-            f.get("documentId") for f in (m.get("verifiedFiles") or []) if isinstance(f, dict)
-        }
-        for f in (m.get("files") or [])[:50]:
-            if not isinstance(f, dict) or not f.get("documentId"):
-                continue
-            status = ("Verified metadata / access not granted" if f["documentId"] in verified else
-                      "Expired / unverified" if int(m.get("uploadExpiresAt") or 0) < time.time()
-                      else "Pending verification")
-            rows.append(dict(customer=m.get("customerId"), size=int(f.get("size") or 0), order=m.get("orderNumber"),
-                             name=f.get("fileName"), id=f["documentId"],
-                             created=int(m.get("createdAt") or 0), status=status, payment=m.get("paymentAttemptId", "")))
+        for f in m["files"]:
+            status = ("Verified" if f["documentId"] in m.get("validatedVersions", {}) else
+                      "Expired / unverified" if m["uploadExpiresAt"] < time.time() else "Pending verification")
+            rows.append(dict(customer=m.get("customerId"), size=int(f.get("size") or 0), order=m["orderNumber"], name=f["fileName"], id=f["documentId"],
+                             created=int(m["createdAt"]), status=status, payment=m.get("paymentAttemptId", "")))
     return dict(rows=rows, cursor=page.get("LastEvaluatedKey", {}).get("orderId"))
 
 
@@ -214,14 +203,13 @@ def invoice_details(keys, attempts, invoices, owner, references):
 
 
 def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None,
-            attempts=None, invoices=None, documents=None):
+            attempts=None, invoices=None, documents=None, checkout=None):
     from . import f004_customer_view as view, order_keys
     require(isinstance(body, dict) and bool(actor) != bool(customer))
     op = body.get("op")
     if actor and op == "uploads":
         if body.get("source") == "documents":
             return document_page(documents, body.get("cursor"))
-        require(body.get("source") == "reservations")
         return uploads(keys, body.get("cursor"))
     number = view.order_numbers([body.get("order")])[0]
     oid = view._read(keys, "orderId", order_keys.ORDER_NUMBER_PREFIX + number).get("orderIdRef")
@@ -231,17 +219,23 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
     require(owner and order.get("orderNumber") == number and (actor or owner == customer))
     history, payments = view.history(keys, orders, submissions, owner, [number])
     if actor and op == "read":
+        for request in history[number]:
+            saved = view._read(submissions, "submissionId", request["reference"])
+            if (saved.get("applicationSnapshot") and saved.get("customerId") == owner
+                    and saved.get("orderId") == oid and saved.get("paymentStatus") == "paid"):
+                request["application"] = json.loads(saved["applicationSnapshot"])
         reference = order.get("referenceId")
         refs = [reference] + [p["referenceId"] for p in payments[number]]
         return dict(requests=history[number], invoices=payments[number], reference=reference,
                     details=invoice_details(keys, attempts, invoices, owner, refs))
     ref = body.get("reference")
-    require(any(r["reference"] == ref and (r["active"] or op in ("load", "application-state")) for r in history[number]))
+    require(any(r["reference"] == ref and (r["active"] or op in ("load", "status", "resume")) for r in history[number]))
     row = view._read(submissions, "submissionId", ref)
     require(row.get("customerId") == owner and row.get("orderId") == oid)
     rid = body.get("response")
     require(isinstance(rid, str) and view._UPDATE_ID.fullmatch(rid))
-    if actor and op == "publish":
+    if actor:
+        require(op == "publish")
         raw = body.get("forms", [])
         require(isinstance(raw, list) and len(raw) <= 3)
         forms = [publish(f) for f in raw]
@@ -249,74 +243,97 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
         file_id = body.get("fileId") or ""
         if file_id:
             require(isinstance(file_id, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", file_id))
-            file = view._read(vault, "fileId", file_id)
+            file = vault.get_item(Key={"fileId": file_id}, ConsistentRead=True,
+                                  ProjectionExpression="fileId, ownerCustomerId, #state, orderNumber, orderId",
+                                  ExpressionAttributeNames={"#state": "status"}).get("Item") or {}
             require(file.get("ownerCustomerId") == owner and file.get("status") == "active"
                     and file.get("orderNumber", number) == number and file.get("orderId", oid) == oid)
         view.publish_update(submissions, row, dict(id=rid, text=body.get("text")),
                             int(time.time()), actor=actor, attachments=dict(forms=forms, fileId=file_id))
         return {"published": True}
-    require((actor and op == "application-state") or (customer and op in ("load", "save", "quote")))
-    updates = row[view.UPDATE_FIELD]
-    form = next((f for u in updates if u["id"] == rid for f in u.get("forms", [])
-                 if f["version"] == body.get("version")), None)
-    require(form)
+    require(op in ("load", "save", "quote", "pay", "status", "resume"))
+    updates = row.get(view.UPDATE_FIELD) or []
+    matches = [f for u in updates if isinstance(u, dict) and u.get("id") == rid
+               for f in u.get("forms", []) if isinstance(f, dict) and f.get("version") == body.get("version")]
+    require(len(matches) == 1)
+    form = matches[0]
+    require(publish(form) == form)
+    key = "APPDRAFT#" + hashlib.sha256(json.dumps([owner, oid, ref, rid, form["version"]]).encode()).hexdigest()
+    draft = view._read(keys, "orderId", key)
+    revision = _whole(draft.get("revision", 0))
+    require(0 <= revision < 2**53 - 1)
+    request_key = hashlib.sha256(key.encode()).hexdigest()[:32]
+    state, attempt, snapshot = payment_context(keys, attempts, submissions, owner, oid, number, request_key)
+    if snapshot is not None:
+        require(snapshot.get("reference") == ref and snapshot.get("response") == rid
+                and snapshot.get("form") == form)
+    if state:
+        if op == "load" or state == "received":
+            require(op in ("load", "status", "resume"))
+            result = {"state": state, "revision": revision}
+            if attempt:
+                result["amountPaise"] = _whole(attempt["amountPaise"])
+            return result
+        require(op in ("status", "resume"))
+        # The shared F004 rail has one current order pointer. Never inspect
+        # or resume a newer unrelated request when this assignment is older.
+        if not attempt:
+            return {"state": state}
+        from . import website_submit_request as rail
+        pointer = rail._owned_pointer(keys, owner, oid, number)
+        amount = _whole(attempt["amountPaise"])
+        if (pointer.get("requestKey") != request_key
+                or pointer.get("paymentAttemptId") != attempt.get("paymentAttemptId")):
+            return {"state": state, "amountPaise": amount}
+        # Recovery uses the frozen captured/attempt amount, not today's price;
+        # also retain application receiver readiness during resume.
+        return checkout(op, request_key, snapshot, amount)
+    require(op in ("load", "save", "quote", "pay"))
     choices = {}
-    if not actor and any(f["type"] == "document" for f in form["fields"]):
+    if any(f["type"] == "document" for f in form["fields"]):
         from . import website_drop_docs_view
         docs = website_drop_docs_view.customer_history(keys, orders, attempts, documents, owner=owner, number=number)
         choices = {d["documentId"]: d["fileName"] for d in docs["documents"] if d["status"] == "approved"}
-    assignment = _digest([owner, oid, ref, rid, form["version"]])
-    # Keep the original draft key compatible with the other development branch.
-    key = "APPDRAFT#" + hashlib.sha256(json.dumps([owner, oid, ref, rid, form["version"]]).encode()).hexdigest()
-    binding = dict(assignmentId=assignment, customerId=owner, selectedOrderId=oid,
-                   orderNumber=number, requestReference=ref, responseId=rid,
-                   formVersion=form["version"])
-    draft = view._read(keys, "orderId", key)
-    require(_draft_matches(draft, binding))
-    revision = _integer(draft.get("revision", 0))
-    require(0 <= revision < 2**53 - 1)
     now = int(time.time())
-    pricing = quote(form["version"])
-    current_quote = _public_quote(draft, binding, pricing, now)
-    if op == "application-state":
-        # Staff sees lifecycle and quote metadata, not the customer's unsubmitted answers.
-        return dict(assignmentId=assignment, state="quote_ready" if current_quote else
-                    "draft" if revision else "assigned", revision=revision, quote=current_quote,
-                    paymentEnabled=False)
+    pricing = quote()
+    presented = current_quote(draft, key, pricing, now)
     if op == "load":
-        return dict(assignmentId=assignment, revision=revision, answers=draft.get("answers"),
-                    documents=choices, quote=current_quote, paymentEnabled=False)
+        return dict(revision=revision, answers=draft.get("answers"), documents=choices, state=None,
+                    quote=presented)
     answers = body.get("answers")
-    validate(form, answers, op == "quote")
+    validate(form, answers, op in ("quote", "pay"))
     for field, answer in zip(form["fields"], answers):
         if field["type"] == "document" and answer:
             require(answer in choices)
     supplied = body.get("revision")
     require(type(supplied) is int and supplied >= 0)
-    # Replaying the same immediately previous write is safe after a lost response.
-    # Changed answers, stale revisions or expired quotes require a fresh load.
-    if supplied != revision:
-        require(supplied + 1 == revision and draft.get("answers") == answers
-                and draft.get("lastOperation") == op and (op == "save" or current_quote is not None))
-        return dict(assignmentId=assignment, revision=revision,
-                    quote=current_quote if op == "quote" else None, paymentEnabled=False)
-    if op == "quote" and current_quote and draft.get("answers") == answers:
-        return dict(assignmentId=assignment, revision=revision, quote=current_quote, paymentEnabled=False)
-    frozen = _bound_quote(pricing, binding, answers, now) if op == "quote" else None
-    next_row = dict(orderId=key, kind=DRAFT_KIND, **binding, revision=revision+1,
-                    answers=answers, updatedAt=now, lastOperation=op)
-    if frozen is not None:
-        next_row["quote"] = frozen
+    if op == "quote" and presented and draft.get("answers") == answers and supplied in (revision, revision-1):
+        return dict(revision=revision, quote=presented)
+    require(supplied == revision)
+    if op == "pay":
+        require(revision and draft.get("answers") == answers and presented
+                and type(body.get("expectedTotalPaise")) is int
+                and body["expectedTotalPaise"] == pricing["totalPaise"]
+                and body.get("quoteId") in (None, presented["quoteId"]))
+        snapshot = dict(reference=ref, response=rid, form=form, answers=answers, revision=revision,
+                        order=number, quote=pricing, quoteId=presented["quoteId"],
+                        pricingVersion=presented["pricingVersion"], quoteExpiresAt=presented["expiresAt"])
+        return checkout(op, request_key, snapshot, pricing["totalPaise"])
+    next_row = dict(orderId=key, revision=revision+1, answers=answers,
+                    quote=pricing if op == "quote" else None,
+                    expires=now+QUOTE_SECONDS if op == "quote" else 0, updatedAt=now)
+    if op == "quote":
+        next_row["quoteId"] = quote_identity(key, revision+1, answers, pricing, next_row["expires"])
     args = {} if not revision else {"ExpressionAttributeValues": {":rev": revision}}
     try:
         keys.put_item(Item=next_row,
                       ConditionExpression="revision = :rev" if revision else "attribute_not_exists(orderId)", **args)
     except Exception as exc:
-        if not order_keys.is_conditional_failure(exc):
+        if not order_keys.is_conditional_failure(exc) or op != "quote":
             raise
         latest = view._read(keys, "orderId", key)
-        require(_draft_matches(latest, binding) and latest.get("revision") == revision+1
-                and latest.get("answers") == answers and latest.get("lastOperation") == op)
-        frozen = _public_quote(latest, binding, pricing, now) if op == "quote" else None
-        require(op == "save" or frozen is not None)
-    return dict(assignmentId=assignment, revision=revision+1, quote=frozen, paymentEnabled=False)
+        require(latest.get("revision") == revision+1 and latest.get("answers") == answers)
+        existing = current_quote(latest, key, pricing, now)
+        require(existing)
+        return dict(revision=revision+1, quote=existing)
+    return dict(revision=revision+1, quote=current_quote(next_row, key, pricing, now) if op == "quote" else None)

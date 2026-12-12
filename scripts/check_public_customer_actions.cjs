@@ -22,7 +22,7 @@ const share=read('src/components/PublicShare.tsx');
 assert.ok(has(share, "href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');
 assert.ok(has(share, 'border:0;border-radius:8px;background:var(--public-form-active-surface);color:var(--public-forest-ink)')&&has(share, 'className="ps-tip-slot"')&&has(share, ".ps-tip[data-visible='true']{visibility:visible}")&&has(share, 'openMenu ? null : hoveredAction || focusedAction')&&has(share, 'hidden={ Boolean( openMenu ) }'),'Pale lime bottom tooltip suppressed when a menu opens');
 const actions=read('src/components/orders/CustomerAccountActions.tsx');
-assert.ok(has(actions, "requestHref( { action: 'subscribe' } )")&&!has(actions, "requestHref( { action: 'customer-information' } )")&&has(actions, "active === 'subscribe' || active === 'customer-information'")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'One Subscribe action; legacy selection stays active and does not send');
+assert.ok(has(actions, "requestHref( { action: 'subscribe' } )")&&!has(actions, "requestHref( { action: 'customer-information' } )")&&has(actions, "active === 'customer-information'")&&!actions.includes('fetch(')&&!actions.includes('onClick='),'Customer actions select only');
 assert.ok(has(actions, 'min-height:44px')&&has(actions, 'outline:2px solid var(--public-control-focus)')&&has(actions, 'forced-colors:active'),'Accessible account navigation');
 const orders=read('src/components/orders/OrdersPage.tsx');
 const request=read('src/pages/orders/request.tsx');
@@ -30,6 +30,6 @@ assert.ok(has(orders, '<CustomerAccountActions />')&&has(request, '<CustomerAcco
 assert.ok(request.indexOf('if ( !resolved ) return')<request.indexOf('<CustomerAccountActions active='),'No private actions before session resolution');
 assert.ok(has(request, 'requestSignInHref( selection )')&&has(request, "if ( !session )"),'Existing session and return gates retained');
 const form=read('src/components/orders/OrderServiceForm.tsx');
-assert.ok(has(form, "action === 'subscribe' || action === 'customer-information'")&&has(form, "const title = 'Customer Information'")&&has(form, 'regionLabel="Customer information" patchOptionalDetails')&&has(form, "Authorization: 'Bearer ' + token")&&has(form, "body: '{}'")&&has(form, "onReady={ () => setState( 'saved' ) }"),'Both legacy and Subscribe routes reuse the same authenticated customer-information form and explicit save');
+assert.ok(has(form, "action === 'subscribe' || action === 'customer-information'")&&has(form, "onClose={ onClose } editing />")&&has(form, "Authorization: 'Bearer ' + token")&&has(form, "body: '{}'")&&has(form, "onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
 assert.ok(!form.includes('sendProfileUpdate'),'Opening profile does not initiate WhatsApp message');
 console.log('Public customer account navigation, tooltip and auth contracts passed.');

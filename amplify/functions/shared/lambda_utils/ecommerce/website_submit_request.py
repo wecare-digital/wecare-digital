@@ -40,6 +40,7 @@ class WebsiteRequestSpec:
     flow_type: str
 
 
+APPLICATION_VERSION = "application-v1"
 SUBMIT = WebsiteRequestSpec(VERSION, SERVICE, CAPABILITY, "WEBF004", "website:f004:",
                             "Submit Request", "WD-SR", "01.WD_SR", "WD-F004-Submit-Request", "form_submit")
 AMENDMENT = WebsiteRequestSpec("F005-website-v1", "REQUEST_AMENDMENT", "amend_request",
@@ -161,6 +162,7 @@ def _request_saved(submissions, attempt, *, owner, order_id, number, spec=SUBMIT
             and saved.get("paymentAttemptId") == attempt.get("paymentAttemptId")
             and saved.get("customerId") == owner and saved.get("orderId") == order_id
             and saved.get("orderNumber") == number
+            and saved.get("applicationSnapshot") == attempt.get("applicationSnapshot")
             and (spec is not PICKUP or _pickup_saved_matches(saved, attempt)))
 
 
@@ -611,6 +613,13 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
                 "subject": spec.label, "description": note, **pickup_fields, "notes": ""}
         status = "pending_confirmation"
         amendment_extra = {"serviceCode": spec.service, "schemaVersion": "2"}
+    if attempt.get("applicationSnapshot"):
+        application = json.loads(attempt["applicationSnapshot"])
+        if (spec is not SUBMIT or application["order"] != number
+                or application["quote"]["totalPaise"] != attempt["verifiedCapturedPaise"]):
+            raise ValueError("INVALID_APPLICATION_PAYMENT")
+        form["application"] = application
+        amendment_extra["applicationSnapshot"] = attempt["applicationSnapshot"]
     result = flow_completion.claim_completion(
         flow_token=token, screen="CONFIRMATION", flow_code=spec.flow_code,
         flow_type=spec.flow_type, phone=contact_store.digits(phone), contact_id=cid,
@@ -633,6 +642,7 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
     if (saved.get("paymentAttemptId") != aid or saved.get("customerId") != owner
             or saved.get("orderId") != oid or saved.get("orderNumber") != number
             or saved.get("channel") != flow_completion.CHANNEL_WEBSITE
+            or saved.get("applicationSnapshot") != attempt.get("applicationSnapshot")
             or saved.get("description") != note or saved.get("flowToken") != token
             or (spec is AMENDMENT and saved.get("customerRequestReference") != existing)
             or (spec is PICKUP and (saved.get("flowCode") != spec.flow_code
@@ -640,10 +650,14 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
         raise RuntimeError("F004_SUBMISSION_READBACK_MISMATCH")
     index = activities[0][0]
     prefix = f"serviceActivities[{index}]"
-    orders.update_item(Key={"orderId": oid},
-                       UpdateExpression=f"SET {prefix}.flowStatus=:done, {prefix}.flowSubmissionId=:sid",
+    update = f"SET {prefix}.flowStatus=:done, {prefix}.flowSubmissionId=:sid"
+    values = {":owner": owner, ":aid": aid, ":done": "COMPLETED", ":sid": sid}
+    if attempt.get("applicationSnapshot"):
+        update += f", {prefix}.applicationVersion=:application"
+        values[":application"] = APPLICATION_VERSION
+    orders.update_item(Key={"orderId": oid}, UpdateExpression=update,
                        ConditionExpression=f"customerId=:owner AND {prefix}.paymentAttemptId=:aid",
-                       ExpressionAttributeValues={":owner": owner, ":aid": aid, ":done": "COMPLETED", ":sid": sid})
+                       ExpressionAttributeValues=values)
     # The actual saved row is also the staff Flow Responses record. Update the
     # existing contact projection without inventing a WhatsApp conversation message.
     stamp = saved.get("createdAt")

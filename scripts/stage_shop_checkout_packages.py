@@ -60,7 +60,8 @@ def main() -> None:
                              "lambda_utils/ecommerce/website_drop_docs_api.py",
                              "lambda_utils/ecommerce/website_drop_docs_checkout.py",
                              "lambda_utils/ecommerce/website_drop_docs_paid.py",
-                             "lambda_utils/ecommerce/website_drop_docs_invoice.py"}
+                             "lambda_utils/ecommerce/website_drop_docs_invoice.py",
+                             "lambda_utils/ecommerce/request_applications.py"}
             if not required_f003 <= set(members):
                 raise SystemExit("Native F003 upload module missing from staged package")
         if name == "wecare-native-catalog-admin":

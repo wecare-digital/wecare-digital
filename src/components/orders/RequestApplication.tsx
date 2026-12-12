@@ -1,9 +1,15 @@
+import Checkbox from '../../components/ui/Checkbox';
 import React, { useState } from 'react';
+import {
+  loadRazorpaySdk,
+  SINGLE_PAYMENT_WINDOW_OPTIONS,
+  expireOnPaymentFailure,
+} from '../../lib/razorpayCheckout';
 import Button from '../ui/Button';
 
 export type Field = { type: string; label: string; required: boolean; options: string[] };
 export type FormSpec = { title: string; version: string; fields: Field[] };
-type Quote = { tax: string; lines: { label: string; paise: number }[]; totalPaise: number; quoteId?: string; pricingVersion?: string; expiresAt?: number };
+type Quote = { tax: string; lines: { label: string; paise: number }[]; totalPaise: number; quoteId?: string; expiresAt?: number };
 const money = (n: number) => (n / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
 const endpoint = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api') + '/ecommerce/checkout';
 
@@ -26,7 +32,8 @@ export default function Application({
   const [quote, setQuote] = useState<Quote>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const run = async (op: string) => {
+  const [payment, setPayment] = useState('');
+  const run = async (op: string): Promise<void> => {
     setBusy(true);
     setQuote(undefined);
     setMessage('');
@@ -43,11 +50,79 @@ export default function Application({
           version: form.version,
           op,
           revision,
+          expectedTotalPaise: quote?.totalPaise,
+          quoteId: quote?.quoteId,
           answers,
         }),
       });
       if (!result.ok) throw Error();
       const data = await result.json();
+      if (data.state) {
+        setPayment(data.state);
+        if (data.state === 'received') {
+          setMessage('Application submitted. Payment verified.');
+          return;
+        }
+        setMessage('Payment or submission is pending. Check status before continuing.');
+        const options = data.options;
+        if (options && (op === 'pay' || op === 'resume')) {
+          if (
+            options.currency !== 'INR' ||
+            options.amountPaise !== data.amountPaise ||
+            (op === 'pay' && options.amountPaise !== quote?.totalPaise) ||
+            !/^order_[a-zA-Z0-9]+$/.test(options.orderId) ||
+            !/^rzp_(test|live)_[a-zA-Z0-9]+$/.test(options.keyId) ||
+            !(await loadRazorpaySdk()) ||
+            !window.Razorpay
+          )
+            throw Error();
+          let settled = false;
+          const gateway = new window.Razorpay({
+            ...SINGLE_PAYMENT_WINDOW_OPTIONS,
+            key: options.keyId,
+            amount: options.amountPaise,
+            currency: 'INR',
+            order_id: options.orderId,
+            name: 'WECARE.DIGITAL',
+            description: 'Submit Application · ' + order,
+            handler: async (result) => {
+              if (settled || result.razorpay_order_id !== options.orderId) return;
+              settled = true;
+              try {
+                await fetch(endpoint.replace(/checkout$/, 'verify-callback'), {
+                  method: 'POST',
+                  cache: 'no-store',
+                  headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'verify',
+                    razorpay_order_id: result.razorpay_order_id,
+                    razorpay_payment_id: result.razorpay_payment_id,
+                    razorpay_signature: result.razorpay_signature,
+                  }),
+                });
+              } catch {
+                /* Reconcile independently via the authenticated order. */
+              } finally {
+                await run('status');
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                if (!settled) {
+                  settled = true;
+                  void run('status');
+                }
+              },
+            },
+          });
+          expireOnPaymentFailure(gateway, () => {
+            settled = true;
+            void run('status');
+          });
+          gateway.open();
+        }
+        return;
+      }
       setRevision(data.revision);
       if (op === 'load') { setDocuments(data.documents || {}); setQuote(data.quote || undefined); }
       if (op === 'load')
@@ -59,9 +134,7 @@ export default function Application({
         setMessage(
           op === 'save'
             ? 'Draft saved.'
-            : data.quote
-              ? 'Draft saved. Payment is unavailable. Your application has not been submitted.'
-              : 'Draft saved. Pricing is pending. No payment or submission has been made.',
+            : 'Review the charges before paying. This quote is valid for 15 minutes.',
         );
       }
     } catch {
@@ -72,6 +145,25 @@ export default function Application({
       setBusy(false);
     }
   };
+  if (payment)
+    return (
+      <div>
+        <strong>{form.title}</strong>
+        <p role="status">{message}</p>
+        {payment !== 'received' && (
+          <>
+            <Button type="button" disabled={busy} onClick={() => run('status')}>
+              Check status
+            </Button>
+            {payment === 'pending' && (
+              <Button type="button" disabled={busy} onClick={() => run('resume')}>
+                Resume payment
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    );
   if (!answers.length)
     return (
       <div>
@@ -148,8 +240,7 @@ export default function Application({
                     ))}
                   </select>
                 ) : typeof answers[i] === 'boolean' ? (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     required={f.required}
                     checked={Boolean(answers[i])}
                     onChange={(e) => change(e.target.checked)}
@@ -188,9 +279,11 @@ export default function Application({
                 {line.label} · {money(line.paise)}
               </p>
             ))}
-            <strong>Total {money(quote.totalPaise)}</strong> · Tax {quote.tax}
-            {quote.expiresAt && <p>Quote valid until {new Date(quote.expiresAt * 1000).toLocaleString('en-IN')}.</p>}
-            <p role="status">Application payment is not available. No amount has been charged.</p>
+            <strong>Total {money(quote.totalPaise)}</strong> · Includes applicable GST
+            {quote.expiresAt && <p>Quote expires {new Date(quote.expiresAt * 1000).toLocaleString('en-IN')}.</p>}
+            <Button type="button" disabled={busy} onClick={() => run('pay')}>
+              Pay {money(quote.totalPaise)} and submit
+            </Button>
           </div>
         )}
         <p role="status">{message}</p>
