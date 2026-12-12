@@ -294,6 +294,7 @@ export default function CheckoutStatus (): React.ReactElement {
       </Head>
       <RotatingHero
         ariaLabel="WECARE.DIGITAL customer"
+        badgeLabel="Payment status"
         frame={ copy.title }
         decorativeRotation
         words={ PUBLIC_TASK_HERO_WORDS.paymentStatus }

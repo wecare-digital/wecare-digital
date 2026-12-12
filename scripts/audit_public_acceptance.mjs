@@ -549,7 +549,7 @@ try {
       // Ordinary review retains its exact copy. Status and recovery keep their fixed
       // authoritative headings with four supporting words; no outcome is implied by rotation.
       const checkoutReview = snapshot && /^\/checkout\/?$/.test(actual.pathname) && await page.locator('.cart-in').count() === 1;
-      if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['review','confirm','pay','continue']) || await hero.locator('.rh-head-line').first().textContent() !== 'Your order, ready to' || await page.locator('.rh-eyebrow').count() !== 0 || await page.locator('.rh-sub').textContent() !== 'Clear pricing, secure payments.')) result.failures.push('Checkout review must retain the concise Home-style rotating hero');
+      if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['review','confirm','pay','continue']) || await hero.locator('.rh-head-line').first().textContent() !== 'Your order, ready to' || await page.locator('.rh-eyebrow').count() !== 1 || await page.locator('.rh-sub').textContent() !== 'Clear pricing, secure payments.')) result.failures.push('Checkout review must retain the concise Home-style rotating hero');
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
       if (!result.frame || (snapshot && result.words.length !== 4) || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');

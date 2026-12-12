@@ -286,6 +286,7 @@
   /* One connected-label field family: search, native fields and shared pickers. */
   --public-field-label-padding: 2px 10px;
   --public-field-label-surface: #e3efc6;
+  --public-eyebrow-attribution-surface: #e8f4bc;
   --public-field-label-end-radius: 7px;
   --public-field-placeholder-ink: #52635a;
   --public-field-accessory-disc: 32px;

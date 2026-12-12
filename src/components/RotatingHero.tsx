@@ -42,11 +42,9 @@ import RotatingPill from './RotatingPill';
  * jumped 63px every 2400ms. Keep a set within ~2-4 characters anyway, and re-run
  * `node tools/browser/animcheck.js` after changing one.
  *
- * THAT GUARANTEE IS WHY THIS COMPONENT IS THE ONE TO REUSE. The old inline Grahak OS
- * hero put "across <pill>" at a 36px floor and reflowed at 320px (168px on WhatsApp
- * against 128px on SMS/Email/Voice). `pillPrefix` brings the "across" line back on this
- * component's 32px/28px rungs (26px with a prefix at 300px and below), and animcheck.js
- * keeps it from reflowing.
+ * Every public rotating hero now uses the fixed frame and independent second-line
+ * pill, with the existing Home motion and palette. Article and legal headings retain
+ * their semantic title.
  */
 
 export interface CycleWord {
@@ -63,21 +61,11 @@ interface RotatingHeroProps {
    * product name + maker for first-party products, and a functional label for
    * editorial, catalogue and customer task pages. Never substitute a product's
    * rotating word or invent manufacturer attribution for a catalogue item.
-   * The home page intentionally has no repeated brand-only eyebrow.
+   * Home does not mount this component and retains its eyebrow-free masthead.
    */
   badgeLabel?: string;
   /** Fixed text on the first headline line. */
   frame: string;
-  /** Optional fixed prefix rendered on the second line immediately before the rotating pill. */
-  pillPrefix?: string;
-  /**
-   * Put the rotating keyword directly after the fixed frame on the first headline line.
-   * When used, `secondLine` is rendered as the fixed second line. VayuLok uses this so
-   * the headline reads "Bharat [keyword]" / "Intelligence" without changing other heroes.
-   */
-  pillAfterFrame?: boolean;
-  /** Fixed second headline line used with `pillAfterFrame`. */
-  secondLine?: string;
   /** Keep the exact article or product title as the heading; put the visual rotation below it. */
   decorativeRotation?: boolean;
   /** The common editorial masthead is visual; the page supplies its own unique h1 below. */
@@ -147,12 +135,13 @@ interface RotatingHeroProps {
   enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPrefix, pillAfterFrame = false, secondLine, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
   // The shared finite entrance is driven by CSS from first paint, never by
   // hydration state. RotatingPill owns the ongoing user-pausable word clock.
   // The landmark and the heading level move together: a subordinate hero is a section of
   // someone else's page, so it must not claim either role. Styling is by class throughout, so
   // the rendered result is pixel-identical - only the semantics differ.
+  const eyebrowLabel = badgeLabel || ariaLabel.replace( /^WECARE\.DIGITAL\s+/i, '' );
   const Shell = subordinate || insideMain ? 'section' : 'main';
   const Head = headingInContent ? 'div' : subordinate ? 'h2' : 'h1';
 
@@ -170,9 +159,9 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           <div className="rh-hero">
           {/* Wrapper carries the spacing. BrandBadge paints itself - styled-jsx
               cannot reach into it from here either. */}
-          { badgeLabel && (
+          { eyebrowLabel && (
             <div className="rh-eyebrow">
-              <BrandBadge label={ badgeLabel } />
+              <BrandBadge label={ eyebrowLabel } publisher />
             </div>
           ) }
 
@@ -182,29 +171,15 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
             <>
               <Head className="rh-head rh-title">{ frame }</Head>
               <div className="rh-head rh-head-rotate rh-decoration">
-                { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
                 <RotatingPill key={ pillKey } words={ words } />
               </div>
             </>
           ) : (
-            <Head className={ pillPrefix ? 'rh-head has-prefix' : 'rh-head' } data-public-hero-visual-heading={ headingInContent ? 'true' : undefined }>
-              { pillAfterFrame ? (
-                <>
-                  <span className="rh-head-line rh-head-inline-rotate">
-                    <span>{ frame }</span>
-                    <RotatingPill key={ pillKey } words={ words } />
-                  </span>
-                  { secondLine && <span className="rh-head-line">{ secondLine }</span> }
-                </>
-              ) : (
-                <>
-                  <span className="rh-head-line">{ frame }</span>
-                  <span className="rh-head-line rh-head-rotate">
-                    { pillPrefix && <span className="rh-head-prefix">{ pillPrefix } </span> }
-                    <RotatingPill key={ pillKey } words={ words } />
-                  </span>
-                </>
-              ) }
+            <Head className="rh-head" data-public-hero-visual-heading={ headingInContent ? 'true' : undefined }>
+              <span className="rh-head-line">{ frame }</span>
+              <span className="rh-head-line rh-head-rotate">
+                <RotatingPill key={ pillKey } words={ words } />
+              </span>
             </Head>
           ) }
 
@@ -275,7 +250,6 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
            its own rp-* CSS - styled-jsx here cannot reach a child component's markup. */
         .rh-head-line{display:block;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
         .rh-head-rotate{display:flex;align-items:baseline;gap:.18em;flex-wrap:wrap;min-width:0}
-        .rh-head-inline-rotate{display:flex;align-items:baseline;gap:.18em;flex-wrap:wrap;min-width:0}
         .rh-head-prefix{display:inline-block;min-width:0;overflow-wrap:anywhere}
         .rh-title{text-wrap:balance}
         .rh-decoration{margin-top:0}
@@ -333,11 +307,9 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, pillPre
           .rh-shell:not(.uses-mobile-foundation) .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
         }
         @media(max-width:300px){
-          .rh-shell:not(.uses-mobile-foundation) .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
         }
         @media(max-width:279px){
           .rh-shell.uses-mobile-foundation .rh-head{font-size:min(28px,var(--public-mobile-hero-size))}
-          .rh-shell.uses-mobile-foundation .rh-head.has-prefix{font-size:min(26px,var(--public-mobile-hero-size))}
         }
         @media (min-width:280px) and (max-width:767px), (min-width:280px) and (max-width:1024px) and (any-pointer:coarse), (min-width:280px) and (horizontal-viewport-segments:2) {
           .rh-shell.uses-mobile-foundation.uses-enlarged-type .rh-head{font-size:var(--public-enlarged-hero-size);line-height:1.1}

@@ -62,12 +62,12 @@ const { pages: publicPages } = JSON.parse(await readFile(new URL('../config/publ
 const specialEyebrows = {
   '/': null,
   '/contact': 'Requests by WECARE.DIGITAL',
-  '/blog': 'Blog',
-  '/shop': null,
+  '/blog': 'Blog by WECARE.DIGITAL',
+  '/shop': 'Shop by WECARE.DIGITAL',
   // Signed-out visitors are redirected to /auth?return=/orders/ (F004, #2577).
-  '/orders': null,
-  '/terms': 'Terms of Service — WECARE.DIGITAL',
-  '/privacy': 'Privacy Policy — WECARE.DIGITAL',
+  '/orders': 'Customer account by WECARE.DIGITAL',
+  '/terms': 'Terms of Service by WECARE.DIGITAL',
+  '/privacy': 'Privacy Policy by WECARE.DIGITAL',
 };
 const expected = new Map(publicPages.map(({ path, name }) => [
   path, Object.hasOwn(specialEyebrows, path) ? specialEyebrows[path] : name + ' by WECARE.DIGITAL',
@@ -75,10 +75,9 @@ const expected = new Map(publicPages.map(({ path, name }) => [
 for (const [path, eyebrow] of [
   ['/get-kosh', 'GetKosh by WECARE.DIGITAL'],
   ['/udyam-bids', 'UdyamBids by WECARE.DIGITAL'],
-  ['/auth', null],
-  ['/checkout', null],
-  // One tabbed workspace page with a plain heading and no hero eyebrow (#3175).
-  ['/atmos/mattercount', null],
+  ['/auth', 'Customer account by WECARE.DIGITAL'],
+  ['/checkout', 'Checkout by WECARE.DIGITAL'],
+  ['/atmos/mattercount', 'MatterCount by WECARE.DIGITAL'],
 ]) expected.set(path, eyebrow);
 for (const [path, eyebrow] of expected) {
   const url = path === '/' ? '/' : path + '/';

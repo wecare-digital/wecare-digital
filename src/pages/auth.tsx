@@ -355,6 +355,7 @@ const AuthPage: React.FC = () => {
 
       <RotatingHero
         ariaLabel="WECARE.DIGITAL sign in"
+        badgeLabel="Customer account"
         frame={ review ? 'Customer details' : 'Sign in' }
         decorativeRotation
         words={ PUBLIC_TASK_HERO_WORDS.auth }

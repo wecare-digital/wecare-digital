@@ -77,7 +77,7 @@ const checkoutRoute = read('src/pages/checkout/index.tsx');
 const checkoutReview = read('src/components/cart/CartPage.tsx');
 const checkoutHero = read('src/content/checkoutHero.ts');
 assert.ok(has(checkoutReview, '{ ...CHECKOUT_REVIEW_HERO }') && has(checkoutRoute, '{ ...CHECKOUT_REVIEW_HERO }'), 'Checkout review and its initial shell must share the rotating hero');
-assert.ok(has(checkoutHero, "homeHeroWords( ['review', 'confirm', 'pay', 'continue'] )") && has(checkoutHero, "frame: 'Your order, ready to'") && has(checkoutHero, 'homeRhythm: true') && !checkoutHero.includes('badgeLabel:'), 'Checkout uses a four-word frame, four Home-palette words and no eyebrow');
+assert.ok(has(checkoutHero, "homeHeroWords( ['review', 'confirm', 'pay', 'continue'] )") && has(checkoutHero, "frame: 'Your order, ready to'") && has(checkoutHero, 'homeRhythm: true') && has(checkoutHero, "badgeLabel: 'Checkout'"), 'Checkout uses a four-word frame, four Home-palette words and the approved eyebrow');
 assert.ok(has(read('src/components/RotatingHero.tsx'), '.rh-shell.is-compact:not(.uses-home-rhythm) .rh-layout') && has(forms, '.rh-shell:not(.uses-home-rhythm) .rh-layout:has(> .public-auth-task-container)'), 'Home rhythm must not be overridden by compact task spacing');
 const pending = checkoutRoute.slice(checkoutRoute.indexOf('  if ( screen === null ) return'), checkoutRoute.indexOf("  if ( screen.kind === 'active' ) return"));
 assert.ok(has(pending, '<RotatingHero') && has(pending, 'mobileFoundation') && has(pending, 'compact'), 'Pending checkout needs shared compact hero geometry');
@@ -137,7 +137,7 @@ assert.doesNotMatch(travelLayout, /\.eta-shell\s*\{[^}]*(?:box-shadow:|backgroun
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) assert.ok(read('src/components/greenLedger/'+name+'.tsx').includes('gl-form gl-no-print public-unboxed-layout'), name + ': wide form uses common unboxed surface');
 assert.match(forms, /\.cart-auth-action,\.co-auth-action,\.sr-action\) \{[^}]*min-height:var\(--public-cta-height\)/);
 assert.match(forms, /\.cart-pay-website,\.cart-profile-payment-actions \.checkout-profile-primary\)\{[^}]*min-block-size:var\(--public-cta-height\)/);
-assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 3 && has(sharedHero, '<BrandBadge label={ badgeLabel } />') && !sharedHero.includes('setPhase'), 'All shared hero layouts retain the common rotating pill and canonical brand badge');
+assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 2 && has(sharedHero, '<BrandBadge label={ eyebrowLabel } publisher />') && !sharedHero.includes('setPhase'), 'All shared hero layouts retain the common rotating pill and canonical brand badge');
 assert.ok(has(sharedPill, 'animation:rp-shutter-enter .78s cubic-bezier(.16,1,.3,1) .18s backwards') && has(sharedPill, 'animation:rp-dot-enter .5s cubic-bezier(.34,1.56,.64,1) .72s backwards') && has(sharedPill, 'createHeroRotationClock'), 'Original shutter and dot timings; continuous rotation preserved');
 assert.ok(has(sharedPill, '@media(prefers-reduced-motion:no-preference)') && !sharedPill.includes('setPhase'), 'Finite entrance respects reduced motion and has no hydration reset');
 const closing = read('src/components/public/ClosingBand.tsx');

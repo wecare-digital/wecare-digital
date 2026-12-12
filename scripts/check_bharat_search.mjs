@@ -5,9 +5,9 @@ import directory from '../src/content/bharatSearch.json' with { type: 'json' };
 import { publicControlShareUrl } from '../src/lib/publicControlRoutes.ts';
 
 const read = path => readFileSync(path, 'utf8');
-test('approved eight pages, 111 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
+test('approved eight pages, 125 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
   assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','intellect','geography','statistics']);
-  assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,12,16]);
+  assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,26,16]);
   for (const p of directory.pages) {
     assert.equal(new Set(p.tabs.map(t=>t.id)).size,p.tabs.length);
     const path='/bharat-search/'+p.id;
