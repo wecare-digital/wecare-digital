@@ -1,15 +1,11 @@
-# Bharat Search — approved initial public release
+# Bharat Search — on-page publication
 
-Eight static public subpages and 111 topic tabs. JanData is renamed Jan Suvidha; there is no Research page. The existing parent family menu and curved child arrows remain canonical. One V14 control shelf per page, one controlled query for topic and source discovery, stable palette, keyboard behavior, local ranking, existing progress and Stay Connected dock. Deep links share only the allowlisted tab ID.
+Owner clarification: the eight public pages and 111 V14 topic tabs publish results on WECARE.DIGITAL, not through outbound actions. Candidate publisher names and domains are plain-text coverage metadata, not retrieved records. The shared public site footer is unchanged.
 
-## Data scope
+## Proposed V15 result foundation
 
-The source catalogue lives in `src/content/bharatSearch.json`. It is a curated discovery directory, not a live government database or securities feed. External URLs link to the named publisher; source accessibility, category routing and content remain subject to the publisher. No account credentials, Aadhaar, PAN, personal tax, pension or portfolio records are collected, no provider requests are made from directory search, and no automated eligibility decision, stock recommendation or transaction is made. Yojana points to the official myScheme category and eligibility tools; Jan Suvidha points to UMANG and the National Portal alongside relevant agencies. All user-specific actions take place at the source.
+Reuse public Table, Pagination, ActionDisclosure, DataLoading and EmptyState. The shared result component distinguishes unpublished, loading, error, empty and ready states. Record fields and source provenance are presented inline; numeric observations may use the same table. Chart, map, filters, comparisons and export layouts will be enabled as applicable data contracts are approved.
 
-## Future authorized data gateway
+All public pages use the unpublished state until actual authorized data is supplied. No fictional data, external result actions or personal data collection. Use the existing WECARE.DIGITAL API Setu account when appropriate subscriptions and publication rights are verified; no new provider connection, infrastructure or credentials in this change.
 
-Evaluate each API Setu publisher subscription, lawful public-use entitlement, data redistribution terms, freshness, source license and consent requirements before enabling an adapter. AWS account inventory did not reveal matching integration names for the approved providers. No infrastructure, secrets, financial data subscription or backend permission change in this release. Subsequent adapters should be server-side, bounded, rate-limited, and independently tested; no fabricated fallback data. Store only data explicitly permitted for public display.
-
-## Verification
-
-Run existing release gates and `scripts/check_bharat_search.mjs`, typecheck/static build, then verify all eight exported routes and direct tab links. Browser-test single-row rail, keyboard navigation, RTL, responsive widths, actual official links and share URLs. Production success must be confirmed against the deployed Amplify commit, not merely PR state.
+Acceptance: all eight routes, 111 topics, V14 search and selection, public share allowlist, no outbound result links, explicit unpublished state, responsive tables, release gates, typecheck, static export and deployed browser verification.

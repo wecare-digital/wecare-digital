@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import PageMeta from '../PageMeta';
 import BrandBadge from '../BrandBadge';
 import PublicControlShelf, { type PublicControlItem } from './PublicControlShelf';
-import ActionLink from '../ui/ActionLink';
+import ActionDisclosure from '../ui/ActionDisclosure';
+import PublicDataResults from './PublicDataResults';
 import { BHARAT_SOURCES, bharatTab, type BharatPage } from '../../lib/bharatSearch';
 import { rankPickerOptions } from '../../lib/navigationSearch';
 import { PUBLIC_CONTROL_SELECTION_EVENT } from '../../lib/publicControlRoutes';
@@ -48,7 +49,7 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
     row => [row.description, ...row.topics.flatMap(tab => [tab.label, ...tab.keywords])], row => row.id) : [], [allSources, query]);
   const selected = page.tabs.find(tab => tab.id === active) || page.tabs[0];
   const searching = Boolean(query.trim());
-  const results = searching ? matches : selected.sourceIds.map(id => ({ id, ...BHARAT_SOURCES[id] }));
+  const sources = searching ? matches : selected.sourceIds.map(id => ({ id, ...BHARAT_SOURCES[id] }));
 
   return <>
     <PageMeta title={page.name + ' | Bharat Search | WECARE.DIGITAL'} description={page.description} path={path} />
@@ -61,21 +62,22 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
         queryValue={query} onQueryChange={setQuery} resultNoun="topic" />
       {page.tabs.map(tab => <section key={tab.id} id={prefix + '-panel-' + tab.id} role="tabpanel" aria-labelledby={prefix + '-tab-' + tab.id} hidden={active !== tab.id} tabIndex={0} className="bharat-panel">
         {active === tab.id && <>
-          <h2>{searching ? 'Matching sources' : tab.label}</h2>
-          <p className="bharat-description">{searching ? 'Search results from the curated source directory for this page.' : tab.description}</p>
-          <p role="status" className="bharat-count">{results.length} {results.length === 1 ? 'source' : 'sources'}</p>
-          {results.length ? <ul className="bharat-sources">{results.map(source => <li key={source.id}>
-            <div className="bharat-source-copy"><h3>{source.name}</h3><p>{source.description}</p><p className="bharat-domain">{new URL(source.url).hostname}</p></div>
-            <ActionLink href={source.url} target="_blank" rel="noopener noreferrer" variant="secondary" aria-label={'Open ' + source.name + ' at the source website'}>Open source</ActionLink>
-          </li>)}</ul> : <p>No matching sources. Try another topic or source name, or clear your search.</p>}
-          {page.id === 'yojana' && <div className="bharat-note"><h3>Scheme eligibility and applications</h3><p>Select central or state/UT schemes, then use the official scheme finder for location, beneficiary, age, income and document requirements. Applications and eligibility decisions remain with the responsible authority.</p><ActionLink href="https://search.myscheme.gov.in/" target="_blank" rel="noopener noreferrer" variant="secondary">Open scheme finder</ActionLink></div>}
+          <h2>{searching ? 'Search results' : tab.label}</h2>
+          <p className="bharat-description">{searching ? 'Explore matching topics. Published records will appear here after data integration.' : tab.description}</p>
+          <PublicDataResults title={tab.label} data={{state:'unpublished'}} />
+          <ActionDisclosure summary="Planned data sources" size="sm">
+            <p className="bharat-description">Candidate publishers for future integration; these are not retrieved records or confirmation of API access.</p>
+            {sources.length ? <ul className="bharat-sources">{sources.map(source => <li key={source.id}>
+              <div className="bharat-source-copy"><h3>{source.name}</h3><p>{source.description}</p><p className="bharat-domain">{new URL(source.url).hostname}</p></div>
+            </li>)}</ul> : <p>No matching candidate publishers.</p>}
+          </ActionDisclosure>
         </>}
       </section>)}
       <aside className="bharat-note" aria-label="Source and privacy notice">
         <h2>About these sources</h2>
-        <p>Bharat Search is an independent WECARE.DIGITAL information directory, not a government portal. Search matches the source catalogue locally; it does not retrieve live records or send your search to a provider. Follow the source for current data, eligibility, terms and access requirements. Do not enter Aadhaar, PAN, account numbers or other personal identifiers here.</p>
-        {page.id === 'indices' && <p>Market information is provided through source links, not a live price feed, investment recommendation, valuation or trading service.</p>}
-        {page.id === 'jan-suvidha' && <p>UMANG and API Setu are official external services. Personal document access, verification and transactions must take place with the authorized provider.</p>}
+        <p>Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Search currently matches topics and candidate publishers locally. Published results will appear on this page after authorized data integration. No live records are retrieved. Do not enter Aadhaar, PAN, account numbers or other personal identifiers here.</p>
+        {page.id === 'indices' && <p>Market data is not connected. This page does not provide investment recommendations, valuation or trading services.</p>}
+        {page.id === 'jan-suvidha' && <p>UMANG and API Setu inform the planned coverage. Personal document access, verification and transactions are not supported here.</p>}
       </aside>
     </main>
     <style jsx>{`

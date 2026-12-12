@@ -5,7 +5,7 @@ import directory from '../src/content/bharatSearch.json' with { type: 'json' };
 import { publicControlShareUrl } from '../src/lib/publicControlRoutes.ts';
 
 const read = path => readFileSync(path, 'utf8');
-test('approved eight pages, 111 tabs, no research route; every tab links to a known HTTPS source', () => {
+test('approved eight pages, 111 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
   assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','intellect','geography','statistics']);
   assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,12,16]);
   for (const p of directory.pages) {
@@ -30,13 +30,19 @@ test('approved eight pages, 111 tabs, no research route; every tab links to a kn
     assert.equal(publicControlShareUrl(canonical,canonical+'?tab='+tab+'&tab='+p.tabs[0].id),canonical);
   }
 });
-test('directory reuses V14 and does not call external providers or collect private records',()=>{
+test('on-page results reuse V14 without redirects or private record collection',()=>{
   const source=read('src/components/public/BharatSearchPage.tsx');
   assert.match(source,/<PublicControlShelf/);
   assert.match(source,/rankPickerOptions/);
   assert.match(source,/queryValue=\{query\}/);
-  assert.match(source,/<ActionLink href=\{source.url\}/);
-  assert.match(source,/independent WECARE.DIGITAL information directory/);
+  assert.match(source,/<PublicDataResults/);
+  assert.match(source,/state:'unpublished'/);
+  assert.doesNotMatch(source,/<ActionLink|href=|window\.open/);
+  const panel=read('src/components/public/PublicDataResults.tsx');
+  assert.match(panel,/appearance="public"/);
+  assert.match(panel,/No published data yet/);
+  assert.doesNotMatch(panel,/href=|\bfetch\s*\(/);
+  assert.match(source,/independent WECARE.DIGITAL information platform/);
   assert.doesNotMatch(source,/\bfetch\s*\(|localStorage|sessionStorage|dangerouslySetInnerHTML/);
   assert.equal(directory.pages.find(p=>p.id==='yojana').tabs.length,17);
   assert.equal(directory.pages.find(p=>p.id==='jan-suvidha').tabs.length,19);
