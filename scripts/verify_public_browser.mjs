@@ -676,7 +676,7 @@ try {
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const actionPaint=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
             const glyphPaint=[...cataloguePaint.slice(0,4),'rgb(232, 245, 189)'];
-            assert.ok(cards.every(c=>c.text.trim().length<=60),name+': short, crisp product card descriptions');
+            assert.ok(cards.every(c=>c.text.trim().length<=50),name+': short, crisp product card descriptions');
             assert.equal(await grid.locator('table').count(),0,name+': catalogue remains a product card shelf, not a table');
             // Price and draft availability remain visible; keep uniform, bounded, unclipped cards.
             if(width>=390&&cards.every(c=>c.descriptionSize<=16)) assert.ok(cards.every(c=>c.height<=480),name+': Shop shelf fits catalogue metadata at ordinary text sizes');
@@ -688,14 +688,16 @@ try {
             for(const c of cards){
               const row=shopDisplayRows.get(c.slug);
               let expected=null;
-              if(row&&c.displaySku&&c.slug!=='niji-setu'){
+              if(row&&c.displaySku){
                 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(row.priceMinor/100);
                 const label=row.status==='draft'?'Draft price':c.slug==='vayulok'?'Report price':c.slug==='contribute'?'Total':'Price';
                 expected=row.priceMinor===0?'Free':label+': '+money+(row.status==='draft'?' · Not for sale':'');
               }
               assert.equal(c.price,expected,name+': correct display-only catalogue price for '+c.slug);
             }
-            assert.ok(cards.every(c=>c.name==='Niji Setu'? !c.href&&c.interactive===0 : c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=54&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination and truthful retired row');
+            assert.ok(!cards.some(c=>c.slug==='niji-setu'||c.href==='/niji-setu/'||c.href==='/shop/'),name+': retired Niji Setu master has no public Shop card');
+            for(const href of ['/niji-setu/parichay/','/niji-setu/khata/']) assert.equal(cards.filter(c=>c.href===href).length,1,name+': retain the real child destination '+href);
+            assert.ok(cards.every(c=>c.href&&c.label==='Open'&&c.interactive===1&&Math.abs(c.actionWidth-c.actionsWidth)<=2&&c.actionHeight>=54&&c.actionRadius==='13px'&&c.actionInk==='rgb(26, 58, 42)'&&c.actionDecoration==='none'),name+': one full-width Open link per real destination');
             assert.equal(await page.locator('.shop-pager,.shop-arrow').count(),0,name+': no redundant catalogue controls');
             assert.ok(cards.every(c=>c.ink==='rgb(26, 58, 42)'&&c.descriptionInk==='rgb(26, 58, 42)'),name+': restored public forest ink');
             // Read the actual Header menu, including its collapsed family rows.
@@ -710,7 +712,7 @@ try {
             assert.equal(cards.filter(c=>c.href==='/shop/contribute/').length,1,name+': one Contribute card');
             let previous=-1;
             for(const href of new Set(requiredOrder)){const index=cards.findIndex(c=>c.href===href);assert.ok(index>previous,name+': missing or out-of-order catalogue destination '+href);previous=index;}
-            assert.deepEqual(cards.filter(c=>c.href&&c.href!=='/shop/contribute/').map(c=>c.href),[...new Set(requiredOrder)],name+': Shop exactly follows actual menu destinations');
+            assert.deepEqual(cards.filter(c=>c.href!=='/shop/contribute/').map(c=>c.href),[...new Set(requiredOrder)],name+': Shop exactly follows actual menu destinations');
             assert.equal(cards.filter(c=>c.href==='/atmos/mattercount/').length,1,name+': one MatterCount card');
             assert.ok(!cards.some(c=>c.href?.startsWith('/atmos/mattercount/')&&c.href!=='/atmos/mattercount/'),name+': no separate MatterCount tool cards');
             assert.ok(cards.every(c=>{const expected=c.displaySku&&c.sku&&c.sku.length!==8?c.displaySku:c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku===expected&&c.displaySku===expected&&(!expected||/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));}),name+': every visible SKU is a real registered code, and non-products show none');

@@ -48,15 +48,16 @@ test('nested menu links retain their declared order rather than catalogue data o
   assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,[],resolve).map(r=>r.slug),['root','b','a','contribute']);
 });
 
-test('retired identity follows its menu parent, non-menu tools and removed products do not reappear',()=>{
+test('non-navigable families and retired catalogue identities do not create Shop cards',()=>{
   const tree=[{sections:[{heading:'Products',links:[
-    {label:'Family',href:'/family/',children:[{label:'Kept',href:'/family/kept/'}],shopIdentitySlug:'retired'},
+    {label:'Niji Setu',children:[{label:'Parichay',href:'/niji-setu/parichay/'},{label:'Khata',href:'/niji-setu/khata/'}]},
     {label:'Other',href:'/other/'},
   ]}]}];
-  const rows=[row('old','Old','/family/old/'),row('tool','Tool','/family/tool/'),row('kept','Kept','/family/kept/'),row('retired','Retired','/shop/'),row('root','Family','/family/'),row('other','Other','/other/')];
-  assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,[],resolve).map(r=>r.slug),['root','kept','retired','other','contribute']);
+  const rows=[row('niji-setu','Niji Setu','/shop/',{sku:'NJS5K8Q3'}),row('old','Old','/niji-setu/old/'),row('other','Other','/other/')];
+  const discovery=[row('niji-setu-parichay','Niji Setu · Parichay','/niji-setu/parichay/',{discoveryStatus:'Not launched'}),row('niji-setu-khata','Niji Setu · Khata','/niji-setu/khata/',{discoveryStatus:'Not launched'})];
+  assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,discovery,resolve).map(r=>r.slug),['niji-setu-parichay','niji-setu-khata','other','contribute']);
   tree[0].sections[0].links.shift();
-  assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,[],resolve).map(r=>r.slug),['other','contribute']);
+  assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,discovery,resolve).map(r=>r.slug),['other','contribute']);
 });
 test('contribution is unique and last even if in the menu',()=>{
   const tree=[{sections:[{heading:'Products',links:[
@@ -194,6 +195,7 @@ test('display prices match registered catalogue records; draft previews do not b
 });
 
 test('Shop card descriptions are concise display-only copy for every registered product',()=>{
+  assert.equal(SHOP_CARD_DESCRIPTION_MAX,50);
   const prices=JSON.parse(readFileSync(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8'));
   for(const r of prices){
     const label=shopCardDescription({slug:r.slug,href:'/shop/'+r.slug+'/',blurb:r.descriptionHtml});
@@ -209,5 +211,11 @@ test('Shop card descriptions are concise display-only copy for every registered 
   assert.equal(shopCardDescription({slug:'niji-setu',href:'/shop/',blurb:'Private QR bridge'}),'Currently unavailable');
   assert.equal(shopCardDescription({slug:'browse:/orders/',href:'/orders/',blurb:''}),'View your order history');
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'New service'}),'New service');
+  assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'x'.repeat(50)}),'x'.repeat(50));
+  assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'x'.repeat(51)}),'View details and availability');
+  for(const href of ['/orders/','/orders/#service=leave-review','/orders/#service=subscribe','/orders/#service=referral']){
+    const label=shopCardDescription({slug:'browse:'+href,href,blurb:''});
+    assert.ok(label&&label.length<=50,href);
+  }
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'Long catalogue text '.repeat(20)}),'View details and availability');
 });
