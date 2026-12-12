@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Wildcard home fallback; shared certificate and retained logs remain externally managed.",
+  "Description": "Wildcard home fallback; shared certificate and standard logging v2 remain externally managed; legacy log bucket retained for archive.",
   "Parameters": {
     "HostedZoneId": {
       "Type": "AWS::Route53::HostedZone::Id",
@@ -88,13 +88,6 @@
             },
             "SslSupportMethod": "sni-only",
             "MinimumProtocolVersion": "TLSv1.2_2021"
-          },
-          "Logging": {
-            "Bucket": {
-              "Ref": "ExistingLogBucketDomain"
-            },
-            "IncludeCookies": false,
-            "Prefix": "cloudfront/"
           }
         }
       }
@@ -166,6 +159,19 @@
       "Value": {
         "Ref": "ExistingLogBucketDomain"
       }
+    }
+  },
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    },
+    "com.aws.cloudformation.Context": {
+      "ref": [
+        {
+          "at": "docs/execution/get-operational-storage-reconciliation-20261212.md",
+          "has": "Verified external v2 delivery, legacy archive retention and rollback"
+        }
+      ]
     }
   }
 }
