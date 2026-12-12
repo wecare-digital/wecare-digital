@@ -39,6 +39,8 @@ class Page(HTMLParser):
         super().__init__()
         self.tags = set()
         self.links = []
+        self.anchors = []
+        self.header_depth = 0
         self.stylesheets = []
         self.checkout_loading_shells = 0
         self.public_theme_markers = 0
@@ -46,6 +48,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         self.tags.add(tag)
+        if tag == 'header':
+            self.header_depth += 1
         attributes = dict(attrs)
         self.classes.update((attributes.get('class') or '').split())
         if attributes.get('data-public-auth-button-theme') == 'active':
@@ -54,8 +58,13 @@ class Page(HTMLParser):
             self.checkout_loading_shells += 1
         if tag == 'a':
             self.links.append(attributes.get('href', ''))
+            self.anchors.append((attributes, self.header_depth > 0))
         if tag == 'link' and 'stylesheet' in (attributes.get('rel') or '').lower().split():
             self.stylesheets.append(attributes.get('href', ''))
+
+    def handle_endtag(self, tag):
+        if tag == 'header':
+            self.header_depth = max(0, self.header_depth - 1)
 
 
 def check_html(path, html, export_dir=None):
@@ -118,8 +127,18 @@ def check_html(path, html, export_dir=None):
             elif not (target.is_file() or (target / 'index.html').is_file()
                       or target.with_suffix('.html').is_file()):
                 failures.append(f'{path}: missing exported destination {href}')
-    widget_present = 'https://wa.me/message/APDM5HUWH26SG1' in page.links
-    if focused_checkout and widget_present:
+    # The AI menu may link to the same support chat, even on focused pages.
+    # Distinguish the actual floating widget from that explicit header child.
+    support_url = 'https://wa.me/message/APDM5HUWH26SG1'
+    widget_present = any('wc-wa' in (attrs.get('class') or '').split()
+                         and attrs.get('href') == support_url and not in_header
+                         for attrs, in_header in page.anchors)
+    unexpected_support = any(
+        'wc-wa' in (attrs.get('class') or '').split()
+        or (attrs.get('href') == support_url
+            and not (in_header and {'nav-item', 'nav-child'} <= set((attrs.get('class') or '').split())))
+        for attrs, in_header in page.anchors)
+    if focused_checkout and unexpected_support:
         failures.append(f'{path}: unexpected default WhatsApp widget')
     if not focused_checkout and not widget_present:
         failures.append(f'{path}: default WhatsApp widget missing')
@@ -131,10 +150,17 @@ def check_focused_checkout_contract():
     header = '<header><a href="/checkout/">Checkout</a><a href="/contact/">Contact</a><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a></header>'
     marker = '<span hidden data-public-auth-button-theme="active"></span>'
     main = '<main data-checkout-route-loading="" aria-busy="true"><h1>Checkout</h1></main>'
-    tail = '<footer><a href="https://wa.me/message/APDM5HUWH26SG1">Support</a></footer>'
+    tail = '<footer><a class="wc-wa" href="https://wa.me/message/APDM5HUWH26SG1">Support</a></footer>'
+    ai_header = header.replace('</header>', '<nav><a class="nav-item nav-child" href="https://wa.me/message/APDM5HUWH26SG1">WhatsApp</a></nav></header>')
     focused = header + marker + main
     cases = [
         ('focused checkout', '/checkout/', focused, None),
+        ('focused checkout with AI menu link', '/checkout/', ai_header + marker + main, None),
+        ('focused orders with AI menu link', '/orders/', ai_header + marker + main, None),
+        ('menu link does not stand in for actual widget', '/checkout/status/', ai_header + main + '<footer></footer>', 'default WhatsApp widget missing'),
+        ('menu and widget coexist', '/checkout/status/', ai_header + main + tail, None),
+        ('non-menu support link outside header', '/checkout/', focused + '<a class="nav-item nav-child" href="https://wa.me/message/APDM5HUWH26SG1">Support</a>', 'unexpected default WhatsApp widget'),
+        ('floating widget wrong URL', '/checkout/', focused + '<a class="wc-wa" href="https://wa.me/message/OTHER">Support</a>', 'unexpected default WhatsApp widget'),
         ('missing theme', '/checkout/', header + main, 'expected exactly one active public theme marker'),
         ('duplicate theme', '/checkout/', focused + marker, 'expected exactly one active public theme marker'),
         ('footer returned', '/checkout/', focused + tail, 'unexpected promotional checkout chrome'),

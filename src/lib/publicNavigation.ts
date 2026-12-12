@@ -1,5 +1,6 @@
 import { CUSTOMER_MENU_HREFS } from './customerMenuActions';
 import { PLAY_STORE } from '../config/analytics';
+import { WHATSAPP_CONTACT_URL } from '../config/share';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 
 export interface NavLink {
@@ -195,6 +196,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
               { label: 'ChatGPT', href: 'https://chatgpt.com/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'openai' ] },
               { label: 'Claude', href: 'https://claude.ai/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'anthropic' ] },
               { label: 'Gemini', href: 'https://gemini.google.com/', external: true, searchTerms: [ 'ai', 'assistant', 'plugin', 'connect', 'google' ] },
+              { label: 'WhatsApp', href: WHATSAPP_CONTACT_URL, external: true, searchTerms: [ 'ai', 'assistant', 'chat', 'support', 'contact', 'whatsapp' ] },
             ],
           },
         ],

@@ -216,6 +216,7 @@ export const NAV_DISCOVERY: Readonly<Record<string, readonly [string, string]>> 
   ChatGPT: [ 'Open ChatGPT', 'एआई এআই' ],
   Claude: [ 'Open Claude', 'एआई এআই' ],
   Gemini: [ 'Open Gemini', 'एआई এআই' ],
+  WhatsApp: [ 'Chat with us on WhatsApp', 'व्हाट्सऐप सहायता হোয়াটসঅ্যাপ সহায়তা' ],
   'Contact us': [ 'Contact and support', 'संपर्क सहायता যোগাযোগ সহায়তা' ],
   Terms: [ 'Terms of service refund cancellation returns consumer rights liability store credit', 'नियम शर्तें শর্তাবলী' ],
   Privacy: [ 'Privacy policy personal data consent deletion retention grievance', 'गोपनीयता निजता গোপনীয়তা' ],

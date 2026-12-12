@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { WHATSAPP_CONTACT_URL } from '../config/share';
 import { publicActionText } from '../lib/publicActionNotices';
 import { rankNavigation } from '../lib/navigationSearch';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from './PublicSearchControls';
@@ -1086,7 +1087,7 @@ const SupportWidget: React.FC = () => {
         {/* Direct WhatsApp contact link. Keep native anchor navigation and accessibility. */}
         <a
           className="wc-wa"
-          href="https://wa.me/message/APDM5HUWH26SG1"
+          href={ WHATSAPP_CONTACT_URL }
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with us on WhatsApp"

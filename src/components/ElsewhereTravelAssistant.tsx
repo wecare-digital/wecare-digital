@@ -94,7 +94,7 @@ const CONTROL_COPY: Record<typeof ACTIVITY_MODES[number], {contextLabel: string;
   activities: {contextLabel: 'Experiences', description: 'Find experiences', keywords: ['tours', 'attractions', 'things to do', 'culture']},
   car: {contextLabel: 'Transport', description: 'Arrange a transfer', keywords: ['airport pickup', 'taxi', 'cab', 'driver', 'car']},
 };
-const TRAVEL_TABS = ACTIVITY_MODES.map(id => ({
+const createTravelTabs = () => ACTIVITY_MODES.map(id => ({
   id, label: MODES[id].label, ...CONTROL_COPY[id],
   tabId: 'elsewhere-travel-tab-' + id, panelId: 'elsewhere-travel-panel',
   icon: <span className="pcs-material" aria-hidden="true">{symbol(MODES[id].icon)}</span>,
@@ -195,6 +195,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
   const [ status, setStatus ] = useState<'idle' | 'loading' | 'ready' | 'error'>( 'idle' );
   const [ continuationNote, setContinuationNote ] = useState( '' );
   const abortRef = useRef<AbortController | null>( null );
+  const travelTabs = useMemo(createTravelTabs, []);
   const config = MODES[ mode ];
   const canSubmit = query.trim().length > 0 || preferences.length > 0;
 
@@ -302,7 +303,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
     <section className="eta-shell public-unboxed-layout" aria-label="Elsewhere travel assistant">
       <h2 className="eta-sr-only">Plan travel with Elsewhere</h2>
 
-      <PublicControlShelf items={TRAVEL_TABS} activeTab={mode} onChange={selectMode} searchLabel="Search travel services" placeholder="Find a service" ariaLabel="Travel services" />
+      <PublicControlShelf items={travelTabs} activeTab={mode} onChange={selectMode} searchLabel="Search travel services" placeholder="Find a service" ariaLabel="Travel services" />
 
       <div
         id="elsewhere-travel-panel"
