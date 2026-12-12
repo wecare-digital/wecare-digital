@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import states from '../src/content/bharatStates.json' with {type:'json'};
+import stateCatalogue from '../src/content/bharatStates.json' with {type:'json'};
 import directory from '../src/content/bharatSearch.json' with {type:'json'};
 import * as heroModule from '../src/content/bharatSearchHeroes.ts';
 import {publicControlShareUrl} from '../src/lib/publicControlRoutes.ts';
+const states=stateCatalogue.states;
 const read=path=>readFileSync(path,'utf8');
 test('canonical brand and separate rotating line; Home remains unchanged',()=>{
  const badge=read('src/components/BrandBadge.tsx'),hero=read('src/components/RotatingHero.tsx');
@@ -24,7 +25,7 @@ test('all 26 Geography tabs and 36 historical profiles; share only public scope'
  const geo=directory.pages.find(p=>p.id==='geography');
  assert.equal(geo.tabs.length,26);assert.equal(directory.pages.reduce((n,p)=>n+p.tabs.length,0),125);
  for(const id of ['my-area','states-and-uts','panchayats','municipalities','wards','mps','mlas','mlcs','councillors','panchayat-members','government-offices','government-officers','public-facilities','jurisdictions'])assert.ok(geo.tabs.some(t=>t.id===id),id);
- assert.equal(states.length,36);assert.equal(new Set(states.map(s=>s.id)).size,36);
+ assert.equal(stateCatalogue.referenceYear,2011);assert.equal(states.length,36);assert.equal(new Set(states.map(s=>s.id)).size,36);
  assert.equal(states.filter(s=>s.type==='State').length,28);
  assert.equal(states.reduce((n,s)=>n+s.population,0),1210854977);
  for(const s of states){assert.equal(new URL(s.sourceUrl).protocol,'https:');assert.ok(s.sourceName&&s.boundaryNote&&s.population>0);}
