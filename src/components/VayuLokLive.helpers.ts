@@ -15,10 +15,12 @@ import type {
   HealthRecommendationKey,
   LocationTimeState,
   PlaceState,
+  PollenDay,
+  PollenKind,
+  PollenTypeReading,
   Sev,
   WeatherHour,
   WeatherState,
-  WorldTimeDestination,
 } from './VayuLokLive.types';
 
 // A literal coordinate selection remains usable when autocomplete/geocoding is
@@ -47,8 +49,6 @@ export const LOCATION_MARKER_ICON = `data:image/svg+xml;charset=UTF-8,${encodeUR
 // Wait for settled input before requesting Google's paid Places Autocomplete SKU.
 // Search still works worldwide and retains its existing session token handling.
 export const SEARCH_DEBOUNCE_MS = 300;
-export const WORLD_SEARCH_DEBOUNCE_MS = 300;
-export const WORLD_SEARCH_MIN_CHARS = 2;
 export const FX_API_BASE = 'https://api.frankfurter.dev/v2';
 export const ROUTE_REQUEST_ENABLED = process.env.NEXT_PUBLIC_VAYULOK_ROUTE_ENABLED === 'true';
 export const FX_RATE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -306,20 +306,6 @@ export const PENDING_LOCATION_TIME: LocationTimeState = {
 };
 export const UNAVAILABLE_LOCATION_TIME: LocationTimeState = {
   timeZoneId: 'UTC', timeZoneName: '', shortLabel: 'UTC', source: 'unavailable',
-};
-
-export const DEFAULT_WORLD_TIME_DESTINATION: WorldTimeDestination = {
-  name: 'London',
-  addr: 'London, United Kingdom',
-  lat: 51.5072,
-  lng: -0.1276,
-  regionCode: 'GB',
-  time: {
-    timeZoneId: 'Europe/London',
-    timeZoneName: 'United Kingdom Time',
-    shortLabel: 'Local',
-    source: 'fixed',
-  },
 };
 
 // Google Weather publicAlerts coverage (Google Weather coverage page, checked 2026-10-12).
@@ -724,7 +710,7 @@ export function rememberPlace( place: PlaceState ) {
 }
 
 /** Format a minute in a named time zone for a datetime-local control. */
-export function worldDateTimeInput( instant: number, zone: string ): string {
+export function locationDateTimeInput( instant: number, zone: string ): string {
   try {
     const parts = new Intl.DateTimeFormat( 'en-CA', {
       timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -749,37 +735,15 @@ export function resolveWorldDateTime( value: string, zone: string ): { instant: 
   // Sample offsets on both sides of the desired day, then verify the actual wall time.
   for ( const hours of [ -48, -24, -12, 0, 12, 24, 48 ] ) {
     const sample = wanted + hours * 3600000;
-    const local = wallEpoch( worldDateTimeInput( sample, zone ) );
+    const local = wallEpoch( locationDateTimeInput( sample, zone ) );
     if ( !Number.isFinite( local ) ) continue;
     const candidate = wanted - ( local - sample );
-    if ( worldDateTimeInput( candidate, zone ) === value ) matches.add( candidate );
+    if ( locationDateTimeInput( candidate, zone ) === value ) matches.add( candidate );
   }
   const instants = Array.from( matches ).sort( ( a, b ) => a - b );
   return { instant: instants[ 0 ] ?? null, ambiguous: instants.length > 1 };
 }
 
-/** Public, destination-relative labels; the existing timezone calculation handles DST. */
-export function worldTimeOffsetLabel( minutes: number ): string {
-  if ( !Number.isFinite( minutes ) ) return '—';
-  if ( minutes === 0 ) return 'Same local time';
-  const absolute = Math.abs( minutes );
-  const hours = Math.floor( absolute / 60 ), remainder = absolute % 60;
-  const duration = [ hours ? hours + 'h' : '', remainder ? remainder + 'm' : '' ].filter( Boolean ).join( ' ' );
-  return duration + ( minutes > 0 ? ' ahead' : ' behind' );
-}
-
-export function worldDayDifferenceLabel( days: number ): string {
-  if ( !Number.isFinite( days ) ) return '';
-  if ( days === 0 ) return 'Same date';
-  if ( days === 1 ) return 'Next day';
-  if ( days === -1 ) return 'Previous day';
-  return Math.abs( days ) + ' days ' + ( days > 0 ? 'ahead' : 'behind' );
-}
-
-export function worldTimeDifference( instant: number, from: string, to: string ): number | null {
-  const delta = wallEpoch( worldDateTimeInput( instant, to ) ) - wallEpoch( worldDateTimeInput( instant, from ) );
-  return Number.isFinite( delta ) ? Math.round( delta / 60000 ) : null;
-}
 
 
 /** Pick a real reported hour, respecting timestamp gaps instead of array spacing. */
@@ -869,14 +833,14 @@ export function formatTimelineDayLabel( value: number, timeZoneId: string ): str
 export function weatherHoursOnDay<T extends { time: number }>( rows: readonly T[], day: number, timeZoneId: string ): T[] {
   if ( !Number.isFinite( day ) ) return [];
   const date = new Date( day ).toISOString().slice( 0, 10 );
-  return rows.filter( row => Number.isFinite( row.time ) && worldDateTimeInput( row.time, timeZoneId ).slice( 0, 10 ) === date );
+  return rows.filter( row => Number.isFinite( row.time ) && locationDateTimeInput( row.time, timeZoneId ).slice( 0, 10 ) === date );
 }
 
 /** Extend the existing request only for an explicitly selected day, respecting
  * real midnight boundaries (including 23/25-hour DST days) and regional caps. */
 export function weatherHoursForDay( day: number, now: number, timeZoneId: string, extended: boolean, shortCoverage: boolean ): 24 | 48 | 72 | 96 | 240 | null {
   if ( !Number.isFinite( day ) || !Number.isFinite( now ) ) return null;
-  const localDate = worldDateTimeInput( now, timeZoneId ).slice( 0, 10 );
+  const localDate = locationDateTimeInput( now, timeZoneId ).slice( 0, 10 );
   if ( !localDate ) return null;
   const offset = Math.round( ( day - Date.parse( localDate + 'T00:00:00Z' ) ) / 86400000 );
   if ( offset < 0 ) return null;
@@ -894,7 +858,7 @@ export function weatherHoursForDay( day: number, now: number, timeZoneId: string
 
 export function weatherForecastDayLabel( value: number, now: number | null, timeZoneId?: string ): string {
   if ( !Number.isFinite( value ) ) return '—';
-  const localDate = now !== null && timeZoneId ? worldDateTimeInput( now, timeZoneId ).slice( 0, 10 ) : '';
+  const localDate = now !== null && timeZoneId ? locationDateTimeInput( now, timeZoneId ).slice( 0, 10 ) : '';
   return localDate && new Date( value ).toISOString().slice( 0, 10 ) === localDate
     ? 'Today' : new Intl.DateTimeFormat( 'en-IN', { weekday: 'short', timeZone: 'UTC' } ).format( new Date( value ) );
 }
@@ -1015,4 +979,32 @@ export function weatherStateFromApiData( d: Record<string, any> | null | undefin
   if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
   if ( Number.isFinite( recentSnowMm ) ) out.recentSnowMm = recentSnowMm;
   return Object.keys( out ).length ? out : null;
+}
+
+const POLLEN_LABELS: Record<PollenKind, string> = { GRASS: 'Grass', TREE: 'Tree', WEED: 'Weed' };
+
+/** Parse a pollen_forecast response into per-day type indexes. Returns [] when no usable data exists (unsupported region, empty body). */
+export function parsePollenForecast( data: unknown ): PollenDay[] {
+  const days = ( data as { dailyInfo?: unknown } | null )?.dailyInfo;
+  if ( !Array.isArray( days ) ) return [];
+  const out: PollenDay[] = [];
+  for ( const day of days.slice( 0, 5 ) ) {
+    const d = ( day as { date?: { year?: unknown; month?: unknown; day?: unknown } } )?.date;
+    const year = Number( d?.year ), month = Number( d?.month ), dom = Number( d?.day );
+    if ( !Number.isInteger( year ) || !Number.isInteger( month ) || !Number.isInteger( dom ) ) continue;
+    const rows = ( day as { pollenTypeInfo?: unknown } ).pollenTypeInfo;
+    const types: PollenTypeReading[] = [];
+    for ( const row of Array.isArray( rows ) ? rows : [] ) {
+      const r = row as { code?: unknown; inSeason?: unknown; indexInfo?: { value?: unknown; category?: unknown }; healthRecommendations?: unknown };
+      const kind = r?.code;
+      if ( kind !== 'GRASS' && kind !== 'TREE' && kind !== 'WEED' ) continue;
+      const value = typeof r.indexInfo?.value === 'number' && Number.isFinite( r.indexInfo.value ) ? r.indexInfo.value : null;
+      const category = typeof r.indexInfo?.category === 'string' ? r.indexInfo.category.trim() : '';
+      if ( value === null && !category ) continue;
+      const advice = Array.isArray( r.healthRecommendations ) ? r.healthRecommendations.filter( ( t ): t is string => typeof t === 'string' && !!t.trim() ) : [];
+      types.push( { kind, label: POLLEN_LABELS[ kind ], value, category, inSeason: r.inSeason === true, advice } );
+    }
+    if ( types.length ) out.push( { date: `${ String( year ).padStart( 4, '0' ) }-${ String( month ).padStart( 2, '0' ) }-${ String( dom ).padStart( 2, '0' ) }`, types } );
+  }
+  return out;
 }

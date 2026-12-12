@@ -110,21 +110,10 @@ export interface LocationTimeState {
   source: 'default' | 'google' | 'fixed' | 'pending' | 'unavailable';
 }
 
-export type UtilityPlaceSlot = 'world-from' | 'world-to' | 'route-from' | 'route-to';
-
 export interface RouteResultState {
   durationSeconds: number;
   distanceMeters: number;
   encodedPolyline?: string;
-}
-
-export interface WorldTimeDestination {
-  name: string;
-  addr: string;
-  lat: number;
-  lng: number;
-  regionCode?: string;
-  time: LocationTimeState;
 }
 
 export interface FxRateState {
@@ -328,9 +317,22 @@ export interface VayuLokLiveProps {
   /** Optional visual for the connected V13 hero grid. */
   heroClock?: import('react').ReactNode;
   onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
-  mode?: 'air' | 'weather';
-  onModeChange?: ( mode: 'air' | 'weather' ) => void;
   externalLocation?: VayuLokExternalLocation | null;
   /** Opt-in location-reading reset for the development preview; never alters layout. */
   atlas?: boolean;
+}
+
+export type PollenKind = 'GRASS' | 'TREE' | 'WEED';
+export interface PollenTypeReading {
+  kind: PollenKind;
+  label: string;
+  value: number | null;
+  category: string;
+  inSeason: boolean;
+  advice: string[];
+}
+export interface PollenDay {
+  /** ISO calendar date (YYYY-MM-DD) in the location's own calendar. */
+  date: string;
+  types: PollenTypeReading[];
 }

@@ -43,6 +43,19 @@ with patch.object(gateway, "_dispatch", return_value={"indexes": []}):
     for i in range(60):
         gateway._cached_dispatch("air_current", {**place, "latitude": i})
     assert len(gateway._response_cache) <= gateway.MAX_RESPONSE_CACHE_ENTRIES
+assert "pollen_forecast" in gateway.OPERATIONS and gateway.CACHE_TTLS["pollen_forecast"] == 3 * 60 * 60
+gateway._validate_payload_fields("pollen_forecast", {**place, "operation": "pollen_forecast"})
+try:
+    gateway._validate_payload_fields("pollen_forecast", {**place, "operation": "pollen_forecast", "days": 9})
+except ValueError:
+    pass
+else:
+    raise AssertionError("pollen_forecast must reject unknown fields")
+with patch.object(gateway, "_google_json", return_value={}) as upstream:
+    gateway._dispatch("pollen_forecast", place)
+    pollen_url = upstream.call_args.args[0]
+    assert pollen_url.startswith(gateway.POLLEN_BASE + "/forecast:lookup?")
+    assert parse_qs(urlparse(pollen_url).query)["days"] == ["5"] and "key=" not in pollen_url
 print("Nano Climate gateway: offline bounds, provider parameters and cache tests passed.")
 
 # Simulated provider rate limit: no network, credentials or paid retry.

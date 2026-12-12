@@ -10,7 +10,8 @@
 - it shows real fetched air and weather data, or nothing at all when it has none.
  *
 - The hero names the live capabilities surfaced by this page: Air, Weather, Forecast,
-- Conditions, History and Daylight. Its eyebrow and pill use the shared public hero styles.
+- History and Daylight. The page has one search and one tab set (Now, Forecast, History,
+- Details) that shows air and weather together; there is no Air/Weather mode. Its eyebrow and pill use the shared public hero styles.
  *
 - The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
 - measured width so the pill resizes instead of snapping, a pale tint with a
@@ -73,7 +74,7 @@ function vayulokJsonLd(): Record<string, unknown>[] {
       url: 'https://wecare.digital/atmos/nano-climate/',
       applicationCategory: 'HealthApplication',
       operatingSystem: 'Web Browser',
-      description: 'Air and weather insights for Bharat: live air quality, weather, a 96-hour forecast and recent history for a chosen location.',
+      description: 'Air and weather insights for Bharat: live air quality and weather, a forecast, pollen where available, recent history, daylight times and detailed readings for a chosen location.',
       inLanguage: 'en-IN',
       isAccessibleForFree: true,
       provider: { '@id': 'https://wecare.digital/#organization' },
@@ -87,11 +88,10 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
 const VayuLokPage: React.FC = () => {
-  const [ mode, setMode ] = React.useState<'air' | 'weather'>( 'air' );
   const [ clockData, setClockData ] = React.useState<ClimateClockSnapshot | null>( null );
 
-  // Keep the selected mode first; shared capabilities continue to rotate.
-  const cycleWords = nanoClimateHeroWords( mode );
+  // One fixed word list: air and weather appear together, so there is no mode.
+  const cycleWords = nanoClimateHeroWords();
 
   return (
     <>
@@ -104,7 +104,8 @@ const VayuLokPage: React.FC = () => {
           The wording below is assembled from copy already committed elsewhere in the repo
           rather than invented: "Bharat air and weather insights" is this route's own
           entry in PUBLIC_PAGE_META in _app.tsx.
-          DELIBERATELY NOT LISTING Pollen OR Heatmap even though the hero rotates both -
+          Pollen is listed only as "where available": the Forecast tab renders it when the Pollen API
+          returns data for the place and a neutral message otherwise. Heatmap is not listed -
           docs/grahak-os-handoff.md records that neither has an endpoint wired, and a meta
           description is the wrong place to promise an unbuilt feature. Solar is left out on
           the same caution. Add them here when they are real. */}
@@ -116,17 +117,17 @@ const VayuLokPage: React.FC = () => {
       />
       <PageMeta
         title="Nano Climate — Bharat air and weather | WECARE.DIGITAL"
-        description="Nano Climate by WECARE.DIGITAL — live air quality, weather, forecasts, history and daylight for a chosen location."
+        description="Nano Climate by WECARE.DIGITAL: air quality and weather together for a chosen location, with a forecast, pollen where available, history, daylight times and detailed readings."
         path="/atmos/nano-climate/"
         jsonLd={ vayulokJsonLd() }
       />
 
       <main className="vl-page">
-        <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled }
+        <VayuLokLive onClimateClockChange={ setClockData } atlas={ atlasEnabled }
           hero={
             <RotatingHero insideMain mobileFoundation compact
               ariaLabel="Nano Climate" badgeLabel="Nano Climate by WECARE.DIGITAL"
-              frame="Intelligence for" words={ cycleWords } pillKey={ mode }
+              frame="Intelligence for" words={ cycleWords }
               sub="Environmental data, real-time observations and predictive insights.">
               <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
             </RotatingHero>

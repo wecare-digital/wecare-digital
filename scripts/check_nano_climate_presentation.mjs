@@ -42,7 +42,7 @@ const currentStart = source.indexOf('<section className="vl-live-current-slot vl
 const mapStart = source.indexOf('<aside className="vl-live-side-map"');
 const guidanceStart = source.indexOf('className="vl-live-current-guidance nc-v13-health"');
 const contextStart = source.indexOf('<article className="nc-v13-context"');
-const trendsStart = source.indexOf('<div className="vl-live-shell nc-trend-shell">');
+const trendsStart = source.indexOf('<div className="vl-live-shell nc-trend-shell"');
 const block03 = source.slice(currentStart,trendsStart) + source.slice(mapStart,source.indexOf('<div className="vl-live-shell nc-secondary-tools">'));
 assert.ok(currentStart > 0 && currentStart < trendsStart && trendsStart < mapStart && mapStart < contextStart && contextStart < guidanceStart);
 const referencePanel = source.slice(currentStart,trendsStart);
@@ -156,7 +156,7 @@ const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx'
 assert.ok(!/Save location|Saved &amp; recent|localStorage\.setItem/.test(locationActions));
 assert.ok(locationActions.includes('ariaLabel="Copy location link"'));
 assert.ok(locationActions.includes('tooltip="Copy location link"'));
-assert.ok(source.includes('const detailTab = controlledMode ? mode : localDetailTab;'));
+assert.ok(source.includes("const [ detailTab, selectDetailTab ] = useState<'air' | 'weather'>( 'air' );")&&!source.includes('controlledMode'),'No page-level mode; detailTab only selects the map layer family');
 assert.ok(source.includes("selectDetailTab( 'air' )") && source.includes("selectDetailTab( 'weather' )"));
 assert.ok(source.includes('data-public-search-field="compact"'));
 const primarySearchStart = source.indexOf('<div className="vl-live-search-field" data-public-search-field="compact">');
@@ -229,7 +229,7 @@ assert.ok(page.includes('main.vl-page{background:var(--public-bg);color:var(--pu
 assert.ok(page.includes('RotatingHero') && !page.includes('--public-hero-size'));
 assert.ok(!page.includes('#faf9f4'));
 assert.ok(page.includes('--nc-weather-surface:var(--public-weather-surface)') && page.includes('--nc-weather-soft:#f4f8ff'));
-assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));
+assert.ok(source.includes('[data-v13-mode=weather] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context{background:var(--nc-weather-surface,#eff6ff)'));
 assert.ok(source.includes('grid-area:guidance;background:var(--nc-health-surface,#f2f7e1)'));
 assert.ok(referencePanel.includes('role="group" aria-label="Weather measurement units"'));
 assert.ok(referencePanel.includes('Air &amp; weather now') && referencePanel.includes('nc-current-air') && referencePanel.includes('nc-current-weather'));
@@ -251,7 +251,7 @@ assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.85fr) minmax(0,1
 assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr)') && refTimeline.includes('flex:0 0 128px;width:128px'));
 assert.ok(refTimeline.includes('grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) var(--public-progress-height,8px)'));
 assert.ok(comparison.includes('data-has-comparison={ Boolean( result ) }') && comparison.includes('nc-compare-difference'));
-assert.ok(source.includes('background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))') && source.includes('padding-inline:10px 10px;box-shadow:none'));
+assert.ok(!source.includes('.nc-v10-utility{') && !source.includes('nc-v10-world-datetime'));
 assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));

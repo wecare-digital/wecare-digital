@@ -96,7 +96,7 @@ assert.ok(!/className="public-select-search"[^>]*>\s*<svg/.test(publicSelect),'N
 assert.ok(has(read('src/pages/auth.tsx'), 'className="country-search" data-public-picker-search=""'),'Country search shares picker shell');
 assert.ok(!climate.includes('className="vl-live-utility-search"') && !climate.includes('vl-live-route-check"'),'Retired route lookup has no interactive control');
 assert.ok(has(publicSelect, 'No matching items') && has(publicSelect, 'public-select-count') && has(publicSelect, 'aria-activedescendant'),'Preserve real result, empty and keyboard states');
-assert.ok(!climate.includes('.vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight);opacity:1}'),'World time must not override focused placeholder');
+assert.ok(!climate.includes('vl-live-world') && !climate.includes('World time'),'World time is retired from Nano Climate');
 console.log('Shared public controls contract passed.');
 
 // Legal search retains the actual clause index, not a second outer toggle or curved focus shadow.

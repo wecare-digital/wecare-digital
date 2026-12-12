@@ -33,10 +33,18 @@ assert.ok(timeline.includes('<Select label="Measurement" menuClassName="public-c
 assert.ok(offer.includes('<Table appearance="public"')&&offer.includes('Historical report purchasing is not available yet.'));
 
 assert.ok(page.includes("import Tabs from './ui/Tabs'"));
-assert.ok(page.includes("useState<ClimateTrendTab>( 'forecast' )"));
+assert.ok(page.includes("useState<ClimateTab>( 'now' )"),'Now is the first tab');
+assert.ok(page.includes("[ 'now', 'Now' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ], [ 'details', 'Details' ]"),'One tab set: Now, Forecast, History, Details');
+assert.equal((page.match(/<Tabs variant="main"/g)||[]).length,1,'Exactly one readings tablist');
 assert.ok(page.includes('ariaLabel="Climate readings"')&&page.includes('role="tabpanel"')&&page.includes('hidden={ !active }'));
-assert.ok(page.includes('kind="forecast" active={ trendTab === \'forecast\' }')&&page.includes('kind="history" active={ trendTab === \'history\' }'));
-assert.ok(page.includes("!LEGACY_MAP_ENABLED && trendTab !== 'history'"),'History demand waits for its tab');
+assert.ok(page.includes("tabId: 'nc-tab-' + id, panelId: 'nc-panel-' + id")&&page.includes("id={ 'nc-panel-' + kind }")&&page.includes("aria-labelledby={ 'nc-tab-' + kind }"),'Every tab aria-controls resolves to a rendered tabpanel id');
+for(const kind of ['now','forecast','history','details'])assert.ok(page.includes('<ClimatePanel kind="'+kind+'" active={ climateTab === \''+kind+'\' }>'),'Missing panel '+kind);
+assert.ok(page.includes("!LEGACY_MAP_ENABLED && climateTab !== 'history'"),'History demand waits for its tab');
+assert.ok(page.includes('if ( !LEGACY_MAP_ENABLED && !forecastRequested ) return;')&&page.includes("if ( next === 'forecast' ) setForecastRequested( true )"),'Forecast demand waits for its tab');
+assert.ok(page.includes('className="nc-current-daylight"')&&page.includes('todayWeather.sunrise')&&page.includes('todayWeather.sunset'),'Now shows daylight from weather_daily');
+const nowPanel=page.slice(page.indexOf('<ClimatePanel kind="now"'),page.indexOf('</ClimatePanel>',page.indexOf('<ClimatePanel kind="now"')));
+assert.ok(nowPanel.includes('className="nc-current-air"')&&nowPanel.includes('className="nc-current-weather"'),'Air and weather appear together on Now');
+assert.ok(!page.includes('nc-trend-heading')&&!/Explore readings/.test(page),'No second heading and tab level above the trends');
 assert.ok(page.includes('PM10 concentration')&&page.includes('currentReadingsPending')&&page.includes('nc-current-empty'));
 const nowStart=page.indexOf('id="vl-live-current-readings"');
 const trendsStart=page.indexOf('className="vl-live-shell nc-trend-shell"');
@@ -44,5 +52,5 @@ const mapStart=page.indexOf('className="vl-live-side-map"');
 const detailsStart=page.indexOf('className="vl-live-environment-details nc-v10-measurements"');
 const toolsStart=page.indexOf('className="vl-live-shell nc-secondary-tools"');
 assert.ok(nowStart>0&&nowStart<trendsStart&&trendsStart<mapStart&&mapStart<detailsStart&&detailsStart<toolsStart,'Reading-first DOM order');
-assert.ok(page.includes('.nc-trend-panel[hidden]{display:none!important}'));
+assert.ok(page.includes('.nc-trend-panel[hidden]{display:none!important}')&&page.includes('.nc-panel[hidden],.nc-trend-shell[hidden]{display:none!important}'));
 console.log('Nano Climate reading-first shared tabs and current-state contracts passed');

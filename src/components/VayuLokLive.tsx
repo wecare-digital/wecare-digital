@@ -7,7 +7,6 @@ import Tabs from './ui/Tabs';
 import NanoClimateHistoryOffer from './public/NanoClimateHistoryOffer';
 import Image from 'next/image';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
-import SearchableLocationField from './ui/SearchableLocationField';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -15,6 +14,7 @@ import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from '
 import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
+import VayuLokPollen from './VayuLokPollen';
 import VayuLokAttribution from './VayuLokAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
@@ -73,7 +73,6 @@ import type {
   WeatherHour,
   WeatherPeriodDetail,
   WeatherState,
-  WorldTimeDestination,
 } from './VayuLokLive.types';
 import {
   AQI_HEATMAP_TILE_BASE,
@@ -81,7 +80,6 @@ import {
   type AirHeatmapType,
   DEFAULT_LOCATION_TIME,
   DEFAULT_PLACE,
-  DEFAULT_WORLD_TIME_DESTINATION,
   weatherPrecipitationMapType,
   FX_RATE_TTL_MS,
   INDIA_OVERVIEW_BOUNDS,
@@ -95,8 +93,6 @@ import {
   UNAVAILABLE_LOCATION_TIME,
   WEATHER_ALERT_REGION_CODES,
   WEATHER_MAP_TILE_BASE,
-  WORLD_SEARCH_DEBOUNCE_MS,
-  WORLD_SEARCH_MIN_CHARS,
   airPointFromApi,
   airQualityCategoryLabel,
   airStateFromApiData,
@@ -127,10 +123,7 @@ import {
   unitTermLabel,
   weatherHourFromApi,
   weatherStateFromApiData,
-  worldDateTimeInput,
-  worldTimeDifference,
-  worldTimeOffsetLabel,
-  worldDayDifferenceLabel,
+  locationDateTimeInput,
   windDirection,
   windUnitLabel,
 } from './VayuLokLive.helpers';
@@ -143,11 +136,6 @@ export type { VayuLokExternalLocation };
 function readingTone( reading: { aqi: number; word: string; indexCode?: string } ): string {
   if ( reading.indexCode === 'ind_cpcb' && reading.aqi > 400 ) return 'severe';
   return severityFromCategory( reading.word ) || ( reading.indexCode === 'ind_cpcb' ? aqiCategory( reading.aqi ).sev : 'unknown' );
-}
-function utcOffsetLabel( minutes: number | null ): string {
-  if ( minutes === null ) return '';
-  const abs = Math.abs( minutes );
-  return `UTC${minutes < 0 ? '−' : '+'}${String( Math.floor( abs / 60 ) ).padStart( 2, '0' )}:${String( abs % 60 ).padStart( 2, '0' )}`;
 }
 
 // Decorative line icons for the existing current-weather fields. No icon font
@@ -167,32 +155,32 @@ const WEATHER_METRIC_ICON_PATHS: Record<string, string> = {
   'Cloud cover': 'M6 18a4 4 0 1 1 0-8 6 6 0 0 1 11-2 5 5 0 1 1 1 10Z',
 };
 
-type UtilityPlaceSlot = 'world-from' | 'world-to';
-
 // Retain the legacy layout only as an explicit rollback option.
 const LEGACY_MAP_ENABLED = process.env.NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP === 'true';
-type ClimateTrendTab = 'forecast' | 'history';
+type ClimateTab = 'now' | 'forecast' | 'history' | 'details';
+const CLIMATE_TAB_ITEMS = ( [ [ 'now', 'Now' ], [ 'forecast', 'Forecast' ], [ 'history', 'History' ], [ 'details', 'Details' ] ] as const )
+  .map( ( [ id, label ] ) => ( { id, label, tabId: 'nc-tab-' + id, panelId: 'nc-panel-' + id } ) );
 
-/** Keep each independent trend panel mounted, while the selected panel owns
- * the visible layout. The legacy rollback retains its original direct children. */
-function ClimateTrendPanel( { kind, active, children }: { kind: ClimateTrendTab; active: boolean; children: React.ReactNode } ) {
+/** One panel per tab. Every panel stays mounted so its state survives tab changes,
+ * and the inactive ones are hidden. The legacy rollback retains its original direct children. */
+function ClimatePanel( { kind, active, children }: { kind: ClimateTab; active: boolean; children: React.ReactNode } ) {
   if ( LEGACY_MAP_ENABLED ) return <>{ children }</>;
-  return <div className="nc-trend-panel" id={ 'nc-trend-' + kind } role="tabpanel" aria-labelledby={ 'nc-trend-tab-' + kind } hidden={ !active }>{ children }</div>;
+  return <div className={ kind === 'forecast' || kind === 'history' ? 'nc-trend-panel' : 'nc-panel nc-panel-' + kind } id={ 'nc-panel-' + kind } role="tabpanel" aria-labelledby={ 'nc-tab-' + kind } hidden={ !active }>{ children }</div>;
 }
-const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeChange, externalLocation = null, onClimateClockChange, hero, heroClock } ) => {
-  const mode = suppliedMode ?? 'air';
-  const controlledMode = suppliedMode !== undefined && Boolean( onModeChange );
+const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onClimateClockChange, hero, heroClock } ) => {
   // Load the owner-selected local destination immediately so the map and live panels
   // are useful on first paint; search/recent-place selection replaces this destination.
   const [ place, setPlace ] = useState<PlaceState>( DEFAULT_PLACE );
   const [ hasSelection, setHasSelection ] = useState( true );
-  const [ localDetailTab, setLocalDetailTab ] = useState<'air' | 'weather'>( mode );
-  const [ trendTab, setTrendTab ] = useState<ClimateTrendTab>( 'forecast' );
-  const detailTab = controlledMode ? mode : localDetailTab;
-  const selectDetailTab = useCallback( ( next: 'air' | 'weather' ) => {
-    if ( !controlledMode ) setLocalDetailTab( next );
-    onModeChange?.( next );
-  }, [ controlledMode, onModeChange ] );
+  // The page has no Air/Weather mode. This only selects the map layer family (air heatmap or precipitation).
+  const [ detailTab, selectDetailTab ] = useState<'air' | 'weather'>( 'air' );
+  // One tab set. Forecast and History data wait until their tab is first opened.
+  const [ climateTab, setClimateTab ] = useState<ClimateTab>( 'now' );
+  const [ forecastRequested, setForecastRequested ] = useState( false );
+  const selectClimateTab = useCallback( ( next: ClimateTab ) => {
+    setClimateTab( next );
+    if ( next === 'forecast' ) setForecastRequested( true );
+  }, [] );
   // Nano Climate's weather/AQI map is below the hero. Defer paid Google calls until
   // the visitor is approaching this real map, not on every landing-page view.
   const [ mapViewRequested, setMapViewRequested ] = useState( false );
@@ -292,17 +280,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const [ open, setOpen ] = useState( false );
   const [ active, setActive ] = useState( -1 );
 
-  // World time is the only remaining general utility.
   const [ healthPersonaId, setHealthPersonaId ] = useState( 'general' );
-  const [ utilityQueries, setUtilityQueries ] = useState<Record<UtilityPlaceSlot, string>>( {
-    'world-from': '', 'world-to': '',
-  } );
-  const [ utilityResults, setUtilityResults ] = useState<SearchResult[]>( [] );
-  const [ utilityOpenSlot, setUtilityOpenSlot ] = useState<UtilityPlaceSlot | null>( null );
-  const [ utilityActive, setUtilityActive ] = useState( -1 );
-  const [ utilitySearchStatus, setUtilitySearchStatus ] = useState<'idle' | 'searching' | 'no-results' | 'unavailable'>( 'idle' );
-  const [ worldSource, setWorldSource ] = useState<WorldTimeDestination | null>( null );
-  const [ worldDestination, setWorldDestination ] = useState<WorldTimeDestination>( DEFAULT_WORLD_TIME_DESTINATION );
   const [ deferredDataReady, setDeferredDataReady ] = useState( false );
 
   // Bumped by the map-failed "Try again" button to re-run the map init + timeout effects.
@@ -359,9 +337,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const weatherHistoryCache = useRef<Record<string, { ts: number; rows: WeatherHour[] }>>( {} );
   const timeZoneCache = useRef<Record<string, LocationTimeState>>( {} );
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
-  const utilitySearchTimer = useRef<ReturnType<typeof setTimeout> | null>( null );
-  const utilitySearchSeqRef = useRef( 0 );
-  const utilityAutocompleteTokenRef = useRef<unknown>( null );
   const airHistoryPanelRef = useRef<HTMLElement | null>( null );
   const weatherHistoryPanelRef = useRef<HTMLElement | null>( null );
   // A documented provider tile overlay is constructed only when explicitly selected,
@@ -440,7 +415,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
   // Each history section has independent viewport demand and location cancellation.
   useEffect( () => {
-    if ( !hasSelection || !MAPS_KEY || ( !LEGACY_MAP_ENABLED && trendTab !== 'history' ) ) return;
+    if ( !hasSelection || !MAPS_KEY || ( !LEGACY_MAP_ENABLED && climateTab !== 'history' ) ) return;
     const observers: IntersectionObserver[] = [];
     const observe = ( target: HTMLElement | null, enabled: boolean, request: () => void ) => {
       if ( !target || !enabled ) return;
@@ -458,7 +433,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       setWeatherHistoryLoading( true ); setWeatherHistoryRequested( true );
     } );
     return () => observers.forEach( observer => observer.disconnect() );
-  }, [ airTrendsEnabled, weatherTrendsEnabled, airCanLoadExtended, place, hasSelection, airHistoryRequested, weatherHistoryRequested, trendTab ] );
+  }, [ airTrendsEnabled, weatherTrendsEnabled, airCanLoadExtended, place, hasSelection, airHistoryRequested, weatherHistoryRequested, climateTab ] );
 
   // Keep first paint light. Forecast/history panels are below the immediate "Now" experience,
   // so start those larger requests only when the browser has breathing room.
@@ -475,10 +450,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     const id = window.setTimeout( () => setDeferredDataReady( true ), 450 );
     return () => window.clearTimeout( id );
   }, [] );
-
-  useEffect( () => {
-    if ( !controlledMode ) setLocalDetailTab( mode );
-  }, [ mode, controlledMode ] );
 
   const resetLocationReadings = useCallback( () => {
     setAir( null );
@@ -1509,13 +1480,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   // period cannot restart an already-running air request, or vice versa.
   useEffect( () => {
     if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !airTrendsEnabled || !airCanLoadExtended || typeof window === 'undefined' ) return;
+    if ( !LEGACY_MAP_ENABLED && !forecastRequested ) return;
     return startForecast( 'air', 24, false );
-  }, [ deferredDataReady, airTrendsEnabled, hasSelection, mapViewRequested, airCanLoadExtended, airForecastRetry, startForecast ] );
+  }, [ forecastRequested, deferredDataReady, airTrendsEnabled, hasSelection, mapViewRequested, airCanLoadExtended, airForecastRetry, startForecast ] );
 
+  // A boolean dependency keeps an in-flight alert-region request from restarting when Forecast first opens.
+  const weatherForecastWanted = LEGACY_MAP_ENABLED || forecastRequested || WEATHER_ALERT_REGION_CODES.has( String( place.regionCode || '' ).toUpperCase() );
   useEffect( () => {
     if ( !deferredDataReady || !mapViewRequested || !MAPS_KEY || !hasSelection || !weatherTrendsEnabled || typeof window === 'undefined' ) return;
+    // Alerts are safety information on Now, so regions that support them load with the hourly forecast.
+    if ( !weatherForecastWanted ) return;
     return startForecast( 'weather', weatherRequestHours, shortWeatherCoverage );
-  }, [ deferredDataReady, weatherTrendsEnabled, hasSelection, mapViewRequested, weatherRequestHours, shortWeatherCoverage, weatherForecastRetry, startForecast ] );
+  }, [ weatherForecastWanted, deferredDataReady, weatherTrendsEnabled, hasSelection, mapViewRequested, weatherRequestHours, shortWeatherCoverage, weatherForecastRetry, startForecast ] );
 
   useEffect( () => {
     if ( !weatherHistoryRequested || !deferredDataReady || !mapViewRequested || !weatherTrendsEnabled || !MAPS_KEY || !hasSelection || typeof window === 'undefined' ) return;
@@ -1821,223 +1797,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
     return mode === 'air' ? { air: airStateFromApiData( data ), weather: null } : { air: null, weather: weatherStateFromApiData( data ) };
   };
 
-  const runUtilityPlaceSearch = useCallback( async ( slot: UtilityPlaceSlot, text: string ) => {
-    const seq = ++utilitySearchSeqRef.current;
-    const input = text.trim();
-    if ( !MAPS_KEY || input.length < WORLD_SEARCH_MIN_CHARS ) {
-      setUtilityResults( [] );
-      setUtilityOpenSlot( null );
-      setUtilityActive( -1 );
-      setUtilitySearchStatus( 'idle' );
-      return;
-    }
-
-    // Keep ownership on the field that launched the request so searching/no-result/error status
-    // is announced beside the correct control. aria-expanded remains tied to actual results.
-    setUtilityResults( [] );
-    setUtilityOpenSlot( slot );
-    setUtilityActive( -1 );
-    setUtilitySearchStatus( 'searching' );
-
-    const lib = await ensurePlacesLibrary();
-    if ( seq !== utilitySearchSeqRef.current ) return;
-    const Auto = lib?.AutocompleteSuggestion as {
-      fetchAutocompleteSuggestions?: ( req: Record<string, unknown> ) => Promise<{ suggestions?: unknown[] }>;
-    } | undefined;
-    const Token = lib?.AutocompleteSessionToken as ( new () => unknown ) | undefined;
-    if ( !Auto?.fetchAutocompleteSuggestions || !Token ) {
-      setUtilityResults( [] );
-      setUtilityOpenSlot( slot );
-      setUtilityActive( -1 );
-      setUtilitySearchStatus( 'unavailable' );
-      return;
-    }
-    try {
-      if ( !utilityAutocompleteTokenRef.current ) utilityAutocompleteTokenRef.current = new Token();
-      const out = await Auto.fetchAutocompleteSuggestions( {
-        input,
-        sessionToken: utilityAutocompleteTokenRef.current,
-      } );
-      if ( seq !== utilitySearchSeqRef.current ) return;
-      const mapped: SearchResult[] = ( Array.isArray( out?.suggestions ) ? out.suggestions : [] )
-        .map( suggestion => {
-          const prediction = ( suggestion as { placePrediction?: SearchResult['prediction'] & {
-            mainText?: { text?: string; toString?: () => string };
-            secondaryText?: { text?: string; toString?: () => string };
-            text?: { toString?: () => string };
-          } } )?.placePrediction;
-          if ( !prediction ) return null;
-          const name = prediction.mainText?.text
-            || prediction.mainText?.toString?.()
-            || prediction.text?.toString?.()
-            || 'Place';
-          const addr = prediction.secondaryText?.text
-            || prediction.secondaryText?.toString?.()
-            || '';
-          return { name: String( name ), addr: String( addr ), prediction };
-        } )
-        .filter( Boolean )
-        .slice( 0, 6 ) as SearchResult[];
-      setUtilityResults( mapped );
-      setUtilityActive( mapped.length ? 0 : -1 );
-      setUtilityOpenSlot( slot );
-      setUtilitySearchStatus( mapped.length ? 'idle' : 'no-results' );
-    } catch {
-      if ( seq !== utilitySearchSeqRef.current ) return;
-      utilityAutocompleteTokenRef.current = null;
-      setUtilityResults( [] );
-      setUtilityOpenSlot( slot );
-      setUtilityActive( -1 );
-      setUtilitySearchStatus( 'unavailable' );
-    }
-  }, [ ensurePlacesLibrary ] );
-
-  const resolveUtilityPlace = useCallback( async ( result: SearchResult ): Promise<PlaceState | null> => {
-    const gc = await ensureGeocoder();
-    const geocode = gc?.geocode?.bind( gc );
-    if ( !geocode ) return null;
-    let placeId = result.prediction?.placeId;
-    if ( !placeId ) {
-      try { placeId = result.prediction?.toPlace?.()?.id; } catch { /* address fallback below */ }
-    }
-    return new Promise<PlaceState | null>( resolve => {
-      geocode(
-        placeId ? { placeId } : { address: result.addr || result.name },
-        ( rows: unknown[] | null, status: string ) => {
-          if ( status !== 'OK' || !Array.isArray( rows ) || !rows.length ) {
-            resolve( null );
-            return;
-          }
-          const row = rows[ 0 ] as {
-            formatted_address?: string;
-            place_id?: string;
-            geometry?: { location?: { lat: () => number; lng: () => number } };
-            address_components?: { types?: string[]; short_name?: string }[];
-          };
-          const lat = row.geometry?.location?.lat?.();
-          const lng = row.geometry?.location?.lng?.();
-          if ( !Number.isFinite( lat ) || !Number.isFinite( lng ) ) {
-            resolve( null );
-            return;
-          }
-          const country = row.address_components?.find( part => part.types?.includes( 'country' ) )?.short_name;
-          resolve( {
-            name: row.formatted_address?.split( ',' )[ 0 ] || result.name,
-            addr: row.formatted_address || result.addr || result.name,
-            lat: lat as number,
-            lng: lng as number,
-            ...( row.place_id ? { placeId: row.place_id } : {} ),
-            ...( country ? { regionCode: country.toUpperCase() } : {} ),
-          } );
-        },
-      );
-    } );
-  }, [ ensureGeocoder ] );
-
-  const resolveUtilityTimeZone = useCallback( async ( resolved: PlaceState ): Promise<LocationTimeState | null> => {
-    const cacheKey = `${resolved.lat.toFixed( 4 )},${resolved.lng.toFixed( 4 )}`;
-    const cached = timeZoneCache.current[ cacheKey ];
-    if ( cached ) return cached;
-    const timestamp = Math.floor( Date.now() / 1000 );
-    const params = new URLSearchParams( {
-      location: `${resolved.lat},${resolved.lng}`,
-      timestamp: String( timestamp ),
-      key: MAPS_KEY,
-    } );
-    try {
-      const response = await fetch( `https://maps.googleapis.com/maps/api/timezone/json?${params.toString()}`, { cache: 'no-store' } );
-      const data = response.ok ? await response.json() : null;
-      if ( data?.status !== 'OK' || typeof data?.timeZoneId !== 'string' ) return null;
-      const timeZoneName = typeof data.timeZoneName === 'string' ? data.timeZoneName : data.timeZoneId;
-      const zone: LocationTimeState = {
-        timeZoneId: data.timeZoneId,
-        timeZoneName,
-        shortLabel: timeZoneShortLabel( data.timeZoneId, timeZoneName ),
-        source: 'google',
-      };
-      timeZoneCache.current[ cacheKey ] = zone;
-      return zone;
-    } catch {
-      return null;
-    }
-  }, [] );
-
-  const onUtilityQueryChange = ( slot: UtilityPlaceSlot, value: string ) => {
-    ++utilitySearchSeqRef.current;
-    setUtilityQueries( current => ( { ...current, [ slot ]: value } ) );
-    if ( utilitySearchTimer.current ) clearTimeout( utilitySearchTimer.current );
-    const trimmed = value.trim();
-    if ( trimmed.length < WORLD_SEARCH_MIN_CHARS ) {
-      utilityAutocompleteTokenRef.current = null;
-      setUtilityResults( [] );
-      setUtilityOpenSlot( null );
-      setUtilityActive( -1 );
-      setUtilitySearchStatus( 'idle' );
-      return;
-    }
-    utilitySearchTimer.current = setTimeout(
-      () => { void runUtilityPlaceSearch( slot, value ); },
-      WORLD_SEARCH_DEBOUNCE_MS,
-    );
-  };
-
-  const chooseUtilityPlace = useCallback( async ( slot: UtilityPlaceSlot, result: SearchResult ) => {
-    ++utilitySearchSeqRef.current;
-    const resolved = await resolveUtilityPlace( result );
-    if ( !resolved ) {
-      setUtilitySearchStatus( 'unavailable' );
-      return;
-    }
-
-    const zone = await resolveUtilityTimeZone( resolved );
-    if ( !zone ) {
-      setUtilitySearchStatus( 'unavailable' );
-      return;
-    }
-    const worldPlace: WorldTimeDestination = {
-      name: resolved.name,
-      addr: resolved.addr,
-      lat: resolved.lat,
-      lng: resolved.lng,
-      ...( resolved.regionCode ? { regionCode: resolved.regionCode } : {} ),
-      time: zone,
-    };
-    if ( slot === 'world-from' ) setWorldSource( worldPlace );
-    else setWorldDestination( worldPlace );
-
-    setUtilityQueries( current => ( { ...current, [ slot ]: '' } ) );
-    setUtilityResults( [] );
-    setUtilityOpenSlot( null );
-    setUtilityActive( -1 );
-    setUtilitySearchStatus( 'idle' );
-    utilityAutocompleteTokenRef.current = null;
-  }, [ resolveUtilityPlace, resolveUtilityTimeZone ] );
-
-  const onUtilityKeyDown = ( slot: UtilityPlaceSlot, e: React.KeyboardEvent<HTMLInputElement> ) => {
-    if ( e.key === 'Escape' ) {
-      e.preventDefault();
-      onUtilityQueryChange( slot, '' );
-      return;
-    }
-    if ( utilityOpenSlot !== slot || !utilityResults.length ) return;
-    if ( e.key === 'ArrowDown' ) {
-      e.preventDefault();
-      setUtilityActive( index => Math.min( index + 1, utilityResults.length - 1 ) );
-    } else if ( e.key === 'ArrowUp' ) {
-      e.preventDefault();
-      setUtilityActive( index => Math.max( 0, index - 1 ) );
-    } else if ( e.key === 'Enter' && utilityActive >= 0 ) {
-      e.preventDefault();
-      void chooseUtilityPlace( slot, utilityResults[ utilityActive ] );
-    }
-  };
-
-  const onUtilityVoice = ( slot: UtilityPlaceSlot, transcript: string ) => {
-    if ( utilitySearchTimer.current ) clearTimeout( utilitySearchTimer.current );
-    utilityAutocompleteTokenRef.current = null;
-    setUtilityQueries( current => ( { ...current, [ slot ]: transcript } ) );
-    void runUtilityPlaceSearch( slot, transcript );
-  };
 
   const runSearch = useCallback( async ( text: string ) => {
     const requestSeq = ++searchRequestSeqRef.current;
@@ -2285,7 +2044,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
   useEffect( () => () => {
     if ( searchTimer.current ) clearTimeout( searchTimer.current );
-    if ( utilitySearchTimer.current ) clearTimeout( utilitySearchTimer.current );
   }, [] );
 
   // The floating Air card and the on-map label read these. The former LEFT-panel
@@ -2313,7 +2071,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const displayTimeZoneId = locationZoneReady ? locationTime.timeZoneId : 'UTC';
   useEffect( () => {
     if ( !onClimateClockChange ) return;
-    const date = clockNow != null && locationZoneReady ? worldDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) : '';
+    const date = clockNow != null && locationZoneReady ? locationDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) : '';
     const today = date ? weatherDaily.find( day => Number.isFinite( day.time ) && new Date( day.time ).toISOString().slice( 0, 10 ) === date ) : undefined;
     const nextDay = today ? weatherDaily.find( day => day.time === today.time + 86400000 ) : undefined;
     onClimateClockChange( {
@@ -2325,28 +2083,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const airAge = air?.updatedAt && Number.isFinite( apiTimestamp( air.updatedAt ) ) ? relativeAgeLabel( air.updatedAt ) : null;
   const weatherAge = weather?.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) ? relativeAgeLabel( weather.currentTime ) : null;
 
-  const currentWorldDestination: WorldTimeDestination = {
-    name: place.name,
-    addr: place.addr,
-    lat: place.lat,
-    lng: place.lng,
-    ...( place.regionCode ? { regionCode: place.regionCode } : {} ),
-    time: locationTime,
-  };
-  const effectiveWorldSource = worldSource || currentWorldDestination;
-  const fromZone = effectiveWorldSource.time;
-  const toZone = worldDestination.time;
-  const fromReady = fromZone.source !== 'pending' && fromZone.source !== 'unavailable';
-  const toReady = toZone.source !== 'pending' && toZone.source !== 'unavailable';
-  const worldMoment = clockNow;
-  const worldDisplay = ( target: WorldTimeDestination, ready: boolean ) => ( {
-    name: target.name, addr: target.addr,
-    clock: ready && worldMoment != null ? formatLocationClock( worldMoment, target.time.timeZoneId ) : '',
-    date: ready && worldMoment != null ? formatLocationDate( worldMoment, target.time.timeZoneId ) : '',
-    zone: ready && worldMoment != null ? timeZoneShortLabel( target.time.timeZoneId, target.time.timeZoneName, worldMoment ) : '',
-    zoneId: ready ? target.time.timeZoneId : '',
-    offset: ready && worldMoment != null ? utcOffsetLabel( worldTimeDifference( worldMoment, 'UTC', target.time.timeZoneId ) ) : '',
-  } );
   const forecastPoints = airForecast.slice( 0, airForecastHours );
   // The parser selects the returned local index, then Universal AQI. Map layers are independent.
   const displayAir = air;
@@ -2367,7 +2103,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const airPrevious = air && displayAir?.indexCode ? historicalAirChange( air, airHistory, displayAir.indexCode ) : null;
   const tempPrevious = weather ? historicalWeatherChange( weather, weatherHistory, 'temp' ) : null;
   const humidityPrevious = weather ? historicalWeatherChange( weather, weatherHistory, 'humidity' ) : null;
-  const todayCivil = clockNow !== null && locationZoneReady ? Date.parse( worldDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) + 'T00:00:00Z' ) : NaN;
+  const todayCivil = clockNow !== null && locationZoneReady ? Date.parse( locationDateTimeInput( clockNow, displayTimeZoneId ).slice( 0, 10 ) + 'T00:00:00Z' ) : NaN;
   const forecastDays = useMemo( () => weatherDaily.filter( day => !Number.isFinite( todayCivil ) || day.time >= todayCivil ), [ weatherDaily, todayCivil ] );
   const todayWeather = weatherDaily.find( day => day.time === todayCivil );
   const todayRange = currentTemperatureRange( weather?.temp, todayWeather?.min, todayWeather?.max );
@@ -2408,18 +2144,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
   const retryWeatherHistory = () => {
     delete weatherHistoryCache.current[ `${place.lat.toFixed( 4 )},${place.lng.toFixed( 4 )}` ];
     setWeatherHistoryRetry( value => value + 1 );
-  };
-  const worldFrom = worldDisplay( effectiveWorldSource, fromReady );
-  const worldTo = worldDisplay( worldDestination, toReady );
-  const worldOffset = worldMoment != null && fromReady && toReady
-    ? worldTimeDifference( worldMoment, fromZone.timeZoneId, toZone.timeZoneId ) : null;
-  const worldDayDifference = worldMoment != null && fromReady && toReady
-    ? ( Date.parse( worldDateTimeInput( worldMoment, toZone.timeZoneId ).slice( 0, 10 ) + 'T00:00:00Z' )
-      - Date.parse( worldDateTimeInput( worldMoment, fromZone.timeZoneId ).slice( 0, 10 ) + 'T00:00:00Z' ) ) / 86400000
-    : NaN;
-  const swapWorldPlaces = () => {
-    setWorldSource( worldDestination );
-    setWorldDestination( effectiveWorldSource );
   };
 
   const currentWeatherHighlights = [ 'Humidity', 'Wind', 'Precipitation chance', 'UV index' ];
@@ -2684,6 +2408,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       </div>
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-clock">{ heroClock }</div> }
       </div>
+      { !LEGACY_MAP_ENABLED && <div className="nc-tabs-bar"><Tabs variant="main" className="nc-readings-tabs" ariaLabel="Climate readings" activeTab={ climateTab } onChange={ value => { if ( value === 'now' || value === 'forecast' || value === 'history' || value === 'details' ) selectClimateTab( value ); } } items={ CLIMATE_TAB_ITEMS } /></div> }
+      <ClimatePanel kind="now" active={ climateTab === 'now' }>
       { !LEGACY_MAP_ENABLED && <section className="vl-live-current-slot vl-v10-current-panel nc-v13-current" id="vl-live-current-readings" aria-labelledby="nc-v13-current-title">
         <h2 id="nc-v13-current-title">Air &amp; weather now</h2>
         <div className="nc-combined-readings">
@@ -2724,10 +2450,21 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
             </> : <div className="nc-current-empty"><div className="vl-v10-temperature"><strong className="nc-v13-reading-number">—</strong><span>{ temperatureUnit }</span></div><p role="status">{ currentReadingsPending ? 'Loading weather…' : !hasSelection ? 'Choose a place.' : weatherRateLimited ? 'Weather temporarily unavailable.' : 'No weather reading.' }</p><div className="nc-current-key-rows nc-v13-context-rows">{ ['Feels like','Relative humidity','Wind speed','Precipitation chance','UV index'].map(label=><div key={label}><span>{label}</span><b aria-label="Not reported">—</b></div>) }</div></div>}
             {weather && <VayuLokAttribution type="weather" regionCode={place.regionCode}/>}
           </article>
+          <article className="nc-current-daylight" aria-label="Daylight" aria-busy={ currentReadingsPending && !todayWeather }>
+            <div className="nc-v13-card-heading"><h3>Daylight</h3></div>
+            { todayWeather && ( todayWeather.sunrise || todayWeather.sunset ) ? <div className="vl-v10-panel-rule nc-v13-context-rows nc-current-key-rows">
+              { todayWeather.sunrise && <div><span>Sunrise</span><b data-wc-no-translate="true">{ formatHistoryPointLabel( new Date( todayWeather.sunrise ).getTime(), displayTimeZoneId, locationZoneLabel ) }</b></div> }
+              { todayWeather.sunset && <div><span>Sunset</span><b data-wc-no-translate="true">{ formatHistoryPointLabel( new Date( todayWeather.sunset ).getTime(), displayTimeZoneId, locationZoneLabel ) }</b></div> }
+              { todayWeather.sunrise && todayWeather.sunset && Date.parse( todayWeather.sunset ) > Date.parse( todayWeather.sunrise ) && <div><span>Daylight</span><b data-wc-no-translate="true">{ Math.floor( ( Date.parse( todayWeather.sunset ) - Date.parse( todayWeather.sunrise ) ) / 3600000 ) } h { Math.round( ( ( Date.parse( todayWeather.sunset ) - Date.parse( todayWeather.sunrise ) ) % 3600000 ) / 60000 ) } min</b></div> }
+              { todayWeather.moonrise && <div><span>Moonrise</span><b data-wc-no-translate="true">{ formatHistoryPointLabel( new Date( todayWeather.moonrise ).getTime(), displayTimeZoneId, locationZoneLabel ) }</b></div> }
+              { todayWeather.moonset && <div><span>Moonset</span><b data-wc-no-translate="true">{ formatHistoryPointLabel( new Date( todayWeather.moonset ).getTime(), displayTimeZoneId, locationZoneLabel ) }</b></div> }
+            </div> : <p role="status">{ currentReadingsPending ? 'Loading daylight…' : 'Daylight times unavailable.' }</p> }
+          </article>
         </div>
         {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !currentReadingsPending && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={retryCurrentReadings}>Try again</VayuLokCompactPill>}
       </section> }
-      <div className="vl-live-shell nc-trend-shell">
+      </ClimatePanel>
+      <div className="vl-live-shell nc-trend-shell" hidden={ !LEGACY_MAP_ENABLED && climateTab !== 'forecast' && climateTab !== 'history' }>
 
         <div className="vl-live-workspace">
           <section className="vl-live-map-region" aria-label="Local air and weather readings">
@@ -2998,9 +2735,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                   </div>
                 ) }
 
-              { !LEGACY_MAP_ENABLED && <div className="nc-trend-heading"><h2>Explore readings</h2><p>Forecast and observed history for the selected location.</p><Tabs variant="main" className="nc-trend-tabs" ariaLabel="Climate readings" activeTab={ trendTab } onChange={ value => { if ( value === 'forecast' || value === 'history' ) setTrendTab( value ); } } items={ [{id:'forecast',label:'Forecast',tabId:'nc-trend-tab-forecast',panelId:'nc-trend-forecast'},{id:'history',label:'History',tabId:'nc-trend-tab-history',panelId:'nc-trend-history'}] } /></div> }
               <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" } data-nc-unified-trends={ LEGACY_MAP_ENABLED ? undefined : 'true' }>
-                <ClimateTrendPanel kind="forecast" active={ trendTab === 'forecast' }>
+                <ClimatePanel kind="forecast" active={ climateTab === 'forecast' }>
+                { !LEGACY_MAP_ENABLED && <VayuLokPollen place={ place } active={ climateTab === 'forecast' } /> }
                 { airTrendsEnabled && <><section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
                           <h2 id="vl-live-air-forecast-title" className="vl-live-section-title">Air forecast</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
@@ -3103,8 +2840,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                             } )() }
                         </> }
                          </section></> }
-                </ClimateTrendPanel>
-                <ClimateTrendPanel kind="history" active={ trendTab === 'history' }>
+                </ClimatePanel>
+                <ClimatePanel kind="history" active={ climateTab === 'history' }>
                 { airTrendsEnabled && <><section className="vl-live-section vl-live-history-card" ref={ airHistoryPanelRef } aria-labelledby="vl-live-air-history-title" aria-busy={ airCanLoadExtended && ( !airHistoryRequested || historyLoading ) }>
                           <h2 id="vl-live-air-history-title" className="vl-live-section-title">Air history</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air history range">
@@ -3155,7 +2892,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
                         } )() }
 
                         </section></> }
-                </ClimateTrendPanel>
+                { !LEGACY_MAP_ENABLED && <section className="vl-live-tools nc-history-offer" aria-label="Historical climate reports"><NanoClimateHistoryOffer placeName={ place.name } /></section> }
+                </ClimatePanel>
               </div>
               { !LEGACY_MAP_ENABLED && ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <VayuLokAttribution type="air" regionCode={ place.regionCode } /> }
               { !LEGACY_MAP_ENABLED && ( weather || forecastDays.length > 0 || weatherHourly.length > 0 || weatherHistory.length > 0 ) && <VayuLokAttribution type="weather" regionCode={ place.regionCode } /> }
@@ -3204,6 +2942,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
       </div>
 
+      <ClimatePanel kind="details" active={ climateTab === 'details' }>
       { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">
           { mapCanvasRequested && hasMapBrowserKey && <div key={ mapInitNonce } className={ 'vl-live-side-map-canvas' + ( mapVisible && !mapFailed ? ' is-visible' : '' ) } ref={ mapHost }
@@ -3273,111 +3012,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
       </div> }
       <div className="vl-live-shell nc-secondary-tools">
         { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) } place={ place } mode="air" combined units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
-        <section className="vl-live-tools" aria-label="World time and historical climate reports">
+        { LEGACY_MAP_ENABLED && <section className="vl-live-tools" aria-label="Historical climate reports">
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
-                <section className="nc-v10-utility" aria-labelledby="vl-live-world-title">
-                  <div className="nc-v10-utility-head"><div><h2 id="vl-live-world-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>World time</h2></div><IconButton icon="swap" appearance="public" onClick={ swapWorldPlaces } ariaLabel="Swap displayed time zones" /></div>
-                  <div className="nc-v10-utility-pair">
-                    <div className="nc-v10-utility-pane">
-                      <SearchableLocationField
-                        className="vl-live-search-field vl-live-world-search"
-                        label="From"
-                        id="vl-live-world-from"
-                        selectedPlaceholder
-                        value={ utilityQueries[ 'world-from' ] }
-                        onChange={ value => onUtilityQueryChange( 'world-from', value ) }
-                        onFocus={ () => {
-                          void ensurePlacesLibrary();
-                          const value = utilityQueries[ 'world-from' ];
-                          if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-from', value );
-                        } }
-                        onKeyDown={ e => onUtilityKeyDown( 'world-from', e ) }
-                        ariaLabel={ 'World time from: ' + worldFrom.name + '. Search city or pincode' }
-                        placeholder={ worldFrom.name || '' }
-                        listId="vl-live-world-from-results"
-                        optionIdPrefix="vl-live-world-from-option-"
-                        listLabel="World time from places"
-                        open={ utilityOpenSlot === 'world-from' }
-                        results={ utilityResults }
-                        activeIndex={ utilityActive }
-                        onActiveIndexChange={ setUtilityActive }
-                        onChoose={ result => { void chooseUtilityPlace( 'world-from', result ); } }
-                        status={ utilitySearchStatus }
-                        unavailableText={ publicActionText( 'blocked' ) }
-                        onClear={ () => onUtilityQueryChange( 'world-from', '' ) }
-                        voiceAriaLabel="Search world time from place by voice"
-                        onTranscript={ transcript => onUtilityVoice( 'world-from', transcript ) }
-                        hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
-                      />
-                      
-                      { worldFrom.clock ? (
-                        <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
-                          <strong>{ worldFrom.clock.replace( /\s*(AM|PM)$/, '' ) }<span>{ worldFrom.clock.match( /(AM|PM)$/ )?.[1] }</span></strong><small>{ worldFrom.date }</small>
-                          <small>{ [ worldFrom.zone, worldFrom.offset ].filter( Boolean ).join( ' · ' ) }</small>
-                        </time>
-                      ) : <small role="status">Local time unavailable</small> }
-                      <small className="nc-v10-world-address">{ worldFrom.addr }</small>
-                    </div>
-
-                    
-
-                    <div className="nc-v10-utility-pane">
-                      <SearchableLocationField
-                        className="vl-live-search-field vl-live-world-search"
-                        label="To"
-                        id="vl-live-world-to"
-                        selectedPlaceholder
-                        value={ utilityQueries[ 'world-to' ] }
-                        onChange={ value => onUtilityQueryChange( 'world-to', value ) }
-                        onFocus={ () => {
-                          void ensurePlacesLibrary();
-                          const value = utilityQueries[ 'world-to' ];
-                          if ( value.trim().length >= WORLD_SEARCH_MIN_CHARS ) void runUtilityPlaceSearch( 'world-to', value );
-                        } }
-                        onKeyDown={ e => onUtilityKeyDown( 'world-to', e ) }
-                        ariaLabel={ 'World time to: ' + worldTo.name + '. Search city or pincode' }
-                        placeholder={ worldTo.name || '' }
-                        listId="vl-live-world-to-results"
-                        optionIdPrefix="vl-live-world-to-option-"
-                        listLabel="World time to places"
-                        open={ utilityOpenSlot === 'world-to' }
-                        results={ utilityResults }
-                        activeIndex={ utilityActive }
-                        onActiveIndexChange={ setUtilityActive }
-                        onChoose={ result => { void chooseUtilityPlace( 'world-to', result ); } }
-                        status={ utilitySearchStatus }
-                        unavailableText={ publicActionText( 'blocked' ) }
-                        onClear={ () => onUtilityQueryChange( 'world-to', '' ) }
-                        voiceAriaLabel="Search world time to place by voice"
-                        onTranscript={ transcript => onUtilityVoice( 'world-to', transcript ) }
-                        hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }
-                      />
-                      
-                      { worldTo.clock ? (
-                        <time className="nc-v10-world-datetime" dateTime={ worldMoment == null ? undefined : new Date( worldMoment ).toISOString() } data-wc-no-translate="true" suppressHydrationWarning>
-                          <strong>{ worldTo.clock.replace( /\s*(AM|PM)$/, '' ) }<span>{ worldTo.clock.match( /(AM|PM)$/ )?.[1] }</span></strong><small>{ worldTo.date }</small>
-                          <small>{ [ worldTo.zone, worldTo.offset ].filter( Boolean ).join( ' · ' ) }</small>
-                        </time>
-                      ) : <small role="status">Local time unavailable</small> }
-                      <small className="nc-v10-world-address">{ worldTo.addr }</small>
-                    </div>
-                  </div>
-                  { worldOffset != null && Number.isFinite( worldOffset ) && (
-                    <div className="nc-v10-utility-result">
-                      <h3>Time difference</h3>
-                      <strong>{ worldTimeOffsetLabel( worldOffset ) }</strong>
-                      <span className="nc-v10-world-address">{ [ worldTo.name, Number.isFinite( worldDayDifference ) ? worldDayDifferenceLabel( worldDayDifference ) : '' ].filter( Boolean ).join( ' · ' ) }</span>
-                    </div>
-                  ) }
-                </section>
                 <NanoClimateHistoryOffer placeName={ place.name } />
             </div>
           </div>
-        </section>
-
-
+        </section> }
       </div>
+      </ClimatePanel>
 
       </div>
 
@@ -3418,6 +3061,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-map-region{min-width:0}
 
         .vl-live-tools{margin-top:28px;padding-top:28px;border-top:1px solid var(--hair)}
+        .nc-v10-utility-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:56px;align-items:start;margin:80px 0 0;min-width:0;width:100%}
+        .vl-live-tools:has(.nc-v10-utility-grid){margin:0;padding:0;border:0;background:transparent}
+        .vl-live-tools-layout:has(>.nc-v10-utility-grid){display:block;width:100%;min-width:0;margin:0;padding:0}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:16px;margin:38px 0 0;align-items:stretch}
         .vl-live-tools-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:48px}
         .vl-live-tools-layout.has-route{grid-template-columns:repeat(2,minmax(0,1fr))}
         .vl-live-tools-left,.vl-live-tools-right{display:flex;min-width:0;flex-direction:column}
@@ -3433,18 +3080,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-tool-panel{margin-top:var(--vl-section-gap)}
         .vl-live-tool-panel>h3{margin:0;color:var(--heading);font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track);padding-inline-start:10px;border-inline-start:3px solid var(--lime)}
 
-        .vl-live-world-pair,.vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr) var(--vl-action-size) minmax(0,1fr);align-items:start;gap:12px;margin-top:var(--vl-heading-gap)}
-        .vl-live-world-place{display:flex;min-width:0;flex-direction:column;gap:4px}
-        .vl-live-world-place>span{color:var(--muted);font-size:var(--vl-meta-size);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-        .vl-live-world-place>strong{overflow:hidden;margin-top:4px;color:var(--heading);font-size:var(--vl-data-size);font-weight:700;line-height:1.25;letter-spacing:-.18px;text-overflow:ellipsis;white-space:nowrap}
+        .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr) var(--vl-action-size) minmax(0,1fr);align-items:start;gap:12px;margin-top:var(--vl-heading-gap)}
         .vl-live-place-selection{overflow:hidden;color:var(--muted);font-size:var(--vl-subtext-size);font-weight:600;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
-        .vl-live-world-place>b{margin-top:3px;color:var(--heading);font-size:var(--vl-data-size);font-weight:700;line-height:1.25;letter-spacing:-.2px;white-space:nowrap}
         /* Below 320px a time such as "09:09 am · GMT+0" is wider than its card and
            pushed the page sideways (scrollWidth 190 at 160px). Let it wrap there only. */
-        @media (max-width:319px){.vl-live-world-place>b{white-space:normal}}
-        .vl-live-world-place>small:not(.vl-live-place-selection){color:var(--muted);font-size:var(--vl-subtext-size);font-weight:600;line-height:1.4}
-        .vl-live-tool-swap{align-self:center;display:inline-flex;align-items:center;justify-content:center;width:var(--vl-action-size);height:var(--vl-action-size);margin-top:30px;padding:0;border:0;border-radius:50%;background:var(--lime);color:var(--green);font-size:var(--vl-data-size);font-weight:800;line-height:1}
-        .vl-live-tool-swap.is-horizontal{margin-top:8px;font-size:var(--vl-data-size)}
 
         .vl-live-fx-pair{align-items:center}
         .vl-live-fx-search>input{padding-inline-end:44px;text-transform:uppercase}
@@ -3855,21 +3494,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-wn3-metrics li>span,.vl-live-wn3-metrics li>small{min-width:0;overflow-wrap:break-word}
         /* Keep a value and its unit together; only free text wraps. */
         .vl-live-wn3-metrics li>strong,.vl-live-wx-grid-v,.vl-live-wx-daily-temp,.vl-live-daily-temps,.vl-live-open-metrics dd,.vl-live-time-difference>strong,.vl-timeline-detail li strong{min-width:0;white-space:nowrap;overflow-wrap:normal}
-        /* Overflow safety for Forecast, History, 10-day strip, Day/Night, World time and Currency. */
-        .vl-live-air-forecast,.vl-live-wx-history,.vl-live-wx-daily,.vl-live-selected-day,.vl-live-day-periods,.vl-live-tools,.vl-live-tools-layout,.vl-live-tools-left,.vl-live-tools-right,.vl-live-tool-panel,.vl-live-world-pair,.vl-live-world-place,.vl-live-world-datetime,.vl-live-fx-pair,.vl-live-fx-picker,.vl-live-fx-result,.vl-live-time-difference,.vl-live-time-city,.vl-live-time-date,.vl-live-reading-note,.vl-live-loading-space,.vl-live-section-title,.vl-live-air-range,.vl-live-wx-daily-list,.vl-live-wx-daily-list>li{min-width:0;max-width:100%}
+        /* Overflow safety for Forecast, History, 10-day strip, Day/Night and Currency. */
+        .vl-live-air-forecast,.vl-live-wx-history,.vl-live-wx-daily,.vl-live-selected-day,.vl-live-day-periods,.vl-live-tools,.vl-live-tools-layout,.vl-live-tools-left,.vl-live-tools-right,.vl-live-tool-panel,.vl-live-fx-pair,.vl-live-fx-picker,.vl-live-fx-result,.vl-live-time-difference,.vl-live-time-city,.vl-live-time-date,.vl-live-reading-note,.vl-live-loading-space,.vl-live-section-title,.vl-live-air-range,.vl-live-wx-daily-list,.vl-live-wx-daily-list>li{min-width:0;max-width:100%}
         .vl-live-tools-layout{grid-template-columns:minmax(0,1fr)}
         @media(min-width:1024px){.vl-live-tools-layout{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}}
-        .vl-live-world-place>strong,.vl-live-world-place>b{max-width:100%;min-width:0}
         .vl-live-reading-note,.vl-live-loading-space,.vl-live-time-city,.vl-live-time-date,.vl-live-fx-result>small,.vl-live-fx-result>span,.vl-live-selected-day>h3,.vl-live-wx-daily-day{overflow-wrap:break-word}
         .vl-live-fx-result>strong{min-width:0;overflow-wrap:break-word}
         .vl-live-daily-temps{flex-wrap:wrap}
         .vl-live-wx-daily-row{grid-template-columns:minmax(0,68px) 30px minmax(0,1fr) auto auto}
         .vl-live-day-periods{grid-template-columns:repeat(2,minmax(0,1fr))}
-        @media(max-width:700px){.vl-live-world-pair{grid-template-columns:minmax(0,1fr)}.vl-live-day-periods{grid-template-columns:minmax(0,1fr)}.vl-live-wx-daily-list>li{flex-basis:min(89%,320px)}}
+        @media(max-width:700px){.vl-live-day-periods{grid-template-columns:minmax(0,1fr)}.vl-live-wx-daily-list>li{flex-basis:min(89%,320px)}}
         /* Suggestion 3: 24-hour highlights become one scrollable strip on narrow screens. */
         @media(max-width:700px){.vl-live-wn3-metrics{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity;scrollbar-width:thin;overscroll-behavior-x:contain}.vl-live-wn3-metrics li{flex:0 0 min(78%,220px);scroll-snap-align:start}}
         /* Suggestion 4: tabular numerals for every reading. */
-        .vl-live-wx-grid-v,.vl-live-wx-daily-temp,.vl-live-open-metrics dd,.vl-live-world-place>b,.vl-live-fx-result>strong{font-variant-numeric:tabular-nums}
+        .vl-live-wx-grid-v,.vl-live-wx-daily-temp,.vl-live-open-metrics dd,.vl-live-fx-result>strong{font-variant-numeric:tabular-nums}
         @media(max-width:700px){
           .vl-live-wn3-metrics{grid-template-columns:minmax(0,1fr)}
           .vl-live{--vl-hero-size:var(--public-mobile-hero-size);--vl-card-heading-size:var(--public-mobile-card-size);--vl-metric-size:var(--public-mobile-section-size);--vl-meta-size:var(--public-meta-size);--vl-compact-copy-size:var(--vl-subtext-size)}
@@ -4042,10 +3680,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           .vl-live-tools{margin-top:22px;padding-top:22px}
           .vl-live-tools-layout,.vl-live-tools-layout.has-route{grid-template-columns:minmax(0,1fr);align-items:start;gap:28px}
           .vl-live-tool-card{padding:20px}
-          .vl-live-world-pair{grid-template-columns:1fr;gap:14px}
-          .vl-live-world-pair .vl-live-tool-swap{justify-self:center;margin-top:0}
           .vl-live-fx-pair{grid-template-columns:minmax(0,1fr) var(--vl-action-size) minmax(0,1fr);gap:10px}
-          .vl-live-fx-pair .vl-live-tool-swap{margin-top:8px}
           .vl-live-route-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
           .vl-live-route-metrics>div:first-child{grid-column:1/-1}
         }
@@ -4094,7 +3729,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live :global(.vl-ui-icon-action.vl-live-air-health-tab){flex:0 0 auto;width:auto;min-width:44px;min-height:44px;height:auto;border-radius:var(--pill-r);border:1px solid var(--hair);padding:9px 13px;background:#fff;font-size:var(--vl-meta-size);font-weight:600;color:var(--green);line-height:1.3;box-shadow:none}
         .vl-live :global(.vl-ui-icon-action.vl-live-air-health-tab.is-active){border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
         .vl-live-air-health-text{font-size:var(--vl-subtext-size);color:var(--body);line-height:1.5}
-        .vl-live-air-health-page,.vl-live-air-heatmap-switch,.vl-live-tool-swap{background:#fff;border:1px solid var(--hair);border-radius:8px}
+        .vl-live-air-health-page,.vl-live-air-heatmap-switch{background:#fff;border:1px solid var(--hair);border-radius:8px}
         .vl-live-air-heatmap-switch.is-on{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
         .vl-live-freshness,.vl-live-air-forecast-detail>span,.vl-live-air-history-stamp,.vl-live-wn3-outlook,.vl-live-wx-alert,.vl-live-map-placeholder,.vl-live-map-fallback{background:#fff}
         .vl-live-time-modes{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
@@ -4103,10 +3738,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-time-input{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:var(--heading);font-size:var(--vl-subtext-size);font-weight:600}
         .vl-live-time-input input{width:100%;max-width:420px;min-width:0;min-height:48px;border:1px solid var(--hair);border-radius:8px;background:#fff;padding:10px 12px;font-size:var(--public-supporting-size);color:var(--heading)}
         .vl-live-time-input input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
-        .vl-live-world-datetime{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hair);border-top:3px solid #3da35a;border-radius:var(--panel-r);padding:16px;margin-top:10px;background:#fff;color:var(--heading);font-variant-numeric:tabular-nums}
-        .vl-live-world-place:last-child .vl-live-world-datetime{border-top-color:#9849e8}
-        .vl-live-world-datetime strong{font-size:var(--public-card-size);font-weight:700;line-height:1.3;overflow-wrap:break-word}
-        .vl-live-world-datetime small,.vl-live-world-datetime>span{font-size:var(--vl-meta-size);font-weight:500;color:var(--muted)}
         .vl-live-time-difference{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--hair);color:var(--body)}
         .vl-live-time-difference h4{margin:0;font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track);color:var(--heading)}
         .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);font-variant-numeric:tabular-nums;overflow-wrap:normal}
@@ -4202,8 +3833,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-map-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--vl-meta-size);color:var(--muted)}
         .vl-live-map-footer strong{min-width:0;overflow-wrap:anywhere}
         .vl-live-map-footer .vl-live-air-range{flex-wrap:wrap}
-        .vl-live-world-clockline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-        .vl-live-world-clockline>span{color:var(--muted);font-size:var(--vl-meta-size)}
         @media(min-width:901px) and (max-width:1050px){.vl-live-map-shell{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:1050px){.vl-live-map-shell{grid-template-rows:auto auto}.vl-live-map-card{position:relative;top:auto;grid-area:1/1}.vl-live-map-stage{height:var(--vl-map-height)}}
         @media(max-width:700px){.vl-live-air-gauge-row{grid-template-columns:minmax(0,auto) minmax(0,1fr);grid-template-rows:auto;column-gap:12px}.vl-live-air-aqi-score{grid-row:1;grid-column:1;justify-self:start;flex-direction:column;align-items:flex-start}.vl-live-air-gauge-meta{grid-row:1;grid-column:2;text-align:end}.vl-live-air-gauge-word{text-align:end}.vl-live-air-summary-meta{justify-content:flex-end;text-align:end}.vl-live-current-weather-icon{margin-inline-start:auto}.vl-live-air-card-wrap{margin-bottom:24px}}
@@ -4243,8 +3872,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-live-time-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
         .vl-live-live-time-head h3{margin:0}
         .vl-live-live-time-head>span{padding:5px 8px;border:1px solid var(--hair);border-radius:6px;color:var(--green);font-size:var(--vl-meta-size);font-weight:600;background:#fff}
-        .vl-live-world-datetime strong{font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
-        .vl-live-world-datetime small{line-height:1.45}
         @media(min-width:861px){.vl-live-map-shell{grid-template-columns:minmax(345px,43%) minmax(0,1fr);grid-template-rows:auto;gap:24px;contain:none}.vl-live-air-card-wrap{grid-area:1/1;align-self:start;margin:0}.vl-live-map-card{position:sticky;top:80px;grid-area:1/2}}
         @media(min-width:1101px){.vl-live-map-shell{grid-template-columns:minmax(390px,460px) minmax(0,1fr)}}
         @media(max-width:860px){.vl-live-map-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:18px}.vl-live-air-card-wrap{grid-area:2/1;margin:0 0 24px}.vl-live-map-card{position:relative;top:auto;grid-area:1/1}.vl-live-map-stage{height:clamp(250px,50vw,410px)}}
@@ -4271,7 +3898,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
-        .vl-live-tool-swap,.vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
+        .vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
         /* Let the open currency menu use the full utility panel's space instead of
            squeezing long currency names into the narrow paired trigger. */
@@ -4279,7 +3906,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           .vl-live-fx-picker :global(.public-picker-panel){width:max(100%,260px);inset-inline-end:auto}
           .vl-live-fx-picker:last-child :global(.public-picker-panel){inset-inline-start:auto;inset-inline-end:0}
         }
-        @media(max-width:560px){.vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:8px}.vl-live-fx-pair .vl-live-tool-swap{justify-self:center;margin:0;transform:rotate(90deg)}}
+        @media(max-width:560px){.vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:8px}}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title,.vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-mobile-section-size)}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:1fr}}
 
@@ -4315,12 +3942,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-integrated-utilities>.vl-live-tool-panel{margin:0;min-width:0;padding:0;border:0;background:transparent}
         .vl-live-integrated-utilities>.vl-live-tool-panel+.vl-live-tool-panel{border-inline-start:1px solid var(--hair);padding-inline-start:28px}
         .vl-live-utility-heading{display:flex;align-items:center;gap:9px;color:var(--green);margin:0 0 16px;font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
-        .vl-live-utility-heading svg,.vl-live-tool-swap svg{width:23px;height:23px;flex:0 0 23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-        .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr) var(--tap-min) minmax(0,1fr);gap:10px;align-items:start}
-        .vl-live-integrated-utilities .vl-live-tool-swap{align-self:start;margin:4px 0 0;min-width:var(--tap-min);min-height:var(--tap-min)}
+        .vl-live-utility-heading svg{width:23px;height:23px;flex:0 0 23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+        .vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr) var(--tap-min) minmax(0,1fr);gap:10px;align-items:start}
         .vl-live-integrated-utilities .vl-live-place-selection{font-size:var(--public-meta-size);font-weight:400;white-space:normal;overflow-wrap:anywhere}
-        .vl-live-integrated-utilities .vl-live-world-datetime,.vl-live-integrated-utilities .vl-live-world-place:last-child .vl-live-world-datetime{border:0;padding:0;margin-top:12px;background:transparent;gap:5px}
-        .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);overflow-wrap:anywhere}
+        .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--green);overflow-wrap:anywhere}
         .vl-live-integrated-utilities .vl-live-time-difference h4,.vl-live-integrated-utilities .vl-live-converted-label{font-size:var(--public-meta-size);font-weight:400;color:var(--muted);line-height:1.45;letter-spacing:0}
         .vl-live-integrated-utilities .vl-live-time-city{font-size:var(--public-supporting-size);font-weight:400;color:var(--green)}
         .vl-live-integrated-utilities .vl-live-time-difference,.vl-live-integrated-utilities .vl-live-fx-result{margin-top:24px;padding-top:16px;min-height:0;justify-content:start}
@@ -4336,7 +3961,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-air-health .vl-live-expand-label,.vl-live-health-advice .vl-live-air-health-persona,.vl-live-health-advice .vl-live-air-health-text{color:var(--green)}
         .vl-live-health-advice{padding-bottom:8px;overflow-wrap:anywhere}
         @media(max-width:860px){.vl-live-integrated-utilities{grid-template-columns:minmax(0,1fr);gap:24px}.vl-live-integrated-utilities>.vl-live-tool-panel+.vl-live-tool-panel{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--hair);padding-top:24px}}
-        @media(max-width:480px){.vl-live-integrated-utilities .vl-live-world-pair,.vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:12px}.vl-live-integrated-utilities .vl-live-tool-swap{justify-self:center;margin:0;transform:rotate(90deg)}}
+        @media(max-width:480px){.vl-live-integrated-utilities .vl-live-fx-pair{grid-template-columns:minmax(0,1fr);gap:12px}}
 
         /* Approved final Nano Climate visual language. Keep the shared hero and
            Google search behaviour intact; scope every override to this workspace. */
@@ -4352,7 +3977,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-health-options button{border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){border:0;background:var(--lime);box-shadow:none;color:var(--green)}
         .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=false]:hover{background:var(--public-hover-surface)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"][aria-pressed=false]:hover){background:var(--public-hover-surface)}
-        /* Optional Route uses the same shared search shell as world time. */
+        /* Optional Route uses the same shared search shell as the location search. */
         .vl-live-clock-layout .vl-live-suggestion-panel{border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow)}
         .vl-live-clock-layout .vl-live-suggestion-count{border:0}
         .vl-live-clock-layout .vl-live-amount-line{border:0;border-radius:8px;background:#f3f5f0;padding:0 12px}
@@ -4429,7 +4054,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-trigger){min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;color:var(--public-brand-green);font-size:var(--public-supporting-size);font-weight:var(--public-body-weight)}
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-trend-grid :global(.public-picker-search:focus-within),.vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range :global(.vl-ui-compact-pill.is-active){outline:2px solid Highlight;outline-offset:-2px}}
 
-        .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
         /* Legacy utility searches still position their mic inside the field. */
         .vl-live-map-search,.vl-live-search,.vl-live-search-field{max-width:100%;min-width:0}
@@ -4508,7 +4133,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:8px;min-width:0;max-width:100%;box-sizing:border-box}
         .vl-live-clock-layout .vl-live-time-input .vl-live-amount-line>input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;font-size:var(--public-card-size);line-height:var(--public-card-leading)}
         .vl-live-clock-layout .vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;line-height:1.4;font-size:var(--public-supporting-size)}
-        .vl-live-clock-layout .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);font-variant-numeric:tabular-nums}
+        .vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{font-size:var(--public-card-size);line-height:var(--public-card-leading);font-variant-numeric:tabular-nums}
         .vl-live-clock-layout .vl-live-air-summary-meta>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-freshness{max-width:100%;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-grid-detail{white-space:normal;overflow-wrap:break-word}
@@ -4521,12 +4146,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-integrated-utilities{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4.3vw,56px);align-items:start;background:var(--public-bg)}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading{margin:0 0 24px;color:var(--public-heading);text-wrap:balance}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading svg{color:var(--public-brand-green)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap{justify-self:center;align-self:center;margin:0;transform:rotate(90deg);background:var(--public-brand-lime);color:var(--public-brand-green);border-radius:50%}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place:last-child .vl-live-world-datetime{margin:4px 0 0;gap:4px;padding:0;border:0;background:transparent}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime small,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>small{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input{margin:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);padding:0 10px;background:transparent}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line:focus-within{outline:none;box-shadow:var(--public-search-focus-shadow)}
@@ -4537,8 +4160,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference{margin:16px 0 0;padding:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference>strong{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
         @media(max-width:860px){.vl-live-clock-layout .vl-live-integrated-utilities{grid-template-columns:minmax(0,1fr);gap:40px}}
-        @media(max-width:767px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-section-size)}}
-        @media(max-width:279px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{padding-inline:4px;gap:4px}.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}}
+        @media(max-width:767px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-section-size)}}
+        @media(max-width:279px){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line{padding-inline:4px;gap:4px}.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-mobile-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}}
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line:focus-within,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-picker :global(.public-picker-search:focus-within){outline:2px solid Highlight;outline-offset:-2px}}
 
         .vl-live-clock-layout .vl-live-air-pollutant-info:hover,.vl-live-clock-layout .vl-live-air-pollutant-info:focus-visible{transform:none;box-shadow:none}
@@ -4602,8 +4225,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'map' 'details' 'content';gap:0;max-width:var(--public-content-max);width:100%;margin:0 auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right);align-items:start;min-width:0}
         .vl-live-connected-workspace .nc-v15-hero-left>.vl-live-map-search{grid-area:search;min-width:0;width:100%;max-width:none;margin:0 0 18px}
         .vl-live-connected-workspace .nc-v15-hero-left>.vl-live-workspace-location{grid-area:location;min-width:0;max-width:100%;container-type:inline-size}
-        .vl-live-connected-workspace>.vl-live-current-slot{grid-area:current;min-width:0;max-width:100%;container-type:inline-size}
-        .vl-live-connected-workspace>.vl-live-shell{grid-area:content;width:100%;max-width:none;margin:0;padding:0 0 24px;min-width:0;container-type:inline-size}
+        .vl-live-connected-workspace .vl-live-current-slot{grid-area:current;min-width:0;max-width:100%;container-type:inline-size}
+        .vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace>.nc-panel-details>.vl-live-shell{grid-area:panel;width:100%;max-width:none;margin:0;padding:0 0 24px;min-width:0;container-type:inline-size}
         .vl-live-legacy-workspace .nc-v15-hero-left>.vl-live-workspace-location{max-width:var(--public-content-max);margin:auto;padding-inline:var(--public-safe-gutter-left) var(--public-safe-gutter-right)}
         .vl-live-side-map{grid-area:map;min-width:0;max-width:100%;display:grid;align-self:start;gap:12px;padding:14px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);margin:0 0 24px;color:var(--public-body);overflow-wrap:anywhere}
         .vl-live-side-map-context p{margin:0;font-size:var(--public-meta-size);line-height:var(--public-body-leading);color:var(--public-muted)}
@@ -4655,9 +4278,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-freshness :global(.vl-live-freshness-icon),.vl-live-clock-layout .vl-live-wx-freshness .vl-live-freshness-icon{display:none}
         .vl-live-clock-layout .vl-live-outlook{background:var(--public-bg);border:0;border-bottom:1px solid var(--public-hairline);padding:10px 0;border-radius:0}
         .vl-live-clock-layout .vl-live-integrated-utilities{gap:24px;padding-block:12px}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{gap:10px}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap{width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap svg{width:23px;height:23px;flex:none;overflow:visible}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{gap:10px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result{margin:0;padding:0;gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-panel{margin-top:12px}
         @media(min-width:1101px){
@@ -4700,12 +4321,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-side-map-stage{border-radius:10px}
         .vl-live-side-map-context{gap:4px}
         .vl-live-side-map-context .vl-live-air-heatmap-legend>strong{font-size:var(--public-meta-size)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap{transform:none;background:var(--public-bg);border:1px solid var(--public-hairline);color:var(--public-brand-green)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-swap:hover{background:var(--public-hover-surface)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-pair,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{gap:8px;margin-top:8px}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-place,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{gap:4px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-pair{gap:8px;margin-top:8px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-side{gap:4px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-difference{margin-top:12px;padding-top:8px;border-top:1px solid var(--public-hairline)}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-panel{margin-top:0}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:14px}}
         @media(max-width:279px){.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}.vl-live-side-map{padding:8px}.vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{padding-inline:4px} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]){padding-inline:4px}.vl-live-map-layer-tabs button{width:100%;flex-basis:100%} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){width:100%;flex-basis:100%}}
@@ -4713,7 +4332,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         /* Reading density is local to the data surfaces. The homepage hero and
            Climate Clock retain their original display tokens. */
-        .vl-live-connected-workspace>.vl-live-current-slot,.vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace .nc-v15-hero-left>.vl-live-workspace-location,.vl-live-connected-workspace>.vl-live-side-map{
+        .vl-live-connected-workspace .vl-live-current-slot,.vl-live-connected-workspace>.vl-live-shell,.vl-live-connected-workspace .nc-v15-hero-left>.vl-live-workspace-location,.vl-live-connected-workspace .vl-live-side-map{
           --vl-reading-heading:22px;--vl-reading-value:22px;--vl-forecast-value:18px;
           /* Inherit homepage typography; local reading scales are data-specific only. */
           font-size:var(--public-body-size);line-height:1.45;
@@ -4748,7 +4367,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .vl-live-wx-history .vl-live-loading-space,.vl-live-clock-layout .vl-live-selected-hours .vl-live-loading-space{min-height:100px}
         .vl-live-clock-layout .vl-live-integrated-utilities{gap:16px 20px;padding-block:8px}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-utility-heading{font-size:22px;margin:0 0 10px}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:22px;letter-spacing:-.2px}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:22px;letter-spacing:-.2px}
         .vl-live-clock-layout .vl-live-side-map{padding:8px;border:0}
         .vl-live-clock-layout .vl-live-map-palette{font-size:12px;color:var(--public-muted)}
         @container (max-width:540px){.vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:minmax(0,1fr);gap:16px}}
@@ -4788,10 +4407,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         /* Block 03: one reading column beside one map, not a three-column dashboard.
            Reading and tile colors intentionally use different provider palettes. */
-        .vl-live-connected-workspace>.vl-live-current-slot{padding-bottom:24px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid>.vl-live-section+.vl-live-section{padding:0;border:0}
+        .vl-live-connected-workspace .vl-live-current-slot{padding-bottom:24px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid>.vl-live-section+.vl-live-section{padding:0;border:0}
         .vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--public-heading)} .vl-live-connected-workspace :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-aqi-number, .vl-live-connected-workspace :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-gauge-word{color:var(--public-heading)}
         .vl-live-reported-air-color{display:inline-block;width:14px;height:14px;margin-inline-end:7px;border-radius:50%;background:var(--reported-air-color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:middle}
         .vl-live-local-aqi-ramp{background:linear-gradient(to right,#00B050 0% 10%,#92D050 10% 20%,#FFFF00 20% 40%,#FF6500 40% 60%,#FF0000 60% 80%,#C00000 80% 100%)}
@@ -4823,37 +4442,37 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
         /* Premium current readings: the SVG is decoration; accessible HTML remains
            in flow, and may extend below the arc for larger fonts or long text. */
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-premium-gauge{grid-template-columns:minmax(0,1fr);gap:4px;padding:0;justify-items:center;min-width:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-premium-gauge{grid-template-columns:minmax(0,1fr);gap:4px;padding:0;justify-items:center;min-width:0}
         .vl-live-air-dial{width:min(100%,380px);min-width:0;display:grid;justify-items:center;container-type:inline-size;margin:0 auto}
         .vl-live-air-dial-arc{display:block;width:100%;height:auto;overflow:visible}
         .vl-live-air-dial-readout{display:grid;justify-items:center;gap:3px;max-width:100%;text-align:center;min-width:0;overflow-wrap:anywhere}
         .vl-live-air-dial.has-scale .vl-live-air-dial-readout{width:54%;margin-top:-30%}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:clamp(24px,18cqw,64px);font-weight:var(--public-hero-weight);line-height:1.04;letter-spacing:-.04em;text-align:center;color:var(--public-brand-green);max-width:100%;overflow-wrap:anywhere}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-dial .vl-live-air-gauge-word{font-size:clamp(12px,4.5cqw,16px);font-weight:600;text-align:center;color:var(--public-heading);overflow-wrap:anywhere;max-width:100%}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:clamp(24px,18cqw,64px);font-weight:var(--public-hero-weight);line-height:1.04;letter-spacing:-.04em;text-align:center;color:var(--public-brand-green);max-width:100%;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-gauge-word{font-size:clamp(12px,4.5cqw,16px);font-weight:600;text-align:center;color:var(--public-heading);overflow-wrap:anywhere;max-width:100%}
         .vl-live-air-dial-ends{display:flex;justify-content:space-between;width:100%;padding-inline:7.5%;box-sizing:border-box;gap:8px;font-size:var(--public-meta-size);color:var(--public-muted);font-variant-numeric:tabular-nums;margin-top:4px}
         .vl-live-dial-direction{font-size:var(--public-meta-size);color:var(--public-muted);text-align:center;margin:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-freshness{justify-content:center;text-align:center;gap:4px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-dominant-summary{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:16px 0 0;color:var(--public-muted)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-dominant-summary strong{color:var(--public-brand-green)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-pollutant-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--public-hairline)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-freshness{justify-content:center;text-align:center;gap:4px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:16px 0 0;color:var(--public-muted)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary strong{color:var(--public-brand-green)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-pollutant-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--public-hairline)}
         .vl-live-pollutant-heading>span{font-size:var(--public-meta-size);color:var(--public-muted)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-pollutant-row.is-dominant{border-inline-start:0;padding-inline-start:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label::before{content:'';display:inline-block;width:6px;height:6px;margin-inline-end:7px;border-radius:50%;background:var(--public-brand-green);vertical-align:middle}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em} .vl-live-connected-workspace>.vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-temperature{justify-content:space-between;gap:8px;width:100%}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-temperature .vl-live-current-weather-icon{width:clamp(48px,20cqw,96px);height:auto;flex:0 0 auto;max-width:35%;margin:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-air-gauge-word{font-size:var(--public-section-size);font-weight:var(--public-section-weight);color:var(--public-heading)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant{border-inline-start:0;padding-inline-start:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label::before{content:'';display:inline-block;width:6px;height:6px;margin-inline-end:7px;border-radius:50%;background:var(--public-brand-green);vertical-align:middle}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature{justify-content:space-between;gap:8px;width:100%}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature .vl-live-current-weather-icon{width:clamp(48px,20cqw,96px);height:auto;flex:0 0 auto;max-width:35%;margin:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-air-gauge-word{font-size:var(--public-section-size);font-weight:var(--public-section-weight);color:var(--public-heading)}
         .vl-live-current-temp-range{display:grid;gap:8px;margin-top:16px;color:var(--public-muted);font-size:var(--public-meta-size)}
         .vl-live-current-temp-track{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
         .vl-live-current-temp-track strong{font-size:var(--public-data-size);font-variant-numeric:tabular-nums;color:var(--public-heading);overflow-wrap:anywhere;min-width:0}
         .vl-live-current-temp-bar{position:relative;height:6px;background:linear-gradient(90deg,#a8cbd4,#efcd70);border-radius:6px}
         .vl-live-current-temp-bar>span{position:absolute;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:2px solid var(--public-bg);box-sizing:border-box;background:var(--public-brand-green);border-radius:50%}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-air-pollutants{border-top:1px solid var(--public-hairline);padding-top:16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'value' 'label';gap:4px;align-items:start}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:not(:has(.vl-live-weather-metric-icon)){grid-template-areas:'value' 'label'}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{width:24px;height:24px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:clamp(17px,5cqw,22px);color:var(--public-heading)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-more-weather{border-top:1px solid var(--public-hairline);padding-top:8px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-air-pollutants{border-top:1px solid var(--public-hairline);padding-top:16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'value' 'label';gap:4px;align-items:start}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:not(:has(.vl-live-weather-metric-icon)){grid-template-areas:'value' 'label'}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{width:24px;height:24px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:clamp(17px,5cqw,22px);color:var(--public-heading)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-more-weather{border-top:1px solid var(--public-hairline);padding-top:8px}
         .vl-live-connected-workspace .vl-live-map-layer-tabs{justify-content:flex-end}
         .vl-live-connected-workspace .vl-live-map-status{justify-content:flex-start}
         .vl-live-connected-workspace .vl-live-side-map-context .vl-live-air-heatmap-legend{display:grid;gap:6px;min-width:0}
@@ -4864,26 +4483,26 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(forced-colors:active){.vl-live-air-dial-arc,.vl-live-current-temp-bar{forced-color-adjust:none}}
         /* Block 03 compact reading tiles: preserve genuine units, every returned
            pollutant and the original gauge geometry; avoid fixed height cards. */
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid{gap:16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-heading{gap:8px 12px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-freshness{margin:0;justify-content:flex-start;text-align:start}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-freshness{margin:0 0 8px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-daypart{font-size:var(--public-meta-size);color:var(--public-muted)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-dominant-summary{margin:8px 0 0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value';gap:0 4px;padding:2px 0 8px;min-width:0;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-label{overflow-wrap:anywhere;color:var(--public-muted)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-self:start;gap:2px 6px;max-width:100%;min-width:0;text-align:start;color:var(--public-brand-green);font-size:22px;line-height:1.3;overflow-wrap:anywhere}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);text-align:start;overflow-wrap:anywhere}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{gap:8px 16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'value' 'label';gap:2px 8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--public-hairline)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item.has-metric-icon:nth-child(n){grid-template-columns:24px minmax(0,1fr);grid-template-areas:'icon value' 'icon label'}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:20px;font-size:clamp(17px,5cqw,22px);color:var(--public-brand-green);text-align:start;min-width:0;overflow-wrap:anywhere}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{align-self:center}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:48px;font-size:clamp(24px,18cqw,64px)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)} .vl-live-connected-workspace>.vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-temp-bar{background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid{gap:16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-heading{gap:8px 12px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-freshness{margin:0;justify-content:flex-start;text-align:start}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-freshness{margin:0 0 8px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-daypart{font-size:var(--public-meta-size);color:var(--public-muted)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-dominant-summary{margin:8px 0 0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:'label info' 'value value';gap:0 4px;padding:2px 0 8px;min-width:0;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-label{overflow-wrap:anywhere;color:var(--public-muted)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value{display:flex;flex-wrap:wrap;align-items:baseline;justify-self:start;gap:2px 6px;max-width:100%;min-width:0;text-align:start;color:var(--public-brand-green);font-size:22px;line-height:1.3;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);text-align:start;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{gap:8px 16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){grid-template-columns:minmax(0,1fr);grid-template-areas:'value' 'label';gap:2px 8px;align-items:start;padding:8px 0;border-bottom:1px solid var(--public-hairline)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-item.has-metric-icon:nth-child(n){grid-template-columns:24px minmax(0,1fr);grid-template-areas:'icon value' 'icon label'}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-v{font-size:20px;font-size:clamp(17px,5cqw,22px);color:var(--public-brand-green);text-align:start;min-width:0;overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{align-self:center}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:48px;font-size:clamp(24px,18cqw,64px)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-temp-bar{background:var(--public-brand-lime)}
         .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:end;width:264px;max-width:100%;gap:0;padding:4px;box-sizing:border-box;border:0;border-radius:999px;background:var(--public-hover-surface);box-shadow:none}
         .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"]){width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease}
         .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button[aria-pressed=true]{background:var(--public-brand-lime)} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-brand-lime)}
@@ -4891,20 +4510,20 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):hover{background:var(--public-brand-lime)}}
         @media(prefers-reduced-motion:reduce){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{transition:none}}
         @media(min-width:1101px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(380px,34vw,440px)}}
-        @media(max-width:340px){.vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
-        @container(max-width:300px){.vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:340px){.vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
+        @container(max-width:300px){.vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid .vl-live-air-pollutant-list,.vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
         @media(max-width:600px){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group]{width:100%;align-self:stretch}}
         @supports not (container-type:inline-size){.vl-live-air-dial.has-scale .vl-live-air-dial-readout{width:100%;margin-top:0}}
 
 
         /* Connected bento: reading/map are one visual row, details span the
            full content measure. All sizing is fluid and all data is live. */
-        .vl-live-connected-workspace>.vl-live-current-slot{padding:clamp(12px,2vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:#f7f9f0;box-sizing:border-box;min-width:0;margin-bottom:16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-grid>.vl-live-section{background:transparent}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-current-heading>.vl-live-section-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .vl-live-connected-workspace .vl-live-current-slot{padding:clamp(12px,2vw,24px);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:#f7f9f0;box-sizing:border-box;min-width:0;margin-bottom:16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid>.vl-live-section{background:transparent}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-heading>.vl-live-section-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .vl-live-bento-air{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
         .vl-live-bento-air-context{display:grid;gap:10px;min-width:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-bento-air-context .vl-live-dominant-summary{display:grid;justify-content:start;gap:4px;margin:0;padding:0;border:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-bento-air-context .vl-live-dominant-summary{display:grid;justify-content:start;gap:4px;margin:0;padding:0;border:0}
         .vl-live-bento-air-context .vl-live-dominant-summary strong{font-size:var(--public-card-size);color:var(--public-brand-green);overflow-wrap:anywhere}
         .vl-live-bento-guidance :global(.vl-health-guidance){padding:10px 0 0;margin:0;border:0;border-top:1px solid var(--public-hairline);border-radius:0;background:transparent}
         .vl-live-bento-guidance :global(.vl-health-header){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
@@ -4913,11 +4532,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-bento-guidance :global(.vl-health-recommendation){border:0;padding:0;margin-top:8px}
         .vl-live-bento-guidance :global(.vl-health-recommendation p){font-size:var(--public-supporting-size);line-height:1.5}
         @container(min-width:480px){.vl-live-bento-air{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:16px;align-items:center}.vl-live-bento-air-context{border-inline-start:1px solid var(--public-hairline);padding-inline-start:16px}}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:16px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-highlights .vl-live-wx-grid-item{background:transparent}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-unit-prefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--public-hover-surface);border-radius:10px;padding:4px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-unit-prefs button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace>.vl-live-current-slot .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){border-radius:7px;box-shadow:none}
-        .vl-live-connected-workspace>.vl-live-environment-details{grid-area:details;container-type:inline-size;min-width:0;width:100%;margin:0 0 28px;padding:0;color:var(--public-body)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:16px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights .vl-live-wx-grid-item{background:transparent}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--public-hover-surface);border-radius:10px;padding:4px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){border-radius:7px;box-shadow:none}
+        .vl-live-connected-workspace .vl-live-environment-details{grid-area:details;container-type:inline-size;min-width:0;width:100%;margin:0 0 28px;padding:0;color:var(--public-body)}
         .vl-live-environment-details .vl-live-current-grid,.vl-live-environment-details .vl-live-current-grid.vl-live-weather-reading{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;padding:0}
         .vl-live-environment-details .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
         .vl-live-environment-details .vl-live-air-pollutants-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading);margin:0 0 12px}
@@ -4936,8 +4555,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(min-width:600px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
         @media(min-width:1101px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
         @container(max-width:540px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-        @media(max-width:340px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-highlights{grid-template-columns:minmax(0,1fr)}}
-        @container(max-width:300px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid,.vl-live-connected-workspace>.vl-live-current-slot .vl-live-weather-highlights{grid-template-columns:minmax(0,1fr)}}
+        @media(max-width:340px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid,.vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights{grid-template-columns:minmax(0,1fr)}}
+        @container(max-width:300px){.vl-live-environment-details .vl-live-current-grid .vl-live-wx-grid,.vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights{grid-template-columns:minmax(0,1fr)}}
         .vl-live-connected-workspace .vl-live-side-map{padding:12px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);box-sizing:border-box;gap:8px;margin-bottom:16px}
         .vl-live-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
         .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs{margin:0;min-width:0;flex:1 1 180px;align-self:center}
@@ -4971,15 +4590,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(min-width:768px){.vl-live-connected-workspace{grid-template-columns:minmax(0,1fr) minmax(285px,320px);grid-template-areas:'search search' 'location location' 'map current' 'guidance guidance' 'details details' 'content content';column-gap:24px}}
         @media(min-width:1051px){.vl-live-connected-workspace{grid-template-columns:minmax(0,1fr) minmax(320px,365px);column-gap:32px}}
         @media(horizontal-viewport-segments:2){.vl-live-connected-workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'map' 'current' 'guidance' 'details' 'content';column-gap:0}}
-        .vl-live-connected-workspace>.vl-live-side-map{position:relative;inset:auto;align-self:stretch;display:flex;flex-direction:column;min-height:0;max-height:none;width:100%;padding:0;border:0;box-shadow:none;background:var(--public-bg);margin:0 0 16px}
+        .vl-live-connected-workspace .vl-live-side-map{position:relative;inset:auto;align-self:stretch;display:flex;flex-direction:column;min-height:0;max-height:none;width:100%;padding:0;border:0;box-shadow:none;background:var(--public-bg);margin:0 0 16px}
         .vl-live-connected-workspace .vl-live-side-map-stage{flex:1 1 auto;min-height:450px;height:auto;border:0;border-radius:var(--public-card-radius)}
         @media(min-width:768px) and (max-width:1050px){.vl-live-connected-workspace .vl-live-side-map-stage{min-height:420px}}
         @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace .vl-live-side-map-stage{min-height:0;height:clamp(230px,62vw,380px);flex:none}}
-        .vl-live-connected-workspace>.vl-live-current-slot{position:relative;inset:auto;align-self:center;width:100%;padding:12px 0 16px;border:0;border-radius:0;background:var(--public-bg);box-shadow:none;margin:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-bento-air{grid-template-columns:minmax(0,1fr);gap:12px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-bento-air-context{border:0;padding:0}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-bento-air-context .vl-live-dominant-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
-        .vl-live-connected-workspace>.vl-live-current-slot .vl-live-air-gauge-word{overflow-wrap:break-word;word-break:normal}
+        .vl-live-connected-workspace .vl-live-current-slot{position:relative;inset:auto;align-self:center;width:100%;padding:12px 0 16px;border:0;border-radius:0;background:var(--public-bg);box-shadow:none;margin:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-bento-air{grid-template-columns:minmax(0,1fr);gap:12px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-bento-air-context{border:0;padding:0}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-bento-air-context .vl-live-dominant-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-word{overflow-wrap:break-word;word-break:normal}
         .vl-live-current-guidance{grid-area:guidance;min-width:0;margin:8px 0 28px}
         .vl-live-current-guidance :global(.vl-health-recommendation){border:0}
         .vl-live-current-guidance :global(.vl-health-recommendation p){font-size:var(--public-body-size);line-height:1.5;overflow-wrap:break-word;word-break:normal}
@@ -4993,8 +4612,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace :global(.public-picker-list button){min-height:48px}
         .vl-live-connected-workspace :global(.public-picker.is-compact-currency .public-picker-label){flex-wrap:wrap;white-space:normal;overflow:visible}
         .vl-live-connected-workspace :global(.public-picker-currency-name){flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;line-height:1.4}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime strong{white-space:nowrap;font-size:clamp(18px,7cqw,28px);letter-spacing:-.025em;word-break:normal;overflow-wrap:normal}
-        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-world-datetime small,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-city{overflow-wrap:break-word;word-break:normal}
+        .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-place-selection,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-city{overflow-wrap:break-word;word-break:normal}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-panel{border:0;padding:0;background:var(--public-bg)}
         .vl-live-clock-layout .vl-live-loading-space::before{height:8px;background:var(--public-skeleton-surface);border-radius:var(--public-control-radius);animation:none}
         .vl-live-clock-layout .vl-live-overlay-opacity input{accent-color:var(--public-brand-lime)}
@@ -5011,9 +4629,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-status-neutral-ink)}
         .vl-v10-scene-meta .vl-v10-units{display:flex;flex:none;background:var(--public-lime-tint,#f2f9de);border-radius:8px;gap:0;padding:4px;margin:0}
         .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px} .vl-v10-scene-meta .vl-v10-units :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
-        .vl-live-connected-workspace>.vl-live-side-map{align-self:start;margin:0;gap:8px}
+        .vl-live-connected-workspace .vl-live-side-map{align-self:start;margin:0;gap:8px}
         .vl-live-connected-workspace .vl-live-side-map-stage{flex:none;height:450px;min-height:450px;max-height:none;border:0;border-radius:14px;background:var(--public-lime-tint,#f2f9de)}
-        .vl-live-connected-workspace>.vl-live-current-slot.vl-v10-current-panel{display:flex;flex-direction:column;justify-content:space-between;align-self:start;min-height:450px;box-sizing:border-box;gap:14px;padding:20px 0 16px;border:0;border-radius:0;box-shadow:none;background:var(--public-bg);color:var(--public-brand-green);margin:0}
+        .vl-live-connected-workspace .vl-live-current-slot.vl-v10-current-panel{display:flex;flex-direction:column;justify-content:space-between;align-self:start;min-height:450px;box-sizing:border-box;gap:14px;padding:20px 0 16px;border:0;border-radius:0;box-shadow:none;background:var(--public-bg);color:var(--public-brand-green);margin:0}
         .vl-v10-panel-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:1.3;margin:0;color:var(--public-heading);letter-spacing:var(--public-card-tracking)}
         .vl-v10-gauge{position:relative;max-width:320px;width:100%;margin:0 auto;min-width:0}
         .vl-v10-gauge-svg{display:block;width:100%;height:auto;overflow:visible}
@@ -5035,8 +4653,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-current-guidance{margin:22px 0 28px}
         .vl-live-connected-workspace .vl-live-map-toolbar{justify-content:flex-end}
         .vl-live-connected-workspace .vl-live-side-map .vl-live-map-layer-action{padding:0 8px}
-        @media(min-width:768px) and (max-width:1050px){.vl-live-connected-workspace .vl-live-side-map-stage{height:420px;min-height:420px}.vl-live-connected-workspace>.vl-live-current-slot.vl-v10-current-panel{min-height:420px}}
-        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(230px,62vw,380px);min-height:0}.vl-live-connected-workspace>.vl-live-current-slot.vl-v10-current-panel{min-height:0;padding:8px 0 0;gap:16px}.vl-v10-section-title{font-size:var(--public-mobile-section-size)}.vl-v10-gauge-number{font-size:clamp(42px,20cqw,64px)}}
+        @media(min-width:768px) and (max-width:1050px){.vl-live-connected-workspace .vl-live-side-map-stage{height:420px;min-height:420px}.vl-live-connected-workspace .vl-live-current-slot.vl-v10-current-panel{min-height:420px}}
+        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(230px,62vw,380px);min-height:0}.vl-live-connected-workspace .vl-live-current-slot.vl-v10-current-panel{min-height:0;padding:8px 0 0;gap:16px}.vl-v10-section-title{font-size:var(--public-mobile-section-size)}.vl-v10-gauge-number{font-size:clamp(42px,20cqw,64px)}}
         @media(max-width:360px){.vl-v10-big-number{font-size:clamp(36px,17cqw,56px)}.vl-v10-temperature{gap:8px}.vl-v10-gauge-number{font-size:clamp(40px,20cqw,53px)}}
         @media(forced-colors:active){.vl-v10-gauge-svg,.vl-v10-range-track{forced-color-adjust:none}}
 
@@ -5060,17 +4678,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         @media(max-width:767px){.nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}}
         @media(max-width:360px){.nc-v10-measure-grid{grid-template-columns:minmax(0,1fr)}}
 
-        .nc-v10-utility-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px;align-items:start;margin:80px 0 0;min-width:0;width:100%}
-        .nc-v10-utility{min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--public-brand-green)}
-        .nc-v10-utility-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
-        .nc-v10-utility-head h2{font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:700;letter-spacing:var(--public-section-tracking);margin:0;color:var(--public-heading)}
-        .nc-v10-utility-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;margin-top:20px;min-width:0}
-        .nc-v10-utility-pane{min-width:0;position:relative}
-        .nc-v10-world-datetime{display:block;margin-top:20px;min-width:0}
-        .nc-v10-world-datetime strong{display:flex;align-items:baseline;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:clamp(25px,2.45vw,36px);font-weight:650;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
-        .nc-v10-world-datetime strong span{font-size:15px;font-weight:600;letter-spacing:0;white-space:nowrap}
-        .nc-v10-world-datetime small{display:block;font-size:16px;line-height:1.45;margin-top:4px;color:var(--public-brand-green);overflow-wrap:break-word;word-break:normal}
-        .nc-v10-world-datetime small:last-child,.nc-v10-world-address{font-size:14px;line-height:1.45;color:var(--public-brand-green);display:block;margin-top:2px;overflow-wrap:break-word;word-break:normal}
         .nc-v10-fx-picker :global(.public-picker-trigger){min-height:72px}
         .nc-v10-amount-field{display:block;margin-top:18px;min-width:0;font-size:16px;line-height:1.4}
         .nc-v10-amount-line{display:flex;align-items:baseline;gap:8px;min-height:52px;border-bottom:2px solid var(--public-brand-lime)}
@@ -5080,15 +4687,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v10-fx-result>strong{font-size:30px;line-height:1.3;font-weight:600;min-height:52px;padding:8px 0;border-bottom:2px solid var(--public-brand-lime);color:var(--public-brand-green);overflow-wrap:break-word;font-variant-numeric:tabular-nums}
         .nc-v10-fx-result small{font-size:14px;line-height:1.45;margin-top:12px;overflow-wrap:break-word}
         .nc-v10-fx-result>span{font-size:16px;line-height:1.4}
-        .nc-v10-utility-result{border-top:1px solid #e0edc6;padding-top:12px;margin-top:18px;font-size:17px;line-height:1.45;min-width:0}
-        .nc-v10-utility-result h3{font-size:16px;font-weight:600;line-height:1.45;margin:0;color:var(--public-brand-green)}
-        .nc-v10-utility-result strong{font-size:24px;line-height:1.25;font-weight:650;display:block;color:var(--public-heading)}
-        .vl-live-tools:has(.nc-v10-utility-grid){margin:0;padding:0;border:0;background:transparent}
-        .vl-live-tools-layout:has(>.nc-v10-utility-grid){display:block;width:100%;min-width:0;margin:0;padding:0}
-        @media(max-width:1120px){.nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:64px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-utility-pair{gap:28px}}
-        @media(max-width:767px){.nc-v10-utility-head h2{font-size:var(--public-mobile-section-size)}.nc-v10-utility-grid{gap:56px;margin-top:64px}.nc-v10-utility-pair{gap:16px}.nc-v10-world-datetime strong{font-size:32px}}
-        @media(max-width:540px){.nc-v10-utility-pair{grid-template-columns:minmax(0,1fr);gap:24px;margin-top:16px}.nc-v10-fx-picker :global(.public-picker-trigger){min-height:60px}.nc-v10-world-datetime{margin-top:12px}.nc-v10-world-datetime strong{font-size:36px}.nc-v10-amount-field,.nc-v10-fx-result{margin-top:12px}}
-        @media(max-width:360px){.nc-v10-world-datetime strong{font-size:32px}}
+        @media(max-width:1120px){.nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:64px}}
+        @media(max-width:767px){.nc-v10-utility-grid{gap:56px;margin-top:64px}}
+        @media(max-width:540px){.nc-v10-fx-picker :global(.public-picker-trigger){min-height:60px}.nc-v10-amount-field,.nc-v10-fx-result{margin-top:12px}}
 
         /* V13 Light Observatory, scoped to the connected Nano Climate route.
            Same card proportions as the locked reference; the illustration is replaced by the live roadmap. */
@@ -5110,9 +4711,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:var(--public-control-surface);width:auto;min-width:0;border:0;border-radius:var(--public-choice-radius)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:96px;min-height:47px;font-size:16px;font-weight:600;color:var(--public-brand-green)}
-        .vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:310px;align-self:stretch;padding:22px 23px;margin:0;border-radius:var(--nc-radius);border:1px solid #e8eed9;background:var(--nc-air-surface,#f2f9de);color:var(--nc-body);box-shadow:none;justify-content:flex-start}
-        .vl-live-connected-workspace[data-v13-mode]>.nc-v13-context{grid-area:context;background:#fff;border-color:var(--nc-card-border,var(--public-card-hairline));box-shadow:none}
-        .vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#f2f7e1);border-color:var(--nc-health-line,#e8eed9);padding:22px 21px;gap:9px}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:310px;align-self:stretch;padding:22px 23px;margin:0;border-radius:var(--nc-radius);border:1px solid #e8eed9;background:var(--nc-air-surface,#f2f9de);color:var(--nc-body);box-shadow:none;justify-content:flex-start}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v13-context{grid-area:context;background:#fff;border-color:var(--nc-card-border,var(--public-card-hairline));box-shadow:none}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v13-health{grid-area:guidance;background:var(--nc-health-surface,#f2f7e1);border-color:var(--nc-health-line,#e8eed9);padding:22px 21px;gap:9px}
         .nc-v13-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .nc-v13-card-heading h2,.nc-v13-health>h2{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:-.25px;margin:0;color:var(--nc-ink)}
         .nc-v13-card-heading small,.nc-v13-card-date{font-size:var(--public-meta-size);line-height:1.35;color:var(--public-body)}
@@ -5136,7 +4737,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-context-rows>div:last-child{border:0}
         .nc-v13-context-rows>div b{margin-inline-start:auto;font-weight:650;color:var(--nc-ink);text-align:end;white-space:normal}
         .nc-v13-context-rows svg{width:20px;height:20px;flex:none;fill:none;stroke:#49614d;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-        .vl-live-connected-workspace[data-v13-mode]>.vl-live-side-map{grid-area:map;display:flex;align-self:stretch;justify-content:stretch;min-height:310px;max-width:none;width:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:var(--nc-radius);gap:5px}
+        .vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{grid-area:map;display:flex;align-self:stretch;justify-content:stretch;min-height:310px;max-width:none;width:100%;margin:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:var(--nc-radius);gap:5px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{flex:1 1 auto;min-height:280px;height:auto;max-height:none;border-radius:var(--nc-radius);border:0;overflow:hidden}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-map-toolbar{justify-content:center;flex-wrap:wrap}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-map-layer-action{min-height:44px;font-size:13px;background:#fff;color:var(--nc-ink);border-radius:9px;border:1px solid #e3e9d7}
@@ -5176,33 +4777,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         /* Status and incomplete readings must remain readable on the shared light card surfaces. */
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid p[role='status'],.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-reading-note{color:var(--public-heading);opacity:1}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);margin:0 0 18px;color:var(--nc-ink)}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:38px 0 0;align-items:stretch}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{padding:var(--space-5) var(--space-6);border:1px solid var(--public-card-hairline);border-radius:var(--nc-radius);background:var(--public-bg);box-shadow:none;color:var(--nc-body)}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{font-size:26px;line-height:1.2;letter-spacing:-.6px;font-weight:var(--public-card-weight);color:var(--nc-ink)}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:18px;margin-top:16px;align-items:start}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{border-inline-start:1px solid #e1e7d3;padding-inline-start:18px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(24px,2.65vw,38px);color:var(--nc-ink);font-weight:720}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-result{padding:10px 13px;background:#eff5dd;border:0;border-radius:12px;margin-top:15px;font-size:14px}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-amount-line input{font-size:29px;color:var(--nc-ink)}
-        @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content';gap:14px}.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero ncHero' 'current map' 'context context' 'details details' 'content content'}.nc-v13-hero-copy,.nc-v13-hero-clock{margin-inline:0}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search,.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin-inline:0}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,.85fr) minmax(0,2fr)}.nc-v13-table-head{display:none}.nc-v13-measure-table .nc-v10-measure{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;padding:12px 0}.nc-v13-measure-table .nc-v10-measure-value{justify-content:flex-end}.nc-v13-measure-table .nc-v10-measure-desc{text-align:end}.nc-v13-measure-table .nc-v10-measure:first-child{border-top:0}.nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{padding:17px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:11px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:11px}}
-        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr);grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content';gap:12px;padding-top:20px}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero' 'current' 'map' 'context' 'details' 'content'}.nc-v13-hero-clock{margin:0 0 15px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:0 0 10px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{min-height:0;padding:20px;gap:12px}.vl-live-connected-workspace[data-v13-mode]>.vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px;flex:none}.nc-v13-card-heading h2{font-size:var(--public-card-size)}.nc-v13-current .nc-v13-reading-number{font-size:68px}.nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:44px}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,1fr)}.nc-v13-section-head{gap:5px;align-items:start;flex-direction:column}.nc-v13-measure-table{padding:8px 13px 11px}.nc-v13-dominant{padding:19px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid{margin-top:28px;gap:28px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:26px}.vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:78px;min-height:44px;font-size:13px}.vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:22px}}
-        @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode]{padding-inline:var(--public-responsive-gutter)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{border-inline-start:0;border-top:1px solid #e1e7d3;padding:10px 0 0}.nc-v13-measure-table .nc-v10-measure-value{font-size:16px}.nc-v13-measure-table .nc-v10-measure-head{font-size:14px}}
+        @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current map' 'guidance context' 'details details' 'content content';gap:14px}.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'ncHero ncHero' 'current map' 'guidance context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero ncHero' 'current map' 'context context' 'details details' 'content content'}.nc-v13-hero-copy,.nc-v13-hero-clock{margin-inline:0}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search,.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin-inline:0}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,.85fr) minmax(0,2fr)}.nc-v13-table-head{display:none}.nc-v13-measure-table .nc-v10-measure{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px 12px;padding:12px 0}.nc-v13-measure-table .nc-v10-measure-value{justify-content:flex-end}.nc-v13-measure-table .nc-v10-measure-desc{text-align:end}.nc-v13-measure-table .nc-v10-measure:first-child{border-top:0}.nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode],.vl-live-connected-workspace[data-v13-hero=true],.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-columns:minmax(0,1fr);grid-template-areas:'ncHero' 'current' 'map' 'guidance' 'context' 'details' 'content';gap:12px;padding-top:20px}.vl-live-connected-workspace[data-v13-hero=true][data-v13-mode=weather]{grid-template-areas:'ncHero' 'current' 'map' 'context' 'details' 'content'}.nc-v13-hero-clock{margin:0 0 15px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:0 0 10px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{min-height:0;padding:20px;gap:12px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px;flex:none}.nc-v13-card-heading h2{font-size:var(--public-card-size)}.nc-v13-current .nc-v13-reading-number{font-size:68px}.nc-v13-current .vl-v10-temperature .nc-v13-reading-number{font-size:44px}.nc-v13-pollutant-layout{grid-template-columns:minmax(0,1fr)}.nc-v13-section-head{gap:5px;align-items:start;flex-direction:column}.nc-v13-measure-table{padding:8px 13px 11px}.nc-v13-dominant{padding:19px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid{margin-top:28px;gap:28px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:26px}.vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle-btn{min-width:78px;min-height:44px;font-size:13px}.vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:22px}}
+        @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode]{padding-inline:var(--public-responsive-gutter)}.nc-v13-measure-table .nc-v10-measure-value{font-size:16px}.nc-v13-measure-table .nc-v10-measure-head{font-size:14px}}
 
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head{align-items:center}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{display:flex;align-items:center;gap:10px}.nc-v10-utility-head h2 svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--public-brand-green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane{container-type:inline-size}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(22px,14cqw,38px)}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong span{font-size:13px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head small{font-size:13px;color:#536259;font-weight:400}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>small{font-size:12px;color:#536259}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-field{margin-top:8px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result{margin-top:8px}
-        @media(min-width:641px) and (max-width:900px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{font-size:22px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-line input{font-size:24px}}
-        @media(max-width:340px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:32px}}
 
         /* V13.1: semantic surfaces and homepage-scale headings, without changing provider data. */
-        .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
-        .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-current .vl-v10-panel-rule,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context .nc-v13-context-rows,.vl-live-connected-workspace[data-v13-mode=air]>.nc-v13-context .nc-v13-context-rows>div{border-color:var(--nc-weather-line,#d6e3f5)}
+        .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
+        .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current .vl-v10-panel-rule,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows>div{border-color:var(--nc-weather-line,#d6e3f5)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs{display:flex;gap:0;flex-wrap:nowrap;background:#fff;border-radius:999px;padding:0}
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:14px} .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){border-radius:999px;font-size:14px}
         .nc-v13-weather-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
@@ -5217,31 +4800,26 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-v13-weather-groups .nc-v10-measure-head{font-size:var(--public-supporting-size)}
         .nc-v13-weather-groups .nc-v10-measure-value{font-size:22px}
         .nc-v13-weather-groups .nc-v10-measure-value,.nc-v13-current .vl-v10-big-number{overflow-wrap:normal;word-break:normal}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))}
-        .vl-live-connected-workspace[data-v13-mode=weather]>.nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
+        .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
         @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
-        @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-mode]{gap:11px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:15px;gap:9px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:12px}}
+        @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-mode]{gap:11px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:15px;gap:9px}}
         @media(max-width:767px){.nc-v13-weather-groups{grid-template-columns:minmax(0,1fr);gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-section-head .nc-v10-measure-title,.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-mobile-section-size)}}
         @media(max-width:340px){.nc-v13-weather-groups .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:minmax(0,1fr)}}
 
         /* V13.5 approved reference: independent hero, exact utility and responsive dimensions. */
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading h2,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health>h2{font-size:clamp(15px,1.38vw,19px);font-weight:700;line-height:1.35}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-picker :global(.public-picker-trigger){min-height:58px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-line input{font-size:clamp(23px,2.2vw,30px);line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result{min-height:54px;min-width:0;overflow-wrap:anywhere}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-fx-result[aria-busy=true]{background:linear-gradient(90deg,#f2f5eb 20%,#f9faf6 50%,#f2f5eb 80%);border-radius:8px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-result,.vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-variant-numeric:tabular-nums}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2 svg{stroke:#40584a}
-        @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{gap:28px;padding-inline:8px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:16px 15px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context{gap:12px}}
-        @media(max-width:1100px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:16px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:18px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:18px}}
-        @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search search' 'location location' 'current map' 'context context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:25px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:0 0 30px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{margin-top:20px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:20px;min-height:260px}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{gap:9px}.vl-live-connected-workspace[data-v13-mode]>.vl-live-side-map{min-height:300px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:280px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility{padding:18px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{font-size:26px}}
-        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode]{--nc-gutter:16px}.vl-live-connected-workspace[data-v13-mode]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:17px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:minmax(0,1fr);gap:22px;margin:0;padding:0 0 14px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame:after{display:none}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:14px 0 0}.nc-v13-hero-clock{margin:0}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{min-height:0}.vl-live-connected-workspace[data-v13-mode]>.vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{gap:12px;margin-top:32px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{padding-inline-start:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-head h2{font-size:25px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-world-datetime strong{font-size:clamp(21px,6.4vw,30px);white-space:normal}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-fx-result>strong,.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .nc-v10-amount-line input{font-size:24px}}
-        @media(max-width:360px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pair{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane+.nc-v10-utility-pane{border-inline-start:0;border-top:1px solid #e1e7d3;padding:10px 0 0}.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-context,.vl-live-connected-workspace[data-v13-mode]>.nc-v13-health{padding:17px}}
+        @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{gap:28px;padding-inline:8px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:16px 15px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context{gap:12px}}
+        @media(max-width:1100px){.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{grid-template-columns:minmax(0,1fr);gap:16px}}
+        @media(max-width:900px){.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search search' 'location location' 'current map' 'context context' 'details details' 'content content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:25px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;padding:0 0 30px}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{margin-top:20px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:20px;min-height:260px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{gap:9px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:300px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:280px}}
+        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode]{--nc-gutter:16px}.vl-live-connected-workspace[data-v13-mode]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'guidance' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-mode=weather]:not([data-v13-hero=true]){grid-template-areas:'search' 'location' 'current' 'map' 'context' 'details' 'content'}.vl-live-connected-workspace[data-v13-hero=true]{padding-top:17px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame{grid-template-columns:minmax(0,1fr);gap:22px;margin:0;padding:0 0 14px}.vl-live-connected-workspace[data-v13-hero=true]>.nc-v15-hero-frame:after{display:none}.vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:14px 0 0}.nc-v13-hero-clock{margin:0}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{min-height:0}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map{min-height:235px}.vl-live-connected-workspace[data-v13-mode] .vl-live-side-map-stage{min-height:235px;height:235px}.vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-grid{gap:12px;margin-top:32px}}
+        @media(max-width:360px){.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:17px}}
         /* Reserve the mobile current-card footprint while its first live readings arrive. */
-        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode]>.nc-v13-current{min-block-size:300px}}
+        @media(max-width:640px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode] .nc-v13-current{min-block-size:300px}}
 `}</style>
       {/* SearchableLocationField renders outside this component's styled-jsx scope, so its
           Nano Climate paint is global and keyed to the classes passed to the field. */}
@@ -5280,27 +4858,18 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .vl-live-clock-layout .ui-location-count{border:0}
         .vl-live-utility-search .voice-search-mic{inset-inline-end:0}
         .vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
-        .vl-live-clock-layout .vl-live-world-search .ui-location-empty{position:static;flex:1 0 100%;min-width:0;max-width:100%;padding:4px 0;border:0;border-radius:0;background:transparent;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-world-search input::placeholder{color:var(--public-muted);font-weight:var(--public-body-weight)}
-        .vl-live-clock-layout .vl-live-world-search input:focus::placeholder{opacity:0}
         .vl-live-connected-workspace .ui-location-count>span[role=status]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-        .nc-v10-utility-pane .vl-live-world-search{min-height:72px}
-        .nc-v10-utility-pane .vl-live-world-search input{font-size:18px;font-weight:650;min-width:0;color:var(--public-brand-green)}
-        @media(max-width:540px){.nc-v10-utility-pane .vl-live-world-search{min-height:60px}}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:53px}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search input{font-size:var(--public-mobile-form-font-size)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
         @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v10-utility-pane .vl-live-world-search{min-height:58px}
 
         /* Combined current results use stable semantic surfaces in both trend modes. */
-        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'current current' 'content content' 'map context' 'details details' 'guidance guidance' 'secondary secondary'}
-        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero ncHero' 'current current' 'content content' 'map context' 'details details' 'guidance guidance' 'secondary secondary'}
-        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-current{background:var(--public-bg);border:1px solid var(--public-card-hairline);min-width:0;min-height:0;padding:var(--public-card-padding)}
-        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-context{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'tabs tabs' 'panel panel'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero ncHero' 'tabs tabs' 'panel panel'}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true] .nc-v13-current{background:var(--public-bg);border:1px solid var(--public-card-hairline);min-width:0;min-height:0;padding:var(--public-card-padding)}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true] .nc-v13-context{background:var(--public-weather-surface);border-color:var(--nc-weather-line)}
         .nc-v13-current>h2{margin:0;font-size:var(--public-card-size);color:var(--public-heading)}
         .nc-combined-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);min-width:0}
         .nc-current-air,.nc-current-weather{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);overflow-wrap:anywhere}
@@ -5320,34 +4889,44 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
         .nc-current-empty{display:flex;flex:1;flex-direction:column;gap:var(--space-2);min-width:0}
         .nc-current-empty p{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size)}
         .vl-live-legacy-workspace>.nc-trend-shell{padding-block-end:0}
-        .vl-live-connected-workspace[data-nc-combined=true]>.nc-secondary-tools{grid-area:secondary}
-        .vl-live-connected-workspace[data-nc-combined=true]>.nc-trend-shell{grid-area:content;padding-block-end:0}
-        .nc-trend-heading{min-width:0;display:flex;flex-direction:column;gap:var(--space-2);margin-block:var(--space-4) var(--space-3)}
-        .nc-trend-heading h2{margin:0;color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading);font-weight:var(--public-section-weight)}
-        .nc-trend-heading p{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size)}
-        .nc-trend-heading .nc-trend-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0;max-width:420px;padding:4px;border:1px solid var(--public-control-boundary);background:var(--public-hover-surface);border-radius:var(--radius-full)}
-        .nc-trend-heading .nc-trend-tabs>.tab-btn{min-width:0;min-height:44px;padding:6px 12px;font:inherit;font-weight:600;color:var(--public-heading);background:transparent;border:0;border-radius:var(--radius-full);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
-        .nc-trend-heading .nc-trend-tabs>.tab-btn[aria-selected=true]{background:var(--public-brand-lime);color:var(--public-brand-green)}
-        .nc-trend-heading .nc-trend-tabs>.tab-btn:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:1px}
+        .vl-live-connected-workspace[data-nc-combined=true] .nc-secondary-tools{grid-area:secondary}
+        .vl-live-connected-workspace[data-nc-combined=true]>.nc-trend-shell{grid-area:panel;padding-block-end:0}
+        .vl-live-connected-workspace[data-nc-combined=true]>.nc-tabs-bar{grid-area:tabs;min-width:0;margin-block-end:var(--space-4)}
+        .vl-live-connected-workspace[data-nc-combined=true]>.nc-panel{grid-area:panel;min-width:0}
+        .nc-panel[hidden],.nc-trend-shell[hidden]{display:none!important}
+        .nc-panel-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'map context' 'details details' 'guidance guidance' 'secondary secondary';gap:var(--public-section-gap-compact,var(--space-4))}
+        .nc-panel-details>*{min-width:0}
+        .nc-history-offer{margin-block-start:var(--space-4)}
+        .nc-current-daylight{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;min-block-size:300px;box-sizing:border-box;border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);overflow-wrap:anywhere}
+        .nc-current-daylight h3{margin:0;font-size:var(--public-supporting-size);font-weight:650;color:var(--public-heading)}
+        .nc-current-daylight p{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size)}
+        .nc-combined-readings{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
         .vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid[data-nc-unified-trends=true]{display:block;min-width:0;margin:0}
         .nc-trend-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4);min-width:0;min-block-size:200px}
         .nc-trend-panel[hidden]{display:none!important}
         .nc-trend-panel>.vl-live-section{min-width:0;max-width:none;margin:0;padding:var(--public-card-padding);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);box-shadow:none}
         .vl-live-connected-workspace[data-v13-mode] .nc-trend-panel>.vl-live-section>.vl-live-section-title{font-size:var(--public-card-size);font-weight:var(--public-card-weight);margin:0 0 var(--space-3);line-height:var(--public-card-leading)}
-        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-health,.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-context{min-height:0}
-        .vl-live-connected-workspace[data-nc-combined=true]>.nc-secondary-tools .vl-live-tools{margin-block-start:var(--space-4);padding-block-start:var(--space-4)}
-        @media(max-width:640px){.nc-current-air,.nc-current-weather{min-block-size:260px}.nc-trend-heading h2{font-size:var(--public-mobile-section-size)}.nc-trend-heading .nc-trend-tabs{max-width:none}.nc-trend-panel>.vl-live-section{padding:var(--public-card-padding-mobile)}.nc-trend-panel .nc-v13-selected-forecast{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:8px 12px}}
-        @media(max-width:340px){.nc-current-air,.nc-current-weather,.nc-trend-panel>.vl-live-section{padding:var(--public-card-padding-reflow)}.nc-current-key-rows>div{grid-template-columns:minmax(0,1fr);gap:2px;padding-block:6px}.nc-current-key-rows>div>b{text-align:start}}
-        @media(forced-colors:active){.nc-trend-heading .nc-trend-tabs>.tab-btn[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
+        .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true] .nc-v13-health,.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true] .nc-v13-context{min-height:0}
+        .vl-live-connected-workspace[data-nc-combined=true] .nc-secondary-tools .vl-live-tools{margin-block-start:var(--space-4);padding-block-start:var(--space-4)}
+        @media(max-width:640px){.nc-current-air,.nc-current-weather,.nc-current-daylight{min-block-size:260px}.nc-panel-details{grid-template-columns:minmax(0,1fr);grid-template-areas:'map' 'context' 'details' 'guidance' 'secondary'}.nc-trend-panel>.vl-live-section{padding:var(--public-card-padding-mobile)}.nc-trend-panel .nc-v13-selected-forecast{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:8px 12px}}
+        @media(max-width:340px){.nc-current-air,.nc-current-weather,.nc-current-daylight,.nc-trend-panel>.vl-live-section{padding:var(--public-card-padding-reflow)}.nc-current-key-rows>div{grid-template-columns:minmax(0,1fr);gap:2px;padding-block:6px}.nc-current-key-rows>div>b{text-align:start}}
         .nc-public-measurements{min-width:0;max-width:100%}
         .nc-public-pollutant{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
         .nc-public-measurements :global([data-public-table=standard]){width:100%}
         .nc-public-measurements :global([data-public-table=standard] td){font-variant-numeric:tabular-nums}
         [data-nc-unified-trends=true] section{min-width:0}
         [data-nc-unified-trends=true] section[aria-labelledby="vl-live-weather-forecast-title"] .nc-v13-selected-forecast,[data-nc-unified-trends=true] section[aria-labelledby="vl-live-weather-history-title"] .nc-v13-selected-reading{background:var(--public-weather-surface)}
-        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'current' 'content' 'map' 'context' 'details' 'guidance' 'secondary'}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero' 'current' 'content' 'map' 'context' 'details' 'guidance' 'secondary'}}
-        @media(max-width:640px),(horizontal-viewport-segments:2){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]>.nc-v13-current{padding:var(--public-card-padding-reflow);min-block-size:0}}
+        @media(max-width:767px),(horizontal-viewport-segments:2){.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:minmax(0,1fr);grid-template-areas:'search' 'location' 'tabs' 'panel'}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true][data-v13-hero=true]{grid-template-areas:'ncHero' 'tabs' 'panel'}}
+        @media(max-width:640px),(horizontal-viewport-segments:2){.nc-combined-readings{grid-template-columns:minmax(0,1fr)}.vl-live-connected-workspace[data-v13-mode][data-nc-combined=true] .nc-v13-current{padding:var(--public-card-padding-reflow);min-block-size:0}}
 `}</style>
+      <style jsx global>{`
+        @media(forced-colors:active){.vl-live .nc-tabs-bar .nc-readings-tabs>.tab-btn[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
+        @media(max-width:640px){.vl-live .nc-tabs-bar .nc-readings-tabs{max-width:none}}
+        .vl-live .nc-tabs-bar .nc-readings-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:4px;min-width:0;max-width:560px;padding:4px;border:1px solid var(--public-control-boundary);background:var(--public-hover-surface);border-radius:var(--radius-full)}
+        .vl-live .nc-tabs-bar .nc-readings-tabs>.tab-btn{min-width:0;min-height:44px;padding:6px 12px;font:inherit;font-weight:600;color:var(--public-heading);background:transparent;border:0;border-radius:var(--radius-full);white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+        .vl-live .nc-tabs-bar .nc-readings-tabs>.tab-btn[aria-selected=true]{background:var(--public-brand-lime);color:var(--public-brand-green)}
+        .vl-live .nc-tabs-bar .nc-readings-tabs>.tab-btn:focus-visible{outline:2px solid var(--public-control-focus);outline-offset:1px}
+      `}</style>
     </section>
   );
 };

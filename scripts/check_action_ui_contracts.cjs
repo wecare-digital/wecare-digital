@@ -571,7 +571,7 @@ assert.match(locationField, /<PublicSearchAccessories /, 'Shared clear and voice
 assert.doesNotMatch(locationField, /<style jsx/, 'Location field styles live in form-controls.css, not a scoped block');
 assert.match(read('src/styles/form-controls.css'), /:where\(\.ui-location-panel\)/, 'Location field base styles are global and zero-specificity');
 const climateLive = read('src/components/VayuLokLive.tsx');
-assert.equal((climateLive.match(/<SearchableLocationField\b/g) || []).length, 2, 'World time From and To use the shared location field');
+assert.equal((climateLive.match(/<SearchableLocationField\b/g) || []).length, 0, 'World time From and To fields are retired; Nano Climate has one location search');
 assert.doesNotMatch(climateLive, /className="vl-live-utility-results"/, 'No local copy of the location suggestion list');
 const sharedSwitchSource = read('src/components/ui/Switch.tsx');
 assert.match(uiIndex, /export \{ default as Switch \} from '\.\/Switch'/, 'Switch is the ui implementation, not a re-export');

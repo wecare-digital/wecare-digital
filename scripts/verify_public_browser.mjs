@@ -1162,53 +1162,39 @@ try {
           if (route.name === 'atmos-nano-climate') {
             const climate = page.getByRole('region',{name:'Nano Climate conditions',exact:true});
             const current = climate.locator('#vl-live-current-readings');
+            const tablists = climate.getByRole('tablist');
+            assert.equal(await tablists.count(), 1, name + ': exactly one readings tablist, no Air/Weather mode selector');
             const tabs = climate.getByRole('tablist',{name:'Climate readings',exact:true});
-            const forecast = tabs.getByRole('tab',{name:'Forecast',exact:true});
-            const history = tabs.getByRole('tab',{name:'History',exact:true});
-            const forecastPanel = climate.locator('#nc-trend-forecast');
-            const historyPanel = climate.locator('#nc-trend-history');
-            await forecast.waitFor({state:'visible'});
-            assert.equal(await forecast.getAttribute('aria-selected'),'true',name+': default forecast tab');
-            assert.ok(await current.locator('.nc-current-air').isVisible()&&await current.locator('.nc-current-weather').isVisible(),name+': both current readings always visible');
-            assert.ok(await forecastPanel.isVisible()&&!(await historyPanel.isVisible()),name+': only selected trend panel visible');
-            assert.ok(await forecastPanel.getByRole('heading',{name:'Air forecast',exact:true}).isVisible()&&await forecastPanel.getByRole('heading',{name:'Weather forecast',exact:true}).isVisible(),name+': both forecast domains');
-            await forecast.focus();
-            await forecast.press('End');
-            assert.equal(await history.getAttribute('aria-selected'),'true',name+': keyboard selects History');
-            assert.ok(await historyPanel.isVisible()&&!(await forecastPanel.isVisible()),name+': history reveals without unmounting forecasts');
-            assert.ok(await historyPanel.getByRole('heading',{name:'Air history',exact:true}).isVisible()&&await historyPanel.getByRole('heading',{name:'Weather history',exact:true}).isVisible(),name+': both history domains');
-            await history.press('Home');
-            assert.equal(await forecast.getAttribute('aria-selected'),'true',name+': keyboard restores Forecast');
-            const geometry=await climate.evaluate(root=>{
-              const current=root.querySelector('#vl-live-current-readings'),trends=root.querySelector('.nc-trend-shell'),map=root.querySelector('.vl-live-side-map');
-              const r=el=>el.getBoundingClientRect();
-              return Boolean(current&&trends&&map&&r(current).bottom<=r(trends).top+2&&r(trends).bottom<=r(map).top+2&&[current,trends,map].every(el=>el.scrollWidth<=el.clientWidth+2));
-            });
-            assert.ok(geometry,name+': reading-first layout without horizontal overflow');
-            for (const side of ['from', 'to']) {
-              const field = page.locator('#vl-live-world-' + side);
-              const shell = field.locator('..');
-              const clear = shell.getByRole('button', {name: 'Clear search', exact: true});
-              await field.evaluate(el => el.blur());
-              assert.equal(await shell.locator('[data-public-field-label]').count(), 1, name + ': one integrated World time label');
-              assert.equal((await shell.locator('[data-public-field-label]').innerText()).trim(), side === 'from' ? 'From' : 'To', name + ': permanent World time label');
-              assert.equal(await shell.locator('..').locator(':scope > .nc-v10-field-label').count(), 0, name + ': no duplicate external World time label');
-              assert.equal(await field.inputValue(), '', name + ': selected city is not a pending search query');
-              assert.ok(await field.getAttribute('placeholder'), name + ': selected city is present at rest');
-              assert.equal(await field.evaluate(el => getComputedStyle(el,'::placeholder').opacity), '1', name + ': selected city visible at rest');
-              await field.fill('London');
-              await clear.waitFor({state: 'visible', timeout: 10000});
-              await assertSharedSearchGeometry(field, name + '-world-' + side);
-              await clear.click();
-              assert.equal(await field.inputValue(), '');
-              assert.ok(await field.evaluate(el => el === document.activeElement), name + ': utility search focus not restored');
-              await field.fill('London');
-              await field.press('Escape');
-              assert.equal(await field.inputValue(), '');
-              await clear.waitFor({state: 'hidden'});
-              await field.evaluate(el => el.blur());
-              assert.equal(await field.evaluate(el => getComputedStyle(el,'::placeholder').opacity), '1', name + ': selected city returns after clearing search');
+            const tab = label => tabs.getByRole('tab',{name:label,exact:true});
+            const now = tab('Now'), forecast = tab('Forecast'), history = tab('History'), details = tab('Details');
+            const panel = id => climate.locator('#nc-panel-' + id);
+            await now.waitFor({state:'visible'});
+            assert.equal(await now.getAttribute('aria-selected'),'true',name+': default Now tab');
+            for (const [label, id] of [['Now','now'],['Forecast','forecast'],['History','history'],['Details','details']]) {
+              assert.equal(await tab(label).getAttribute('aria-controls'),'nc-panel-' + id,name+': ' + label + ' aria-controls names a real panel');
+              assert.equal(await panel(id).count(),1,name+': panel ' + id + ' exists');
             }
+            assert.ok(await current.locator('.nc-current-air').isVisible()&&await current.locator('.nc-current-weather').isVisible(),name+': air and weather shown together on Now');
+            assert.ok(await panel('now').isVisible()&&!(await panel('forecast').isVisible())&&!(await panel('history').isVisible())&&!(await panel('details').isVisible()),name+': only Now visible by default');
+            await now.focus();
+            await now.press('ArrowRight');
+            assert.equal(await forecast.getAttribute('aria-selected'),'true',name+': keyboard selects Forecast');
+            assert.ok(await panel('forecast').getByRole('heading',{name:'Air forecast',exact:true}).isVisible()&&await panel('forecast').getByRole('heading',{name:'Weather forecast',exact:true}).isVisible(),name+': both forecast domains');
+            await forecast.press('ArrowRight');
+            assert.equal(await history.getAttribute('aria-selected'),'true',name+': keyboard selects History');
+            assert.ok(await panel('history').getByRole('heading',{name:'Air history',exact:true}).isVisible()&&await panel('history').getByRole('heading',{name:'Weather history',exact:true}).isVisible(),name+': both history domains');
+            await history.press('ArrowRight');
+            assert.equal(await details.getAttribute('aria-selected'),'true',name+': keyboard selects Details');
+            assert.ok(await panel('details').locator('.vl-live-side-map').isVisible(),name+': Details holds the map');
+            await details.press('Home');
+            assert.equal(await now.getAttribute('aria-selected'),'true',name+': keyboard restores Now');
+            const geometry=await climate.evaluate(root=>{
+              const tabsBar=root.querySelector('.nc-tabs-bar'),current=root.querySelector('#vl-live-current-readings');
+              const r=el=>el.getBoundingClientRect();
+              return Boolean(tabsBar&&current&&r(tabsBar).bottom<=r(current).top+2&&[tabsBar,current,root].every(el=>el.scrollWidth<=el.clientWidth+2));
+            });
+            assert.ok(geometry,name+': tabs above readings without horizontal overflow');
+            assert.equal(await page.locator('#vl-live-world-from, #vl-live-world-to').count(), 0, name + ': World time is removed');
           }
           if (snapshot) assert.deepEqual(await heroEntranceIssues(page), [], name + ': finite approved entrance');
             results.push({engine, device, width, height, reducedMotion, path: route.path, status: 'pass'});

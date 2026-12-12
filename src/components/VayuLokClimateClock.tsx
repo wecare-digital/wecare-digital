@@ -1,7 +1,7 @@
 import React from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import type { ClimateClockSnapshot } from './VayuLokLive.types';
-import { formatLocationClock, formatLocationDate, moonPhaseLabel, worldDateTimeInput } from './VayuLokLive.helpers';
+import { formatLocationClock, formatLocationDate, moonPhaseLabel, locationDateTimeInput } from './VayuLokLive.helpers';
 
 // The diagram represents elapsed daylight, not astronomical solar elevation.
 // The protected text rectangle is separated from the entire marker trajectory.
@@ -37,7 +37,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const now = data?.now;
   const zone = data?.timeZoneId;
   // An invalid timezone must not silently present UTC as the selected local time.
-  const ready = now != null && Number.isFinite( now ) && Boolean( zone && worldDateTimeInput( now, zone ) );
+  const ready = now != null && Number.isFinite( now ) && Boolean( zone && locationDateTimeInput( now, zone ) );
   const daylight = ready ? daylightPosition( now as number, data?.sunrise, data?.sunset ) : null;
   const isDay = Boolean( daylight && daylight.daytime && now != null && now < daylight.end );
   const isNight = Boolean( daylight && !isDay );
@@ -69,7 +69,7 @@ export default function VayuLokClimateClock( { data }: { data: ClimateClockSnaps
   const lunarEvents = ready ? [
     { label: 'Moonrise', time: data?.moonrise ? Date.parse( data.moonrise ) : NaN },
     { label: 'Moonset', time: data?.moonset ? Date.parse( data.moonset ) : NaN },
-  ].filter( event => Number.isFinite( event.time ) && worldDateTimeInput( event.time, zone as string ).slice( 0, 10 ) === worldDateTimeInput( now as number, zone as string ).slice( 0, 10 ) ) : [];
+  ].filter( event => Number.isFinite( event.time ) && locationDateTimeInput( event.time, zone as string ).slice( 0, 10 ) === locationDateTimeInput( now as number, zone as string ).slice( 0, 10 ) ) : [];
   return (
     <section className="vl-clock-group" aria-label="Climate Clock">
       <div className={ "vl-clock" + ( isNight ? " is-night" : "" ) }>
