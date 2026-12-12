@@ -6,12 +6,15 @@ const read=path=>readFileSync(path,'utf8');
 const source=read('src/components/PublicSearchControls.tsx');
 assert.ok(has(source, '<SearchClearButton') && has(source, '<VoiceSearchMic'));
 assert.ok(!source.includes('PublicSearchIcon'), 'Do not render a leading magnifier');
-for(const name of ['Header','BlogSearch','BlogIndexView','ProductBlogPanel','VayuLokLive','VayuLokCompare','LegalDocument','orders/OrderActionsMenu']){
+for(const name of ['Header','BlogSearch','BlogIndexView','ProductBlogPanel','VayuLokCompare','LegalDocument','orders/OrderActionsMenu']){
  const text=read('src/components/'+name+'.tsx');
  assert.ok(has(text, '<PublicSearchAccessories'),name);
  assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(text),name+' is icon-free');
  assert.ok(!text.includes('<VoiceSearchMic') && !text.includes('<SearchClearButton'),name+' uses common controls');
 }
+const shelf=read('src/components/public/PublicControlShelf.tsx');
+assert.ok(has(shelf, '<PublicSearchAccessories'),'PublicControlShelf');
+assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(shelf)&&!shelf.includes('<VoiceSearchMic')&&!shelf.includes('<SearchClearButton'),'PublicControlShelf uses common controls');
 const post=read('src/pages/post/[slug].tsx');
 assert.ok(has(post, '<PublicSearchAccessories') && has(post, 'action="/blog/" method="get"'));
 assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(post));
@@ -86,8 +89,6 @@ const timeline=read('src/components/VayuLokReferenceTimeline.tsx');
 assert.match(timeline,/\.nc-v13-forecast-layout\{display:grid;grid-template-columns:minmax\(0,\.82fr\) minmax\(0,2\.55fr\);align-items:stretch;gap:12px;min-width:0\}/);
 assert.match(timeline,/@media\(max-width:640px\)\{[^{}]*\.nc-v13-forecast-layout[^{}]*\{grid-template-columns:minmax\(0,1fr\)/);
 const climate=read('src/components/VayuLokLive.tsx');
-assert.match(climate,/\.vl-live-search-field input\{[^}]*padding-inline:10px var\(--public-search-end-padding,44px\)/);
-assert.match(climate,/\.vl-live-connected-workspace\[data-v13-mode\] \.vl-live-search-field input\[type=search\]\{[^}]*padding-inline:10px 10px/);
 assert.match(read('src/components/VayuLokCompare.tsx'),/\.nc-compare-search-field input\[type=search\]\{[^}]*padding-inline:10px 10px/);
 assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*background:var\(--public-search-field-surface\)/,'All public picker searches share the approved tint');
 const publicSelect=read('src/components/ui/Select.tsx');

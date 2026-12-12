@@ -6,7 +6,6 @@ import Table from './ui/Table';
 import PublicControlShelf from './public/PublicControlShelf';
 import NanoClimateHistoryOffer from './public/NanoClimateHistoryOffer';
 import Image from 'next/image';
-import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
 import VayuLokAirTimeline from './VayuLokAirTimeline';
 import VayuLokForecastRail from './VayuLokForecastRail';
@@ -2215,14 +2214,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     ( heatmapOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
     ( weatherOverlayRef.current as { setOpacity?: ( opacity: number ) => void } | null )?.setOpacity?.( next / 100 );
   };
-  // The shelf search card hands its text to the place combobox, which owns suggestions and selection.
-  const searchFromShelf = ( text: string ) => {
-    autocompleteTokenRef.current = null;
-    applyPlaceQuery( text.trim() );
-    const input = document.getElementById( 'vl-live-search' );
-    input?.scrollIntoView( { block: 'center', behavior: 'auto' } );
-    input?.focus( { preventScroll: true } );
-  };
   const retryMap = () => { mapAttemptRef.current += 1; setStreetViewNotice( '' ); setStreetViewVisible( false ); setMapLifecycle( state => transitionMapLifecycle( state, 'retry' ) ); setMapInitNonce( n => n + 1 ); };
 
   return (
@@ -2233,60 +2224,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
       <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? 'air' : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
       <div className="nc-v15-hero-frame"><div className="nc-v15-hero-left">
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-copy">{ hero }</div> }
-      {/* Search is ALWAYS rendered - it does not wait for the map to paint, so a user can look up
-          a city or pincode while the map is still loading or if it fails entirely. The map is a
-          visualization layer, not a prerequisite for searching or for the environmental data. */}
-      <div className="vl-live-map-search">
-        <label className="vl-live-sr-only" htmlFor="vl-live-search">Search a city or place</label>
-        <div className="vl-live-search">
-          <div className="vl-live-search-field" data-public-search-field="compact">
-              <PublicSearchLabel>{ 'Search city, locality or PIN code' }</PublicSearchLabel>
-            <input
-              id="vl-live-search"
-              type="search"
-              role="combobox"
-              aria-controls="vl-live-search-results"
-              aria-expanded={ open }
-              aria-activedescendant={ open && active >= 0 ? `vl-live-search-option-${active}` : undefined }
-              aria-autocomplete="list"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={ false }
-              placeholder="Search city, locality or PIN code"
-              value={ query }
-              onChange={ e => applyPlaceQuery( e.target.value ) }
-              onFocus={ () => {
-                if ( query.trim() ) {
-                  if ( results.length ) setOpen( true );
-                  else void runSearch( query );
-                }
-              } }
-              onKeyDown={ onKeyDown }
-            />
-            <PublicSearchAccessories query={ query } onClear={ () => applyPlaceQuery( '' ) } onTranscript={ transcript => {
-                autocompleteTokenRef.current = null;
-                applyPlaceQuery( transcript );
-              } } />
-          </div>
-          <div className="vl-live-suggestion-panel" data-public-picker-panel="" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
-            { results.map( ( r, i ) => (
-              <li key={ `${r.name}-${r.addr}-${i}` } id={ `vl-live-search-option-${i}` } role="option" data-public-picker-option="" aria-selected={ i === active } onPointerDown={ e => { e.preventDefault(); void choose( r ); } }>
-                <svg className="vl-live-search-result-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg>
-                <span className="vl-live-search-result-text">
-                  <strong>{ r.name }</strong>{ r.addr && <span>{ r.addr }</span> }
-                </span>
-              </li>
-            ) ) }
-          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
-          {/* "Searching…" is announced to screen readers (aria-live) but visually hidden, so the
-              field stays light and uncluttered while typing. Only genuine end states - no result,
-              or an actual failure - show visible helper text. */}
-          { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
-          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results. Try another city, PIN code or latitude, longitude.</p> }
-          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
-        </div>
-      </div>
-
       <section className="vl-live-workspace-location" ref={ mapRegionRef } aria-label="Selected climate location">
                 {/* Keep the selected place and mode together. The hero clock already
                     displays local time; preserve the standalone/legacy clock fallback. */}
@@ -2430,7 +2367,28 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
       </div>
       { !LEGACY_MAP_ENABLED && heroClock && <div className="nc-v13-hero-clock">{ heroClock }</div> }
       </div>
-      { !LEGACY_MAP_ENABLED && <div className="nc-tabs-bar"><PublicControlShelf items={ CLIMATE_TAB_ITEMS } activeTab={ climateTab } onChange={ value => { if ( value === 'now' || value === 'forecast' || value === 'history' || value === 'details' ) selectClimateTab( value ); } } searchLabel="Search places" placeholder="Find a place" ariaLabel="Climate readings" onSearchSubmit={ searchFromShelf } /></div> }
+      { !LEGACY_MAP_ENABLED && <div className="nc-tabs-bar"><PublicControlShelf items={ CLIMATE_TAB_ITEMS } activeTab={ climateTab } onChange={ value => { if ( value === 'now' || value === 'forecast' || value === 'history' || value === 'details' ) selectClimateTab( value ); } } searchLabel="Search places" placeholder="Find a place" ariaLabel="Climate readings" placeSearch={ {
+        value: query, onChange: applyPlaceQuery, onClear: () => applyPlaceQuery( '' ),
+        onTranscript: transcript => { autocompleteTokenRef.current = null; applyPlaceQuery( transcript ); },
+        onFocus: () => { if ( query.trim() ) { if ( results.length ) setOpen( true ); else void runSearch( query ); } },
+        onKeyDown, expanded: open && results.length > 0, listboxId: 'vl-live-search-results',
+        activeDescendant: open && active >= 0 ? `vl-live-search-option-${active}` : undefined,
+        panel: <>
+          <div className="vl-live-suggestion-panel" data-public-picker-panel="" hidden={ !open || !results.length }><ul className="vl-live-search-results" id="vl-live-search-results" role="listbox" aria-label="Matching places">
+            { results.map( ( r, i ) => (
+              <li key={ `${r.name}-${r.addr}-${i}` } id={ `vl-live-search-option-${i}` } role="option" data-public-picker-option="" aria-selected={ i === active } onPointerDown={ e => { e.preventDefault(); void choose( r ); } }>
+                <svg className="vl-live-search-result-icon" viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg>
+                <span className="vl-live-search-result-text">
+                  <strong>{ r.name }</strong>{ r.addr && <span>{ r.addr }</span> }
+                </span>
+              </li>
+            ) ) }
+          </ul><div className="vl-live-suggestion-count"><span role="status">{ results.length } { results.length === 1 ? 'result' : 'results' }</span>{ !OMIT_GOOGLE_ATTRIBUTION && results.some( r => r.prediction ) && <span className="vl-live-place-credit" translate="no" data-wc-no-translate="true">Google Maps</span> }</div></div>
+          { searchStatus === 'searching' && <p className="vl-live-sr-only" role="status" aria-live="polite">Searching places…</p> }
+          { searchStatus === 'no-results' && <p className="vl-live-search-status" role="status">0 results. Try another city, PIN code or latitude, longitude.</p> }
+          { searchStatus === 'unavailable' && <p className="vl-live-search-status" role="status">{ publicActionText( 'blocked' ) } Try a listed city or enter latitude, longitude.</p> }
+        </>,
+      } } /></div> }
       <ClimatePanel kind="now" active={ climateTab === 'now' }>
       { !LEGACY_MAP_ENABLED && <section className="vl-live-current-slot vl-v10-current-panel nc-v13-current" id="vl-live-current-readings" aria-labelledby="nc-v13-current-title">
         <h2 id="nc-v13-current-title">Air &amp; weather now</h2>
@@ -3457,17 +3415,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         /* DESTINATION SEARCH is a separate page section ABOVE the map shell. Its outer
            wrapper is deliberately invisible: the only visible field chrome is the same
            bottom hairline used by Header .nav-search and ProductBlogPanel .pbp-search. */
-        .vl-live-map-search{position:relative;z-index:30;width:min(760px,calc(100% - 48px));margin:14px auto 20px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
-        .vl-live-search{position:relative}
         /* Match Header's compact search and opt into public-interactions.css for
            the same normal-flow clear/microphone controls and narrow-width wrapping.
            The modeless place results remain independent of the Air/Weather tabs. */
-        .vl-live-search-field{position:relative;margin:0}
-        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-mobile-form-font-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-        .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
-        .vl-live-search-field input::placeholder{color:var(--public-muted)}
-        .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
-        .vl-live-search-field input::-ms-clear{display:none;width:0;height:0}
         /* Hover, focus, forced-colors and reduced motion are owned by the shared search contract. */
         .vl-live-search-results{position:absolute;top:calc(100% + 8px);inset-inline:0;z-index:31;margin:0;padding:6px;list-style:none;border:1px solid var(--hair);border-radius:var(--panel-r);background:#fff;box-shadow:none}
         /* RESULT ROWS: clear hover + keyboard-selected states with a soft lime background and a
@@ -3536,7 +3486,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
 
           .vl-live-shell{padding:0 max(var(--public-mobile-page-gutter),var(--safe-right)) max(var(--public-mobile-section-gap),var(--safe-bottom)) max(var(--public-mobile-page-gutter),var(--safe-left))}
           .vl-live-map-shell{--vl-map-height:clamp(440px,112vw,640px);min-height:0;max-height:none;padding:0;background:transparent;contain:layout}
-          .vl-live-map-search{width:calc(100% - 20px);margin:10px auto 16px;padding:0}
           .vl-live-mobile-snapshot{
             display:block;position:absolute;z-index:13;inset-inline:20px;top:94px;
             padding:14px;border:1px solid var(--hair);border-radius:var(--panel-r);
@@ -3691,7 +3640,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         }
         @media(min-width:701px) and (max-width:900px) and (orientation:portrait){
           .vl-live-air-card-wrap{width:100%}
-          .vl-live-map-search{width:min(760px,100%)}
         }
         @media(prefers-reduced-motion:reduce){
           .vl-live *{scroll-behavior:auto!important;transition:none!important}
@@ -3919,6 +3867,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
+         .nc-tabs-bar .vl-live-suggestion-panel{position:static;inset:auto}.nc-tabs-bar .vl-live-search-status{margin:0;padding:8px 10px;background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-hover-radius)}
          .vl-live-suggestion-count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--public-hairline);font-size:var(--public-meta-size);color:var(--public-muted);padding:9px 6px}.vl-live-place-credit{color:#5e5e5e;font:400 12px/1.4 Roboto,Arial,sans-serif;white-space:nowrap;max-width:100%}
         .vl-live-route-swap{background:var(--lime);color:var(--green);border:0;border-radius:50%}
         .vl-live-fx-picker{min-width:0;width:100%}
@@ -4079,7 +4028,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-time-difference>strong{max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         @media(max-width:480px){.vl-live-clock-layout .vl-live-air-context-item.is-location,.vl-live-clock-layout .vl-live-air-context-item.is-time{flex:1 1 auto;justify-content:flex-start}.vl-live-clock-layout .vl-live-local-datetime{align-items:flex-start;text-align:start}.vl-live-clock-layout .vl-live-air-gauge-row{grid-template-columns:minmax(0,1fr)}.vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}.vl-live-clock-layout .vl-live-air-summary-meta{justify-content:flex-start;text-align:start}}
         /* Legacy utility searches still position their mic inside the field. */
-        .vl-live-map-search,.vl-live-search,.vl-live-search-field{max-width:100%;min-width:0}
         /* Currency code ("USD") never splits; the amount input shrinks instead. */
         .vl-live-amount-line>input{flex:1 1 0;width:auto;min-width:0}
         .vl-live-amount-line>small{flex:none;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}
@@ -4727,7 +4675,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-map-search{align-self:stretch;margin:28px 0 0;width:100%;max-width:none}
         .vl-live-connected-workspace[data-v13-hero=true] .nc-v15-hero-left>.vl-live-workspace-location{margin:17px 0 0;align-self:stretch;width:100%;min-width:0;max-width:100%;container-type:inline-size}
         .vl-live-connected-workspace[data-v13-mode] .nc-v15-hero-left>.vl-live-map-search .vl-live-search-field{min-height:var(--public-search-compact-height)}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-reading-header{margin:0;padding:0;gap:12px}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-location-label strong{font-size:25px;font-weight:700;letter-spacing:-.6px;color:var(--nc-ink)}
         .vl-live-connected-workspace[data-v13-mode] .vl-live-air-toggle{background:var(--public-control-surface);width:auto;min-width:0;border:0;border-radius:var(--public-choice-radius)}
@@ -4821,10 +4768,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .nc-v13-weather-groups .nc-v10-measure-value{font-size:22px}
         .nc-v13-weather-groups .nc-v10-measure-value,.nc-v13-current .vl-v10-big-number{overflow-wrap:normal;word-break:normal}
         .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-context{background:var(--nc-air-surface,#f2f9de);border-color:#e8eed9}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
-        @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
-        @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
         @media(min-width:901px) and (max-width:1120px){.vl-live-connected-workspace[data-v13-mode]{gap:11px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode] .nc-v13-context,.vl-live-connected-workspace[data-v13-mode] .nc-v13-health{padding:15px;gap:9px}}
         @media(max-width:767px){.nc-v13-weather-groups{grid-template-columns:minmax(0,1fr);gap:12px}.vl-live-connected-workspace[data-v13-mode] .nc-v13-section-head .nc-v10-measure-title,.vl-live-connected-workspace[data-v13-mode] .nc-v10-trend-grid .vl-live-section-title{font-size:var(--public-mobile-section-size)}}
         @media(max-width:340px){.nc-v13-weather-groups .nc-v13-weather-table .nc-v10-measure-grid{grid-template-columns:minmax(0,1fr)}}
@@ -4861,12 +4804,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .ui-location-results strong{color:var(--heading);font-size:var(--vl-data-size);font-weight:700}
         .ui-location-results small{color:var(--muted);font-size:var(--vl-subtext-size)}
         .ui-location-empty{position:absolute;top:calc(100% + 7px);inset-inline:0;z-index:33;padding:10px 12px;border:1px solid var(--hair);border-radius:var(--radius-lg,12px);background:#fff;color:var(--muted);font-size:var(--vl-subtext-size);box-shadow:none}
-        .vl-live-search-field{position:relative;margin:0}
-        .vl-live-search-field input{width:100%;margin:0;min-height:var(--public-search-compact-height);box-sizing:border-box;border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);font-size:var(--public-mobile-form-font-size);font-weight:400;line-height:1.3;color:var(--public-body);font-family:inherit;outline:none;transition:border-color .2s,box-shadow .2s}
-        .vl-live-search-field input:not(:placeholder-shown){padding-inline-end:90px;padding-inline-end:var(--public-search-end-padding,90px)}
-        .vl-live-search-field input::placeholder{color:var(--public-muted)}
-        .vl-live-search-field input::-webkit-search-cancel-button,.vl-live-search-field input::-webkit-search-decoration{display:none;-webkit-appearance:none}
-        .vl-live-search-field input::-ms-clear{display:none;width:0;height:0}
         .ui-location-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .ui-location-panel[hidden]{display:none}
         .ui-location-panel .ui-location-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
@@ -4879,11 +4816,6 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-utility-search .voice-search-mic{inset-inline-end:0}
         .vl-live-search-field,.vl-live-utility-search{max-width:100%;min-width:0}
         .vl-live-connected-workspace .ui-location-count>span[role=status]{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input{font-size:var(--public-mobile-form-font-size);font-weight:400;color:var(--nc-body)}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]{min-height:var(--public-search-compact-height);border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);background:transparent;padding-block:0;padding-inline:10px 10px;box-shadow:none;font-size:var(--public-mobile-form-font-size);font-weight:400}
-        .vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:none;box-shadow:var(--public-search-focus-shadow)}
-        @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:hover{background:var(--public-hover-surface)}}
-        @media(forced-colors:active){.vl-live-connected-workspace[data-v13-mode] .vl-live-search-field input[type=search]:focus{outline:2px solid Highlight}}
 
         /* Combined current results use stable semantic surfaces in both trend modes. */
         .vl-live-connected-workspace[data-v13-mode][data-nc-combined=true]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:'search search' 'location location' 'tabs tabs' 'panel panel'}
