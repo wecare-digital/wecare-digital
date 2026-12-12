@@ -1,4 +1,5 @@
 import registry from './productDataPolicies.json';
+import shopRoutes from './shopProductDataPolicyRoutes.json';
 
 export interface ProductPolicyRow {
   label: string;
@@ -16,7 +17,10 @@ export interface ProductDataPolicy {
 // The internal source-rights evidence index is intentionally not imported.
 const policies: Readonly<Record<string, ProductDataPolicy>> = registry;
 
-export function productDataPolicyForRoute(pathname: string): ProductDataPolicy | undefined {
+const shopAliases: Readonly<Record<string, string>> = shopRoutes;
+
+export function productDataPolicyForRoute(pathname: string, productSlug?: string): ProductDataPolicy | undefined {
   const route = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
-  return Object.hasOwn(policies, route) ? policies[route] : undefined;
+  const policyRoute = route === '/shop/[slug]' && productSlug && Object.hasOwn(shopAliases, productSlug) ? shopAliases[productSlug] : route;
+  return Object.hasOwn(policies, policyRoute) ? policies[policyRoute] : undefined;
 }

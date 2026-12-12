@@ -19,7 +19,7 @@ const snapshot = process.env.PUBLIC_QA_SNAPSHOT === '1';
 if (snapshot) assert.equal(origin.href, snapshotOrigin.href, 'Snapshot QA must use the fixed TLS loopback export');
 if (process.env.PUBLIC_QA_REVISION) assert.equal(origin.protocol, 'https:', 'Pinned QA requires TLS');
 const startRevision = await verifyQaRevision(origin);
-const productDataPolicies = JSON.parse(await readFile(new URL('../src/content/productDataPolicies.json', import.meta.url), 'utf8'));
+import { policyForPublicPath } from './product_policy_expectations.mjs';
 const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
 for(const row of JSON.parse(await readFile(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8')))shopDraftSkus.set('bharat-search-'+row.pageId,row.sku);
 const shopDisplayRows=new Map(JSON.parse(await readFile(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8')).map(row=>[row.slug,row]));
@@ -993,8 +993,9 @@ try {
                 assert.ok(bodySkin.inside,name+': policy body fits viewport');
                 if(!bodySkin.forced){assert.equal(bodySkin.background,'rgb(255, 255, 255)');assert.equal(bodySkin.edge,'rgb(209, 244, 112)');assert.equal(bodySkin.ink,'rgb(26, 58, 42)');}
                 const labels=await policyBody.locator('tbody th[scope="row"]').allTextContents();
-                const dataPolicy=productDataPolicies[route.path.replace(/\/$/, '') || '/'] || (route.path.startsWith('/shop/') ? productDataPolicies['/shop/[slug]'] : undefined);
-                const commerce=dataPolicy?.commerce ?? true;
+                const dataPolicy=policyForPublicPath(new URL(page.url()).pathname);
+                assert.ok(dataPolicy,name+': registered policy for reached route');
+                const commerce=dataPolicy.commerce;
                 const baseLabels=commerce?['Delivery and fulfilment','Returns','Refunds and cancellations']:[];
                 const extraLabels=(dataPolicy?.rows ?? []).map(row=>row.label);
                 const expectedLabels=[...baseLabels,...extraLabels];

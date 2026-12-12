@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { policyForPublicPath, shopPolicyRoutes } from './product_policy_expectations.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +30,17 @@ for (const route of Object.keys(policies).filter(route => route.startsWith('/bha
 assert.deepEqual(policies['/relay-os'].rows.map(row => row.label), ['Third-party services'], 'Relay OS consultation only');
 assert.ok(policies['/relay-os'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
 const ui = read('src/components/public/PolicyDetails.tsx');
-assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
+assert.ok(ui.includes('productDataPolicyForRoute(pathname, productSlug)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
 assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and redirect-only 404 exception');
+for (const [slug, route] of Object.entries(shopPolicyRoutes)) {
+  assert.ok(policies[route]?.commerce, slug + ': canonical paid product policy');
+  assert.deepEqual(policyForPublicPath('/shop/' + slug + '/'), policies[route]);
+}
+assert.deepEqual(policyForPublicPath('/shop/guided-resolution/'), policies['/shop/[slug]']);
+assert.deepEqual(policyForPublicPath('/blog/topic/example/page/2/'), policies['/blog/topic/[topic]/page/[page]']);
+assert.deepEqual(policyForPublicPath('/post/example/'), policies['/post/[slug]']);
+assert.deepEqual(policyForPublicPath('/'), policies['/']);
+assert.equal(policyForPublicPath('/404/'), undefined);
 console.log('Product data policy coverage: ' + routes.length + ' public route templates');
 
 const rights = JSON.parse(read('docs/execution/product-data-rights-review-20261212.json'));

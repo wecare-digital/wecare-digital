@@ -6,7 +6,7 @@
  * Lab timings in headless browsers are evidence, not field Core Web Vitals.
  */
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
-const productDataPolicies = JSON.parse(await readFile(new URL('../src/content/productDataPolicies.json', import.meta.url), 'utf8'));
+import { policyForPublicPath } from './product_policy_expectations.mjs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
@@ -459,14 +459,15 @@ try {
       }));
       if (result.policySurfaces.some(s=>!s.forcedColors&&(s.background!=='rgb(232, 245, 189)'||s.glyphBackground!=='rgb(209, 244, 112)'||s.ink!=='rgb(26, 58, 42)'||s.borders.some(width=>width!=='0px'))))
         result.failures.push('Policy details reversed Checkout colour mismatch: '+JSON.stringify(result.policySurfaces));
-      const legalPolicyPaths = new Set(['/', '/terms/', '/privacy/', '/atmos/mattercount/', '/atmos/nano-climate/', '/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/']);
-      if (legalPolicyPaths.has(route.path)) {
+      const reachedPath = new URL(page.url()).pathname;
+      const policyForReachedPath = policyForPublicPath(reachedPath);
+      if (policyForReachedPath && !['/checkout','/orders','/orders/request'].includes(reachedPath.replace(/\/$/, ''))) {
         const details = page.locator('details.wc-policy');
         const count = await details.count();
         if (count !== 1) result.failures.push('Expected exactly one legal/service Policy details disclosure, found '+count);
         else {
           const labels = await details.locator('.wc-policy-table tbody th[scope="row"]').allTextContents();
-          const dataPolicy = productDataPolicies[route.path.replace(/\/$/, '') || '/'];
+          const dataPolicy = policyForReachedPath;
           const commerce = dataPolicy?.commerce ?? true;
           const expected = [...(commerce ? ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations'] : []), ...(dataPolicy?.rows ?? []).map(row => row.label)];
           if (JSON.stringify(labels) !== JSON.stringify(expected)) result.failures.push('Missing or duplicate policy concepts: '+JSON.stringify(labels));

@@ -6,7 +6,6 @@ import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
 /**
  * One shared tail disclosure for public pages that do not already render PolicyDetails
  * inside their own commerce block. Home has a compact applicable-policies notice.
- * Privacy-specific headings (including Your rights and choices) come from the route registry.
  * The resolver also excludes the redirect-only 404 and routes with embedded policy details.
  */
 const PublicPolicyDetails: React.FC = () => {
@@ -21,7 +20,6 @@ const PublicPolicyDetails: React.FC = () => {
           returns={ policy.returns }
           refunds={ policy.refunds }
           disclaimer={ policy.disclaimer }
-          
         />
       </div>
       <style jsx>{`

@@ -13,6 +13,7 @@ interface PolicyDetailsCopy {
 
 interface PolicyDetailsProps extends PolicyDetailsCopy {
   className?: string;
+  productSlug?: string;
   refunds?: string;
   labels?: readonly [string, string, string, string];
 }
@@ -29,11 +30,12 @@ const PolicyDetails: React.FC<PolicyDetailsProps> = ( {
   returns,
   disclaimer,
   className,
+  productSlug,
   refunds = PRODUCT_REFUNDS,
   labels = ['Delivery and fulfilment', 'Returns', 'Refunds and cancellations', 'Important information'],
 } ) => {
   const { pathname } = useRouter();
-  const dataPolicy = productDataPolicyForRoute(pathname);
+  const dataPolicy = productDataPolicyForRoute(pathname, productSlug);
   const commerce = dataPolicy?.commerce ?? true;
   const footer = dataPolicy?.footer ?? (commerce ? disclaimer : '');
   const paragraphs = footer ? footer.split( /\n{2,}/ ).map( ( paragraph, index ) => <p key={ index }>{ paragraph.trim() }</p> ) : undefined;
