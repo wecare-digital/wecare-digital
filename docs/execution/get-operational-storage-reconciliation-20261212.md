@@ -1,0 +1,12 @@
+# GET operational storage reconciliation — 2026-12-12
+
+Live AWS verification: primary account, us-east-1. Production revision f00af4f609eb43d766c25a465d096831830510e4.
+The existing GET bucket policy gained one additive statement, `DenyCloudFrontReadPrivateOperationalRoots`, matching the checked-in JSON. IAM Access Analyzer returned no ERROR findings; all 30 previous statements were preserved, and readback confirmed 31 statements. CloudFront invalidation I4UVSP01LFQO7IZNH0NLSXN76T was requested for the six protected prefixes. This does not alter backend identity permissions. Source-only edge changes in this PR require their separate existing Lambda@Edge deployment; the bucket policy is the independent live protection.
+
+No object or bucket is deleted. The maintenance-report bucket currently holds four distinct root families, 52 current objects and 56 versions (19,781,009 version bytes); source uses SSE-KMS and has no lifecycle configuration. GET expires noncurrent versions after 90 days. Migration must map every writer/reader, preserve original versions/retention and KMS controls, restrict direct IAM access (not only CloudFront), verify checksums, then switch producers before retirement. CloudFront legacy logging requires a verified v2 cutover before moving its archive. Dedicated credential recovery and CloudTrail buckets remain separate. The isolated F003 acceptance stack still owns other resources; retirement requires the owning stack's destructive-action gate.
+
+ProductsTable read-only reconciliation: 45 approved registered/draft/discovery rows plus two hidden QA rows, zero identity, variant, parent price or publication discrepancies. No catalogue mutation required.
+
+Google Cloud metadata confirmed three views, not physical tables; 0 rows in metadata does not establish no source data. Cloud Run historical-weather status returned ready. A one-day bounded New Delhi history dry run estimated 35,717,760 bytes; a one-day WeatherNext 0.1-degree forecast dry run estimated 505,409,587,200 bytes even with spatial and time filters. Both billed zero. Do not enable WeatherNext interactive scans or paid report purchasing until coverage, license, query budgets and fulfilment have been validated. Bharat Search APIs remain deferred as previously decided.
+
+Maintain the existing lightweight GitHub and Amplify shared release contracts; do not duplicate the production build or create additional workflows.

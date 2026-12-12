@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyCloudFrontReadPrivateOperationalRoots",
+      "Effect": "Deny",
+      "Principal": {
+        "Service": "cloudfront.amazonaws.com"
+      },
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": [
+        "arn:aws:s3:::wecare-digital-get/payflow/*",
+        "arn:aws:s3:::wecare-digital-get/analytics/*",
+        "arn:aws:s3:::wecare-digital-get/secure/d/internal/*",
+        "arn:aws:s3:::wecare-digital-get/secure/d/analytics/*",
+        "arn:aws:s3:::wecare-digital-get/secure/d/docs-scraper/*",
+        "arn:aws:s3:::wecare-digital-get/secure/u/*"
+      ]
+    }
+  ]
+}

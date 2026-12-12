@@ -46,6 +46,7 @@ MAIN_SITE = "https://wecare.digital/"
 ERROR_THRESHOLD = 400
 
 # Prefixes that must never be served over this public, unauthenticated path.
+# Legacy operational release and analytics roots remain private until migration.
 #
 # ``o/`` is the legacy open tier. ``secure/d/public/`` is the application public-delivery
 # tier and is intentionally exempted below. All other ``secure/`` keys remain gated:
@@ -62,7 +63,7 @@ ERROR_THRESHOLD = 400
 # looking the key up. Comparing the raw URI let ``/secur%65/...`` or ``/secure%2Fu/...``
 # miss the deny while S3 still resolved and served the gated object.
 PUBLIC_DELIVERABLE_PREFIX = "secure/d/public/"
-DENIED_PREFIXES = ("secure/",)
+DENIED_PREFIXES = ("secure/", "payflow/", "analytics/")
 
 # Catalog masters, manifest, QA and deploy evidence live under the public-delivery tier, but
 # the only public route for approved catalog artwork is /api/catalog-media/<file> (a Lambda

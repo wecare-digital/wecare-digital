@@ -121,6 +121,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_primary_backup_verification.py")], cwd=ROOT, check=True)
     print("== test_cross_account_copy_verification.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_cross_account_copy_verification.py")], cwd=ROOT, check=True)
+    print("== check_get_private_operational_roots.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts/check_get_private_operational_roots.py")], cwd=ROOT, check=True)
     print("== test_amplify_revision.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_amplify_revision.py")], cwd=ROOT, check=True)
     for name in CHECKS:

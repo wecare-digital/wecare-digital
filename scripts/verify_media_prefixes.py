@@ -276,7 +276,7 @@ def check_edge_parity(r: Result) -> None:
           f"{len(expected)} prefixes" if actual == expected else
           f"only in media_paths: {sorted(set(expected) - set(actual))}; "
           f"only in edge: {sorted(set(actual) - set(expected))}")
-    refused = [p for p in expected if not edge._is_denied("/" + p + "x")]
+    refused = [p for p in expected + tuple(paths.PRIVATE_OPERATIONAL_ROOTS) if not edge._is_denied("/" + p + "x")]
     r.add("edge refuses a key under every private prefix", not refused,
           "; ".join(refused) if refused else "all refused")
 
@@ -330,6 +330,13 @@ def check_live(r: Result) -> None:
         r.add("private customer S3 OAC deny policy readable", False,
               type(exc).__name__)
     else:
+        # Additive live policy: do not replace the existing customer protection statements.
+        expected_operational = json.loads(
+            (ROOT / "amplify/infra/get-private-operational-policy-statements.json").read_text()
+        )["Statement"][0]
+        actual_operational = [s for s in statements if s.get("Sid") == expected_operational["Sid"]]
+        r.add("CloudFront operational roots protected", actual_operational == [expected_operational],
+              "exact policy statement present" if actual_operational == [expected_operational] else "missing or changed")
         for sid, prefix in expected_private_oac_denies.items():
             allowed = [
                 statement for statement in statements
