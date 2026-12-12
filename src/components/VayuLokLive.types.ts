@@ -321,3 +321,18 @@ export interface VayuLokLiveProps {
   /** Opt-in location-reading reset for the development preview; never alters layout. */
   atlas?: boolean;
 }
+
+export type PollenKind = 'GRASS' | 'TREE' | 'WEED';
+export interface PollenTypeReading {
+  kind: PollenKind;
+  label: string;
+  value: number | null;
+  category: string;
+  inSeason: boolean;
+  advice: string[];
+}
+export interface PollenDay {
+  /** ISO calendar date (YYYY-MM-DD) in the location's own calendar. */
+  date: string;
+  types: PollenTypeReading[];
+}

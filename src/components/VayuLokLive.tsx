@@ -14,6 +14,7 @@ import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from '
 import VayuLokReferenceDaily from './VayuLokReferenceDaily';
 import VayuLokPollutantInfo from './VayuLokPollutantInfo';
 import VayuLokHealthGuidance from './VayuLokHealthGuidance';
+import VayuLokPollen from './VayuLokPollen';
 import VayuLokAttribution from './VayuLokAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import VayuLokMapLayerControl from './VayuLokMapLayerControl';
@@ -2734,6 +2735,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
 
               <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" } data-nc-unified-trends={ LEGACY_MAP_ENABLED ? undefined : 'true' }>
                 <ClimatePanel kind="forecast" active={ climateTab === 'forecast' }>
+                { !LEGACY_MAP_ENABLED && <VayuLokPollen place={ place } active={ climateTab === 'forecast' } /> }
                 { airTrendsEnabled && <><section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
                           <h2 id="vl-live-air-forecast-title" className="vl-live-section-title">Air forecast</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air forecast range">

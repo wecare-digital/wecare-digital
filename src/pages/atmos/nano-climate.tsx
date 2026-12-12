@@ -74,7 +74,7 @@ function vayulokJsonLd(): Record<string, unknown>[] {
       url: 'https://wecare.digital/atmos/nano-climate/',
       applicationCategory: 'HealthApplication',
       operatingSystem: 'Web Browser',
-      description: 'Air and weather insights for Bharat: live air quality and weather, a forecast, recent history, daylight times and detailed readings for a chosen location.',
+      description: 'Air and weather insights for Bharat: live air quality and weather, a forecast, pollen where available, recent history, daylight times and detailed readings for a chosen location.',
       inLanguage: 'en-IN',
       isAccessibleForFree: true,
       provider: { '@id': 'https://wecare.digital/#organization' },
@@ -104,7 +104,8 @@ const VayuLokPage: React.FC = () => {
           The wording below is assembled from copy already committed elsewhere in the repo
           rather than invented: "Bharat air and weather insights" is this route's own
           entry in PUBLIC_PAGE_META in _app.tsx.
-          DELIBERATELY NOT LISTING Pollen OR Heatmap even though the hero rotates both -
+          Pollen is listed only as "where available": the Forecast tab renders it when the Pollen API
+          returns data for the place and a neutral message otherwise. Heatmap is not listed -
           docs/grahak-os-handoff.md records that neither has an endpoint wired, and a meta
           description is the wrong place to promise an unbuilt feature. Solar is left out on
           the same caution. Add them here when they are real. */}
@@ -116,7 +117,7 @@ const VayuLokPage: React.FC = () => {
       />
       <PageMeta
         title="Nano Climate — Bharat air and weather | WECARE.DIGITAL"
-        description="Nano Climate by WECARE.DIGITAL: air quality and weather together for a chosen location, with a forecast, history, daylight times and detailed readings."
+        description="Nano Climate by WECARE.DIGITAL: air quality and weather together for a chosen location, with a forecast, pollen where available, history, daylight times and detailed readings."
         path="/atmos/nano-climate/"
         jsonLd={ vayulokJsonLd() }
       />

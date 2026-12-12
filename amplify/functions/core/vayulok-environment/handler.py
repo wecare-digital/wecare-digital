@@ -69,6 +69,7 @@ WEATHER_ALERT_REGION_CODES = frozenset(
 
 WEATHER_BASE = "https://weather.googleapis.com/v1"
 AIR_BASE = "https://airquality.googleapis.com/v1"
+POLLEN_BASE = "https://pollen.googleapis.com/v1"
 ROUTES_BASE = "https://routes.googleapis.com/directions/v2"
 
 OPERATIONS = frozenset(
@@ -82,6 +83,7 @@ OPERATIONS = frozenset(
         "weather_alerts",
         "air_forecast",
         "air_history",
+        "pollen_forecast",
         "route_drive",
     }
 )
@@ -97,6 +99,7 @@ OPERATION_FIELDS = {
     "weather_alerts": _COMMON_FIELDS,
     "air_forecast": _COMMON_FIELDS,
     "air_history": _COMMON_FIELDS | {"hours", "pageToken"},
+    "pollen_forecast": _COMMON_FIELDS,
     "route_drive": {
         "operation",
         "originLatitude",
@@ -125,6 +128,8 @@ CACHE_TTLS = {
     "weather_alerts": 5 * 60,
     "air_forecast": 30 * 60,
     "air_history": 60 * 60,
+    # Pollen indexes change slowly; one lookup per place per few hours.
+    "pollen_forecast": 3 * 60 * 60,
     # TRAFFIC_UNAWARE route results are stable enough to reuse for identical endpoints,
     # reducing repeated billable Compute Routes events.
     "route_drive": 6 * 60 * 60,
@@ -771,6 +776,22 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
             request_body["pageToken"] = token
         return _google_json(
             f"{AIR_BASE}/history:lookup", method="POST", body=request_body
+        )
+
+    if operation == "pollen_forecast":
+        # Coverage is by country list. An unsupported place returns a provider
+        # error or an empty body; the client shows a neutral unavailable state.
+        return _google_json(
+            _query(
+                f"{POLLEN_BASE}/forecast:lookup",
+                {
+                    "location.latitude": lat,
+                    "location.longitude": lng,
+                    "days": 5,
+                    "languageCode": "en",
+                    "plantsDescription": "false",
+                },
+            )
         )
 
     raise ValueError("unsupported operation")

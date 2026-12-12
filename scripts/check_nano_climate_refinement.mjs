@@ -200,6 +200,11 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
    assert.ok(timeline.includes('white-space:normal;overflow-wrap:anywhere;word-break:normal'));
  }
 
+const pollenSource = readFileSync('src/components/VayuLokPollen.tsx', 'utf8');
+assert.ok(pollenSource.includes("fetchVayuLokReading( 'pollen_forecast'"),'pollen loads through the queued client');
+assert.ok(pollenSource.includes('Pollen is not available for this location.'));
+assert.ok(pollenSource.includes('if ( !active ||'),'pollen loads lazily');
+assert.ok(source.includes("<VayuLokPollen place={ place } active={ climateTab === 'forecast' } />"));
 execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
 
 execFileSync(process.execPath, ['gcp/vayulok-weather-insights/weather-data.test.mjs'], {stdio:'inherit'});
@@ -217,7 +222,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues, parsePollenForecast } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import { climateLocationRef, climateLocationResult, climateShareHash, parseClimateShareHash, climateBookmarks, bookmarkLabel } from './src/components/VayuLokLocationLinks';
       const registryPlace = { name:'New Delhi',addr:'Delhi, India',lat:28.6139,lng:77.209,regionCode:'IN' };
@@ -245,6 +250,17 @@ try {
       assert.equal(climateBookmarks([{ref:'point:0,0'},{ref:'point:1,1'}],1).length,1);
       assert.equal(bookmarkLabel({ref:'city:New Delhi',label:''},'Fallback'),'New Delhi');
       assert.equal(bookmarkLabel({ref:'id:ChIJ_test-123',label:''},'Fallback'),'Fallback');
+
+      assert.deepEqual(parsePollenForecast(null),[]);
+      assert.deepEqual(parsePollenForecast({regionCode:'IN'}),[]);
+      assert.deepEqual(parsePollenForecast({dailyInfo:[{date:{year:2026,month:3,day:4}}]}),[]);
+      const pollenDays = parsePollenForecast({dailyInfo:[{date:{year:2026,month:3,day:4},pollenTypeInfo:[
+        {code:'GRASS',inSeason:true,indexInfo:{value:3,category:'Moderate'},healthRecommendations:['Keep windows closed.',7]},
+        {code:'TREE',indexInfo:{value:0,category:'None'}},{code:'MOLD',indexInfo:{value:5,category:'High'}},{code:'WEED'}]}]});
+      assert.equal(pollenDays.length,1);
+      assert.equal(pollenDays[0].date,'2026-03-04');
+      assert.deepEqual(pollenDays[0].types.map(t=>[t.kind,t.label,t.value,t.category,t.inSeason]),[['GRASS','Grass',3,'Moderate',true],['TREE','Tree',0,'None',false]]);
+      assert.deepEqual(pollenDays[0].types[0].advice,['Keep windows closed.']);
 
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';

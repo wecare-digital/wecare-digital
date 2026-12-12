@@ -15,6 +15,9 @@ import type {
   HealthRecommendationKey,
   LocationTimeState,
   PlaceState,
+  PollenDay,
+  PollenKind,
+  PollenTypeReading,
   Sev,
   WeatherHour,
   WeatherState,
@@ -976,4 +979,32 @@ export function weatherStateFromApiData( d: Record<string, any> | null | undefin
   if ( Number.isFinite( qpf ) ) out.recentQpf = qpf;
   if ( Number.isFinite( recentSnowMm ) ) out.recentSnowMm = recentSnowMm;
   return Object.keys( out ).length ? out : null;
+}
+
+const POLLEN_LABELS: Record<PollenKind, string> = { GRASS: 'Grass', TREE: 'Tree', WEED: 'Weed' };
+
+/** Parse a pollen_forecast response into per-day type indexes. Returns [] when no usable data exists (unsupported region, empty body). */
+export function parsePollenForecast( data: unknown ): PollenDay[] {
+  const days = ( data as { dailyInfo?: unknown } | null )?.dailyInfo;
+  if ( !Array.isArray( days ) ) return [];
+  const out: PollenDay[] = [];
+  for ( const day of days.slice( 0, 5 ) ) {
+    const d = ( day as { date?: { year?: unknown; month?: unknown; day?: unknown } } )?.date;
+    const year = Number( d?.year ), month = Number( d?.month ), dom = Number( d?.day );
+    if ( !Number.isInteger( year ) || !Number.isInteger( month ) || !Number.isInteger( dom ) ) continue;
+    const rows = ( day as { pollenTypeInfo?: unknown } ).pollenTypeInfo;
+    const types: PollenTypeReading[] = [];
+    for ( const row of Array.isArray( rows ) ? rows : [] ) {
+      const r = row as { code?: unknown; inSeason?: unknown; indexInfo?: { value?: unknown; category?: unknown }; healthRecommendations?: unknown };
+      const kind = r?.code;
+      if ( kind !== 'GRASS' && kind !== 'TREE' && kind !== 'WEED' ) continue;
+      const value = typeof r.indexInfo?.value === 'number' && Number.isFinite( r.indexInfo.value ) ? r.indexInfo.value : null;
+      const category = typeof r.indexInfo?.category === 'string' ? r.indexInfo.category.trim() : '';
+      if ( value === null && !category ) continue;
+      const advice = Array.isArray( r.healthRecommendations ) ? r.healthRecommendations.filter( ( t ): t is string => typeof t === 'string' && !!t.trim() ) : [];
+      types.push( { kind, label: POLLEN_LABELS[ kind ], value, category, inSeason: r.inSeason === true, advice } );
+    }
+    if ( types.length ) out.push( { date: `${ String( year ).padStart( 4, '0' ) }-${ String( month ).padStart( 2, '0' ) }-${ String( dom ).padStart( 2, '0' ) }`, types } );
+  }
+  return out;
 }

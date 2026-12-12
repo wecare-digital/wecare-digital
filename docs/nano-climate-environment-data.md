@@ -309,3 +309,10 @@ Replace the PM2.5-only button with a selection-only on/off switch and the shared
 ## Unified public progress design
 
 Blogs and News listings share the URL-driven Pager with a native page disclosure and real crawlable links, including rel=prev/next, in place of separate arrow buttons. Product perspectives, shop, forecast/history and map opacity use the same PublicProgressSlider native range, with an 8px lime active track, 4px separation, soft grey-green inactive track, 8×20px rounded rectangle and 44px hit area. Read-only measurements use PublicProgressIndicator with no handle; min/max range offsets and real observed percentages are preserved. AQI, UV and solar-arc semantics are intentionally unchanged. Heatmap controls remain opt-in, with no change to provider requests, keys or quotas.
+
+## Pollen forecast (Pollen API)
+
+- Operation `pollen_forecast` in the Lambda calls `GET https://pollen.googleapis.com/v1/forecast:lookup` with `location.latitude`, `location.longitude`, `days=5`, `languageCode=en`, `plantsDescription=false`. The key comes from the existing Secrets Manager lookup and is sent in `X-Goog-Api-Key`. Fields are the common set only. The response is cached for 3 hours.
+- Assumed response shape (Google Pollen API reference, not verified live here): `dailyInfo[]` with `date {year, month, day}` and `pollenTypeInfo[]` entries coded `GRASS`, `TREE`, `WEED`, each with `inSeason`, `indexInfo {value, category}` and `healthRecommendations[]`. The API supports up to 5 days. Coverage is by country list.
+- India coverage is unverified. The Forecast tab (`VayuLokPollen.tsx`) loads lazily on first view, queues through `fetchVayuLokReading` (550 ms spacing), and shows "Pollen is not available for this location." for any empty, 4xx, 5xx, rate-limited or network outcome. Page metadata says "pollen where available". Hero words are unchanged.
+- Manual steps before it works in production: enable the Pollen API on the Google Cloud project that owns the server key (and allow it in the key's API restrictions), then deploy the Lambda. Neither is done by this change.
