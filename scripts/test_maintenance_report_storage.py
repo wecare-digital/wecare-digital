@@ -63,6 +63,47 @@ class MaintenanceUploadTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Missing immutable"):
             self.run_upload(fake)
 
+    def test_missing_second_file_prevents_any_aws_call(self):
+        (self.outdir / "maintenance-report.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.run_upload()
+        self.assertEqual(self.calls, [])
+
+    def test_empty_second_file_prevents_any_aws_call(self):
+        (self.outdir / "maintenance-report.json").write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "Empty maintenance report"):
+            self.run_upload()
+        self.assertEqual(self.calls, [])
+
+    def test_readback_size_encryption_and_version_mismatch(self):
+        for field, value in (("ContentLength", -1),
+                             ("ServerSideEncryption", "AES256"),
+                             ("VersionId", "wrong-version")):
+            with self.subTest(field=field):
+                def fake(args):
+                    result = self.fake_aws(args)
+                    if args[1] == "head-object":
+                        result[field] = value
+                    return result
+                with self.assertRaisesRegex(RuntimeError, "verification failed"):
+                    self.run_upload(fake)
+
+    def test_same_timestamp_preserves_existing_local_archive(self):
+        archive = self.outdir / "20261212-120000Z"
+        archive.mkdir()
+        existing = archive / "maintenance-report.txt"
+        existing.write_text("preserved")
+        with (patch.object(report, "REPORTS", self.outdir),
+              patch.object(report, "datetime") as clock,
+              patch.object(report, "collect_live", return_value={}),
+              patch.object(report, "render_txt") as render,
+              patch.object(report.sys, "argv", ["maintenance_report.py"])):
+            clock.now.return_value.strftime.return_value = archive.name
+            self.assertEqual(report.main(), 1)
+            render.assert_not_called()
+        self.assertEqual(existing.read_text(), "preserved")
+        self.assertFalse((self.outdir / "LATEST-maintenance-report.txt").exists())
+
     def test_unapproved_bucket(self):
         with patch.object(report, "S3_BUCKET", "wecare-digital-get"):
             with self.assertRaisesRegex(ValueError, "Unapproved"):
