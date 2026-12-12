@@ -26,19 +26,21 @@ interface PublicControlShelfProps {
   queryValue?: string;
   onQueryChange?: (value: string) => void;
   resultNoun?: string;
+  /** Opt-in: the search card belongs to the caller (for example a place lookup), so it never filters tabs or lists tab matches. */
+  onSearchSubmit?: (query: string) => void;
 }
 
 /** V14: local discovery and a single native horizontal rail. Product state belongs to the caller. */
-export default function PublicControlShelf({ items, activeTab, onChange, searchLabel, placeholder, ariaLabel, previewVoice = false, queryValue, onQueryChange, resultNoun = 'tool' }: PublicControlShelfProps) {
+export default function PublicControlShelf({ items, activeTab, onChange, searchLabel, placeholder, ariaLabel, previewVoice = false, queryValue, onQueryChange, resultNoun = 'tool', onSearchSubmit }: PublicControlShelfProps) {
   const [localQuery, setLocalQuery] = useState('');
   const query = queryValue ?? localQuery;
   const setQuery = onQueryChange ?? setLocalQuery;
   const inputId = useId();
   const previousActive = useRef(activeTab);
   const { shelfRef, shelfProgress, canScrollShelf, measureShelf, scrollShelf } = usePublicShelf<HTMLDivElement>(items);
-  const matches = useMemo(() => query.trim()
+  const matches = useMemo(() => query.trim() && !onSearchSubmit
     ? rankPickerOptions(items.filter(item => !item.disabled), query, item => item.label, item => [item.contextLabel, item.description, item.accessibleLabel || '', ...(item.keywords || [])], item => item.id)
-    : [], [items, query]);
+    : [], [items, query, onSearchSubmit]);
   const tabs = useMemo<TabItem[]>(() => items.map((item, index) => {
     const palette = PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
     return {
@@ -101,7 +103,7 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
 
   return <div data-public-control-shelf="" className="pcs">
     <div ref={shelfRef} className="pcs-track" onScroll={measureShelf}>
-      <form className="pcs-search" role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (matches[0]) selectResult(matches[0].id); }}>
+      <form className="pcs-search" role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (onSearchSubmit) { if (query.trim()) onSearchSubmit(query); } else if (matches[0]) selectResult(matches[0].id); }}>
         <div data-public-search-field="standard" className="pcs-search-field">
           <PublicSearchLabel>{searchLabel}</PublicSearchLabel>
           <input id={inputId} type="search" aria-label={searchLabel} autoComplete="off" maxLength={120} placeholder={placeholder} value={query}
@@ -110,12 +112,12 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
           <PublicSearchAccessories query={query} onClear={() => setQuery('')} onTranscript={previewVoice ? undefined : transcript => setQuery(transcript.slice(0, 120))} previewVoice={previewVoice} ariaLabel={'Search ' + ariaLabel + ' by voice'} />
         </div>
       </form>
-      <Tabs variant="shelf" items={tabs} activeTab={activeTab} onChange={id => { onChange(id); setQuery(''); }} ariaLabel={ariaLabel} />
+      <Tabs variant="shelf" items={tabs} activeTab={activeTab} onChange={id => { onChange(id); if (!onSearchSubmit) setQuery(''); }} ariaLabel={ariaLabel} />
     </div>
     {canScrollShelf && <div className="pcs-progress" data-public-shelf-progress="">
       <PublicProgressSlider value={shelfProgress} step={0.1} onChange={scrollShelf} aria-label={'Scroll ' + ariaLabel} />
     </div>}
-    {query.trim() && <section className="pcs-results" aria-label={'Matching ' + ariaLabel}>
+    {query.trim() && !onSearchSubmit && <section className="pcs-results" aria-label={'Matching ' + ariaLabel}>
       <p role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
       {matches.length > 0 && <ul>{matches.map(item => <li key={item.id}>
         <Button variant="secondary" size="sm" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result">
