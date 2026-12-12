@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import VoiceSearchMic from './VoiceSearchMic';
+import PublicControlShelf from './public/PublicControlShelf';
+import { ACTIVITY_MODES, DEFAULT_ACTIVITY_MODE, PUBLIC_CONTROL_SELECTION_EVENT, readActivityMode } from '../lib/publicControlRoutes';
 import IconButton from './ui/IconButton';
 import Button from './ui/Button';
 import { publicActionText } from '../lib/publicActionNotices';
@@ -40,8 +42,6 @@ interface ModeConfig {
   understanding: string;
   chips: string[];
 }
-
-const MODE_ORDER: TravelMode[] = [ 'flights', 'hotels', 'activities', 'car' ];
 
 const MODES: Record<TravelMode, ModeConfig> = {
   flights: {
@@ -87,6 +87,18 @@ const MODES: Record<TravelMode, ModeConfig> = {
     chips: [ 'AC sleeper', 'Near my pickup', 'Arrive before midnight', 'Lowest fare' ],
   },
 };
+
+const CONTROL_COPY: Record<typeof ACTIVITY_MODES[number], {contextLabel: string; description: string; keywords: string[]}> = {
+  flights: {contextLabel: 'Transport', description: 'Compare flights', keywords: ['airfare', 'plane', 'air tickets', 'baggage']},
+  hotels: {contextLabel: 'Accommodation', description: 'Find a stay', keywords: ['room', 'accommodation', 'resort', 'breakfast']},
+  activities: {contextLabel: 'Experiences', description: 'Find experiences', keywords: ['tours', 'attractions', 'things to do', 'culture']},
+  car: {contextLabel: 'Transport', description: 'Arrange a transfer', keywords: ['airport pickup', 'taxi', 'cab', 'driver', 'car']},
+};
+const createTravelTabs = () => ACTIVITY_MODES.map(id => ({
+  id, label: MODES[id].label, ...CONTROL_COPY[id],
+  tabId: 'elsewhere-travel-tab-' + id, panelId: 'elsewhere-travel-panel',
+  icon: <span className="pcs-material" aria-hidden="true">{symbol(MODES[id].icon)}</span>,
+}));
 
 function safeHttpsUrl( value: unknown ): string {
   if ( typeof value !== 'string' || !value.trim() ) return '';
@@ -174,7 +186,7 @@ async function searchTravel( mode: TravelMode, query: string, preferences: strin
 }
 
 const ElsewhereTravelAssistant: React.FC = () => {
-  const [ mode, setMode ] = useState<TravelMode>( 'activities' );
+  const [ mode, setMode ] = useState<TravelMode>( DEFAULT_ACTIVITY_MODE );
   const [ query, setQuery ] = useState( '' );
   const [ preferences, setPreferences ] = useState<string[]>( [] );
   const [ results, setResults ] = useState<TravelResult[]>( [] );
@@ -183,59 +195,9 @@ const ElsewhereTravelAssistant: React.FC = () => {
   const [ status, setStatus ] = useState<'idle' | 'loading' | 'ready' | 'error'>( 'idle' );
   const [ continuationNote, setContinuationNote ] = useState( '' );
   const abortRef = useRef<AbortController | null>( null );
-  const tabRefs = useRef<Record<TravelMode, HTMLButtonElement | null>>( {
-    flights: null, hotels: null, activities: null, rail: null, car: null, bus: null,
-  } );
-
+  const travelTabs = useMemo(createTravelTabs, []);
   const config = MODES[ mode ];
   const canSubmit = query.trim().length > 0 || preferences.length > 0;
-
-  useEffect( () => {
-    if ( typeof window === 'undefined' || !window.matchMedia( '(max-width: 720px)' ).matches ) return;
-
-    // SupportWidget changes <html lang> and <html dir> in place. Firefox/WebKit keep the
-    // horizontal tab rail's old physical scroll position when that happens, so the active tab
-    // stops being the mirror of its LTR position. Re-centre on both mode and direction changes.
-    let frame = 0;
-    const centreActiveTab = () => {
-      window.cancelAnimationFrame( frame );
-      frame = window.requestAnimationFrame( () => {
-        // SCROLL THE RAIL, NOT THE PAGE. This was tab.scrollIntoView({ block: 'nearest',
-        // inline: 'center' }), and scrollIntoView moves EVERY scrollable ancestor - the
-        // document included. On a short viewport (a folded-landscape 653x280, a small phone
-        // in landscape, or 200% zoom) the rail starts below the fold, so on load the page
-        // itself jumped down and the hero's h1 ended up under the fixed header
-        // (tools/browser/pageaudit.js, 2026-10-25). Moving the rail by the physical distance
-        // between the two centres touches only the rail, and it is right in RTL too: under
-        // the spec's negative-scrollLeft convention a larger value still moves the view right.
-        const tab = tabRefs.current[ mode ];
-        const rail = tab?.parentElement;
-        if ( !tab || !rail ) return;
-        const tabBox = tab.getBoundingClientRect();
-        const railBox = rail.getBoundingClientRect();
-        const delta = ( tabBox.left + tabBox.width / 2 ) - ( railBox.left + railBox.width / 2 );
-        if ( Math.abs( delta ) < 1 ) return;
-        // An ABSOLUTE scrollTo, not scrollBy. On this scroll-snapping rail a relative scroll is
-        // snapped directionally - to the next snap point in the scroll's direction - and under
-        // dir="rtl" Chromium sent a sub-pixel scrollBy to the far end of the rail, 49-69px off
-        // centre at 320-360px (measured 2026-10-25). An absolute target snaps to the nearest
-        // point, which is the active tab's own.
-        rail.scrollTo( { left: rail.scrollLeft + delta, behavior: 'auto' } );
-      } );
-    };
-
-    centreActiveTab();
-    const observer = new MutationObserver( centreActiveTab );
-    observer.observe( document.documentElement, {
-      attributes: true,
-      attributeFilter: [ 'dir', 'lang' ],
-    } );
-
-    return () => {
-      observer.disconnect();
-      window.cancelAnimationFrame( frame );
-    };
-  }, [ mode ] );
 
   const changeMode = useCallback( ( next: TravelMode ) => {
     abortRef.current?.abort();
@@ -248,6 +210,27 @@ const ElsewhereTravelAssistant: React.FC = () => {
     setStatus( 'idle' );
     setContinuationNote( '' );
   }, [] );
+
+  useEffect(() => {
+    const sync = () => {
+      const next = readActivityMode(window.location.search);
+      if (next !== mode) changeMode(next);
+    };
+    sync();
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, [mode, changeMode]);
+
+  const selectMode = (id: string) => {
+    const next = ACTIVITY_MODES.find(item => item === id);
+    if (!next || next === mode) return;
+    const url = new URL(window.location.href);
+    if (next === DEFAULT_ACTIVITY_MODE) url.searchParams.delete('mode');
+    else url.searchParams.set('mode', next);
+    window.history.pushState(window.history.state, '', url);
+    window.dispatchEvent(new Event(PUBLIC_CONTROL_SELECTION_EVENT));
+    changeMode(next);
+  };
 
   const selectedPreferenceText = useMemo( () => preferences.join( ', ' ), [ preferences ] );
 
@@ -290,20 +273,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
     }
   };
 
-  const handleTabKey = ( event: React.KeyboardEvent<HTMLButtonElement>, index: number ) => {
-    let nextIndex = index;
-    if ( event.key === 'ArrowRight' ) nextIndex = ( index + 1 ) % MODE_ORDER.length;
-    else if ( event.key === 'ArrowLeft' ) nextIndex = ( index - 1 + MODE_ORDER.length ) % MODE_ORDER.length;
-    else if ( event.key === 'Home' ) nextIndex = 0;
-    else if ( event.key === 'End' ) nextIndex = MODE_ORDER.length - 1;
-    else return;
-
-    event.preventDefault();
-    const nextMode = MODE_ORDER[ nextIndex ];
-    changeMode( nextMode );
-    window.requestAnimationFrame( () => tabRefs.current[ nextMode ]?.focus() );
-  };
-
   const appendVoice = ( transcript: string ) => {
     setQuery( current => current.trim() ? current.trim() + ' ' + transcript : transcript );
   };
@@ -334,29 +303,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
     <section className="eta-shell public-unboxed-layout" aria-label="Elsewhere travel assistant">
       <h2 className="eta-sr-only">Plan travel with Elsewhere</h2>
 
-      <nav className="eta-tabs" aria-label="Travel services" role="tablist">
-        { MODE_ORDER.map( ( item, index ) => {
-          const active = item === mode;
-          const itemConfig = MODES[ item ];
-          return (
-            <Button variant="bare"
-              key={ item }
-              id={ 'elsewhere-travel-tab-' + item }
-              ref={ node => { tabRefs.current[ item ] = node; } }
-              className={ active ? 'eta-tab active' : 'eta-tab' }
-              role="tab"
-              aria-selected={ active }
-              aria-controls="elsewhere-travel-panel"
-              tabIndex={ active ? 0 : -1 }
-              onClick={ () => changeMode( item ) }
-              onKeyDown={ event => handleTabKey( event, index ) }
-            >
-              <span className="eta-tab-icon" aria-hidden="true">{ itemConfig.icon }</span>
-              <span>{ itemConfig.label }</span>
-            </Button>
-          );
-        } ) }
-      </nav>
+      <PublicControlShelf items={travelTabs} activeTab={mode} onChange={selectMode} searchLabel="Search travel services" placeholder="Find a service" ariaLabel="Travel services" />
 
       <div
         id="elsewhere-travel-panel"
@@ -493,28 +440,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
           color:var(--public-text);font-family:var(--font-sans);
         }
         .eta-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-        .eta-tabs{
-          display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;
-          padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0;box-sizing:border-box;
-        }
-        .eta-tabs > :global(.eta-tab){
-          position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:9px;
-          min-width:0;min-height:48px;padding:6px clamp(8px,1.2vw,14px);border:0;border-radius:13px;
-          background:transparent;color:var(--public-heading);white-space:nowrap;
-          font-family:var(--font-sans);font-size:16px;font-weight:700;line-height:1.2;letter-spacing:-.15px;
-          cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-          transition:background-color .12s ease;
-        }
-        .eta-tabs > :global(.eta-tab)::before{content:'';position:absolute;inset:6px 7px;border-radius:10px;background:transparent;transition:background .16s ease;z-index:-1}
-        .eta-tabs > :global(.eta-tab:active)::before{background:rgba(239,249,207,.92)}
-        .eta-tabs > :global(.eta-tab.active)::after{content:'';position:absolute;left:50%;bottom:4px;width:18px;height:2px;transform:translateX(-50%);border-radius:999px;background:#111512;opacity:.78}
-        .eta-tab-icon{
-          width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;
-          background:rgba(17,21,18,.06);color:#111512;
-          font-family:'Material Symbols Rounded';font-size:19px;font-weight:500;line-height:1;
-          font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;
-        }
-        .eta-tabs > :global(.eta-tab.active) .eta-tab-icon{background:rgba(17,21,18,.09)}
         .eta-panel{min-width:0;padding:0;margin-block-start:var(--public-card-padding)}
         .eta-response-view{
           min-height:180px;max-height:460px;max-height:min(48dvh,460px);overflow-y:auto;overflow-x:hidden;
@@ -603,11 +528,8 @@ const ElsewhereTravelAssistant: React.FC = () => {
         .eta-loading-line{position:relative;width:34px;height:3px;flex:0 0 34px;overflow:hidden;border-radius:999px;background:var(--public-lime-tint)}
         .eta-loading-line::after{content:'';position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:var(--public-brand-lime);animation:eta-loading 1.15s ease-in-out infinite}
         @keyframes eta-loading{0%{transform:translateX(-120%)}50%{transform:translateX(70%)}100%{transform:translateX(240%)}}
-        .eta-tabs > :global(.eta-tab:focus-visible),.eta-action:focus-visible{
+        .eta-action:focus-visible{
           outline:3px solid var(--public-brand-green);outline-offset:3px;
-        }
-        @media(hover:hover) and (pointer:fine){
-          .eta-tabs > :global(.eta-tab:hover)::before{background:rgba(239,249,207,.78)}
         }
         @media(hover:none) and (pointer:coarse){
           .eta-mic-slot :global(.voice-search-mic:active){background:var(--public-lime-tint)}
@@ -616,20 +538,6 @@ const ElsewhereTravelAssistant: React.FC = () => {
           }
         }
         @media(max-width:720px){
-          .eta-tabs{
-            display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
-            -webkit-overflow-scrolling:touch;overscroll-behavior-inline:contain;scrollbar-width:none;
-            touch-action:pan-x;padding:6px;border-radius:22px 22px 0 0;
-          }
-          .eta-tabs::-webkit-scrollbar{display:none}
-          .eta-tabs > :global(.eta-tab){
-            flex:0 0 auto;min-width:max-content;min-height:var(--tap-min);
-            padding:8px 14px;gap:8px;scroll-snap-align:center;
-            white-space:nowrap;overflow-wrap:normal;text-align:center;
-            font-size:var(--public-mobile-cta-font-size);font-weight:var(--public-cta-font-weight);
-            line-height:1.2;letter-spacing:-.1px;
-          }
-          .eta-tab-icon{width:28px;height:28px;flex-basis:28px;font-size:19px}
           .eta-panel{margin-block-start:var(--public-card-padding-mobile)}
           /* Phones use the page itself as the vertical scroller, like Home. A capped
              response pane made result cards disappear under the composer and forced a
@@ -642,13 +550,12 @@ const ElsewhereTravelAssistant: React.FC = () => {
           .eta-result{grid-template-columns:1fr;padding:var(--public-card-padding-mobile)}.eta-result h3{font-size:var(--public-mobile-card-size)}.eta-desc{font-size:var(--public-body-size)}.eta-result-side{align-items:flex-start;text-align:start}.eta-checkout{align-items:flex-start}.eta-actions{align-items:flex-start;margin-inline-start:0}
         }
         @media(max-width:380px){
-          .eta-tabs > :global(.eta-tab){padding-inline:12px}
           .eta-keyhint{display:none}
           .eta-result{padding-inline:var(--public-mobile-page-gutter)}
           .eta-actions{gap:6px}
         }
         @media(prefers-reduced-motion:reduce){
-          .eta-tabs > :global(.eta-tab),.eta-tabs > :global(.eta-tab)::before,.eta-result,.eta-action,.eta-composer{transition:none}
+          .eta-result,.eta-action,.eta-composer{transition:none}
           .eta-action:hover{transform:none;box-shadow:none}
           .eta-loading-line::after{width:100%;transform:none;animation:none}
         }

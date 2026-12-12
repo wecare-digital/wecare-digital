@@ -14,13 +14,16 @@ export interface TabItem {
   tabId?: string;
   panelId?: string;
   disabled?: boolean;
+  /** Opt-in content and palette for the public control shelf only. */
+  shelfContent?: React.ReactNode;
+  shelfStyle?: React.CSSProperties;
 }
 
 interface TabsProps {
   items: TabItem[];
   activeTab: string;
   onChange: (tabId: string) => void;
-  variant?: 'main' | 'sub' | 'band';
+  variant?: 'main' | 'sub' | 'band' | 'shelf';
   className?: string;
   ariaLabel?: string;
 }
@@ -66,15 +69,15 @@ const Tabs: React.FC<TabsProps> = ({
       const nextItem = enabledItems[nextIndex];
       onChange(nextItem.id);
       const btn = Array.from(tabsRef.current?.querySelectorAll<HTMLElement>('[data-tab-id]') ?? []).find(node => node.dataset.tabId === nextItem.id);
-      btn?.focus();
+      btn?.focus(variant === 'shelf' ? { preventScroll: true } : undefined);
     }
-  }, [items, onChange]);
+  }, [items, onChange, variant]);
 
   return (
     <div
       ref={tabsRef}
       data-wc-tabs=""
-      className={`${variant === 'band' ? 'tabs-band' : `tabs tabs-${variant}`} ${className}`}
+      className={`${variant === 'shelf' ? 'public-control-tabs' : variant === 'band' ? 'tabs-band' : `tabs tabs-${variant}`} ${className}`}
       role="tablist"
       aria-orientation="horizontal"
       aria-label={ariaLabel}
@@ -92,15 +95,16 @@ const Tabs: React.FC<TabsProps> = ({
           data-tab-id={item.id}
           data-public-ui=""
           className={`tab-btn ${activeTab === item.id ? 'active' : ''}`}
+          style={variant === 'shelf' ? item.shelfStyle : undefined}
           onClick={() => handleClick(item.id, item.disabled)}
           onKeyDown={(e) => handleKeyDown(e, index)}
           disabled={item.disabled || false}
         >
-          {item.icon}
-          {item.icon ? <span>{item.label}</span> : item.label}
-          {item.count !== undefined && (
-            <span className="tab-count">({item.count})</span>
-          )}
+          {variant === 'shelf' && item.shelfContent ? item.shelfContent : <>
+            {item.icon}
+            {item.icon ? <span>{item.label}</span> : item.label}
+            {item.count !== undefined && <span className="tab-count">({item.count})</span>}
+          </>}
         </button>
       ))}
     </div>

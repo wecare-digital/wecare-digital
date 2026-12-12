@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import * as search from '../src/lib/navigationSearch.ts';
 const rows = [
   { label: 'Visa', searchText: 'visa travel documents ভিসা वीज़ा', group: 'Elsewhere' },
@@ -57,4 +58,14 @@ test('picker ranking retains exact codes, partial words and typo recovery withou
   assert.equal(rank('dollra')[0],'USD');
   assert.deepEqual(rank('adian'),['CAD']);
   assert.deepEqual(rank('zzzzzzzzzz'),[]);
+});
+
+test('AI menu appends WhatsApp using the same canonical contact destination as the support widget', () => {
+  const nav = readFileSync('src/lib/publicNavigation.ts','utf8');
+  const widget = readFileSync('src/components/SupportWidget.tsx','utf8');
+  const shared = readFileSync('src/config/share.ts','utf8');
+  assert.match(nav, /label: 'Gemini'[^\n]*\n\s*\{ label: 'WhatsApp', href: WHATSAPP_CONTACT_URL, external: true/);
+  assert.match(widget, /className="wc-wa"\s+href=\{ WHATSAPP_CONTACT_URL \}/);
+  assert.match(shared, /WHATSAPP_CONTACT_URL = 'https:\/\/wa\.me\/message\/APDM5HUWH26SG1'/);
+  assert.match(readFileSync('src/lib/navigationSearch.ts','utf8'), /WhatsApp: \[ 'Chat with us on WhatsApp'/);
 });

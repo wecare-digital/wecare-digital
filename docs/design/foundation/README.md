@@ -53,3 +53,7 @@ Current correction: Vault now uses the approved V7 contextual feedback for faile
 The shared V6 action type follows the public CTA role tokens (including Home mobile overrides); compact actions retain their compact scale. Native disclosure summaries opt in via the same action contract. Source compliance and deployed acceptance remain separate.
 
 Owner-approved 10 December 2026 (Option B): the canonical PolicyDetails native disclosure alone reverses the primary Checkout resting pair, using `--public-action-primary-glyph-fill` (#E8F5BD) via `--public-policy-surface` for its summary and `--public-brand-lime` (#D1F470) for its chevron circle. Forest ink, geometry, secondary hover, keyboard focus, open/close rotation and forced-colour support remain shared V6. Ordinary secondary actions and the original V6 sample are unchanged.
+
+## V14 Unified Contextual Control Shelf
+
+Owner-selected direction: Option 4 (unified tonal surfaces with contextual purpose labels and compact tool names) with the existing five-colour Shop palette on labels and circular icons. Search is the first control, all tabs stay in a single native horizontally scrollable row, and only the selected tab receives the full palette tint. See [V14 acceptance and integration](v14-control-shelf.md). The approved component is included in Activities, MatterCount and the provider-free design reference. Deployed acceptance is recorded separately.

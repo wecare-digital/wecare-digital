@@ -98,7 +98,7 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 | --- | --- | --- |
 | `src/components/Header.tsx` | 4 | Menu trigger, section and family disclosure rows, More products continuation (keeps V6 attributes) |
 | `src/components/PublicShare.tsx` | 4 | Contribute and Share dock triggers, and two menu items. The triggers already carry an accessible name (`Contribute`, `Share this page`), but `IconButton` was measured in Chromium at 390 and 1280 px and changes the owner-approved dock circle (48px to 44px, rest fill to lime, glyph 25px to 22px, while the Subscribe link beside them stays 48px), so they stay bare |
-| `src/components/ElsewhereTravelAssistant.tsx` | 2 | Travel service tabs (role=tab with icon, own roving focus; `ui/Tabs` has no icon slot) and preference chips (multi-select `aria-pressed`, shared `data-public-choice="pill"` selection role). Tab rules are scoped through the stamped `.eta-tabs` parent with `:global(.eta-tab)` |
+| `src/components/ElsewhereTravelAssistant.tsx` | 1 | Travel preference chips (multi-select `aria-pressed`, shared `data-public-choice="pill"` selection role). Travel tabs now use the V14 shared shelf and the `ui/Tabs` roving focus implementation. |
 | `src/components/PublicSelectionControls.tsx` | 1 | Shared public segmented control options (`data-public-choice` selection role owns the look) |
 | `src/components/orders/OrderActionsMenu.tsx` | 3 | Menu item rows |
 | `src/components/SettingsGear.tsx` | 2 | Menu link rows |
@@ -208,3 +208,7 @@ The existing master gallery and foundation remain authoritative; no parallel gal
 | Specialist and service journeys | VayuLok, Green Ledger, ElsewhereTravelAssistant, WorkflowTerminal, Checkout, Orders, Vault, AppointmentPlanner, Workspace messaging and payments | Use existing primitives for ordinary controls. Preserve scientific controls, provider UX, protected actions and layouts. Audit remaining local controls and authenticated routes before declaring complete. |
 
 The actual changes in this batch are the field/picker foundation and reviewed native form/upload callers, not a wholesale repaint of approved components. The source inventory and existing ratchet remain the record of legacy exceptions. Device, screen-reader and authenticated browser acceptance are separate from CI and Amplify deployment.
+
+## V14 Unified Contextual Control Shelf
+
+Activities and MatterCount use `src/components/public/PublicControlShelf.tsx`; the master design reference includes a provider-free EquityLens specimen. The shared shelf uses V4/V5 labels and search, V8 Tabs, the Shop palette, and `PublicProgressSlider`. Share keeps its existing dock and adds only allowlisted public tab identifiers. See [V14 acceptance](v14-control-shelf.md).

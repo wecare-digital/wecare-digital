@@ -40,6 +40,9 @@ export const SOCIAL_CARD_ALT = 'The WECARE.DIGITAL bag-and-heart mark';
 
 export const SITE_ORIGIN = 'https://wecare.digital';
 
+/** Existing public support chat: the AI menu and floating widget share this destination. */
+export const WHATSAPP_CONTACT_URL = 'https://wa.me/message/APDM5HUWH26SG1';
+
 /**
  * WHATSAPP SHARE URL: api.whatsapp.com, NOT wa.me - and that is a correctness issue rather than
  * a preference.
