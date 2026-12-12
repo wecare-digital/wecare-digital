@@ -42,9 +42,10 @@ const currentStart = source.indexOf('<section className="vl-live-current-slot vl
 const mapStart = source.indexOf('<aside className="vl-live-side-map"');
 const guidanceStart = source.indexOf('className="vl-live-current-guidance nc-v13-health"');
 const contextStart = source.indexOf('<article className="nc-v13-context"');
-const block03 = source.slice(currentStart,source.indexOf('<div className="vl-live-shell">'));
-assert.ok(currentStart > 0 && currentStart < mapStart && mapStart < guidanceStart && guidanceStart < contextStart);
-const referencePanel = source.slice(currentStart,mapStart);
+const trendsStart = source.indexOf('<div className="vl-live-shell nc-trend-shell">');
+const block03 = source.slice(currentStart,trendsStart) + source.slice(mapStart,source.indexOf('<div className="vl-live-shell nc-secondary-tools">'));
+assert.ok(currentStart > 0 && currentStart < trendsStart && trendsStart < mapStart && mapStart < contextStart && contextStart < guidanceStart);
+const referencePanel = source.slice(currentStart,trendsStart);
 assert.ok(referencePanel.includes('>AQI</b>'));
 assert.ok(referencePanel.includes('viewBox="0 0 300 16"'));
 assert.ok(referencePanel.includes('airDial.segments[i].color'));
@@ -55,7 +56,7 @@ assert.ok(block03.includes('peakFraction( p )') && block03.includes('Not a sever
 assert.ok(referencePanel.indexOf('vl-v10-gauge-number') < referencePanel.indexOf('vl-v10-category'));
 assert.ok(referencePanel.includes('{ currentAirCategory }'));
 assert.ok(referencePanel.includes('Dominant pollutant:'));
-assert.ok(referencePanel.includes('PM2.5 concentration') && referencePanel.includes('formatPollutantValue( currentPm25.value, true )') && referencePanel.includes('{ currentPm25.unit }'));
+assert.ok(referencePanel.includes('PM2.5 concentration') && referencePanel.includes('formatPollutantValue( currentPm25.value, true )') && referencePanel.includes('currentPm25.unit'));
 assert.ok(!referencePanel.includes('vl-live-bento-air'));
 assert.ok(source.includes("displayAir?.pollutants.find( pollutant => pollutant.code === 'pm25' && Number.isFinite( pollutant.value ) )"));
 assert.ok(referencePanel.includes("typeof weather.isDaytime === 'boolean'"));
@@ -221,7 +222,7 @@ assert.ok(!comparison.includes('<details className="nc-compare"'));
 assert.ok(refTimeline.includes('grid-template-columns:minmax(0,1.58fr) minmax(0,1fr)'));
 assert.ok(refTimeline.includes('className="nc-v13-selected-forecast"'));
 assert.ok(refTimeline.includes('className="nc-v13-forecast-rail-card"'));
-assert.ok(source.indexOf('<section className="vl-live-tools"') < source.indexOf('<VayuLokCompare key='));
+assert.ok(source.indexOf('<VayuLokCompare key=') < source.indexOf('<section className="vl-live-tools"'));
 // V13.1 follows the shared white canvas and keeps semantic colours separate.
 assert.ok(page.includes('main.vl-page{background:var(--public-bg);color:var(--public-body);font-family:var(--font-sans)'));
 // The hero typography is owned by the shared RotatingHero and tokens.css, not by this page.

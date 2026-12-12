@@ -31,3 +31,18 @@ assert.ok(compare.includes("Promise.allSettled([load(other,'air',ac.signal),load
 const timeline=read('src/components/VayuLokReferenceTimeline.tsx');
 assert.ok(timeline.includes('<Select label="Measurement" menuClassName="public-checkout-select"')&&timeline.includes('<Table appearance="public"'));
 assert.ok(offer.includes('<Table appearance="public"')&&offer.includes('Historical report purchasing is not available yet.'));
+
+assert.ok(page.includes("import Tabs from './ui/Tabs'"));
+assert.ok(page.includes("useState<ClimateTrendTab>( 'forecast' )"));
+assert.ok(page.includes('ariaLabel="Climate readings"')&&page.includes('role="tabpanel"')&&page.includes('hidden={ !active }'));
+assert.ok(page.includes('kind="forecast" active={ trendTab === \'forecast\' }')&&page.includes('kind="history" active={ trendTab === \'history\' }'));
+assert.ok(page.includes("!LEGACY_MAP_ENABLED && trendTab !== 'history'"),'History demand waits for its tab');
+assert.ok(page.includes('PM10 concentration')&&page.includes('currentReadingsPending')&&page.includes('nc-current-empty'));
+const nowStart=page.indexOf('id="vl-live-current-readings"');
+const trendsStart=page.indexOf('className="vl-live-shell nc-trend-shell"');
+const mapStart=page.indexOf('className="vl-live-side-map"');
+const detailsStart=page.indexOf('className="vl-live-environment-details nc-v10-measurements"');
+const toolsStart=page.indexOf('className="vl-live-shell nc-secondary-tools"');
+assert.ok(nowStart>0&&nowStart<trendsStart&&trendsStart<mapStart&&mapStart<detailsStart&&detailsStart<toolsStart,'Reading-first DOM order');
+assert.ok(page.includes('.nc-trend-panel[hidden]{display:none!important}'));
+console.log('Nano Climate reading-first shared tabs and current-state contracts passed');
