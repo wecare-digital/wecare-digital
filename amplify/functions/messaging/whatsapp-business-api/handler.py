@@ -7157,7 +7157,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if any(event.get(k) for k in ('requestContext', 'rawPath', 'path', 'httpMethod')):
             return _resp(403, {'error': 'Internal invocation required'})
         from flows.service_flow_launcher import WEBSITE_F004_COMPLETION_VERSION
-        return {'version': WEBSITE_F004_COMPLETION_VERSION if
+        return {'applicationVersion': website_submit_request.APPLICATION_VERSION,
+                'version': WEBSITE_F004_COMPLETION_VERSION if
                 WEBSITE_F004_COMPLETION_VERSION == website_submit_request.VERSION else ''}
 
     if event.get('internalAction') == 'websitePickupReadiness':

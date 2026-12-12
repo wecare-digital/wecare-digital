@@ -23,7 +23,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "A self-service live calendar and automated calculations are not currently available."
+        "text": "A self-service live calendar and automated calculations are not currently available. Available guidance and additional services follow their disclosed conditions. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Traditional guidance",
@@ -54,8 +54,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "No payment is required to use the public calculation tools."
+        "label": "Access and pricing",
+        "text": "Access to calculators, reporting tools, assessments and other features follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Calculation methodology",
@@ -99,8 +99,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "No payment is required for current weather, air quality, forecasts and available historical readings on this page. Separately purchased reports follow their disclosed conditions."
+        "label": "Access and pricing",
+        "text": "Access to environmental information, forecasts, reports and additional features follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Environmental information",
@@ -156,8 +156,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Economic information",
@@ -180,8 +180,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Data sources",
@@ -208,8 +208,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Availability",
@@ -236,8 +236,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Intellectual property",
@@ -260,8 +260,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Government services",
@@ -284,8 +284,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Official records",
@@ -308,8 +308,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Statistical information",
@@ -332,8 +332,8 @@
     "commerce": false,
     "rows": [
       {
-        "label": "Access and charges",
-        "text": "Public reference information is available without payment."
+        "label": "Access and pricing",
+        "text": "Access to reference information, search features, reports and additional services follows the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Scheme information",
@@ -357,7 +357,7 @@
     "rows": [
       {
         "label": "Editorial information",
-        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Corrections",
@@ -380,7 +380,7 @@
     "rows": [
       {
         "label": "Editorial information",
-        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Corrections",
@@ -403,7 +403,7 @@
     "rows": [
       {
         "label": "Editorial information",
-        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Corrections",
@@ -426,7 +426,7 @@
     "rows": [
       {
         "label": "Editorial information",
-        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Corrections",
@@ -562,7 +562,7 @@
     "rows": [
       {
         "label": "Travel information",
-        "text": "Prices, availability, activity descriptions and cancellation conditions are subject to provider confirmation."
+        "text": "Prices, availability, activity descriptions and cancellation conditions are subject to provider confirmation. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Booking",
@@ -583,7 +583,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Flight enquiries do not constitute ticket reservations. No payment is offered on this page."
+        "text": "Flight enquiries do not constitute ticket reservations. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Airline conditions",
@@ -596,7 +596,7 @@
     "rows": [
       {
         "label": "Appointment requests",
-        "text": "Submitting a request does not confirm a hospital appointment. No payment is collected for submitting the request form."
+        "text": "Submitting a request does not confirm a hospital appointment or authorise a payment. Any applicable coordination charges are disclosed before you authorise a purchase. Healthcare provider charges are separate unless expressly included."
       },
       {
         "label": "Patient privacy",
@@ -623,7 +623,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Cruise enquiries do not constitute confirmed bookings. No payment is offered on this page."
+        "text": "Cruise enquiries do not constitute confirmed bookings. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Operator conditions",
@@ -636,7 +636,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Rail enquiries do not constitute confirmed reservations. No payment is offered on this page."
+        "text": "Rail enquiries do not constitute confirmed reservations. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Operator conditions",
@@ -682,7 +682,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Prepaid card issuance, activation, loading and payment services are not currently available through GetKosh. No payment is offered on this page."
+        "text": "Prepaid card issuance, activation, loading and payment services are not currently available through GetKosh. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
       }
     ]
   },
@@ -708,7 +708,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Invoice creation is not currently available. No payment is offered on this page."
+        "text": "Invoice creation is not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
       },
       {
         "label": "Important information",
@@ -721,7 +721,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Digital profile creation and publication are not currently available. No payment is offered on this page."
+        "text": "Digital profile creation and publication are not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
       }
     ]
   },
@@ -769,7 +769,7 @@
     "rows": [
       {
         "label": "Publication information",
-        "text": "Information reflects its publication or stated revision date and may become outdated. It is not personalised professional advice."
+        "text": "Information reflects its publication or stated revision date and may become outdated. It is not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
       },
       {
         "label": "Copyright",
@@ -864,7 +864,7 @@
     "rows": [
       {
         "label": "Service availability",
-        "text": "Tender discovery and tracking are not currently available. No payment is offered on this page."
+        "text": "Tender discovery and tracking are not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
       },
       {
         "label": "Tender information",
@@ -900,8 +900,8 @@
         ]
       },
       {
-        "label": "Paid services",
-        "text": "Any separately purchased Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
+        "label": "Service charges and cancellations",
+        "text": "Access and service charges follow the conditions of the selected offering. Any applicable charges are disclosed before you authorise a purchase. Any separately purchased Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
       }
     ]
   }

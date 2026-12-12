@@ -40,17 +40,17 @@ export const ORDERS_POLICY_DETAILS: PublicPolicyCopy = {
  * The page itself already explains the product or journey, so Policy Details does not
  * repeat page context or append a generic legal footer.
  */
-const MATTERCOUNT_FREE_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
-  shipping: 'This free tool works in your browser. Save a copy of your results if you want to keep them.',
+const MATTERCOUNT_TOOL_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
+  shipping: 'Local calculations are performed in your browser. Save a copy of your results if you want to keep them.',
   returns: 'There is no purchased item to return. Check your inputs and regenerate the output if needed.',
-  refunds: 'No payment is required to use this tool. Refund and cancellation conditions for any separately purchased service remain governed by its disclosed terms and applicable law.',
+  refunds: 'Any applicable charges are disclosed before you authorise a purchase. Refund and cancellation conditions for purchased services remain governed by their disclosed terms and applicable law.',
 };
 
-/** Free public source discovery; no transactions or private record lookups. */
+/** Public source discovery; no external-service transactions or private record lookups. */
 const BHARAT_SEARCH_POLICY: PublicPolicyCopy = {
   shipping: 'Public information and published results are supplied digitally. No external service transaction is offered here.',
-  returns: 'There is no purchased item to return for free use. Report suspected published data errors to WECARE.DIGITAL.',
-  refunds: 'No payment is required for public information. Any separately purchased service remains subject to its own disclosed terms and applicable refund rights.',
+  returns: 'Report suspected published data errors to WECARE.DIGITAL. Remedies for purchased services remain available under applicable law.',
+  refunds: 'Any applicable charges are disclosed before you authorise a purchase. Purchased services remain subject to their disclosed terms and applicable refund rights.',
   disclaimer: 'Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Data integration is pending. Only authorized public data may be published; no personal identifiers, eligibility decisions or investment recommendations are provided.',
 };
 
@@ -66,47 +66,47 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   '/get-kosh': {
     shipping: 'Prepaid card services are not yet available. Any future fulfilment arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return and replacement conditions and applicable consumer remedies will apply.',
-    refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'When the service becomes available, its scope and applicable charges will be disclosed before you authorise a purchase. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Card issuance, activation and payment services are not currently available through GetKosh.',
   },
   '/udyam-bids': {
     shipping: 'Tender discovery and tracking services are not yet available. Any future service delivery arrangements will be disclosed before purchase.',
     returns: 'If a service is offered, its disclosed return or correction conditions and applicable consumer remedies will apply.',
-    refunds: 'No payment is offered on this page. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'When the service becomes available, its scope and applicable charges will be disclosed before you authorise a purchase. If a paid service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Tender discovery and tracking are not currently available through UdyamBids. Tender outcomes are not guaranteed.',
   },
   '/niji-setu/parichay': {
     shipping: 'Any profile service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital profile deliverables may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
-    refunds: 'No payment is offered on this page. If a paid profile service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'When the service becomes available, its scope and applicable charges will be disclosed before you authorise a purchase. If a paid profile service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Parichay digital profile services are not currently available. Share personal information only with intended recipients.',
   },
   '/niji-setu/khata': {
     shipping: 'Any invoice creation service, when available, will be supplied digitally under the terms disclosed before purchase.',
     returns: 'Digital invoice services may have change-of-mind return restrictions; remedies for deficient services remain available under applicable law.',
-    refunds: 'No payment is offered on this page. If a paid invoice service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
+    refunds: 'When the service becomes available, its scope and applicable charges will be disclosed before you authorise a purchase. If a paid invoice service is launched, its disclosed cancellation conditions and applicable refund rights will apply.',
     disclaimer: 'Khata invoice creation services are not currently available. Invoice tools do not provide tax or accounting advice. Verify invoice details and applicable tax requirements.',
   },
   '/atmos/mattercount': {
-    ...MATTERCOUNT_FREE_POLICY,
+    ...MATTERCOUNT_TOOL_POLICY,
     disclaimer: 'MatterCount runs in your browser. Save your own files to keep them. Blank values stay unknown. Reports are estimates or drafts and do not establish regulatory compliance or independent certification.',
   },
   '/elsewhere/air': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
     returns: 'Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
-    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed fare terms, recoverable charges and applicable law.',
+    refunds: 'Any applicable charges are disclosed before you authorise a purchase. Refunds for any separately confirmed booking depend on the disclosed fare terms, recoverable charges and applicable law.',
     disclaimer: 'Air enquiries do not guarantee flights, fares, seats, schedules or booking availability. A separate confirmed service offer is required before purchase.',
   },
   '/elsewhere/rail': {
     shipping: 'Rail planning and any confirmed ticket or booking arrangements follow the relevant operator\'s delivery and travel conditions.',
     returns: 'Ticket changes and cancellations depend on the operator\'s fare rules and applicable passenger rights.',
-    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed fare conditions, recoverable charges and applicable law.',
+    refunds: 'Any applicable charges are disclosed before you authorise a purchase. Refunds for any separately confirmed booking depend on the disclosed fare conditions, recoverable charges and applicable law.',
     disclaimer: 'Rail enquiries do not guarantee tickets, fares, seats or schedules. Confirm travel details with the operator before departure.',
   },
   '/elsewhere/cruise': {
     shipping: 'Cruise planning and any confirmed booking documents follow the agreed arrangements and relevant operator conditions.',
     returns: 'Booking changes or cancellations depend on the operator\'s fare conditions and applicable passenger rights.',
-    refunds: 'No payment is offered on this page. Refunds for any separately confirmed booking depend on the disclosed cancellation charges and applicable law.',
+    refunds: 'Any applicable charges are disclosed before you authorise a purchase. Refunds for any separately confirmed booking depend on the disclosed cancellation charges and applicable law.',
     disclaimer: 'Cruise itineraries, availability, prices, entry requirements and sailing schedules are subject to operator confirmation.',
   },
   '/vault': {
@@ -128,9 +128,9 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     disclaimer: 'An enquiry is not a confirmed booking or order. Price, scope and timing are confirmed separately. For complaints, email one@wecare.digital.',
   },
   '/atmos/nano-climate': {
-    shipping: 'Nano Climate provides free air-quality and weather information online. Any separately purchased service follows its confirmed scope and fulfilment terms.',
-    returns: 'There is no purchased item to return for free use. Statutory remedies for any separately purchased deficient service remain available.',
-    refunds: 'No payment is required for free use of this page. Any separately purchased service follows its disclosed cancellation conditions and applicable refund rights.',
+    shipping: 'Nano Climate provides air-quality and weather information online. Access and fulfilment follow the conditions of the selected offering.',
+    returns: 'Statutory remedies for any purchased deficient service remain available.',
+    refunds: 'Any applicable charges are disclosed before you authorise a purchase. Purchased services follow their disclosed cancellation conditions and applicable refund rights.',
     disclaimer: 'Air-quality and weather data may be delayed, estimated or supplied by third parties. Refer to official advisories for safety-critical decisions.',
   },
   '/elsewhere/activities': {
@@ -186,7 +186,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
 const BLOG_INDEX_POLICY: PublicPolicyCopy = {
   shipping: 'Articles are available online. Any separately purchased products or services follow their confirmed delivery terms.',
   returns: 'Return and replacement eligibility for a related purchase follows its disclosed conditions and applicable law.',
-  refunds: 'Reading articles is free. Optional contributions use the fixed total shown before payment and are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for reversal.',
+  refunds: 'Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase. Optional contributions use the fixed total shown before payment and are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for reversal.',
   disclaimer: 'Articles provide general information, not personalised professional advice. Check current information with authoritative sources.',
 };
 

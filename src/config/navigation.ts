@@ -127,6 +127,7 @@ export const navigationConfig: NavItem[] = [
       { path: '/workspace/payments?view=ledger', label: 'Ledger' },
     ],
   },
+  { path: '/workspace/request', label: 'Request', icon: 'order' },
   {
     // Vault has moved to Pay & Flow. Keep other service capabilities in Service.
     path: '/workspace/service',

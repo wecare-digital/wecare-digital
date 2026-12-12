@@ -172,9 +172,9 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     disclaimer: 'Protect file links and verification codes. Access and retention are governed by the applicable service conditions and Privacy Policy.',
   },
   'shipments-track': {
-    shipping: 'Free tracking information follows the confirmed shipment and information provided by the courier or fulfilment partner.',
+    shipping: 'Tracking information follows the confirmed shipment and information provided by the courier or fulfilment partner.',
     returns: 'Returns and replacement requests are handled under the original order terms and applicable law.',
-    refunds: 'Shipment tracking itself is free. Refund rights for the underlying purchase follow its disclosed terms and applicable law.',
+    refunds: 'Viewing tracking information does not authorise a separate payment. Refund rights for the underlying purchase follow its disclosed terms and applicable law.',
     disclaimer: 'Tracking information may change as the courier updates shipment status. Estimated dates do not affect statutory remedies.',
   },
   'request-pickup': {
