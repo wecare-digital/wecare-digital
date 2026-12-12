@@ -1,3 +1,6 @@
+import Table from '../../components/ui/Table';
+import Button from '../../components/ui/Button';
+import Checkbox from '../../components/ui/Checkbox';
 import React, { useState } from 'react';
 import { API_BASE } from '../../config/constants';
 import { authFetch } from '../../api/core';
@@ -86,50 +89,37 @@ function Documents() {
         onChange={(e) => setFilter(e.target.value)}
       />
       {cursor !== null && (
-        <button disabled={message === 'Loading…'} onClick={load}>
+        <Button disabled={message === 'Loading…'} onClick={load}>
           {cursor ? 'Load next page' : 'Load uploads'}
-        </button>
+        </Button>
       )}
       <p role="status">{message}</p>
       <div style={{ overflowX: 'auto' }}>
-        <table>
-          <thead>
-            <tr>
-              {[
-                'Source',
-                'Customer',
-                'Order / request',
-                'File',
-                'Bytes',
-                'Reference',
-                'Created',
-                'Status',
-                'Payment attempt',
-              ].map((x) => (
-                <th key={x}>{x}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows
-              .filter((r) => Object.values(r).join(' ').toLowerCase().includes(filter.toLowerCase()))
-              .map((r) => (
-                <tr key={r.id}>
-                  <td>{r.source || 'Website'}</td>
-                  <td>{r.customer}</td>
-                  <td>
-                    {r.order} {r.request}
-                  </td>
-                  <td>{r.name}</td>
-                  <td>{r.size}</td>
-                  <td>{r.id}</td>
-                  <td>{r.created ? new Date(r.created * 1000).toLocaleString() : '—'}</td>
-                  <td>{r.status}</td>
-                  <td>{r.payment || '—'}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
+        <Table<Upload>
+          keyField="id"
+          ariaLabel="Customer Drop Docs"
+          appearance="workspace"
+          data={rows.filter((r) => Object.values(r).join(' ').toLowerCase().includes(filter.toLowerCase()))}
+          columns={[
+            { key: 'source', header: 'Source', render: (r) => r.source || 'Website' },
+            { key: 'customer', header: 'Customer' },
+            {
+              key: 'order',
+              header: 'Order / request',
+              render: (r) => [r.order, r.request].filter(Boolean).join(' · '),
+            },
+            { key: 'name', header: 'File' },
+            { key: 'size', header: 'Bytes' },
+            { key: 'id', header: 'Reference' },
+            {
+              key: 'created',
+              header: 'Created',
+              render: (r) => (r.created ? new Date(r.created * 1000).toLocaleString() : '—'),
+            },
+            { key: 'status', header: 'Status' },
+            { key: 'payment', header: 'Payment attempt' },
+          ]}
+        />
       </div>
       <details>
         <summary>Verified website documents and review</summary>
@@ -238,24 +228,23 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                       />
                     )}
                     <label>
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         disabled={f.type === 'consent'}
                         checked={f.required || f.type === 'consent'}
                         onChange={(e) => change({ required: e.target.checked })}
                       />{' '}
                       Required
                     </label>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => edit({ fields: form.fields.filter((_, j) => j !== k) })}
                     >
                       Remove field
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
-              <button
+              <Button
                 type="button"
                 disabled={form.fields.length >= 20}
                 onClick={() =>
@@ -265,21 +254,23 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                 }
               >
                 Add field
-              </button>
-              <button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
+              </Button>
+              <Button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
                 Remove form
-              </button>
+              </Button>
             </fieldset>
           );
         })}
-        <button
+        <Button
           type="button"
           disabled={forms.length >= 3}
           onClick={() => setForms([...forms, { title: '', fields: [] }])}
         >
           Attach application form
-        </button>
-        <button disabled={forms.some((f) => !f.fields.length)}>Publish response and freeze forms</button>
+        </Button>
+        <Button type="submit" disabled={forms.some((f) => !f.fields.length)}>
+          Publish response and freeze forms
+        </Button>
         <p role="status">{message}</p>
       </fieldset>
     </form>
@@ -322,7 +313,9 @@ export default function RequestWorkspace() {
             }}
           />
         </label>
-        <button disabled={status === 'Loading…'}>Open order</button>
+        <Button type="submit" disabled={status === 'Loading…'}>
+          Open order
+        </Button>
       </form>
       <p role="status">{status}</p>
       {record && (

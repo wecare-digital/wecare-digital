@@ -1,3 +1,4 @@
+import Checkbox from '../../components/ui/Checkbox';
 import React, { useState } from 'react';
 import {
   loadRazorpaySdk,
@@ -238,8 +239,7 @@ export default function Application({
                     ))}
                   </select>
                 ) : typeof answers[i] === 'boolean' ? (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     required={f.required}
                     checked={Boolean(answers[i])}
                     onChange={(e) => change(e.target.checked)}
