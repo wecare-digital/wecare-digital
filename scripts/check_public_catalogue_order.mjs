@@ -146,3 +146,25 @@ test('Shop shows verified registered draft or published SKU, never a fabricated 
   assert.equal(registeredShopSku(row('unknown','Unknown','/new/')),undefined);
   assert.throws(()=>validateShelfDisplaySkus([row('elsewhere-air','Air','/air/'),row('other','Other','/other/',{sku:'EAI8M3Q7'})]));
 });
+
+test('eight Bharat Search destinations use registered display SKUs without commerce prices',()=>{
+  const manifest=JSON.parse(readFileSync(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8'));
+  const pages=JSON.parse(readFileSync(new URL('../src/content/bharatSearch.json',import.meta.url),'utf8')).pages;
+  const discovery=catalogue.bharatSearchDiscoveryListings();
+  assert.deepEqual(manifest.map(r=>r.pageId),pages.map(r=>r.id));
+  assert.equal(discovery.length,8);
+  const tree=[{sections:[{heading:'Products',links:[{label:'Bharat Search',children:pages.map(p=>({label:p.name,href:'/bharat-search/'+p.id+'/'}))}]}]}];
+  const shelf=catalogue.buildPublicShopShelf(tree,[],discovery,resolve);
+  assert.deepEqual(shelf.slice(0,-1),discovery);
+  assert.equal(shelf.at(-1).slug,'contribute');
+  for(let i=0;i<discovery.length;i++){
+    const r=discovery[i],page=pages[i];
+    assert.equal(r.name,'Bharat Search · '+page.name);
+    assert.equal(r.blurb,page.description);
+    assert.equal(r.discoveryStatus,'Free tool');
+    assert.equal(r.sku,undefined);
+    assert.equal(r.formattedPrice,undefined);
+    assert.equal(registeredShopSku(r),manifest[i].sku);
+    assert.ok(!r.href.includes('/intellect/'));
+  }
+});

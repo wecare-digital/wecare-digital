@@ -46,7 +46,7 @@ export default function ResourceLedger({profile,initialForm,onPrepareRecord,onUs
     <div className="gl-no-print">
       <h2>Water and waste activity register</h2>
       <p>Keep a separate record of water withdrawal, discharge, consumption and reuse, or waste generated and treatment routes. No emission factors, water balance or regulatory conclusions are assumed. Data stays in this tab until you export it.</p>
-      <div className="gl-import"><label className="gl-label" htmlFor="mc-res-import">Open saved resource register (JSON)</label><input id="mc-res-import" type="file" className="gl-file" data-public-file-field="" accept=".json,application/json" onChange={open}/></div>
+      <div className="gl-import"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor="mc-res-import">Open saved resource register (JSON)</label><input id="mc-res-import" type="file" className="gl-file" data-public-file-field="" accept=".json,application/json" onChange={open}/></div></div>
       <fieldset className="gl-fieldset"><legend>Organisation and period</legend>
       {hasMatterCountProfile(profile)&&<div className="gl-actions"><Button variant="secondary" onClick={async()=>{if(form.rows.length&&!(await askConfirm('Apply profile details? Existing activity dates and records will not change.')))return;mutate(f=>({...f,organisation:profile.organisation||f.organisation,start:profile.periodStart||f.start,end:profile.periodEnd||f.end}));}}>Use workspace profile</Button></div>}
       <div className="gl-grid">

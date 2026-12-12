@@ -2,10 +2,23 @@ import type { NavColumn, NavLink } from './publicNavigation';
 import type { ShopListing } from '../content/shopProducts';
 import { isMatterCountToolPath } from '../content/mattercountTools.ts';
 import { validateShelfDisplaySkus } from './catalogueDisplaySku.ts';
+import directory from '../content/bharatSearch.json' with { type: 'json' };
 
 export type ShopDisplayListing = ShopListing & {
   discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' | 'Sign-in required';
 };
+
+/** Information destinations use the same product metadata as their public pages. */
+export function bharatSearchDiscoveryListings(): ShopDisplayListing[] {
+  return directory.pages.map<ShopDisplayListing>(page => ({
+    slug: 'bharat-search-' + page.id,
+    name: 'Bharat Search · ' + page.name,
+    href: '/bharat-search/' + page.id + '/',
+    blurb: page.description,
+    source: 'catalogue',
+    discoveryStatus: 'Free tool',
+  }));
+}
 
 const keyFor = (href: string): string => {
   const index = href.search(/[?#]/);

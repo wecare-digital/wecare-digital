@@ -1,0 +1,34 @@
+[
+  {
+    "pageId": "indices",
+    "sku": "BSI8K4M2"
+  },
+  {
+    "pageId": "economy",
+    "sku": "BSE7K5M3"
+  },
+  {
+    "pageId": "jan-suvidha",
+    "sku": "BSJ6Q8K4"
+  },
+  {
+    "pageId": "registry",
+    "sku": "BSR9M2K5"
+  },
+  {
+    "pageId": "yojana",
+    "sku": "BSY5K8Q2"
+  },
+  {
+    "pageId": "ip",
+    "sku": "BIP7Q4M6"
+  },
+  {
+    "pageId": "geography",
+    "sku": "BSG8M5Q3"
+  },
+  {
+    "pageId": "statistics",
+    "sku": "BSS6K7P4"
+  }
+]

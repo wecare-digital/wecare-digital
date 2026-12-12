@@ -71,3 +71,12 @@ assert draft_report["ok"],draft_report["issues"]
 assert len(draft_report["priceCards"])==37
 assert sum(c["availability"]=="draft" for c in draft_report["priceCards"])==8
 assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-air")["totalPayablePaise"]==113710
+
+# Free information destinations are registered, but never become paid price cards.
+discovery=json.loads((ROOT/"src/content/bharatSearchCatalogue.json").read_text())
+assert len(discovery)==8
+discovery_rows=[{"id":"native:bharat-search-"+d["pageId"],"slug":"bharat-search-"+d["pageId"],"title":d["pageId"],"status":"draft","currency":"INR","priceMinor":0,"websiteEnabled":False,"metaEnabled":False,"canonicalPath":"/bharat-search/"+d["pageId"]+"/","variants":[{"sku":d["sku"],"priceMinor":0,"expressPaise":4900}]} for d in discovery]
+with_discovery=_catalogue_check(rows+draft_rows+discovery_rows)
+assert with_discovery["ok"],with_discovery["issues"]
+assert with_discovery["productCount"]==45 and with_discovery["variantCount"]==45
+assert with_discovery["priceCards"]==draft_report["priceCards"]

@@ -599,7 +599,7 @@
 }
 /* Tables share the scroll/focus and data text roles, not a forced layout.
  * Orders retains its table minimum width and hover contract; MatterCount
- * retains report colors, header roles, calculations and local print rules. */
+ * retains report widths, header roles, calculations and local print rules. */
 :is(:root:has([data-public-auth-button-theme="active"]), [data-public-design-scope]) [data-public-table-region] {
   max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
 }
