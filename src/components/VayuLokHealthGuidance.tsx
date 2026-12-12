@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { HEALTH_PERSONAS } from './VayuLokLive.helpers';
-import PublicSearchDropdown from './PublicSearchDropdown';
+import Select from './ui/Select';
 import type { AirState, HealthPersonaDefinition } from './VayuLokLive.types';
 
 const LABELS: Record<string, [string, string]> = {
@@ -23,8 +23,7 @@ export default function VayuLokHealthGuidance( { recommendations, selectedId, on
   return <section className="vl-health-guidance" aria-labelledby={ id }>
     <div className="vl-health-header"><h2 id={ id } className="vl-health-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z M8.5 12l2.5 2.5 4.5-5"/></svg>{ title }</h2>
     { groups.length > 1 && <div className="vl-health-picker">
-      <span className="vl-health-field-label">Population group</span>
-      <PublicSearchDropdown quiet label="Health guidance group" value={ selected.id } options={ groups.map( group => ( { key: group.id, label: LABELS[ group.id ]?.[ 0 ] || group.label, searchText: LABELS[ group.id ]?.[ 1 ] } ) ) } onChange={ onSelect } searchPlaceholder="Find a group" />
+      <Select label="Health guidance group" menuClassName="public-checkout-select" value={ selected.id } options={groups.map(group=>({value:group.id,label:LABELS[group.id]?.[0]||group.label}))} onChange={ onSelect } />
     </div> }</div>
     <div className="vl-health-recommendation" aria-live="polite">
       { groups.length === 1 && <h3>{ LABELS[ selected.id ]?.[ 1 ] || selected.label }</h3> }

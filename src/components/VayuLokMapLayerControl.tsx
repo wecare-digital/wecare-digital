@@ -1,7 +1,7 @@
 import React from 'react';
 import { PublicProgressSlider } from './PublicProgress';
 import Switch from './ui/Switch';
-import PublicSearchDropdown from './PublicSearchDropdown';
+import Select from './ui/Select';
 import type { AirHeatmapLayer, AirHeatmapType } from './VayuLokLive.helpers';
 
 interface Props {
@@ -23,9 +23,9 @@ export default function VayuLokMapLayerControl( { mode, airLayers, airType, acti
     <Switch checked={ active } onChange={ () => onToggle() }>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>{ label }
     </Switch>
-    { mode === 'air' && <PublicSearchDropdown quiet density="compact" label="Heatmap layer" options={ airLayers } value={ airType } onChange={ key => { const match = airLayers.find( item => item.key === key ); if ( match ) onChooseAir( match.key ); } } searchPlaceholder="Search heatmap" /> }
+    { mode === 'air' && <Select label="Heatmap layer" menuClassName="public-checkout-select" options={airLayers.map(item=>({value:item.key,label:item.label}))} value={ airType } onChange={ key => { const match = airLayers.find( item => item.key === key ); if ( match ) onChooseAir( match.key ); } } /> }
     { active && <div className="nc-map-legend">
-      <p>{ mode === 'air' ? selected?.note : 'Current precipitation · experimental provider coverage.' }</p>
+      <p>{ mode === 'air' ? selected?.note : 'Current precipitation' }</p>
       <div className="nc-map-opacity"><span>Heatmap opacity <strong data-wc-no-translate="true">{ opacity }%</strong></span><PublicProgressSlider min={ 20 } max={ 100 } value={ opacity } onChange={ onOpacityChange } aria-label="Heatmap opacity" valueText={ opacity + '%' } /></div>
     </div> }
     <style jsx>{`
