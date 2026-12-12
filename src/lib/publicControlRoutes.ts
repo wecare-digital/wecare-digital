@@ -1,4 +1,5 @@
 import { MATTERCOUNT_TOOLS } from '../content/mattercountTools.ts';
+import directory from '../content/bharatSearch.json' with { type: 'json' };
 
 /** Public feature identifiers only. Never include form, account or portfolio data. */
 export const ACTIVITY_MODES = ['flights', 'hotels', 'activities', 'car'] as const;
@@ -25,11 +26,12 @@ export function publicControlShareUrl(canonical: string, current: string): strin
     base.hash = '';
     const path = base.pathname.replace(/\/+$/, '');
     if (path !== live.pathname.replace(/\/+$/, '')) return base.href;
+    const bharat = directory.pages.find(page => path === '/bharat-search/' + page.id);
     const rule = path === '/atmos/mattercount'
       ? { key: 'tool', allowed: MATTERCOUNT_TOOLS.map(tool => tool.id) }
       : path === '/elsewhere/activities'
         ? { key: 'mode', allowed: ACTIVITY_MODES }
-        : null;
+        : bharat ? { key: 'tab', allowed: bharat.tabs.map(tab => tab.id) } : null;
     if (rule) {
       const values = live.searchParams.getAll(rule.key);
       if (values.length === 1 && rule.allowed.some(id => id === values[0])) base.searchParams.set(rule.key, values[0]);

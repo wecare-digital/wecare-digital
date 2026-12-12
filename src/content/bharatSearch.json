@@ -1,0 +1,2104 @@
+{
+  "sources": {
+    "nse": {
+      "name": "NSE",
+      "url": "https://www.nseindia.com/",
+      "description": "Exchange market and listed-security information"
+    },
+    "bse": {
+      "name": "BSE",
+      "url": "https://www.bseindia.com/",
+      "description": "Exchange quotes, listings and disclosures"
+    },
+    "sebi": {
+      "name": "SEBI market data directory",
+      "url": "https://www.sebi.gov.in/Curation_Links_for_Securities_Market_Data.html",
+      "description": "Regulator-curated market data and disclosure links"
+    },
+    "ipo": {
+      "name": "NSE public issues",
+      "url": "https://www.nseindia.com/market-data/all-upcoming-issues-ipo",
+      "description": "Current and upcoming public issues"
+    },
+    "nifty": {
+      "name": "Nifty Indices",
+      "url": "https://www.niftyindices.com/",
+      "description": "Index definitions and factsheets"
+    },
+    "amfi": {
+      "name": "AMFI NAV",
+      "url": "https://www.amfiindia.com/net-asset-value/nav-download",
+      "description": "Fund NAV downloads and historical reports"
+    },
+    "rbi": {
+      "name": "RBI Database on Indian Economy",
+      "url": "https://data.rbi.org.in/",
+      "description": "Official monetary, banking and macroeconomic statistics"
+    },
+    "rbimain": {
+      "name": "Reserve Bank of India",
+      "url": "https://www.rbi.org.in/",
+      "description": "Policy announcements and publications"
+    },
+    "mcx": {
+      "name": "MCX",
+      "url": "https://www.mcxindia.com/",
+      "description": "Commodity exchange information"
+    },
+    "ncdex": {
+      "name": "NCDEX",
+      "url": "https://www.ncdex.com/",
+      "description": "Agricultural commodity markets"
+    },
+    "mca": {
+      "name": "Ministry of Corporate Affairs",
+      "url": "https://www.mca.gov.in/",
+      "description": "Company and LLP master data and filings"
+    },
+    "mospi": {
+      "name": "eSankhyiki",
+      "url": "https://esankhyiki.mospi.gov.in/",
+      "description": "Official national and state statistics"
+    },
+    "ogd": {
+      "name": "Open Government Data",
+      "url": "https://data.gov.in/",
+      "description": "Public dataset catalogue and data resources"
+    },
+    "ndap": {
+      "name": "National Data and Analytics Platform",
+      "url": "https://ndap.niti.gov.in/",
+      "description": "Government dataset search, visualization and downloads"
+    },
+    "budget": {
+      "name": "Union Budget",
+      "url": "https://www.indiabudget.gov.in/",
+      "description": "Budget documents and Economic Survey"
+    },
+    "finmin": {
+      "name": "Ministry of Finance",
+      "url": "https://finmin.gov.in/",
+      "description": "Fiscal publications and ministry information"
+    },
+    "commerce": {
+      "name": "Department of Commerce",
+      "url": "https://commerce.gov.in/",
+      "description": "Trade policy and publications"
+    },
+    "dgcis": {
+      "name": "DGCI&S",
+      "url": "https://www.dgciskol.gov.in/",
+      "description": "Trade statistics"
+    },
+    "labour": {
+      "name": "Ministry of Labour and Employment",
+      "url": "https://labour.gov.in/",
+      "description": "Labour policies and publications"
+    },
+    "umang": {
+      "name": "UMANG",
+      "url": "https://web.umang.gov.in/",
+      "description": "Official central and state government service directory"
+    },
+    "india": {
+      "name": "National Portal of India",
+      "url": "https://www.india.gov.in/services/",
+      "description": "Government service discovery"
+    },
+    "digilocker": {
+      "name": "DigiLocker",
+      "url": "https://www.digilocker.gov.in/",
+      "description": "Access documents through the official service"
+    },
+    "uidai": {
+      "name": "UIDAI",
+      "url": "https://uidai.gov.in/",
+      "description": "Official Aadhaar information and services"
+    },
+    "tax": {
+      "name": "Income Tax Department",
+      "url": "https://www.incometax.gov.in/",
+      "description": "Income tax services and PAN guidance"
+    },
+    "eci": {
+      "name": "Election Commission of India",
+      "url": "https://www.eci.gov.in/",
+      "description": "Electoral information"
+    },
+    "voters": {
+      "name": "Voters' Service Portal",
+      "url": "https://voters.eci.gov.in/",
+      "description": "Voter services on the official portal"
+    },
+    "agri": {
+      "name": "Ministry of Agriculture and Farmers Welfare",
+      "url": "https://agriwelfare.gov.in/",
+      "description": "Agriculture programmes and information"
+    },
+    "agmark": {
+      "name": "AGMARKNET",
+      "url": "https://agmarknet.gov.in/",
+      "description": "Agricultural market information"
+    },
+    "edu": {
+      "name": "Ministry of Education",
+      "url": "https://www.education.gov.in/",
+      "description": "Education programmes and information"
+    },
+    "scholar": {
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in/",
+      "description": "Scholarship discovery and applications"
+    },
+    "health": {
+      "name": "Ministry of Health and Family Welfare",
+      "url": "https://mohfw.gov.in/",
+      "description": "Public health information"
+    },
+    "blood": {
+      "name": "eRaktKosh",
+      "url": "https://eraktkosh.mohfw.gov.in/",
+      "description": "Blood bank information and services"
+    },
+    "ncs": {
+      "name": "National Career Service",
+      "url": "https://www.ncs.gov.in/",
+      "description": "Employment and career services"
+    },
+    "epfo": {
+      "name": "EPFO",
+      "url": "https://www.epfindia.gov.in/",
+      "description": "Provident fund and pension services"
+    },
+    "life": {
+      "name": "Jeevan Pramaan",
+      "url": "https://jeevanpramaan.gov.in/",
+      "description": "Digital life certificate service"
+    },
+    "pfrda": {
+      "name": "PFRDA",
+      "url": "https://www.pfrda.org.in/",
+      "description": "Pension system information"
+    },
+    "parivahan": {
+      "name": "Parivahan",
+      "url": "https://parivahan.gov.in/",
+      "description": "Vehicle and driving licence services"
+    },
+    "rail": {
+      "name": "Indian Railways",
+      "url": "https://indianrailways.gov.in/",
+      "description": "Railway information and official services"
+    },
+    "mohua": {
+      "name": "Ministry of Housing and Urban Affairs",
+      "url": "https://mohua.gov.in/",
+      "description": "Housing and urban services information"
+    },
+    "jal": {
+      "name": "Jal Jeevan Mission",
+      "url": "https://jaljeevanmission.gov.in/",
+      "description": "Water supply programme information"
+    },
+    "gst": {
+      "name": "GST portal",
+      "url": "https://www.gst.gov.in/",
+      "description": "GST services"
+    },
+    "gstsearch": {
+      "name": "GST taxpayer search",
+      "url": "https://services.gst.gov.in/services/searchtp",
+      "description": "Official taxpayer lookup"
+    },
+    "udyam": {
+      "name": "Udyam registration",
+      "url": "https://udyamregistration.gov.in/",
+      "description": "Official MSME registration and verification"
+    },
+    "fssai": {
+      "name": "FoSCoS",
+      "url": "https://foscos.fssai.gov.in/",
+      "description": "Food safety licensing services"
+    },
+    "startup": {
+      "name": "Startup India",
+      "url": "https://www.startupindia.gov.in/",
+      "description": "Startup recognition and resources"
+    },
+    "ngo": {
+      "name": "NGO Darpan",
+      "url": "https://ngodarpan.gov.in/",
+      "description": "NGO information and directory"
+    },
+    "nmc": {
+      "name": "National Medical Commission",
+      "url": "https://www.nmc.org.in/",
+      "description": "Medical registration and regulatory information"
+    },
+    "icai": {
+      "name": "ICAI",
+      "url": "https://www.icai.org/",
+      "description": "Chartered accountancy professional information"
+    },
+    "courts": {
+      "name": "eCourts Services",
+      "url": "https://services.ecourts.gov.in/",
+      "description": "Official court service and case information"
+    },
+    "grievance": {
+      "name": "CPGRAMS",
+      "url": "https://pgportal.gov.in/",
+      "description": "Public grievance services"
+    },
+    "passport": {
+      "name": "Passport Seva",
+      "url": "https://www.passportindia.gov.in/",
+      "description": "Passport information and official applications"
+    },
+    "mea": {
+      "name": "Ministry of External Affairs",
+      "url": "https://www.mea.gov.in/",
+      "description": "Consular information"
+    },
+    "nfsa": {
+      "name": "National Food Security Portal",
+      "url": "https://nfsa.gov.in/",
+      "description": "Food security and ration services"
+    },
+    "schemes": {
+      "name": "myScheme",
+      "url": "https://www.myscheme.gov.in/search",
+      "description": "Central and state scheme discovery"
+    },
+    "schemehome": {
+      "name": "myScheme eligibility",
+      "url": "https://search.myscheme.gov.in/",
+      "description": "Official scheme finder and eligibility workflow"
+    },
+    "setu": {
+      "name": "API Setu directory",
+      "url": "https://directory.apisetu.gov.in/",
+      "description": "Discover APIs and request authorized access"
+    },
+    "setudocs": {
+      "name": "API Setu documentation",
+      "url": "https://docs.apisetu.gov.in/document-central/explore-apisetu/Overview.html",
+      "description": "API access and publisher subscription requirements"
+    },
+    "ip": {
+      "name": "IP India e-services",
+      "url": "https://ipindia.gov.in/pages/e-services",
+      "description": "Official intellectual property search and e-services"
+    },
+    "iphome": {
+      "name": "IP India",
+      "url": "https://ipindia.gov.in/",
+      "description": "Official IP information, journals and notices"
+    },
+    "copyright": {
+      "name": "Copyright Office",
+      "url": "https://copyright.gov.in/",
+      "description": "Copyright information and services"
+    },
+    "wipo": {
+      "name": "WIPO India profile",
+      "url": "https://www.wipo.int/en/web/country-profiles/IN",
+      "description": "International intellectual property resources"
+    },
+    "epo": {
+      "name": "European Patent Office",
+      "url": "https://www.epo.org/",
+      "description": "International patent information"
+    },
+    "lgd": {
+      "name": "Local Government Directory",
+      "url": "https://lgdirectory.gov.in/",
+      "description": "Administrative regions and local government codes"
+    },
+    "lgddata": {
+      "name": "LGD open datasets",
+      "url": "https://data.gov.in/catalog/local-government-directory-lgd",
+      "description": "District, state, village and local-body datasets"
+    },
+    "census": {
+      "name": "Census India",
+      "url": "https://censusindia.gov.in/",
+      "description": "Population and census tables"
+    },
+    "post": {
+      "name": "India Post",
+      "url": "https://www.indiapost.gov.in/",
+      "description": "Official PIN code and postal information"
+    },
+    "bhuvan": {
+      "name": "Bhuvan",
+      "url": "https://bhuvan.nrsc.gov.in/",
+      "description": "India geospatial maps and data"
+    },
+    "odop": {
+      "name": "One District One Product",
+      "url": "https://www.india.gov.in/",
+      "description": "National Portal of India; Explore India includes ODOP"
+    },
+    "udise": {
+      "name": "UDISE+",
+      "url": "https://udiseplus.gov.in/",
+      "description": "School education statistics"
+    },
+    "cea": {
+      "name": "Central Electricity Authority",
+      "url": "https://cea.nic.in/",
+      "description": "Power sector statistics"
+    },
+    "cpcb": {
+      "name": "Central Pollution Control Board",
+      "url": "https://cpcb.nic.in/",
+      "description": "Pollution and environmental information"
+    },
+    "ncrb": {
+      "name": "National Crime Records Bureau",
+      "url": "https://www.ncrb.gov.in/",
+      "description": "Published crime statistics"
+    },
+    "tourism": {
+      "name": "Ministry of Tourism",
+      "url": "https://tourism.gov.in/",
+      "description": "Tourism statistics and information"
+    },
+    "micro": {
+      "name": "MoSPI Microdata",
+      "url": "https://microdata.gov.in/nada43/index.php/home",
+      "description": "Survey and census microdata portal"
+    },
+    "esdata": {
+      "name": "eSankhyiki open datasets",
+      "url": "https://data.gov.in/catalog/e-sankhyiki",
+      "description": "Official macroeconomic data catalogue"
+    },
+    "pmkisan": {
+      "name": "PM-KISAN",
+      "url": "https://pmkisan.gov.in/",
+      "description": "Official farmer support programme"
+    },
+    "pmjdy": {
+      "name": "PM Jan Dhan Yojana",
+      "url": "https://pmjdy.gov.in/",
+      "description": "Financial inclusion programme"
+    },
+    "mudra": {
+      "name": "MUDRA",
+      "url": "https://www.mudra.org.in/",
+      "description": "Micro enterprise finance information"
+    },
+    "nha": {
+      "name": "National Health Authority",
+      "url": "https://nha.gov.in/",
+      "description": "Ayushman Bharat programme information"
+    },
+    "pmay": {
+      "name": "PMAY Urban",
+      "url": "https://pmay-urban.gov.in/",
+      "description": "Urban housing scheme information"
+    },
+    "pmayg": {
+      "name": "PMAY Gramin",
+      "url": "https://pmayg.nic.in/",
+      "description": "Rural housing scheme information"
+    },
+    "skill": {
+      "name": "Skill India Digital",
+      "url": "https://www.skillindiadigital.gov.in/",
+      "description": "Skills and training opportunities"
+    },
+    "rural": {
+      "name": "Ministry of Rural Development",
+      "url": "https://rural.gov.in/",
+      "description": "Rural development and welfare programmes"
+    },
+    "culture": {
+      "name": "Ministry of Culture",
+      "url": "https://www.indiaculture.gov.in/",
+      "description": "Cultural programmes"
+    },
+    "sports": {
+      "name": "Ministry of Youth Affairs and Sports",
+      "url": "https://yas.gov.in/",
+      "description": "Sports and youth programmes"
+    },
+    "dst": {
+      "name": "Department of Science and Technology",
+      "url": "https://dst.gov.in/",
+      "description": "Science and technology programmes"
+    },
+    "wcd": {
+      "name": "Ministry of Women and Child Development",
+      "url": "https://wcd.gov.in/",
+      "description": "Women and child programmes"
+    },
+    "social": {
+      "name": "Department of Social Justice and Empowerment",
+      "url": "https://socialjustice.gov.in/",
+      "description": "Social welfare and empowerment programmes"
+    },
+    "ujjwala": {
+      "name": "PM Ujjwala Yojana",
+      "url": "https://www.pmuy.gov.in/",
+      "description": "Official clean cooking fuel programme"
+    },
+    "law": {
+      "name": "Department of Justice",
+      "url": "https://doj.gov.in/",
+      "description": "Justice and legal support programmes"
+    },
+    "infra": {
+      "name": "Ministry of Road Transport and Highways",
+      "url": "https://morth.nic.in/",
+      "description": "Road and transport infrastructure information"
+    },
+    "scheme-agriculture-and-rural": {
+      "name": "myScheme – Agriculture & Rural",
+      "url": "https://www.myscheme.gov.in/search/category/Agriculture%2CRural%20%26%20Environment",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-banking-and-insurance": {
+      "name": "myScheme – Banking & Insurance",
+      "url": "https://www.myscheme.gov.in/search/category/Banking%2CFinancial%20Services%20and%20Insurance",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-business": {
+      "name": "myScheme – Business",
+      "url": "https://www.myscheme.gov.in/search/category/Business%20%26%20Entrepreneurship",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-education": {
+      "name": "myScheme – Education",
+      "url": "https://www.myscheme.gov.in/search/category/Education%20%26%20Learning",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-health": {
+      "name": "myScheme – Health",
+      "url": "https://www.myscheme.gov.in/search/category/Health%20%26%20Wellness",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-housing": {
+      "name": "myScheme – Housing",
+      "url": "https://www.myscheme.gov.in/search/category/Housing%20%26%20Shelter",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-law-and-safety": {
+      "name": "myScheme – Law & Safety",
+      "url": "https://www.myscheme.gov.in/search/category/Public%20Safety%2CLaw%20%26%20Justice",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-science-and-technology": {
+      "name": "myScheme – Science & Technology",
+      "url": "https://www.myscheme.gov.in/search/category/Science%2C%20IT%20%26%20Communications",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-skills-and-employment": {
+      "name": "myScheme – Skills & Employment",
+      "url": "https://www.myscheme.gov.in/search/category/Skills%20%26%20Employment",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-social-welfare": {
+      "name": "myScheme – Social Welfare",
+      "url": "https://www.myscheme.gov.in/search/category/Social%20welfare%20%26%20Empowerment",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-sports-and-culture": {
+      "name": "myScheme – Sports & Culture",
+      "url": "https://www.myscheme.gov.in/search/category/Sports%20%26%20Culture",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-transport": {
+      "name": "myScheme – Transport",
+      "url": "https://www.myscheme.gov.in/search/category/Transport%20%26%20Infrastructure",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-travel-and-tourism": {
+      "name": "myScheme – Travel & Tourism",
+      "url": "https://www.myscheme.gov.in/search/category/Travel%20%26%20Tourism",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-utilities": {
+      "name": "myScheme – Utilities",
+      "url": "https://www.myscheme.gov.in/search/category/Utility%20%26%20Sanitation",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "scheme-women-and-child": {
+      "name": "myScheme – Women & Child",
+      "url": "https://www.myscheme.gov.in/search/category/Women%20and%20Child",
+      "description": "Official scheme category; select central or state/UT schemes at the source."
+    }
+  },
+  "pages": [
+    {
+      "id": "indices",
+      "name": "Indices",
+      "description": "Discover Indian market information, securities and exchange disclosures through authoritative sources.",
+      "placeholder": "Search stocks, indices, IPOs…",
+      "tabs": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "contextLabel": "Discover",
+          "description": "Find market data publishers and securities information.",
+          "sourceIds": [
+            "sebi",
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "market dashboard"
+          ]
+        },
+        {
+          "id": "indices",
+          "label": "Indices",
+          "contextLabel": "Track",
+          "description": "Find index levels, constituent information and methodology at the publisher.",
+          "sourceIds": [
+            "nifty",
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "Nifty 50 Sensex Bank Nifty"
+          ]
+        },
+        {
+          "id": "stocks",
+          "label": "Stocks",
+          "contextLabel": "Search",
+          "description": "Find listed securities and exchange company information.",
+          "sourceIds": [
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "equities shares ticker Reliance TCS Infosys"
+          ]
+        },
+        {
+          "id": "ipo",
+          "label": "IPO",
+          "contextLabel": "Discover",
+          "description": "Find public issue dates, offer documents and listings.",
+          "sourceIds": [
+            "ipo",
+            "sebi",
+            "bse"
+          ],
+          "keywords": [
+            "initial public offering upcoming open listed IPO"
+          ]
+        },
+        {
+          "id": "sectors",
+          "label": "Sectors",
+          "contextLabel": "Compare",
+          "description": "Find sector indices and industry classification information.",
+          "sourceIds": [
+            "nifty",
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "banking IT energy sector"
+          ]
+        },
+        {
+          "id": "etfs",
+          "label": "ETFs",
+          "contextLabel": "Explore",
+          "description": "Find exchange traded fund listings and fund disclosures.",
+          "sourceIds": [
+            "nse",
+            "bse",
+            "amfi"
+          ],
+          "keywords": [
+            "ETF exchange traded fund"
+          ]
+        },
+        {
+          "id": "mutual-funds",
+          "label": "Mutual Funds",
+          "contextLabel": "Explore",
+          "description": "Find published NAV and fund data at AMFI.",
+          "sourceIds": [
+            "amfi",
+            "sebi"
+          ],
+          "keywords": [
+            "NAV SIP AMC funds"
+          ]
+        },
+        {
+          "id": "bonds",
+          "label": "Bonds",
+          "contextLabel": "Explore",
+          "description": "Find government and corporate debt information.",
+          "sourceIds": [
+            "rbi",
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "G-sec treasury bills bonds yield"
+          ]
+        },
+        {
+          "id": "commodities",
+          "label": "Commodities",
+          "contextLabel": "Track",
+          "description": "Find published commodity market information.",
+          "sourceIds": [
+            "mcx",
+            "ncdex",
+            "agmark"
+          ],
+          "keywords": [
+            "gold silver oil agricultural commodities"
+          ]
+        },
+        {
+          "id": "currency",
+          "label": "Currency",
+          "contextLabel": "Track",
+          "description": "Find published exchange-rate and currency information.",
+          "sourceIds": [
+            "rbi",
+            "nse"
+          ],
+          "keywords": [
+            "USD INR forex rupee"
+          ]
+        },
+        {
+          "id": "financials",
+          "label": "Financials",
+          "contextLabel": "Review",
+          "description": "Find reported company results and financial statements.",
+          "sourceIds": [
+            "nse",
+            "bse",
+            "mca"
+          ],
+          "keywords": [
+            "earnings balance sheet revenue profit"
+          ]
+        },
+        {
+          "id": "filings",
+          "label": "Filings",
+          "contextLabel": "Review",
+          "description": "Find exchange announcements and official filings.",
+          "sourceIds": [
+            "sebi",
+            "nse",
+            "bse",
+            "mca"
+          ],
+          "keywords": [
+            "annual report corporate announcement"
+          ]
+        },
+        {
+          "id": "corporate-actions",
+          "label": "Corporate Actions",
+          "contextLabel": "Track",
+          "description": "Find exchange notices on dividends, splits and bonuses.",
+          "sourceIds": [
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "dividend split bonus rights"
+          ]
+        },
+        {
+          "id": "screener",
+          "label": "Screener",
+          "contextLabel": "Filter",
+          "description": "Use exchange listings and source tools to compare factual financial metrics; no ranking or recommendations are generated here.",
+          "sourceIds": [
+            "nse",
+            "bse"
+          ],
+          "keywords": [
+            "market cap PE ROE screening"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "economy",
+      "name": "Economy",
+      "description": "Find official Indian economic indicators, monetary policy and fiscal publications.",
+      "placeholder": "Search economic indicators…",
+      "tabs": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "contextLabel": "Discover",
+          "description": "Find macroeconomic publications and indicators.",
+          "sourceIds": [
+            "rbi",
+            "mospi",
+            "ndap"
+          ],
+          "keywords": [
+            "economy dashboard"
+          ]
+        },
+        {
+          "id": "gdp",
+          "label": "GDP",
+          "contextLabel": "Measure",
+          "description": "Find national accounts, growth and output series.",
+          "sourceIds": [
+            "mospi",
+            "esdata",
+            "rbi"
+          ],
+          "keywords": [
+            "GDP GVA growth"
+          ]
+        },
+        {
+          "id": "inflation",
+          "label": "Inflation",
+          "contextLabel": "Track",
+          "description": "Find CPI and price series with release periods.",
+          "sourceIds": [
+            "mospi",
+            "esdata",
+            "rbi"
+          ],
+          "keywords": [
+            "CPI WPI price inflation"
+          ]
+        },
+        {
+          "id": "interest-rates",
+          "label": "Interest Rates",
+          "contextLabel": "Track",
+          "description": "Find published monetary policy rates and interest series.",
+          "sourceIds": [
+            "rbimain",
+            "rbi"
+          ],
+          "keywords": [
+            "repo rate monetary policy"
+          ]
+        },
+        {
+          "id": "banking",
+          "label": "Banking",
+          "contextLabel": "Explore",
+          "description": "Find banking and credit statistics.",
+          "sourceIds": [
+            "rbi",
+            "rbimain"
+          ],
+          "keywords": [
+            "deposits loans credit"
+          ]
+        },
+        {
+          "id": "budget",
+          "label": "Budget",
+          "contextLabel": "Review",
+          "description": "Find Union Budget documents and Economic Survey.",
+          "sourceIds": [
+            "budget",
+            "finmin"
+          ],
+          "keywords": [
+            "budget expenditure revenue survey"
+          ]
+        },
+        {
+          "id": "taxation",
+          "label": "Taxation",
+          "contextLabel": "Explore",
+          "description": "Find tax policy publications and official services.",
+          "sourceIds": [
+            "finmin",
+            "tax",
+            "gst"
+          ],
+          "keywords": [
+            "direct indirect tax GST"
+          ]
+        },
+        {
+          "id": "trade",
+          "label": "Trade",
+          "contextLabel": "Track",
+          "description": "Find trade data and official trade publications.",
+          "sourceIds": [
+            "commerce",
+            "dgcis",
+            "rbi"
+          ],
+          "keywords": [
+            "exports imports trade balance"
+          ]
+        },
+        {
+          "id": "employment",
+          "label": "Employment",
+          "contextLabel": "Measure",
+          "description": "Find employment and labour force indicators.",
+          "sourceIds": [
+            "mospi",
+            "labour"
+          ],
+          "keywords": [
+            "PLFS jobs unemployment"
+          ]
+        },
+        {
+          "id": "industrial-output",
+          "label": "Industrial Output",
+          "contextLabel": "Measure",
+          "description": "Find industrial production and industry surveys.",
+          "sourceIds": [
+            "mospi",
+            "esdata"
+          ],
+          "keywords": [
+            "IIP ASI manufacturing"
+          ]
+        },
+        {
+          "id": "fiscal-indicators",
+          "label": "Fiscal Indicators",
+          "contextLabel": "Track",
+          "description": "Find fiscal deficit, debt and public finance publications.",
+          "sourceIds": [
+            "budget",
+            "rbi",
+            "finmin"
+          ],
+          "keywords": [
+            "deficit government debt"
+          ]
+        },
+        {
+          "id": "state-economy",
+          "label": "State Economy",
+          "contextLabel": "Compare",
+          "description": "Find state-level economic indicators and comparable datasets.",
+          "sourceIds": [
+            "mospi",
+            "ndap",
+            "rbi"
+          ],
+          "keywords": [
+            "GSDP state per capita"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jan-suvidha",
+      "name": "Jan Suvidha",
+      "description": "Discover public services, government departments and official information portals across Bharat.",
+      "placeholder": "Search government services…",
+      "tabs": [
+        {
+          "id": "all-services",
+          "label": "All Services",
+          "contextLabel": "Discover",
+          "description": "Explore official central and state services. Use the provider to apply or access a personal account.",
+          "sourceIds": [
+            "umang",
+            "india"
+          ],
+          "keywords": [
+            "UMANG government services departments citizen"
+          ]
+        },
+        {
+          "id": "documents",
+          "label": "Documents",
+          "contextLabel": "Explore",
+          "description": "Find official document and certificate services.",
+          "sourceIds": [
+            "digilocker",
+            "umang",
+            "india"
+          ],
+          "keywords": [
+            "certificate marksheet driving licence documents"
+          ]
+        },
+        {
+          "id": "identity",
+          "label": "Identity",
+          "contextLabel": "Explore",
+          "description": "Find Aadhaar, PAN and voter ID services. Personal identity numbers are not requested here.",
+          "sourceIds": [
+            "uidai",
+            "tax",
+            "voters"
+          ],
+          "keywords": [
+            "Aadhar Aadhaar PAN EPIC identity"
+          ]
+        },
+        {
+          "id": "agriculture",
+          "label": "Agriculture",
+          "contextLabel": "Explore",
+          "description": "Find farmer services and agricultural market information.",
+          "sourceIds": [
+            "agri",
+            "pmkisan",
+            "agmark"
+          ],
+          "keywords": [
+            "farmer mandi agriculture"
+          ]
+        },
+        {
+          "id": "education",
+          "label": "Education",
+          "contextLabel": "Explore",
+          "description": "Find education and scholarship services.",
+          "sourceIds": [
+            "edu",
+            "scholar",
+            "digilocker"
+          ],
+          "keywords": [
+            "school university exam scholarship"
+          ]
+        },
+        {
+          "id": "health",
+          "label": "Health",
+          "contextLabel": "Explore",
+          "description": "Find health services, hospital information and blood bank resources.",
+          "sourceIds": [
+            "health",
+            "blood",
+            "nha"
+          ],
+          "keywords": [
+            "hospital blood bank Ayushman"
+          ]
+        },
+        {
+          "id": "employment",
+          "label": "Employment",
+          "contextLabel": "Explore",
+          "description": "Find career and skill services.",
+          "sourceIds": [
+            "ncs",
+            "skill",
+            "labour"
+          ],
+          "keywords": [
+            "job employment skills"
+          ]
+        },
+        {
+          "id": "pension",
+          "label": "Pension",
+          "contextLabel": "Explore",
+          "description": "Find provident fund, pension and life certificate services.",
+          "sourceIds": [
+            "epfo",
+            "life",
+            "pfrda"
+          ],
+          "keywords": [
+            "EPF UAN NPS pension Jeevan Pramaan"
+          ]
+        },
+        {
+          "id": "transport",
+          "label": "Transport",
+          "contextLabel": "Explore",
+          "description": "Find driving licence, vehicle registration and railway services.",
+          "sourceIds": [
+            "parivahan",
+            "rail"
+          ],
+          "keywords": [
+            "DL RC train driving licence"
+          ]
+        },
+        {
+          "id": "housing",
+          "label": "Housing",
+          "contextLabel": "Explore",
+          "description": "Find housing programme and municipal service resources.",
+          "sourceIds": [
+            "mohua",
+            "pmay",
+            "india"
+          ],
+          "keywords": [
+            "property municipality housing"
+          ]
+        },
+        {
+          "id": "utilities",
+          "label": "Utilities",
+          "contextLabel": "Explore",
+          "description": "Find utility bill and water service information at official portals.",
+          "sourceIds": [
+            "umang",
+            "jal",
+            "india"
+          ],
+          "keywords": [
+            "electricity water gas utility bill"
+          ]
+        },
+        {
+          "id": "taxation",
+          "label": "Taxation",
+          "contextLabel": "Explore",
+          "description": "Find official income tax and GST services.",
+          "sourceIds": [
+            "tax",
+            "gst"
+          ],
+          "keywords": [
+            "income tax GST PAN"
+          ]
+        },
+        {
+          "id": "business",
+          "label": "Business",
+          "contextLabel": "Explore",
+          "description": "Find registrations and business support services.",
+          "sourceIds": [
+            "mca",
+            "udyam",
+            "fssai",
+            "startup"
+          ],
+          "keywords": [
+            "company business licence MSME"
+          ]
+        },
+        {
+          "id": "justice",
+          "label": "Justice",
+          "contextLabel": "Explore",
+          "description": "Find court, legal support and public grievance services.",
+          "sourceIds": [
+            "courts",
+            "law",
+            "grievance"
+          ],
+          "keywords": [
+            "case grievance complaint court"
+          ]
+        },
+        {
+          "id": "citizenship",
+          "label": "Citizenship",
+          "contextLabel": "Explore",
+          "description": "Find passport and consular service information.",
+          "sourceIds": [
+            "passport",
+            "mea"
+          ],
+          "keywords": [
+            "passport visa consular"
+          ]
+        },
+        {
+          "id": "welfare",
+          "label": "Welfare",
+          "contextLabel": "Explore",
+          "description": "Find food security and social welfare information.",
+          "sourceIds": [
+            "nfsa",
+            "schemes",
+            "social"
+          ],
+          "keywords": [
+            "ration card PDS welfare"
+          ]
+        },
+        {
+          "id": "government",
+          "label": "Government",
+          "contextLabel": "Explore",
+          "description": "Find ministry, department and public contact directories.",
+          "sourceIds": [
+            "india",
+            "umang",
+            "grievance"
+          ],
+          "keywords": [
+            "ministry government contact"
+          ]
+        },
+        {
+          "id": "datasets",
+          "label": "Datasets",
+          "contextLabel": "Discover",
+          "description": "Find government data catalogues and public statistical resources.",
+          "sourceIds": [
+            "ogd",
+            "ndap",
+            "mospi"
+          ],
+          "keywords": [
+            "open data datasets statistics"
+          ]
+        },
+        {
+          "id": "apis",
+          "label": "APIs",
+          "contextLabel": "Discover",
+          "description": "Explore API Setu publishers and integration documentation; access requires applicable approvals.",
+          "sourceIds": [
+            "setu",
+            "setudocs"
+          ],
+          "keywords": [
+            "API Setu API directory subscription"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "registry",
+      "name": "Registry",
+      "description": "Find official business, professional and institutional registers and verification services.",
+      "placeholder": "Search registrations and institutions…",
+      "tabs": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "contextLabel": "Discover",
+          "description": "Find authoritative public business and institution registers.",
+          "sourceIds": [
+            "mca",
+            "gstsearch",
+            "udyam"
+          ],
+          "keywords": [
+            "business verification registry"
+          ]
+        },
+        {
+          "id": "companies",
+          "label": "Companies",
+          "contextLabel": "Search",
+          "description": "Find official company master data and filings using MCA.",
+          "sourceIds": [
+            "mca"
+          ],
+          "keywords": [
+            "CIN company name corporate registration"
+          ]
+        },
+        {
+          "id": "llp",
+          "label": "LLP",
+          "contextLabel": "Search",
+          "description": "Find limited liability partnership information at MCA.",
+          "sourceIds": [
+            "mca"
+          ],
+          "keywords": [
+            "LLPIN partnership"
+          ]
+        },
+        {
+          "id": "gst",
+          "label": "GST",
+          "contextLabel": "Verify",
+          "description": "Open the official GST taxpayer verification service.",
+          "sourceIds": [
+            "gstsearch",
+            "gst"
+          ],
+          "keywords": [
+            "GSTIN taxpayer"
+          ]
+        },
+        {
+          "id": "msme",
+          "label": "MSME",
+          "contextLabel": "Verify",
+          "description": "Open the official Udyam registration and verification services.",
+          "sourceIds": [
+            "udyam"
+          ],
+          "keywords": [
+            "MSME Udyam registration"
+          ]
+        },
+        {
+          "id": "fssai",
+          "label": "FSSAI",
+          "contextLabel": "Verify",
+          "description": "Find official food business licensing information.",
+          "sourceIds": [
+            "fssai"
+          ],
+          "keywords": [
+            "food safety licence FSSAI"
+          ]
+        },
+        {
+          "id": "startups",
+          "label": "Startups",
+          "contextLabel": "Explore",
+          "description": "Find official recognition and startup information.",
+          "sourceIds": [
+            "startup"
+          ],
+          "keywords": [
+            "DPIIT startup"
+          ]
+        },
+        {
+          "id": "ngos",
+          "label": "NGOs",
+          "contextLabel": "Explore",
+          "description": "Find voluntary organization information via NGO Darpan.",
+          "sourceIds": [
+            "ngo"
+          ],
+          "keywords": [
+            "NGO trust society"
+          ]
+        },
+        {
+          "id": "banks",
+          "label": "Banks",
+          "contextLabel": "Explore",
+          "description": "Find RBI regulated banking information.",
+          "sourceIds": [
+            "rbimain",
+            "rbi"
+          ],
+          "keywords": [
+            "bank regulated lender"
+          ]
+        },
+        {
+          "id": "institutions",
+          "label": "Institutions",
+          "contextLabel": "Explore",
+          "description": "Find government and educational institution directories.",
+          "sourceIds": [
+            "india",
+            "edu"
+          ],
+          "keywords": [
+            "university institution"
+          ]
+        },
+        {
+          "id": "professionals",
+          "label": "Professionals",
+          "contextLabel": "Explore",
+          "description": "Find official professional regulators and registers.",
+          "sourceIds": [
+            "nmc",
+            "icai"
+          ],
+          "keywords": [
+            "doctor chartered accountant professional"
+          ]
+        },
+        {
+          "id": "licences",
+          "label": "Licences",
+          "contextLabel": "Explore",
+          "description": "Find applicable licence and registration authorities.",
+          "sourceIds": [
+            "fssai",
+            "parivahan",
+            "india"
+          ],
+          "keywords": [
+            "licence permit registration"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yojana",
+      "name": "Yojana",
+      "description": "Discover government schemes by topic and use official portals to check eligibility, benefits and applications.",
+      "placeholder": "Find schemes and benefits…",
+      "tabs": [
+        {
+          "id": "all-schemes",
+          "label": "All Schemes",
+          "contextLabel": "Discover",
+          "description": "Explore central and state schemes on the official myScheme catalogue.",
+          "sourceIds": [
+            "schemes",
+            "schemehome"
+          ],
+          "keywords": [
+            "benefits central state UT"
+          ]
+        },
+        {
+          "id": "agriculture-and-rural",
+          "label": "Agriculture & Rural",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-agriculture-and-rural",
+            "pmkisan",
+            "agri",
+            "rural"
+          ],
+          "keywords": [
+            "Agriculture,Rural & Environment"
+          ]
+        },
+        {
+          "id": "banking-and-insurance",
+          "label": "Banking & Insurance",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-banking-and-insurance",
+            "pmjdy",
+            "pfrda"
+          ],
+          "keywords": [
+            "Banking,Financial Services and Insurance"
+          ]
+        },
+        {
+          "id": "business",
+          "label": "Business",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-business",
+            "mudra",
+            "startup"
+          ],
+          "keywords": [
+            "Business & Entrepreneurship"
+          ]
+        },
+        {
+          "id": "education",
+          "label": "Education",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-education",
+            "scholar",
+            "edu"
+          ],
+          "keywords": [
+            "Education & Learning"
+          ]
+        },
+        {
+          "id": "health",
+          "label": "Health",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-health",
+            "nha",
+            "health"
+          ],
+          "keywords": [
+            "Health & Wellness"
+          ]
+        },
+        {
+          "id": "housing",
+          "label": "Housing",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-housing",
+            "pmay",
+            "pmayg"
+          ],
+          "keywords": [
+            "Housing & Shelter"
+          ]
+        },
+        {
+          "id": "law-and-safety",
+          "label": "Law & Safety",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-law-and-safety",
+            "law",
+            "grievance"
+          ],
+          "keywords": [
+            "Public Safety,Law & Justice"
+          ]
+        },
+        {
+          "id": "science-and-technology",
+          "label": "Science & Technology",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-science-and-technology",
+            "dst"
+          ],
+          "keywords": [
+            "Science, IT & Communications"
+          ]
+        },
+        {
+          "id": "skills-and-employment",
+          "label": "Skills & Employment",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-skills-and-employment",
+            "skill",
+            "ncs"
+          ],
+          "keywords": [
+            "Skills & Employment"
+          ]
+        },
+        {
+          "id": "social-welfare",
+          "label": "Social Welfare",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-social-welfare",
+            "social",
+            "rural"
+          ],
+          "keywords": [
+            "Social welfare & Empowerment"
+          ]
+        },
+        {
+          "id": "sports-and-culture",
+          "label": "Sports & Culture",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-sports-and-culture",
+            "sports",
+            "culture"
+          ],
+          "keywords": [
+            "Sports & Culture"
+          ]
+        },
+        {
+          "id": "transport",
+          "label": "Transport",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-transport",
+            "infra",
+            "parivahan"
+          ],
+          "keywords": [
+            "Transport & Infrastructure"
+          ]
+        },
+        {
+          "id": "travel-and-tourism",
+          "label": "Travel & Tourism",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-travel-and-tourism",
+            "tourism"
+          ],
+          "keywords": [
+            "Travel & Tourism"
+          ]
+        },
+        {
+          "id": "utilities",
+          "label": "Utilities",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-utilities",
+            "jal",
+            "ujjwala"
+          ],
+          "keywords": [
+            "Utility & Sanitation"
+          ]
+        },
+        {
+          "id": "women-and-child",
+          "label": "Women & Child",
+          "contextLabel": "Explore",
+          "description": "Find relevant schemes and their current rules on the official portal.",
+          "sourceIds": [
+            "scheme-women-and-child",
+            "wcd"
+          ],
+          "keywords": [
+            "Women and Child"
+          ]
+        },
+        {
+          "id": "eligibility",
+          "label": "Eligibility",
+          "contextLabel": "Check",
+          "description": "Use myScheme to check age, state, beneficiary and scheme-specific criteria. Bharat Search does not decide eligibility or collect those details.",
+          "sourceIds": [
+            "schemehome",
+            "schemes"
+          ],
+          "keywords": [
+            "eligibility state beneficiary documents apply"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intellect",
+      "name": "Intellect",
+      "description": "Find patents, trademarks, designs and related intellectual property information at official sources.",
+      "placeholder": "Search intellectual property…",
+      "tabs": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "contextLabel": "Discover",
+          "description": "Find official Indian and international intellectual property resources.",
+          "sourceIds": [
+            "iphome",
+            "ip",
+            "wipo"
+          ],
+          "keywords": [
+            "IP intellectual property"
+          ]
+        },
+        {
+          "id": "patents",
+          "label": "Patents",
+          "contextLabel": "Search",
+          "description": "Open official patent public search and filing information.",
+          "sourceIds": [
+            "ip",
+            "epo",
+            "wipo"
+          ],
+          "keywords": [
+            "patent invention publication"
+          ]
+        },
+        {
+          "id": "trademarks",
+          "label": "Trademarks",
+          "contextLabel": "Search",
+          "description": "Find official trademark public search and guidance.",
+          "sourceIds": [
+            "ip",
+            "iphome"
+          ],
+          "keywords": [
+            "trademark brand logo"
+          ]
+        },
+        {
+          "id": "designs",
+          "label": "Designs",
+          "contextLabel": "Search",
+          "description": "Find industrial design search and registration information.",
+          "sourceIds": [
+            "ip",
+            "iphome"
+          ],
+          "keywords": [
+            "industrial design"
+          ]
+        },
+        {
+          "id": "copyright",
+          "label": "Copyright",
+          "contextLabel": "Search",
+          "description": "Find official copyright information and search services.",
+          "sourceIds": [
+            "copyright",
+            "ip"
+          ],
+          "keywords": [
+            "copyright works"
+          ]
+        },
+        {
+          "id": "gi-tags",
+          "label": "GI Tags",
+          "contextLabel": "Explore",
+          "description": "Find geographical indication information at IP India.",
+          "sourceIds": [
+            "iphome",
+            "ip"
+          ],
+          "keywords": [
+            "GI geographical indication"
+          ]
+        },
+        {
+          "id": "journals",
+          "label": "Journals",
+          "contextLabel": "Review",
+          "description": "Find published intellectual property journals and notices.",
+          "sourceIds": [
+            "iphome"
+          ],
+          "keywords": [
+            "IP journal trademark journal"
+          ]
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "contextLabel": "Check",
+          "description": "Use official IP status tools for an application.",
+          "sourceIds": [
+            "ip",
+            "iphome"
+          ],
+          "keywords": [
+            "application number status"
+          ]
+        },
+        {
+          "id": "international",
+          "label": "International",
+          "contextLabel": "Explore",
+          "description": "Find international intellectual property databases and authorities.",
+          "sourceIds": [
+            "wipo",
+            "epo"
+          ],
+          "keywords": [
+            "WIPO EPO international patent"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "geography",
+      "name": "Geography",
+      "description": "Explore India by administrative region, local government, postal information and maps.",
+      "placeholder": "Search places, districts, PIN codes…",
+      "tabs": [
+        {
+          "id": "india",
+          "label": "India",
+          "contextLabel": "Explore",
+          "description": "Find national geography and population resources.",
+          "sourceIds": [
+            "census",
+            "india",
+            "bhuvan"
+          ],
+          "keywords": [
+            "India country map"
+          ]
+        },
+        {
+          "id": "states-and-uts",
+          "label": "States & UTs",
+          "contextLabel": "Explore",
+          "description": "Find state and union territory directories and codes.",
+          "sourceIds": [
+            "lgd",
+            "lgddata",
+            "census"
+          ],
+          "keywords": [
+            "states UT West Bengal Delhi"
+          ]
+        },
+        {
+          "id": "districts",
+          "label": "Districts",
+          "contextLabel": "Explore",
+          "description": "Find official district identifiers and datasets.",
+          "sourceIds": [
+            "lgd",
+            "lgddata",
+            "census"
+          ],
+          "keywords": [
+            "district Kolkata Howrah"
+          ]
+        },
+        {
+          "id": "subdistricts",
+          "label": "Subdistricts",
+          "contextLabel": "Explore",
+          "description": "Find administrative subdivisions and their official codes.",
+          "sourceIds": [
+            "lgd",
+            "lgddata"
+          ],
+          "keywords": [
+            "tehsil taluk subdistrict"
+          ]
+        },
+        {
+          "id": "blocks",
+          "label": "Blocks",
+          "contextLabel": "Explore",
+          "description": "Find development blocks in the local government directory.",
+          "sourceIds": [
+            "lgd",
+            "lgddata"
+          ],
+          "keywords": [
+            "block development"
+          ]
+        },
+        {
+          "id": "villages",
+          "label": "Villages",
+          "contextLabel": "Explore",
+          "description": "Find village directories and census resources.",
+          "sourceIds": [
+            "lgd",
+            "lgddata",
+            "census"
+          ],
+          "keywords": [
+            "village rural"
+          ]
+        },
+        {
+          "id": "panchayats",
+          "label": "Panchayats",
+          "contextLabel": "Explore",
+          "description": "Find rural local body codes and information.",
+          "sourceIds": [
+            "lgd",
+            "lgddata"
+          ],
+          "keywords": [
+            "gram panchayat local body"
+          ]
+        },
+        {
+          "id": "municipalities",
+          "label": "Municipalities",
+          "contextLabel": "Explore",
+          "description": "Find urban local body directory information.",
+          "sourceIds": [
+            "lgd",
+            "lgddata",
+            "mohua"
+          ],
+          "keywords": [
+            "municipal corporation urban"
+          ]
+        },
+        {
+          "id": "pin-codes",
+          "label": "PIN Codes",
+          "contextLabel": "Search",
+          "description": "Use India Post to find postal PIN codes.",
+          "sourceIds": [
+            "post",
+            "lgddata"
+          ],
+          "keywords": [
+            "pincode postal zip"
+          ]
+        },
+        {
+          "id": "constituencies",
+          "label": "Constituencies",
+          "contextLabel": "Explore",
+          "description": "Find electoral constituency information.",
+          "sourceIds": [
+            "eci",
+            "voters"
+          ],
+          "keywords": [
+            "election assembly parliamentary"
+          ]
+        },
+        {
+          "id": "odop",
+          "label": "ODOP",
+          "contextLabel": "Discover",
+          "description": "Explore One District One Product information at the National Portal.",
+          "sourceIds": [
+            "odop",
+            "india"
+          ],
+          "keywords": [
+            "ODOP local product district"
+          ]
+        },
+        {
+          "id": "maps",
+          "label": "Maps",
+          "contextLabel": "Visualize",
+          "description": "Open official geospatial services and census mapping resources.",
+          "sourceIds": [
+            "bhuvan",
+            "census"
+          ],
+          "keywords": [
+            "map GIS geography"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "statistics",
+      "name": "Statistics",
+      "description": "Find authoritative national, state and sectoral statistical datasets and survey resources.",
+      "placeholder": "Search statistics and datasets…",
+      "tabs": [
+        {
+          "id": "overview",
+          "label": "Overview",
+          "contextLabel": "Discover",
+          "description": "Find official statistical data catalogues and dashboards.",
+          "sourceIds": [
+            "mospi",
+            "ogd",
+            "ndap"
+          ],
+          "keywords": [
+            "statistics indicators"
+          ]
+        },
+        {
+          "id": "population",
+          "label": "Population",
+          "contextLabel": "Measure",
+          "description": "Find population and demographic tables.",
+          "sourceIds": [
+            "census",
+            "mospi",
+            "ndap"
+          ],
+          "keywords": [
+            "population demographic"
+          ]
+        },
+        {
+          "id": "households",
+          "label": "Households",
+          "contextLabel": "Measure",
+          "description": "Find household surveys and consumption datasets.",
+          "sourceIds": [
+            "mospi",
+            "micro",
+            "census"
+          ],
+          "keywords": [
+            "household consumption survey"
+          ]
+        },
+        {
+          "id": "education",
+          "label": "Education",
+          "contextLabel": "Measure",
+          "description": "Find school and education statistics.",
+          "sourceIds": [
+            "udise",
+            "edu",
+            "ndap"
+          ],
+          "keywords": [
+            "enrolment literacy school"
+          ]
+        },
+        {
+          "id": "health",
+          "label": "Health",
+          "contextLabel": "Measure",
+          "description": "Find public health statistics and indicators.",
+          "sourceIds": [
+            "health",
+            "mospi",
+            "ndap"
+          ],
+          "keywords": [
+            "health mortality nutrition"
+          ]
+        },
+        {
+          "id": "agriculture",
+          "label": "Agriculture",
+          "contextLabel": "Measure",
+          "description": "Find crop, production and agricultural datasets.",
+          "sourceIds": [
+            "agri",
+            "ogd",
+            "ndap"
+          ],
+          "keywords": [
+            "crop yield agriculture"
+          ]
+        },
+        {
+          "id": "industry",
+          "label": "Industry",
+          "contextLabel": "Measure",
+          "description": "Find industry statistics and surveys.",
+          "sourceIds": [
+            "mospi",
+            "esdata",
+            "ndap"
+          ],
+          "keywords": [
+            "factories ASI"
+          ]
+        },
+        {
+          "id": "labour",
+          "label": "Labour",
+          "contextLabel": "Measure",
+          "description": "Find labour force and employment statistics.",
+          "sourceIds": [
+            "mospi",
+            "labour",
+            "ndap"
+          ],
+          "keywords": [
+            "employment PLFS"
+          ]
+        },
+        {
+          "id": "energy",
+          "label": "Energy",
+          "contextLabel": "Measure",
+          "description": "Find energy and electricity statistics.",
+          "sourceIds": [
+            "cea",
+            "mospi",
+            "ogd"
+          ],
+          "keywords": [
+            "electricity power energy"
+          ]
+        },
+        {
+          "id": "environment",
+          "label": "Environment",
+          "contextLabel": "Measure",
+          "description": "Find environmental statistics and pollution resources.",
+          "sourceIds": [
+            "mospi",
+            "cpcb",
+            "ogd"
+          ],
+          "keywords": [
+            "rainfall environment pollution"
+          ]
+        },
+        {
+          "id": "infrastructure",
+          "label": "Infrastructure",
+          "contextLabel": "Measure",
+          "description": "Find infrastructure and public investment datasets.",
+          "sourceIds": [
+            "ogd",
+            "ndap",
+            "infra"
+          ],
+          "keywords": [
+            "road infrastructure"
+          ]
+        },
+        {
+          "id": "crime",
+          "label": "Crime",
+          "contextLabel": "Measure",
+          "description": "Find official published crime statistics.",
+          "sourceIds": [
+            "ncrb",
+            "ogd"
+          ],
+          "keywords": [
+            "crime NCRB"
+          ]
+        },
+        {
+          "id": "tourism",
+          "label": "Tourism",
+          "contextLabel": "Measure",
+          "description": "Find published tourism statistics.",
+          "sourceIds": [
+            "tourism",
+            "ogd"
+          ],
+          "keywords": [
+            "tourist arrivals"
+          ]
+        },
+        {
+          "id": "states",
+          "label": "States",
+          "contextLabel": "Compare",
+          "description": "Find comparable state-level statistical resources.",
+          "sourceIds": [
+            "mospi",
+            "ndap",
+            "ogd"
+          ],
+          "keywords": [
+            "state comparison"
+          ]
+        },
+        {
+          "id": "surveys",
+          "label": "Surveys",
+          "contextLabel": "Explore",
+          "description": "Find official survey metadata and microdata access.",
+          "sourceIds": [
+            "micro",
+            "mospi"
+          ],
+          "keywords": [
+            "NSS survey microdata"
+          ]
+        },
+        {
+          "id": "data-catalogue",
+          "label": "Data Catalogue",
+          "contextLabel": "Download",
+          "description": "Browse and download datasets from official catalogues.",
+          "sourceIds": [
+            "ogd",
+            "mospi",
+            "ndap",
+            "esdata"
+          ],
+          "keywords": [
+            "CSV Excel download data catalogue"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -218,6 +218,54 @@
       "description": "A planned invoice creation tool for preparing and sharing professional invoices."
     },
     {
+      "path": "/bharat-search/indices",
+      "group": "services",
+      "name": "Indices",
+      "description": "Discover Indian market information, securities and exchange disclosures through authoritative sources."
+    },
+    {
+      "path": "/bharat-search/economy",
+      "group": "services",
+      "name": "Economy",
+      "description": "Find official Indian economic indicators, monetary policy and fiscal publications."
+    },
+    {
+      "path": "/bharat-search/jan-suvidha",
+      "group": "services",
+      "name": "Jan Suvidha",
+      "description": "Discover public services, government departments and official information portals across Bharat."
+    },
+    {
+      "path": "/bharat-search/registry",
+      "group": "services",
+      "name": "Registry",
+      "description": "Find official business, professional and institutional registers and verification services."
+    },
+    {
+      "path": "/bharat-search/yojana",
+      "group": "services",
+      "name": "Yojana",
+      "description": "Discover government schemes by topic and use official portals to check eligibility, benefits and applications."
+    },
+    {
+      "path": "/bharat-search/intellect",
+      "group": "services",
+      "name": "Intellect",
+      "description": "Find patents, trademarks, designs and related intellectual property information at official sources."
+    },
+    {
+      "path": "/bharat-search/geography",
+      "group": "services",
+      "name": "Geography",
+      "description": "Explore India by administrative region, local government, postal information and maps."
+    },
+    {
+      "path": "/bharat-search/statistics",
+      "group": "services",
+      "name": "Statistics",
+      "description": "Find authoritative national, state and sectoral statistical datasets and survey resources."
+    },
+    {
       "path": "/expo-week",
       "group": "services",
       "name": "Expo Week",
