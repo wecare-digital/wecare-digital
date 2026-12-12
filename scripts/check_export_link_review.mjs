@@ -9,3 +9,8 @@ assert.deepEqual(reviewExportLinks('shop/item/index.html',links,routes),{checked
 console.log('Static export-link review contract passed');
 
 assert.deepEqual(reviewExportLinks('index.html',['javascript:alert(1)','data:text/html,hello','https://user:pass@example.com/','tel:+12025550123','mailto:hello@example.com','https://example.com/'],routes),{checked:0,external:3,dynamic:0,unresolved:['Unsafe link protocol or credentials']});
+
+// The verified S3-hosted sample is routed by the existing CDN, not a static page.
+const sample='/get/secure/d/public/nano-climate/historical-report-sample.html';
+assert.deepEqual(reviewExportLinks('atmos/nano-climate/index.html',[sample,'https://wecare.digital'+sample],routes),{checked:0,external:0,dynamic:2,unresolved:[]});
+assert.deepEqual(reviewExportLinks('atmos/nano-climate/index.html',[sample+'?unexpected=1',sample+'#unexpected','/get/secure/u/mattercount/evidence/v1/private.pdf','/get/secure/d/public/nano-climate/unknown.html'],routes),{checked:3,external:0,dynamic:0,unresolved:['/get/secure/d/public/nano-climate/historical-report-sample.html','/get/secure/d/public/nano-climate/unknown.html','/get/secure/u/mattercount/evidence/v1/private.pdf']});
