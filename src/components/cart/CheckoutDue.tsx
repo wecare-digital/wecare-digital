@@ -251,7 +251,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
   };
 
   return <><Head><title>{ requestPage ? "Request" : "Invoice checkout" } | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { frame: "Invoice", words: PUBLIC_TASK_HERO_WORDS.invoice, decorativeRotation: true } ) } compact mobileFoundation>
+    <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { badgeLabel: "Invoice", frame: "Invoice", words: PUBLIC_TASK_HERO_WORDS.invoice, decorativeRotation: true } ) } compact mobileFoundation>
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <p role="status">Opening sign in…</p> }

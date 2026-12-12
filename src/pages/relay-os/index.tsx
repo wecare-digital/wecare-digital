@@ -265,8 +265,7 @@ response = requests.post(
           mobileFoundation
           ariaLabel="Relay OS"
           badgeLabel="Relay OS by WECARE.DIGITAL"
-          frame="Run customer conversations"
-          pillPrefix="across"
+          frame="Run customer conversations across"
           words={ cycleWords }
           sub={ <>One customer layer for messaging, AI agents and automation—connected across every channel.</> }
           visual={ (

@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PageMeta from '../../components/PageMeta';
+import RotatingHero from '../../components/RotatingHero';
+import { homeHeroWords } from '../../lib/publicHeroRotation';
 import PublicControlShelf from '../../components/public/PublicControlShelf';
 import { PUBLIC_CONTROL_SELECTION_EVENT, readMatterCountTool } from '../../lib/publicControlRoutes';
 import EnergyCalculator from '../../components/greenLedger/EnergyCalculator';
@@ -136,7 +138,10 @@ export default function MatterCountPage() {
     <>
       <PageMeta title={ `${PRODUCT_NAME} | WECARE.DIGITAL` } description="Scope 1, 2 and 3 activity inventories, energy savings, water and waste records, permits, CBAM supplier data and evidence cases in one workspace." path={ MATTERCOUNT_PATH } />
       <main className="gl-page mc-page">
-        <h1>{ PRODUCT_NAME }</h1>
+        <div className="mc-hero gl-no-print"><RotatingHero insideMain compact mobileFoundation ariaLabel={ PRODUCT_NAME }
+          badgeLabel={ PRODUCT_NAME + ' by WECARE.DIGITAL' } frame="Understand your"
+          words={ homeHeroWords(['Emissions','Energy','Footprint','Reporting']) }
+          sub="Explore environmental measurements and sustainability records." /></div>
         <p className="mc-privacy">Free, no login. The tools run in your browser and nothing you enter leaves this device unless you sign in and choose to save a private copy. Results are estimates from your figures, not an audit or certification.</p>
         <PublicControlShelf items={ TABS } activeTab={ active } onChange={ id => {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
@@ -171,7 +176,9 @@ export default function MatterCountPage() {
         } ) }
       </main>
       <style jsx>{`
-        .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--space-4)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
+        .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--public-hero-top)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
+        .mc-hero :global(.rh-shell){padding-top:0;min-height:0}
+        .mc-hero :global(.rh-layout){padding:0 0 var(--public-hero-section-gap);max-width:none}
         .mc-privacy{margin:0 0 var(--public-card-padding);max-width:var(--public-reading-max);color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
         h1{margin:0 0 var(--space-2);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
         .mc-page :global(.gl-wrap){padding:var(--public-card-padding) 0 0}
