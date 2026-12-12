@@ -5,9 +5,9 @@ import directory from '../src/content/bharatSearch.json' with { type: 'json' };
 import { publicControlShareUrl } from '../src/lib/publicControlRoutes.ts';
 
 const read = path => readFileSync(path, 'utf8');
-test('approved eight pages, 125 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
-  assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','intellect','geography','statistics']);
-  assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,26,16]);
+test('approved eight pages, 126 tabs, no research route; every tab identifies a known HTTPS publisher', () => {
+  assert.deepEqual(directory.pages.map(p=>p.id), ['indices','economy','jan-suvidha','registry','yojana','ip','geography','statistics']);
+  assert.deepEqual(directory.pages.map(p=>p.tabs.length), [14,12,19,12,17,9,27,16]);
   for (const p of directory.pages) {
     assert.equal(new Set(p.tabs.map(t=>t.id)).size,p.tabs.length);
     const path='/bharat-search/'+p.id;
@@ -46,4 +46,24 @@ test('on-page results reuse V14 without redirects or private record collection',
   assert.doesNotMatch(source,/\bfetch\s*\(|localStorage|sessionStorage|dangerouslySetInnerHTML/);
   assert.equal(directory.pages.find(p=>p.id==='yojana').tabs.length,17);
   assert.equal(directory.pages.find(p=>p.id==='jan-suvidha').tabs.length,19);
+});
+
+test('IP route replaces Intellect; district and GI products share the existing ODOP topic; tourism is separate',()=>{
+  assert.ok(!existsSync('src/pages/bharat-search/intellect.tsx'));
+  for(const file of ['src/pages/_app.tsx','scripts/generate-sitemap.js','scripts/generate-public-pages.js','src/lib/publicNavigation.ts','src/content/breadcrumbTrails.ts','src/content/publicPolicyDetails.ts','config/public-pages.json']) assert.ok(!read(file).includes('/bharat-search/intellect'),file+' retired route');
+  const nav=read('src/lib/publicNavigation.ts');
+  assert.ok(nav.indexOf("label: 'Bharat Search'")>nav.indexOf("label: 'GetKosh'"));
+  const ip=directory.pages.find(p=>p.id==='ip');
+  assert.equal(ip.name,'IP');
+  assert.ok(ip.tabs.some(t=>t.id==='gi-tags'&&t.sourceIds.includes('gi-register')));
+  const geo=directory.pages.find(p=>p.id==='geography');
+  assert.deepEqual(geo.tabs.slice(-3).map(t=>[t.id,t.label]),[['odop','District Product'],['tourism','Tourism'],['maps','Maps']]);
+  const district=geo.tabs.find(t=>t.id==='odop');
+  assert.ok(district.sourceIds.includes('odop')&&district.sourceIds.includes('gi-register'));
+  assert.ok(district.keywords.includes('GI products'));
+  assert.ok(!geo.tabs.some(t=>['gi-products','product-trails','one-product-one-destination'].includes(t.id)));
+  const c='https://wecare.digital/bharat-search/geography/';
+  assert.equal(publicControlShareUrl(c,c+'?tab=odop'),c+'?tab=odop');
+  assert.equal(publicControlShareUrl(c,c+'?tab=tourism'),c+'?tab=tourism');
+  assert.equal(publicControlShareUrl('https://wecare.digital/bharat-search/ip/','https://wecare.digital/bharat-search/ip/?tab=gi-tags&state=west-bengal&query=private'),'https://wecare.digital/bharat-search/ip/?tab=gi-tags&state=west-bengal');
 });
