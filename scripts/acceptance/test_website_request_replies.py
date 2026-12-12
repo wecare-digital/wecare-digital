@@ -143,7 +143,6 @@ def test_bounded_incomplete_index_not_reported_empty():
 
 
 def test_application_snapshot_owner_consent_version_and_revision(monkeypatch):
-    import json
     from lambda_utils.ecommerce import request_applications as app
     row = track()
     keys, orders, submissions = stores([row])
@@ -151,10 +150,12 @@ def test_application_snapshot_owner_consent_version_and_revision(monkeypatch):
     keys.put_item = lambda Item, **kwargs: keys.rows.update({Item["orderId"]: deepcopy(Item)})
     base = dict(order=NUMBER, reference=row["submissionId"], response=REPLY_ID)
 
+    payments = []
     def call(op, staff=False, customer=OWNER, **params):
         submissions.pages = [{"Items": [{"submissionId": row["submissionId"]}]}]
         return app.execute(dict(base, op=op, **params), keys, orders, submissions, vault,
-                           actor=STAFF if staff else None, customer=None if staff else customer)
+                           actor=STAFF if staff else None, customer=None if staff else customer,
+                           checkout=lambda *args: payments.append(args))
 
     raw = dict(title="Apply", fields=[dict(type="consent", label="Confirm")])
     publish = dict(forms=[raw], text="Please complete", fileId="file")
@@ -179,13 +180,16 @@ def test_application_snapshot_owner_consent_version_and_revision(monkeypatch):
         call("save", version=version, revision=0, answers=[True])
     with pytest.raises(ValueError):
         call("quote", version=version, revision=1, answers=[False])
-    monkeypatch.delenv("REQUEST_APPLICATION_PRICING", raising=False)
-    assert app.quote(version) is None
-    policy = {"tax": "exclusive", "gstBasisPoints": 1800, "charges": [{"label": "Test", "paise": 100}]}
-    monkeypatch.setenv("REQUEST_APPLICATION_PRICING", json.dumps({version: policy}))
     result = call("quote", version=version, revision=1, answers=[True], totalPaise=1)
-    assert result["quote"]["totalPaise"] == 23600
-    assert result["quote"]["lines"][0]["paise"] == 19900
+    assert result["quote"]["totalPaise"] == 29099
+    assert [l["paise"] for l in result["quote"]["lines"]] == [19900, 3582, -117, 4900, 707, 127]
+    with pytest.raises(ValueError):
+        call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=1)
+    with pytest.raises(ValueError):
+        call("pay", version=version, revision=2, answers=[False], expectedTotalPaise=29099)
+    assert not payments
+    call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=29099)
+    assert payments[0][2]["response"] == REPLY_ID and payments[0][3] == 29099
 
 
 def test_upload_projection_excludes_private_paths():

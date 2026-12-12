@@ -1,8 +1,7 @@
-"""Order-bound response attachments. No payment authority in this module."""
+"""Order-bound response attachments. Customer payments use the verified website request rail."""
 import datetime
 import hashlib
 import json
-import os
 import re
 import time
 
@@ -59,22 +58,39 @@ def validate(form, answers, complete):
     require(len(json.dumps(answers)) <= 16000)
 
 
-def quote(version):
-    policy = json.loads(os.getenv("REQUEST_APPLICATION_PRICING", "{}")).get(version)
-    if not policy:
+APPLICATION_BASE = 19900
+
+
+def quote():
+    from . import unified_pricing
+    parts = unified_pricing.price_components(APPLICATION_BASE)
+    lines = [
+        ("Application", parts["itemSubtotalPaise"]),
+        ("GST (18%)", parts["supplyGstPaise"]),
+        ("Delight", -parts["delightPaise"]),
+        ("Express", parts["expressPaise"]),
+        ("Convenience fee", parts["convenienceFeePaise"]),
+        ("GST on convenience fee (18%)", parts["convenienceGstPaise"]),
+    ]
+    return dict(currency="INR", lines=[dict(label=k, paise=v) for k, v in lines],
+                tax="exclusive", totalPaise=parts["totalPayablePaise"])
+
+
+def payment_state(keys, attempts, submissions, owner, oid, number, request_key):
+    from . import website_submit_request as rail
+    click = rail._read(keys, "orderId", rail._click_id(owner, request_key))
+    if not click:
         return None
-    require(policy["tax"] in ("inclusive", "exclusive"))
-    lines = [{"label": "Application", "paise": 19900}]
-    for charge in policy["charges"]:
-        amount = charge["paise"]
-        require(type(amount) is int and 0 < amount <= 10000000)
-        lines.append(dict(label=label(charge["label"]), paise=amount))
-    if policy["tax"] == "exclusive":
-        rate = policy["gstBasisPoints"]
-        require(type(rate) is int and 0 <= rate <= 10000)
-        lines.append(dict(label="GST", paise=(sum(x["paise"] for x in lines)*rate+5000)//10000))
-    return dict(currency="INR", lines=lines, tax=policy["tax"],
-                totalPaise=sum(x["paise"] for x in lines))
+    require(click.get("customerId") == owner and click.get("selectedOrderId") == oid
+            and click.get("selectedOrderNumber") == number and click.get("requestKey") == request_key)
+    attempt = rail._owned_attempt(attempts, click)
+    if not attempt:
+        return "pending"
+    require(attempt.get("applicationSnapshot"))
+    if (attempt.get("status") == rail.payment_attempt.PAYMENT_PAID
+            and rail._request_saved(submissions, attempt, owner=owner, order_id=oid, number=number)):
+        return "received"
+    return "pending"
 
 
 def document_page(documents, cursor):
@@ -142,7 +158,7 @@ def invoice_details(keys, attempts, invoices, owner, references):
 
 
 def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None,
-            attempts=None, invoices=None, documents=None):
+            attempts=None, invoices=None, documents=None, checkout=None):
     from . import f004_customer_view as view, order_keys
     op = body.get("op")
     if actor and op == "uploads":
@@ -157,12 +173,17 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
     require(owner and order.get("orderNumber") == number and (actor or owner == customer))
     history, payments = view.history(keys, orders, submissions, owner, [number])
     if actor and op == "read":
+        for request in history[number]:
+            saved = view._read(submissions, "submissionId", request["reference"])
+            if (saved.get("applicationSnapshot") and saved.get("customerId") == owner
+                    and saved.get("orderId") == oid and saved.get("paymentStatus") == "paid"):
+                request["application"] = json.loads(saved["applicationSnapshot"])
         reference = order.get("referenceId")
         refs = [reference] + [p["referenceId"] for p in payments[number]]
         return dict(requests=history[number], invoices=payments[number], reference=reference,
                     details=invoice_details(keys, attempts, invoices, owner, refs))
     ref = body.get("reference")
-    require(any(r["reference"] == ref and (r["active"] or op == "load") for r in history[number]))
+    require(any(r["reference"] == ref and (r["active"] or op in ("load", "status")) for r in history[number]))
     row = view._read(submissions, "submissionId", ref)
     require(row.get("customerId") == owner and row.get("orderId") == oid)
     rid = body.get("response")
@@ -182,7 +203,7 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
         view.publish_update(submissions, row, dict(id=rid, text=body.get("text")),
                             int(time.time()), actor=actor, attachments=dict(forms=forms, fileId=file_id))
         return {"published": True}
-    require(op in ("load", "save", "quote"))
+    require(op in ("load", "save", "quote", "pay", "status", "resume"))
     updates = row[view.UPDATE_FIELD]
     form = next((f for u in updates if u["id"] == rid for f in u.get("forms", [])
                  if f["version"] == body.get("version")), None)
@@ -195,16 +216,31 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
     key = "APPDRAFT#" + hashlib.sha256(json.dumps([owner, oid, ref, rid, form["version"]]).encode()).hexdigest()
     draft = view._read(keys, "orderId", key)
     revision = int(draft.get("revision", 0))
+    request_key = hashlib.sha256(key.encode()).hexdigest()[:32]
+    state = payment_state(keys, attempts, submissions, owner, oid, number, request_key)
     if op == "load":
-        return dict(revision=revision, answers=draft.get("answers"), documents=choices)
+        return dict(revision=revision, answers=draft.get("answers"), documents=choices, state=state)
+    if op in ("status", "resume"):
+        require(state)
+        if state == "received":
+            return {"state": state}
+        return checkout(op, request_key, None, quote()["totalPaise"])
+    require(not state)
+
     answers = body.get("answers")
-    validate(form, answers, op == "quote")
+    validate(form, answers, op in ("quote", "pay"))
     for field, answer in zip(form["fields"], answers):
         if field["type"] == "document" and answer:
             require(answer in choices)
     require(body.get("revision") == revision)
-    pricing = quote(form["version"]) if op == "quote" else None
+    pricing = quote() if op in ("quote", "pay") else None
+    if op == "pay":
+        require(revision and draft.get("answers") == answers and draft.get("quote") == pricing
+                and draft.get("expires", 0) > time.time() and body.get("expectedTotalPaise") == pricing["totalPaise"])
+        snapshot = dict(reference=ref, response=rid, form=form, answers=answers, revision=revision,
+                        order=number, quote=pricing)
+        return checkout(op, request_key, snapshot, pricing["totalPaise"])
     args = {} if not revision else {"ExpressionAttributeValues": {":rev": revision}}
-    keys.put_item(Item=dict(orderId=key, revision=revision+1, answers=answers, updatedAt=int(time.time())),
+    keys.put_item(Item=dict(orderId=key, revision=revision+1, answers=answers, quote=pricing, expires=int(time.time())+900, updatedAt=int(time.time())),
                   ConditionExpression="revision = :rev" if revision else "attribute_not_exists(orderId)", **args)
     return dict(revision=revision+1, quote=pricing)

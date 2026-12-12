@@ -8,7 +8,9 @@ import WebsiteDropDocsOrders from '../../components/workspace/service/WebsiteDro
 
 type RecordView = {
   details: { reference: string; number: string; currency: string; total: string }[];
-  requests: CustomerRequest[];
+  requests: (CustomerRequest & {
+    application?: { reference: string; form: Template; answers: (string | boolean)[] };
+  })[];
   invoices: ServicePayment[];
   reference?: string;
 };
@@ -344,6 +346,21 @@ export default function RequestWorkspace() {
               <h3>
                 {r.reference} · {r.status}
               </h3>
+              {r.application && (
+                <details>
+                  <summary>
+                    Paid application · {r.application.form.title} · {r.application.reference}
+                  </summary>
+                  <dl>
+                    {r.application.form.fields.map((field, i) => (
+                      <React.Fragment key={i}>
+                        <dt>{field.label}</dt>
+                        <dd>{String(r.application?.answers[i] ?? '')}</dd>
+                      </React.Fragment>
+                    ))}
+                  </dl>
+                </details>
+              )}
               {r.updates.map((u) => (
                 <blockquote key={u.id || u.postedAt}>
                   {u.text}
