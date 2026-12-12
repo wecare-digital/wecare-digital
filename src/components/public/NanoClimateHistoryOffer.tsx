@@ -3,6 +3,7 @@ import DateField from '../ui/DateField';
 import catalogue from '../../content/cataloguePricing20261207.json';
 import ActionLink from '../ui/ActionLink';
 import ActionDisclosure from '../ui/ActionDisclosure';
+import Table from '../ui/Table';
 
 const price = catalogue.find(item=>item.slug==='vayulok')!;
 const rupees = (paise:number)=>'₹'+(paise/100).toFixed(2);
@@ -17,21 +18,21 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
   return <section className="nc-history-offer" aria-labelledby="nc-historical-title">
     <p className="nc-history-kicker">Nano Climate</p>
     <h2 id="nc-historical-title">Historical Climate Report</h2>
-    <p>Choose a location and historical period. Weather history is based on Google modelled data; air-quality history is included only where authorized coverage is available.</p>
+    <p>Explore historical weather and air-quality data for your selected location and dates, subject to availability.</p>
     <div className="nc-history-price"><strong>{rupees(price.basePaise)}</strong><span>Base price per report</span></div>
-    <p role="status">Historical report purchasing is not available yet. The selected dates do not trigger a data query or payment.</p>
-    <dl><div><dt>Location</dt><dd>{placeName}</dd></div><div><dt>Product code</dt><dd>{price.sku}</dd></div><div><dt>Format</dt><dd>PDF and daily data, where permitted</dd></div></dl>
+    <p role="status">Historical report purchasing is not available yet.</p>
+    <Table appearance="public" ariaLabel="Report details" hideHeader keyField="label" data={[{label:"Location",value:placeName},{label:"Product code",value:price.sku},{label:"Format",value:"PDF and daily data, where available"}]} columns={[{key:"label",header:"Detail",rowHeader:true,render:row=>row.label},{key:"value",header:"Value",render:row=>row.value}]} />
     <div className="nc-history-period">
       <DateField label="From date (UTC)" value={from} onChange={setFrom} max={to||lastCompleteDay||undefined} disabled={!lastCompleteDay} />
       <DateField label="To date (UTC)" value={to} onChange={setTo} min={from||undefined} max={lastCompleteDay||undefined} disabled={!lastCompleteDay} />
     </div>
-    <p aria-live="polite">{days?days+' historical day'+(days===1?'':'s')+' selected. Coverage and query cost require validation.':'Select both dates to define the report period.'}</p>
+    <p aria-live="polite">{days?days+' historical day'+(days===1?'':'s')+' selected.':'Select both dates to define the report period.'}</p>
     <ActionDisclosure summary="Price breakdown" size="sm">
-      <dl>{[['Base price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=><div key={String(label)}><dt>{String(label)}</dt><dd>{Number(value)<0?'−':''}{rupees(Math.abs(Number(value)))}</dd></div>)}</dl>
+      <Table appearance="public" ariaLabel="Price breakdown" keyField="label" hideHeader data={[['Base price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=>({label:String(label),value:Number(value)}))} columns={[{key:"label",header:"Charge",rowHeader:true,render:row=>row.label},{key:"value",header:"Amount",render:row=><span>{row.value<0?'−':''}{rupees(Math.abs(row.value))}</span>}]} />
     </ActionDisclosure>
     <ActionLink href="https://wecare.digital/get/secure/d/public/nano-climate/historical-report-sample.html" variant="secondary">View sample report</ActionLink>
     <ActionDisclosure summary="Report contents and availability" size="sm">
-      <p>Daily and hourly temperature, humidity, dew point, precipitation, pressure, visibility, UV index, wind and cloud-cover data where available. Air-quality data is a separate entitlement. Forecast archives must be labelled as model predictions, not observations. The final payable amount follows the existing checkout pricing engine; no payment is enabled here yet.</p>
+      <p>Daily and hourly temperature, humidity, dew point, precipitation, pressure, visibility, UV index, wind and cloud-cover data where available. Air-quality coverage varies by location. Modelled estimates are distinguished from observed data.</p>
     </ActionDisclosure>
     <style jsx>{`
       .nc-history-offer{min-width:0;box-sizing:border-box;padding:var(--public-card-padding);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);display:flex;flex-direction:column;gap:var(--space-3)}

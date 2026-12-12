@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
 import { PublicSegmentedControl } from './PublicSelectionControls';
-import PublicSearchDropdown from './PublicSearchDropdown';
+import Select from './ui/Select';
+import Table from './ui/Table';
 import VayuLokForecastRail from './VayuLokForecastRail';
 import VayuLokTimeSlider from './VayuLokTimeSlider';
 import { summarizeTimelineValues } from './VayuLokLive.helpers';
@@ -23,12 +24,12 @@ export function ReferenceControlRow( { period, metrics, metricKey, onMetricChang
 } ) {
   const selectedMetric = metrics.find( item => item.key === metricKey ) ?? metrics[0];
   return <div className="nc-v10-control-row">
-    <div><span className="nc-v10-field-label">Period</span>{ period }</div>
-    <div><span className="nc-v10-field-label">Measurement</span>{ selectedMetric ? <PublicSearchDropdown quiet label="Measurement" searchPlaceholder="Search measurements" options={ metrics } value={ selectedMetric.key } onChange={ onMetricChange } /> : <span className="nc-v13-measure-pending" role="status">No measurements loaded</span> }</div>
+    <div data-public-integrated-field=""><span>Period</span>{ period }</div>
+    { selectedMetric ? <Select label="Measurement" menuClassName="public-checkout-select" options={metrics.map(metric=>({value:metric.key,label:metric.label+(metric.unit?` · ${metric.unit}`:"")}))} value={ selectedMetric.key } onChange={ onMetricChange } /> : <Select label="Measurement" menuClassName="public-checkout-select" options={[]} value="" onChange={onMetricChange} placeholder="No measurements loaded" disabled /> }
   </div>;
 }
 export function ReferenceDetails( { details }: { details: ReferenceDetail[] } ) {
-  return details.length ? <dl className="nc-v10-detail-grid">{ details.map( ( detail, i ) => <div key={ detail.label + ':' + i }><dt>{ detail.label }</dt><dd data-wc-no-translate="true">{ detail.value }</dd></div> ) }</dl> : <p role="status">No readings reported.</p>;
+  return details.length ? <Table appearance="public" ariaLabel="Reported measurements" data={details.map((detail,i)=>({...detail,id:String(i)}))} keyField="id" hideHeader columns={[{key:"measurement",header:"Measurement",rowHeader:true,render:row=>row.label},{key:"value",header:"Value",render:row=><span data-wc-no-translate="true">{row.value}</span>}]} /> : <p role="status">No readings reported.</p>;
 }
 export function AirForecastIcon() {
   return <svg className="nc-v10-weather-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h12a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7a3 3 0 1 1-3 3"/></svg>;

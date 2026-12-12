@@ -4,7 +4,8 @@ import { apiTimestamp, coordinatePlace, formatPollutantValue } from './VayuLokLi
 import { localCityResults } from './VayuLokLocalCities';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import { airIndexValue, finiteClimate, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
-import PublicSearchDropdown from './PublicSearchDropdown';
+import Select from './ui/Select';
+import Table from './ui/Table';
 import VayuLokAttribution from './VayuLokAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import Button from './ui/Button';
@@ -15,6 +16,7 @@ interface Props {
   air: AirState | null;
   weather: WeatherState | null;
   mode: 'air' | 'weather';
+  combined?: boolean;
   units: ClimateUnits;
   resolve: ( result: SearchResult, signal: AbortSignal ) => Promise<PlaceState | null>;
   load: ( target: PlaceState, mode: 'air' | 'weather', signal: AbortSignal ) => Promise<ComparisonReading>;
@@ -61,7 +63,7 @@ export function comparisonDifference( mode: 'air' | 'weather', first: Comparison
   return delta === 0 ? 'Same temperature' : formatClimateMeasure( Math.abs( delta ), '°C', units, true ) + ( delta > 0 ? ' warmer in ' : ' cooler in ' ) + secondName;
 }
 
-export default function VayuLokCompare( { place, air, weather, mode, units, resolve, load, searchPlaces }: Props ) {
+export default function VayuLokCompare( { place, air, weather, mode, combined = false, units, resolve, load, searchPlaces }: Props ) {
   const [ extraMetric, setExtraMetric ] = useState( '' );
   const [ search, setSearch ] = useState( '' );
   const [ optionsOpen, setOptionsOpen ] = useState( false );
@@ -102,9 +104,13 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
       if ( ac.signal.aborted ) return;
       if ( !other ) { setStatus( 'Location unavailable. Try another location.' ); return; }
       if ( samePoint( place, other ) ) { setStatus( 'Choose a different location.' ); return; }
-      const reading = await load( other, mode, ac.signal );
+      let reading: ComparisonReading;
+      if ( combined ) {
+        const [airResult,weatherResult] = await Promise.allSettled([load(other,'air',ac.signal),load(other,'weather',ac.signal)]);
+        reading={air:airResult.status==='fulfilled'?airResult.value.air:null,weather:weatherResult.status==='fulfilled'?weatherResult.value.weather:null};
+      } else reading = await load( other, mode, ac.signal );
       if ( ac.signal.aborted ) return;
-      if ( !( mode === 'air' ? reading.air : reading.weather ) ) { setStatus( 'Comparison readings unavailable. Try again later.' ); return; }
+      if ( !( combined ? reading.air || reading.weather : mode === 'air' ? reading.air : reading.weather ) ) { setStatus( 'Comparison readings unavailable. Try again later.' ); return; }
       setResult( { place: other, reading } ); setStatus( '' );
     } catch {
       if ( !ac.signal.aborted ) setStatus( 'Comparison unavailable. Try again later.' );
@@ -130,14 +136,14 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
         <section aria-label={ place.name + ' comparison readings' }>
           <h3>{ place.name }</h3>
           <strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( air ) : formatClimateMeasure( weather?.temp, '°C', units ) }</strong>
-          <p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', weather?.condition ].filter( Boolean ).join( ' · ' ) }</p>
+          <p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', weather?.condition ].filter( Boolean ).join( ' · ' ) }</p>{combined&&<><strong className="nc-v13-compare-value" data-wc-no-translate="true">{formatClimateMeasure(weather?.temp,'°C',units)}</strong><p className="nc-v13-compare-label">Current temperature</p></>}
         </section>
         <section aria-label="Second location" aria-busy={ busy }>
-          <div className="nc-compare-search-block"><label htmlFor="nc-compare-target" className="nc-compare-label">{ result ? 'Change second location' : 'Second location' }</label>
+          <div className="nc-compare-search-block">
           <div className="nc-compare-search" onBlur={ event => { if ( !event.currentTarget.contains( event.relatedTarget as Node ) ) setOptionsOpen( false ); } }>
             <div className="nc-compare-search-field" data-public-search-field="compact">
               <PublicSearchLabel>{ 'Search second location' }</PublicSearchLabel>
-              <input id="nc-compare-target" type="search" role="combobox" value={ search }
+              <input id="nc-compare-target" aria-label="Search second location" type="search" role="combobox" value={ search }
                 aria-autocomplete="list" aria-expanded={ optionsOpen && options.length > 0 }
                 aria-controls={ optionsOpen && options.length ? 'nc-compare-results' : undefined }
                 aria-activedescendant={ optionsOpen && options.length ? 'nc-compare-option-' + active : undefined }
@@ -153,13 +159,15 @@ export default function VayuLokCompare( { place, air, weather, mode, units, reso
           </div>
           { status && <p className="nc-compare-status" role="status">{ status }</p> }{ status && !busy && target && <Button data-wcs="components-vayulokcompare" variant="primary" size="sm" className="nc-compare-action" onClick={ () => { void compare( target ); } }>Try again</Button> }
           </div>
-          { result && <div className="nc-compare-result" role="group" aria-label={ result.place.name + ' comparison readings' }><h3 className="nc-compare-result-name">{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', result.reading.weather?.condition ].filter( Boolean ).join( ' · ' ) }</p></div> }
+          { result && <div className="nc-compare-result" role="group" aria-label={ result.place.name + ' comparison readings' }><h3 className="nc-compare-result-name">{ result.place.name }</h3><strong className="nc-v13-compare-value" data-wc-no-translate="true">{ mode === 'air' ? universal( result.reading.air ) : formatClimateMeasure( result.reading.weather?.temp, '°C', units ) }</strong><p className="nc-v13-compare-label">{ mode === 'air' ? 'Universal AQI · higher is better' : [ 'Current temperature', result.reading.weather?.condition ].filter( Boolean ).join( ' · ' ) }</p>{combined&&<><strong className="nc-v13-compare-value" data-wc-no-translate="true">{formatClimateMeasure(result.reading.weather?.temp,'°C',units)}</strong><p className="nc-v13-compare-label">Current temperature</p></>}</div> }
         </section>
-        { result && <div className="nc-compare-difference" role="status"><span>{ mode === 'air' ? 'Universal AQI difference' : 'Temperature difference' }</span><strong>{ difference ?? 'Comparable readings unavailable' }</strong></div> }
+        { result && <div className="nc-compare-difference" role="status"><span>{ mode === 'air' ? 'Universal AQI difference' : 'Temperature difference' }</span><strong>{ difference ?? 'Comparable readings unavailable' }</strong>{combined&&<><span>Temperature difference</span><strong>{comparisonDifference("weather",{air,weather},result.reading,units,result.place.name)??"Comparable readings unavailable"}</strong></>}</div> }
       </div>
-      { result && extraMetrics.length > 0 && <div className="nc-v14-extra-comparison"><PublicSearchDropdown quiet label="Additional comparison" options={ [ { key: '', label: 'More measurements' }, ...extraMetrics.map( item => ( { key: item.key, label: item.label } ) ) ] } value={ selectedExtra?.key || '' } onChange={ setExtraMetric } />{ selectedExtra && <div className="nc-v14-extra-values"><span>{ place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.a, selectedExtra.unit ) }</strong></span><span>{ result.place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.b, selectedExtra.unit ) }</strong></span></div> }</div> }
+      { result && !combined && extraMetrics.length > 0 && <div className="nc-v14-extra-comparison"><Select label="Additional comparison" menuClassName="public-checkout-select" options={ [ { value: '', label: 'More measurements' }, ...extraMetrics.map( item => ( { value: item.key, label: item.label } ) ) ] } value={ selectedExtra?.key || '' } onChange={ setExtraMetric } />{ selectedExtra && <div className="nc-v14-extra-values"><span>{ place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.a, selectedExtra.unit ) }</strong></span><span>{ result.place.name } <strong data-wc-no-translate="true">{ extraValue( selectedExtra.b, selectedExtra.unit ) }</strong></span></div> }</div> }
+      { combined && result && <Table appearance="public" ariaLabel="Comparable measurements" keyField="id" data={(['air','weather'] as const).flatMap(kind=>additionalComparisonMetrics(kind,{air,weather},result.reading).map(row=>({...row,kind,id:kind+':'+row.key})))} columns={[{key:'measurement',header:'Measurement',rowHeader:true,render:row=>row.label},{key:'first',header:place.name,render:row=>row.kind==='air'?formatPollutantValue(row.a,true)+' '+row.unit:formatClimateMeasure(row.a,row.unit,units)},{key:'second',header:result.place.name,render:row=>row.kind==='air'?formatPollutantValue(row.b,true)+' '+row.unit:formatClimateMeasure(row.b,row.unit,units)}]} emptyMessage="No additional comparable measurements." /> }
+      { combined && (weather||result?.reading.weather) && <div className="nc-compare-attribution">{weather&&<VayuLokAttribution type="weather" regionCode={place.regionCode}/>}{result?.reading.weather&&(!weather||result.place.regionCode!==place.regionCode)&&<VayuLokAttribution type="weather" regionCode={result.place.regionCode}/>}</div> }
       { ( mode === 'air' ? air || result?.reading.air : weather || result?.reading.weather ) && <div className="nc-compare-attribution">{ ( mode === 'air' ? air : weather ) && <VayuLokAttribution type={ mode } regionCode={ place.regionCode } /> }{ result && ( mode === 'air' ? result.reading.air : result.reading.weather ) && ( !( mode === 'air' ? air : weather ) || result.place.regionCode !== place.regionCode ) && <VayuLokAttribution type={ mode } regionCode={ result.place.regionCode } /> }</div> }
-      { result && <p className="nc-compare-note">Readings may have different update times. <span data-wc-no-translate="true">{ place.name }: { timeLabel( primaryStamp ) } · { result.place.name }: { timeLabel( secondaryStamp ) }</span></p> }
+      { result && <p className="nc-compare-note">Readings may have different update times. <span data-wc-no-translate="true">{ place.name }: { timeLabel( primaryStamp ) } · { result.place.name }: { timeLabel( secondaryStamp ) }</span>{combined&&<span data-wc-no-translate="true"> · Weather: {place.name}: {timeLabel(weather?.currentTime)} · {result.place.name}: {timeLabel(result.reading.weather?.currentTime)}</span>}</p> }
       <style jsx>{`
         .nc-compare{margin:80px 0 0;min-width:0;color:var(--public-body)}
         h2{margin:0 0 18px;font-weight:var(--public-section-weight);font-size:var(--public-section-size);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);color:var(--public-heading)}

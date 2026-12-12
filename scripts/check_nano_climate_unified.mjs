@@ -18,3 +18,16 @@ assert.ok(!/addToCart|checkoutUrl|startCheckout|handlePurchase/.test(offer),'Pre
 assert.ok(sample.includes('noindex,follow')&&/fictional|illustrative/i.test(sample),'Sample must be clearly non-production');
 assert.ok(sample.includes('#c3f622')&&sample.includes('#1a3a2a'),'Report palette changed');
 console.log('Nano Climate unified result and non-payable report preview contracts passed');
+
+assert.ok(!page.includes('className="nc-detail-tabs"'),'No page-level Air/Weather selector');
+assert.ok(page.includes("const airTrendsEnabled = !LEGACY_MAP_ENABLED || detailTab === 'air'")&&page.includes("const weatherTrendsEnabled = !LEGACY_MAP_ENABLED || detailTab === 'weather'"));
+assert.ok(page.includes("startForecast( 'air', 24, false )")&&page.includes("startForecast( 'weather', weatherRequestHours, shortWeatherCoverage )"),'Both forecast pipelines run in unified view');
+assert.ok(page.includes('ref={ airHistoryPanelRef }')&&page.includes('ref={ weatherHistoryPanelRef }'),'Independent visible history demand');
+const unified=page.slice(page.indexOf('data-nc-unified-trends='),page.indexOf('</aside>',page.indexOf('data-nc-unified-trends=')));
+for(const heading of ['Air forecast','Weather forecast','Air history','Weather history'])assert.ok(unified.includes(heading),heading);
+assert.ok(page.includes('<Table appearance="public" ariaLabel="Air pollutants"'));
+const compare=read('src/components/VayuLokCompare.tsx');
+assert.ok(compare.includes("Promise.allSettled([load(other,'air',ac.signal),load(other,'weather',ac.signal)])"));
+const timeline=read('src/components/VayuLokReferenceTimeline.tsx');
+assert.ok(timeline.includes('<Select label="Measurement" menuClassName="public-checkout-select"')&&timeline.includes('<Table appearance="public"'));
+assert.ok(offer.includes('<Table appearance="public"')&&offer.includes('Historical report purchasing is not available yet.'));

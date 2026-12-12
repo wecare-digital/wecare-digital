@@ -75,7 +75,7 @@ const mapLayerControl = readFileSync('src/components/VayuLokMapLayerControl.tsx'
 const selectionControls = readFileSync('src/components/ui/Switch.tsx','utf8');
 const sharedInteractions = readFileSync('src/styles/public-interactions.css','utf8');
 assert.ok(mapLayerControl.includes('<Switch checked={ active }') && selectionControls.includes('role="switch"') && selectionControls.includes('aria-checked={ checked }'));
-assert.ok(mapLayerControl.includes('PublicSearchDropdown') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
+assert.ok(mapLayerControl.includes('<Select label="Heatmap layer"') && mapLayerControl.includes('aria-label="Heatmap opacity"'));
 assert.ok(sharedInteractions.includes('padding:7px 0;border:0;box-shadow:none;background:transparent;'));
 assert.ok(sharedInteractions.includes('background:var(--public-switch-off);border:0;box-sizing:border-box'));
 assert.ok(mapLayerControl.includes('<PublicProgressSlider min={ 20 } max={ 100 }'));
@@ -109,7 +109,7 @@ assert.ok(block03.includes('vl-live-current-guidance'));
 assert.ok(block03.includes('vl-v10-temperature') && block03.includes('vl-v10-panel-rule'));
 assert.ok(!source.includes('vl-live-side-map-controls'));
 assert.ok(!source.includes('Weather map and location readings'));
-assert.ok(block03.includes("detailTab === 'air' || precipitationAvailable"));
+assert.ok(block03.includes('label="Map layer type"') && block03.includes("mode={ precipitationAvailable ? detailTab : 'air' }"));
 assert.ok(block03.includes("setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation )"));
 assert.ok(source.includes('grid-template-columns:repeat(2,minmax(0,1fr));gap:16px'));
 assert.ok(source.includes('LEGACY_MAP_ENABLED && extraWeatherRows.length > 0'));
@@ -212,7 +212,7 @@ assert.ok(comparison.includes('samePoint( place, other )'));
 assert.ok(!comparison.includes('localStorage.setItem'));
 // Require the active reference presentation, not just unused CSS.
 const refTimeline = readFileSync('src/components/VayuLokReferenceTimeline.tsx','utf8');
-assert.ok(block03.includes('nc-v10-measure-grid'));
+assert.ok(block03.includes('<Table appearance="public" ariaLabel="Air pollutants"') && block03.includes('ariaLabel={section.title} hideHeader'));
 assert.ok(source.includes('<VayuLokReferenceDaily'));
 assert.ok(source.includes('periodControl='));
 assert.ok(source.includes('className="nc-v10-utility-grid"'));
@@ -232,7 +232,7 @@ assert.ok(source.includes('[data-v13-mode=weather]>.nc-v13-current,.vl-live-conn
 assert.ok(source.includes('grid-area:guidance;background:var(--nc-health-surface,#f2f7e1)'));
 assert.ok(referencePanel.includes('role="group" aria-label="Weather measurement units"'));
 assert.ok(referencePanel.includes('Air &amp; weather now') && referencePanel.includes('nc-current-air') && referencePanel.includes('nc-current-weather'));
-assert.ok(source.includes('<Tabs variant="main" className="nc-detail-tabs"'));
+assert.ok(!source.includes('className="nc-detail-tabs"') && source.includes('data-nc-unified-trends='));
 assert.ok(!block03.includes('className="vl-v10-scene-heading nc-v13-unitbar"'));
 assert.ok(source.includes('const groupedWeatherMeasurements') && block03.includes('groupedWeatherMeasurements.map'));
 assert.ok(clockSource.includes('.vl-clock:after') && clockSource.includes('viewBox="0 0 400 200"'));
