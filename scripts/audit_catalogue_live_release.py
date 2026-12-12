@@ -36,8 +36,8 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
             errors.append("identity/variant mismatch")
         if v.get("priceMinor") != item["basePricePaise"]:
             errors.append("base price mismatch")
-        if slug == "vayulok" and row.get("priceMinor") != item["basePricePaise"]:
-            errors.append("Nano Climate parent base price mismatch")
+        if row.get("priceMinor") != item["basePricePaise"]:
+            errors.append("parent base price mismatch")
         if v.get("expressPaise") != item["expressPaise"]:
             errors.append("Express mismatch")
         if row.get("status") != "active" and slug != "niji-setu":
@@ -58,7 +58,7 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
         if (row.get("slug") != slug or row.get("canonicalPath") != item["canonicalPath"]
                 or v.get("sku") != item["sku"]):
             errors.append("draft identity/variant mismatch")
-        if v.get("priceMinor") != item["basePricePaise"] or v.get("expressPaise") != 4900:
+        if row.get("priceMinor") != item["basePricePaise"] or v.get("priceMinor") != item["basePricePaise"] or v.get("expressPaise") != 4900:
             errors.append("draft price mismatch")
         if row.get("status") != "draft" or row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False:
             errors.append("draft publication mismatch")

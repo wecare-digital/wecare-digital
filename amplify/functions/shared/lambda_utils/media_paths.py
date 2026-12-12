@@ -42,7 +42,10 @@ CloudFront ``E2GP22R4BIFGQ3`` serves the bucket as ``https://wecare.digital/get/
   WhatsApp analytics (``whatsapp/analytics/``), redirected since 2026-11-28.
 * Every other ``secure/**`` key - ``secure/u/**`` and any ``secure/d/`` key outside
   ``public/`` - is redirected at the edge and reachable only through a presigned URL.
-* Everything else, including ``o/**`` and the bucket root, is public.
+* Legacy ``payflow/**`` and ``analytics/**`` are private operational storage until
+  migration. CloudFront is denied at both the bucket and edge; they must never
+  be treated as legacy public keys.
+* Other keys, including ``o/**``, are public subject to the edge policy.
 
 So ``o/`` is a location, not a permission, and the folder name alone does not say whether
 a key is served. Ask `is_gated`, hand gated keys out only as presigned URLs, and never
@@ -71,6 +74,9 @@ from typing import Optional
 
 #: Public root for static/CDN assets; see the module docstring for why it stays.
 PUBLIC_ROOT = "o/"
+
+# Existing off-contract operational keys; preserve their addresses on reads.
+PRIVATE_OPERATIONAL_ROOTS = ("payflow/", "analytics/")
 
 #: Gated root. Denied at the edge and reachable only via a presigned URL, EXCEPT the
 #: `PUBLIC_DELIVERABLE_ROOT` subtree below.
@@ -238,7 +244,7 @@ def canonical(key: Optional[str]) -> str:
     for stored, actual in STORED_KEY_ALIASES:
         if k.startswith(stored):
             return actual + k[len(stored):]
-    if k.startswith(PUBLIC_ROOT) or k.startswith(SECURE_ROOT):
+    if k.startswith((PUBLIC_ROOT, SECURE_ROOT, *PRIVATE_OPERATIONAL_ROOTS)):
         return k
     return PUBLIC_ROOT + k
 
@@ -261,11 +267,12 @@ def public_url(key: Optional[str], cdn_domain: Optional[str] = None) -> str:
 
 def is_gated(key: Optional[str]) -> bool:
     """True when the edge refuses this key: all of `secure/` except the public-delivery
-    subtree, and within that subtree the customer data in PRIVATE_DELIVERABLE_PREFIXES."""
+    subtree, the legacy private operational roots, and customer data in
+    PRIVATE_DELIVERABLE_PREFIXES."""
     if not key:
         return False
     k = canonical(key)
-    if k.startswith(PRIVATE_DELIVERABLE_PREFIXES):
+    if k.startswith(PRIVATE_DELIVERABLE_PREFIXES + PRIVATE_OPERATIONAL_ROOTS):
         return True
     return k.startswith(SECURE_ROOT) and not k.startswith(PUBLIC_DELIVERABLE_ROOT)
 
