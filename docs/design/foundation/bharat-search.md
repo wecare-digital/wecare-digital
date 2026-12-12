@@ -12,4 +12,4 @@ Acceptance: all eight routes, 126 topics, V14 search and selection, public share
 
 ## Scoped navigation and geography update
 
-Bharat Search is the last Products family, after GetKosh. IP replaces Intellect at `/bharat-search/ip/`; the removed `/bharat-search/intellect/` uses the generic HTTP 404 and Home handoff. District Product retains the `odop` topic ID and covers ODOP and GI product discovery together; GI legal registration remains in IP. Tourism is one additional Geography topic. No separate GI Products or One Product, One Destination tab, no new Search page, no provider access and no design changes.
+Bharat Search is the last Products family, after GetKosh. IP replaces Intellect at `/bharat-search/ip/`; the removed `/bharat-search/intellect/` uses the generic HTTP 404 and Home handoff. Geography includes District Product and Tourism. The District Product topic retains its existing `odop` identifier and registered source references. IP retains GI Tags. Existing search controls, provider access and design remain unchanged.

@@ -48,7 +48,7 @@ test('on-page results reuse V14 without redirects or private record collection',
   assert.equal(directory.pages.find(p=>p.id==='jan-suvidha').tabs.length,19);
 });
 
-test('IP route replaces Intellect; district and GI products share the existing ODOP topic; tourism is separate',()=>{
+test('IP route and Geography product and tourism topics',()=>{
   assert.ok(!existsSync('src/pages/bharat-search/intellect.tsx'));
   for(const file of ['src/pages/_app.tsx','scripts/generate-sitemap.js','scripts/generate-public-pages.js','src/lib/publicNavigation.ts','src/content/breadcrumbTrails.ts','src/content/publicPolicyDetails.ts','config/public-pages.json']) assert.ok(!read(file).includes('/bharat-search/intellect'),file+' retired route');
   const nav=read('src/lib/publicNavigation.ts');
@@ -61,6 +61,8 @@ test('IP route replaces Intellect; district and GI products share the existing O
   const district=geo.tabs.find(t=>t.id==='odop');
   assert.ok(district.sourceIds.includes('odop')&&district.sourceIds.includes('gi-register'));
   assert.ok(district.keywords.includes('GI products'));
+  assert.equal(district.description,'Discover local products, crafts and industries across Bharat.');
+  assert.match(read('src/components/public/BharatStateProfile.tsx'),/fields:\[\x27Languages\x27,\x27Heritage\x27,\x27Tourism\x27,\x27District Product\x27\]/);
   assert.ok(!geo.tabs.some(t=>['gi-products','product-trails','one-product-one-destination'].includes(t.id)));
   const c='https://wecare.digital/bharat-search/geography/';
   assert.equal(publicControlShareUrl(c,c+'?tab=odop'),c+'?tab=odop');

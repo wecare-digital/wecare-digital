@@ -19,7 +19,7 @@ const sections = [
   {id:'economy',label:'Economy',fields:['GSDP','Income','Employment','Industries','State budget']},
   {id:'development',label:'Development',fields:['Public projects','Development funds','Expenditure','Progress']},
   {id:'facilities',label:'Facilities',fields:['Schools','Health facilities','Police and fire services','Utilities','Transport']},
-  {id:'culture',label:'Culture',fields:['Languages','Heritage','Tourism','District Product (ODOP and GI products)']},
+  {id:'culture',label:'Culture',fields:['Languages','Heritage','Tourism','District Product']},
   {id:'environment',label:'Environment',fields:['Land use','Forests','Rivers','Climate']},
 ] as const;
 const format = (n:number)=>new Intl.NumberFormat('en-IN').format(n);

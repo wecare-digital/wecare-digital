@@ -1770,7 +1770,7 @@
     {
       "id": "geography",
       "name": "Geography",
-      "description": "Explore places, population, public administration, representatives, district products, geographical indications and tourism across Bharat.",
+      "description": "Explore places, population, public administration, representatives, district products and tourism across Bharat.",
       "placeholder": "Search places, offices, representatives, products, tourism…",
       "tabs": [
         {
@@ -2164,7 +2164,7 @@
           "id": "odop",
           "label": "District Product",
           "contextLabel": "Discover",
-          "description": "Explore district products, ODOP classifications and registered geographical indication (GI) products by origin. ODOP selection and GI registration are distinct; a GI may cover more than one district or state.",
+          "description": "Discover local products, crafts and industries across Bharat.",
           "sourceIds": [
             "odop",
             "india",
