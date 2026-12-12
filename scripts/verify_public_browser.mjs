@@ -676,7 +676,9 @@ try {
             assert.deepEqual(cards.map(c=>c.fill),cards.map((_,i)=>cataloguePaint[i%cataloguePaint.length]),name+': exact hero fills and pale lime in catalogue order');
             const actionPaint=['rgb(248, 212, 119)','rgb(216, 184, 247)','rgb(172, 223, 158)','rgb(147, 197, 253)','rgb(209, 244, 112)'];
             const glyphPaint=[...cataloguePaint.slice(0,4),'rgb(232, 245, 189)'];
-            // Full catalogue lead, price and draft availability add content; retain uniform, bounded, unclipped cards.
+            assert.ok(cards.every(c=>c.text.trim().length<=60),name+': short, crisp product card descriptions');
+            assert.equal(await grid.locator('table').count(),0,name+': catalogue remains a product card shelf, not a table');
+            // Price and draft availability remain visible; keep uniform, bounded, unclipped cards.
             if(width>=390&&cards.every(c=>c.descriptionSize<=16)) assert.ok(cards.every(c=>c.height<=480),name+': Shop shelf fits catalogue metadata at ordinary text sizes');
             const logoUrls=['https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg','https://wecare.digital/get/o/stream/media/m/wecaredigital.png'];
             const headerMark=await page.locator('.brand-lockup.public-header img').getAttribute('src');

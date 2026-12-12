@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as catalogue from '../src/lib/publicCatalogueOrder.ts';
 import { shopCardPrice, shopCatalogueDisplay } from '../src/content/shopCatalogueDisplay.ts';
+import { shopCardDescription, SHOP_CARD_DESCRIPTION_MAX } from '../src/content/shopCardCopy.ts';
 import { MATTERCOUNT_TOOLS, isMatterCountToolPath } from '../src/content/mattercountTools.ts';
 import { catalogueDisplaySku, browseCatalogueSku, registeredShopSku, validateShelfDisplaySkus } from '../src/lib/catalogueDisplaySku.ts';
 const row=(slug,name,href,extra={})=>({slug,name,href,blurb:name,source:'catalogue',...extra});
@@ -190,4 +191,23 @@ test('display prices match registered catalogue records; draft previews do not b
   assert.equal(shopCardPrice('shipments-track','SHT8M5P3'),'Free');
   assert.equal(shopCardPrice('niji-setu','NJS5K8Q3'),undefined);
   assert.equal(shopCardPrice('browse:/orders/',undefined),undefined);
+});
+
+test('Shop card descriptions are concise display-only copy for every registered product',()=>{
+  const prices=JSON.parse(readFileSync(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8'));
+  for(const r of prices){
+    const label=shopCardDescription({slug:r.slug,href:'/shop/'+r.slug+'/',blurb:r.descriptionHtml});
+    assert.ok(label&&label.length<=SHOP_CARD_DESCRIPTION_MAX,r.slug);
+    assert.equal(label,shopCardDescription({slug:r.slug,href:'/shop/'+r.slug+'/',blurb:''}),r.slug+' has authored card copy');
+    assert.ok(!/[<>\n]/.test(label),r.slug);
+  }
+  for(const r of catalogue.bharatSearchDiscoveryListings()){
+    assert.ok(shopCardDescription(r).length<=SHOP_CARD_DESCRIPTION_MAX,r.slug);
+    assert.equal(r.discoveryStatus,'Free tool');
+  }
+  assert.equal(shopCardDescription({slug:'grahak-os',href:'/relay-os/',blurb:''}),'Customer and business workflow consultation');
+  assert.equal(shopCardDescription({slug:'niji-setu',href:'/shop/',blurb:'Private QR bridge'}),'Currently unavailable');
+  assert.equal(shopCardDescription({slug:'browse:/orders/',href:'/orders/',blurb:''}),'View your order history');
+  assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'New service'}),'New service');
+  assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'Long catalogue text '.repeat(20)}),'View details and availability');
 });

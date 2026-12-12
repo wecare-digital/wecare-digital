@@ -16,23 +16,9 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 import { registeredShopSku } from '../lib/catalogueDisplaySku';
-import { shopCatalogueDisplay, shopCardPrice } from '../content/shopCatalogueDisplay';
-import { toParagraphs } from '../content/shop';
+import { shopCardPrice } from '../content/shopCatalogueDisplay';
+import { shopCardDescription } from '../content/shopCardCopy';
 
-const SHOP_ACTION_COPY: Readonly<Record<string,string>> = {
-  '/orders/':'View your order history',
-  '/orders/#service=leave-review':'Share your experience',
-  '/orders/#service=subscribe':'Manage your subscription',
-  '/orders/#service=referral':'Referral enquiry',
-};
-/** The same catalogue description supplies both the card and detail page.
- * Keep the shelf to its first sentence; the detail retains the full scope and limits. */
-function shopCardDescription(listing: ShopListing):string {
-  if (listing.slug==='niji-setu') return 'Currently unavailable for purchase.';
-  const row=shopCatalogueDisplay(listing.slug);
-  const copy=row ? toParagraphs(row.descriptionHtml).join(' ') : '';
-  return (copy.match(/^.*?[.!?](?=\s|$)/)?.[0] || copy) || SHOP_ACTION_COPY[listing.href] || listing.blurb;
-}
 function shopCategory(listing: ShopListing) {
   const href=listing.href;
   if(href==='/relay-os/')return 'Enterprise';
