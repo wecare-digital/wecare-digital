@@ -104,10 +104,15 @@ test('public-lite also excludes explicitly staff-only authenticated surface root
   assert.match(result.css, /:not\(\.contacts-auth-modal\)/);
 });
 
-test('public policy tail is split only from the homepage, without disabling SSR', () => {
+test('public policy tail stays dynamically split with SSR; Home has the approved compact notice', () => {
   const app=readFileSync(join(__dirname,'..','src/pages/_app.tsx'),'utf8');
   assert.match(app,/const PublicPolicyDetails = dynamic\( \(\) => import\( '\.\.\/components\/public\/PublicPolicyDetails' \) \);/);
-  assert.match(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary> \}/);
+  assert.match(app,/\{ !focusedCheckout && <>\s*<ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary>/);
+  assert.doesNotMatch(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails/);
+  const policies=JSON.parse(readFileSync(join(__dirname,'..','src/content/productDataPolicies.json'),'utf8'));
+  assert.equal(policies['/'].commerce,false);
+  assert.deepEqual(policies['/'].rows.map(row=>row.label),['Applicable policies']);
+  assert.deepEqual(policies['/'].rows[0].links.map(link=>link.href),['/terms/','/privacy/']);
 });
 
 test('public-lite excludes verified workspace-specific classes but retains mixed selectors', () => {
