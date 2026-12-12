@@ -14,13 +14,13 @@
   {
     "id": "fixed-02",
     "name": "Nano Climate",
-    "basePaise": 9900,
-    "supplyGstPaise": 1782,
-    "delightPaise": 58,
+    "basePaise": 29900,
+    "supplyGstPaise": 5382,
+    "delightPaise": 176,
     "expressPaise": 4900,
-    "convenienceFeePaise": 413,
-    "convenienceGstPaise": 74,
-    "totalPayablePaise": 17011,
+    "convenienceFeePaise": 1000,
+    "convenienceGstPaise": 180,
+    "totalPayablePaise": 41186,
     "workflow": "collect"
   },
   {

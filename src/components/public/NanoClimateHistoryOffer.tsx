@@ -1,19 +1,37 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
+import DateField from '../ui/DateField';
+import catalogue from '../../content/cataloguePricing20261207.json';
 import ActionLink from '../ui/ActionLink';
 import ActionDisclosure from '../ui/ActionDisclosure';
 
-/** Preview only: no cart or checkout until data rights and fulfilment are ready. */
+const price = catalogue.find(item=>item.slug==='vayulok')!;
+const rupees = (paise:number)=>'₹'+(paise/100).toFixed(2);
+
+/** Existing Nano Climate SKU, with a customer-selected historical period. Payment remains disabled until fulfilment and the coordinated pricing release are verified. */
 export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) {
+  const [from,setFrom]=useState('');
+  const [to,setTo]=useState('');
+  const [lastCompleteDay,setLastCompleteDay]=useState('');
+  useEffect(()=>{setLastCompleteDay(new Date(Date.now()-86400000).toISOString().slice(0,10));},[]);
+  const days=from&&to&&from<=to?Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000)+1:0;
   return <section className="nc-history-offer" aria-labelledby="nc-historical-title">
     <p className="nc-history-kicker">Nano Climate</p>
     <h2 id="nc-historical-title">Historical Climate Report</h2>
-    <p>One location, one historical period, a combined air and weather report.</p>
-    <div className="nc-history-price"><strong>₹299</strong><span>Proposed base price per report</span></div>
-    <p role="status">Report preview only — purchasing is not available yet.</p>
-    <dl><div><dt>Location</dt><dd>{placeName}</dd></div><div><dt>Proposed scope</dt><dd>Up to 30 days, subject to licensed data coverage</dd></div><div><dt>Format</dt><dd>PDF and daily data, where permitted</dd></div></dl>
+    <p>Choose a location and historical period. Weather history is based on Google modelled data; air-quality history is included only where authorized coverage is available.</p>
+    <div className="nc-history-price"><strong>{rupees(price.basePaise)}</strong><span>Base price per report</span></div>
+    <p role="status">Historical report purchasing is not available yet. The selected dates do not trigger a data query or payment.</p>
+    <dl><div><dt>Location</dt><dd>{placeName}</dd></div><div><dt>Product code</dt><dd>{price.sku}</dd></div><div><dt>Format</dt><dd>PDF and daily data, where permitted</dd></div></dl>
+    <div className="nc-history-period">
+      <DateField label="From date (UTC)" value={from} onChange={setFrom} max={to||lastCompleteDay||undefined} disabled={!lastCompleteDay} />
+      <DateField label="To date (UTC)" value={to} onChange={setTo} min={from||undefined} max={lastCompleteDay||undefined} disabled={!lastCompleteDay} />
+    </div>
+    <p aria-live="polite">{days?days+' historical day'+(days===1?'':'s')+' selected. Coverage and query cost require validation.':'Select both dates to define the report period.'}</p>
+    <ActionDisclosure summary="Price breakdown" size="sm">
+      <dl>{[['Base price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=><div key={String(label)}><dt>{String(label)}</dt><dd>{Number(value)<0?'−':''}{rupees(Math.abs(Number(value)))}</dd></div>)}</dl>
+    </ActionDisclosure>
     <ActionLink href="/samples/nano-climate-historical-report.html" variant="secondary">View sample report</ActionLink>
     <ActionDisclosure summary="Report contents and availability" size="sm">
-      <p>Daily air-quality and weather summaries, coverage, sources and historical trends. Purchasing is not available yet. The final payable amount will follow the existing checkout pricing engine when the product launches.</p>
+      <p>Daily and hourly temperature, humidity, dew point, precipitation, pressure, visibility, UV index, wind and cloud-cover data where available. Air-quality data is a separate entitlement. Forecast archives must be labelled as model predictions, not observations. The final payable amount follows the existing checkout pricing engine; no payment is enabled here yet.</p>
     </ActionDisclosure>
     <style jsx>{`
       .nc-history-offer{min-width:0;box-sizing:border-box;padding:var(--public-card-padding);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);color:var(--public-heading);display:flex;flex-direction:column;gap:var(--space-3)}
@@ -23,6 +41,7 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
       .nc-history-price{background:var(--public-search-field-surface);border-radius:var(--public-cta-radius);padding:var(--space-3);display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3)}
       .nc-history-price strong{font-size:var(--public-section-size);line-height:1.1}
       dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--space-2);padding-block:var(--space-2);border-block-end:1px solid var(--public-card-hairline)}
+      .nc-history-period{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:var(--space-3);min-width:0}
       dt{color:var(--public-muted)}dd{font-weight:550}
     `}</style>
   </section>;

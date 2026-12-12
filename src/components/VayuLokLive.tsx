@@ -2553,7 +2553,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
 
                   {/* Combined readings are independent of the detail selector. */}
                   { !LEGACY_MAP_ENABLED && <div className="nc-detail-selection">
-                    <span className="nc-detail-caption">Trends and map layers</span>
+                    <span className="nc-detail-caption">Forecast, history, comparison and map layers</span>
                     <Tabs variant="main" className="nc-detail-tabs" ariaLabel="Trends and map layers" activeTab={detailTab}
                       items={[{id:'air',label:'Air',tabId:'vl-live-air-tab',panelId:detailTab==='air'?'vl-live-air-panel':undefined},{id:'weather',label:'Weather',tabId:'vl-live-weather-tab',panelId:detailTab==='weather'?'vl-live-weather-panel':undefined}]}
                       onChange={id=>{if(id==='air'||id==='weather')selectDetailTab(id);}} />
@@ -2679,7 +2679,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           { airPrevious && !historyLoading && <p className="nc-v14-reading-change"><strong data-wc-no-translate="true">{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change, true ) } AQI</strong><span>Since { timelineCompact( airPrevious.time ) }</span></p> }
           { displayAir.updatedAt && Number.isFinite( apiTimestamp( displayAir.updatedAt ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( displayAir.updatedAt ) ) }</small> }
 
-            </> : <p role="status">{dataLoading?'Loading air quality…':airRateLimited?'Air quality temporarily unavailable.':!hasSelection?'Choose a place.':'Air quality unavailable.'}</p> }
+            </> : <p role="status">{dataLoading?'Loading air quality…':!hasSelection?'Choose a place.':publicActionText( airRateLimited ? 'blocked' : 'failure' )}</p> }
             {displayAir && <VayuLokAttribution type="air" regionCode={place.regionCode}/>}
           </article>
           <article className="nc-current-weather" aria-label="Current weather">
@@ -2693,11 +2693,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { mode: suppliedMode, onModeCh
           <div className="vl-v10-panel-rule nc-v13-context-rows">{ primaryWeatherRows.filter( item => currentWeatherHighlights.has( item.k ) ).map( item => <div key={ item.k }><span>{ item.k === 'Humidity' ? 'Relative humidity' : 'Wind speed' }</span><b>{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
 
-            </> : <p role="status">{dataLoading?'Loading weather…':weatherRateLimited?'Weather temporarily unavailable.':!hasSelection?'Choose a place.':'Weather unavailable.'}</p>}
+            </> : <p role="status">{dataLoading?'Loading weather…':!hasSelection?'Choose a place.':publicActionText( weatherRateLimited ? 'blocked' : 'failure' )}</p>}
             {weather && <VayuLokAttribution type="weather" regionCode={place.regionCode}/>}
           </article>
         </div>
-        {(!displayAir || !weather) && !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={retryCurrentReadings}>Try again</VayuLokCompactPill>}
+        {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={retryCurrentReadings}>Try again</VayuLokCompactPill>}
       </section> }
       { !LEGACY_MAP_ENABLED && <aside className="vl-live-side-map" ref={ sideMapRegionRef } aria-label="Location map" data-map-phase={ mapPhase }>
         <div className="vl-live-side-map-stage">

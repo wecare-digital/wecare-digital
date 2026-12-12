@@ -58,8 +58,8 @@ import MetaCatalogView from '../../components/MetaCatalogView';
 - page, and FAQ structured data must only mark up content that is actually present (the sitewide
 - FAQ schema was removed earlier for exactly that reason).
  *
-- The Offer stays at price 0 although the catalog lists Nano Climate Standard at ₹99.00 (#1449): it
-- describes the web app on this page, which is free to use and takes no payment. Putting ₹99
+- The Offer stays at price 0 although the catalog lists Nano Climate Standard at ₹299.00 (historical climate report): it
+- describes the web app on this page, which is free to use and takes no payment. Putting ₹299
 - here would mark up a price this page neither shows nor charges.
  */
 function vayulokJsonLd(): Record<string, unknown>[] {
@@ -112,7 +112,7 @@ const VayuLokPage: React.FC = () => {
         productId="native:vayulok"
         variantId="e458f22c-bf73-42fe-8b00-9415e3561f59"
         name="Nano Climate"
-        value={ 99 }
+        value={ 299 }
       />
       <PageMeta
         title="Nano Climate — Bharat air and weather | WECARE.DIGITAL"
