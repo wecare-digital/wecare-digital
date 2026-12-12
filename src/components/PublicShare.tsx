@@ -4,6 +4,7 @@ import { usePublicMotionReveal } from '../hooks/usePublicMotionReveal';
 import { CUSTOMER_MENU_HREFS } from '../lib/customerMenuActions';
 import { requestHref } from '../lib/orderActionRoute';
 import { whatsappShareHref } from '../config/share';
+import { PUBLIC_CONTROL_SELECTION_EVENT, publicControlShareUrl } from '../lib/publicControlRoutes';
 import { CopyAnnouncer } from './ui/ContextualFeedback';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Button from './ui/Button';
@@ -63,25 +64,34 @@ const PublicShare: React.FC<PublicShareProps> = ( {
 
   useEffect( () => {
     if ( typeof window === 'undefined' ) return;
-    const canonical = document.querySelector<HTMLLinkElement>( 'link[rel="canonical"]' )?.href || '';
-    const ogTitle = document.querySelector<HTMLMetaElement>( 'meta[property="og:title"]' )?.content || '';
-    const nextUrl = url || ( canonical ? cleanUrl( canonical ) : cleanUrl( window.location.href ) );
-    const nextTitle = title || ogTitle || document.title || window.location.hostname;
-    setResolvedUrl( nextUrl );
-    setResolvedTitle( nextTitle );
+    const sync = () => {
+      const canonical = document.querySelector<HTMLLinkElement>( 'link[rel="canonical"]' )?.href || '';
+      const ogTitle = document.querySelector<HTMLMetaElement>( 'meta[property="og:title"]' )?.content || '';
+      const nextUrl = url || publicControlShareUrl(cleanUrl(canonical || window.location.href), window.location.href);
+      const nextTitle = title || ogTitle || document.title || window.location.hostname;
+      setResolvedUrl( nextUrl );
+      setResolvedTitle( nextTitle );
 
-    const payload = { title: nextTitle, text: nextTitle, url: nextUrl };
-    const native =
-      typeof navigator !== 'undefined'
-      && typeof navigator.share === 'function'
-      && ( typeof navigator.canShare !== 'function' || navigator.canShare( payload ) );
+      const payload = { title: nextTitle, text: nextTitle, url: nextUrl };
+      const native =
+        typeof navigator !== 'undefined'
+        && typeof navigator.share === 'function'
+        && ( typeof navigator.canShare !== 'function' || navigator.canShare( payload ) );
 
-    setCanNativeShare( native );
-    setCanCopy(
-      typeof navigator !== 'undefined'
-      && !!navigator.clipboard
-      && window.isSecureContext
-    );
+      setCanNativeShare( native );
+      setCanCopy(
+        typeof navigator !== 'undefined'
+        && !!navigator.clipboard
+        && window.isSecureContext
+      );
+    };
+    sync();
+    window.addEventListener(PUBLIC_CONTROL_SELECTION_EVENT, sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener(PUBLIC_CONTROL_SELECTION_EVENT, sync);
+      window.removeEventListener('popstate', sync);
+    };
   }, [ url, title ] );
 
   useEffect( () => {

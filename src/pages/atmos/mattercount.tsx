@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PageMeta from '../../components/PageMeta';
-import Tabs from '../../components/ui/Tabs';
+import PublicControlShelf from '../../components/public/PublicControlShelf';
+import { PUBLIC_CONTROL_SELECTION_EVENT, readMatterCountTool } from '../../lib/publicControlRoutes';
 import EnergyCalculator from '../../components/greenLedger/EnergyCalculator';
 import PermitTracker from '../../components/greenLedger/PermitTracker';
 import Scope12Inventory from '../../components/greenLedger/Scope12Inventory';
@@ -31,13 +32,22 @@ type ToolId = typeof MATTERCOUNT_TOOLS[number]['id'];
 const DEFAULT_TOOL: ToolId = 'overview';
 const ORDER: ToolId[] = ['overview','scope-1-2-inventory','scope-3-inventory','energy-calculator','resources','cbam-supplier-pack','cbam-calculation','permit-tracker','reports','cases','methods','estimates','management','industrial'];
 const ORDERED_TOOLS = ORDER.map( id => MATTERCOUNT_TOOLS.find( tool => tool.id === id )! );
+const TOOL_CONTEXT: Record<ToolId, string> = {
+  overview: 'Workspace', 'scope-1-2-inventory': 'Measure', 'scope-3-inventory': 'Measure',
+  'energy-calculator': 'Calculate', resources: 'Manage', 'cbam-supplier-pack': 'Compliance',
+  'cbam-calculation': 'Calculate', 'permit-tracker': 'Compliance', reports: 'Review',
+  cases: 'Organise', methods: 'Reference', estimates: 'Estimate', management: 'Manage', industrial: 'Manage',
+};
 const TABS = ORDERED_TOOLS.map( tool => ( {
   id: tool.id,
   label: tool.tab,
+  contextLabel: TOOL_CONTEXT[tool.id],
+  description: tool.description,
+  keywords: [tool.label, ...(tool.id === 'scope-1-2-inventory' ? ['carbon', 'greenhouse gas', 'direct emissions', 'electricity'] : tool.id === 'scope-3-inventory' ? ['carbon', 'greenhouse gas', 'supply chain', 'value chain'] : tool.id === 'cbam-calculation' || tool.id === 'cbam-supplier-pack' ? ['carbon', 'border adjustment', 'embedded emissions'] : [])],
   accessibleLabel: tool.label.toLowerCase().includes( tool.tab.toLowerCase() ) ? tool.label : `${ tool.tab }: ${ tool.label }`,
   tabId: 'mc-tab-' + tool.id,
   panelId: 'mc-panel-' + tool.id,
-  icon: <span className="mc-icon" aria-hidden="true">{ symbol( tool.icon ) }</span>,
+  icon: <span className="pcs-material" aria-hidden="true">{ symbol( tool.icon ) }</span>,
 } ) );
 const RECORD_TOOL:Record<RecordKind,ToolId>={scope12:'scope-1-2-inventory',scope3:'scope-3-inventory',resources:'resources',permits:'permit-tracker',cbam:'cbam-supplier-pack',corporate:'reports',estimate:'estimates',programme:'management',cbamcalc:'cbam-calculation',industrial:'industrial',cbamcert:'cbam-calculation'};
 type OpenedRecords=Partial<Record<RecordKind,{revision:number;record:RebuiltRecord}>>;
@@ -54,8 +64,7 @@ const TOOL_COMPONENTS = {
 };
 
 function currentTool(): ToolId {
-  const query = new URLSearchParams( window.location.search ).get( 'tool' );
-  return MATTERCOUNT_TOOLS.find( tool => tool.id === query )?.id ?? DEFAULT_TOOL;
+  return readMatterCountTool(window.location.search);
 }
 
 export default function MatterCountPage() {
@@ -95,13 +104,14 @@ export default function MatterCountPage() {
     if ( id === DEFAULT_TOOL ) url.searchParams.delete( 'tool' );
     else url.searchParams.set( 'tool', id );
     window.history.pushState( window.history.state, '', url );
+    window.dispatchEvent(new Event(PUBLIC_CONTROL_SELECTION_EVENT));
     setVisited( previous => previous.has( id ) ? previous : new Set( [ ...previous, id ] ) );
     setActive( id );
   };
 
   const openTool = ( id: ToolId ) => {
     select( id );
-    document.getElementById( 'mc-tab-' + id )?.focus();
+    document.getElementById( 'mc-tab-' + id )?.focus({ preventScroll: true });
   };
 
   const prepareIndustrial=(kind:IndustrialSourceKind,report:IndustrialSourceReport)=>{setPendingIndustrial({kind,report});openTool('industrial');};
@@ -128,10 +138,10 @@ export default function MatterCountPage() {
       <main className="gl-page mc-page">
         <h1>{ PRODUCT_NAME }</h1>
         <p className="mc-privacy">Free, no login. The tools run in your browser and nothing you enter leaves this device unless you sign in and choose to save a private copy. Results are estimates from your figures, not an audit or certification.</p>
-        <Tabs variant="band" items={ TABS } activeTab={ active } onChange={ id => {
+        <PublicControlShelf items={ TABS } activeTab={ active } onChange={ id => {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
           if ( tool ) select( tool.id );
-        } } className="mc-tabs" ariaLabel="MatterCount tools" />
+        } } searchLabel="Search tools" placeholder="Find a tool" ariaLabel="MatterCount tools" />
         {cloudNotice&&<p role="status" className="gl-hint gl-no-print">{cloudNotice}</p>}
         { ORDERED_TOOLS.map( tool => {
           return (
@@ -164,12 +174,6 @@ export default function MatterCountPage() {
         .mc-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--space-4)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0}
         .mc-privacy{margin:0 0 var(--public-card-padding);max-width:var(--public-reading-max);color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
         h1{margin:0 0 var(--space-2);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
-        .mc-page :global(.mc-tabs){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px;background:var(--public-brand-lime);border-bottom:1px solid rgba(0,0,0,.14);border-radius:24px 24px 0 0}
-        .mc-page :global(.mc-tabs) > :global(.tab-btn){position:relative;display:flex;justify-content:center;align-items:center;gap:9px;min-height:52px;min-width:0;padding:6px 4px;border:0;border-radius:13px;background:transparent;color:var(--public-heading);font:inherit;font-weight:700}
-        .mc-page :global(.mc-tabs) > :global(.tab-btn:hover){background:var(--public-lime-tint)}
-        .mc-page :global(.mc-tabs) > :global(.tab-btn[aria-selected="true"])::after{content:'';position:absolute;inset-inline-start:calc(50% - 9px);bottom:3px;width:18px;height:2px;border-radius:99px;background:currentColor}
-        .mc-page :global(.mc-tabs) > :global(.tab-btn:focus-visible){outline:2px solid var(--public-heading);outline-offset:-2px}
-        .mc-page :global(.mc-icon){display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:rgba(17,21,18,.07);font:500 19px/1 'Material Symbols Rounded';font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
         .mc-page :global(.gl-wrap){padding:var(--public-card-padding) 0 0}
         .mc-page :global(.gl-import){margin-block-end:var(--public-card-padding)}
         .mc-page :global(.gl-energy-start){display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px}
@@ -180,13 +184,8 @@ export default function MatterCountPage() {
         .mc-page :global(.gl-estimate-transfer .gl-actions){margin-block-end:0}
         .mc-page :global(.gl-field .public-outlined-field){inline-size:100%;max-inline-size:100%}
         [role="tabpanel"][hidden]{display:none}
-        @media (max-width:640px){
-          .mc-page :global(.mc-tabs){grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding-inline:3px}
-          .mc-page :global(.mc-tabs) > :global(.tab-btn){flex-direction:column;gap:3px;padding:4px 1px 8px;min-height:52px;font-size:clamp(12px,3.2vw,14px);overflow-wrap:anywhere}
-          .mc-page :global(.mc-icon){width:25px;height:25px;font-size:17px}
-        }
         @media print{
-          .mc-page :global(.mc-tabs),h1,.mc-privacy{display:none}
+          h1,.mc-privacy{display:none}
           .mc-page{padding:0;max-width:none}
         }
       `}</style>

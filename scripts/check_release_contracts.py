@@ -19,6 +19,7 @@ CHECKS = (
     "check_workspace_dialogs.mjs",
     "check_public_progress_contract.cjs",
     "check_public_shelf.mjs",
+    "check_public_control_shelf.mjs",
     "check_blog_reading.mjs",
     "check_public_blog_request_gate.mjs",
     "check_public_site_foundation.mjs",

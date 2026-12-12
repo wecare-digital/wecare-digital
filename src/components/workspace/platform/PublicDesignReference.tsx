@@ -11,6 +11,7 @@ import { PublicSegmentedControl } from '../../PublicSelectionControls';
 import Switch from '../../ui/Switch';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
+import PublicControlShelf from '../../public/PublicControlShelf';
 import { VayuLokCompactPill, VayuLokDataCard, VayuLokFreshnessStamp, VayuLokIconAction, VayuLokUiStyles } from '../../VayuLokUiPrimitives';
 import { formatClimateMeasure } from '../../VayuLokPresentation';
 import { MATERIAL_SYMBOL_PATHS } from '../../VayuLokLive.helpers';
@@ -30,10 +31,24 @@ const PALETTE = [
   { name: 'Weather', token: '--public-weather-surface', ink: '--public-brand-green' },
 ] as const;
 
+const EQUITYLENS_SAMPLE_TABS = [
+  { id: 'overview', contextLabel: 'Workspace', label: 'Overview', description: 'Research summary', keywords: ['dashboard'], icon: 'assignment' },
+  { id: 'markets', contextLabel: 'Discover', label: 'Markets', description: 'Market information', keywords: ['indices', 'nifty', 'sensex'], icon: 'inventory_2' },
+  { id: 'companies', contextLabel: 'Research', label: 'Companies', description: 'Company profiles', keywords: ['stocks', 'ticker'], icon: 'description' },
+  { id: 'sectors', contextLabel: 'Compare', label: 'Sectors', description: 'Industry comparisons', keywords: ['industry'], icon: 'group' },
+  { id: 'financials', contextLabel: 'Analyze', label: 'Financials', description: 'Reported results', keywords: ['earnings', 'revenue'], icon: 'assignment' },
+  { id: 'screener', contextLabel: 'Discover', label: 'Screener', description: 'Screen public company metrics', keywords: ['filters', 'ratios'], icon: 'inventory_2' },
+  { id: 'earnings', contextLabel: 'Review', label: 'Earnings', description: 'Reported earnings and results', keywords: ['calendar', 'quarterly'], icon: 'assignment' },
+  { id: 'economy', contextLabel: 'Discover', label: 'Economy', description: 'Economic indicators', keywords: ['GDP', 'inflation'], icon: 'inventory_2' },
+  { id: 'reports', contextLabel: 'Review', label: 'Reports', description: 'Research documents', keywords: ['sources', 'methods'], icon: 'description' },
+  { id: 'methods', contextLabel: 'Reference', label: 'Methods', description: 'Research methods and disclosures', keywords: ['sources', 'methodology'], icon: 'description' },
+].map(item => ({ ...item, tabId: 'ref-v14-tab-' + item.id, panelId: 'ref-v14-panel-' + item.id, icon: <span className="pcs-material" aria-hidden="true">{item.icon}</span> }));
+
 /** Internal, provider-free live specimens. Do not render a second public route,
  * copy the production controls, or connect sample actions to real services. */
 export default function PublicDesignReference() {
   const [ query, setQuery ] = useState( '' );
+  const [ controlTab, setControlTab ] = useState('overview');
   const [ measurement, setMeasurement ] = useState( 'temperature' );
   const [ mode, setMode ] = useState<'air' | 'weather'>( 'air' );
   const [ enabled, setEnabled ] = useState( false );
@@ -195,6 +210,13 @@ export default function PublicDesignReference() {
           <Switch checked={ enabled } onChange={ setEnabled }>Heatmap (sample)</Switch>
           <Switch checked={ false } onChange={ () => {} } disabled>Disabled switch</Switch>
         </section>
+        <section className="reference-section" aria-labelledby="ref-v14-title">
+          <h3 id="ref-v14-title">V14 Unified Contextual Control Shelf</h3>
+          <p>EquityLens concept. Search and tab selection use real shared controls; no market data or provider calls.</p>
+          <PublicControlShelf previewVoice items={EQUITYLENS_SAMPLE_TABS} activeTab={controlTab} onChange={setControlTab} searchLabel="Search research tools" placeholder="Find a feature" ariaLabel="Research tools" />
+          {EQUITYLENS_SAMPLE_TABS.map(item => <div key={item.id} id={item.panelId} role="tabpanel" aria-labelledby={item.tabId} hidden={controlTab !== item.id}>{item.description}. Sample content only.</div>)}
+        </section>
+
         <section className="reference-section" aria-labelledby="ref-progress-title">
           <h3 id="ref-progress-title">Progress and sliders</h3>
           <div className="reference-progress"><span>Humidity</span><strong>64%</strong></div>
