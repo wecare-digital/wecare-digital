@@ -475,8 +475,10 @@ try {
           const footer = details.locator('.wc-policy-table tfoot td');
           if (await footer.count() !== (needsFooter ? 1 : 0) || (needsFooter && !(await footer.textContent())?.trim())) result.failures.push('Incorrect applicable disclaimer copy');
           const copy = (await details.locator('.wc-policy-body').textContent()) || '';
-          if ((route.path.startsWith('/atmos/mattercount/') || route.path === '/atmos/nano-climate/') && !/No payment is required/.test(copy)) result.failures.push('Free tool policy must state no payment required');
-          if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && !/No payment is offered on this page/.test(copy)) result.failures.push('Unpublished service policy must state no payment offered');
+          const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
+          if (/^(?:\/atmos\/(?:mattercount|nano-climate)|\/bharat-search\/[^/]+)\/?$/.test(reachedPath) && !pricingDisclosure.test(copy)) result.failures.push('Tool or search policy must disclose applicable charges before authorisation');
+          if (/\b(?:free of charge|without (?:charge|payment)|no payment is (?:required|offered|collected)|available free|free use)\b/i.test(copy)) result.failures.push('Unexpected blanket free-access policy wording');
+          if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && (!/not currently available/i.test(copy) || !pricingDisclosure.test(copy))) result.failures.push('Unpublished service policy must preserve availability and prior disclosure of charges');
         }
       }
       if (snapshot) {
