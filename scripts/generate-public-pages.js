@@ -160,7 +160,7 @@ const STRUCTURAL = [
   { path: '/bharat-search/jan-suvidha', group: 'services' },
   { path: '/bharat-search/registry', group: 'services' },
   { path: '/bharat-search/yojana', group: 'services' },
-  { path: '/bharat-search/intellect', group: 'services' },
+  { path: '/bharat-search/ip', group: 'services' },
   { path: '/bharat-search/geography', group: 'services' },
   { path: '/bharat-search/statistics', group: 'services' },
 ];

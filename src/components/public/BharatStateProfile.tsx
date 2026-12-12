@@ -19,12 +19,12 @@ const sections = [
   {id:'economy',label:'Economy',fields:['GSDP','Income','Employment','Industries','State budget']},
   {id:'development',label:'Development',fields:['Public projects','Development funds','Expenditure','Progress']},
   {id:'facilities',label:'Facilities',fields:['Schools','Health facilities','Police and fire services','Utilities','Transport']},
-  {id:'culture',label:'Culture',fields:['Languages','Heritage','Tourism','GI products','ODOP']},
+  {id:'culture',label:'Culture',fields:['Languages','Heritage','Tourism','District Product (ODOP and GI products)']},
   {id:'environment',label:'Environment',fields:['Land use','Forests','Rivers','Climate']},
 ] as const;
 const format = (n:number)=>new Intl.NumberFormat('en-IN').format(n);
 const options = BHARAT_STATES.map(s=>({value:s.id,label:s.name+(s.aliases.includes('Kerala')?' (Kerala)':'')}));
-const related = [{id:'economy',name:'Economy'},{id:'statistics',name:'Statistics'},{id:'yojana',name:'Yojana'},{id:'jan-suvidha',name:'Jan Suvidha'},{id:'registry',name:'Registry'},{id:'intellect',name:'Intellect'}];
+const related = [{id:'economy',name:'Economy'},{id:'statistics',name:'Statistics'},{id:'yojana',name:'Yojana'},{id:'jan-suvidha',name:'Jan Suvidha'},{id:'registry',name:'Registry'},{id:'ip',name:'IP'}];
 export function BharatStateSelector({value,onChange}:{value:string;onChange:(id:string)=>void}) {
   return <div className="bharat-state-scope">
     <Select label="State or union territory" value={value} onChange={onChange} options={[{value:'',label:'All states & UTs'},...options]} placeholder="Choose a state or UT" menuClassName="public-checkout-select" />

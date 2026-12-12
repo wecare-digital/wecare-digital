@@ -248,16 +248,16 @@
       "description": "Discover government schemes by topic and use official portals to check eligibility, benefits and applications."
     },
     {
-      "path": "/bharat-search/intellect",
+      "path": "/bharat-search/ip",
       "group": "services",
-      "name": "Intellect",
+      "name": "IP",
       "description": "Find patents, trademarks, designs and related intellectual property information at official sources."
     },
     {
       "path": "/bharat-search/geography",
       "group": "services",
       "name": "Geography",
-      "description": "Explore India by administrative region, local government, postal information and maps."
+      "description": "Explore places, population, public administration, representatives, district products, geographical indications and tourism across Bharat."
     },
     {
       "path": "/bharat-search/statistics",

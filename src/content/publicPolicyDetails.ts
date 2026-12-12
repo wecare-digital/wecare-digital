@@ -60,7 +60,7 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
   '/bharat-search/jan-suvidha': BHARAT_SEARCH_POLICY,
   '/bharat-search/registry': BHARAT_SEARCH_POLICY,
   '/bharat-search/yojana': BHARAT_SEARCH_POLICY,
-  '/bharat-search/intellect': BHARAT_SEARCH_POLICY,
+  '/bharat-search/ip': BHARAT_SEARCH_POLICY,
   '/bharat-search/geography': BHARAT_SEARCH_POLICY,
   '/bharat-search/statistics': BHARAT_SEARCH_POLICY,
   '/get-kosh': {
