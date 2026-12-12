@@ -12,7 +12,7 @@ const climate=priceRows.filter(row=>row.slug==='vayulok');
 assert.equal(climate.length,1);assert.equal(climate[0].sku,'NCL8K4M2');assert.equal(climate[0].basePaise,29900);assert.equal(climate[0].totalPayablePaise,41186);
 assert.ok(offer.includes('price.basePaise')&&offer.includes('purchasing is not available yet.')&&offer.includes('https://wecare.digital/get/secure/d/public/nano-climate/historical-report-sample.html'));
 assert.ok(offer.includes('<DateField label="From date (UTC)"')&&offer.includes('<DateField label="To date (UTC)"'));
-assert.doesNotMatch(offer,/Up to 30 days|Proposed base price/);
+assert.doesNotMatch(offer,/Up to 30 days|Proposed price/);
 assert.ok(page.includes('<VayuLokCompare')&&page.includes('Air forecast')&&page.includes('Weather forecast'));
 assert.ok(!/addToCart|checkoutUrl|startCheckout|handlePurchase/.test(offer),'Preview must not activate purchasing');
 assert.ok(sample.includes('noindex,follow')&&/fictional|illustrative/i.test(sample),'Sample must be clearly non-production');

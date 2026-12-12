@@ -21,6 +21,7 @@ import { buildPageTitle } from '../lib/page-title';
  *                Product node (which would require an image) - only the image-free ItemPage node.
  */
 import catalog from './catalogSnapshot';
+import { shopCatalogueDisplay } from './shopCatalogueDisplay';
 // The contribution vehicle's identity, so the shop exclusion and the cart line read ONE
 // declaration. src/config/contribution.ts imports nothing from here, so there is no cycle.
 import { CONTRIBUTION_PRODUCT_ID } from '../config/contribution';
@@ -174,7 +175,13 @@ const isServicesRow = ( raw: RawProduct ): boolean =>
 
 /** The one projection, so the excluded entry is a real `ShopProduct` and not a raw snapshot row. */
 const project = ( raw: RawProduct ): ShopProduct => {
-  const paragraphs = toParagraphs( String( raw.descriptionHtml || '' ) );
+  const current = shopCatalogueDisplay(String(raw.slug || ''));
+  const paragraphs = toParagraphs( String( current?.descriptionHtml || raw.descriptionHtml || '' ) );
+  // Use the opening sentence as the card/detail lead and preserve the remaining scope.
+  if (paragraphs.length === 1) {
+    const match=paragraphs[0].match(/^(.+?[.!?])\s+(.+)$/);
+    if (match) paragraphs.splice(0,1,match[1],match[2]);
+  }
   const name = String( raw.name || '' );
   // A product authored in catalog without a description must still render a complete page and a valid
   // meta description, or the build invariants reject a real live product (which is exactly how a

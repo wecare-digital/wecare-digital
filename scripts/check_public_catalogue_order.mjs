@@ -147,7 +147,7 @@ test('Shop shows verified registered draft or published SKU, never a fabricated 
   assert.throws(()=>validateShelfDisplaySkus([row('elsewhere-air','Air','/air/'),row('other','Other','/other/',{sku:'EAI8M3Q7'})]));
 });
 
-test('eight Bharat Search destinations use registered display SKUs without commerce prices',()=>{
+test('eight Bharat Search destinations stay free information tools with registered draft price metadata',()=>{
   const manifest=JSON.parse(readFileSync(new URL('../src/content/bharatSearchCatalogue.json',import.meta.url),'utf8'));
   const pages=JSON.parse(readFileSync(new URL('../src/content/bharatSearch.json',import.meta.url),'utf8')).pages;
   const discovery=catalogue.bharatSearchDiscoveryListings();
@@ -163,7 +163,8 @@ test('eight Bharat Search destinations use registered display SKUs without comme
     assert.equal(r.blurb,page.description);
     assert.equal(r.discoveryStatus,'Free tool');
     assert.equal(r.sku,undefined);
-    assert.equal(r.formattedPrice,undefined);
+    assert.equal(r.formattedPrice,undefined); // Discovery never supplies a payable amount.
+    assert.equal(manifest[i].priceMinor,4900);
     assert.equal(registeredShopSku(r),manifest[i].sku);
     assert.ok(!r.href.includes('/intellect/'));
   }

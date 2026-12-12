@@ -60,7 +60,7 @@ charges come from one source and cannot drift.
 
 ALL FIVE SERVICES USE THE UNIFIED GST-EXCLUSIVE SHOP BREAKDOWN
 ---------------------------------------------
-The native quote reads the service item's base price from ProductsTable. All five
+The native quote reads the service item's price from ProductsTable. All five
 services use the same GST-exclusive shop vocabulary: base + 18% supply GST,
 Delight (0.5% of base plus supply GST, capped at Rs.50 per basket), one
 Rs.25 Vault / Rs.45 other Express, 2.5% convenience and 18% fee GST.

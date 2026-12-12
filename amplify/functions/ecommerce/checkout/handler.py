@@ -1710,7 +1710,7 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
     for product_id, variant_id, qty in canonical:
         # Product and variant must be ACTIVE and exist in ProductsTable. A name/price from the
         # public browser is never pricing authority; unknown variant IDs never fall back to a
-        # product's base price.
+        # product's price.
         price = native_cart._unit_price_paise(reader, product_id, variant_id)
         native_lines.append({
             "productId": product_id,

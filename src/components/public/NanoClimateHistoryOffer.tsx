@@ -19,7 +19,7 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
     <p className="nc-history-kicker">Nano Climate</p>
     <h2 id="nc-historical-title">Historical Climate Report</h2>
     <p>Explore historical weather and air-quality data for your selected location and dates, subject to availability.</p>
-    <div className="nc-history-price"><strong>{rupees(price.basePaise)}</strong><span>Base price per report</span></div>
+    <div className="nc-history-price"><strong>{rupees(price.basePaise)}</strong><span>Price per report</span></div>
     <p role="status">Historical report purchasing is not available yet.</p>
     <Table appearance="public" ariaLabel="Report details" hideHeader keyField="label" data={[{label:"Location",value:placeName},{label:"Product code",value:price.sku},{label:"Format",value:"PDF and daily data, where available"}]} columns={[{key:"label",header:"Detail",rowHeader:true,render:row=>row.label},{key:"value",header:"Value",render:row=>row.value}]} />
     <div className="nc-history-period">
@@ -28,7 +28,7 @@ export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) 
     </div>
     <p aria-live="polite">{days?days+' historical day'+(days===1?'':'s')+' selected.':'Select both dates to define the report period.'}</p>
     <ActionDisclosure summary="Price breakdown" size="sm">
-      <Table appearance="public" ariaLabel="Price breakdown" keyField="label" hideHeader data={[['Base price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=>({label:String(label),value:Number(value)}))} columns={[{key:"label",header:"Charge",rowHeader:true,render:row=>row.label},{key:"value",header:"Amount",render:row=><span>{row.value<0?'−':''}{rupees(Math.abs(row.value))}</span>}]} />
+      <Table appearance="public" ariaLabel="Price breakdown" keyField="label" hideHeader data={[['Price',price.basePaise],['GST (18%)',price.supplyGstPaise],['Delight',-price.delightPaise],['Express',price.expressPaise],['Convenience',price.convenienceFeePaise],['GST on convenience',price.convenienceGstPaise],['Total for one report',price.totalPayablePaise]].map(([label,value])=>({label:String(label),value:Number(value)}))} columns={[{key:"label",header:"Charge",rowHeader:true,render:row=>row.label},{key:"value",header:"Amount",render:row=><span>{row.value<0?'−':''}{rupees(Math.abs(row.value))}</span>}]} />
     </ActionDisclosure>
     <ActionLink href="https://wecare.digital/get/secure/d/public/nano-climate/historical-report-sample.html" variant="secondary">View sample report</ActionLink>
     <ActionDisclosure summary="Report contents and availability" size="sm">

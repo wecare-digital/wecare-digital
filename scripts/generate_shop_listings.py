@@ -51,6 +51,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "src" / "content" / "shopProducts.ts"
+DISPLAY_OUTPUT = ROOT / "src" / "content" / "shopCatalogueDisplay.json"
 PROJECTION_MODULE = (
     ROOT / "amplify" / "functions" / "shared" / "lambda_utils" / "ecommerce" / "meta_catalog_sync.py"
 )
@@ -365,6 +366,22 @@ def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[s
     return render(listings), listings, skipped
 
 
+def render_display(rows: list[dict[str, Any]]) -> str:
+    """Display-only metadata for registered public and draft identities, never checkout."""
+    items = []
+    for row in sorted(rows, key=lambda r: str(r.get("slug") or "")):
+        if row.get("id") in {"native:commerce-test-1", "native:commerce-test-2"} or row.get("status") not in {"active", "draft"}:
+            continue
+        price = row.get("priceMinor")
+        if price is None or price < 0 or int(price) != price:
+            raise ProjectionError(f"{row.get('slug')}: missing or invalid catalogue price; update ProductsTable first")
+        variants = row.get("variants") or []
+        if len(variants) != 1 or variants[0].get("priceMinor") != price:
+            raise ProjectionError(f"{row.get('slug')}: product and variant price mismatch")
+        items.append({"slug": row["slug"], "descriptionHtml": str(row.get("descriptionHtml") or row.get("tagline") or ""), "priceMinor": int(price), "status": row["status"]})
+    return json.dumps(items, ensure_ascii=False, indent=2) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
     parser.add_argument("--scan-json", required=True,
@@ -374,7 +391,9 @@ def main() -> int:
     args = parser.parse_args()
 
     try:
-        text, listings, skipped = build(read_scan(args.scan_json))
+        rows = read_scan(args.scan_json)
+        text, listings, skipped = build(rows)
+        display_text = render_display(rows)
     except ProjectionError as error:
         print(f"REFUSED: {error}", file=sys.stderr)
         return 2
@@ -386,7 +405,11 @@ def main() -> int:
         print(f"  not listed: {line}")
 
     current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
+    display_current = DISPLAY_OUTPUT.read_text(encoding="utf-8") if DISPLAY_OUTPUT.exists() else ""
     if args.check:
+        if display_current != display_text:
+            print(f"DRIFT: {DISPLAY_OUTPUT.relative_to(ROOT)} does not match ProductsTable", file=sys.stderr)
+            return 1
         if current == text:
             print(f"OK: {OUTPUT.relative_to(ROOT)} matches ProductsTable")
             return 0
@@ -395,6 +418,9 @@ def main() -> int:
         print("\n".join(list(diff)[:80]))
         print(f"DRIFT: {OUTPUT.relative_to(ROOT)} does not match ProductsTable", file=sys.stderr)
         return 1
+    if display_current != display_text:
+        DISPLAY_OUTPUT.write_text(display_text, encoding="utf-8")
+        print(f"wrote {DISPLAY_OUTPUT.relative_to(ROOT)}")
     if current != text:
         OUTPUT.write_text(text, encoding="utf-8")
         print(f"wrote {OUTPUT.relative_to(ROOT)}")
