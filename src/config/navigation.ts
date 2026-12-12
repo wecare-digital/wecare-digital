@@ -115,6 +115,18 @@ export const navigationConfig: NavItem[] = [
     ],
   },
   {
+    path: '/workspace/request',
+    label: 'Request',
+    icon: 'order',
+    children: [
+      { path: '/workspace/request?view=orders', label: 'Orders & responses' },
+      { path: '/workspace/request?view=submissions', label: 'Form submissions' },
+      { path: '/workspace/request?view=drop-docs', label: 'Drop Docs' },
+      { path: '/workspace/request?view=vault', label: 'Vault files' },
+      { path: '/workspace/request?view=invoices', label: 'Request invoices' },
+    ],
+  },
+  {
     // Pay & Flow owns staff money requests and secure Vault delivery.
     path: '/workspace/payments',
     label: 'Payments',

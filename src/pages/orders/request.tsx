@@ -25,7 +25,7 @@ const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' )
 const LABELS = {
   'submit-request': 'Submit Request', 'request-amendment': 'Request Amendment', 'drop-docs': 'Drop Docs',
   vault: 'Vault', 'shipments-track': 'Track', 'request-pickup': 'Pickup Request', 'leave-review': 'Leave Review',
-  subscribe: 'Subscribe', 'customer-information': 'Customer Information', referral: 'Referral', 'view-response': 'View Response', 'review-pay': 'Review & Pay',
+  subscribe: 'Customer Information', 'customer-information': 'Customer Information', referral: 'Referral', 'view-response': 'View Response', 'review-pay': 'Review & Pay',
   contribute: 'Contribute', invoice: 'Invoice',
 };
 function done () { void Router.push( '/orders/' ); }
