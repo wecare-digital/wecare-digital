@@ -139,9 +139,10 @@ for (const file of publicPageFiles) {
 
 // Unlike Next page source, public/*.html is served directly even if nothing
 // links to it. Only the existing verification and embedded VayuLok page are
-// permitted. A new HTML file needs an explicit review/exception.
+// permitted, plus the Nano Climate sample report linked from the history offer. A new HTML file needs an explicit review/exception.
 const ALLOWED_PUBLIC_HTML = new Set([
   'public/google907ae7b9233a31c5.html',
+  'public/samples/nano-climate-historical-report.html',
   'public/vayulok-globe.html',
 ]);
 for (const file of listFiles('public').filter(file => /\.html?$/i.test(file))) {
