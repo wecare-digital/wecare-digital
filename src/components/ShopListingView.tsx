@@ -16,7 +16,7 @@ import { rankPublicContent, NAV_DISCOVERY } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import { MATTERCOUNT_TOOL_SEARCH_TERMS } from '../content/mattercountTools';
 import { registeredShopSku } from '../lib/catalogueDisplaySku';
-import { shopCatalogueDisplay, shopDisplayPrice } from '../content/shopCatalogueDisplay';
+import { shopCatalogueDisplay, shopCardPrice } from '../content/shopCatalogueDisplay';
 import { toParagraphs } from '../content/shop';
 
 const SHOP_ACTION_COPY: Readonly<Record<string,string>> = {
@@ -32,14 +32,6 @@ function shopCardDescription(listing: ShopListing):string {
   const row=shopCatalogueDisplay(listing.slug);
   const copy=row ? toParagraphs(row.descriptionHtml).join(' ') : '';
   return (copy.match(/^.*?[.!?](?=\s|$)/)?.[0] || copy) || SHOP_ACTION_COPY[listing.href] || listing.blurb;
-}
-function shopCardPrice(listing: ShopDisplayListing):string | undefined {
-  const row=shopCatalogueDisplay(listing.slug);
-  if (!row || listing.slug==='niji-setu') return undefined;
-  const label=listing.slug==='vayulok'?'Report price':listing.slug==='contribute'?'Total':'Price';
-  if (row.priceMinor===0) return 'Free';
-  const price=label+': '+shopDisplayPrice(row);
-  return row.status==='draft' ? price+' · Not available for purchase' : price;
 }
 function shopCategory(listing: ShopListing) {
   const href=listing.href;
@@ -196,7 +188,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
                 <div className="shop-card-mark" aria-hidden="true"><BrandLockup compact iconOnly /></div>
                 <h2 className="shop-card-name"><SearchMatchText text={ listing.name } query={ query } /></h2>
                 <p className="shop-card-tag">{ shopCardDescription(listing) }</p>
-                { shopCardPrice(listing) && <p className="shop-card-price">{ shopCardPrice(listing) }</p> }
+                { shopCardPrice(listing.slug, registeredShopSku(listing)) && <p className="shop-card-price">{ shopCardPrice(listing.slug, registeredShopSku(listing)) }</p> }
                 { listing.discoveryStatus === 'Free tool' && <p className="shop-card-sku">Free public information tools</p> }
                 { registeredShopSku(listing) && <p className="shop-card-sku" data-wc-no-translate="true">SKU: <strong>{ registeredShopSku(listing) }</strong></p> }
                 { listing.slug !== 'niji-setu' && <div className="shop-card-actions">

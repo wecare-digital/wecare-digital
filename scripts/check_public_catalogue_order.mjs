@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import * as catalogue from '../src/lib/publicCatalogueOrder.ts';
+import { shopCardPrice, shopCatalogueDisplay } from '../src/content/shopCatalogueDisplay.ts';
 import { MATTERCOUNT_TOOLS, isMatterCountToolPath } from '../src/content/mattercountTools.ts';
 import { catalogueDisplaySku, browseCatalogueSku, registeredShopSku, validateShelfDisplaySkus } from '../src/lib/catalogueDisplaySku.ts';
 const row=(slug,name,href,extra={})=>({slug,name,href,blurb:name,source:'catalogue',...extra});
@@ -168,4 +169,25 @@ test('eight Bharat Search destinations stay free information tools with register
     assert.equal(registeredShopSku(r),manifest[i].sku);
     assert.ok(!r.href.includes('/intellect/'));
   }
+});
+
+test('display prices match registered catalogue records; draft previews do not become offers',()=>{
+  const prices=JSON.parse(readFileSync(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8'));
+  assert.equal(new Set(prices.map(r=>r.slug)).size,prices.length);
+  for(const r of prices){
+    assert.ok(Number.isInteger(r.priceMinor)&&r.priceMinor>=0);
+    assert.deepEqual(shopCatalogueDisplay(r.slug),r);
+    assert.equal(shopCardPrice(r.slug,undefined),undefined,'No price for navigation-only reference');
+  }
+  for(const r of catalogue.bharatSearchDiscoveryListings()){
+    assert.equal(shopCardPrice(r.slug,registeredShopSku(r)),'Draft price: ₹49.00 · Not for sale');
+    assert.equal(r.discoveryStatus,'Free tool');
+    assert.equal(r.sku,undefined);
+  }
+  assert.equal(shopCardPrice('elsewhere-trip','ETR6M3K8'),'Price: ₹899.00');
+  assert.equal(shopCardPrice('contribute','CNT5Q2M8'),'Total: ₹300.00');
+  assert.equal(shopCardPrice('vayulok','NCL8K4M2'),'Report price: ₹299.00');
+  assert.equal(shopCardPrice('shipments-track','SHT8M5P3'),'Free');
+  assert.equal(shopCardPrice('niji-setu','NJS5K8Q3'),undefined);
+  assert.equal(shopCardPrice('browse:/orders/',undefined),undefined);
 });

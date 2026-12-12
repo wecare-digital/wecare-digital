@@ -233,7 +233,10 @@ const shop = read('src/components/ShopListingView.tsx');
 assert.ok(has(shop, 'data-shop-sku={ listing.displaySku || listing.sku }'), 'Shop search keeps catalogue identity');
 assert.ok(has(shop, 'data-shop-display-sku={ registeredShopSku(listing) }') && has(shop, '{ registeredShopSku(listing) && <p className="shop-card-sku"') && has(shop, '<strong>{ registeredShopSku(listing) }</strong>') && !shop.includes('SKU (reference)'), 'Shop displays registered product SKUs only; non-product navigation has no fabricated code');
 assert.ok(has(shop, 'cataloguePaletteBySlug( shelfListings, SHOP_CARD_PALETTE )'), 'Palette reflows against the complete current shelf');
-for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-price"','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
+// 12 Dec owner update: display registered catalogue prices without adding checkout to the shelf.
+assert.ok(has(shop, 'shopCardPrice(listing.slug, registeredShopSku(listing))') && has(shop, 'className="shop-card-price"'), 'Show the catalogue price only for a verified registered SKU');
+assert.ok(has(shop, 'Free public information tools') && has(shop, 'Applicable taxes and fees are shown at checkout'), 'Distinguish free discovery and disclose checkout charges');
+for (const retired of ['<CheckoutAction','fetchShopCataloguePrices','className="shop-card-category"']) assert.ok(!shop.includes(retired), 'Shop browse shelf must not restore '+retired);
 const orders = read('src/components/orders/OrdersPage.tsx');
 const historyStart = orders.indexOf('<section className="ord-list"');
 const historyEnd = orders.indexOf('</section>', historyStart);
