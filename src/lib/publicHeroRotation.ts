@@ -32,8 +32,9 @@ export const HOME_HERO_PALETTE = [
 
 type PaintedWord = { word: string; tint: string; dot: string };
 
-export function homeHeroWords( labels: readonly [string, string, string, string] ): PaintedWord[] {
-  return labels.map( ( word, index ) => ( { word, ...HOME_HERO_PALETTE[index] } ) );
+export function homeHeroWords( labels: readonly string[] ): PaintedWord[] {
+  // Lists longer than the palette reuse it in order; no new colours are introduced.
+  return labels.map( ( word, index ) => ( { word, ...HOME_HERO_PALETTE[index % HOME_HERO_PALETTE.length] } ) );
 }
 
 /** Apply the shared sequence at the actual render boundary. Legacy callers

@@ -317,8 +317,6 @@ export interface VayuLokLiveProps {
   /** Optional visual for the connected V13 hero grid. */
   heroClock?: import('react').ReactNode;
   onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
-  mode?: 'air' | 'weather';
-  onModeChange?: ( mode: 'air' | 'weather' ) => void;
   externalLocation?: VayuLokExternalLocation | null;
   /** Opt-in location-reading reset for the development preview; never alters layout. */
   atlas?: boolean;

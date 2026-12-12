@@ -65,7 +65,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
   - `nav-section-toggle` (`Header`): menu section disclosure (aria-expanded) row. Not a setting.
   - `pf-advanced-toggle` (`PayFlow`): disclosure for advanced tax fields, now `Button` (ghost). Not a setting.
   - `recip-mode-toggle` (`TemplateSender`): wrapper of a two-option mode choice (Single/Bulk), now two `Button` chips. Not binary on/off.
-  - `vl-live-air-toggle` (`VayuLokLive`): Air/Weather tab list (role=tablist). Specialist scientific control.
+  - `vl-live-air-toggle` (`VayuLokLive`): Air/Weather tab list, legacy rollback layout only (`NEXT_PUBLIC_NANO_CLIMATE_LEGACY_MAP`). The default page uses one shared `ui/Tabs` set (Now, Forecast, History, Details) and has no Air/Weather mode.
   - `category-switch` (`BlogIndexView`): blog category navigation of links. Not a control.
   - `service-switch` (`pages/workspace/service`): navigation wrapper of section chips (now `Button`). Not a control.
 - Raw checkboxes: all inputs now use `ui/Checkbox` (or `ui/ConsentField`). The 2 ratchet matches left are CSS selector strings, not inputs: `WorkspaceShell.tsx` (`:not([type="checkbox"])`) and `workspace/channels/Sms.tsx` (`.checkbox-label input[type="checkbox"]`). Radios use `ui/Radio`.
@@ -84,7 +84,7 @@ Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile
 | --- | --- | --- |
 | `src/components/PageShell.tsx` | 1 | Shared layout component: icon tabs with dividers and its own roving focus (structural control inside a shared component) |
 | `src/components/ErrorBoundary.tsx` | 2 | Crash fallback (Refresh, Home); it must not depend on shared components or theme CSS that may be what failed |
-| `src/components/VayuLokLive.tsx` | 4 | Specialist scientific and map controls: Air/Weather ARIA tabs (2), alert boundary map toggle, forecast day chart choice |
+| `src/components/VayuLokLive.tsx` | 4 | Specialist scientific and map controls: Air/Weather ARIA tabs (2, legacy rollback only), alert boundary map toggle, forecast day chart choice |
 | `src/components/VayuLokAirTimeline.tsx` | 3 | Specialist air-quality timeline (hour bars, best/worst hour jumps) |
 | `src/components/VayuLokWeatherTimeline.tsx` | 1 | Specialist weather timeline hour bars |
 | `src/components/VayuLokReferenceTimeline.tsx` | 1 | Specialist forecast reference cards |

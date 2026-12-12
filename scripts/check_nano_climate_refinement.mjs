@@ -172,8 +172,8 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
    assert.ok(!timeline.includes('rows.slice( stripStart'));
  }
  const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
- assert.ok(page.includes('const cycleWords = nanoClimateHeroWords( mode );'));
- assert.ok(page.includes('words={ cycleWords } pillKey={ mode }'));
+ assert.ok(page.includes('const cycleWords = nanoClimateHeroWords();'));
+ assert.ok(page.includes('words={ cycleWords }') && !page.includes('pillKey'));
  assert.ok(source.includes('dailyForecastTemperatureRanges( forecastDays )'));
  assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
  assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));

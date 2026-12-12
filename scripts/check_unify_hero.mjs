@@ -52,10 +52,10 @@ test('static word retains its existing paint; an empty list stays empty',()=>{
   assert.deepEqual(rotation.heroWordAt(old.slice(0,1),0),old[0]);
   assert.equal(rotation.heroWordAt([],0),undefined);
 });
-for(const [mode,first] of [['air','Air'],['weather','Weather']]) test(`${mode}: four actual capability words and the Home colour sequence`,()=>{
-  const words=nanoClimateHeroWords(mode);
-  assert.deepEqual(words.map(w=>w.word),[first,'Forecast','History','Daylight']);
-  assert.deepEqual(colours(words),paint);
+test('Nano Climate: five capability words and the Home colour sequence (cycled, no new colours)',()=>{
+  const words=nanoClimateHeroWords();
+  assert.deepEqual(words.map(w=>w.word),['Air','Weather','Forecast','History','Daylight']);
+  assert.deepEqual(colours(words),[...paint,paint[0]]);
 });
 const shop={
   'grahak-os':['Channels','Workflow','Consultation','Automation'],
