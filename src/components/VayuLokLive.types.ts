@@ -110,21 +110,10 @@ export interface LocationTimeState {
   source: 'default' | 'google' | 'fixed' | 'pending' | 'unavailable';
 }
 
-export type UtilityPlaceSlot = 'world-from' | 'world-to' | 'route-from' | 'route-to';
-
 export interface RouteResultState {
   durationSeconds: number;
   distanceMeters: number;
   encodedPolyline?: string;
-}
-
-export interface WorldTimeDestination {
-  name: string;
-  addr: string;
-  lat: number;
-  lng: number;
-  regionCode?: string;
-  time: LocationTimeState;
 }
 
 export interface FxRateState {

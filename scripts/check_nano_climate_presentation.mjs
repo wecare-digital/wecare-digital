@@ -251,7 +251,7 @@ assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.85fr) minmax(0,1
 assert.ok(refTimeline.includes('grid-template-columns:minmax(0,.82fr) minmax(0,2.55fr)') && refTimeline.includes('flex:0 0 128px;width:128px'));
 assert.ok(refTimeline.includes('grid-template-rows:minmax(31px,auto) 24px minmax(42px,auto) minmax(32px,auto) var(--public-progress-height,8px)'));
 assert.ok(comparison.includes('data-has-comparison={ Boolean( result ) }') && comparison.includes('nc-compare-difference'));
-assert.ok(source.includes('background:var(--public-bg);border-color:var(--nc-card-border,var(--public-card-hairline))') && source.includes('padding-inline:10px 10px;box-shadow:none'));
+assert.ok(!source.includes('.nc-v10-utility{') && !source.includes('nc-v10-world-datetime'));
 assert.ok(source.includes('--nc-gutter:clamp(16px,2.3vw,30px)') && source.includes('--nc-gutter:16px'));
 assert.ok(refTimeline.includes('WeatherForecastIcon') && refTimeline.includes('card.progress.offset'));
 assert.ok(!readFileSync('src/components/VayuLokTimeSlider.tsx','utf8').includes('aria-label="Previous reading"'));

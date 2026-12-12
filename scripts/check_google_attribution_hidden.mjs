@@ -45,7 +45,7 @@ assert.ok(has(credit, '  if ( omitGoogle ) return null;'), 'Air/Weather or Weath
 
 // 5. Places search, comparison and notification remarks stay gated.
 const live = read('src/components/VayuLokLive.tsx');
-assert.ok(has(live, '!OMIT_GOOGLE_ATTRIBUTION && results.some(') && (live.match(/hideProviderCredit=\{ OMIT_GOOGLE_ATTRIBUTION \}/g) || []).length === 2
+assert.ok(has(live, '!OMIT_GOOGLE_ATTRIBUTION && results.some(') && !has(live, 'World time')
   && has(read('src/components/ui/SearchableLocationField.tsx'), '!hideProviderCredit && results.some( r => r.prediction )'),
   'Places search "Google Maps" credit no longer gated');
 assert.ok(has(read('src/components/VayuLokCompare.tsx'), '!OMIT_GOOGLE_ATTRIBUTION && options.some('), 'Comparison Places credit no longer gated');

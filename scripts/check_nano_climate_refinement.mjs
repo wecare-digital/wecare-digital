@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-// World time remains. Currency and route were retired.
+// World time, currency and route were retired; the tools section keeps only the history offer.
 const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
 const globe = readFileSync('public/vayulok-globe.html', 'utf8');
 const localSource = readFileSync('src/components/VayuLokLocalCities.ts', 'utf8');
@@ -12,8 +12,11 @@ const localRows = JSON.parse(localSource.split('const LOCAL_CITIES = ')[1].split
 const globeRows = [...globe.matchAll(/\{id:'([^']+)',\s+name:'([^']+)',\s+lat:\s*([-\d.]+),\s+lon:\s*([-\d.]+),\s+timeZone:'([^']+)'/g)];
 assert.equal(localRows.length, globeRows.length);
 assert.deepEqual(localRows.map(({name,lat,lng,timeZone})=>[name,lat,lng,timeZone]),globeRows.map(m=>[m[2],Number(m[3]),Number(m[4]),m[5]]));
-const utilities = source.slice(source.indexOf('<section className="vl-live-tools"'), source.indexOf('<VayuLokCompare key='));
-assert.ok(utilities.includes('id="vl-live-world-title"'));
+const toolsStart = source.indexOf('<section className="vl-live-tools"');
+const utilities = source.slice(toolsStart, source.indexOf('</section>', toolsStart));
+assert.ok(!/World time|vl-live-world|Time difference/.test(source),'World time is removed from Nano Climate');
+assert.doesNotMatch(source,/\b(?:worldSource|worldDestination|swapWorldPlaces|resolveUtilityPlace|UtilityPlaceSlot|utilityQueries)\b/);
+assert.ok(source.includes('locationDateTimeInput'),'location time zone still drives labels');
 assert.ok(!utilities.includes('vl-live-currency-title') && !utilities.includes('Check route'));
 assert.ok(utilities.includes('<NanoClimateHistoryOffer'));
 assert.doesNotMatch(source,/\b(?:loadFxRate|checkRoute|FX_API_BASE|currencyPanelRef)\b/);
@@ -143,7 +146,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('if ( !MAPS_KEY || !mapCanvasRequested || typeof window'));
  assert.ok(source.includes('if ( !MAPS_KEY || !mapViewRequested || !hasSelection'));
  assert.ok(source.includes('<h2 id="nc-v13-current-title">'));
- assert.ok(source.includes('<h3>Time difference</h3>'));
+ assert.ok(!source.includes('<h3>Time difference</h3>'));
  assert.ok(!/MAP_ACCESS_ENABLED|MAP_TILES_ENABLED|mapUserRequested|mapMountRequested/.test(source));
  assert.ok(source.includes("weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));
@@ -180,7 +183,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
- assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 2);
+ assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 5);
  assert.ok(source.includes('.vl-live-wx-daily-choice>*{min-width:0;max-width:100%}'));
  const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
  assert.ok(credit.includes('Source: Includes weather data from Google.'));
@@ -214,7 +217,7 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, worldTimeOffsetLabel, worldDayDifferenceLabel, worldTimeDifference, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues } from './src/components/VayuLokLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
       import { climateLocationRef, climateLocationResult, climateShareHash, parseClimateShareHash, climateBookmarks, bookmarkLabel } from './src/components/VayuLokLocationLinks';
       const registryPlace = { name:'New Delhi',addr:'Delhi, India',lat:28.6139,lng:77.209,regionCode:'IN' };
@@ -322,15 +325,6 @@ try {
       pruneReadingCache(cache,x=>x.ts,50,100,2);
       assert.deepEqual(Object.keys(cache).sort(),['b','c']);
       const t=Date.parse(time);
-      assert.equal(worldTimeOffsetLabel(worldTimeDifference(t,'Asia/Kolkata','Europe/London')), '5h 30m behind');
-      assert.equal(worldTimeOffsetLabel(worldTimeDifference(Date.parse('2026-07-01T12:00:00Z'),'Asia/Kolkata','Europe/London')), '4h 30m behind');
-      assert.equal(worldTimeOffsetLabel(60), '1h ahead');
-      assert.equal(worldTimeOffsetLabel(-30), '30m behind');
-      assert.equal(worldTimeOffsetLabel(0), 'Same local time');
-      assert.equal(worldDayDifferenceLabel(0), 'Same date');
-      assert.equal(worldDayDifferenceLabel(-1), 'Previous day');
-      assert.equal(worldDayDifferenceLabel(1), 'Next day');
-      assert.equal(worldDayDifferenceLabel(2), '2 days ahead');
       assert.equal(daylightPosition(t+6*3600000,time,'2026-11-29T12:00:00Z').minutes,720);
       assert.equal(daylightPosition(t,'invalid',time),null);
       const a=[{time:t,aqi:55,indexCode:'uaqi',word:'Good'},{time:t+3600000,aqi:55,indexCode:'ind_cpcb',word:'Satisfactory'}];

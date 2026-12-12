@@ -116,13 +116,7 @@ for (const file of ['src/components/SearchModal.tsx', 'src/components/ws/WsShell
 }
 
 const climateWorld = read('src/components/VayuLokLive.tsx');
-for (const [side, label] of [['from', 'From'], ['to', 'To']]) {
-  const field = climateWorld.match(new RegExp('<SearchableLocationField\\s*className="vl-live-search-field vl-live-world-search"\\s*label="' + label + '"\\s*id="vl-live-world-' + side + '"[\\s\\S]*?/>'));
-  assert.ok(field, 'World time ' + side + ' uses the permanent integrated ' + label + ' label');
-  assert.ok(/\bselectedPlaceholder\b/.test(field[0]), 'Selected city remains visible at rest');
-  assert.ok(field[0].includes("placeholder={ world" + label + ".name || '' }"), 'Display the actual selected city, not a duplicate search prompt');
-  assert.ok(field[0].includes("value={ utilityQueries[ '" + 'world-' + side + "' ] }"), 'Editable query remains separate from the selected city');
-}
+assert.ok(!climateWorld.includes('vl-live-world') && !climateWorld.includes('World time'), 'World time search fields are retired');
 const locationField = read('src/components/ui/SearchableLocationField.tsx');
 assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');
 assert.ok(has(locationField, "data-public-selected-placeholder={ selectedPlaceholder ? '' : undefined }"), 'Shared location field marks the selected city placeholder');

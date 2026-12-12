@@ -50,7 +50,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 ### Migrated in this pass
 
-- `ui/SearchableLocationField`: World time From and To and the Route searches in `VayuLokLive.tsx` (selected location, editable query, integrated label, autocomplete listbox). Base styles are global in `form-controls.css` (`ui-location-*`, zero specificity); Nano Climate paint moved from the scoped block to one global block keyed to the classes it passes. Computed styles of every part matched before and after at 390px and 1280px in Chromium.
+- `ui/SearchableLocationField`: no current Nano Climate use (the World time From and To searches were removed; the main and compare searches use their own fields) (selected location, editable query, integrated label, autocomplete listbox). Base styles are global in `form-controls.css` (`ui-location-*`, zero specificity); Nano Climate paint moved from the scoped block to one global block keyed to the classes it passes. Computed styles of every part matched before and after at 390px and 1280px in Chromium.
 - `ui/Switch`: one implementation for the public switch (Map layers, design references) and the Workspace Vault history switch.
 - `ui/PolicyTable`: the policy rows of `PolicyDetails` (stacks on phones at the 22px body size). No raw `<table>` remains outside `ui/`.
 - `ui/ActionLink`: the `ClosingBand` CTA and both `CustomerAccountActions` links. Their rules are `:global(...[data-wc-action])` so specificity is unchanged; the Home closing CTA computed style matched before and after.

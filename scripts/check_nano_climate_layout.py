@@ -57,16 +57,12 @@ def fixture_css():
 
 def field(name, comparison=False):
     classes = "nc-compare-search-field fixture-compare" if comparison else "vl-live-search-field fixture-live"
-    if name.startswith("world"):
-        classes += " vl-live-world-search"
     scope = "fixture-compare" if comparison else "fixture-live"
-    world = name.startswith("world")
-    label_text = {"world-from": "From", "world-to": "To"}.get(name, "Search city or PIN code")
+    label_text = "Search city or PIN code"
     label = f'<span data-public-field-label-row=""><span data-public-field-label="">{label_text}</span></span>'
-    selection = ' data-public-selected-placeholder=""' if world else ''
-    placeholder = "Kolkata" if world else "Search city or PIN code"
+    placeholder = "Search city or PIN code"
     return (f'<div class="{classes}" data-public-search-field="compact">' + label +
-            f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="{placeholder}"{selection}>'
+            f'<input class="{scope}" type="search" aria-label="{name}" value="Kolkata" placeholder="{placeholder}">'
             '<button class="public-search-clear" type="button">Clear</button>'
             '<button class="voice-search-mic" type="button">Mic</button></div>')
 
@@ -75,7 +71,7 @@ def frame_document(css, direction):
     modes = []
     for mode in ("air", "weather"):
         modes.append(f'<section class="vl-live-connected-workspace fixture-live" data-v13-mode="{mode}">'
-                     + field("primary") + field("world-from") + field("world-to")
+                     + field("primary")
                      + field("comparison", comparison=True)
                      + '<div class="nc-v13-forecast-layout"><article class="nc-v13-selected-forecast">'
                      '<strong>24</strong><p>Selected forecast</p></article>'
@@ -122,13 +118,6 @@ function check(frame, scenario) {
     const expected = ['13px', '10px', '50%', '50%'];
     const label = parent.querySelector('[data-public-field-label]');
     if (!label) fail('missing integrated label');
-    if (input.hasAttribute('data-public-selected-placeholder')) {
-      const side = input.getAttribute('aria-label');
-      if (label.textContent !== (side === 'world-from' ? 'From' : 'To')) fail(side + ': wrong default label');
-      input.value = '';
-      if (win.getComputedStyle(input,'::placeholder').opacity !== '1') fail(side + ': selected city hidden at rest');
-      input.value = 'Kolkata';
-    }
     if (radii.some((radius,index)=>radius!==expected[index])) fail(input.getAttribute('aria-label') + ': V4 search frame and circular accessories (' + radii.join(', ') + ')');
     const frameRect = parent.getBoundingClientRect();
     const controlRects = [input,...parent.querySelectorAll('button')].map(node=>node.getBoundingClientRect());
@@ -139,7 +128,7 @@ function check(frame, scenario) {
     }
     fields++;
   }
-  if (fields !== 8 || grids !== 2) fail('fixture did not exercise both modes and all searches');
+  if (fields !== 4 || grids !== 2) fail('fixture did not exercise both modes and all searches');
   return {fields, grids};
 }
 const scenarios = SCENARIOS;

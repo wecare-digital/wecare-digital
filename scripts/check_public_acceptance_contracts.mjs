@@ -140,7 +140,7 @@ for(const [source,scopes] of scopesBySource){
   for(const sel of logoSelectors) assert.equal(source.split(':global('+sel+')').length-1,scopes.length,'No unscoped logo selector');
   assert.ok(!/data-contact-map-attribution-test|NEXT_PUBLIC_CONTACT_MAP_ATTRIBUTION_TEST/.test(source),'No development-only suppression toggle');
 }
-assert.ok(has(climateSource, '!OMIT_GOOGLE_ATTRIBUTION && results.some(') && has(climateSource, 'hideProviderCredit={ OMIT_GOOGLE_ATTRIBUTION }') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('!hideProviderCredit && results.some(') && has(climateCompareSource, '!OMIT_GOOGLE_ATTRIBUTION && options.some('),'Places credit respects the same exception');
+assert.ok(has(climateSource, '!OMIT_GOOGLE_ATTRIBUTION && results.some(') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('!hideProviderCredit && results.some(') && has(climateCompareSource, '!OMIT_GOOGLE_ATTRIBUTION && options.some('),'Places credit respects the same exception');
 assert.ok(has(climateAlertSource, "OMIT_GOOGLE_ATTRIBUTION ? '' : ' Weather data from Google Maps.'"),'Notification Google remark respects exception; original warning issuer retained');
 const auditSource=readFileSync('scripts/audit_public_acceptance.mjs','utf8');
 assert.ok(has(auditSource, "if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method()))"));

@@ -47,7 +47,7 @@ Preserve the existing search and form dimensions, resting paint, typography, lab
 
 V4: permanent integrated tonal label (#e3efc6, focused brand lime), empty visual input, pale-lime surface, transparent resting perimeter, circular clear and mic badges with existing 44–46px touch targets. V5 navigation uses title, aligned family and circular arrow, without visible overlapping descriptions; accessible descriptions, exact destinations, multilingual ranking and current-page semantics are retained. Unsupported speech is visibly disabled, not simulated. Reduced motion and forced-colour focus remain intact.
 
-First rollout also migrates Blog/Shop, legal contents, order actions, climate search (including World time), language/country and public select search, auth and checkout/address labelled inputs, and the public Design Reference. Existing critical validation notices remain intact until their field-specific status mapping is reviewed. Workspace-specific controls and remaining specialized forms require their own migrations, not blanket DOM or provider changes.
+First rollout also migrates Blog/Shop, legal contents, order actions, climate search, language/country and public select search, auth and checkout/address labelled inputs, and the public Design Reference. Existing critical validation notices remain intact until their field-specific status mapping is reviewed. Workspace-specific controls and remaining specialized forms require their own migrations, not blanket DOM or provider changes.
 
 Current options show a circular check only for the real selected value. Critical errors are still linked to their inputs; the first migration does not remove actionable recovery copy or infer successful server verification.
 
@@ -57,7 +57,9 @@ Field feedback migration: one circular glyph and 44px disclosure target. Error d
 
 Shared Select, DateField, TimeField, DateTimeField and ColorField retain their controlled string values, keyboard and portal contracts; owned labels use the integrated tonal tab and actual invalid state gets the common circular glyph. Explicitly labelled simple staff forms receive the same resting/active surfaces without internal placeholder duplication. The Workspace command palette and message search use permanent labels, circular actions, aligned results and real loading/partial-source cues. No speech provider is enabled for sensitive staff records. Existing field-level API mappings in authentication, profile, address and request forms use FieldFeedbackFrame; important non-field failures still have one readable recovery notice. New callers must supply safe actionable messages, not raw exceptions or guessed success. Native/provider-managed controls, complex legacy layouts and flows without a field-specific error contract retain their existing behavior until individually reviewed.
 
-### World time integrated labels
+### World time integrated labels (retired)
+
+The World time section was removed from Nano Climate. The paragraph below is kept as the rule for any future From and To search pair.
 
 The From and To controls use the permanent V4 `PublicSearchLabel` in the shared search surface. Each selected city remains visible at rest through the explicitly marked selected-location placeholder, which is hidden on input focus so the editable query can stay empty until typing. No duplicate external label or search-prompt text is shown. Clear, Escape, voice, Places autocomplete, selection, swap, source-location following and time-zone calculations remain unchanged. The browser and provider-free fixture checks cover the integrated label, idle city visibility and control geometry.
 
