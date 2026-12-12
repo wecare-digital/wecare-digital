@@ -1,0 +1,378 @@
+{
+  "identitySource": "https://www.india.gov.in/calendar",
+  "identityAsOf": "2026-12-12",
+  "referenceYear": 2011,
+  "nationalPopulation": 1210854977,
+  "states": [
+    {
+      "id": "andhra-pradesh",
+      "name": "Andhra Pradesh",
+      "population": 49577103,
+      "type": "State",
+      "sourceUrl": "https://www.statetsp.tribal.gov.in/PopulationDetail.aspx",
+      "sourceName": "Ministry of Tribal Affairs — State/UT population details",
+      "boundaryNote": "2011 population on the post-bifurcation boundary, Ministry of Tribal Affairs.",
+      "aliases": []
+    },
+    {
+      "id": "arunachal-pradesh",
+      "name": "Arunachal Pradesh",
+      "population": 1383727,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "assam",
+      "name": "Assam",
+      "population": 31205576,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "bihar",
+      "name": "Bihar",
+      "population": 104099452,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "chhattisgarh",
+      "name": "Chhattisgarh",
+      "population": 25545198,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "goa",
+      "name": "Goa",
+      "population": 1458545,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "gujarat",
+      "name": "Gujarat",
+      "population": 60439692,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "haryana",
+      "name": "Haryana",
+      "population": 25351462,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "himachal-pradesh",
+      "name": "Himachal Pradesh",
+      "population": 6864602,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "jharkhand",
+      "name": "Jharkhand",
+      "population": 32988134,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "karnataka",
+      "name": "Karnataka",
+      "population": 61095297,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "kerala",
+      "name": "Keralam",
+      "population": 33406061,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011 used Kerala. State government announced the updated name Keralam in August 2026.",
+      "aliases": [
+        "Kerala"
+      ]
+    },
+    {
+      "id": "madhya-pradesh",
+      "name": "Madhya Pradesh",
+      "population": 72626809,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "maharashtra",
+      "name": "Maharashtra",
+      "population": 112374333,
+      "type": "State",
+      "sourceUrl": "https://goabudget.gov.in/assets/documents/economicsurvey/Economic%20Survey%202020-21.pdf",
+      "sourceName": "Goa Economic Survey 2020–21, Annexure 1",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "manipur",
+      "name": "Manipur",
+      "population": 2855794,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "meghalaya",
+      "name": "Meghalaya",
+      "population": 2966889,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "mizoram",
+      "name": "Mizoram",
+      "population": 1097206,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "nagaland",
+      "name": "Nagaland",
+      "population": 1978502,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "odisha",
+      "name": "Odisha",
+      "population": 41974218,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "punjab",
+      "name": "Punjab",
+      "population": 27743338,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "rajasthan",
+      "name": "Rajasthan",
+      "population": 68548437,
+      "type": "State",
+      "sourceUrl": "https://goabudget.gov.in/assets/documents/economicsurvey/Economic%20Survey%202020-21.pdf",
+      "sourceName": "Goa Economic Survey 2020–21, Annexure 1",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "sikkim",
+      "name": "Sikkim",
+      "population": 610577,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "tamil-nadu",
+      "name": "Tamil Nadu",
+      "population": 72147030,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "telangana",
+      "name": "Telangana",
+      "population": 35003674,
+      "type": "State",
+      "sourceUrl": "https://www.telangana.gov.in/About/State-Profile/",
+      "sourceName": "Telangana Government — State Profile",
+      "boundaryNote": "2011 population on the post-bifurcation boundary, published by the state government.",
+      "aliases": []
+    },
+    {
+      "id": "tripura",
+      "name": "Tripura",
+      "population": 3673917,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "uttar-pradesh",
+      "name": "Uttar Pradesh",
+      "population": 199812341,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "uttarakhand",
+      "name": "Uttarakhand",
+      "population": 10086292,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "west-bengal",
+      "name": "West Bengal",
+      "population": 91276115,
+      "type": "State",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011, not a present-day estimate.",
+      "aliases": [
+        "Paschim Banga",
+        "পশ্চিমবঙ্গ"
+      ]
+    },
+    {
+      "id": "andaman-and-nicobar-islands",
+      "name": "Andaman and Nicobar Islands",
+      "population": 380581,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "chandigarh",
+      "name": "Chandigarh",
+      "population": 1055450,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "dadra-and-nagar-haveli-and-daman-and-diu",
+      "name": "Dadra and Nagar Haveli and Daman and Diu",
+      "population": 586956,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Sum of predecessor UT Census 2011 counts (343,709 + 243,247); merged UT formed in 2020.",
+      "aliases": []
+    },
+    {
+      "id": "delhi",
+      "name": "Delhi",
+      "population": 16787941,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "NCT of Delhi; Census 2011.",
+      "aliases": [
+        "NCT of Delhi",
+        "New Delhi"
+      ]
+    },
+    {
+      "id": "jammu-and-kashmir",
+      "name": "Jammu and Kashmir",
+      "population": 12267013,
+      "type": "Union territory",
+      "sourceUrl": "https://www.mha.gov.in/jammu-kashmir-ladakh-affairs",
+      "sourceName": "Ministry of Home Affairs — Jammu & Kashmir and Ladakh Affairs",
+      "boundaryNote": "2011 population on the reorganised UT boundary, published by MHA.",
+      "aliases": []
+    },
+    {
+      "id": "ladakh",
+      "name": "Ladakh",
+      "population": 274289,
+      "type": "Union territory",
+      "sourceUrl": "https://www.mha.gov.in/jammu-kashmir-ladakh-affairs",
+      "sourceName": "Ministry of Home Affairs — Jammu & Kashmir and Ladakh Affairs",
+      "boundaryNote": "2011 population on the reorganised UT boundary, published by MHA.",
+      "aliases": []
+    },
+    {
+      "id": "lakshadweep",
+      "name": "Lakshadweep",
+      "population": 64473,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011; historical count, not a present-day population estimate.",
+      "aliases": []
+    },
+    {
+      "id": "puducherry",
+      "name": "Puducherry",
+      "population": 1247953,
+      "type": "Union territory",
+      "sourceUrl": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "sourceName": "Agricultural Statistics at a Glance 2017, Table 2.2 (Registrar General of India)",
+      "boundaryNote": "Census 2011.",
+      "aliases": [
+        "Pondicherry"
+      ]
+    }
+  ]
+}

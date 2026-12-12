@@ -1,5 +1,6 @@
 import { MATTERCOUNT_TOOLS } from '../content/mattercountTools.ts';
 import directory from '../content/bharatSearch.json' with { type: 'json' };
+import { readBharatState, supportsBharatState } from './bharatGeography.ts';
 
 /** Public feature identifiers only. Never include form, account or portfolio data. */
 export const ACTIVITY_MODES = ['flights', 'hotels', 'activities', 'car'] as const;
@@ -35,6 +36,9 @@ export function publicControlShareUrl(canonical: string, current: string): strin
     if (rule) {
       const values = live.searchParams.getAll(rule.key);
       if (values.length === 1 && rule.allowed.some(id => id === values[0])) base.searchParams.set(rule.key, values[0]);
+    }
+    if(bharat&&supportsBharatState(bharat.id)){
+      const state=readBharatState(live.search);if(state)base.searchParams.set('state',state);
     }
     return base.href;
   } catch {

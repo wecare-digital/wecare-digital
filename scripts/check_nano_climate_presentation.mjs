@@ -119,7 +119,7 @@ assert.ok(source.includes('Number.isFinite( weather.stormProb ) ?'));
 assert.ok(!source.includes('setWeatherMapLayer'));
 
 const page = readFileSync('src/pages/atmos/nano-climate.tsx','utf8');
-assert.ok(page.includes('<RotatingHero insideMain mobileFoundation compact pillAfterFrame'));
+assert.ok(page.includes('<RotatingHero insideMain mobileFoundation compact'));
 assert.ok(page.indexOf('<VayuLokLive mode=') < page.indexOf('<RotatingHero'));
 assert.ok(page.includes('heroClock={ <div className="vl-hero-visual"><VayuLokClimateClock'));
 assert.ok(source.includes('<div className="nc-v13-hero-copy">{ hero }</div>'));

@@ -124,7 +124,7 @@ const VayuLokPage: React.FC = () => {
       <main className="vl-page">
         <VayuLokLive mode={ mode } onModeChange={ setMode } onClimateClockChange={ setClockData } atlas={ atlasEnabled }
           hero={
-            <RotatingHero insideMain mobileFoundation compact pillAfterFrame
+            <RotatingHero insideMain mobileFoundation compact
               ariaLabel="Nano Climate" badgeLabel="Nano Climate by WECARE.DIGITAL"
               frame="Intelligence for" words={ cycleWords } pillKey={ mode }
               sub="Environmental data, real-time observations and predictive insights.">

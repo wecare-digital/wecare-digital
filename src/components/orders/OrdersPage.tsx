@@ -525,6 +525,7 @@ export default function OrdersPage (): React.ReactElement {
       <RotatingHero
         compact
         enlargedMobileType
+        badgeLabel="Orders"
         frame="Orders"
         decorativeRotation
         words={ PUBLIC_TASK_HERO_WORDS.orders }

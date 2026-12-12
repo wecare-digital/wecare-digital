@@ -168,6 +168,7 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
 
   return (
     <RotatingHero
+      badgeLabel="Shop"
       frame="Shop"
       decorativeRotation
       words={ PUBLIC_TASK_HERO_WORDS.shop }

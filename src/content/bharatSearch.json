@@ -529,6 +529,61 @@
       "name": "myScheme – Women & Child",
       "url": "https://www.myscheme.gov.in/search/category/Women%20and%20Child",
       "description": "Official scheme category; select central or state/UT schemes at the source."
+    },
+    "panchayat-profile": {
+      "name": "eGramSwaraj",
+      "url": "https://egramswaraj.gov.in/",
+      "description": "Panchayat profiles, elected representatives and local development records where published."
+    },
+    "lok-sabha": {
+      "name": "Digital Sansad — Lok Sabha",
+      "url": "https://sansad.in/ls/members",
+      "description": "Membership and constituency records."
+    },
+    "rajya-sabha": {
+      "name": "Digital Sansad — Rajya Sabha",
+      "url": "https://sansad.in/rs/members",
+      "description": "State and nominated membership records."
+    },
+    "neva": {
+      "name": "National e-Vidhan Application",
+      "url": "https://neva.gov.in/",
+      "description": "State legislature information; current membership requires verification."
+    },
+    "gov-directory": {
+      "name": "Integrated Government Online Directory",
+      "url": "https://igod.gov.in/",
+      "description": "Organization directory for Union, state and UT governments."
+    },
+    "gov-state-directory": {
+      "name": "National Portal of India — State and UT services",
+      "url": "https://www.india.gov.in/",
+      "description": "State portals and public-service information."
+    },
+    "civil-service": {
+      "name": "Department of Personnel and Training",
+      "url": "https://dopt.gov.in/",
+      "description": "Civil service information; current postings require authority confirmation."
+    },
+    "census-pca": {
+      "name": "Census Population Finder 2011",
+      "url": "https://censusindia.gov.in/census.website/data/population-finder",
+      "description": "Historical population, households and demographic indicators."
+    },
+    "state-populations": {
+      "name": "Agricultural Statistics at a Glance 2017, Table 2.2",
+      "url": "https://desagri.gov.in/wp-content/uploads/2021/04/Agricultural-Statistics-at-a-Glance-2017.pdf",
+      "description": "Official Census 2011 population table, subject to later boundary adjustments."
+    },
+    "election-results": {
+      "name": "Election Commission of India — Results",
+      "url": "https://results.eci.gov.in/",
+      "description": "Published election results; not proof of current incumbency."
+    },
+    "state-ut-boundaries": {
+      "name": "Ministry of Home Affairs — Jammu & Kashmir and Ladakh Affairs",
+      "url": "https://www.mha.gov.in/jammu-kashmir-ladakh-affairs",
+      "description": "Reorganised UT population and administrative background."
     }
   },
   "pages": [
@@ -1704,17 +1759,37 @@
     {
       "id": "geography",
       "name": "Geography",
-      "description": "Explore India by administrative region, local government, postal information and maps.",
-      "placeholder": "Search places, districts, PIN codes…",
+      "description": "Explore places, population, elected representatives, public offices and government administration across Bharat.",
+      "placeholder": "Search places, offices, representatives…",
       "tabs": [
+        {
+          "id": "my-area",
+          "label": "My Area",
+          "contextLabel": "Discover",
+          "description": "Select a state or UT to explore its population, governance and public services. Local boundaries and officeholders require verified records.",
+          "sourceIds": [
+            "lgd",
+            "census-pca",
+            "gov-directory",
+            "eci"
+          ],
+          "keywords": [
+            "know your area",
+            "locality",
+            "neighbourhood",
+            "my representative",
+            "local administration"
+          ]
+        },
         {
           "id": "india",
           "label": "India",
           "contextLabel": "Explore",
-          "description": "Find national geography and population resources.",
+          "description": "Explore India's states and union territories, historical population and administrative structure.",
           "sourceIds": [
-            "census",
-            "india",
+            "census-pca",
+            "state-populations",
+            "lgd",
             "bhuvan"
           ],
           "keywords": [
@@ -1725,11 +1800,13 @@
           "id": "states-and-uts",
           "label": "States & UTs",
           "contextLabel": "Explore",
-          "description": "Find state and union territory directories and codes.",
+          "description": "Explore profiles for all 28 states and 8 union territories, including historical population and civic information fields.",
           "sourceIds": [
+            "census-pca",
+            "state-populations",
             "lgd",
-            "lgddata",
-            "census"
+            "gov-directory",
+            "state-ut-boundaries"
           ],
           "keywords": [
             "states UT West Bengal Delhi"
@@ -1747,6 +1824,22 @@
           ],
           "keywords": [
             "district Kolkata Howrah"
+          ]
+        },
+        {
+          "id": "subdivisions",
+          "label": "Subdivisions",
+          "contextLabel": "Explore",
+          "description": "Find administrative subdivisions and jurisdictions where published.",
+          "sourceIds": [
+            "lgd",
+            "gov-directory"
+          ],
+          "keywords": [
+            "subdivision",
+            "SDO",
+            "SDM",
+            "revenue division"
           ]
         },
         {
@@ -1776,6 +1869,21 @@
           ]
         },
         {
+          "id": "cities-and-towns",
+          "label": "Cities & Towns",
+          "contextLabel": "Explore",
+          "description": "Explore census towns, statutory towns and cities.",
+          "sourceIds": [
+            "census-pca",
+            "lgd"
+          ],
+          "keywords": [
+            "cities",
+            "towns",
+            "urban settlement"
+          ]
+        },
+        {
           "id": "villages",
           "label": "Villages",
           "contextLabel": "Explore",
@@ -1792,11 +1900,12 @@
         {
           "id": "panchayats",
           "label": "Panchayats",
-          "contextLabel": "Explore",
-          "description": "Find rural local body codes and information.",
+          "contextLabel": "Local Government",
+          "description": "Explore gram, intermediate and district panchayats, their LGD identities and development information.",
           "sourceIds": [
             "lgd",
-            "lgddata"
+            "lgddata",
+            "panchayat-profile"
           ],
           "keywords": [
             "gram panchayat local body"
@@ -1804,16 +1913,227 @@
         },
         {
           "id": "municipalities",
-          "label": "Municipalities",
-          "contextLabel": "Explore",
-          "description": "Find urban local body directory information.",
+          "label": "Municipal Bodies",
+          "contextLabel": "Local Government",
+          "description": "Explore municipal corporations, councils, Nagar Panchayats and other urban local bodies.",
           "sourceIds": [
             "lgd",
             "lgddata",
+            "mohua",
+            "gov-directory"
+          ],
+          "keywords": [
+            "municipalities",
+            "municipal corporation",
+            "municipal council",
+            "nagar panchayat",
+            "urban local body",
+            "ULB"
+          ]
+        },
+        {
+          "id": "wards",
+          "label": "Wards",
+          "contextLabel": "Local Government",
+          "description": "Explore local-body wards, numbers and jurisdictional records.",
+          "sourceIds": [
+            "lgd",
+            "census-pca"
+          ],
+          "keywords": [
+            "ward number",
+            "municipal ward",
+            "panchayat ward"
+          ]
+        },
+        {
+          "id": "constituencies",
+          "label": "Constituencies",
+          "contextLabel": "Electoral",
+          "description": "Explore parliamentary and assembly constituencies. Electoral and administrative boundaries remain separate.",
+          "sourceIds": [
+            "eci",
+            "voters"
+          ],
+          "keywords": [
+            "election assembly parliamentary"
+          ]
+        },
+        {
+          "id": "mps",
+          "label": "MPs",
+          "contextLabel": "Representatives",
+          "description": "Explore verified Lok Sabha and Rajya Sabha public membership records, constituency or nomination category and term.",
+          "sourceIds": [
+            "lok-sabha",
+            "rajya-sabha"
+          ],
+          "keywords": [
+            "member of parliament",
+            "MP",
+            "Lok Sabha",
+            "Rajya Sabha"
+          ]
+        },
+        {
+          "id": "mlas",
+          "label": "MLAs",
+          "contextLabel": "Representatives",
+          "description": "Explore state assembly representatives, constituency and current term where verified.",
+          "sourceIds": [
+            "neva",
+            "eci",
+            "election-results"
+          ],
+          "keywords": [
+            "member of legislative assembly",
+            "MLA",
+            "Vidhan Sabha"
+          ]
+        },
+        {
+          "id": "mlcs",
+          "label": "MLCs",
+          "contextLabel": "Representatives",
+          "description": "Explore legislative council representatives where a council exists.",
+          "sourceIds": [
+            "neva",
+            "eci"
+          ],
+          "keywords": [
+            "member of legislative council",
+            "MLC",
+            "Vidhan Parishad"
+          ]
+        },
+        {
+          "id": "councillors",
+          "label": "Councillors",
+          "contextLabel": "Representatives",
+          "description": "Explore verified municipal ward representatives and terms.",
+          "sourceIds": [
+            "lgd",
+            "gov-directory",
             "mohua"
           ],
           "keywords": [
-            "municipal corporation urban"
+            "councillor",
+            "councilor",
+            "ward councillor",
+            "mayor",
+            "state election commission"
+          ]
+        },
+        {
+          "id": "panchayat-members",
+          "label": "Panchayat Members",
+          "contextLabel": "Representatives",
+          "description": "Explore elected rural local-body members and applicable office roles.",
+          "sourceIds": [
+            "panchayat-profile",
+            "lgd"
+          ],
+          "keywords": [
+            "pradhan",
+            "sarpanch",
+            "panchayat member",
+            "zilla parishad"
+          ]
+        },
+        {
+          "id": "government-offices",
+          "label": "Government Offices",
+          "contextLabel": "Administration",
+          "description": "Explore public departments, institutions, directorates and government offices with jurisdiction and permitted official contacts.",
+          "sourceIds": [
+            "gov-directory",
+            "gov-state-directory",
+            "lgd"
+          ],
+          "keywords": [
+            "government office",
+            "secretariat",
+            "directorate",
+            "department",
+            "commissionerate",
+            "official address"
+          ]
+        },
+        {
+          "id": "government-officers",
+          "label": "Government Officers",
+          "contextLabel": "Administration",
+          "description": "Explore verified public offices and current officeholders separately, including designation, jurisdiction and posting.",
+          "sourceIds": [
+            "gov-directory",
+            "civil-service",
+            "gov-state-directory",
+            "panchayat-profile"
+          ],
+          "keywords": [
+            "government officer",
+            "chief secretary",
+            "district magistrate",
+            "collector",
+            "SDO",
+            "SDM",
+            "BDO",
+            "commissioner",
+            "secretary",
+            "superintendent of police"
+          ]
+        },
+        {
+          "id": "public-facilities",
+          "label": "Public Facilities",
+          "contextLabel": "Discover",
+          "description": "Explore government schools, health facilities, post offices and other published public facilities.",
+          "sourceIds": [
+            "gov-directory",
+            "edu",
+            "health",
+            "post"
+          ],
+          "keywords": [
+            "school",
+            "hospital",
+            "police station",
+            "public facility"
+          ]
+        },
+        {
+          "id": "jurisdictions",
+          "label": "Jurisdictions",
+          "contextLabel": "Search",
+          "description": "Explore administrative, electoral, postal and service boundaries where verified.",
+          "sourceIds": [
+            "lgd",
+            "eci",
+            "post",
+            "bhuvan"
+          ],
+          "keywords": [
+            "boundary",
+            "jurisdiction",
+            "police jurisdiction",
+            "constituency mapping"
+          ]
+        },
+        {
+          "id": "elections",
+          "label": "Elections",
+          "contextLabel": "Review",
+          "description": "Explore published election results and years, separately from current incumbency.",
+          "sourceIds": [
+            "election-results",
+            "eci",
+            "neva"
+          ],
+          "keywords": [
+            "election",
+            "results",
+            "state election commission",
+            "local election"
           ]
         },
         {
@@ -1827,19 +2147,6 @@
           ],
           "keywords": [
             "pincode postal zip"
-          ]
-        },
-        {
-          "id": "constituencies",
-          "label": "Constituencies",
-          "contextLabel": "Explore",
-          "description": "Find electoral constituency information.",
-          "sourceIds": [
-            "eci",
-            "voters"
-          ],
-          "keywords": [
-            "election assembly parliamentary"
           ]
         },
         {

@@ -10,7 +10,7 @@ const {chromium}=require(join(process.env.PUBLIC_MOTION_QA_DEPS,'node_modules/pl
 const origin=snapshotOrigin, revision=process.env.PUBLIC_QA_REVISION;
 assert.match(revision||'',/^[a-f0-9]{40}$/);
 await verifyQaRevision(origin,revision);
-const routes=[['/',false],['/relay-os/',true],['/elsewhere/visa/',true],['/terms/',true],['/privacy/',true],['/contact/',true],['/blog/',true],['/shop/',false]];
+const routes=[['/',false],['/relay-os/',true],['/elsewhere/visa/',true],['/terms/',true],['/privacy/',true],['/contact/',true],['/blog/',true],['/shop/',true],['/bharat-search/geography/',true],['/atmos/mattercount/',true]];
 const browser=await chromium.launch({headless:true});
 try{
   for(const device of [{width:1440,height:900,motion:'no-preference'},{width:390,height:844,motion:'no-preference'},{width:390,height:844,motion:'reduce'},{width:390,height:844,motion:'no-preference',forcedColors:'active'}]){
@@ -23,7 +23,7 @@ try{
       window.__approvedEyebrowStarts=[];
       document.addEventListener('animationstart',e=>{
         if(e.target instanceof Element&&e.target.closest('.rh-eyebrow'))
-          window.__approvedEyebrowStarts.push({name:e.animationName,target:e.target.matches('.brand-badge > .brand-mark')?'mark':'other',duration:getComputedStyle(e.target).animationDuration});
+          window.__approvedEyebrowStarts.push({name:e.animationName,target:e.target.matches('.brand-badge > .brand-mark')?'mark':e.pseudoElement==='::before'&&e.target.matches('.brand-badge-maker')?'maker':'other',duration:getComputedStyle(e.target,e.pseudoElement||null).animationDuration});
       },true);
     });
     try{
@@ -62,17 +62,19 @@ try{
               assert.equal(style.background,'rgb(209, 244, 112)');
               assert.equal(style.color,'rgb(26, 58, 42)');
             }
-            assert.deepEqual([style.animation,style.badgeAnimation,style.labelAnimation],['none','none','none'],'Only the mark may animate');
+            assert.deepEqual([style.animation,style.badgeAnimation,style.labelAnimation],['none','none','none'],'Wrapper, pill and text remain stationary');
             assert.deepEqual([style.opacity,style.badgeOpacity,style.labelOpacity],['1','1','1'],'Pill and label always visible');
             assert.deepEqual([style.transform,style.badgeTransform,style.labelTransform],['none','none','none'],'Stationary eyebrow geometry');
-            assert.equal(style.starts.length,skipMotion?0:1,path+' one actual mark-only entrance');
+            if(!skipMotion)await page.waitForFunction(()=>window.__approvedEyebrowStarts.length>=2);
+            const starts=await page.evaluate(()=>window.__approvedEyebrowStarts.slice());
+            assert.equal(starts.length,skipMotion?0:2,path+' one mark and one attribution-fill entrance');
             if(!skipMotion){
-              assert.equal(style.starts[0].target,'mark');assert.equal(style.starts[0].duration,'0.48s');
+              assert.equal(starts[0].target,'mark');assert.equal(starts[0].duration,'0.48s');assert.equal(starts[1].target,'maker');assert.equal(starts[1].duration,'0.42s');
               if(path==='/relay-os/'){
                 const active=page.locator('.rh-head .rp-cyc-word.on').first();
                 const word=await active.textContent();
                 await page.waitForFunction(previous=>document.querySelector('.rh-head .rp-cyc-word.on')?.textContent!==previous,word,{timeout:7000});
-                assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),1,'Headline rotation cannot replay eyebrow');
+                assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),2,'Headline rotation cannot replay eyebrow');
                 assert.equal(await badge.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(209, 244, 112)','Headline rotation cannot recolor eyebrow');
               }
             }
@@ -93,7 +95,7 @@ try{
             await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
             assert.equal(await trigger.getAttribute('aria-expanded'),'false');
             assert.ok(await trigger.evaluate(el=>document.activeElement===el),'Focus returns to trigger');
-            if(hasBadge)assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),device.motion==='reduce'||device.forcedColors==='active'?0:1,'Dropdown cannot replay entrance');
+            if(hasBadge)assert.equal(await page.evaluate(()=>window.__approvedEyebrowStarts.length),device.motion==='reduce'||device.forcedColors==='active'?0:2,'Dropdown cannot replay entrance');
           }
           console.log(JSON.stringify({revision,path,viewport:device.width,motion:device.motion,forcedColors:device.forcedColors||'none',pass:true}));
         }finally{await page.close();}

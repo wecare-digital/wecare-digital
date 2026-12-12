@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PageMeta from '../PageMeta';
-import BrandBadge from '../BrandBadge';
+import RotatingHero from '../RotatingHero';
+import { BHARAT_SEARCH_HEROES, type BharatHeroPage } from '../../content/bharatSearchHeroes';
+import BharatStateProfile, { BharatStateSelector, BharatNationalProfile } from './BharatStateProfile';
+import { BHARAT_STATES, findBharatState, readBharatState, supportsBharatState } from '../../lib/bharatGeography';
 import PublicControlShelf, { type PublicControlItem } from './PublicControlShelf';
 import ActionDisclosure from '../ui/ActionDisclosure';
 import PublicDataResults from './PublicDataResults';
@@ -18,28 +21,39 @@ const glyphs: Record<string, MaterialSymbol> = {
 export default function BharatSearchPage({ page }: { page: BharatPage }) {
   const [active, setActive] = useState(page.tabs[0].id);
   const [query, setQuery] = useState('');
+  const [stateId,setStateId]=useState('');
+  const hero=BHARAT_SEARCH_HEROES[page.id as BharatHeroPage];
   const path = '/bharat-search/' + page.id + '/';
   const prefix = 'bharat-' + page.id;
   useEffect(() => {
-    const sync = () => { setActive(bharatTab(page, window.location.search)); setQuery(''); };
+    const sync = () => { setActive(bharatTab(page, window.location.search)); setStateId(supportsBharatState(page.id)?readBharatState(window.location.search):''); setQuery(''); };
     sync();
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
   }, [page]);
   const choose = (id: string) => {
     if (!page.tabs.some(tab => tab.id === id)) return;
+    const matchedState=page.id==='geography'&&['my-area','states-and-uts'].includes(id)?findBharatState(query):undefined;
     setQuery('');
-    if (active === id) return;
+    if (active === id && !matchedState) return;
     const url = new URL(window.location.href);
+    if(matchedState){url.searchParams.set('state',matchedState.id);setStateId(matchedState.id);}
     if (id === page.tabs[0].id) url.searchParams.delete('tab');
     else url.searchParams.set('tab', id);
     window.history.pushState(window.history.state, '', url);
     setActive(id);
     window.dispatchEvent(new Event(PUBLIC_CONTROL_SELECTION_EVENT));
   };
+  const chooseState=(id:string)=>{
+    if(id&&!BHARAT_STATES.some(s=>s.id===id))return;
+    const url=new URL(window.location.href);
+    if(id)url.searchParams.set('state',id);else url.searchParams.delete('state');
+    window.history.pushState(window.history.state,'',url);setStateId(id);setQuery('');
+    window.dispatchEvent(new Event(PUBLIC_CONTROL_SELECTION_EVENT));
+  };
   const tabs = useMemo<PublicControlItem[]>(() => page.tabs.map(tab => ({
     ...tab, tabId: prefix + '-tab-' + tab.id, panelId: prefix + '-panel-' + tab.id,
-    keywords: [...tab.keywords, ...tab.sourceIds.map(id => BHARAT_SOURCES[id].name)],
+    keywords: [...tab.keywords, ...tab.sourceIds.map(id => BHARAT_SOURCES[id].name), ...(page.id==='geography'&&['my-area','states-and-uts'].includes(tab.id)?BHARAT_STATES.flatMap(s=>[s.name,...s.aliases]):[])],
     icon: <span className="pcs-material" aria-hidden="true">{symbol(glyphs[tab.contextLabel] || 'description')}</span>,
   })), [page, prefix]);
   const allSources = useMemo(() => Array.from(new Set(page.tabs.flatMap(tab => tab.sourceIds))).map(id => ({
@@ -53,18 +67,21 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
 
   return <>
     <PageMeta title={page.name + ' | Bharat Search | WECARE.DIGITAL'} description={page.description} path={path} />
-    <main className="bharat-page">
-      <BrandBadge label="Bharat Search" />
-      <h1>{page.name}</h1>
-      <p className="bharat-intro">{page.description}</p>
+    <RotatingHero ariaLabel={page.name+' — Bharat Search'} badgeLabel={page.name+' by WECARE.DIGITAL'}
+      frame={hero.frame} words={hero.words} sub={hero.sub} compact mobileFoundation>
+    <div className="bharat-page">
       <PublicControlShelf items={tabs} activeTab={active} onChange={choose}
         searchLabel={'Search ' + page.name} placeholder={page.placeholder} ariaLabel={page.name + ' topics'}
         queryValue={query} onQueryChange={setQuery} resultNoun="topic" />
+      {supportsBharatState(page.id)&&<BharatStateSelector value={stateId} onChange={chooseState}/> }
       {page.tabs.map(tab => <section key={tab.id} id={prefix + '-panel-' + tab.id} role="tabpanel" aria-labelledby={prefix + '-tab-' + tab.id} hidden={active !== tab.id} tabIndex={0} className="bharat-panel">
         {active === tab.id && <>
           <h2>{searching ? 'Search results' : tab.label}</h2>
           <p className="bharat-description">{searching ? 'Explore matching topics. Published records will appear here after data integration.' : tab.description}</p>
-          <PublicDataResults title={tab.label} data={{state:'unpublished'}} />
+          {page.id==='geography' && ['my-area','states-and-uts'].includes(tab.id)
+            ? <BharatStateProfile key={stateId||'all'} stateId={stateId} onSelect={chooseState} query={query}/>
+            : page.id==='geography'&&tab.id==='india'&&!searching ? <BharatNationalProfile/>
+            : <PublicDataResults title={tab.label} data={{state:'unpublished'}} />}
           <ActionDisclosure summary="Planned data sources" size="sm">
             <p className="bharat-description">Candidate publishers for future integration; these are not retrieved records or confirmation of API access.</p>
             {sources.length ? <ul className="bharat-sources">{sources.map(source => <li key={source.id}>
@@ -75,13 +92,14 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
       </section>)}
       <aside className="bharat-note" aria-label="Source and privacy notice">
         <h2>About these sources</h2>
-        <p>Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Search currently matches topics and candidate publishers locally. Published results will appear on this page after authorized data integration. No live records are retrieved. Do not enter Aadhaar, PAN, account numbers or other personal identifiers here.</p>
+        <p>Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Search matches topics and published reference records locally. Historical population counts are identified by their reference year. Other results will appear after authorized data integration; no live records are retrieved. Do not enter Aadhaar, PAN, account numbers or other personal identifiers here.</p>
         {page.id === 'indices' && <p>Market data is not connected. This page does not provide investment recommendations, valuation or trading services.</p>}
         {page.id === 'jan-suvidha' && <p>UMANG and API Setu inform the planned coverage. Personal document access, verification and transactions are not supported here.</p>}
       </aside>
-    </main>
+    </div>
+    </RotatingHero>
     <style jsx>{`
-      .bharat-page{max-width:var(--public-travel-measure);margin-inline:auto;padding:calc(var(--public-shell-header-height) + var(--space-4)) var(--public-responsive-gutter) var(--public-card-padding);min-width:0;color:var(--public-heading)}
+      .bharat-page{width:100%;min-width:0;color:var(--public-heading)}
       h1{margin:var(--space-2) 0;color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
       .bharat-intro,.bharat-description,.bharat-note p{max-width:var(--public-reading-max);color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
       .bharat-intro{margin:0 0 var(--public-card-padding)}

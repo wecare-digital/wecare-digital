@@ -2,6 +2,7 @@ import { buildPageTitle } from '../lib/page-title';
 import React, { useEffect } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import BrandBadge from '../components/BrandBadge';
 
 const NotFound: React.FC = () => {
   useEffect( () => {
@@ -21,6 +22,7 @@ const NotFound: React.FC = () => {
         <meta name="robots" content="noindex, follow" />
       </Head>
       <main style={ { maxWidth: 680, margin: '80px auto', padding: '24px' } }>
+        <BrandBadge label="Page not found" publisher />
         <h1>Page not found</h1>
         <p>This page is no longer available.</p>
         <Link href="/">Visit WECARE.DIGITAL</Link>

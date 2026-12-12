@@ -160,7 +160,7 @@ try{
       assert.deepEqual((await hero.locator('.rp-cyc-word').allTextContents()).map(word=>word.trim()),['review','confirm','pay','continue']);
       assert.equal(await hero.locator('.rh-head-line').first().textContent(),'Your order, ready to');
       assert.equal(await page.locator('.rh-sub').textContent(),'Clear pricing, secure payments.');
-      assert.equal(await page.locator('.rh-eyebrow').count(),0,'No duplicate badge above Home-style heading');
+      assert.equal(await page.locator('.rh-eyebrow').count(),1,'One canonical badge above Home-style heading');
       const geometry=await page.locator('.rh-shell.uses-home-rhythm').evaluate(root=>{
         const layout=root.querySelector('.rh-layout'),s=getComputedStyle(layout),first=layout.firstElementChild,next=first.nextElementSibling;
         return {top:parseFloat(s.paddingTop),bottom:parseFloat(s.paddingBottom),gap:parseFloat(s.rowGap),actualGap:next.getBoundingClientRect().top-first.getBoundingClientRect().bottom,descriptionGap:parseFloat(getComputedStyle(root.querySelector('.rh-sub')).marginTop)};
