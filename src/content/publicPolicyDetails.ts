@@ -48,10 +48,10 @@ const MATTERCOUNT_FREE_POLICY: Omit<PublicPolicyCopy, 'disclaimer'> = {
 
 /** Free public source discovery; no transactions or private record lookups. */
 const BHARAT_SEARCH_POLICY: PublicPolicyCopy = {
-  shipping: 'Public source discovery is supplied digitally. External services follow the relevant provider’s arrangements.',
-  returns: 'There is no purchased item to return for free directory use. Refer to the publisher to correct or update source information.',
-  refunds: 'No payment is required for this directory. Any separately purchased service remains subject to its own disclosed terms and applicable refund rights.',
-  disclaimer: 'Bharat Search is an independent WECARE.DIGITAL directory, not a government portal. Check current information, permissions and eligibility with the source. Do not enter personal identifiers. Market links are not investment recommendations.',
+  shipping: 'Public information and published results are supplied digitally. No external service transaction is offered here.',
+  returns: 'There is no purchased item to return for free use. Report suspected published data errors to WECARE.DIGITAL.',
+  refunds: 'No payment is required for public information. Any separately purchased service remains subject to its own disclosed terms and applicable refund rights.',
+  disclaimer: 'Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Data integration is pending. Only authorized public data may be published; no personal identifiers, eligibility decisions or investment recommendations are provided.',
 };
 
 const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
