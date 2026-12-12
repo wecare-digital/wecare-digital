@@ -12,6 +12,10 @@ import Switch from '../../ui/Switch';
 import { PublicProgressIndicator, PublicProgressSlider } from '../../PublicProgress';
 import PublicNotice from '../../public/PublicNotice';
 import PublicControlShelf from '../../public/PublicControlShelf';
+import BrandBadge from '../../BrandBadge';
+import RotatingPill from '../../RotatingPill';
+import { homeHeroWords } from '../../../lib/publicHeroRotation';
+import { BharatNationalProfile } from '../../public/BharatStateProfile';
 import { VayuLokCompactPill, VayuLokDataCard, VayuLokFreshnessStamp, VayuLokIconAction, VayuLokUiStyles } from '../../VayuLokUiPrimitives';
 import { formatClimateMeasure } from '../../VayuLokPresentation';
 import { MATERIAL_SYMBOL_PATHS } from '../../VayuLokLive.helpers';
@@ -217,6 +221,19 @@ export default function PublicDesignReference() {
           {EQUITYLENS_SAMPLE_TABS.map(item => <div key={item.id} id={item.panelId} role="tabpanel" aria-labelledby={item.tabId} hidden={controlTab !== item.id}>{item.description}. Sample content only.</div>)}
         </section>
 
+        <section className="reference-section" aria-labelledby="ref-brand-eyebrow-title">
+          <h3 id="ref-brand-eyebrow-title">Unified eyebrow and hero identity</h3>
+          <p>Existing BrandMark, dual-tone publisher attribution, finite entrance and Home's four-slot rotation.</p>
+          <div><BrandBadge label="Geography by WECARE.DIGITAL" publisher /></div>
+          <div><BrandBadge label="Jan Suvidha by WECARE.DIGITAL" publisher /></div>
+          <div><BrandBadge label="Customer account" publisher /></div>
+          <div><strong>Explore Bharat’s</strong><div><RotatingPill words={homeHeroWords(['Regions','Districts','Communities','Governance'])}/></div></div>
+        </section>
+        <section className="reference-section" aria-labelledby="ref-v15-title">
+          <h3 id="ref-v15-title">V15 — Shared public data results</h3>
+          <p>Historical Census reference data; no live data request.</p>
+          <BharatNationalProfile/>
+        </section>
         <section className="reference-section" aria-labelledby="ref-progress-title">
           <h3 id="ref-progress-title">Progress and sliders</h3>
           <div className="reference-progress"><span>Humidity</span><strong>64%</strong></div>
