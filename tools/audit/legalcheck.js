@@ -136,13 +136,13 @@ function loadTs ( relative ) {
   const { publicPolicyDetailsForRoute, EMBEDDED_POLICY_ROUTES } = loadTs( 'src/content/publicPolicyDetails.ts' );
   const { productDataPolicyForRoute } = loadTs( 'src/content/productDataPolicies.ts' );
   const { MATTERCOUNT_TOOLS } = loadTs( 'src/content/mattercountTools.ts' );
-  const freeRoutes = new Set( [ ...MATTERCOUNT_TOOLS.map( tool => tool.href.split( '?', 1 )[0].replace( /\/$/, '' ) ), '/atmos/nano-climate' ] );
+  const toolRoutes = new Set( [ ...MATTERCOUNT_TOOLS.map( tool => tool.href.split( '?', 1 )[0].replace( /\/$/, '' ) ), '/atmos/nano-climate' ] );
   const rowCopy = ( policy ) => policy?.rows?.map( row => row.text ).join( ' ' ) || '';
-  for ( const route of freeRoutes ) {
+  for ( const route of toolRoutes ) {
     const policy = productDataPolicyForRoute( route );
-    if ( publicPolicyDetailsForRoute( route ) && policy?.commerce === false && /No payment is required/.test( rowCopy( policy ) ) ) {
-      ok( `free tool policy: ${route}` );
-    } else bad( `missing or misleading free tool policy: ${route}` );
+    if ( publicPolicyDetailsForRoute( route ) && policy?.commerce === false && /applicable charges are disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) {
+      ok( `tool pricing policy: ${route}` );
+    } else bad( `missing or misleading tool pricing policy: ${route}` );
   }
   const home = productDataPolicyForRoute( '/' );
   if ( publicPolicyDetailsForRoute( '/' ) && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Compact Home notice and embedded policy exclusions preserved' );
@@ -162,12 +162,12 @@ function loadTs ( relative ) {
   const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/air', '/elsewhere/rail', '/elsewhere/cruise' ];
   for ( const route of draftRoutes ) {
     const policy = productDataPolicyForRoute( route );
-    if ( policy?.commerce === false && /No payment is (?:offered|required) (?:on|for) this page/.test( rowCopy( policy ) ) ) ok( `unpublished service policy: ${route}` );
+    if ( policy?.commerce === false && /not currently available/i.test( rowCopy( policy ) ) && /applicable charges (?:are|will be) disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) ok( `unpublished service policy: ${route}` );
     else bad( `unpublished service must not imply a payable offer: ${route}` );
   }
   const { productPolicyCopy } = loadTs( 'src/content/productCommerce.ts' );
-  if ( /tracking itself is free/i.test( productPolicyCopy( 'shipments-track', 'Shipment Track' ).refunds ) ) ok( 'free shipment tracking does not inherit paid refund copy' );
-  else bad( 'shipment tracking refund policy is not free-specific' );
+  if ( /does not authorise a separate payment/i.test( productPolicyCopy( 'shipments-track', 'Shipment Track' ).refunds ) ) ok( 'viewing shipment tracking does not authorise a separate payment' );
+  else bad( 'shipment tracking must not imply an authorised payment' );
 
   console.log( `\n${checks - failures}/${checks} passed` );
   if ( failures ) {
