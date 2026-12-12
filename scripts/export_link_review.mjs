@@ -39,6 +39,9 @@ export function reviewExportLinks(file,links,routes){
     if(['javascript:','vbscript:','data:','file:','blob:'].includes(url.protocol)||url.username||url.password){missing.add('Unsafe link protocol or credentials');continue;}
     if(url.origin!==origin){external++;continue;}
     if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/_next/')){dynamic++;continue;}
+    // This reviewed fictional sample is hosted by the existing GET bucket, not Next's export.
+    // Do not exempt other /get/ paths, private keys or modified asset URLs.
+    if(url.pathname==='/get/secure/d/public/nano-climate/historical-report-sample.html'&&!url.search&&!url.hash){dynamic++;continue;}
     const path=norm(url.pathname);
     checked.add(path);
     if(!routes.has(path))missing.add(path);
