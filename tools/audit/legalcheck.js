@@ -133,29 +133,36 @@ function loadTs ( relative ) {
   checkDoc( 'terms', terms.TERMS_SECTIONS );
   checkDoc( 'privacy', privacy.PRIVACY_SECTIONS );
 
-  const { publicPolicyDetailsForRoute } = loadTs( 'src/content/publicPolicyDetails.ts' );
+  const { publicPolicyDetailsForRoute, EMBEDDED_POLICY_ROUTES } = loadTs( 'src/content/publicPolicyDetails.ts' );
+  const { productDataPolicyForRoute } = loadTs( 'src/content/productDataPolicies.ts' );
   const { MATTERCOUNT_TOOLS } = loadTs( 'src/content/mattercountTools.ts' );
   const freeRoutes = new Set( [ ...MATTERCOUNT_TOOLS.map( tool => tool.href.split( '?', 1 )[0].replace( /\/$/, '' ) ), '/atmos/nano-climate' ] );
+  const rowCopy = ( policy ) => policy?.rows?.map( row => row.text ).join( ' ' ) || '';
   for ( const route of freeRoutes ) {
-    const policy = publicPolicyDetailsForRoute( route );
-    if ( policy && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof policy[key] === 'string' && policy[key].trim() ) && /No payment is required/.test( policy.refunds ) ) {
+    const policy = productDataPolicyForRoute( route );
+    if ( publicPolicyDetailsForRoute( route ) && policy?.commerce === false && /No payment is required/.test( rowCopy( policy ) ) ) {
       ok( `free tool policy: ${route}` );
     } else bad( `missing or misleading free tool policy: ${route}` );
   }
-  if ( publicPolicyDetailsForRoute( '/' ) === null && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Home and embedded policy exclusions preserved' );
-  else bad( 'unexpected duplicate or Home policy disclosure' );
-  const { EMBEDDED_POLICY_ROUTES } = loadTs( 'src/content/publicPolicyDetails.ts' );
+  const home = productDataPolicyForRoute( '/' );
+  if ( publicPolicyDetailsForRoute( '/' ) && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Compact Home notice and embedded policy exclusions preserved' );
+  else bad( 'missing Home notice or duplicate embedded policy disclosure' );
   const { pages } = require( path.join( REPO, 'config/public-pages.json' ) );
   for ( const { path: route } of pages ) {
-    if ( route === '/' || EMBEDDED_POLICY_ROUTES.has( route ) ) continue;
-    const policy = publicPolicyDetailsForRoute( route );
-    if ( policy && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof policy[key] === 'string' && policy[key].trim() ) ) ok( `public route policy: ${route}` );
+    const policy = productDataPolicyForRoute( route );
+    const base = publicPolicyDetailsForRoute( route );
+    const embedded = EMBEDDED_POLICY_ROUTES.has( route );
+    const hasRows = policy && Array.isArray( policy.rows ) && policy.rows.every( row => row.label.trim() && row.text.trim() );
+    const valid = hasRows && ( policy.commerce
+      ? ( embedded ? base === null : base && [ 'shipping', 'returns', 'refunds', 'disclaimer' ].every( key => typeof base[key] === 'string' && base[key].trim() ) )
+      : policy.rows.length > 0 && ( embedded ? base === null : Boolean( base ) ) );
+    if ( valid ) ok( `public route policy: ${route}` );
     else bad( `missing public route policy: ${route}` );
   }
   const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/air', '/elsewhere/rail', '/elsewhere/cruise' ];
   for ( const route of draftRoutes ) {
-    const policy = publicPolicyDetailsForRoute( route );
-    if ( policy && /No payment is (?:offered|required) (?:on|for) this page/.test( policy.refunds ) ) ok( `unpublished service policy: ${route}` );
+    const policy = productDataPolicyForRoute( route );
+    if ( policy?.commerce === false && /No payment is (?:offered|required) (?:on|for) this page/.test( rowCopy( policy ) ) ) ok( `unpublished service policy: ${route}` );
     else bad( `unpublished service must not imply a payable offer: ${route}` );
   }
   const { productPolicyCopy } = loadTs( 'src/content/productCommerce.ts' );

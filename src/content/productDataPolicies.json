@@ -1,260 +1,908 @@
 {
-  "/bharat-search/indices": {
-    "scope": "Published reference information and planned market-data sources. A candidate exchange or publisher is not a connected data feed.",
-    "rights": "Exchange and index data can be subject to separate commercial licences. Public access does not permit redistribution.",
-    "accuracy": "Check reference periods and official exchange information. No live market feed or investment recommendation is offered."
-  },
-  "/bharat-search/economy": {
-    "scope": "Economic indicators, public statistics and planned official datasets.",
-    "rights": "Rights vary by dataset; an open-data licence must apply to the particular resource.",
-    "accuracy": "Check publication periods, revisions, units and methodology against the issuing authority."
-  },
-  "/bharat-search/geography": {
-    "scope": "Historical population records and planned geographic information, including state and district data.",
-    "rights": "Reuse depends on the licence for the particular census, boundary or other dataset.",
-    "accuracy": "Historical population counts are not current estimates. Check the reference year and official boundary definitions."
-  },
-  "/bharat-search/statistics": {
-    "scope": "Published reference statistics and planned official statistical datasets.",
-    "rights": "Dataset-specific permissions, attribution and exclusions apply.",
-    "accuracy": "Check reference periods, definitions, units, missing observations and revisions."
-  },
-  "/bharat-search/registry": {
-    "scope": "Public registry reference information and planned publisher coverage, not private record verification.",
-    "rights": "Public accessibility does not establish a right to collect, republish or profile individuals.",
-    "accuracy": "Check the original register for current status; this is not an official extract.",
-    "privacy": "Do not enter private identifiers or information about other people."
-  },
-  "/bharat-search/ip": {
-    "scope": "Intellectual-property reference topics and planned official records.",
-    "rights": "Rights in trademarks, patents, designs, documents and publisher content remain with the applicable rights holders.",
-    "accuracy": "Check official registers and current status before relying on a record; this is not a clearance opinion."
-  },
-  "/bharat-search/jan-suvidha": {
-    "scope": "Government-service reference information and planned publisher coverage.",
-    "rights": "Official access and reuse conditions vary. This platform does not grant access to restricted government records.",
-    "accuracy": "Confirm service availability, requirements and procedures with the responsible authority.",
-    "privacy": "Do not enter Aadhaar, PAN or private credentials for a lookup."
-  },
-  "/bharat-search/yojana": {
-    "scope": "Government scheme reference information and planned official sources.",
-    "rights": "Publisher-specific reuse conditions apply to scheme documents and supporting content.",
-    "accuracy": "Verify eligibility, application windows and benefits with the responsible authority; no eligibility decision is made here."
-  },
-  "/atmos/nano-climate": {
-    "scope": "Weather, air-quality, location and map information may include external provider data and derived readings.",
-    "rights": "Map, environmental and other provider data are subject to applicable provider rights and agreed use conditions; no independent redistribution licence is granted here.",
-    "accuracy": "Readings, estimates, alerts and forecasts may change or be delayed. Follow official safety advisories.",
-    "privacy": "Location or a selected place may be used to request environmental information. Review device permissions and the Privacy Policy."
-  },
-  "/atmos/mattercount": {
-    "scope": "User-supplied activity data, factors, calculations and reporting workbooks; factor provenance depends on the selected input.",
-    "rights": "Source-specific factor and methodology permissions apply. Users must be authorised to use uploaded records.",
-    "accuracy": "Check units, boundaries, factors, assumptions and reporting periods. Outputs are estimates or drafts, not independent certification.",
-    "privacy": "Use only authorised records. Review the tool's local or account-backed storage notices before saving or sharing."
-  },
-  "/dastavez/legal-reference": {
-    "scope": "Legal references, public documents and supporting reference material.",
-    "rights": "Rights and reuse conditions differ by document, publisher and edition.",
-    "accuracy": "Check current official text, amendments and jurisdiction; reference information is not legal advice."
-  },
-  "/dastavez/drafting": {
-    "scope": "User-provided documents and official or third-party reference material used in the confirmed service.",
-    "rights": "Submit only documents you are authorised to provide; third-party material remains subject to its own rights.",
-    "accuracy": "Check names, dates, current requirements and draft accuracy before submission; authorities control acceptance.",
-    "privacy": "Do not send confidential or identity documents through an unrelated public enquiry."
-  },
-  "/dastavez/registration": {
-    "scope": "User-provided documents and official or third-party reference material used in the confirmed service.",
-    "rights": "Submit only documents you are authorised to provide; third-party material remains subject to its own rights.",
-    "accuracy": "Check names, dates, current requirements and draft accuracy before submission; authorities control acceptance.",
-    "privacy": "Do not send confidential or identity documents through an unrelated public enquiry."
+  "/": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Applicable policies",
+        "text": "Use of WECARE.DIGITAL is subject to its Terms of Service, Privacy Policy and applicable product-specific conditions.",
+        "links": [
+          {
+            "label": "Terms of Service",
+            "href": "/terms/"
+          },
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      }
+    ]
   },
   "/aastha/panchang": {
-    "scope": "Traditional calendar, astronomical calculations and interpretive information.",
-    "rights": "Calendar data, editorial material and illustrations may have separate rights and reuse conditions.",
-    "accuracy": "Check date, time zone, location and calculation assumptions. Traditional interpretation is not a guaranteed prediction."
-  },
-  "/aastha/vidhi": {
-    "scope": "Traditional guidance, product descriptions and service information.",
-    "rights": "Texts, photographs, illustrations and third-party materials may have separate rights.",
-    "accuracy": "Practices and materials vary by tradition, location and availability; confirm the agreed service or product."
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "A self-service live calendar and automated calculations are not currently available."
+      },
+      {
+        "label": "Traditional guidance",
+        "text": "Panchang timings and observances may vary according to location, calendar conventions and tradition."
+      }
+    ],
+    "footer": "Astrology and Vastu are traditional interpretive practices, not guaranteed predictions or regulated professional advice."
   },
   "/aastha/samagri": {
-    "scope": "Traditional guidance, product descriptions and service information.",
-    "rights": "Texts, photographs, illustrations and third-party materials may have separate rights.",
-    "accuracy": "Practices and materials vary by tradition, location and availability; confirm the agreed service or product."
+    "commerce": true,
+    "delivery": "Kit contents and quantities follow the confirmed order and delivery arrangements.",
+    "rows": [],
+    "footer": "Kit contents may vary by ritual, tradition and availability."
   },
-  "/elsewhere/air": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/rail": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/cruise": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/trip": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/activities": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/visa": {
-    "scope": "Travel reference information, operator schedules, offers and official entry requirements where supplied.",
-    "rights": "Operator and publisher terms apply to schedules, fares, images and reference information.",
-    "accuracy": "Verify current fares, availability, schedules, entry rules and official advisories with the responsible provider or authority."
-  },
-  "/elsewhere/arogya-yatra": {
-    "scope": "Appointment and travel coordination information and third-party professional details.",
-    "rights": "Provider information and supporting material remain subject to applicable rights.",
-    "accuracy": "Verify current availability, professional credentials and agreed appointment details; this is not medical advice.",
-    "privacy": "Share health or identity information only through the appropriate authorised service."
-  },
-  "/hunar/kaushal": {
-    "scope": "Learning resources, training and presentation materials.",
-    "rights": "Third-party course material, images, examples and templates may be licensed separately. Access does not transfer ownership.",
-    "accuracy": "Confirm the current scope, prerequisites and provider qualifications where relevant."
-  },
-  "/hunar/prastuti": {
-    "scope": "Learning resources, training and presentation materials.",
-    "rights": "Third-party course material, images, examples and templates may be licensed separately. Access does not transfer ownership.",
-    "accuracy": "Confirm the current scope, prerequisites and provider qualifications where relevant."
-  },
-  "/niji-setu/parichay": {
-    "scope": "Planned digital profiles and user-supplied profile information.",
-    "rights": "Use only content and images you have permission to publish.",
-    "accuracy": "Confirm profile details and intended audience before sharing; the service is not currently available.",
-    "privacy": "Share personal information only with intended recipients."
-  },
-  "/niji-setu/khata": {
-    "scope": "Planned invoice tools and user-supplied transaction details.",
-    "rights": "Use only records and materials you have authority to process.",
-    "accuracy": "Check invoice values, tax requirements and dates; this is not tax or accounting advice and the service is not currently available.",
-    "privacy": "Keep client and transaction details private unless disclosure is authorised."
-  },
-  "/udyam-bids": {
-    "scope": "Tender reference information and planned tender discovery and tracking.",
-    "rights": "Official portals and tender documents may impose separate access and reuse conditions.",
-    "accuracy": "Confirm current deadlines, eligibility, amendments and tender terms with the issuing authority; discovery and tracking are not currently available."
-  },
-  "/get-kosh": {
-    "scope": "Information about planned prepaid card services.",
-    "rights": "Issuer and payment-provider conditions and regulatory requirements apply if a service is offered.",
-    "accuracy": "Card issuance, activation and payment services are not currently available."
-  },
-  "/relay-os": {
-    "scope": "Consultation and integration information; external services may be involved in separately agreed work.",
-    "rights": "External platforms, API providers and software remain subject to their own licences and conditions.",
-    "accuracy": "Verify supported integrations, permissions and availability before authorising an implementation.",
-    "privacy": "Review provider-specific data access and purposes before connecting an account."
-  },
-  "/expo-week": {
-    "scope": "Event, exhibitor and promotional information where supplied.",
-    "rights": "Exhibitor content, marks and images may have separate ownership and permissions.",
-    "accuracy": "Confirm current schedules, exhibitor information and access conditions."
+  "/aastha/vidhi": {
+    "commerce": true,
+    "delivery": "Guidance is supplied for the agreed ritual and preparation requirements.",
+    "rows": [],
+    "footer": "Ritual sequences may vary by family, region and tradition. Guidance is intended for self-led worship."
   },
   "/anew": {
-    "scope": "Product, service and supporting editorial information where supplied.",
-    "rights": "Third-party images, materials and brands may have separate rights.",
-    "accuracy": "Verify the current description, availability and agreed scope."
+    "commerce": true,
+    "delivery": "You receive a written reflection on the situation you submit, usually within two to three business days after the required information is received. One short written clarification is included.",
+    "rows": [],
+    "footer": "Anew provides reflection-led support, not therapy, counselling or regulated professional advice. Decisions remain yours. For mental-health support, speak to a qualified professional; in an emergency, contact local emergency services."
   },
-  "/vault": {
-    "scope": "Authorised files and document-access information.",
-    "rights": "Ownership remains with the relevant rights holder; access does not authorise republication.",
-    "accuracy": "Check the document version and intended recipient; report incorrect or missing files.",
-    "privacy": "Protect file links and verification codes and review applicable retention notices."
+  "/atmos/mattercount": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "No payment is required to use the public calculation tools."
+      },
+      {
+        "label": "Calculation methodology",
+        "text": "Results depend on the activity data, emission factors, units, reporting boundaries and assumptions used. Missing information is unknown, not zero."
+      },
+      {
+        "label": "Data sources",
+        "text": "Selected estimates use the UK Department for Energy Security and Net Zero's 2026 greenhouse gas reporting conversion factors and energy statistics. Source references, units and applicable periods are shown with the factors.",
+        "links": [
+          {
+            "label": "2026 conversion factors",
+            "href": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026"
+          },
+          {
+            "label": "Open Government Licence v3.0 (where applicable; third-party exceptions apply)",
+            "href": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+          }
+        ]
+      },
+      {
+        "label": "Geographical applicability",
+        "text": "UK emission factors are not necessarily representative of Indian operations or conditions in other countries."
+      },
+      {
+        "label": "Reporting limitations",
+        "text": "Calculated results and reports do not constitute independent verification, environmental certification or confirmation of regulatory compliance."
+      },
+      {
+        "label": "Data handling",
+        "text": "Local calculations are performed in your browser. Account-backed saving is subject to the applicable storage and privacy conditions.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      }
+    ]
   },
-  "/contact": {
-    "scope": "Contact details and location or map information.",
-    "rights": "Map and related provider information is subject to applicable provider terms.",
-    "accuracy": "Check contact details and map location before travel.",
-    "privacy": "Use the relevant service channel for confidential submissions."
-  },
-  "/shop": {
-    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
-    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
-    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
-  },
-  "/shop/[slug]": {
-    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
-    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
-    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
-  },
-  "/shop/page/[page]": {
-    "scope": "Product descriptions, images, seller or manufacturer information and catalogue details.",
-    "rights": "Images, trademarks and seller materials may belong to third parties. Purchase does not grant reproduction rights.",
-    "accuracy": "Verify current descriptions, prices, specifications, availability and applicable transaction terms."
-  },
-  "/blog": {
-    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
-    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
-    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
-  },
-  "/blog/page/[page]": {
-    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
-    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
-    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
-  },
-  "/blog/topic/[topic]": {
-    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
-    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
-    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
-  },
-  "/blog/topic/[topic]/page/[page]": {
-    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
-    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
-    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
-  },
-  "/post/[slug]": {
-    "scope": "Editorial articles, references, illustrations and third-party source material where used.",
-    "rights": "Source-specific copyright, licences and attribution apply. A reference or quotation does not grant unrestricted reuse.",
-    "accuracy": "Check publication and revision dates and authoritative sources; request a correction for material errors."
-  },
-  "/orders": {
-    "scope": "Customer transaction details and information supplied by service or payment providers.",
-    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
-    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
-    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
-  },
-  "/orders/request": {
-    "scope": "Customer transaction details and information supplied by service or payment providers.",
-    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
-    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
-    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
-  },
-  "/checkout": {
-    "scope": "Customer transaction details and information supplied by service or payment providers.",
-    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
-    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
-    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
-  },
-  "/checkout/status": {
-    "scope": "Customer transaction details and information supplied by service or payment providers.",
-    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
-    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
-    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
-  },
-  "/checkout/success": {
-    "scope": "Customer transaction details and information supplied by service or payment providers.",
-    "rights": "Transaction records and provider content are subject to applicable confidentiality and rights.",
-    "accuracy": "Check order references, amounts and status against your confirmation; report discrepancies.",
-    "privacy": "Do not share payment credentials, verification codes or another person's transaction records."
+  "/atmos/nano-climate": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "No payment is required for current weather, air quality, forecasts and available historical readings on this page. Separately purchased reports follow their disclosed conditions."
+      },
+      {
+        "label": "Environmental information",
+        "text": "Weather and air-quality readings may include observed, modelled and estimated values. Conditions may differ at your exact location."
+      },
+      {
+        "label": "Location privacy",
+        "text": "Your selected location or location shared through your device is used to provide relevant environmental information.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      },
+      {
+        "label": "Safety",
+        "text": "This information does not replace official weather warnings, emergency instructions or medical advice."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report incorrect location information or environmental readings to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ]
   },
   "/auth": {
-    "scope": "Account and sign-in information and identity-provider services where used.",
-    "rights": "Identity and external sign-in services remain subject to their applicable conditions.",
-    "accuracy": "Check your account details and report incorrect or unauthorised changes.",
-    "privacy": "Do not share passwords or verification codes."
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Account security",
+        "text": "Use your own authorised account. Keep passwords and verification codes private."
+      },
+      {
+        "label": "Personal information",
+        "text": "Account information is processed for authentication, account administration and requested services.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      }
+    ],
+    "footer": "Signing in does not confirm a purchase or payment."
+  },
+  "/bharat-search/economy": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Economic information",
+        "text": "Economic indicators are subject to their reporting periods, units and published revisions. Live economic datasets are not currently available."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/geography": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Data sources",
+        "text": "Historical population figures are based on Census 2011 and the government publications identified with the displayed records."
+      },
+      {
+        "label": "Reference period",
+        "text": "Population figures are historical counts, not current estimates. Some figures use published adjustments for reorganised administrative boundaries."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/indices": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Availability",
+        "text": "Live market feeds are not currently available."
+      },
+      {
+        "label": "Financial information",
+        "text": "This service does not provide investment advice, trading facilities or securities recommendations."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/ip": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Intellectual property",
+        "text": "Reference information does not establish ownership, registration validity or freedom to use a protected work or mark. Live intellectual-property records are not currently available."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/jan-suvidha": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Government services",
+        "text": "This page does not currently provide government transactions, personal document retrieval or identity verification."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/registry": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Official records",
+        "text": "This service does not currently provide official registry extracts, identity verification or certified business records."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/statistics": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Statistical information",
+        "text": "Statistics are subject to their original definitions, survey methods, reporting periods and revisions. Live statistical datasets are not currently available."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/bharat-search/yojana": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Access and charges",
+        "text": "Public reference information is available without payment."
+      },
+      {
+        "label": "Scheme information",
+        "text": "Eligibility, benefits, deadlines and approvals are determined by the responsible authority. This service does not determine eligibility or approve applications. Live scheme records are not currently available."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report inaccurate reference information to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+  },
+  "/blog": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Editorial information",
+        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report material inaccuracies to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Voluntary contributions",
+        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
+      }
+    ]
+  },
+  "/blog/page/[page]": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Editorial information",
+        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report material inaccuracies to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Voluntary contributions",
+        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
+      }
+    ]
+  },
+  "/blog/topic/[topic]": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Editorial information",
+        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report material inaccuracies to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Voluntary contributions",
+        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
+      }
+    ]
+  },
+  "/blog/topic/[topic]/page/[page]": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Editorial information",
+        "text": "Articles are available free of charge and provide general information, not personalised professional advice."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report material inaccuracies to customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Voluntary contributions",
+        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
+      }
+    ]
+  },
+  "/checkout": {
+    "commerce": true,
+    "rows": [
+      {
+        "label": "Payment authorisation",
+        "text": "Review the product, charges, discounts, taxes and total before authorising payment."
+      }
+    ],
+    "footer": "If payment status is unclear, check your order or contact customer care before trying again."
+  },
+  "/checkout/status": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Payment confirmation",
+        "text": "A pending or unavailable status does not establish that a payment has failed. Check the existing transaction before attempting another payment."
+      },
+      {
+        "label": "Refunds and cancellations",
+        "text": "Eligibility follows the confirmed transaction and applicable law. Contact customer care for help with a delayed or disputed payment.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ]
+  },
+  "/checkout/success": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Payment confirmation",
+        "text": "A payment is confirmed only when the verified transaction status establishes successful payment. Retain the order and payment reference for enquiries."
+      },
+      {
+        "label": "Your purchase",
+        "text": "Delivery, returns, cancellations and refunds follow the confirmed transaction and applicable law. Statutory remedies remain available.",
+        "links": [
+          {
+            "label": "Terms of Service",
+            "href": "/terms/"
+          }
+        ]
+      }
+    ]
+  },
+  "/contact": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Enquiries",
+        "text": "An enquiry does not constitute a confirmed order, booking or service agreement."
+      },
+      {
+        "label": "Personal information",
+        "text": "Contact and request information is used to respond to the enquiry and provide requested assistance.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      },
+      {
+        "label": "Complaints",
+        "text": "For enquiries, data corrections or complaints, contact customer care.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ]
+  },
+  "/dastavez/drafting": {
+    "commerce": true,
+    "delivery": "Documents are prepared from the facts and instructions you provide, within the agreed scope.",
+    "rows": [
+      {
+        "label": "Document review",
+        "text": "You are responsible for reviewing names, dates, commercial terms and other material information before using the draft."
+      }
+    ],
+    "footer": "Document preparation does not constitute legal advice or representation."
+  },
+  "/dastavez/legal-reference": {
+    "commerce": true,
+    "rows": [
+      {
+        "label": "Reference material",
+        "text": "Research may include legislation, rules, judgments, notifications and official publications."
+      },
+      {
+        "label": "Legal information",
+        "text": "Legal information is subject to amendments and subsequent decisions."
+      }
+    ],
+    "footer": "Research support is not legal advice, representation or a prediction of legal outcomes."
+  },
+  "/dastavez/registration": {
+    "commerce": true,
+    "delivery": "Assistance covers the agreed registration paperwork, filing preparation and tracking.",
+    "rows": [
+      {
+        "label": "Government charges",
+        "text": "Statutory and filing charges are separate unless expressly included."
+      }
+    ],
+    "footer": "Registration decisions and processing times remain with the relevant authority. Filing assistance does not guarantee acceptance."
+  },
+  "/elsewhere/activities": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Travel information",
+        "text": "Prices, availability, activity descriptions and cancellation conditions are subject to provider confirmation."
+      },
+      {
+        "label": "Booking",
+        "text": "Search results do not constitute confirmed reservations."
+      },
+      {
+        "label": "Safety",
+        "text": "Participation is subject to applicable age, health, weather and operator restrictions."
+      },
+      {
+        "label": "Changes and refunds",
+        "text": "Changes or cancellations to separately confirmed activities follow the disclosed operator terms and applicable passenger or consumer rights. Refund eligibility depends on work performed, recoverable provider charges, disclosed conditions and applicable law."
+      }
+    ]
+  },
+  "/elsewhere/air": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Flight enquiries do not constitute ticket reservations. No payment is offered on this page."
+      },
+      {
+        "label": "Airline conditions",
+        "text": "Fares, baggage allowances, schedules, ticket changes and cancellations are subject to airline confirmation."
+      }
+    ]
+  },
+  "/elsewhere/arogya-yatra": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Appointment requests",
+        "text": "Submitting a request does not confirm a hospital appointment. No payment is collected for submitting the request form."
+      },
+      {
+        "label": "Patient privacy",
+        "text": "Patient details are used to coordinate the requested assistance, subject to the Privacy Policy.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      },
+      {
+        "label": "Medical responsibility",
+        "text": "Clinical advice and treatment decisions remain with qualified healthcare providers. This is not an emergency medical service."
+      },
+      {
+        "label": "Confirmed paid assistance",
+        "text": "Separately confirmed appointment assistance follows the disclosed booking and cancellation conditions. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
+      }
+    ]
+  },
+  "/elsewhere/cruise": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Cruise enquiries do not constitute confirmed bookings. No payment is offered on this page."
+      },
+      {
+        "label": "Operator conditions",
+        "text": "Sailing schedules, itineraries, cabin availability and embarkation requirements are subject to operator confirmation."
+      }
+    ]
+  },
+  "/elsewhere/rail": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Rail enquiries do not constitute confirmed reservations. No payment is offered on this page."
+      },
+      {
+        "label": "Operator conditions",
+        "text": "Timetables, fares, availability and cancellation conditions are determined by the relevant railway operator."
+      }
+    ]
+  },
+  "/elsewhere/trip": {
+    "commerce": true,
+    "delivery": "Trip planning covers the agreed itinerary and coordination services.",
+    "rows": [
+      {
+        "label": "Third-party bookings",
+        "text": "Transport, accommodation and activities are subject to their individual provider conditions."
+      }
+    ],
+    "footer": "Travel availability, prices, entry conditions and schedules depend on providers and public authorities."
+  },
+  "/elsewhere/visa": {
+    "commerce": true,
+    "delivery": "Assistance covers the agreed document preparation and application support.",
+    "rows": [
+      {
+        "label": "Government charges",
+        "text": "Application and statutory charges are separate unless expressly included."
+      }
+    ],
+    "footer": "Visa approval, rejection and processing times are determined by the relevant authority."
+  },
+  "/expo-week": {
+    "commerce": true,
+    "delivery": "Virtual event access and travel-planning assistance follow the confirmed service conditions.",
+    "rows": [
+      {
+        "label": "Offers and availability",
+        "text": "Destination information, supplier offers and travel availability may change."
+      }
+    ],
+    "footer": "Participation does not confirm a travel reservation."
+  },
+  "/get-kosh": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Prepaid card issuance, activation, loading and payment services are not currently available through GetKosh. No payment is offered on this page."
+      }
+    ]
+  },
+  "/hunar/kaushal": {
+    "commerce": true,
+    "delivery": "Learning plans and supporting materials are provided according to the agreed service scope.",
+    "rows": [],
+    "footer": "This service does not issue accredited qualifications or guarantee employment."
+  },
+  "/hunar/prastuti": {
+    "commerce": true,
+    "delivery": "CVs, professional profiles and presentation materials are supplied in the agreed format.",
+    "rows": [
+      {
+        "label": "Accuracy",
+        "text": "Materials are prepared from the genuine experience and information you provide."
+      }
+    ],
+    "footer": "The service does not fabricate achievements or guarantee interviews, employment or funding."
+  },
+  "/niji-setu/khata": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Invoice creation is not currently available. No payment is offered on this page."
+      },
+      {
+        "label": "Important information",
+        "text": "Invoice preparation does not constitute professional tax or accounting advice."
+      }
+    ]
+  },
+  "/niji-setu/parichay": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Digital profile creation and publication are not currently available. No payment is offered on this page."
+      }
+    ]
+  },
+  "/orders": {
+    "commerce": true,
+    "rows": [
+      {
+        "label": "Corrections",
+        "text": "Contact customer care if an order, payment or delivery status appears incorrect.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ],
+    "footer": "Keep your order reference for enquiries."
+  },
+  "/orders/request": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service requests",
+        "text": "Submitting a request does not by itself constitute acceptance of a service, price or delivery schedule."
+      },
+      {
+        "label": "Documents",
+        "text": "Submit only information and documents you are authorised to provide."
+      },
+      {
+        "label": "Confirmed transactions",
+        "text": "Delivery, returns, cancellations and refunds for a separately confirmed purchase follow its disclosed conditions and applicable law.",
+        "links": [
+          {
+            "label": "Terms of Service",
+            "href": "/terms/"
+          }
+        ]
+      }
+    ]
+  },
+  "/post/[slug]": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Publication information",
+        "text": "Information reflects its publication or stated revision date and may become outdated. It is not personalised professional advice."
+      },
+      {
+        "label": "Copyright",
+        "text": "Rights in third-party images, quotations and other materials remain with their respective rights holders."
+      },
+      {
+        "label": "Corrections",
+        "text": "Report material errors or alleged copyright infringement to customer care. Identify the article and affected material.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Voluntary contributions",
+        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services or confer editorial influence or a financial return. They are generally non-refundable; contact customer care about erroneous, duplicate, unauthorised or fraudulent payments."
+      }
+    ]
+  },
+  "/privacy": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Your rights and choices",
+        "text": "Subject to applicable law, you may request access to your personal data, correction, completion, updating or erasure, withdraw consent or raise a privacy grievance.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "External services",
+        "text": "Personal data shared with relevant service providers is subject to the purposes and conditions explained in this Privacy Policy."
+      },
+      {
+        "label": "Retention",
+        "text": "Personal data is retained only for as long as necessary for the specified lawful purpose or as required by law."
+      }
+    ],
+    "footer": "We may verify your identity or authority before acting on a request. Your statutory rights remain unaffected."
+  },
+  "/relay-os": {
+    "commerce": true,
+    "delivery": "The purchase covers one Relay OS consultation. Implementation, configuration, platform subscriptions and third-party charges are separate unless expressly included in your confirmed service.",
+    "rows": [
+      {
+        "label": "Third-party services",
+        "text": "Messaging accounts, telephone numbers and connected services are subject to the relevant provider's terms and approval requirements."
+      }
+    ],
+    "footer": "Purchasing a consultation does not guarantee account approval, platform access or implementation."
+  },
+  "/shop": {
+    "commerce": true,
+    "rows": [],
+    "footer": "Prices, product specifications, availability and applicable charges are confirmed before purchase. Independent providers may have separate conditions. Your statutory rights remain unaffected."
+  },
+  "/shop/[slug]": {
+    "commerce": true,
+    "rows": []
+  },
+  "/shop/page/[page]": {
+    "commerce": true,
+    "rows": [],
+    "footer": "Prices, product specifications, availability and applicable charges are confirmed before purchase. Independent providers may have separate conditions. Your statutory rights remain unaffected."
+  },
+  "/terms": {
+    "commerce": true,
+    "rows": [
+      {
+        "label": "Third-party material",
+        "text": "Rights in material owned by third parties remain with the applicable rights holders. Use is subject to the relevant licence and applicable law."
+      },
+      {
+        "label": "Questions and complaints",
+        "text": "Contact customer care about a transaction, inaccurate published information or alleged infringement.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      }
+    ]
+  },
+  "/udyam-bids": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Service availability",
+        "text": "Tender discovery and tracking are not currently available. No payment is offered on this page."
+      },
+      {
+        "label": "Tender information",
+        "text": "Eligibility and award decisions are determined by the issuing authority. WECARE.DIGITAL does not guarantee tender outcomes."
+      }
+    ]
+  },
+  "/vault": {
+    "commerce": false,
+    "rows": [
+      {
+        "label": "Document access",
+        "text": "Files are available subject to the applicable verification and access conditions."
+      },
+      {
+        "label": "Confidentiality",
+        "text": "Keep file links and verification codes private. Access does not authorise republication of another person's documents.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
+      },
+      {
+        "label": "Corrections",
+        "text": "Contact customer care if you receive an incorrect or incomplete file.",
+        "links": [
+          {
+            "label": "one@wecare.digital",
+            "href": "mailto:one@wecare.digital"
+          }
+        ]
+      },
+      {
+        "label": "Paid services",
+        "text": "Any separately purchased Vault service follows its disclosed cancellation conditions. Monetary refunds are provided where required by law. Statutory remedies for deficient services remain available."
+      }
+    ]
   }
 }

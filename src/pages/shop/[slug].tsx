@@ -183,6 +183,7 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
                 <p className="shopd-sku" data-wc-no-translate="true"><strong>SKU:</strong> <span className="shopd-sku-value">{ sku }</span></p>
               ) }
               <PolicyDetails
+                productSlug={ product.slug }
                 shipping={ policy.shipping }
                 returns={ policy.returns }
                 refunds={ policy.refunds }
