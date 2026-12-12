@@ -114,7 +114,7 @@ test('Home and shared heroes use approved common mobile roles with preserved fal
 test('Nano Climate uses the shared hero typography without local overrides', () => {
   const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
   assert.doesNotMatch(page, /\.nc-v13-hero-copy \.rh-(?:head|sub|eyebrow)[\w-]*\s*\{/);
-  assert.match(page, /<RotatingHero insideMain mobileFoundation compact pillAfterFrame/);
+  assert.match(page, /<RotatingHero insideMain mobileFoundation compact/);
   assert.match(page, /\.vl-live-clock-layout\{padding-top:calc\(var\(--public-shell-header-height\) \+ var\(--public-hero-top\)\)/);
   assert.match(page, /padding-block-end:var\(--public-hero-section-gap\)/);
 });

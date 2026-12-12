@@ -42,11 +42,9 @@ import RotatingPill from './RotatingPill';
  * jumped 63px every 2400ms. Keep a set within ~2-4 characters anyway, and re-run
  * `node tools/browser/animcheck.js` after changing one.
  *
- * THAT GUARANTEE IS WHY THIS COMPONENT IS THE ONE TO REUSE. The old inline Grahak OS
- * hero put "across <pill>" at a 36px floor and reflowed at 320px (168px on WhatsApp
- * against 128px on SMS/Email/Voice). `pillPrefix` brings the "across" line back on this
- * component's 32px/28px rungs (26px with a prefix at 300px and below), and animcheck.js
- * keeps it from reflowing.
+ * Every public rotating hero now uses the fixed frame and independent second-line
+ * pill, with the existing Home motion and palette. Article and legal headings retain
+ * their semantic title.
  */
 
 export interface CycleWord {

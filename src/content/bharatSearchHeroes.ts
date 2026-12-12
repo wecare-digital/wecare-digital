@@ -1,4 +1,4 @@
-import { homeHeroWords } from '../lib/publicHeroRotation';
+import { homeHeroWords } from '../lib/publicHeroRotation.ts';
 export const BHARAT_SEARCH_HEROES = {
   "indices": { frame: "Explore Bharat’s", words: homeHeroWords(["Markets","Equities","Sectors","Listings"]), sub: "Discover financial markets, listed companies and public disclosures." },
   "economy": { frame: "Understand Bharat’s", words: homeHeroWords(["Growth","Prices","Trade","Finances"]), sub: "Explore economic indicators, monetary policy and public finances." },

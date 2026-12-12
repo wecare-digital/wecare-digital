@@ -35,7 +35,7 @@ export function BharatStateSelector({value,onChange}:{value:string;onChange:(id:
 function stateRecord(state:BharatState):PublishedRecord {
   return {id:state.id,title:state.name,summary:state.boundaryNote,fields:[
     {label:'Administrative type',value:state.type},{label:'Population (Census '+BHARAT_POPULATION_YEAR+')',value:format(state.population)},
-  ],provenance:[{label:'Publication',value:state.sourceName},{label:'Source domain',value:new URL(state.sourceUrl).hostname},
+  ],provenance:[{label:'Publication',value:state.sourceName},{label:'Source domain',value:new URL(state.sourceUrl).hostname},{label:'Source URL',value:state.sourceUrl},
     {label:'Reference year',value:String(BHARAT_POPULATION_YEAR)},{label:'Data status',value:'Historical count; not a current estimate'},
     {label:'Boundary note',value:state.boundaryNote}]};
 }
