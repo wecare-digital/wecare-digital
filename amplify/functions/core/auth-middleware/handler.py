@@ -13,6 +13,7 @@ from typing import Dict, Any
 from lambda_utils.response import cors_response, options_response
 from lambda_utils.logging import get_logger, log_event
 from lambda_utils.validation import validate_body
+from lambda_utils import staff_session
 
 logger = get_logger(__name__)
 
@@ -31,6 +32,18 @@ def handler(event, context):
     # Handle OPTIONS
     if event.get('requestContext', {}).get('http', {}).get('method') == 'OPTIONS':
         return options_response(origin)
+
+    # Exact, isolated session operation on the existing auth endpoint. All
+    # ordinary role-validation callers retain their existing response contract.
+    try:
+        body = json.loads(event.get("body") or "{}")
+    except (TypeError, ValueError):
+        body = {}
+    if isinstance(body, dict) and isinstance(body.get("action"), str) and body["action"] in staff_session.ACTIONS:
+        rc = event.get("requestContext", {})
+        if rc.get("routeKey") == "POST /auth/validate" or event.get("routeKey") == "POST /auth/validate":
+            return staff_session.handle(event, body, staff_session.live_custody)
+        return cors_response(403, {"error": "STAFF_SESSION_ROUTE_REQUIRED"}, origin)
 
     try:
         # Extract token from Authorization header

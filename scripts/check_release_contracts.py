@@ -152,6 +152,10 @@ def main() -> int:
     print("== check_website_flow_forms.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_website_flow_forms.py")],
                    cwd=ROOT, check=True)
+    print("== check_staff_persistent_session.cjs ==", flush=True)
+    subprocess.run(["node", str(ROOT / "scripts/check_staff_persistent_session.cjs")], cwd=ROOT, check=True)
+    print("== check_staff_persistent_session.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts/check_staff_persistent_session.py")], cwd=ROOT, check=True)
     print("== check_website_auth.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_website_auth.py")],
                    cwd=ROOT, check=True)

@@ -98,6 +98,10 @@ const WsAuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => 
   );
 };
 
+// Activate only in an authenticated-route shell, not on public pages.
+import { activateStaffPersistence, logoutStaffSession } from '../../lib/staffPersistentSession';
+activateStaffPersistence();
+
 const WsAuthShell: React.FC<{
   children: ( props: { signOut?: () => void; user?: unknown } ) => React.ReactNode;
 }> = ( { children } ) => (
@@ -105,7 +109,7 @@ const WsAuthShell: React.FC<{
     <Authenticator.Provider>
       <WsAuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: WsBrandHeader } }>
-          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(signOut); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
         </Authenticator>
       </WsAuthGate>
     </Authenticator.Provider>
