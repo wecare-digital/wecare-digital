@@ -7,14 +7,9 @@ import ContactLocation from '../components/ContactLocation';
 /**
  * /contact — the request entry point.
  *
- * This page is where a customer starts a request. The admin flow dashboard under
- * /workspace/forms/ is not a customer destination.
- *
  * ROUTING: _app.tsx keeps an EXACT-MATCH public route allowlist. '/contact' must be
  * registered there or this page renders an empty body with HTTP 200 - a 404 that does
  * not look like one. next.config.js also sets trailingSlash, so the URL is /contact/.
- *
- * Note: the authenticated CRM contact list lives under /workspace, not here.
  *
  * Four existing request actions rotate using the Home reference; the full contact
  * description still includes review and all existing request capabilities.

@@ -36,14 +36,6 @@ import IconButton from '../ui/IconButton';
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
  *
- * RENAMED ON OWNER INSTRUCTION, label and URL together. UNVERIFIED IN
- * THIS PASS, and carried forward as a claim rather than restated as fact: the old path is
- * must be verified against the current Amplify custom rules before any URL retirement;
- * and the same change repointed a FROZEN_EXTERNAL entry printed inside a DLT-approved SMS
- * template that cannot be edited. The route this page serves is unchanged by this rebuild, so
- * nothing here can break that redirect - but nobody re-measured it against the live Amplify app
- * while writing this, so do not treat the 301 as measured.
- *
  * FOUR REGISTRY LISTS HAVE TO AGREE OR THE SUITE FAILS. '/orders' must be in the EXACT-MATCH
  * allowlist in _app.tsx (:523) or this renders an empty body with HTTP 200 - a 404 that does not
  * look like one; in PUBLIC_EXACT in scripts/generate-sitemap.js (:44); and as both path and name

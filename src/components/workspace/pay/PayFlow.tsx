@@ -50,11 +50,7 @@ const EMPTY_FORM = {
   ...EMPTY_ADDRESS_FIELDS,
 };
 const NEW_ITEM = (): IR => ( { name: '', unitPrice: '', quantity: '1', gstRate: '18', hsnSac: '' } );
-/*
- * THE ONE BRAND, hardcoded. WECARE.DIGITAL is the only purpose and `loadSavedConfig`
- * refuses to restore a saved list over it, so a browser that saved an older config
- * cannot keep offering a longer list.
- */
+/* Only WECARE.DIGITAL is offered; stored preferences cannot override it. */
 const DEFAULT_BRAND = 'WECARE.DIGITAL';
 const EMPTY_INV = { items: [ NEW_ITEM() ] as IR[], shipping: '0', purpose: DEFAULT_BRAND, orderId: '' };
 const DEF_CFG: FC = { default_gst_rate: 18, default_shipping: 0, gstin: DEFAULT_GSTIN || '19AAFFW7196L1Z8', default_item_name: 'Services/Goods', purposes: [ DEFAULT_BRAND ] };

@@ -7,9 +7,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Table from '../../../components/ui/Table';
-// Moved out of src/pages/. It is a content COMPONENT, but sitting under pages/
-// meant Next routed it as a public page - a 292-line chrome-less page
-// nobody intended to publish.
+// This is a workspace component, not a public route.
 import InstructionsContent from '../../../components/seo/InstructionsContent';
 import { seoToolsFetch } from '../../../api/seo';
 
@@ -620,7 +618,7 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
       </div>
       <label style={{ marginBottom: 16 }} data-public-integrated-field="">
         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Hashtags (comma-separated)</span>
-        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Anew" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
       </label>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button variant="primary" size="sm" onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()}>{publishing ? 'Publishing...' : 'Publish'}</Button>

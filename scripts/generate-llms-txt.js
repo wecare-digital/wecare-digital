@@ -21,10 +21,7 @@
  *
  * WHY IT IS GENERATED RATHER THAN COMMITTED
  * -----------------------------------------
- * seo/llm/llms-txt-draft.md is the cautionary tale: a complete, careful, hand-written
- * llms.txt that advertises paths from the old
- * site. None of them exist now. A hand-maintained file describing a site
- * that changes is a file that will be wrong, and wrong quietly.
+ * Generate from the current public registration rather than a hand-maintained page list.
  *
  * config/public-pages.json is the single source, and
  * src/test/PublicAiSurface.test.ts fails the build when it drifts from the two allowlists

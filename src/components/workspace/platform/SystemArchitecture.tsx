@@ -339,18 +339,10 @@ const FRONTEND_ROUTES: FrontendRoute[] = [
   { path: '/workspace/customers', label: 'Contacts', backend: 'contacts', tables: 'Contact' },
   { path: '/workspace/access', label: 'Access Control', backend: 'auth-middleware', tables: 'User' },
   { path: '/workspace/communications?view=manage&section=links', label: 'URL Shortener', backend: 'url-shortener', tables: '-' },
-  // '/workspace/link/create' ("Create Link") was listed here. Removed 2026-09-25 with the page: a
-  // ComingSoon stub naming four features, never in the nav, and this row was its only
-  // reference in the repo.
   { path: '/workspace/service?view=requests', label: 'Forms', backend: 'whatsapp-business-api', tables: 'FlowRegistry' },
   { path: '/workspace/service?view=requests', label: 'Customer Service Hub', backend: 'whatsapp-business-api, inbound-whatsapp-handler', tables: 'FlowRegistry, FlowSubmission, FlowLog, SubmitRequest' },
-  // The faq-handler backend and SystemConfig table are driven from the dashboard route.
   { path: '/workspace/service?view=requests&action=faq', label: 'FAQ', backend: 'faq-handler', tables: 'SystemConfig' },
   { path: '/relay-os', label: 'Relay OS', backend: '(public product page)', tables: '-' },
-  // '/studio' REMOVED on owner instruction. The slug is retired and no page exists for it
-  // in src/pages, so listing it here described a route that 404s - and this table is read
-  // as the map of what the system actually serves. Header.test.tsx separately guards
-  // "Studio" out of the public menu.
   { path: '/workspace/task', label: 'Task', backend: 'conversation-meta', tables: 'ConversationMetaTable' },
 ];
 
@@ -500,7 +492,6 @@ const BOT_MENU: BotMenuItem[] = [
   { row: 5, section: 'Explore WECARE', icon: '🛍️', title: 'Explore Store', description: 'Browse services, brands, and offers', action: 'CTA link → wecare.digital' },
   { row: 6, section: 'Explore WECARE', icon: '🎁', title: 'Perks', description: 'Open Perks on WhatsApp', action: 'CTA link → wa.me/message/377GALDW4E26F1' },
   { row: 7, section: 'Explore WECARE', icon: '🇮🇳', title: 'WECARE.DIGITAL', description: 'Discover WECARE.DIGITAL and services', action: 'Info text + evolving services' },
-  // The answer is delivered in chat by faq-handler from SystemConfig.
   { row: 8, section: 'Help & Answers', icon: '❓', title: 'FAQs', description: 'Find answers to common questions', action: 'Answered in chat by faq-handler' },
   { row: 9, section: 'Help & Answers', icon: '💛', title: 'About WECARE.DIGITAL', description: 'Learn more about WECARE.DIGITAL', action: 'CTA link → wecare.digital' },
 ];

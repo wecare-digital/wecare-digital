@@ -3,7 +3,7 @@
 Run source guards with --source-only, after a build with --export-dir out,
 or against production with --live.
 Checks real rendered anchors rather than occurrences in serialized JavaScript.
-The live route matrix separately checks www, retired access and wildcard hosts.
+The live route matrix separately checks canonical and wildcard hosts.
 """
 from __future__ import annotations
 

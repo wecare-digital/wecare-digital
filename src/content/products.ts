@@ -139,7 +139,6 @@ export const PRODUCTS: ProductDef[] = [
     ctaNote: 'Checkout on WhatsApp →',
   },
   {
-    // Link directly to /anew/; do not recreate SEO redirects.
     slug: 'anew',
     name: 'Anew',
     blurb: 'A second look at a decision that matters.',

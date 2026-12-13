@@ -1897,7 +1897,6 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     try:
         # ── ORDERS ──
-        # POST /orders/sync no longer exists and falls through to the 404 below.
         if '/orders/' in path and '/submissions' in path:
             order_id = _extract_path_param(path, 'orders')
             return _get_order_submissions(order_id)

@@ -1,31 +1,39 @@
 #!/usr/bin/env node
 'use strict';
-// Owner decision (Dec 2026): CI stays minimal for speed. Only ci.yml and
-// auto-merge.yml exist, the required job runs install + release contracts, and
-// slow work (site build, lint, pytest, browser/Playwright runs) is kept out of
-// both CI and these release contracts. Amplify runs the production build.
-// Change this guard only when the owner asks. See .kiro/steering/ci-minimal.md.
-const fs = require('fs');
-const path = require('path');
-const assert = require('assert');
+// Owner-approved scoped CI policy. Keep the required job name, the full
+// predeploy suite, and fail-closed validation on every PR.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const workflowDir = path.join(ROOT, '.github', 'workflows');
 if (fs.existsSync(workflowDir)) {
   const workflows = fs.readdirSync(workflowDir).filter(f => /\.ya?ml$/.test(f)).sort();
-  assert.deepStrictEqual(workflows, ['auto-merge.yml', 'ci.yml'],
-    'Only ci.yml and auto-merge.yml are allowed (owner: minimal CI). Found: ' + workflows.join(', '));
+  assert.deepEqual(workflows, ['auto-merge.yml', 'ci.yml'],
+    'Keep a single PR validation workflow and the existing auto-merge workflow');
   const ci = read('.github/workflows/ci.yml');
   const steps = [...ci.matchAll(/^\s+- (?:name|uses): (.+)$/gm)].map(m => m[1].trim());
-  assert.deepStrictEqual(steps, [
-    'actions/checkout@v6', 'Check tested revision', 'actions/setup-node@v6', 'Install dependencies',
-    'actions/setup-python@v6', 'Install Python dependencies', 'Check release contracts',
-  ], 'ci.yml steps changed; owner wants only install + release contracts. Found: ' + steps.join(' | '));
-  assert.doesNotMatch(ci, /pytest|playwright|chromium|eslint|npm run (build|lint|test)/i,
-    'No build, lint, pytest or browser runs in CI (owner: minimal CI)');
+  assert.deepEqual(steps, [
+    'actions/checkout@v6', 'Check tested revision', 'Plan PR checks',
+    'actions/setup-node@v6', 'Install dependencies', 'actions/setup-python@v6',
+    'Install Python dependencies', 'Run PR checks',
+  ], 'CI must validate the exact revision and run the scoped policy');
+  assert.match(ci, /name: Public release regression checks/);
+  assert.match(ci, /pull_request:\s*\n\s*branches: \[wecare\.digital\]/);
+  assert.match(ci, /permissions:\s*\n\s*contents: read/);
+  assert.match(ci, /persist-credentials: false/);
+  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA" --plan/);
+  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA"\s*$/);
+  assert.doesNotMatch(ci, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
+  const auto = read('.github/workflows/auto-merge.yml');
+  assert.match(auto, /REQUIRED_CHECK: Public release regression checks/);
 }
-const contracts = read('scripts/check_release_contracts.py');
-assert.doesNotMatch(contracts, /lint|pytest|playwright|chromium|"--test"/i,
-  'No lint, pytest, node --test or browser runs in release contracts (they also slow Amplify)');
-console.log('Minimal CI guard passed.');
+const policy = read('scripts/check_pr_contracts.py');
+assert.match(policy, /run\(sys\.executable, "scripts\/check_release_contracts\.py"\)/);
+assert.match(policy, /run\("node", "scripts\/check-retired-public-pages\.cjs"\)/);
+assert.match(policy, /run\(sys\.executable, "scripts\/checkout_release_check\.py", "--source-only"\)/);
+const amplify = read('amplify.yml');
+assert.match(amplify, /python3 scripts\/check_release_contracts\.py\s*>/);
+console.log('Scoped CI policy guard passed; full Amplify release gate retained.');
