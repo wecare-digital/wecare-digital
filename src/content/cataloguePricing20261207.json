@@ -542,17 +542,17 @@
   {
     "slug": "subscribe",
     "name": "Subscribe",
-    "sku": "Z0BKF0MA",
-    "referenceSku": "Z0BKF0MA",
-    "status": "free",
+    "sku": "SUB7Q4M2",
+    "referenceSku": null,
+    "status": "registered",
     "fixedPresetId": null,
-    "basePaise": 0,
-    "supplyGstPaise": 0,
-    "delightPaise": 0,
-    "expressPaise": 0,
-    "convenienceFeePaise": 0,
-    "convenienceGstPaise": 0,
-    "totalPayablePaise": 0
+    "basePaise": 2500,
+    "supplyGstPaise": 450,
+    "delightPaise": 14,
+    "expressPaise": 4900,
+    "convenienceFeePaise": 196,
+    "convenienceGstPaise": 35,
+    "totalPayablePaise": 8067
   },
   {
     "slug": "referral",

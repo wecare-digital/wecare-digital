@@ -33,7 +33,7 @@ import {
   readCart, addItem, refreshCartLineDisplay, removeItem, selectSingleCartItem, isSingleCartItem, clearCart, toLineItems, availableVariantsForItem,
   needsVariantSelection, setVariant, setContribution, isContributionItem,
   basketFingerprint, cartRequiresDelivery,
-  serviceIntentFor, mergeClaimedLines, rememberServiceIntent, contributionOrderFor,
+  serviceIntentFor, mergeClaimedLines, rememberServiceIntent, contributionOrderFor, setSubscribe, isSubscribeItem, subscribeOrderFor,
 } from '../../lib/cart';
 import { SERVICE_REFUSAL_MESSAGES, isServiceRefusal, postRequestIntent } from '../../lib/serviceRequests';
 import { SERVICE_PRODUCT_IDS, SERVICE_CHOICES } from '../../config/services';
@@ -48,6 +48,7 @@ import {
   CLAIM_NOT_SHOWN_MESSAGE,
 } from '../../lib/whatsappBasket';
 import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
+import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU, SUBSCRIBE_VERSION, SUBSCRIBE_APPROVED_TOTAL_PAISE } from '../../config/subscribe';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
@@ -176,6 +177,22 @@ function cartFromContributionLink (): CartItem[] | null {
   window.history.replaceState( window.history.state, '', window.location.pathname
     + ( remaining ? '?' + remaining : '' ) + window.location.hash );
   return next;
+}
+
+function cartFromSubscribeLink (): CartItem[] | null {
+  if (typeof window === 'undefined') return null;
+  const query = new URLSearchParams(window.location.search);
+  const route = resolveCheckoutRoute(window.location.search, window.location.hash);
+  if (route.kind !== 'review' || !route.explicit || query.get('subscribe') !== '1') return null;
+  const order = query.get('requestOrder') || undefined;
+  if (order !== undefined && !isOrderNumber(order)) throw Error('SUBSCRIBE_UNAVAILABLE');
+  const rows = setSubscribe(order);
+  if (rows.length !== 1 || !isSubscribeItem(rows[0]) || rows[0].variantId !== SUBSCRIBE_SKU ||
+      rows[0].quantity !== 1 || rows[0].subscribeOrderNumber !== order) throw Error('SUBSCRIBE_UNAVAILABLE');
+  query.delete('subscribe'); query.delete('requestOrder');
+  const remaining = query.toString();
+  window.history.replaceState(window.history.state,'',window.location.pathname+(remaining?'?'+remaining:'')+window.location.hash);
+  return rows;
 }
 
 /**
@@ -529,7 +546,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
   useEffect( () => {
     try {
-      setItems( cartFromContributionLink() ?? cartFromDirectTestLink() );
+      setItems( cartFromSubscribeLink() ?? cartFromContributionLink() ?? cartFromDirectTestLink() );
     } catch ( error ) {
       if ( new URLSearchParams( window.location.search ).get( 'contribute' ) === '1' ) {
         setContributionSelectionError( error instanceof Error && error.message === 'CONTRIBUTION_UNAVAILABLE'
@@ -641,7 +658,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( !live ) return;
         if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Try again.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
-        const requestOrderNumber = contributionOrderFor( lines );
+        const requestOrderNumber = contributionOrderFor( lines ) || subscribeOrderFor( lines );
+        const subscription = lines.length === 1 && lines[0].catalogReference.catalogItemId === SUBSCRIBE_PRODUCT_ID;
         timeout = window.setTimeout( () => controller.abort(), 15000 );
         const requestQuote = () => fetch( PREPARE_CHECKOUT_URL, {
           method: 'POST',
@@ -668,7 +686,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         // Do not reveal a late quote after its owning session has been cleared or replaced.
         if ( getSession()?.accessToken !== session.accessToken ) return;
         const candidate = response.ok ? parseCheckoutQuote( body ) : null;
-        const parsed = candidate && ( candidate.linkedOrderNumber || '' ) === requestOrderNumber ? candidate : null;
+        const parsed = candidate && ( candidate.linkedOrderNumber || '' ) === requestOrderNumber
+          && (subscription ? candidate.subscriptionVersion === SUBSCRIBE_VERSION && candidate.charges.totalPaise === SUBSCRIBE_APPROVED_TOTAL_PAISE : !candidate.subscriptionVersion) ? candidate : null;
         if ( !parsed ) {
           savePayConsent.current = null;
           savedConsentReady.current = false;
@@ -889,7 +908,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     {
       if ( !reviewedBasket || basketFingerprint() !== reviewedBasket || basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
       const serviceIntent = serviceIntentFor( lineItems );
-      const requestOrderNumber = contributionOrderFor( lineItems );
+      const requestOrderNumber = contributionOrderFor( lineItems ) || subscribeOrderFor( lineItems );
       if ( basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
       const services = lineItems.filter( line => SERVICE_PRODUCT_IDS.has( line.catalogReference.catalogItemId ) );
       const submit = SERVICE_CHOICES.find( choice => choice.kind === 'SUBMIT_REQUEST' )!;
@@ -1703,6 +1722,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     const expectedTotalPaise = quote.charges.totalPaise;
     if ( currentItems.length === 1 && isContributionItem( currentItems[0] ) && expectedTotalPaise !== CONTRIBUTION_CHOICES[0]?.paise ) {
       setNotice( { kind: 'error', message: CONTRIBUTION_NOT_PAYABLE_MESSAGE } );
+      return;
+    }
+
+    if (currentItems.some(isSubscribeItem) && (quote.subscriptionVersion !== SUBSCRIBE_VERSION || expectedTotalPaise !== SUBSCRIBE_APPROVED_TOTAL_PAISE)) {
+      setNotice({kind:'error',message:'Subscription price is not available. Nothing has been charged.'});
       return;
     }
 

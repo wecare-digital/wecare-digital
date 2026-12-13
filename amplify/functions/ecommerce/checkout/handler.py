@@ -1669,7 +1669,7 @@ def _contribution_quote(identity: customer_auth.CustomerIdentity, ephemeral_cart
 
 
 def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, now: int, *,
-                  f004_scope=None, application=False):
+                  f004_scope=None, application=False, subscription=False):
     """Price a basket of `catalogReference` line items into a native QuoteSnapshot.
 
     A line names a ProductsTable product (`catalogItemId`) and variant (`options.variantId`).
@@ -1704,6 +1704,11 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
         if by_variant[key] > 100000:
             raise ValueError("aggregate quantity exceeds line limit")
     canonical = sorted((pid, vid, qty) for (pid, vid), qty in by_variant.items())
+    from lambda_utils.ecommerce import paid_subscribe
+    if any(paid_subscribe.identifies(pid, vid) for pid, vid, _ in canonical) and (not subscription or canonical != [(paid_subscribe.PRODUCT_ID, paid_subscribe.SKU, 1)]):
+        raise ValueError('SUBSCRIBE_WEBSITE_ONLY')
+    if subscription and canonical != [(paid_subscribe.PRODUCT_ID, paid_subscribe.SKU, 1)]:
+        raise ValueError('INVALID_SUBSCRIBE_CART')
     if not canonical or len(canonical) > 100:
         raise ValueError("cart must contain 1..100 distinct variants")
     stable_input = json.dumps(
@@ -1718,6 +1723,8 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
         # public browser is never pricing authority; unknown variant IDs never fall back to a
         # product's price.
         price = native_cart._unit_price_paise(reader, product_id, variant_id)
+        if subscription and (price != paid_subscribe.PRICE_PAISE or not paid_subscribe.valid_catalog(reader(product_id))):
+            raise ValueError('SUBSCRIBE_CATALOG_UNAVAILABLE')
         if application:
             # A validated attached application is a fixed-price Submit Request subtype.
             # Its base never changes the ordinary product or its registered Express fee.
@@ -1734,7 +1741,7 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
             # Never let a browser claim a physical product needs no delivery. The native shipping
             # policy currently charges zero, and actual shipping rules can be enforced by a
             # trusted product policy.
-            "requiresDelivery": product_id.lower() not in CONTRIBUTION_PRODUCT_IDS,
+            "requiresDelivery": product_id.lower() not in CONTRIBUTION_PRODUCT_IDS and not subscription,
         })
     ephemeral_cart = {
         "cartId": "native:" + cart_key,
@@ -1787,9 +1794,16 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
 
 
 def _contribution_request_scope(identity, line_items, body):
-    """An optional contribution parent must be an existing order owned by this session."""
+    """Optional parent for contribution or Subscribe; identity is session-owned."""
+    from lambda_utils.ecommerce import paid_subscribe
+    subscription = paid_subscribe.selected(line_items)
+    scope = {}
+    if subscription:
+        if not paid_subscribe.valid_selection(line_items) or not paid_subscribe.valid_catalog(_native_product_reader()(paid_subscribe.PRODUCT_ID)):
+            raise ValueError("SUBSCRIBE_UNAVAILABLE")
+        scope["subscriptionVersion"] = paid_subscribe.VERSION
     if "requestOrderNumber" not in body:
-        return {}
+        return scope
     number = body["requestOrderNumber"]
     if not isinstance(number, str) or not order_keys.is_public_order_number(number) or not isinstance(line_items, list) or len(line_items) != 1:
         raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
@@ -1797,7 +1811,7 @@ def _contribution_request_scope(identity, line_items, body):
     if not isinstance(line, dict):
         raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
     ref = line.get("catalogReference") or {}
-    if (not isinstance(ref, dict) or str(ref.get("catalogItemId") or "").lower() not in CONTRIBUTION_PRODUCT_IDS
+    if (not isinstance(ref, dict) or (not subscription and str(ref.get("catalogItemId") or "").lower() not in CONTRIBUTION_PRODUCT_IDS)
             or type(line.get("quantity")) is not int or line["quantity"] != 1):
         raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
     from lambda_utils.ecommerce import website_drop_docs
@@ -1805,7 +1819,7 @@ def _contribution_request_scope(identity, line_items, body):
         order = website_drop_docs.owned_order(_keys_table(), _orders_table(), identity.customer_id, number)
     except website_drop_docs.UploadRejected:
         raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE") from None
-    return {"linkedOrderId": order["orderId"], "linkedOrderNumber": order["orderNumber"]}
+    return {**scope, "linkedOrderId": order["orderId"], "linkedOrderNumber": order["orderNumber"]}
 
 
 def _website_snapshot(identity: customer_auth.CustomerIdentity, line_items: list, now: int, *, request_scope=None):
@@ -1822,8 +1836,16 @@ def _website_snapshot(identity: customer_auth.CustomerIdentity, line_items: list
         return _native_quote(identity, line_items, now)
     # Scope participates in the stable cart ID and the immutable quote hash.
     # The existing fixed-gross contribution calculator is unchanged.
-    base = _native_quote(identity, line_items, now,
-                         f004_scope=["contribution-order", request_scope["linkedOrderId"]])
+    from lambda_utils.ecommerce import paid_subscribe
+    if request_scope.get("subscriptionVersion") == paid_subscribe.VERSION:
+        base = _native_quote(identity, line_items, now,
+                             f004_scope=["subscribe-order", request_scope.get("linkedOrderId") or "account"],
+                             subscription=True)
+        if base.quote.total_payable_paise != paid_subscribe.TOTAL_PAISE:
+            raise ValueError("SUBSCRIBE_PRICE_CHANGED")
+    else:
+        base = _native_quote(identity, line_items, now,
+                             f004_scope=["contribution-order", request_scope["linkedOrderId"]])
     frozen = base.frozen_data
     metadata = dict(frozen.get("pricingMetadata") or {})
     metadata.update(request_scope)
@@ -1843,7 +1865,10 @@ def _reserve_website_attempt(attempt: Dict[str, Any]) -> None:
 
 
 def _website_contribution_requires_web_rail(line_items: Any) -> bool:
-    """Reject contribution lines on public action=create before native checkout."""
+    """Reject website-only services on public action=create before native checkout."""
+    from lambda_utils.ecommerce import paid_subscribe
+    if paid_subscribe.selected(line_items):
+        return True
     if not isinstance(line_items, list):
         return False
     for line in line_items:
@@ -1878,7 +1903,8 @@ def _basket_requires_delivery(line_items: Any) -> bool:
             service_requests.SERVICE_VARIANT_BY_KIND[service_requests.VAULT]]
         if product_id == vault_product:
             return True
-        if (product_id not in CONTRIBUTION_PRODUCT_IDS
+        from lambda_utils.ecommerce import paid_subscribe
+        if (product_id not in CONTRIBUTION_PRODUCT_IDS and product_id != paid_subscribe.PRODUCT_ID
                 and not service_requests.is_service_product(product_id)):
             return True
     return False
@@ -2469,7 +2495,8 @@ def _website_quote_payload(identity: customer_auth.CustomerIdentity,
     if delivery.get("optionId") in ("express", "contribute-express"):
         charges["deliveryLabel"] = "Express"
     return {"currency": "INR", "items": items, "charges": charges,
-            **({"linkedOrderNumber": request_scope["linkedOrderNumber"]} if request_scope else {})}
+            **({"linkedOrderNumber": request_scope["linkedOrderNumber"]} if request_scope and request_scope.get("linkedOrderNumber") else {}),
+            **({"subscriptionVersion": request_scope["subscriptionVersion"]} if request_scope and request_scope.get("subscriptionVersion") else {})}
 
 
 def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
@@ -2639,6 +2666,8 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
                     if request_scope else _website_snapshot(identity, line_items, now))
         # Validate the reviewed total before gateway creation. Legacy clients
         # can omit it until the frontend and backend rollout is complete.
+        if request_scope.get("subscriptionVersion") and "expectedTotalPaise" not in body:
+            return cors_response(409, {"error": "QUOTE_CHANGED"}, origin)
         if "expectedTotalPaise" in body:
             reviewed_total = body["expectedTotalPaise"]
             if type(reviewed_total) is not int or reviewed_total <= 0:

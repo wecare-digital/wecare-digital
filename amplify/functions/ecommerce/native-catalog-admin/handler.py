@@ -37,7 +37,7 @@ SKU = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 DISPLAY_SKU = re.compile(r"^[A-Y0-9][A-Z0-9]{7}$")
 # Z-prefixed codes are reserved for public browse references, never payment variants.
 SKU_ALPHABET = string.ascii_uppercase + string.digits
-ORDER_ONLY_SLUGS = {"submit-request", "request-amendment", "drop-docs", "vault", "shipments-track", "request-pickup"}
+ORDER_ONLY_SLUGS = {"submit-request", "request-amendment", "drop-docs", "vault", "shipments-track", "request-pickup", "subscribe"}
 RETIRED_SLUGS = {"niji-setu"}
 STAFF_ROLES = {"Viewer", "Operator", "Admin"}
 STATUS = {"draft", "active", "archived"}
@@ -199,6 +199,8 @@ def _catalogue_check(rows: list[dict[str, Any]]) -> dict[str, Any]:
         slugs.add(slug)
         if (website or meta) and not active:
             errors.append(slug + ": inactive product has publication enabled")
+        if slug == "subscribe" and (website or meta):
+            errors.append(slug + ": Subscribe must remain an order-only service")
         if website:
             path = row.get("canonicalPath")
             if (not isinstance(path, str) or not re.fullmatch(r"/[a-z0-9-]+(?:/[a-z0-9-]+)*/?", path)

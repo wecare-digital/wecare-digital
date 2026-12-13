@@ -65,6 +65,11 @@ def expected_express_paise(product_id: object, variant_id: object) -> int:
     """
     product = str(product_id or "").strip().lower()
     variant = str(variant_id or "").strip()
+    from . import paid_subscribe
+    if paid_subscribe.identifies(product, variant):
+        if product != paid_subscribe.PRODUCT_ID or variant != paid_subscribe.SKU:
+            raise ValueError('SUBSCRIBE_VARIANT_POLICY_UNVERIFIED')
+        return STANDARD_EXPRESS_PAISE
     if product == SHIPMENT_TRACK_PRODUCT_ID or variant == SHIPMENT_TRACK_VARIANT_ID:
         if product != SHIPMENT_TRACK_PRODUCT_ID or variant != SHIPMENT_TRACK_VARIANT_ID:
             raise ValueError("SHIPMENT_TRACK_VARIANT_POLICY_UNVERIFIED")
@@ -125,6 +130,9 @@ def frozen_customer_cart_express_paise(items: Sequence[Mapping[str, Any]]) -> in
         raise ValueError("EXPRESS_MIXED_VAULT_CART_NOT_ALLOWED")
     if SUBMIT_REQUEST_PRODUCT_ID in products and (len(items) != 1 or items[0].get("quantity") != 1):
         raise ValueError("SUBMIT_REQUEST_SEPARATE_CHECKOUT_REQUIRED")
+    from . import paid_subscribe
+    if paid_subscribe.PRODUCT_ID in products and (len(items) != 1 or items[0].get('quantity') != 1):
+        raise ValueError('SUBSCRIBE_SEPARATE_CHECKOUT_REQUIRED')
     return next(iter(fees))
 
 
