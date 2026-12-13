@@ -16,7 +16,7 @@ def check(row):
     if (row.get("id") != PRODUCT or row.get("slug") != "subscribe" or row.get("currency") != "INR"
             or row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False
             or row.get("priceMinor") != 2500 or len(variants) != 1 or variants[0].get("sku") != SKU
-            or variants[0].get("priceMinor") != 2500 or variants[0].get("expressPaise") != 4900):
+            or variants[0].get("priceMinor") != 2500):
         raise SystemExit("Refused: catalogue identity, price or publication differs")
 
 def main():
@@ -52,6 +52,13 @@ def main():
     check(row)
     if status!=200 or row.get("status")!="active":
         raise SystemExit("Activation readback unavailable")
+    status, catalogue = http_json("GET",root,token,None)
+    report = catalogue.get("catalogueCheck") or {}
+    cards = [x for x in report.get("priceCards",[]) if x.get("productId")==PRODUCT and x.get("variantId")==SKU]
+    if (status!=200 or report.get("ok") is not True or len(cards)!=1
+            or cards[0].get("catalogPricePaise")!=2500 or cards[0].get("expressPaise")!=4900
+            or cards[0].get("totalPayablePaise")!=8067 or cards[0].get("availability")!="guarded"):
+        raise SystemExit("Authoritative catalogue price card unavailable or changed")
     print("Verified order-only Subscribe: 2500 paise + unified charges; both publication channels off")
 
 if __name__=="__main__":

@@ -243,3 +243,108 @@ def publish_update(table, item, update, now, *, actor, attachments=None):
         ExpressionAttributeValues=values,
     )
     return True
+
+
+# Linked purchases use their own issued GST receipt and exact child-order grant.
+# Never attach a child reference to serviceActivities, regenerate an invoice,
+# or accept a browser-supplied customer/child ID as authority.
+def _exact_positive(value):
+    from decimal import Decimal
+    if type(value) is int:
+        return value if value > 0 else None
+    if isinstance(value, Decimal) and value.is_finite() and value > 0 and value == value.to_integral_value():
+        return int(value)
+    return None
+
+
+def linked_receipts(orders, attempts, owner, order_id, number):
+    from . import express_policy, paid_subscribe
+    if not owner or not order_id or not order_keys.is_public_order_number(number):
+        raise ValueError("ORDER_UNAVAILABLE")
+    args = dict(IndexName="customerId-createdAt-index",
+                KeyConditionExpression="customerId = :owner",
+                ExpressionAttributeValues={":owner": owner},
+                ProjectionExpression="orderId", Select="SPECIFIC_ATTRIBUTES",
+                ScanIndexForward=False, Limit=50)
+    result = {}
+    seen = set()
+    complete = False
+    try:
+        for _ in range(4):
+            page = orders.query(**args)
+            for candidate in page.get("Items", []):
+                child_id = candidate.get("orderId")
+                if not isinstance(child_id, str) or not child_id or child_id == order_id or child_id in seen:
+                    continue
+                seen.add(child_id)
+                child = _read(orders, "orderId", child_id)
+                if (child.get("orderId") != child_id or child.get("customerId") != owner
+                        or child.get("linkedOrderId") != order_id or child.get("linkedOrderNumber") != number):
+                    continue
+                aid = child.get("paymentAttemptId")
+                if not isinstance(aid, str) or not aid:
+                    continue
+                attempt = _read(attempts, "paymentAttemptId", aid)
+                reference = child.get("referenceId")
+                child_number = child.get("orderNumber")
+                created = _exact_positive(child.get("createdAt"))
+                paid_at = _exact_positive(attempt.get("paidAt"))
+                amount = _exact_positive(attempt.get("verifiedCapturedPaise"))
+                snapshot = attempt.get("purchasedSnapshot")
+                if (attempt.get("paymentAttemptId") != aid or attempt.get("customerId") != owner
+                        or attempt.get("linkedOrderId") != order_id or attempt.get("linkedOrderNumber") != number
+                        or attempt.get("status") != "PAYMENT_PAID" or attempt.get("referenceId") != reference
+                        or not isinstance(reference, str) or not re.fullmatch(r"WD-PAY-[A-Z0-9]{6,28}", reference)
+                        or not order_keys.is_public_order_number(child_number) or child_number == number
+                        or not created or created > 253402300799 or not paid_at or paid_at > 253402300799
+                        or not amount or amount != _exact_positive(attempt.get("amountPaise"))
+                        or amount != _exact_positive(child.get("amountPaise"))
+                        or attempt.get("currency") != "INR" or child.get("currency") != "INR"
+                        or not attempt.get("verifiedProviderPaymentId")
+                        or attempt.get("verifiedProviderPaymentId") != child.get("providerPaymentId")
+                        or not attempt.get("snapshotHash") or attempt.get("snapshotHash") != child.get("snapshotHash")
+                        or not isinstance(snapshot, dict) or snapshot != child.get("purchasedSnapshot")
+                        or snapshot.get("customer") != owner):
+                    continue
+                meta, items = snapshot.get("pricingMetadata"), snapshot.get("items")
+                if (not isinstance(meta, dict) or meta.get("linkedOrderId") != order_id
+                        or meta.get("linkedOrderNumber") != number or not isinstance(items, list)
+                        or len(items) != 1 or not isinstance(items[0], dict)
+                        or _exact_positive(items[0].get("quantity")) != 1):
+                    continue
+                if paid_subscribe.valid_capture(attempt, snapshot, amount):
+                    service = "Subscribe"
+                elif (not attempt.get("subscriptionVersion") and not meta.get("subscriptionVersion")
+                        and items[0].get("productId") == express_policy.CONTRIBUTE_PRODUCT_ID
+                        and items[0].get("variantId") == express_policy.CONTRIBUTE_VARIANT_ID
+                        and amount == 30000):
+                    service = "Contribute"
+                else:
+                    continue
+                row = dict(referenceId=reference, orderNumber=child_number, createdAt=created,
+                           paidAt=paid_at, amountPaise=amount, currency="INR", service=service)
+                if reference in result and result[reference] != row:
+                    raise ValueError("AMBIGUOUS_LINKED_RECEIPT")
+                result[reference] = row
+            cursor = page.get("LastEvaluatedKey")
+            if not cursor:
+                complete = True
+                break
+            args["ExclusiveStartKey"] = cursor
+    except Exception as exc:
+        logger.warning("linked_receipts_incomplete: %s", type(exc).__name__)
+        # Never present an ambiguous or failed scan as a complete answer.
+        return [], False
+    return sorted(result.values(), key=lambda row: (row["paidAt"], row["referenceId"]), reverse=True), complete
+
+
+def linked_receipts_for_order(keys, orders, attempts, owner, raw_number):
+    number = order_numbers([raw_number])[0]
+    oid = _read(keys, "orderId", order_keys.ORDER_NUMBER_PREFIX + number).get("orderIdRef")
+    if not isinstance(oid, str) or not oid:
+        raise ValueError("ORDER_UNAVAILABLE")
+    row = _read(orders, "orderId", oid)
+    if row.get("orderId") != oid or row.get("customerId") != owner or row.get("orderNumber") != number:
+        raise ValueError("ORDER_UNAVAILABLE")
+    receipts, complete = linked_receipts(orders, attempts, owner, oid, number)
+    return dict(orderNumber=number, linkedReceipts=receipts, complete=complete)

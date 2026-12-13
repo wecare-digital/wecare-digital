@@ -162,6 +162,7 @@ async function runScenario(browser,width,mode) {
           assert.deepEqual(req.postDataJSON(),{action:'customer-dues-list'});
           return json(route,{invoices:[]});
         }
+        if(req.postDataJSON()?.action==='request-linked-receipts') return json(route,{orderNumber:req.postDataJSON().orderNumber,linkedReceipts:[],complete:true});
         if(req.postDataJSON()?.action==='request-service-web-summaries') return json(route,{requestsByOrder:{}});
         native++;return json(route,{error:'TEST_BLOCKED'},400);
       }
@@ -787,6 +788,7 @@ async function verifyPaidRequestJourney(amendment = false) {
     assert.equal(requestQuote.itemSubtotalPaise + requestQuote.supplyGstPaise - requestQuote.delightPaise + requestQuote.expressPaise + requestQuote.convenienceFeePaise + requestQuote.convenienceGstPaise, amount, 'Synthetic request quote reconciles exactly');
     let phase = 'idle', prepares = 0, verifies = 0, rechecks = 0, resumes = 0, quotes = 0, invoiceReads = 0, refusals = 0;
     let archiveMode = '', archiveReads = [];
+    const linkedFixture=[{referenceId:'WD-PAY-LINKEDSUB',orderNumber:'WD-ORD-ABC23457',createdAt:1700001000,paidAt:1700000999,amountPaise:8067,currency:'INR',service:'Subscribe'},{referenceId:'WD-PAY-LINKEDCNT',orderNumber:'WD-ORD-ABC23458',createdAt:1700002000,paidAt:1700001999,amountPaise:30000,currency:'INR',service:'Contribute'}];
     const archiveUrl = new URL('/qa-fixture/archive-invoice.png?X-Amz-Signature=synthetic-only', origin).href;
     const archivePng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aQ1sAAAAASUVORK5CYII=', 'base64');
     let activeKey = requestKey, activeOptions = options;
@@ -821,11 +823,18 @@ async function verifyPaidRequestJourney(amendment = false) {
         }], cursor: '' });
         if (url.pathname === '/api/ecommerce/my-invoice' && method === 'POST') {
           if (archiveMode) {
-            const expectedRef = ['', paidReference2, paidReference][archiveReads.length];
-            assert.notEqual(expectedRef, undefined);
-            assert.deepEqual(req.postDataJSON(), {referenceId:'qa-order-ref',createdAt:1700000000,format:'png',
-              ...(expectedRef ? {serviceReferenceId:expectedRef} : {})});
-            archiveReads.push(expectedRef);
+            const payload=req.postDataJSON();
+            const linked=linkedFixture.find(row=>row.referenceId===payload.referenceId);
+            if(linked) {
+              assert.deepEqual(payload,{referenceId:linked.referenceId,createdAt:linked.createdAt,format:'png'});
+              archiveReads.push(linked.referenceId);
+            } else {
+              const expectedRef = ['', paidReference2, paidReference][archiveReads.length];
+              assert.notEqual(expectedRef, undefined);
+              assert.deepEqual(payload, {referenceId:'qa-order-ref',createdAt:1700000000,format:'png',
+                ...(expectedRef ? {serviceReferenceId:expectedRef} : {})});
+              archiveReads.push(expectedRef);
+            }
             return json(route, archiveMode === 'missing' && archiveReads.length === 3
               ? {available:false} : {available:true,url:archiveUrl});
           }
@@ -853,6 +862,10 @@ async function verifyPaidRequestJourney(amendment = false) {
           if (body.action === 'customer-dues-list') {
             assert.deepEqual(body,{action:'customer-dues-list'});
             return json(route,{invoices:[]});
+          }
+          if(body.action==='request-linked-receipts') {
+            assert.deepEqual(body,{action:'request-linked-receipts',orderNumber:number});
+            return json(route,{orderNumber:number,linkedReceipts:linkedFixture,complete:true});
           }
           if (body.action === 'request-service-web-summaries') {
             assert.deepEqual(body.orderNumbers, [number]);
@@ -1173,7 +1186,7 @@ async function verifyPaidRequestJourney(amendment = false) {
         assert.deepEqual(zip.subarray(dataAt,dataAt+size),archivePng);
         at = dataAt+size;
       }
-      assert.deepEqual(entries,['invoice-'+number+'.png','invoice-'+number+'-'+paidReference2+'.png','invoice-'+number+'-'+paidReference+'.png']);
+      assert.deepEqual(entries,['invoice-'+number+'.png','invoice-'+number+'-'+paidReference2+'.png','invoice-'+number+'-'+paidReference+'.png',...linkedFixture.map(row=>'invoice-'+row.orderNumber+'-'+row.referenceId+'.png')]);
       // Selected receipts use exactly the same verified archive rail, but omit
       // unselected grants. No download begins from selection alone.
       await chooser.getByRole('checkbox',{name:new RegExp(reference2)}).check();
@@ -1183,9 +1196,18 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal((await selectionDownload).suggestedFilename(),'receipts-'+number+'.zip');
       assert.deepEqual(archiveReads,['',paidReference2]);
       assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
-      assert.equal(zip.readUInt16LE(zip.length-12),3);
+      assert.equal(zip.readUInt16LE(zip.length-12),5);
       assert.equal(zip.readUInt32LE(zip.length-6),at);
-      assert.deepEqual(archiveReads,['',paidReference2,paidReference]);
+      assert.deepEqual(archiveReads,['',paidReference2]);
+      await chooser.getByRole('checkbox',{name:/Order receipt/}).uncheck();
+      await chooser.getByRole('checkbox',{name:new RegExp(reference2)}).uncheck();
+      await chooser.getByRole('checkbox',{name:/Subscribe receipt/}).check();
+      await chooser.getByRole('checkbox',{name:/Contribute receipt/}).check();
+      archiveReads=[];
+      const linkedBundle=page.waitForEvent('download',{timeout:20000});
+      await chooser.getByRole('button',{name:'Download selected receipts (ZIP)',exact:true}).click();
+      assert.equal((await linkedBundle).suggestedFilename(),'receipts-'+number+'.zip');
+      assert.deepEqual(archiveReads,linkedFixture.map(row=>row.referenceId));
       archiveMode = '';
       await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
       await page.goto(new URL(requestPath, origin).href, { waitUntil:'domcontentloaded' });
