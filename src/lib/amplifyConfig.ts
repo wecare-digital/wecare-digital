@@ -18,7 +18,8 @@
  * Do not import aws-amplify from pages/_app.tsx again; that puts it back on every public page.
  */
 import { Amplify } from 'aws-amplify';
-import { cognitoUserPoolsTokenProvider } from 'aws-amplify/auth/cognito';
+import { cognitoUserPoolsTokenProvider, cognitoCredentialsProvider } from 'aws-amplify/auth/cognito';
+import { getStaffTokens } from './staffPersistentSession';
 // I18n lives in aws-amplify/utils in v6, not on the root export.
 import { I18n, sessionStorage } from 'aws-amplify/utils';
 
@@ -94,10 +95,12 @@ Amplify.configure( {
   }
 } );
 
-/* STAFF TOKENS LIVE IN sessionStorage, NOT localStorage (WEB-1). Amplify's default is
-   localStorage, which keeps the refresh token for its whole lifetime and lets any script on
-   this origin read it from any page. sessionStorage limits it to the signed-in tab and clears
-   it when the tab closes, so staff sign in again per tab. Amplify's adapter falls back to memory
-   during the static export. The customer pool does not use this module (lib/customerAuth.ts). */
+/* WEB-1: no persistent browser token storage. The existing SDK handles fresh
+   sign-in/MFA in sessionStorage; the staff-only adapter exchanges its refresh
+   token for an opaque HttpOnly server session on the production host. */
 cognitoUserPoolsTokenProvider.setKeyValueStorage( sessionStorage );
+Amplify.configure( Amplify.getConfig(), { Auth: {
+  tokenProvider: { getTokens: getStaffTokens },
+  credentialsProvider: cognitoCredentialsProvider,
+} } );
 

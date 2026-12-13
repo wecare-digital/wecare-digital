@@ -343,6 +343,10 @@ const AuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => {
  * every other route decision is made - this module owns the Amplify dependency, not the
  * routing.
  */
+// Activate only in an authenticated-route shell, not on public pages.
+import { activateStaffPersistence, logoutStaffSession } from '../lib/staffPersistentSession';
+activateStaffPersistence();
+
 const AuthShell: React.FC<{
   children: ( props: { signOut?: () => void; user?: unknown } ) => React.ReactNode;
 }> = ( { children } ) => (
@@ -350,7 +354,7 @@ const AuthShell: React.FC<{
     <Authenticator.Provider>
       <AuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: AuthBrandHeader } }>
-          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(); signOut?.(); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
         </Authenticator>
       </AuthGate>
     </Authenticator.Provider>

@@ -1132,7 +1132,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
           render contract, so only the surrounding sign-in UI differs by route. */}
       <Shell>
         { ( { signOut, user } ) => {
-          const handleSignOut = () => { signOut?.(); void router.push( '/' ); };
+          const handleSignOut = () => { void Promise.resolve(signOut?.()).finally(() => router.push( '/' )); };
           const routedPage = (
             <Component { ...pageProps } signOut={ handleSignOut } user={ user as any } />
           );
