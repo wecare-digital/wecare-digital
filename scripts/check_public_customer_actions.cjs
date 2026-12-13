@@ -16,7 +16,8 @@ for (const action of ['subscribe','customer-information']) {
   assert.deepEqual(parseRequestSelection(new URL(href,'https://wecare.digital').hash),{action});
   assert.equal(needsOrder(action),false);
   assert.equal(requestSignInHref({action}),'/auth?return=/orders/#action='+action);
-  for(const extra of ['&order=ORD12345','&invoice=abc','&ref=abc','&action=subscribe','&phone=123','&return=https://example.com'])assert.equal(parseRequestSelection('#action='+action+extra),null);
+  assert.deepEqual(parseRequestSelection('#action='+action+'&order=WD-ORD-ABC23456'),{action,order:'WD-ORD-ABC23456'});
+  for(const extra of ['&order=../other','&invoice=abc','&ref=abc','&action=subscribe','&phone=123','&return=https://example.com'])assert.equal(parseRequestSelection('#action='+action+extra),null);
 }
 const share=read('src/components/PublicShare.tsx');
 assert.ok(has(share, "href={ requestHref( { action: 'subscribe' } ) }")&&!share.includes('quickSend')&&!share.includes('stashCustomerMenuAction'),'Subscribe navigates without sending');

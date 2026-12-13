@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseFiles, accessLabel } from '../../src/lib/vaultOrderDirectory.ts';
+import { parseFiles, accessLabel, fileMatchesOrder } from '../../src/lib/vaultOrderDirectory.ts';
 
 const row = { fileId: 'synthetic_file-1', displayName: 'Synthetic PDF', status: 'active', accessState: 'READY', accessWindowEndsAt: 1000 };
 assert.deepEqual( parseFiles( { files: [], count: 0 } ), [] );
@@ -19,3 +19,10 @@ for ( const value of [
 ] ) assert.throws( () => parseFiles( value ) );
 assert.equal( parseFiles( { files: [ { ...row, displayName: '' } ], count: 1 } )[0].displayName, 'Private document' );
 console.log( 'Vault directory synthetic response and access-label checks passed' );
+
+const linked = parseFiles({files:[{...row,linkedOrderNumber:'WD-ORD-TEST2345',vaultOrderNumber:'WD-ORD-OTHER2345',paidEntitlementId:'fixture-grant'}],count:1})[0];
+assert.equal(fileMatchesOrder(linked,'WD-ORD-TEST2345'),true);
+assert.equal(fileMatchesOrder(linked,'WD-ORD-OTHER2345'),false);
+assert.equal(fileMatchesOrder(linked,'WD-ORD-OTHER2345',[linked.fileId]),false);
+assert.equal(fileMatchesOrder({...linked,linkedOrderNumber:undefined},'WD-ORD-OTHER2345',[linked.fileId]),true);
+assert.equal(fileMatchesOrder(linked,undefined),true);

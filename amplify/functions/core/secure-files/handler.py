@@ -524,6 +524,8 @@ def _public_file(item: Dict[str, Any], *, admin: bool,
         "downloadCount": item.get("downloadCount", 0),
         "vaultPaymentStatus": item.get('vaultPaymentStatus'),
         "vaultOrderNumber": item.get('vaultOrderNumber'),
+        "linkedOrderNumber": (item.get("orderNumber") if isinstance(item.get("orderNumber"), str)
+                              and re.fullmatch(r"[A-Z0-9-]{8,20}", item["orderNumber"]) else None),
         "vaultRequestNumber": item.get('vaultRequestNumber'),
         # Access-window view (display-only; the authoritative gate is _redeem).
         "accessWindowStatus": vault_window.status_label(entitlement, now),

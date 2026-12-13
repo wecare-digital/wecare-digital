@@ -703,7 +703,7 @@ export default function OrdersPage (): React.ReactElement {
                           && ( order.createdAt as number ) > 0 && paid.referenceId
                           ? <OrderActionsMenu invoiceOnly
                               orderNumber={ order.orderNumber } invoiceTarget={ paid.requestReference || paid.referenceId }
-                              onInvoiceDownload={ () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } />
+                              onInvoiceDownload={ () => openRequest( { action: 'receipts', order: order.orderNumber, ref: paid.referenceId } ) } />
                           : null;
                       }
                       const { invoiceCell } = orderView( order );
@@ -711,19 +711,19 @@ export default function OrdersPage (): React.ReactElement {
                       return (
                         <span className="ord-invoice-actions">
                           <OrderActionsMenu orderNumber={ order.orderNumber }
-                            onInvoiceDownload={ invoiceCell === 'idle' ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
+                            onInvoiceDownload={ invoiceCell === 'idle' ? () => openRequest( { action: 'receipts', order: order.orderNumber } ) : undefined }
                             reviewPayHref={ dues.rows.length === 1 ? requestHref( { action: 'review-pay', invoice: dues.rows[0].invoiceId } ) : undefined }
                             onReviewPay={ dues.rows.length > 1 ? () => openRequest( { action: 'review-pay' } ) : undefined }
                             serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
-                              ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku, paid.application ) + ' invoice',
+                              ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku, paid.application ) + ' receipt',
                                 subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
-                                busy: false, download: () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
+                                busy: false, download: () => openRequest( { action: 'receipts', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
                             onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )
                               && ( order.createdAt as number ) > 0 && ( INVOICE_ELIGIBLE.has( order.status ) || paidRequests.length > 0 )
-                              ? () => openRequest( { action: 'invoice', order: order.orderNumber } ) : undefined }
-                            onService={ action => openRequest( { action } ) }
+                              ? () => openRequest( { action: 'receipts', order: order.orderNumber } ) : undefined }
+                            onService={ action => openRequest( { action, order: order.orderNumber } ) }
                             onResponse={ () => openRequest( { action: 'view-response', order: order.orderNumber } ) }
-                            onRequest={ action => openRequest( action === 'vault' ? { action } : { action, order: order.orderNumber } ) } />
+                            onRequest={ action => openRequest( { action, order: order.orderNumber } ) } />
                         </span>
                       );
                     } },

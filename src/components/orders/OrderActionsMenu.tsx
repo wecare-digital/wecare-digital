@@ -74,6 +74,8 @@ const SHIPMENT_ACTIONS: readonly Action[] = [
 ];
 
 const OTHER_ACTIONS: readonly Action[] = [
+  { label: 'Submit Application', subtitle: 'Choose an assigned application', href: '/orders/',
+    icon: 'submit', keywords: 'application custom form assigned submit' },
   { label: 'Leave Review', subtitle: 'Share feedback', href: CUSTOMER_MENU_HREFS['leave-review'],
     icon: 'review', keywords: 'review feedback rating' },
   { label: 'Subscribe', subtitle: 'Open customer details form', href: CUSTOMER_MENU_HREFS.subscribe,
@@ -188,7 +190,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
   const shipments = normal ? matching( SHIPMENT_ACTIONS ) : [];
   const invoiceActions: Action[] = [];
   if ( onInvoiceDownload ) invoiceActions.push( {
-    id: 'original', label: invoiceOnly ? 'Download request invoice' : 'Order invoice', subtitle: 'Download this invoice',
+    id: 'original', label: invoiceOnly ? 'Download request receipt' : 'Order receipt', subtitle: 'Download this receipt',
     href: '/orders/', icon: 'subnav', keywords: 'invoice receipt download', invoiceAction: 'download',
     localAction: onInvoiceDownload, disabled: invoiceBusy,
   } );
@@ -198,7 +200,7 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
     localAction: invoice.download, disabled: invoice.busy,
   } );
   if ( onAllInvoices ) invoiceActions.push( {
-    id: 'all', label: 'Download all invoices (ZIP)', subtitle: 'Choose invoices or download ZIP', href: '/orders/',
+    id: 'all', label: 'Download all receipts (ZIP)', subtitle: 'Choose receipts or download ZIP', href: '/orders/',
     icon: 'subnav', keywords: 'invoice receipt archive zip download', invoiceAction: 'all', localAction: onAllInvoices,
   } );
   const review: Action[] = reviewPayHref || onReviewPay ? [ {
@@ -214,11 +216,12 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
   const count = requests.length + shipments.length + other.length + invoices.length;
 
   const actionHref = ( action: Action ) => {
+    if ( action.label === 'Submit Application' ) return requestHref( { action: 'submit-application', order: orderNumber } );
     const request = orderRequestForLabel( action.label );
-    if ( request ) return requestHref( request.id === 'vault' ? { action: request.id } : { action: request.id, order: orderNumber } );
+    if ( request ) return requestHref( { action: request.id, order: orderNumber } );
     const service = menuActionForLabel( action.label );
-    if ( service ) return requestHref( { action: service } );
-    if ( action.label === 'Contribute' ) return requestHref( { action: 'contribute' } );
+    if ( service ) return requestHref( { action: service, order: orderNumber } );
+    if ( action.label === 'Contribute' ) return requestHref( { action: 'contribute', order: orderNumber } );
     return action.href;
   };
   const onNavigate = ( event: React.MouseEvent<HTMLAnchorElement>, action: Action ) => {
@@ -380,8 +383,8 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
                 </svg>
               </a>
             ) ) }
-            { invoices.length > 0 && <div className="orm-family" role="group" aria-label="Invoice">
-              <div className="orm-family-title"><OrderActionIcon name="download" /><span>Invoice</span>
+            { invoices.length > 0 && <div className="orm-family" role="group" aria-label="Receipts">
+              <div className="orm-family-title"><OrderActionIcon name="download" /><span>Receipts</span>
                 <svg className="orm-next" viewBox={ ROW_CHEVRON_VIEW_BOX } aria-hidden="true"><path d={ CHEVRON_PATH } /></svg>
               </div>
               { invoices.map( action => <Button data-wcs="components-orders-orderactionsmenu" variant="bare" key={ action.id } className="orm-item orm-child orm-local-action"

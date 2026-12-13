@@ -70,7 +70,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       if ( !key.current ) key.current = clickKey();
       const body = { action: 'website-nonpayment-submit', service, clickKey: key.current,
         ...( track ? { orderNumber, note: idea } : referral ? { referred_name: referredName, referred_whatsapp: referredNumber,
-          referral_details: idea, permission_confirmed: permission, consentVersion: REFERRAL_CONSENT_VERSION } : { topic, idea } ) };
+          referral_details: idea, permission_confirmed: permission, consentVersion: REFERRAL_CONSENT_VERSION } : { topic, idea } ),
+        ...( !track && orderNumber ? { orderNumber } : {} ) };
       const response = await fetch( API, { method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify( body ) } );
@@ -102,7 +103,8 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   if ( !available ) return <>{ preview }</>;
   if ( phase === 'saved' ) return <div className="osf-fields">
     <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
-    <div className="osf-linked"><span>{ track ? 'Linked to' : 'Reference' }</span><strong>{ track ? orderNumber : reference }</strong></div>
+    <div className="osf-linked"><span>Reference</span><strong>{ reference }</strong></div>
+    { orderNumber && <div className="osf-linked"><span>Linked to</span><strong>{ orderNumber }</strong></div> }
     <div className="osf-actions"><Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>Done</Button></div>
   </div>;
   if ( phase === 'legal' ) return <div className="osf-fields">
