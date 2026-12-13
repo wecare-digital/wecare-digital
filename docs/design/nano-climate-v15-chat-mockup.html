@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nano Climate v15 chat mockup</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14181f;--mute:#4a5361;--line:#cfd5de;--accent:#0b5cad;--accent-ink:#fff;--user:#0b5cad;--bot:#fff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ff9f1a;outline-offset:2px}
+.wrap{max-inline-size:720px;margin-inline:auto;padding:12px;padding-block-end:24px}
+.mock{position:fixed;inset-block-start:6px;inset-inline-end:6px;z-index:5;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;display:flex;gap:6px;align-items:center}
+.mock button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px}
+.mock button[aria-pressed=true]{background:var(--ink);color:#fff}
+h1{font-size:14px;margin:34px 0 8px;color:var(--mute);font-weight:600}
+.search{display:flex;gap:6px;align-items:center}
+.search input{flex:1;min-inline-size:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;min-block-size:44px}
+.icon{flex:none;inline-size:44px;block-size:44px;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;font-size:18px}
+.place{margin:8px 2px 6px;font-weight:600}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.bar .t{font-size:22px;font-weight:700}
+.bar span{white-space:nowrap}
+.aqi{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:3px 8px;font-size:12px;cursor:pointer;min-block-size:28px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.note{font-size:12px;color:var(--mute);margin:4px 2px}
+.sun{margin:8px 2px;font-size:14px}
+.chat{margin-block:10px;display:flex;flex-direction:column;gap:10px}
+.msg{max-inline-size:92%;padding:10px 12px;border-radius:14px;border:1px solid var(--line);overflow-wrap:anywhere}
+.msg.bot{background:var(--bot);align-self:flex-start;border-start-start-radius:4px}
+.msg.user{background:var(--user);color:#fff;border-color:var(--user);align-self:flex-end;border-start-end-radius:4px}
+.msg p{margin:0 0 6px}
+.src{font-size:12px;color:var(--mute);margin:8px 0 0}
+.card{margin-block:8px 0;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fafbfc;font-size:14px;overflow-x:auto}
+table{border-collapse:collapse;inline-size:100%}
+th,td{padding:3px 6px;text-align:start;border-block-end:1px solid #e3e7ed;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:12px}
+.typing{display:inline-flex;gap:4px;padding-block:4px}
+.typing i{inline-size:7px;block-size:7px;border-radius:50%;background:var(--mute);animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:8px}
+.chip{border:1px solid var(--accent);color:var(--accent);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px;min-block-size:36px}
+.chip:hover{background:#e8f1fb}
+.ask{display:flex;gap:6px;margin-block-start:6px}
+.ask input{flex:1;min-inline-size:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-block-size:44px;background:#fff}
+.send{flex:none;border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:0 16px;min-block-size:44px;cursor:pointer;font-weight:600}
+details{margin-block:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:8px 0 0;padding-inline-start:18px;font-size:14px}
+.bars{display:block;inline-size:100%;block-size:auto}
+.legend{font-size:12px;color:var(--mute)}
+[dir=rtl] .flip{transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<div class="mock" role="group" aria-label="Mock controls"><span>Mock controls</span>
+<button type="button" id="ltr" aria-pressed="true">LTR</button><button type="button" id="rtl" aria-pressed="false">RTL</button></div>
+
+<main class="wrap">
+<h1>Nano Climate (mock, sample data)</h1>
+<div class="search" role="search">
+<input type="search" id="place" placeholder="Search a place" aria-label="Search a place">
+<button type="button" class="icon" aria-label="Use my location" title="Use my location">📍</button>
+<button type="button" class="icon" aria-label="Voice search" title="Voice search">🎤</button>
+</div>
+<div class="place">Bengaluru, India</div>
+
+<section class="bar" aria-label="Current reading">
+<span class="t">28°</span><span>Partly cloudy</span><span>Feels like 30°</span>
+<span>Air: <span class="aqi" id="aqiBadge"></span></span>
+<span class="seg" role="group" aria-label="Air quality scale"><button type="button" id="sC" aria-pressed="true">CPCB</button><button type="button" id="sU" aria-pressed="false">US AQI</button></span>
+</section>
+<p class="note" id="aqiNote"></p>
+<p class="note">AI forecast by Google DeepMind · Google Weather + Air Quality · updated 14:05</p>
+<p class="sun"><span aria-label="Sunrise">☀ 6:05</span> · <span aria-label="Sunset">☾ 18:30</span> · <span>12h 25m</span></p>
+
+<div class="chat" id="log" role="log" aria-live="polite" aria-label="Chat"></div>
+
+<div class="ask">
+<input type="text" id="q" placeholder="Ask about weather or air…" aria-label="Ask about weather or air">
+<button type="button" class="send" id="send">Send</button>
+</div>
+<p class="note">On desktop Chrome, typed questions are answered by on-device AI. Nothing leaves your browser.</p>
+
+<details>
+<summary>What's in the air</summary>
+<ul>
+<li><b>PM2.5: 48 µg/m³</b>. Vehicles and burning. Affects lungs.</li>
+<li><b>PM10: 96 µg/m³</b>. Road dust and construction. Irritates nose and throat.</li>
+<li><b>O3: 38 ppb</b>. Sunlight reacting with traffic fumes. Can trigger coughing.</li>
+<li><b>NO2: 21 ppb</b>. Vehicle exhaust. Inflames airways.</li>
+<li><b>SO2: 4 ppb</b>. Fuel burning and industry. Can worsen asthma.</li>
+<li><b>CO: 0.6 ppm</b>. Incomplete burning. Reduces oxygen in blood at high levels.</li>
+</ul>
+</details>
+</main>
+
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var log=$('log');
+var BANDS=[[50,'Good','#00b050','#000'],[100,'Satisfactory','#92d050','#000'],[200,'Moderate','#ffd400','#000'],[300,'Poor','#ff8c00','#000'],[400,'Very Poor','#d50000','#fff'],[500,'Severe','#7a0000','#fff']];
+function band(v){for(var i=0;i<BANDS.length;i++)if(v<=BANDS[i][0])return BANDS[i];return BANDS[5]}
+var scale='cpcb';
+function setScale(s){
+  scale=s;
+  var b=$('aqiBadge');
+  if(s==='cpcb'){var x=band(112);b.textContent='AQI 112 · '+x[1];b.style.background=x[2];b.style.color=x[3];
+    $('aqiNote').textContent='Showing India National AQI (CPCB). Scales differ, so the same air gets a different number on the US scale.';}
+  else{b.textContent='AQI 152 · Unhealthy';b.style.background='#d50000';b.style.color='#fff';
+    $('aqiNote').textContent='Showing US EPA AQI. Scales differ, so this number is not comparable with the CPCB value.';}
+  $('sC').setAttribute('aria-pressed',s==='cpcb');$('sU').setAttribute('aria-pressed',s==='us');
+}
+$('sC').onclick=function(){setScale('cpcb')};$('sU').onclick=function(){setScale('us')};setScale('cpcb');
+function dir(d){document.documentElement.dir=d;$('ltr').setAttribute('aria-pressed',d==='ltr');$('rtl').setAttribute('aria-pressed',d==='rtl')}
+$('ltr').onclick=function(){dir('ltr')};$('rtl').onclick=function(){dir('rtl')};
+
+function el(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function table(head,rows){var t=el('table'),h=el('tr');head.forEach(function(x){h.appendChild(el('th',x))});t.appendChild(h);
+  rows.forEach(function(r){var tr=el('tr');r.forEach(function(c){tr.appendChild(el('td',c))});t.appendChild(tr)});
+  var w=el('div',null,'card');w.appendChild(t);return w}
+function hourly(){return table(['Time','Temp','Rain','Air (CPCB)'],[['Now','28°','5%','112'],['3 pm','29°','60%','108'],['4 pm','26°','70%','96'],['5 pm','25°','40%','90'],['6 pm','24°','20%','94'],['8 pm','23°','10%','104']])}
+var DAYS=[['Today','29/21','60%','112'],['Thu','28/21','50%','104'],['Fri','29/20','30%','98'],['Sat','30/21','20%','101'],['Sun','31/21','10%','—'],['Mon','31/22','10%','—'],['Tue','30/22','30%','—'],['Wed','29/21','50%','—'],['Thu','28/21','60%','—'],['Fri','28/20','40%','—']];
+var AIR30=[96,102,110,118,125,131,120,108,99,92,88,95,104,113,121,134,142,128,115,106,98,101,109,117,123,116,108,114,119,112];
+function chart(){
+  var W=300,H=110,bw=W/30,svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 '+W+' '+(H+14));svg.setAttribute('class','bars');svg.setAttribute('role','img');
+  svg.setAttribute('aria-label','Bar chart of daily CPCB AQI over the past 30 days, range 88 to 142, mostly Satisfactory to Moderate');
+  AIR30.forEach(function(v,i){var h=v/200*H,r=document.createElementNS(svg.namespaceURI,'rect');
+    r.setAttribute('x',i*bw+1);r.setAttribute('y',H-h);r.setAttribute('width',bw-2);r.setAttribute('height',h);r.setAttribute('fill',band(v)[2]);
+    r.setAttribute('stroke','#555');r.setAttribute('stroke-width','.4');svg.appendChild(r)});
+  var l=document.createElementNS(svg.namespaceURI,'line');l.setAttribute('x1',0);l.setAttribute('x2',W);l.setAttribute('y1',H-100/200*H);l.setAttribute('y2',H-100/200*H);l.setAttribute('stroke','#333');l.setAttribute('stroke-dasharray','3 3');svg.appendChild(l);
+  [['30 days ago',0,'start'],['Today',W,'end']].forEach(function(a){var t=document.createElementNS(svg.namespaceURI,'text');t.textContent=a[0];t.setAttribute('x',a[1]);t.setAttribute('y',H+11);t.setAttribute('font-size','9');t.setAttribute('text-anchor',a[2]);t.setAttribute('fill','#4a5361');svg.appendChild(t)});
+  var w=el('div',null,'card');w.appendChild(svg);w.appendChild(el('div','Daily CPCB AQI. Dashed line = 100 (Satisfactory limit). Avg 111, worst 142 (day 17), best 88 (day 11).','legend'));return w}
+function groups(rows){return table(['Group','Advice'],rows)}
+
+var ANS={
+ out:{q:'Can I go out now?',t:'Yes, with care. It is 28° and partly cloudy, but air is Moderate (CPCB 112). Rain is likely from 3 pm (60%), so go before then.',c:hourly},
+ run:{q:'Best time to run or walk',t:'Early morning or after 6 pm. Air is cleanest around 5 pm (CPCB 90) and rain chance drops to 20% by 6 pm. Avoid 3 to 4 pm.',c:hourly},
+ umb:{q:'Umbrella today?',t:'Yes. Rain likely from 3 pm, 60%, peaking at 70% at 4 pm. This is an hourly chance, not minute-by-minute rain.',c:hourly},
+ ten:{q:'Next 10 days',t:'Warm and showery, 28 to 31° highs. Air forecast covers only 4 days, so air shows "—" after day 4.',c:function(){return table(['Day','High/Low','Rain','Air (CPCB)'],DAYS)}},
+ kids:{q:'Is the air safe for kids or elderly?',t:'Moderate air (CPCB 112). Most people are fine. Sensitive groups should limit long outdoor effort.',c:function(){return groups([['General','OK. Long hard exercise outdoors: take breaks.'],['Children','Short play is fine. Skip long sports outdoors.'],['Elderly','Keep walks short, prefer evening.'],['Asthma','Carry inhaler. Limit time outside.'],['Heart','Avoid heavy exertion outdoors.'],['Pregnant','Light activity only. Avoid traffic roads.'],['Athletes','Train indoors or early morning.']])}},
+ mask:{q:'Mask needed?',t:'Not for most people today. PM2.5 is 48 µg/m³. A well-fitted N95 helps if you have asthma, heart or lung conditions, or ride in heavy traffic.',c:function(){return table(['Pollutant','Value'],[['PM2.5','48 µg/m³'],['PM10','96 µg/m³'],['AQI (CPCB)','112 Moderate']])}},
+ uv:{q:'UV and sunscreen',t:'UV peaks at 8 (Very high) around 12 to 2 pm. Use SPF 30+ sunscreen, a hat and shade. Cloud cover will cut it after 3 pm.',c:function(){return table(['Time','UV'],[['9 am','4'],['12 pm','8'],['2 pm','7'],['4 pm','3'],['6 pm','0']])}},
+ yest:{q:'Compare with yesterday',t:'Weather history covers only the past 24 hours. Compared with the same time yesterday, it is 1° cooler and air is slightly worse.',c:function(){return table(['','24 h ago','Now'],[['Temp','29°','28°'],['Rain chance','20%','5%'],['AQI (CPCB)','104','112']])}},
+ air30:{q:'Air over the past 30 days',t:'Air history covers 30 days. Most days were Satisfactory or Moderate. Today is near the average.',c:chart}
+};
+var KEYS=Object.keys(ANS);
+var KW=[['air30',/30|month|past.*air|air.*past|history/],['yest',/yesterday|compare|before/],['ten',/10|ten|week|forecast|days|tomorrow/],['uv',/\buv\b|sun|tan|burn/],['mask',/mask|n95|respirator/],['kids',/kid|child|elder|old|senior|asthma|pregnan|safe|health|baby/],['umb',/umbrella|rain|shower|wet|drizzle/],['run',/run|walk|jog|exercise|workout|best time|cycle/],['out',/go out|outside|now|today|outdoor|can i/]];
+function match(s){s=s.toLowerCase();for(var i=0;i<KW.length;i++)if(KW[i][1].test(s))return KW[i][0];return null}
+
+function scroll(){window.scrollTo(0,document.body.scrollHeight)}
+function bubble(cls,txt){var m=el('div',null,'msg '+cls);if(txt)m.appendChild(el('p',txt));log.appendChild(m);return m}
+function chips(parent){var c=el('div',null,'chips');c.setAttribute('role','group');c.setAttribute('aria-label','Suggested questions');
+  KEYS.forEach(function(k){var b=el('button',ANS[k].q,'chip');b.type='button';b.onclick=function(){ask(k,ANS[k].q)};c.appendChild(b)});parent.appendChild(c)}
+var busy=false;
+function clearChips(){var o=log.querySelectorAll('.chips');for(var i=0;i<o.length;i++)o[i].parentNode.removeChild(o[i])}
+function reply(fn){
+  busy=true;clearChips();
+  var m=bubble('bot');var ty=el('span',null,'typing');ty.setAttribute('aria-label','Typing');ty.appendChild(el('i'));ty.appendChild(el('i'));ty.appendChild(el('i'));m.appendChild(ty);scroll();
+  setTimeout(function(){m.removeChild(ty);fn(m);busy=false;scroll()},700);
+}
+function ask(k,text){
+  if(busy)return;
+  clearChips();bubble('user',text);
+  if(!k){reply(function(m){m.appendChild(el('p','Try one of these'));chips(m)});return}
+  var a=ANS[k];
+  reply(function(m){m.appendChild(el('p',a.t));m.appendChild(a.c());m.appendChild(el('p','Source: Google · 14:05','src'));chips(m)});
+}
+function submit(){var v=$('q').value.trim();if(!v||busy)return;$('q').value='';ask(match(v),v)}
+$('send').onclick=submit;$('q').addEventListener('keydown',function(e){if(e.key==='Enter')submit()});
+
+var g=bubble('bot','Good afternoon. Bengaluru is 28° and partly cloudy, feels like 30°. Air is Moderate (CPCB AQI 112). Rain is likely from 3 pm (60%). Tap a question or type your own.');
+g.appendChild(el('p','Source: Google · 14:05','src'));chips(g);
+})();
+</script>
+</body>
+</html>
