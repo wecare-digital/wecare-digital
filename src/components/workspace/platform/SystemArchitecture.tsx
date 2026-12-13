@@ -344,8 +344,7 @@ const FRONTEND_ROUTES: FrontendRoute[] = [
   // reference in the repo.
   { path: '/workspace/service?view=requests', label: 'Forms', backend: 'whatsapp-business-api', tables: 'FlowRegistry' },
   { path: '/workspace/service?view=requests', label: 'Customer Service Hub', backend: 'whatsapp-business-api, inbound-whatsapp-handler', tables: 'FlowRegistry, FlowSubmission, FlowLog, SubmitRequest' },
-  // Was '[retired public path]'. The public page was deleted on owner instruction; the faq-handler backend
-  // and SystemConfig table are unchanged and are driven from the dashboard route.
+  // The faq-handler backend and SystemConfig table are driven from the dashboard route.
   { path: '/workspace/service?view=requests&action=faq', label: 'FAQ', backend: 'faq-handler', tables: 'SystemConfig' },
   { path: '/relay-os', label: 'Relay OS', backend: '(public product page)', tables: '-' },
   // '/studio' REMOVED on owner instruction. The slug is retired and no page exists for it
@@ -501,9 +500,7 @@ const BOT_MENU: BotMenuItem[] = [
   { row: 5, section: 'Explore WECARE', icon: '🛍️', title: 'Explore Store', description: 'Browse services, brands, and offers', action: 'CTA link → wecare.digital' },
   { row: 6, section: 'Explore WECARE', icon: '🎁', title: 'Perks', description: 'Open Perks on WhatsApp', action: 'CTA link → wa.me/message/377GALDW4E26F1' },
   { row: 7, section: 'Explore WECARE', icon: '🇮🇳', title: 'WECARE.DIGITAL', description: 'Discover WECARE.DIGITAL and services', action: 'Info text + evolving services' },
-  // The action was 'CTA link → wecare.digital/faq' until the public [retired public path] page was deleted;
-  // that URL now 404s, so the row would have sent a WhatsApp user to a dead link. The answer
-  // is delivered in chat by faq-handler from SystemConfig instead.
+  // The answer is delivered in chat by faq-handler from SystemConfig.
   { row: 8, section: 'Help & Answers', icon: '❓', title: 'FAQs', description: 'Find answers to common questions', action: 'Answered in chat by faq-handler' },
   { row: 9, section: 'Help & Answers', icon: '💛', title: 'About WECARE.DIGITAL', description: 'Learn more about WECARE.DIGITAL', action: 'CTA link → wecare.digital' },
 ];

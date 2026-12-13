@@ -22,8 +22,8 @@
  * WHY IT IS GENERATED RATHER THAN COMMITTED
  * -----------------------------------------
  * seo/llm/llms-txt-draft.md is the cautionary tale: a complete, careful, hand-written
- * llms.txt that advertises /bnb, /legal-champ, /ritual, [retired public path] and /_functions/* - the old
- * site. Not one of those paths exists now. A hand-maintained file describing a site
+ * llms.txt that advertises paths from the old
+ * site. None of them exist now. A hand-maintained file describing a site
  * that changes is a file that will be wrong, and wrong quietly.
  *
  * config/public-pages.json is the single source, and

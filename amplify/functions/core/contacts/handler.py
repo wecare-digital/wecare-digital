@@ -363,20 +363,20 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     'errorCode': 'ERASURE_PREVIEW_UNAVAILABLE',
                 }, origin)
 
-        # GET [retired public path]?consent=<contactId> — the append-only consent evidence
+        # GET /contacts?consent=<contactId> — the append-only consent evidence
         # ledger plus its derived per-channel summary. A Viewer read; the writes are POST actions.
         if method == 'GET' and query_params.get('consent'):
             return _consent_read(query_params.get('consent'), request_id, origin)
 
-        # GET [retired public path]/search?q=...
+        # GET /contacts/search?q=...
         if method == 'GET' and ('search' in resource or query_params.get('q')):
             return _search(query_params, request_id, origin)
 
-        # GET [retired public path]?stats=count — lightweight count-only (no full scan)
+        # GET /contacts?stats=count — lightweight count-only (no full scan)
         if method == 'GET' and query_params.get('stats') == 'count':
             return _count_active(request_id, origin)
 
-        # GET [retired public path] or GET [retired public path]/{id}
+        # GET /contacts or GET /contacts/{id}
         if method == 'GET':
             if contact_id:
                 return _read_one(contact_id, request_id, origin)
@@ -440,7 +440,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     return _consent_append(consent_contact, consent_body, request_id, origin)
                 return _consent_import(consent_contact, consent_body, request_id, origin)
 
-        # POST [retired public path] — Fix #14: rate limited
+        # POST /contacts — Fix #14: rate limited
         if method == 'POST':
             source_ip = (event.get('requestContext', {}).get('identity', {}) or {}).get('sourceIp', 'unknown')
             if _check_rate_limit(source_ip):
@@ -448,14 +448,14 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             body = json.loads(event.get('body') or '{}')
             return _create(body, request_id, origin, actor=str((event.get('_auth') or {}).get('username') or (event.get('_auth') or {}).get('email') or 'staff'))
 
-        # PUT [retired public path]/{id}
+        # PUT /contacts/{id}
         if method == 'PUT':
             if not contact_id:
                 return cors_response(400, {'error': 'contactId is required'}, origin)
             body = json.loads(event.get('body') or '{}')
             return _update(contact_id, body, request_id, origin)
 
-        # DELETE [retired public path]/{id}
+        # DELETE /contacts/{id}
         if method == 'DELETE':
             # Re-gated at Operator before any delete work. A Viewer can read a contact
             # and must not be able to remove one.

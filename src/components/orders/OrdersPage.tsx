@@ -36,7 +36,7 @@ import IconButton from '../ui/IconButton';
 /**
  * /orders — what a customer has bought from us, and what each payment is doing.
  *
- * RENAMED FROM [retired public path] ON OWNER INSTRUCTION, label and URL together. UNVERIFIED IN
+ * RENAMED ON OWNER INSTRUCTION, label and URL together. UNVERIFIED IN
  * THIS PASS, and carried forward as a claim rather than restated as fact: the old path is
  * must be verified against the current Amplify custom rules before any URL retirement;
  * and the same change repointed a FROZEN_EXTERNAL entry printed inside a DLT-approved SMS

@@ -8,7 +8,7 @@ import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
 import Table from '../../../components/ui/Table';
 // Moved out of src/pages/. It is a content COMPONENT, but sitting under pages/
-// meant Next routed it as [retired public path]/InstructionsContent - a 292-line chrome-less page
+// meant Next routed it as a public page - a 292-line chrome-less page
 // nobody intended to publish.
 import InstructionsContent from '../../../components/seo/InstructionsContent';
 import { seoToolsFetch } from '../../../api/seo';

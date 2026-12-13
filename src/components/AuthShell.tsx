@@ -117,7 +117,7 @@ const authTheme: Theme = {
       },
       // INERT while the Authenticator is mounted with hideSignUp - with sign-up
       // hidden, Amplify renders no tab list at all, so nothing below is visible on
-      // [retired public path] today (measured in a browser: zero elements match [role="tab"]).
+      // the sign-in screen today (measured in a browser: zero elements match [role="tab"]).
       // Kept and corrected rather than deleted so that flipping hideSignUp cannot
       // ship off-palette tabs: the idle colour was #6b7280, which is the legacy
       // --color-muted from Pages.css and not a palette value at all.

@@ -426,9 +426,6 @@ const PUBLIC_PAGE_META: Record<string, {
   '/aastha/panchang': { name: 'Panchang', type: 'WebPage', description: 'Astrology, Vastu, Panchang and ritual-calendar guidance for timing, space and traditional observances.', serviceType: 'Traditional astrology, Vastu and ritual-calendar guidance' },
   '/aastha/vidhi': { name: 'Vidhi', type: 'WebPage', description: 'Step-by-step practical guidance for a puja you are performing yourself.', serviceType: 'Self-led puja guidance' },
   '/aastha/samagri': { name: 'Samagri', type: 'WebPage', description: 'Clearly labelled puja essentials with a preparation checklist.', serviceType: 'DIY puja kit supply' },
-  // Renamed twice: '[retired public path]' -> '[retired public path]' -> '/anew'. The route moved with the
-  // brand name each time; neither earlier address was ever published, so there is nothing
-  // to redirect from.
   '/anew': { name: 'Anew', type: 'WebPage', description: 'Reflection-led conversations that create clarity and action.', serviceType: 'Reflective conversation and coaching' },
   // Hunar is now a non-clickable family label. Kaushal owns skills/learning; Prastuti owns
   // CV/profile/pitch presentation. Hunar is a non-clickable family label.
