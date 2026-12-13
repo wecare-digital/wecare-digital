@@ -226,7 +226,7 @@ async function warmCache(){
       if(kind&&!cacheHeaders[kind])cacheHeaders[kind]=response.headers()['cache-control']||'';
     });
     for(let i=0;i<2;i++){
-      if(i===1)await page.goto(new URL('/revision.txt',origin).href,{waitUntil:'load'});
+      if(i===1)await page.goto('about:blank',{waitUntil:'load'});
       await page.goto(new URL('/',origin).href,{waitUntil:'load'});await settle(page);
       const result=await page.evaluate(()=>{
         const entries=performance.getEntriesByType('resource');

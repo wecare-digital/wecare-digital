@@ -17,6 +17,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
+from public_build_evidence import verify_evidence
 
 ORIGIN = 'https://wecare.digital'
 SCHEMA = 2
@@ -111,14 +112,12 @@ def inventory(root, config):
     return list(dict.fromkeys(routes + list(samples.values()))), samples
 
 
-def audit(root, config, expected):
+def audit(root, config, expected, evidence_file):
     root = Path(root).resolve(strict=True)
     if not SHA.fullmatch(expected or ''):
         raise ValueError('Expected a full PUBLIC_QA_REVISION SHA')
-    revision_file = within(root, '/revision.txt')
-    revision = revision_file.read_text(encoding='utf-8').strip()
-    if revision != expected:
-        raise ValueError('Export revision mismatch')
+    evidence = verify_evidence(root, expected, evidence_file)
+    revision = evidence['revision']
     routes, samples = inventory(root, config)
     assets, usage, results, issues = {}, Counter(), [], []
     for route in routes:
@@ -171,8 +170,8 @@ def audit(root, config, expected):
                         'initialAssets': totals, 'references': sorted(refs),
                         'externalOrigins': [{'kind': k, 'origin': o} for k, o in sorted(external)],
                         'routedImages': sorted(routed), 'nonHttpReferences': skipped})
-    if revision_file.read_text(encoding='utf-8').strip() != revision:
-        raise ValueError('Export revision changed during measurement')
+    if verify_evidence(root, expected, evidence_file) != evidence:
+        raise ValueError('Export evidence changed during measurement')
     return {'schema': SCHEMA, 'revision': revision, 'routes': results, 'sitemapSamples': samples,
             'missingSamples': [k for k in ('article', 'shopDetail', 'blogPage', 'shopPage') if k not in samples],
             'assets': {p: {**a, 'routeCount': usage[p]} for p, a in sorted(assets.items())},
@@ -201,6 +200,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--export-dir', default='out')
     parser.add_argument('--revision', required=True)
+    parser.add_argument('--evidence', required=True, help='Private build evidence outside the export')
     parser.add_argument('--output', required=True, help='New JSON evidence path outside the export')
     parser.add_argument('--baseline', help='Previous audit JSON; optional comparison')
     args = parser.parse_args()
@@ -209,7 +209,7 @@ def main():
     if output.is_relative_to(root):
         parser.error('Evidence must remain outside the export')
     config = json.loads((Path(__file__).resolve().parents[1] / 'config/public-pages.json').read_text(encoding='utf-8'))
-    report = audit(root, config, args.revision)
+    report = audit(root, config, args.revision, args.evidence)
     if args.baseline:
         report['comparison'] = compare(json.loads(Path(args.baseline).read_text(encoding='utf-8')), report)
     with output.open('x', encoding='utf-8') as f:

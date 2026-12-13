@@ -95,9 +95,8 @@ frontend:
         - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in wecare-vayulok-environment.zip manifest.json; do aws s3 cp "/tmp/wecare-nano-climate-release/$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/nano-climate-release/$AWS_COMMIT_ID/$f" --only-show-errors || exit 1; done; fi
         - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then python3 scripts/stage_security_runtime_packages.py --commit "$AWS_COMMIT_ID" --output /tmp/wecare-security-runtime-release || exit 1; fi
         - if [ "${AWS_BRANCH:-}" = "wecare.digital" ]; then for f in /tmp/wecare-security-runtime-release/*.zip /tmp/wecare-security-runtime-release/manifest.json; do aws s3 cp "$f" "s3://$CUSTOMER_COMMERCE_RUNTIME_BUCKET/customer-commerce/security-runtime-release/$AWS_COMMIT_ID/$(basename "$f")" --only-show-errors || exit 1; done; fi
-        # Publish the deployed commit at /revision.txt (plain text, 40-char SHA) so release
-        # checks and people can see exactly which commit is live.
-        - test -n "$AWS_COMMIT_ID"; printf '%s\n' "$AWS_COMMIT_ID" > out/revision.txt; cat out/revision.txt
+        # Keep source revision evidence private, never in the public export.
+        - rm -f out/revision.txt; export PRIVATE_BUILD_EVIDENCE_DIR="$(mktemp -d /tmp/wecare-build-evidence.XXXXXX)"; export PRIVATE_BUILD_EVIDENCE="$PRIVATE_BUILD_EVIDENCE_DIR/build.json"; python3 scripts/public_build_evidence.py --export-dir out --revision "$AWS_COMMIT_ID" --output "$PRIVATE_BUILD_EVIDENCE" || exit 1; test -n "$AWS_JOB_ID" || exit 1; aws s3 cp "$PRIVATE_BUILD_EVIDENCE" "$WEB_BUILD_DIAGNOSTICS/public-performance/$AWS_COMMIT_ID/$AWS_JOB_ID/build-evidence.json" --only-show-errors || exit 1
         # Phase 6: capture actual built public asset sizes in the existing private,
         # revision-scoped diagnostics destination. No network requests from the
         # auditor; no HTML, customer data or credentials in the JSON evidence.
@@ -105,7 +104,7 @@ frontend:
         - |
           if audit_dir=$(mktemp -d /tmp/wecare-public-assets.XXXXXX); then
             audit_prefix="$WEB_BUILD_DIAGNOSTICS/public-performance/$AWS_COMMIT_ID"
-            if timeout 120s python3 scripts/audit_public_assets.py --export-dir out --revision "$AWS_COMMIT_ID" --output "$audit_dir/assets.json" > "$audit_dir/audit.log" 2>&1; then
+            if timeout 120s python3 scripts/audit_public_assets.py --export-dir out --revision "$AWS_COMMIT_ID" --evidence "$PRIVATE_BUILD_EVIDENCE" --output "$audit_dir/assets.json" > "$audit_dir/audit.log" 2>&1; then
               cat "$audit_dir/audit.log"
             else
               echo "Public asset measurement incomplete; retaining diagnostics without changing release gates."
