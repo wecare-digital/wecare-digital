@@ -14,7 +14,7 @@ Design:
   - Country flag from flagcdn.com (free CDN)
   - Visa type badge with accent color
   - Country name, tagline, price
-  - WECARE.DIGITAL branding + BNB CLUB ribbon
+  - WECARE.DIGITAL branding
 
 Routes:
   POST /generate-product-image   — Generate PNG, upload to S3, optionally attach to native product
@@ -242,18 +242,6 @@ def _generate_png(country_code: str, visa_type: str, price: str = '',
     font_logo = _get_font(60, bold=True)
     draw.text((150, 150), 'WECARE.DIGITAL', fill=WHITE, font=font_logo)
 
-    # ---- BNB CLUB ribbon (top-right) ----
-    ribbon_w, ribbon_h = 660, 132
-    ribbon_x = S - ribbon_w - 120
-    ribbon_y = 120
-    _draw_rounded_rect(draw, [ribbon_x, ribbon_y, ribbon_x + ribbon_w, ribbon_y + ribbon_h],
-                       radius=66, fill=v_color_alpha)
-    font_ribbon = _get_font(54, bold=True)
-    bbox = draw.textbbox((0, 0), 'BNB CLUB', font=font_ribbon)
-    tw = bbox[2] - bbox[0]
-    draw.text((ribbon_x + (ribbon_w - tw) // 2, ribbon_y + 30), 'BNB CLUB',
-              fill=WHITE, font=font_ribbon)
-
     # ---- Divider line ----
     draw.line([(150, 310), (S - 150, 310)], fill=(255, 255, 255, 20), width=3)
 
@@ -452,8 +440,6 @@ def _preview_svg(params: dict, request_id: str) -> Dict[str, Any]:
   <rect width="1000" height="1000" fill="url(#glow)"/>
   <rect x="0" y="0" width="1000" height="4" fill="{v_hex}" opacity="0.8"/>
   <text x="50" y="70" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="white" opacity="0.9">WECARE.DIGITAL</text>
-  <rect x="740" y="40" width="220" height="44" rx="22" fill="{v_hex}" opacity="0.9"/>
-  <text x="850" y="68" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="white" text-anchor="middle">BNB CLUB</text>
   <circle cx="500" cy="380" r="125" fill="white" opacity="0.06"/>
   <circle cx="500" cy="380" r="122" fill="none" stroke="{v_hex}" stroke-width="2" opacity="0.4"/>
   <image href="{flag_url}" x="380" y="310" width="240" height="140" clip-path="url(#fc)" preserveAspectRatio="xMidYMid slice"/>

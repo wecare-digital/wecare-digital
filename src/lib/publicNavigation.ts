@@ -100,7 +100,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
           },
           {
             label: 'Aastha',
-            searchTerms: [ 'ritual guru', 'rituals', 'spiritual guidance' ],
+            searchTerms: [ 'rituals', 'spiritual guidance' ],
             children: [
               { label: 'Vidhi', href: '/aastha/vidhi/', match: '/aastha/vidhi', searchTerms: [ 'puja guidance', 'ritual sequence' ] },
               { label: 'Samagri', href: '/aastha/samagri/', match: '/aastha/samagri', searchTerms: [ 'diy puja kit', 'puja essentials' ] },

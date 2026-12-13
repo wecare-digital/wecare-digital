@@ -620,7 +620,7 @@ function BlogCreator({ addLog }: { addLog: (m: string) => void }) {
       </div>
       <label style={{ marginBottom: 16 }} data-public-integrated-field="">
         <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', display: 'block', marginBottom: 4 }}>Hashtags (comma-separated)</span>
-        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity, Swdhya" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
+        <input value={hashtags} onChange={e => setHashtags(e.target.value)} placeholder="Stand, ConsciousChoice, Integrity" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, border: '1.5px solid var(--border)', fontSize: 'var(--text-sm)', fontFamily: 'inherit' }} data-public-ui="" data-public-neutral-placeholder="" />
       </label>
       <div style={{ display: 'flex', gap: 8 }}>
         <Button variant="primary" size="sm" onClick={publishPost} disabled={publishing || !title.trim() || !content.trim()}>{publishing ? 'Publishing...' : 'Publish'}</Button>

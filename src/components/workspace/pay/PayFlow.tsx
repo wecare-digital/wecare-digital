@@ -51,11 +51,9 @@ const EMPTY_FORM = {
 };
 const NEW_ITEM = (): IR => ( { name: '', unitPrice: '', quantity: '1', gstRate: '18', hsnSac: '' } );
 /*
- * THE ONE BRAND, hardcoded. The owner asked for the brand section removed with WECARE.DIGITAL as
- * the default, so the nine-entry list (BNB Club, No Fault, Expo Week, Ritual Guru, Legal Champ,
- * WECARE.DIGITAL, Service Fee, Consultation) is reduced to one and `loadSavedConfig`
- * refuses to restore a saved list over it - otherwise a browser that saved the old config before
- * this change would keep offering all nine forever.
+ * THE ONE BRAND, hardcoded. WECARE.DIGITAL is the only purpose and `loadSavedConfig`
+ * refuses to restore a saved list over it, so a browser that saved an older config
+ * cannot keep offering a longer list.
  */
 const DEFAULT_BRAND = 'WECARE.DIGITAL';
 const EMPTY_INV = { items: [ NEW_ITEM() ] as IR[], shipping: '0', purpose: DEFAULT_BRAND, orderId: '' };
