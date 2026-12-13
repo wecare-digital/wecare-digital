@@ -139,15 +139,6 @@ export const PRODUCTS: ProductDef[] = [
     ctaNote: 'Checkout on WhatsApp →',
   },
   {
-    // RENAMED TWICE, and the slug moved with the name both times: Swdhya -> Open
-    // Possibility -> Anew.
-    //
-    // Legacy public aliases were retired by owner instruction on 2026-10-01.
-    // Link directly to /anew/; do not recreate SEO redirects.
-    //
-    // THE SANSKRIT EPIGRAPH WAS REMOVED by owner instruction. It was the etymology of the
-    // FIRST name ("Swdhya", from svādhyāya / self-study) and never named "Anew"; with the
-    // page recast as a written-reflection service the lead now opens on what Anew does.
     slug: 'anew',
     name: 'Anew',
     blurb: 'A second look at a decision that matters.',
