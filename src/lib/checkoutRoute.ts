@@ -23,7 +23,7 @@ export function checkoutStatusHref ( attempt: string ): string {
   return validCheckoutAttemptId( attempt ) ? CHECKOUT_PATH + '?a=' + encodeURIComponent( attempt ) : CHECKOUT_RECOVERY;
 }
 
-const SELECTORS = [ 'active', 'a', 'due', 'order', 'service', 'basket', 'contribute', 'test' ];
+const SELECTORS = [ 'active', 'a', 'due', 'order', 'service', 'basket', 'contribute', 'subscribe', 'test' ];
 
 /** Refuse ambiguous selectors instead of guessing which basket/invoice/attempt
  * to open. Unrelated analytics parameters and ordinary anchors are ignored.
@@ -34,7 +34,7 @@ export function resolveCheckoutRoute ( search: string, hash: string ): CheckoutR
   const q = SELECTORS.filter( key => query.has( key ) );
   const h = SELECTORS.filter( key => fragment.has( key ) );
   if ( fragment.has( 'requestOrder' ) || ( query.has( 'requestOrder' ) &&
-    ( query.getAll( 'requestOrder' ).length !== 1 || query.get( 'contribute' ) !== '1' || !isOrderNumber( query.get( 'requestOrder' ) ) ) ) ) return { kind: 'recover' };
+    ( query.getAll( 'requestOrder' ).length !== 1 || ( query.get( 'contribute' ) !== '1' && query.get( 'subscribe' ) !== '1' ) || !isOrderNumber( query.get( 'requestOrder' ) ) ) ) ) return { kind: 'recover' };
   if ( q.some( key => query.getAll( key ).length !== 1 )
     || h.some( key => fragment.getAll( key ).length !== 1 )
     || q.length > 1 || ( q.length && h.length ) ) return { kind: 'recover' };
@@ -44,7 +44,7 @@ export function resolveCheckoutRoute ( search: string, hash: string ): CheckoutR
     const value = query.get( key );
     if ( key === 'a' && validCheckoutAttemptId( value ) ) return { kind: 'status', attempt: value };
     if ( key === 'active' && value === '1' ) return { kind: 'active' };
-    if ( key === 'contribute' && value === '1' ) return { kind: 'review', explicit: true };
+    if ( ( key === 'contribute' || key === 'subscribe' ) && value === '1' ) return { kind: 'review', explicit: true };
     if ( key === 'basket' && value && value.length <= 100 && !/[\u0000-\u001f\u007f]/.test( value ) ) return { kind: 'review', explicit: true };
     if ( key === 'test' && validCheckoutAttemptId( value ) ) return { kind: 'review', explicit: true };
     return { kind: 'recover' };

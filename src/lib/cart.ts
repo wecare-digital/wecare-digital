@@ -35,6 +35,7 @@
 import { KNOWN_CATALOGUE_PRODUCT_IDS, SHOP_PRODUCTS } from '../content/shop';
 import type { ShopProduct, ShopVariant } from '../content/shop';
 import { CONTRIBUTION_PRODUCT_ID, contributionChoice } from '../config/contribution';
+import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU } from '../config/subscribe';
 import { isOrderNumber } from './paymentVocabulary';
 import { SERVICE_PRODUCT_IDS, serviceChoice, serviceByKind } from '../config/services';
 
@@ -55,6 +56,7 @@ const MAX_CART_QTY = 99;
 
 export interface CartItem {
   contributionOrderNumber?: string;
+  subscribeOrderNumber?: string;
   productId?: string;
   variantId?: string;
   /** The catalogue reference: the product's catalogue id. Never a price. */
@@ -167,7 +169,7 @@ const CATALOGUE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  *     Checkout.
  */
 function droppableUnknown ( item: CartItem ): boolean {
-  if ( isContributionItem( item ) || isServiceItem( item ) ) return false;
+  if ( isContributionItem( item ) || isServiceItem( item ) || isSubscribeItem( item ) ) return false;
   const claimed = [ item.productId, String( item.ref || '' ).split( ':' )[ 0 ] ]
     .map( value => String( value || '' ).trim().toLowerCase() )
     .filter( value => CATALOGUE_ID.test( value ) );
@@ -198,6 +200,7 @@ function reconcileStoredCart ( items: CartItem[] ): { items: CartItem[]; changed
     // Contribution has one canonical name. Repair old stored labels without
     // changing the selected SKU, quantity, price metadata or checkout intent.
     if ( isContributionItem( item ) ) return [ { ...item, name: 'Contribute' } ];
+    if ( isSubscribeItem( item ) ) return [ { ...item, name: 'Subscribe' } ];
     const product = currentProduct( item );
     if ( !product ) return droppableUnknown( item ) ? [] : [ item ];
 
@@ -258,6 +261,8 @@ function parseCart ( raw: string | null ): CartItem[] {
       ...( item.variantId ? { variantId: String( item.variantId ) } : {} ),
       ...( item.productId === CONTRIBUTION_PRODUCT_ID && typeof item.contributionOrderNumber === 'string' && isOrderNumber( item.contributionOrderNumber )
         ? { contributionOrderNumber: item.contributionOrderNumber } : {} ),
+      ...( item.productId === SUBSCRIBE_PRODUCT_ID && typeof item.subscribeOrderNumber === 'string' && isOrderNumber( item.subscribeOrderNumber )
+        ? { subscribeOrderNumber: item.subscribeOrderNumber } : {} ),
       slug: String( item?.slug || '' ),
       name: String( item?.name || '' ),
       formattedPrice: String( item?.formattedPrice || '' ),
@@ -488,6 +493,20 @@ export const isContributionItem = ( item: CartItem ): boolean =>
  *
  * Returns the updated cart, or the current one unchanged on reject.
  */
+export const isSubscribeItem = ( item: CartItem ): boolean => item.productId === SUBSCRIBE_PRODUCT_ID;
+
+export function setSubscribe ( orderNumber?: string ): CartItem[] {
+  if (orderNumber !== undefined && !isOrderNumber(orderNumber)) return readCart();
+  const selected: CartItem = {
+    productId: SUBSCRIBE_PRODUCT_ID, variantId: SUBSCRIBE_SKU,
+    ref: SUBSCRIBE_PRODUCT_ID + ':' + SUBSCRIBE_SKU, slug: '',
+    name: 'Subscribe', formattedPrice: '₹25.00', quantity: 1,
+    ...(orderNumber ? {subscribeOrderNumber: orderNumber} : {}),
+  };
+  writeCart([selected]);
+  return [selected];
+}
+
 export function setContribution ( variantId: string, orderNumber?: string ): CartItem[] {
   if ( !CONTRIBUTION_PRODUCT_ID ) return readCart();
   const choice = contributionChoice( variantId );
@@ -606,7 +625,7 @@ export function mergeClaimedLines ( lines: ClaimedLine[] ): { items: CartItem[];
  * `useCallback(..., [profile, profileStatus])` with `items` deliberately not a dependency.
  */
 export const cartRequiresDelivery = ( items: CartItem[] = readCart() ): boolean =>
-  !( items.length > 0 && items.every( item => isContributionItem( item ) || ( isServiceItem( item ) && item.productId !== serviceByKind( 'VAULT' )?.productId ) ) );
+  !( items.length > 0 && items.every( item => isContributionItem( item ) || isSubscribeItem( item ) || ( isServiceItem( item ) && item.productId !== serviceByKind( 'VAULT' )?.productId ) ) );
 
 /*
  * `cartMixesContribution` WAS HERE AND IS DELETED RATHER THAN LEFT DEAD.
@@ -665,7 +684,8 @@ export function basketFingerprint ( items: CheckoutLineItem[] = toLineItems() ):
   // changed basket, even if its product, quantity and displayed price match.
   const intent = serviceIntentFor( items );
   const order = contributionOrderFor( items );
-  return intent ? `${ base }|intent:${ intent }` : order ? `${ base }|contribution-order:${ order }` : base;
+  const subscriptionOrder = subscribeOrderFor( items );
+  return intent ? `${ base }|intent:${ intent }` : order ? `${ base }|contribution-order:${ order }` : subscriptionOrder ? `${ base }|subscribe-order:${ subscriptionOrder }` : base;
 }
 
 /**
@@ -700,6 +720,16 @@ export function contributionOrderFor ( lines: CheckoutLineItem[] ): string {
   if ( rows.length !== 1 || !isContributionItem( rows[0] ) || rows[0].quantity !== 1
       || rows[0].variantId !== lines[0].catalogReference.options?.variantId ) return '';
   return isOrderNumber( rows[0].contributionOrderNumber ) ? rows[0].contributionOrderNumber! : '';
+}
+
+/** Parent selection is not ownership evidence. */
+export function subscribeOrderFor ( lines: CheckoutLineItem[] ): string {
+  if (!hasWindow() || lines.length !== 1 || lines[0].quantity !== 1
+    || lines[0].catalogReference.catalogItemId !== SUBSCRIBE_PRODUCT_ID
+    || lines[0].catalogReference.options?.variantId !== SUBSCRIBE_SKU) return '';
+  const rows = readCart();
+  return rows.length === 1 && isSubscribeItem(rows[0]) && rows[0].variantId === SUBSCRIBE_SKU
+    && rows[0].quantity === 1 && isOrderNumber(rows[0].subscribeOrderNumber) ? rows[0].subscribeOrderNumber! : '';
 }
 
 /* ── Phase O-1 services: Submit Request / Request Amendment ─────────────────────────────────── */

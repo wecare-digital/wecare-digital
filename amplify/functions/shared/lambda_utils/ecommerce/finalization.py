@@ -364,6 +364,16 @@ def accept_paid(*, attempts, orders, keys, attempt, outcome, verified_captured_p
         _stage(attempts, attempt['paymentAttemptId'], 'NEEDS_RECONCILIATION',
                finalizationReason='PURCHASED_SNAPSHOT_MISSING')
         return
+    from . import paid_subscribe
+    subscription = attempt.get('subscriptionVersion')
+    snapshot_items = snapshot.get('items') if isinstance(snapshot.get('items'), list) else []
+    contains_subscribe = any(isinstance(line, dict) and paid_subscribe.identifies(
+        line.get('productId'), line.get('variantId')) for line in snapshot_items)
+    if (subscription or contains_subscribe) and (attempt.get('singleOrderService') is True
+            or not paid_subscribe.valid_capture(attempt, snapshot, razorpay_paise)):
+        _stage(attempts, attempt['paymentAttemptId'], 'NEEDS_RECONCILIATION',
+               finalizationReason='SUBSCRIBE_CAPTURE_MISMATCH')
+        return
     if attempt.get('singleOrderService') is True:
         _accept_paid_single_order_service(
             attempts=attempts,
@@ -426,6 +436,9 @@ def accept_paid(*, attempts, orders, keys, attempt, outcome, verified_captured_p
     if attempt.get('linkedOrderId') and attempt.get('linkedOrderNumber'):
         order['linkedOrderId'] = attempt['linkedOrderId']
         order['linkedOrderNumber'] = attempt['linkedOrderNumber']
+    if subscription == paid_subscribe.VERSION:
+        order['subscriptionVersion'] = subscription
+        order['subscriptionPaymentStatus'] = 'paid'
     if attempt.get('serviceKind'):
         order['serviceKind'] = str(attempt['serviceKind'])
     if attempt.get('vaultFileId'):
@@ -443,7 +456,7 @@ def accept_paid(*, attempts, orders, keys, attempt, outcome, verified_captured_p
         current = orders.get_item(Key={'orderId': outcome['orderId']}, ConsistentRead=True).get('Item') or {}
         if any(current.get(key) != order[key] for key in
                ('customerId', 'paymentAttemptId', 'providerPaymentId', 'snapshotHash', 'orderNumber')) or any(
-                current.get(k) != order.get(k) for k in ('linkedOrderId', 'linkedOrderNumber')):
+                current.get(k) != order.get(k) for k in ('linkedOrderId', 'linkedOrderNumber', 'subscriptionVersion', 'subscriptionPaymentStatus')):
             raise ValueError('internal order association conflict')
     # A public number may now be returned. Its order record has actually committed.
     _stage(attempts, attempt['paymentAttemptId'], 'INTERNAL_ORDER_CREATED',

@@ -277,6 +277,7 @@ def _related_staff_records(orders, submissions, attempts, *, owner, oid, number)
                 if amount <= 0:
                     continue
                 related_payments.append(dict(reference=ref, order=child["orderNumber"], currency="INR",
+                    service="Subscribe" if attempt.get("subscriptionVersion") == "subscribe-v1" else "Contribute",
                     total=str(Decimal(amount) / Decimal(100)), paidAt=view._timestamp(attempt.get("verifiedAt") or child.get("createdAt"))))
             if not page.get("LastEvaluatedKey"):
                 break

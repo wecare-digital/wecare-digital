@@ -24,7 +24,7 @@ type RecordView = {
   reference?: string;
   customerReference?: string;
   relatedRequests?: {reference: string; service: string; status: string; createdAt: number | null}[];
-  relatedPayments?: {reference: string; order: string; currency: string; total: string; paidAt: number | null}[];
+  relatedPayments?: {reference: string; order: string; currency: string; total: string; paidAt: number | null; service?: string}[];
   relatedIncomplete?: string[];
 };
 type Upload = {
@@ -365,6 +365,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
           ))}
           {Boolean(record.relatedPayments?.length) && <Table keyField="reference" ariaLabel="Linked payments and receipts" appearance="workspace"
             data={record.relatedPayments!} columns={[
+              {key:'service',header:'Service',render:row=>row.service || 'Linked purchase'},
               {key:'order',header:'Linked purchase'},
               {key:'reference',header:'Receipt reference'},
               {key:'total',header:'Amount',render:row => row.currency + ' ' + row.total},

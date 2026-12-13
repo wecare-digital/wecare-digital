@@ -79,7 +79,7 @@ function SourceSections ( { screens }: { screens: Screen[] } ): React.ReactEleme
   </section> ) }</>;
 }
 
-function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = false }: { token: string; onExpired: () => void; onClose: () => void; orderNumber?: string; editing?: boolean } ): React.ReactElement {
+function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = false, paidSubscribe = false }: { token: string; onExpired: () => void; onClose: () => void; orderNumber?: string; editing?: boolean; paidSubscribe?: boolean } ): React.ReactElement {
   const [ profile, setProfile ] = useState<CheckoutProfileValue | null>( null );
   const [ state, setState ] = useState<'loading' | 'ready' | 'error' | 'saved'>( 'loading' );
   const [ revision, setRevision ] = useState( 0 );
@@ -115,11 +115,13 @@ function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = fal
     { state === 'ready' && profile && <>
       <div className="osf-linked"><span>Verified WhatsApp number (read-only)</span><strong data-wc-no-translate="true">{ profile.phone }</strong></div>
       <p className="osf-copy">This number identifies your customer account and cannot be changed in this form.</p>
+      {paidSubscribe && <p className="osf-copy">Subscribe · ₹25 plus applicable charges. Review the verified total after saving. This is a one-time payment, not recurring billing.</p>}
       <CheckoutProfile accessToken={ token } mode="create" initial={ profile } saveLabel="Save details" subscribeCopy
         regionLabel={ editing ? 'Customer information' : 'Subscribe customer details' } patchOptionalDetails={ editing }
         onReady={ () => setState( 'saved' ) } onSessionExpired={ onExpired } onCancel={ onClose } />
     </> }
     { state !== 'ready' && <div className="osf-actions">
+      {state === 'saved' && paidSubscribe && <ActionLink className="osf-action" href={'/checkout/?subscribe=1' + (orderNumber ? '&requestOrder=' + encodeURIComponent(orderNumber) : '')}>Review &amp; Pay</ActionLink>}
       { state === 'error' && <Button type="button" className="osf-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</Button> }
       <Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>{ state === 'saved' ? 'Done' : 'Cancel' }</Button>
     </div> }
@@ -168,7 +170,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, selecti
   const linked = orderNumbers.includes( chosen ) ? chosen : '';
   const flow = FLOWS[ action ];
   const close = <Button type="button" className="osf-action" variant="ghost" onClick={ onClose }>Cancel</Button>;
-  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } orderNumber={ linked || undefined } onClose={ onClose } editing />;
+  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } orderNumber={ linked || undefined } onClose={ onClose } editing paidSubscribe={action === 'subscribe'} />;
   if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" orderNumber={ linked || undefined } heading="Give back" description="Review your contribution before continuing to website checkout.">
     <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>

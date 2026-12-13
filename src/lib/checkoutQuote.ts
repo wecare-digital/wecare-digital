@@ -24,6 +24,7 @@ interface CheckoutQuoteCharges {
 export interface CheckoutQuote {
   currency: 'INR';
   linkedOrderNumber?: string;
+  subscriptionVersion?: 'subscribe-v1';
   items: CheckoutQuoteItem[];
   charges: CheckoutQuoteCharges;
 }
@@ -37,7 +38,7 @@ export function parseCheckoutQuote ( body: unknown ): CheckoutQuote | null {
   const payload = body as { status?: unknown; quote?: unknown };
   if ( payload.status !== 'QUOTE_READY' || !payload.quote
       || typeof payload.quote !== 'object' ) return null;
-  const quote = payload.quote as { currency?: unknown; items?: unknown; charges?: unknown; linkedOrderNumber?: unknown };
+  const quote = payload.quote as { currency?: unknown; items?: unknown; charges?: unknown; linkedOrderNumber?: unknown; subscriptionVersion?: unknown };
   if ( quote.currency !== 'INR' || !Array.isArray( quote.items )
       || quote.items.length < 1 || quote.items.length > 100
       || !quote.charges || typeof quote.charges !== 'object' ) return null;
@@ -75,5 +76,7 @@ export function parseCheckoutQuote ( body: unknown ): CheckoutQuote | null {
   }
   const linked = quote.linkedOrderNumber;
   if ( linked !== undefined && ( typeof linked !== 'string' || !isOrderNumber( linked ) ) ) return null;
-  return { currency: 'INR', items, charges, ...( typeof linked === 'string' ? { linkedOrderNumber: linked } : {} ) };
+  if (quote.subscriptionVersion !== undefined && quote.subscriptionVersion !== 'subscribe-v1') return null;
+  return { currency: 'INR', items, charges, ...( typeof linked === 'string' ? { linkedOrderNumber: linked } : {} ),
+    ...(quote.subscriptionVersion === 'subscribe-v1' ? {subscriptionVersion:'subscribe-v1' as const} : {}) };
 }

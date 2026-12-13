@@ -44,6 +44,8 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
             errors.append("registered status mismatch")
         if slug == "niji-setu" and (row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False):
             errors.append("retired identity is published")
+        if slug == "subscribe" and (row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False):
+            errors.append("Subscribe must remain order-only")
         if slug == "shipments-track" and (row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False):
             errors.append("free tracking must not be a published paid SKU")
         report.append({"slug": slug, "expectedExpressPaise": item["expressPaise"],
@@ -97,7 +99,7 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
     registered_slugs = {item["slug"] for item in registered}
     draft_slugs = {item["slug"] for item in drafts}
     nonpayment = [item for item in menu if item["slug"] not in registered_slugs | draft_slugs]
-    if len(menu) != 41 or len(registered) != 29 or len(drafts) != 8 or len(nonpayment) != 4:
+    if len(menu) != 41 or len(registered) != 30 or len(drafts) != 8 or len(nonpayment) != 3:
         issues.append("approved menu/register/draft counts differ")
     if any(item["status"] != "free" or item["totalPayablePaise"] != 0 for item in nonpayment):
         issues.append("unregistered menu action is not free")

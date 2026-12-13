@@ -26,6 +26,7 @@ import { shopCatalogueDisplay } from './shopCatalogueDisplay';
 // declaration. src/config/contribution.ts imports nothing from here, so there is no cycle.
 import { CONTRIBUTION_PRODUCT_ID } from '../config/contribution';
 import { SERVICE_PRODUCT_IDS } from '../config/services';
+import { SUBSCRIBE_PRODUCT_ID } from '../config/subscribe';
 
 export interface ShopVariant { id: string; label: string; inStock: boolean; }
 
@@ -170,7 +171,8 @@ const ORDER_HUB_SERVICE_SLUGS = new Set( [
   'bharat-rx', 'leave-review', 'subscribe', 'get', 'request-services', 'niji-setu',
 ] );
 const isServicesRow = ( raw: RawProduct ): boolean =>
-  SERVICE_PRODUCT_IDS.has( String( raw.id || '' ).trim().toLowerCase() )
+  String(raw.id || '').trim().toLowerCase() === SUBSCRIBE_PRODUCT_ID
+  || SERVICE_PRODUCT_IDS.has( String( raw.id || '' ).trim().toLowerCase() )
   || ORDER_HUB_SERVICE_SLUGS.has( String( raw.slug || '' ) );
 
 /** The one projection, so the excluded entry is a real `ShopProduct` and not a raw snapshot row. */
