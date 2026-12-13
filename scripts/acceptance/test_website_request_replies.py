@@ -272,3 +272,59 @@ def test_linked_receipts_prove_customer_parent_capture_and_child_grant():
         view.linked_receipts_for_order(keys,orders,attempts,"foreign",NUMBER)
     orders.pages=[{"Items":[],"LastEvaluatedKey":{"orderId":"another","customerId":OWNER,"createdAt":1000}} for _ in range(4)]
     assert view.linked_receipts_for_order(keys,orders,attempts,OWNER,NUMBER)["complete"] is False
+
+
+def test_multiple_vault_attachments_and_historical_audit():
+    from lambda_utils.ecommerce import request_applications as app
+    row=track()
+    keys,orders,submissions=stores([row])
+    vault=Table({"file1":{"fileId":"file1","ownerCustomerId":OWNER,"status":"active","orderId":OID,"orderNumber":NUMBER},
+                 "file2":{"fileId":"file2","ownerCustomerId":OWNER,"status":"active"},
+                 "foreign":{"fileId":"foreign","ownerCustomerId":"other","status":"active"}})
+    body=dict(op="publish",order=NUMBER,reference=row["submissionId"],response=REPLY_ID,
+              text="Two files",fileIds=["file1","file2"],forms=[])
+    assert app.execute(body,keys,orders,submissions,vault,actor=STAFF)["published"]
+    assert app.execute(body,keys,orders,submissions,vault,actor=STAFF)["published"]
+    assert len(submissions.writes)==1
+    with pytest.raises(ValueError):
+        app.execute(dict(body,fileIds=["file1","foreign"]),keys,orders,submissions,vault,actor=STAFF)
+    with pytest.raises(ValueError):
+        app.execute(dict(body,fileIds=["file1","file1"]),keys,orders,submissions,vault,actor=STAFF)
+    saved=submissions.rows[row["submissionId"]]
+    public=view._public_updates(saved[view.UPDATE_FIELD])
+    assert public[0]["fileIds"]==["file1","file2"] and public[0]["fileId"]=="file1"
+    assert "postedBy" not in public[0]
+    assert app._audit(saved)[0]["actor"]==STAFF and app._audit(saved)[0]["files"]==["file1","file2"]
+
+
+def test_reusable_form_version_register():
+    from lambda_utils.ecommerce import request_applications as app
+    keys=Table({})
+    keys.put_item=lambda Item,**kwargs: keys.rows.update({Item["orderId"]:deepcopy(Item)})
+    def update(Key,ExpressionAttributeValues,**kwargs):
+        row=keys.rows[Key["orderId"]]
+        assert row["revision"]==ExpressionAttributeValues[":old"]
+        row.update(forms=deepcopy(ExpressionAttributeValues[":forms"]),revision=ExpressionAttributeValues[":next"])
+    keys.update_item=update
+    raw=dict(title="Form one",fields=[dict(type="text",label="Question")])
+    assert app.template_library(keys)=={"forms":[],"revision":0}
+    first=app.save_template(keys,raw,STAFF)
+    assert first["revision"]==1
+    assert app.save_template(keys,raw,STAFF)==first
+    second=app.save_template(keys,dict(raw,title="Form two"),STAFF)
+    assert second["revision"]==2 and len(second["forms"])==2
+    assert second["forms"][0]==first["forms"][0]
+    assert app.template_library(keys)==second
+
+
+def test_directory_exact_order_membership_and_cursor():
+    from lambda_utils.ecommerce import request_applications as app
+    row=track()
+    foreign=track(submissionId="WD-TRK-"+"C"*24,customerId="foreign")
+    keys,orders,submissions=stores([row,foreign])
+    submissions.query=lambda **kwargs: {"Items":[{"submissionId":row["submissionId"]},{"submissionId":foreign["submissionId"]}]}
+    # Track is after the three paid request flow codes.
+    result=app.request_directory(keys,orders,submissions,{"index":3,"submissionId":""})
+    assert len(result["rows"])==1 and result["rows"][0]["reference"]==row["submissionId"]
+    assert result["cursor"]=={"index":4,"submissionId":""}
+    assert "phone" not in result["rows"][0]

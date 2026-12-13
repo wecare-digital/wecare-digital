@@ -492,6 +492,22 @@ def expected_role_policy(acct: str | None = None) -> dict:
                 ],
             },
             {
+                "Sid": "ReadRequestOrderCandidates",
+                "Effect": "Allow",
+                "Action": ["dynamodb:Query"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/{ORDERS_TABLE}/index/customerId-createdAt-index"],
+                "Condition": {"StringEquals": {"dynamodb:Select": "SPECIFIC_ATTRIBUTES"},
+                              "ForAllValues:StringEquals": {"dynamodb:Attributes": ["orderId", "customerId", "createdAt"]}},
+            },
+            {
+                "Sid": "ReadRequestDirectoryCandidates",
+                "Effect": "Allow",
+                "Action": ["dynamodb:Query"],
+                "Resource": [f"arn:aws:dynamodb:{REGION}:{acct}:table/{FLOW_SUBMISSIONS_TABLE}/index/flowCode"],
+                "Condition": {"StringEquals": {"dynamodb:Select": "SPECIFIC_ATTRIBUTES"},
+                              "ForAllValues:StringEquals": {"dynamodb:Attributes": ["submissionId", "flowCode"]}},
+            },
+            {
                 "Sid": "InternalOrderRecord",
                 "Effect": "Allow",
                 "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
