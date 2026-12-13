@@ -202,6 +202,92 @@ def invoice_details(keys, attempts, invoices, owner, references):
     return result
 
 
+def _related_staff_records(orders, submissions, attempts, *, owner, oid, number):
+    """Recent related records for an already-authorized staff order.
+    Index candidates are not proof of ownership/payment. A bounded or denied
+    read is explicitly marked incomplete; never scan unrelated customers.
+    """
+    from . import f004_customer_view as view, order_keys
+    related_requests, related_payments, incomplete = [], [], []
+    try:
+        args = dict(IndexName="orderId", KeyConditionExpression="orderId = :order",
+                    FilterExpression="websiteNonpaymentService IN (:review, :referral)",
+                    ExpressionAttributeValues={":order": oid, ":review": "leave-review", ":referral": "referral"},
+                    ProjectionExpression="submissionId", Select="SPECIFIC_ATTRIBUTES", Limit=100)
+        seen = set()
+        for _ in range(5):
+            page = submissions.query(**args)
+            for item in page.get("Items", []):
+                sid = item.get("submissionId")
+                if not isinstance(sid, str) or sid in seen or len(sid) > 100:
+                    continue
+                seen.add(sid)
+                row = view._read(submissions, "submissionId", sid)
+                service = row.get("websiteNonpaymentService")
+                if (row.get("customerId") == owner and row.get("orderId") == oid
+                        and row.get("orderNumber") == number and row.get("submissionId") == sid
+                        and row.get("channel") == "website" and row.get("source") == "website"
+                        and service in ("leave-review", "referral") and row.get("paymentRequired") is False
+                        and row.get("paymentStatus") == "none" and not row.get("paymentAttemptId")):
+                    related_requests.append(dict(reference=sid, service=service,
+                        status=str(row.get("status") or "")[:50], createdAt=view._timestamp(row.get("createdAt"))))
+            if not page.get("LastEvaluatedKey"):
+                break
+            args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        else:
+            incomplete.append("relatedRequests")
+    except Exception:
+        incomplete.append("relatedRequests")
+    try:
+        args = dict(IndexName="customerId-createdAt-index",
+                    KeyConditionExpression="customerId = :owner", ExpressionAttributeValues={":owner": owner},
+                    ProjectionExpression="orderId", Select="SPECIFIC_ATTRIBUTES", ScanIndexForward=False, Limit=50)
+        seen = set()
+        for _ in range(4):
+            page = orders.query(**args)
+            for item in page.get("Items", []):
+                child_id = item.get("orderId")
+                if not isinstance(child_id, str) or child_id in seen or child_id == oid:
+                    continue
+                seen.add(child_id)
+                child = view._read(orders, "orderId", child_id)
+                if (child.get("customerId") != owner or child.get("orderId") != child_id
+                        or child.get("linkedOrderId") != oid or child.get("linkedOrderNumber") != number):
+                    continue
+                aid = child.get("paymentAttemptId")
+                if not isinstance(aid, str) or not aid:
+                    continue
+                attempt = view._read(attempts, "paymentAttemptId", aid)
+                ref = child.get("referenceId")
+                captured = attempt.get("verifiedCapturedPaise")
+                if (attempt.get("customerId") != owner or attempt.get("paymentAttemptId") != aid
+                        or attempt.get("linkedOrderId") != oid or attempt.get("linkedOrderNumber") != number
+                        or attempt.get("status") != "PAYMENT_PAID" or attempt.get("referenceId") != ref
+                        or not isinstance(ref, str) or not re.fullmatch(r"WD-PAY-[A-Z0-9]{6,28}", ref)
+                        or attempt.get("verifiedProviderPaymentId") != child.get("providerPaymentId")
+                        or not attempt.get("verifiedProviderPaymentId")
+                        or captured != attempt.get("amountPaise") or captured != child.get("amountPaise")
+                        or attempt.get("currency") != "INR"
+                        or not order_keys.is_public_order_number(child.get("orderNumber", ""))):
+                    continue
+                try:
+                    amount = _whole(captured)
+                except ValueError:
+                    continue
+                if amount <= 0:
+                    continue
+                related_payments.append(dict(reference=ref, order=child["orderNumber"], currency="INR",
+                    total=str(Decimal(amount) / Decimal(100)), paidAt=view._timestamp(attempt.get("verifiedAt") or child.get("createdAt"))))
+            if not page.get("LastEvaluatedKey"):
+                break
+            args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
+        else:
+            incomplete.append("relatedPayments")
+    except Exception:
+        incomplete.append("relatedPayments")
+    return related_requests, related_payments, incomplete
+
+
 def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None,
             attempts=None, invoices=None, documents=None, checkout=None):
     from . import f004_customer_view as view, order_keys
@@ -226,7 +312,13 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
                 request["application"] = json.loads(saved["applicationSnapshot"])
         reference = order.get("referenceId")
         refs = [reference] + [p["referenceId"] for p in payments[number]]
+        related_requests, related_payments, incomplete = _related_staff_records(
+            orders, submissions, attempts, owner=owner, oid=oid, number=number)
+        refs.extend(p["reference"] for p in related_payments)
         return dict(requests=history[number], invoices=payments[number], reference=reference,
+                    customerReference=order.get("customerUuid") or owner,
+                    relatedRequests=related_requests, relatedPayments=related_payments,
+                    relatedIncomplete=incomplete,
                     details=invoice_details(keys, attempts, invoices, owner, refs))
     ref = body.get("reference")
     require(any(r["reference"] == ref and (r["active"] or op in ("load", "status", "resume")) for r in history[number]))

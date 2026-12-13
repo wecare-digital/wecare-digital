@@ -17,6 +17,7 @@ import Footer from '../Footer';
 import PublicShare from '../PublicShare';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import WsNotionTheme from './WsNotionTheme';
+import StaffSessionRenewal from '../security/StaffSessionRenewal';
 
 /* Use the SAME BrandBadge as the public product heroes and legacy sign-in.
    Its BrandMark is the original S3 vector path with the embedded white
@@ -104,7 +105,7 @@ const WsAuthShell: React.FC<{
     <Authenticator.Provider>
       <WsAuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: WsBrandHeader } }>
-          { ( { signOut, user } ) => <>{ children( { signOut, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut, user } ) }</> }
         </Authenticator>
       </WsAuthGate>
     </Authenticator.Provider>

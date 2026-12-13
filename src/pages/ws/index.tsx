@@ -53,6 +53,7 @@ const LAUNCH: Launch[] = [
   { href: '/ws/collect', title: 'Collect', blurb: 'Custom invoices, receipts and the private Vault.', icon: CollectIcon },
   { href: '/ws/customers', title: 'Customers', blurb: 'Your people, their history and records.', icon: CustomersIcon },
   { href: '/ws/commerce', title: 'Commerce', blurb: 'Orders and transparent, image-free catalog prices.', icon: CommerceIcon },
+  { href: '/ws/request', title: 'Request', blurb: 'Order responses, applications, files and receipts.', icon: CollectIcon },
   { href: '/ws/settings', title: 'Settings', blurb: 'Your identity and account controls.', icon: SettingsIcon },
 ];
 

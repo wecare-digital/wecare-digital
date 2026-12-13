@@ -113,7 +113,8 @@ function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = fal
     { state === 'loading' && <p role="status">Checking your profile…</p> }
     { state === 'error' && <p role="alert">Your profile could not be loaded.</p> }
     { state === 'ready' && profile && <>
-      <div className="osf-linked"><span>Linked WhatsApp number</span><strong data-wc-no-translate="true">{ profile.phone }</strong></div>
+      <div className="osf-linked"><span>Verified WhatsApp number (read-only)</span><strong data-wc-no-translate="true">{ profile.phone }</strong></div>
+      <p className="osf-copy">This number identifies your customer account and cannot be changed in this form.</p>
       <CheckoutProfile accessToken={ token } mode="create" initial={ profile } saveLabel="Save details" subscribeCopy
         regionLabel={ editing ? 'Customer information' : 'Subscribe customer details' } patchOptionalDetails={ editing }
         onReady={ () => setState( 'saved' ) } onSessionExpired={ onExpired } onCancel={ onClose } />

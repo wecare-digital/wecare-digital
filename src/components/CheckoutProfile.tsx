@@ -37,6 +37,8 @@ interface Props {
   allowIdentityBootstrap?: boolean;
   initial?: {
     name?: string;
+    contactId?: string;
+    phone?: string;
     username?: string;
     firstName?: string;
     lastName?: string;
@@ -211,6 +213,14 @@ const CheckoutProfile: React.FC<Props> = ( {
         return;
       }
 
+      // The backend owns identity. A profile edit must never silently switch
+      // to a different contact or verified phone in the current session.
+      if ((initial?.contactId && reply.contactId !== initial.contactId)
+        || (initial?.phone && String(reply.phone || '').replace(/[^0-9]/g,'') !== initial.phone.replace(/[^0-9]/g,''))) {
+        onSaveFailure?.();
+        setMessage('Your verified customer identity could not be confirmed. Sign in again to continue.');
+        return;
+      }
       onReady( {
         contactId: String( reply.contactId || '' ),
         name: String( reply.name || '' ),
