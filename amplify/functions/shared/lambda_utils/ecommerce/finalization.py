@@ -423,6 +423,9 @@ def accept_paid(*, attempts, orders, keys, attempt, outcome, verified_captured_p
     # none and writes a byte-identical row) and outside the conflict comparison below.
     order.update(order_delivery.order_fields(attempt))
     order.update(_workspace_order_fields(attempt))
+    if attempt.get('linkedOrderId') and attempt.get('linkedOrderNumber'):
+        order['linkedOrderId'] = attempt['linkedOrderId']
+        order['linkedOrderNumber'] = attempt['linkedOrderNumber']
     if attempt.get('serviceKind'):
         order['serviceKind'] = str(attempt['serviceKind'])
     if attempt.get('vaultFileId'):
@@ -439,7 +442,8 @@ def accept_paid(*, attempts, orders, keys, attempt, outcome, verified_captured_p
             raise
         current = orders.get_item(Key={'orderId': outcome['orderId']}, ConsistentRead=True).get('Item') or {}
         if any(current.get(key) != order[key] for key in
-               ('customerId', 'paymentAttemptId', 'providerPaymentId', 'snapshotHash', 'orderNumber')):
+               ('customerId', 'paymentAttemptId', 'providerPaymentId', 'snapshotHash', 'orderNumber')) or any(
+                current.get(k) != order.get(k) for k in ('linkedOrderId', 'linkedOrderNumber')):
             raise ValueError('internal order association conflict')
     # A public number may now be returned. Its order record has actually committed.
     _stage(attempts, attempt['paymentAttemptId'], 'INTERNAL_ORDER_CREATED',

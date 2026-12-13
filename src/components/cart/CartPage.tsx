@@ -33,7 +33,7 @@ import {
   readCart, addItem, refreshCartLineDisplay, removeItem, selectSingleCartItem, isSingleCartItem, clearCart, toLineItems, availableVariantsForItem,
   needsVariantSelection, setVariant, setContribution, isContributionItem,
   basketFingerprint, cartRequiresDelivery,
-  serviceIntentFor, mergeClaimedLines, rememberServiceIntent,
+  serviceIntentFor, mergeClaimedLines, rememberServiceIntent, contributionOrderFor,
 } from '../../lib/cart';
 import { SERVICE_REFUSAL_MESSAGES, isServiceRefusal, postRequestIntent } from '../../lib/serviceRequests';
 import { SERVICE_PRODUCT_IDS, SERVICE_CHOICES } from '../../config/services';
@@ -48,6 +48,7 @@ import {
   CLAIM_NOT_SHOWN_MESSAGE,
 } from '../../lib/whatsappBasket';
 import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/contribution';
+import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
 /**
@@ -163,11 +164,14 @@ function cartFromContributionLink (): CartItem[] | null {
   if ( route.kind !== 'review' || !route.explicit || query.get( 'contribute' ) !== '1' ) return null;
   const choice = CONTRIBUTION_CHOICES[0];
   if ( !choice || choice.paise !== 30000 ) throw new Error( 'CONTRIBUTION_UNAVAILABLE' );
-  const next = setContribution( choice.variantId );
-  if ( next.length !== 1 || !isContributionItem( next[0] ) || next[0].variantId !== choice.variantId || next[0].quantity !== 1 ) {
+  const order = query.get( 'requestOrder' ) || undefined;
+  if ( order !== undefined && !isOrderNumber( order ) ) throw new Error( 'CONTRIBUTION_UNAVAILABLE' );
+  const next = setContribution( choice.variantId, order );
+  if ( next.length !== 1 || !isContributionItem( next[0] ) || next[0].variantId !== choice.variantId || next[0].quantity !== 1 || next[0].contributionOrderNumber !== order ) {
     throw new Error( 'CONTRIBUTION_SELECTION_FAILED' );
   }
   query.delete( 'contribute' );
+  query.delete( 'requestOrder' );
   const remaining = query.toString();
   window.history.replaceState( window.history.state, '', window.location.pathname
     + ( remaining ? '?' + remaining : '' ) + window.location.hash );
@@ -637,6 +641,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         if ( !live ) return;
         if ( basketFingerprint() !== fingerprint ) { setQuoteNotice( 'Your cart changed. Try again.' ); return; }
         const serviceIntent = serviceIntentFor( lines );
+        const requestOrderNumber = contributionOrderFor( lines );
         timeout = window.setTimeout( () => controller.abort(), 15000 );
         const requestQuote = () => fetch( PREPARE_CHECKOUT_URL, {
           method: 'POST',
@@ -644,7 +649,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           headers: { 'Content-Type': 'application/json',
             Authorization: `Bearer ${ session.accessToken }` },
           body: JSON.stringify( { action: 'quote', lineItems: lines,
-            ...( serviceIntent ? { serviceIntentId: serviceIntent } : {} ) } ),
+            ...( serviceIntent ? { serviceIntentId: serviceIntent } : {} ),
+            ...( requestOrderNumber ? { requestOrderNumber } : {} ) } ),
         } );
         let response = await requestQuote();
         let body = await response.json().catch( () => ( {} ) ) as Record<string, unknown>;
@@ -661,7 +667,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         quoteRetryAfterSave.current = false;
         // Do not reveal a late quote after its owning session has been cleared or replaced.
         if ( getSession()?.accessToken !== session.accessToken ) return;
-        const parsed = response.ok ? parseCheckoutQuote( body ) : null;
+        const candidate = response.ok ? parseCheckoutQuote( body ) : null;
+        const parsed = candidate && ( candidate.linkedOrderNumber || '' ) === requestOrderNumber ? candidate : null;
         if ( !parsed ) {
           savePayConsent.current = null;
           savedConsentReady.current = false;
@@ -882,6 +889,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
     {
       if ( !reviewedBasket || basketFingerprint() !== reviewedBasket || basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
       const serviceIntent = serviceIntentFor( lineItems );
+      const requestOrderNumber = contributionOrderFor( lineItems );
+      if ( basketFingerprint( lineItems ) !== reviewedBasket ) return { kind: 'QUOTE_CHANGED' };
       const services = lineItems.filter( line => SERVICE_PRODUCT_IDS.has( line.catalogReference.catalogItemId ) );
       const submit = SERVICE_CHOICES.find( choice => choice.kind === 'SUBMIT_REQUEST' )!;
       if ( !serviceIntent && services.length === 1 && services[ 0 ].quantity === 1
@@ -916,6 +925,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           // Phase O-1: only a services basket carries its intent id; every other body is
           // byte-identical to before.
           ...( serviceIntent ? { serviceIntentId: serviceIntent } : {} ),
+          ...( requestOrderNumber ? { requestOrderNumber } : {} ),
         } ),
       } );
 
@@ -1967,6 +1977,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               <div className="cart-details-panel">
                 <section className="cart-customer-summary" aria-labelledby="cart-customer-heading">
                   <h2 className="cart-panel-heading" id="cart-customer-heading">Customer details</h2>
+                  { quote?.linkedOrderNumber && <p>Linked to <strong data-wc-no-translate>{ quote.linkedOrderNumber }</strong></p> }
               {/* A returning customer's stored identity must remain visible when the
                   shipping address is missing. Non-shipping baskets omit the Deliver row;
                   physical baskets explicitly label an unsaved address. */}

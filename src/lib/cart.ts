@@ -35,6 +35,7 @@
 import { KNOWN_CATALOGUE_PRODUCT_IDS, SHOP_PRODUCTS } from '../content/shop';
 import type { ShopProduct, ShopVariant } from '../content/shop';
 import { CONTRIBUTION_PRODUCT_ID, contributionChoice } from '../config/contribution';
+import { isOrderNumber } from './paymentVocabulary';
 import { SERVICE_PRODUCT_IDS, serviceChoice, serviceByKind } from '../config/services';
 
 import { CART_KEY, CART_CHANGED_EVENT } from './cartStorage';
@@ -53,6 +54,7 @@ const MAX_CART_LINES = 100;
 const MAX_CART_QTY = 99;
 
 export interface CartItem {
+  contributionOrderNumber?: string;
   productId?: string;
   variantId?: string;
   /** The catalogue reference: the product's catalogue id. Never a price. */
@@ -254,6 +256,8 @@ function parseCart ( raw: string | null ): CartItem[] {
       ref,
       ...( item.productId ? { productId: String( item.productId ) } : {} ),
       ...( item.variantId ? { variantId: String( item.variantId ) } : {} ),
+      ...( item.productId === CONTRIBUTION_PRODUCT_ID && typeof item.contributionOrderNumber === 'string' && isOrderNumber( item.contributionOrderNumber )
+        ? { contributionOrderNumber: item.contributionOrderNumber } : {} ),
       slug: String( item?.slug || '' ),
       name: String( item?.name || '' ),
       formattedPrice: String( item?.formattedPrice || '' ),
@@ -484,12 +488,13 @@ export const isContributionItem = ( item: CartItem ): boolean =>
  *
  * Returns the updated cart, or the current one unchanged on reject.
  */
-export function setContribution ( variantId: string ): CartItem[] {
+export function setContribution ( variantId: string, orderNumber?: string ): CartItem[] {
   if ( !CONTRIBUTION_PRODUCT_ID ) return readCart();
   const choice = contributionChoice( variantId );
-  if ( !choice ) return readCart();
+  if ( !choice || ( orderNumber !== undefined && !isOrderNumber( orderNumber ) ) ) return readCart();
   const ref = `${CONTRIBUTION_PRODUCT_ID}:${choice.variantId}`;
   const selected: CartItem = {
+    ...( orderNumber ? { contributionOrderNumber: orderNumber } : {} ),
     productId: CONTRIBUTION_PRODUCT_ID,
     variantId: choice.variantId,
     // The shape `addItem` builds, so `removeItem` and the `key` prop work unchanged.
@@ -659,7 +664,8 @@ export function basketFingerprint ( items: CheckoutLineItem[] = toLineItems() ):
   // Two files can share a Vault SKU. Treat a changed service intent as a
   // changed basket, even if its product, quantity and displayed price match.
   const intent = serviceIntentFor( items );
-  return intent ? `${ base }|intent:${ intent }` : base;
+  const order = contributionOrderFor( items );
+  return intent ? `${ base }|intent:${ intent }` : order ? `${ base }|contribution-order:${ order }` : base;
 }
 
 /**
@@ -684,6 +690,16 @@ export function toLineItems ( items: CartItem[] = readCart() ): CheckoutLineItem
     .map( item => ( { catalogReference: { catalogItemId: item.productId || item.ref,
       ...( item.variantId ? { options: { variantId: item.variantId } } : {} ) },
       quantity: item.quantity } ) );
+}
+
+/** Context is only a selection hint; the server verifies the original order. */
+export function contributionOrderFor ( lines: CheckoutLineItem[] ): string {
+  if ( !hasWindow() || lines.length !== 1 || lines[0].quantity !== 1
+      || lines[0].catalogReference.catalogItemId !== CONTRIBUTION_PRODUCT_ID ) return '';
+  const rows = readCart();
+  if ( rows.length !== 1 || !isContributionItem( rows[0] ) || rows[0].quantity !== 1
+      || rows[0].variantId !== lines[0].catalogReference.options?.variantId ) return '';
+  return isOrderNumber( rows[0].contributionOrderNumber ) ? rows[0].contributionOrderNumber! : '';
 }
 
 /* ── Phase O-1 services: Submit Request / Request Amendment ─────────────────────────────────── */
