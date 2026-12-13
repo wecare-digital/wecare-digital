@@ -59,19 +59,32 @@ def _clean_text(value):
     return cleaned
 
 
-def _public_updates(raw):
+def attachment_ids(update):
+    if not isinstance(update, dict):
+        return []
+    raw = update.get("fileIds")
+    if not isinstance(raw, list):
+        raw = [update.get("fileId")]
+    return list(dict.fromkeys(x for x in raw[:10] if isinstance(x, str)
+                              and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", x)))
+
+
+def _public_updates(raw, *, full=False):
     if not isinstance(raw, list):
         return []
     result = []
-    for update in reversed(raw[-MAX_DISPLAY_UPDATES:]):
+    for update in reversed(raw if full else raw[-MAX_DISPLAY_UPDATES:]):
         if not isinstance(update, dict):
             continue
         text = _clean_text(update.get("text"))
         posted_at = _timestamp(update.get("postedAt"))
         if text and posted_at:
             public = {"text": text, "postedAt": posted_at}
-            if update.get("forms") or update.get("fileId"):
-                public.update(id=update["id"], forms=update.get("forms", []), fileId=update.get("fileId", ""))
+            ids = attachment_ids(update)
+            if update.get("forms") or ids:
+                public.update(id=update.get("id"), forms=update.get("forms", []), fileId=ids[0] if ids else "")
+                if len(ids) > 1:
+                    public["fileIds"] = ids
             result.append(public)
     return result
 

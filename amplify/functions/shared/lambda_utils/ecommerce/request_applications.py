@@ -247,11 +247,171 @@ def _related_staff_records(orders, submissions, attempts, *, owner, oid, number)
     return related_requests, related_payments, incomplete
 
 
+# Immutable reusable templates, within the existing CommerceKeys store. No scan
+# of financial keys and no mutable aliases: assignments keep their frozen form.
+_TEMPLATE_REGISTER = "REQUESTFORMREGISTRY#v1"
+_TEMPLATE_LIMIT = 100
+_TEMPLATE_BYTES = 240_000
+
+
+def template_library(keys):
+    from .f004_customer_view import _read
+    row = _read(keys, "orderId", _TEMPLATE_REGISTER)
+    entries = row.get("forms", [])
+    require(isinstance(entries, list) and len(entries) <= _TEMPLATE_LIMIT)
+    checked = []
+    versions = set()
+    for item in entries:
+        require(isinstance(item, dict) and isinstance(item.get("form"), dict))
+        form = publish(item["form"])
+        require(form == item["form"] and form["version"] not in versions)
+        versions.add(form["version"])
+        checked.append(dict(form=form, createdAt=_whole(item["createdAt"]),
+                            createdBy=label(item["createdBy"])))
+    revision = _whole(row.get("revision", 0))
+    require(revision >= 0 and bool(row) == (revision > 0))
+    return dict(forms=checked, revision=revision)
+
+
+def save_template(keys, raw, actor):
+    form = publish(raw)
+    old = template_library(keys)
+    if any(x["form"]["version"] == form["version"] for x in old["forms"]):
+        return old
+    entries = old["forms"] + [dict(form=form, createdAt=int(time.time()), createdBy=label(actor))]
+    require(len(entries) <= _TEMPLATE_LIMIT and len(json.dumps(entries).encode()) <= _TEMPLATE_BYTES)
+    revision = old["revision"]
+    if not revision:
+        keys.put_item(Item=dict(orderId=_TEMPLATE_REGISTER, kind="REQUEST_FORM_REGISTER_V1",
+                                revision=1, forms=entries), ConditionExpression="attribute_not_exists(orderId)")
+    else:
+        keys.update_item(Key={"orderId": _TEMPLATE_REGISTER},
+                         UpdateExpression="SET forms = :forms, revision = :next",
+                         ConditionExpression="#kind = :kind AND revision = :old",
+                         ExpressionAttributeNames={"#kind": "kind"},
+                         ExpressionAttributeValues={":forms": entries, ":next": revision+1, ":old": revision,
+                                                    ":kind": "REQUEST_FORM_REGISTER_V1"})
+    return dict(forms=entries, revision=revision+1)
+
+
+def _verified_request_kind(order, oid, row):
+    from . import f004_customer_view as view, website_submit_request as service
+    ref = row.get("submissionId")
+    if (not isinstance(ref, str) or row.get("customerId") != order.get("customerId")
+            or not order.get("customerId") or row.get("orderId") != oid
+            or row.get("orderNumber") != order.get("orderNumber")):
+        return None
+    if view.is_saved_website_track(row):
+        return ("Track", True)
+    if view._REQUEST_REFERENCE.fullmatch(ref):
+        activities = order.get("serviceActivities")
+        for activity in activities if isinstance(activities, list) else []:
+            if not isinstance(activity, dict):
+                continue
+            spec = service.SPECS.get(activity.get("serviceCode"))
+            if (spec and activity.get("flowSubmissionId") == ref
+                    and activity.get("paymentAttemptId") == row.get("paymentAttemptId")
+                    and ref.startswith(spec.reference_prefix + "-")
+                    and service.is_saved_website_request(row, spec)):
+                name = "Submit Application" if row.get("applicationSnapshot") and spec is service.SUBMIT else spec.label
+                return (name, True)
+    nonpaid = row.get("websiteNonpaymentService")
+    if (nonpaid in ("leave-review", "referral") and row.get("channel") == "website"
+            and row.get("source") == "website" and row.get("paymentRequired") is False
+            and row.get("paymentStatus") == "none" and not row.get("paymentAttemptId")
+            and isinstance(row.get("websiteNonpaymentFingerprint"), str)
+            and re.fullmatch(r"[a-f0-9]{64}", row["websiteNonpaymentFingerprint"])):
+        return ("Referral" if nonpaid == "referral" else "Leave Review", False)
+    return None
+
+
+def request_directory(keys, orders, submissions, cursor):
+    """Administrator-only paged history over the existing known flow indexes.
+    Index keys discover candidates; exact base reads establish order membership.
+    No note, phone, answers or document path leaves this directory projection.
+    """
+    from . import f004_customer_view as view, order_keys, website_submit_request as service
+    from lambda_utils import track_shipping_response, customer_ideas, referral_response
+    codes = list(dict.fromkeys([s.flow_code for s in service.SPECS.values()]
+                             + [track_shipping_response.FLOW_CODE, customer_ideas.FLOW_CODE, referral_response.FLOW_CODE]))
+    if cursor is None or cursor == "":
+        index, previous = 0, ""
+    else:
+        require(isinstance(cursor, dict) and set(cursor) == {"index", "submissionId"})
+        index, previous = cursor["index"], cursor["submissionId"]
+        require(type(index) is int and 0 <= index < len(codes) and isinstance(previous, str)
+                and len(previous) <= 128)
+    code = codes[index]
+    args = dict(IndexName="flowCode", KeyConditionExpression="flowCode = :code",
+                ExpressionAttributeValues={":code": code}, ProjectionExpression="submissionId",
+                Select="SPECIFIC_ATTRIBUTES", Limit=30)
+    if previous:
+        args["ExclusiveStartKey"] = {"flowCode": code, "submissionId": previous}
+    page = submissions.query(**args)
+    rows = []
+    seen = set()
+    for candidate in page.get("Items", []):
+        sid = candidate.get("submissionId")
+        if not isinstance(sid, str) or not sid or len(sid)>128 or sid in seen:
+            continue
+        seen.add(sid)
+        row = view._read(submissions, "submissionId", sid)
+        if row.get("flowCode") != code or row.get("submissionId") != sid:
+            continue
+        oid, number = row.get("orderId"), row.get("orderNumber")
+        if not isinstance(oid, str) or not oid or not order_keys.is_public_order_number(number):
+            continue
+        mapped = view._read(keys, "orderId", order_keys.ORDER_NUMBER_PREFIX + number).get("orderIdRef")
+        if mapped != oid:
+            continue
+        order = view._read(orders, "orderId", oid)
+        if order.get("orderNumber") != number:
+            continue
+        kind = _verified_request_kind(order, oid, row)
+        if kind:
+            rows.append(dict(reference=sid, service=kind[0], canRespond=kind[1],
+                             order=number, customer=order.get("customerUuid") or order["customerId"],
+                             status=str(row.get("status") or "")[:50], createdAt=view._timestamp(row.get("createdAt"))))
+    last = page.get("LastEvaluatedKey")
+    if last:
+        require(last.get("flowCode") == code and isinstance(last.get("submissionId"), str))
+        next_cursor = dict(index=index, submissionId=last["submissionId"])
+    else:
+        next_cursor = dict(index=index+1, submissionId="") if index+1 < len(codes) else None
+    return dict(rows=rows, cursor=next_cursor, flow=code)
+
+
+def _audit(row):
+    from . import f004_customer_view as view
+    result = []
+    raw = row.get(view.UPDATE_FIELD)
+    for update in reversed(raw if isinstance(raw, list) else []):
+        if not isinstance(update, dict):
+            continue
+        stamp = view._timestamp(update.get("postedAt"))
+        rid = update.get("id")
+        if not stamp or not isinstance(rid, str) or not view._UPDATE_ID.fullmatch(rid):
+            continue
+        result.append(dict(response=rid, postedAt=stamp, actor=str(update.get("postedBy") or "Unknown")[:150],
+                           forms=[f.get("version") for f in update.get("forms", []) if isinstance(f, dict) and isinstance(f.get("version"), str)],
+                           files=view.attachment_ids(update)))
+    return result
+
+
 def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None,
             attempts=None, invoices=None, documents=None, checkout=None):
     from . import f004_customer_view as view, order_keys
     require(isinstance(body, dict) and bool(actor) != bool(customer))
     op = body.get("op")
+    if actor and op == "directory":
+        require(set(body) <= {"action", "op", "cursor"})
+        return request_directory(keys, orders, submissions, body.get("cursor"))
+    if actor and op == "form-library":
+        require(set(body) <= {"action", "op"})
+        return template_library(keys)
+    if actor and op == "save-form-template":
+        require(set(body) <= {"action", "op", "form"})
+        return save_template(keys, body.get("form"), actor)
     if actor and op == "uploads":
         if body.get("source") == "documents":
             return document_page(documents, body.get("cursor"))
@@ -262,8 +422,21 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
     order = view._read(orders, "orderId", oid)
     owner = order.get("customerId")
     require(owner and order.get("orderNumber") == number and (actor or owner == customer))
-    history, payments = view.history(keys, orders, submissions, owner, [number])
+    # Exact historical references remain usable beyond the recent-view limit.
     if actor and op == "read":
+        selected = body.get("reference")
+        if selected:
+            require(isinstance(selected, str) and len(selected) <= 128)
+            saved = view._read(submissions, "submissionId", selected)
+            kind = _verified_request_kind(order, oid, saved)
+            require(saved.get("submissionId") == selected and kind and kind[1])
+            exact = view._public_request(saved, selected)
+            exact["updates"] = view._public_updates(saved.get(view.UPDATE_FIELD), full=True)
+            exact["audit"] = _audit(saved)
+            history = {number: [exact]}
+            payments = {number: view.f004_paid_activities.payments(order)}
+        else:
+            history, payments = view.history(keys, orders, submissions, owner, [number])
         for request in history[number]:
             saved = view._read(submissions, "submissionId", request["reference"])
             if (saved.get("applicationSnapshot") and saved.get("customerId") == owner
@@ -280,9 +453,11 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
                     relatedIncomplete=incomplete,
                     details=invoice_details(keys, attempts, invoices, owner, refs))
     ref = body.get("reference")
-    require(any(r["reference"] == ref and (r["active"] or op in ("load", "status", "resume")) for r in history[number]))
+    require(isinstance(ref, str) and len(ref) <= 128)
     row = view._read(submissions, "submissionId", ref)
-    require(row.get("customerId") == owner and row.get("orderId") == oid)
+    kind = _verified_request_kind(order, oid, row)
+    require(row.get("submissionId") == ref and kind and kind[1])
+    require(view._public_request(row, ref)["active"] or op in ("load", "status", "resume"))
     rid = body.get("response")
     require(isinstance(rid, str) and view._UPDATE_ID.fullmatch(rid))
     if actor:
@@ -291,16 +466,24 @@ def execute(body, keys, orders, submissions, vault, *, actor=None, customer=None
         require(isinstance(raw, list) and len(raw) <= 3)
         forms = [publish(f) for f in raw]
         require(len(set(f["version"] for f in forms)) == len(forms))
-        file_id = body.get("fileId") or ""
-        if file_id:
-            require(isinstance(file_id, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", file_id))
+        legacy = body.get("fileId") or ""
+        file_ids = body.get("fileIds", [legacy] if legacy else [])
+        require(not ("fileIds" in body and legacy) and isinstance(file_ids, list)
+                and len(file_ids) <= 10)
+        require(all(isinstance(x, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", x) for x in file_ids)
+                and len(set(file_ids)) == len(file_ids))
+        for file_id in file_ids:
             file = vault.get_item(Key={"fileId": file_id}, ConsistentRead=True,
                                   ProjectionExpression="fileId, ownerCustomerId, #state, orderNumber, orderId",
                                   ExpressionAttributeNames={"#state": "status"}).get("Item") or {}
-            require(file.get("ownerCustomerId") == owner and file.get("status") == "active"
+            require(file.get("fileId", file_id) == file_id
+                    and file.get("ownerCustomerId") == owner and file.get("status") == "active"
                     and file.get("orderNumber", number) == number and file.get("orderId", oid) == oid)
+        attachments = dict(forms=forms, fileId=file_ids[0] if file_ids else "")
+        if len(file_ids)>1:
+            attachments["fileIds"] = file_ids
         view.publish_update(submissions, row, dict(id=rid, text=body.get("text")),
-                            int(time.time()), actor=actor, attachments=dict(forms=forms, fileId=file_id))
+                            int(time.time()), actor=actor, attachments=attachments)
         return {"published": True}
     require(op in ("load", "save", "quote", "pay", "status", "resume"))
     updates = row.get(view.UPDATE_FIELD) or []

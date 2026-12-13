@@ -12,13 +12,14 @@ import RequestDropDocsIndex from './RequestDropDocsIndex';
 import { useUserRole } from '../../../hooks/useUserRole';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { servicePaymentLabel } from '../../orders/CustomerOrderRequests';
+import { servicePaymentLabel, vaultAttachmentIds } from '../../orders/CustomerOrderRequests';
 import { isOrderNumber } from '../../../lib/paymentVocabulary';
 
 type RecordView = {
   details: { reference: string; number: string; currency: string; total: string }[];
   requests: (CustomerRequest & {
     application?: { reference: string; form: Template; answers: (string | boolean)[] };
+    audit?: {response:string;postedAt:number;actor:string;forms:string[];files:string[]}[];
   })[];
   invoices: ServicePayment[];
   reference?: string;
@@ -39,7 +40,10 @@ type Upload = {
   request?: string;
   size?: number;
 };
-type Template = { title: string; fields: Field[] };
+type Template = { title: string; fields: Field[]; version?: string };
+type TemplateEntry = {form:Template;createdAt:number;createdBy:string};
+type DirectoryCursor = {index:number;submissionId:string};
+type DirectoryRow = {reference:string;service:string;canRespond:boolean;order:string;customer:string;status:string;createdAt:number|null};
 async function request<T>(body: object): Promise<T> {
   const result = await authFetch(API_BASE + '/ecommerce/checkout', {
     method: 'POST',
@@ -140,8 +144,43 @@ function Documents({ compact }: { compact: boolean }) {
   );
 }
 
+function RequestDirectory({open}: {open:(row:DirectoryRow)=>void}) {
+  const [rows,setRows]=useState<DirectoryRow[]>([]);
+  const [cursor,setCursor]=useState<DirectoryCursor | null | ''>('');
+  const [busy,setBusy]=useState(false);
+  const [status,setStatus]=useState('');
+  const [filter,setFilter]=useState('');
+  const flight=React.useRef(false);
+  const load=async()=>{
+    if(flight.current || cursor===null)return;
+    flight.current=true;setBusy(true);setStatus('');
+    try {
+      const page=await request<{rows:DirectoryRow[];cursor:DirectoryCursor|null;flow:string}>({op:'directory',cursor});
+      setRows(old=>[...new Map([...old,...page.rows].map(row=>[row.reference,row])).values()]);
+      setCursor(page.cursor);setStatus(page.cursor?'More history available.':'End of request history.');
+    }catch{setStatus('Request history unavailable. Try again.');}
+    finally{flight.current=false;setBusy(false);}
+  };
+  return <section><h2>All Requests</h2>
+    <p>Order-linked website request history, including completed cases. Drop Docs and linked receipt records are available in their existing sections.</p>
+    <input aria-label="Filter loaded requests" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter loaded requests" />
+    <Button type="button" disabled={busy||cursor===null} onClick={()=>void load()}>{busy?'Loading…':cursor===''?'Load request history':'Load next page'}</Button>
+    <p role="status">{status}</p>
+    <Table<DirectoryRow> keyField="reference" ariaLabel="All order-linked requests" appearance="workspace"
+      data={rows.filter(row=>[row.reference,row.order,row.customer,row.service,row.status].join(' ').toLowerCase().includes(filter.toLowerCase()))}
+      columns={[{key:'reference',header:'Request reference'},{key:'service',header:'Service'},
+        {key:'order',header:'Order'},{key:'customer',header:'Customer'},{key:'status',header:'Status'},
+        {key:'createdAt',header:'Created',render:row=>row.createdAt?new Date(row.createdAt*1000).toLocaleString('en-IN'):'Not recorded'},
+        {key:'open',header:'Action',render:row=><Button type="button" variant="secondary" onClick={()=>open(row)}>Open</Button>}]}/>
+  </section>;
+}
+
 function Reply({ order, reference, reload }: { order: string; reference: string; reload: () => void }) {
   const [forms, setForms] = useState<Template[]>([]);
+  const [library,setLibrary]=useState<TemplateEntry[]>([]);
+  const [libraryMessage,setLibraryMessage]=useState('');
+  const [template,setTemplate]=useState('');
+  const [vaultIds,setVaultIds]=useState<string[]>(['']);
   const [message, setMessage] = useState('');
   const id = React.useRef('');
   const publish = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -156,7 +195,7 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
         reference,
         response: id.current,
         text: data.get('reply'),
-        fileId: data.get('vault'),
+        fileIds: vaultIds.map(value=>value.trim()).filter(Boolean),
         forms,
       });
       setMessage('Published');
@@ -175,16 +214,33 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
           Customer-visible response
           <textarea name="reply" maxLength={500} required />
         </label>
-        <label>
-          Existing customer Vault file ID (optional)
-          <input name="vault" />
-        </label>
+        <fieldset><legend>Existing customer Vault files (optional)</legend>
+          {vaultIds.map((value,index)=><div key={index}>
+            <input aria-label={'Vault file ID '+(index+1)} value={value} maxLength={100}
+              onChange={e=>setVaultIds(old=>old.map((item,i)=>i===index?e.target.value:item))}/>
+            <Button type="button" variant="secondary" onClick={()=>setVaultIds(old=>old.filter((_,i)=>i!==index))}>Remove file</Button>
+          </div>)}
+          <Button type="button" disabled={vaultIds.length>=10} onClick={()=>setVaultIds(old=>[...old,''])}>Attach another Vault file</Button>
+        </fieldset>
         <p>
           Existing Vault access terms apply.{' '}
           <a href="/workspace/payments?view=vault" target="_blank" rel="noreferrer">
             Manage Vault files
           </a>
         </p>
+        <fieldset><legend>Reusable custom forms</legend>
+          <Button type="button" variant="secondary" onClick={()=>void request<{forms:TemplateEntry[]}>({op:'form-library'}).then(result=>{setLibrary(result.forms);setLibraryMessage(result.forms.length?'Choose a saved form version.':'No saved templates.');}).catch(()=>setLibraryMessage('Form library unavailable.'))}>Load form library</Button>
+          <select aria-label="Saved form version" value={template} onChange={e=>setTemplate(e.target.value)}>
+            <option value="">Choose a saved form</option>
+            {library.map(item=><option key={item.form.version} value={item.form.version}>{item.form.title} · {item.form.version?.slice(0,12)}</option>)}
+          </select>
+          <Button type="button" disabled={forms.length>=3||!library.some(item=>item.form.version===template)} onClick={()=>{
+            const item=library.find(value=>value.form.version===template);
+            if(item)setForms(old=>[...old,{title:item.form.title,fields:item.form.fields.map(field=>({...field,options:[...field.options]}))}]);
+          }}>Use saved form</Button>
+          <p role="status">{libraryMessage}</p>
+          {library.find(item=>item.form.version===template) && <p>Saved by {library.find(item=>item.form.version===template)?.createdBy}</p>}
+        </fieldset>
         {forms.map((form, i) => {
           const edit = (patch: Partial<Template>) =>
             setForms(forms.map((v, j) => (i === j ? { ...v, ...patch } : v)));
@@ -266,6 +322,7 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
               >
                 Add field
               </Button>
+              <Button type="button" variant="secondary" disabled={!form.title.trim()||!form.fields.length} onClick={()=>void request<{forms:TemplateEntry[]}>({op:'save-form-template',form}).then(result=>{setLibrary(result.forms);setLibraryMessage('Immutable template version saved.');}).catch(()=>setLibraryMessage('Could not save the template. Check fields or reload the library.'))}>Save reusable version</Button>
               <Button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
                 Remove form
               </Button>
@@ -292,6 +349,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
   const router = useRouter();
   const [order, setOrder] = useState('');
   const [record, setRecord] = useState<RecordView>();
+  const [selectedReference,setSelectedReference]=useState('');
   const [status, setStatus] = useState('');
   const [epoch, setEpoch] = useState(0);
   const generation = React.useRef(0);
@@ -299,21 +357,22 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
   React.useEffect(() => {
     if (!router.isReady || typeof currentOrder !== 'string' || !isOrderNumber(currentOrder)) return;
     generation.current++;
-    setOrder(currentOrder); setRecord(undefined); setStatus('');
+    setOrder(currentOrder); setRecord(undefined); setSelectedReference(''); setStatus('');
   }, [router.isReady, currentOrder]);
   React.useEffect(() => () => { generation.current++; }, []);
-  const load = async () => {
-    if (!isOrderNumber(order.trim().toUpperCase())) { setStatus('Enter a valid order number.'); return; }
+  const load = async (targetOrder=order, targetReference=selectedReference) => {
+    if (!isOrderNumber(targetOrder.trim().toUpperCase())) { setStatus('Enter a valid order number.'); return; }
     const ticket = ++generation.current;
     setRecord(undefined);
     setStatus('Loading…');
     try {
-      const number = order.trim().toUpperCase();
-      const next = await request<RecordView>({ op: 'read', order: number });
+      const number = targetOrder.trim().toUpperCase();
+      const next = await request<RecordView>({ op: 'read', order: number, ...(targetReference?{reference:targetReference}:{}) });
       if (generation.current !== ticket) return;
       setRecord(next);
       setEpoch(n => n + 1);
       setOrder(number);
+      setSelectedReference(targetReference);
       setStatus('');
     } catch {
       if (generation.current === ticket) setStatus('Order unavailable. Check the number and administrator access.');
@@ -323,10 +382,12 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
     <section className="request-workspace" aria-label="Request management">
       <h1>Request</h1>
       <nav aria-label="Request operations"><Link href={compact ? '/ws/commerce' : '/workspace/commerce?view=orders'}>Orders</Link>{' · '}<Link href={compact ? '/ws/collect?view=vault' : '/workspace/vault'}>Vault files and publication</Link>{' · '}<Link href={compact ? '/ws/collect?view=log' : '/workspace/payments?view=ledger'}>Receipt records</Link></nav>
+      <RequestDirectory open={row=>{setOrder(row.order);setSelectedReference(row.canRespond?row.reference:'');void load(row.order,row.canRespond?row.reference:'');}} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          void load();
+          setSelectedReference('');
+          void load(order,'');
         }}
       >
         <label>
@@ -339,6 +400,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
             onChange={(e) => {
               generation.current++;
               setRecord(undefined);
+              setSelectedReference('');
               setOrder(e.target.value.toUpperCase());
             }}
           />
@@ -379,7 +441,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
               {key:'createdAt',header:'Created',render:row => row.createdAt ? new Date(row.createdAt * 1000).toLocaleString('en-IN') : 'Not recorded'}
             ]} />}
           {Boolean(record.relatedIncomplete?.length) && <p role="status">Some linked records could not be loaded completely. Recent verified results are shown; use the original records in Orders or Collect for further review.</p>}
-          <h2>Recent requests</h2>
+          <h2>{selectedReference?'Selected historical request':'Recent requests'}</h2>
           {!record.requests.length && <p>No recent requests found.</p>}
           {record.requests.map((r) => (
             <article key={r.reference}>
@@ -409,10 +471,11 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
                       {f.title} · {f.version}
                     </p>
                   ))}
-                  {u.fileId && <p>Vault · {u.fileId}</p>}
+                  {vaultAttachmentIds(u).map(fileId=><p key={fileId}>Vault · {fileId}</p>)}
                 </blockquote>
               ))}
-              {r.active && <Reply order={order} reference={r.reference} reload={load} />}
+              {r.audit && <details><summary>Response audit history</summary><Table keyField="response" ariaLabel="Response audit history" appearance="workspace" data={r.audit} columns={[{key:'response',header:'Response'},{key:'actor',header:'Published by'},{key:'postedAt',header:'Published',render:row=>new Date(row.postedAt*1000).toLocaleString('en-IN')},{key:'forms',header:'Form versions',render:row=>row.forms.join(', ')},{key:'files',header:'Vault files',render:row=>row.files.join(', ')}]}/></details>}
+              {r.active && <Reply order={order} reference={r.reference} reload={()=>void load(order,selectedReference)} />}
             </article>
           ))}
         </section>

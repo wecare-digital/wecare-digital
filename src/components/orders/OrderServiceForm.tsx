@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Button from '../ui/Button';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
-import CustomerOrderRequests, { assignedApplications, type CustomerRequest } from './CustomerOrderRequests';
+import CustomerOrderRequests, { assignedApplications, vaultAttachmentIds, type CustomerRequest } from './CustomerOrderRequests';
 import Application from './RequestApplication';
 import { requestHref } from '../../lib/orderActionRoute';
 import ActionLink from '../ui/ActionLink';
@@ -178,8 +178,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, selecti
   </OrderServiceFrame>;
   if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault" orderNumber={ linked || undefined }>
     <VaultOrderDirectory key={ token + ':' + linked } token={ token } orderNumber={ linked || undefined } selectionRef={ selectionRef }
-      attachedIds={ linked ? ( requestsByOrder[ linked ] || [] ).flatMap( request => request.updates.flatMap( update =>
-        typeof update.fileId === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test( update.fileId ) ? [update.fileId] : [] ) ) : [] }
+      attachedIds={ linked ? ( requestsByOrder[ linked ] || [] ).flatMap( request => request.updates.flatMap( vaultAttachmentIds ) ) : [] }
       historyReady={ !linked || Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) } onExpired={ onExpired } onClose={ onClose } />
   </OrderServiceFrame>;
   if ( action === 'referral' ) return <OrderServiceFrame title="Referral" orderNumber={ linked || undefined } heading="Share a referral">

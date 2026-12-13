@@ -16,7 +16,12 @@ export function servicePaymentLabel ( sku: string, application = false ): string
 type History = { rows: Record<string, CustomerRequest[]>; payments: Record<string, ServicePayment[]>; trackUnavailable: Record<string, boolean> };
 const EMPTY: History = { rows: {}, payments: {}, trackUnavailable: {} };
 
-type CustomerUpdate = { id?: string; forms?: FormSpec[]; fileId?: string; text: string; postedAt: number };
+type CustomerUpdate = { id?: string; forms?: FormSpec[]; fileId?: string; fileIds?: string[]; text: string; postedAt: number };
+
+export function vaultAttachmentIds(update: Pick<CustomerUpdate,'fileId'|'fileIds'>): string[] {
+  const raw=Array.isArray(update.fileIds)?update.fileIds:[update.fileId];
+  return [...new Set(raw.slice(0,10).filter((value):value is string=>typeof value==='string' && /^[A-Za-z0-9_-]{1,100}$/.test(value)))];
+}
 export type CustomerRequest = {
   reference: string;
   status: string;
@@ -152,7 +157,7 @@ export default function CustomerOrderRequests ( {
           { request.updates.map( ( update, index ) => <li key={ `${update.postedAt}-${index}` }>
             <RequestTime value={ update.postedAt } />
             <p>{ update.text }</p>
-            { application?.order && update.fileId && /^[A-Za-z0-9_-]{1,120}$/.test( update.fileId ) && <ActionLink href={ requestHref( { action: 'vault', order: application.order, ref: update.fileId } ) }>View Vault file and access terms</ActionLink> }
+            { application?.order && vaultAttachmentIds(update).map((fileId,i)=><ActionLink key={fileId} href={ requestHref( { action: 'vault', order: application.order!, ref: fileId } ) }>View Vault file {i+1} and access terms</ActionLink>) }
             { application?.order && assignedApplications( [{ ...request, updates: [update] }] ).map( item =>
               <ActionLink key={ item.ref } href={ requestHref( { action: 'submit-application', order: application.order!, ref: item.ref } ) }>
                 Submit Application · { item.form.title }
