@@ -1,4 +1,5 @@
 import { fetchInvoiceUrl } from './customerInvoice';
+import type { LinkedReceipt } from './customerLinkedReceipts';
 
 const MAX_BYTES = 64 * 1024 * 1024;
 const MAX_FILES = 100;
@@ -109,7 +110,7 @@ async function readBoundedPng(response: Response, remaining: number): Promise<Ui
  * as complete, no credentials are sent to the media bucket, and no invoice is regenerated. */
 export async function collectOrderInvoiceArchive(
   token: string, orderNumber: string, originalRef: string, originalDate: number,
-  refs: string[], signal: AbortSignal,
+  refs: string[], signal: AbortSignal, linked: readonly LinkedReceipt[] = [],
 ): Promise<ArchiveResult> {
   if (!refs.length) return { kind: 'none' };
   if (refs.length > MAX_FILES) return { kind: 'too-large' };
@@ -117,6 +118,10 @@ export async function collectOrderInvoiceArchive(
       new Set(refs).size !== refs.length ||
       refs.some(ref => ref !== '' && !/^WD-PAY-[A-Z0-9]{6,28}$/.test(ref))) return { kind: 'failed' };
   const entries: Entry[] = [];
+  const childByRef = new Map(linked.map(row=>[row.referenceId,row]));
+  if (childByRef.size!==linked.length || linked.some(row=>!/^WD-PAY-[A-Z0-9]{6,28}$/.test(row.referenceId)
+    || !/^[A-Z0-9-]{8,20}$/.test(row.orderNumber) || row.orderNumber===orderNumber
+    || !Number.isSafeInteger(row.createdAt) || row.createdAt<=0)) return {kind:'failed'};
   let remaining = MAX_BYTES;
   try {
     for (const ref of refs) {
@@ -124,7 +129,9 @@ export async function collectOrderInvoiceArchive(
       // user-initiated action; no automated retries or rate-limit bypass.
       await new Promise<void>(resolve => setTimeout(resolve, 275));
       if (signal.aborted) return { kind: 'failed' };
-      const grant = await fetchInvoiceUrl(token, originalRef, originalDate, ref || undefined, signal);
+      const child = childByRef.get(ref);
+      const grant = child ? await fetchInvoiceUrl(token, child.referenceId, child.createdAt, undefined, signal)
+        : await fetchInvoiceUrl(token, originalRef, originalDate, ref || undefined, signal);
       if (grant.kind === 'expired') return { kind: 'expired' };
       if (grant.kind === 'none') return { kind: 'none' };
       if (grant.kind !== 'ok' || signal.aborted) return { kind: 'failed' };
@@ -135,7 +142,8 @@ export async function collectOrderInvoiceArchive(
       const data = await readBoundedPng(response, remaining);
       if (data === null) return { kind: 'too-large' };
       remaining -= data.length;
-      entries.push({ name: 'invoice-' + orderNumber + (ref ? '-' + ref : '') + '.png', data });
+      entries.push({ name: child ? 'invoice-' + child.orderNumber + '-' + child.referenceId + '.png'
+        : 'invoice-' + orderNumber + (ref ? '-' + ref : '') + '.png', data });
     }
     if (signal.aborted) return { kind: 'failed' };
     return { kind: 'ok', blob: buildInvoiceZip(entries), filename: 'invoices-' + orderNumber + '.zip' };

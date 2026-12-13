@@ -238,53 +238,11 @@ def _related_staff_records(orders, submissions, attempts, *, owner, oid, number)
             incomplete.append("relatedRequests")
     except Exception:
         incomplete.append("relatedRequests")
-    try:
-        args = dict(IndexName="customerId-createdAt-index",
-                    KeyConditionExpression="customerId = :owner", ExpressionAttributeValues={":owner": owner},
-                    ProjectionExpression="orderId", Select="SPECIFIC_ATTRIBUTES", ScanIndexForward=False, Limit=50)
-        seen = set()
-        for _ in range(4):
-            page = orders.query(**args)
-            for item in page.get("Items", []):
-                child_id = item.get("orderId")
-                if not isinstance(child_id, str) or child_id in seen or child_id == oid:
-                    continue
-                seen.add(child_id)
-                child = view._read(orders, "orderId", child_id)
-                if (child.get("customerId") != owner or child.get("orderId") != child_id
-                        or child.get("linkedOrderId") != oid or child.get("linkedOrderNumber") != number):
-                    continue
-                aid = child.get("paymentAttemptId")
-                if not isinstance(aid, str) or not aid:
-                    continue
-                attempt = view._read(attempts, "paymentAttemptId", aid)
-                ref = child.get("referenceId")
-                captured = attempt.get("verifiedCapturedPaise")
-                if (attempt.get("customerId") != owner or attempt.get("paymentAttemptId") != aid
-                        or attempt.get("linkedOrderId") != oid or attempt.get("linkedOrderNumber") != number
-                        or attempt.get("status") != "PAYMENT_PAID" or attempt.get("referenceId") != ref
-                        or not isinstance(ref, str) or not re.fullmatch(r"WD-PAY-[A-Z0-9]{6,28}", ref)
-                        or attempt.get("verifiedProviderPaymentId") != child.get("providerPaymentId")
-                        or not attempt.get("verifiedProviderPaymentId")
-                        or captured != attempt.get("amountPaise") or captured != child.get("amountPaise")
-                        or attempt.get("currency") != "INR"
-                        or not order_keys.is_public_order_number(child.get("orderNumber", ""))):
-                    continue
-                try:
-                    amount = _whole(captured)
-                except ValueError:
-                    continue
-                if amount <= 0:
-                    continue
-                related_payments.append(dict(reference=ref, order=child["orderNumber"], currency="INR",
-                    service="Subscribe" if attempt.get("subscriptionVersion") == "subscribe-v1" else "Contribute",
-                    total=str(Decimal(amount) / Decimal(100)), paidAt=view._timestamp(attempt.get("verifiedAt") or child.get("createdAt"))))
-            if not page.get("LastEvaluatedKey"):
-                break
-            args["ExclusiveStartKey"] = page["LastEvaluatedKey"]
-        else:
-            incomplete.append("relatedPayments")
-    except Exception:
+    rows, complete = view.linked_receipts(orders, attempts, owner, oid, number)
+    related_payments = [dict(reference=row["referenceId"], order=row["orderNumber"],
+                             currency=row["currency"], total=str(Decimal(row["amountPaise"]) / Decimal(100)),
+                             paidAt=row["paidAt"], service=row["service"]) for row in rows]
+    if not complete:
         incomplete.append("relatedPayments")
     return related_requests, related_payments, incomplete
 

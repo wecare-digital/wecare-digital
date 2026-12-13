@@ -222,3 +222,53 @@ def test_document_page_keeps_rejected_rows_without_download_capability():
     assert result["cursor"] == "next"
     assert result["rows"][0]["status"] == "rejected"
     assert "private" not in str(result)
+
+
+def test_linked_receipts_prove_customer_parent_capture_and_child_grant():
+    from lambda_utils.ecommerce import paid_subscribe as sub, express_policy as policy
+    class Orders(Table):
+        def query(self, **kwargs):
+            assert kwargs["KeyConditionExpression"] == "customerId = :owner"
+            assert kwargs["ExpressionAttributeValues"] == {":owner": OWNER}
+            return self.pages.pop(0) if self.pages else {"Items": []}
+    def purchase(index, subscription):
+        aid, oid = "attempt-"+str(index), "purchase-"+str(index)
+        number = "WD-ORD-ABCD234" + str(index+2)
+        ref = "WD-PAY-LINKED" + str(index)
+        amount = 8067 if subscription else 30000
+        meta = dict(linkedOrderId=OID, linkedOrderNumber=NUMBER)
+        if subscription: meta["subscriptionVersion"] = sub.VERSION
+        snapshot = dict(customer=OWNER, pricingMetadata=meta, items=[dict(
+            productId=sub.PRODUCT_ID if subscription else policy.CONTRIBUTE_PRODUCT_ID,
+            variantId=sub.SKU if subscription else policy.CONTRIBUTE_VARIANT_ID,
+            quantity=1, unitPricePaise=2500 if subscription else 30000)])
+        common = dict(customerId=OWNER, linkedOrderId=OID, linkedOrderNumber=NUMBER,
+                      referenceId=ref, amountPaise=amount, currency="INR",
+                      paymentAttemptId=aid, purchasedSnapshot=snapshot, snapshotHash="fixture-"+str(index))
+        attempt = dict(common,status="PAYMENT_PAID",contactId="synthetic-contact",
+                       verifiedCapturedPaise=amount,verifiedProviderPaymentId="pay-"+str(index),paidAt=1010+index)
+        if subscription: attempt["subscriptionVersion"]=sub.VERSION
+        return dict(common,orderId=oid,orderNumber=number,createdAt=1020+index,
+                    providerPaymentId=attempt["verifiedProviderPaymentId"]),attempt
+    child1,attempt1=purchase(1,True)
+    child2,attempt2=purchase(2,False)
+    foreign,foreign_attempt=purchase(3,True)
+    foreign["customerId"]="other"
+    changed,changed_attempt=purchase(4,False)
+    changed_attempt["linkedOrderId"]="wrong-order"
+    rows=[child1,child2,foreign,changed]
+    parent=dict(orderId=OID,customerId=OWNER,orderNumber=NUMBER)
+    keys=Table({order_keys.ORDER_NUMBER_PREFIX+NUMBER:{"orderIdRef":OID}})
+    orders=Orders({OID:parent,**{x["orderId"]:x for x in rows}},
+                  pages=[{"Items":[{"orderId":x["orderId"]} for x in rows]}])
+    attempts=Table({x["paymentAttemptId"]:x for x in [attempt1,attempt2,foreign_attempt,changed_attempt]})
+    got=view.linked_receipts_for_order(keys,orders,attempts,OWNER,NUMBER)
+    assert got["complete"] and got["orderNumber"]==NUMBER
+    assert [(x["service"],x["amountPaise"],x["createdAt"]) for x in got["linkedReceipts"]]==[
+        ("Contribute",30000,1022),("Subscribe",8067,1021)]
+    assert all("customerId" not in x and "paymentAttemptId" not in x for x in got["linkedReceipts"])
+    assert foreign["paymentAttemptId"] not in attempts.reads
+    with pytest.raises(ValueError):
+        view.linked_receipts_for_order(keys,orders,attempts,"foreign",NUMBER)
+    orders.pages=[{"Items":[],"LastEvaluatedKey":{"orderId":"another","customerId":OWNER,"createdAt":1000}} for _ in range(4)]
+    assert view.linked_receipts_for_order(keys,orders,attempts,OWNER,NUMBER)["complete"] is False

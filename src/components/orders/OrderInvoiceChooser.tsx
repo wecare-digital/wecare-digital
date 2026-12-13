@@ -4,6 +4,8 @@ import { parsePayments, servicePaymentLabel, type ServicePayment } from './Custo
 import { formatPaiseINR } from '../../lib/money';
 import { collectOrderInvoiceArchive, downloadInvoiceArchive } from '../../lib/orderInvoiceArchive';
 import Checkbox from '../ui/Checkbox';
+import { fetchLinkedReceipts, type LinkedReceipt } from '../../lib/customerLinkedReceipts';
+import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 
 type Props = {
   orderNumber: string; originalRef: string; originalDate: number | null; originalAmount: number | null;
@@ -24,7 +26,24 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
   const chosen = selected.length === 1 ? selected[0] : '';
   const toggle = ( ref: string ) => setSelected( previous => previous.includes( ref ) ? previous.filter( item => item !== ref ) : [...previous, ref] );
   useEffect( () => { title.current?.focus( { preventScroll: true } ); title.current?.scrollIntoView( { block: 'start' } ); }, [] );
-  const valid = Boolean( originalRef && originalDate && selected.length && selected.every( ref => ref ? payments.some( p => p.referenceId === ref ) : originalAvailable ) );
+  const [linkedReceipts,setLinkedReceipts] = useState<LinkedReceipt[]>([]);
+  const [linkedState,setLinkedState] = useState<'loading'|'ready'|'incomplete'|'error'>('loading');
+  const [linkedRevision,setLinkedRevision] = useState(0);
+  const expireRef = useRef(onExpired);
+  useEffect(()=>{expireRef.current=onExpired;},[onExpired]);
+  useEffect(()=>{
+    const controller = new AbortController();
+    setLinkedReceipts([]); setLinkedState('loading');
+    void fetchLinkedReceipts(summariesEndpoint,token,orderNumber,controller.signal).then(result=>{
+      if(controller.signal.aborted) return;
+      if(result.kind==='expired'){expireRef.current();return;}
+      if(result.kind!=='ok'){setLinkedState('error');return;}
+      setLinkedReceipts(result.rows);setLinkedState(result.complete?'ready':'incomplete');
+    });
+    return ()=>controller.abort();
+  },[summariesEndpoint,token,orderNumber,linkedRevision]);
+  const childSelected = selected.some(ref=>linkedReceipts.some(row=>row.referenceId===ref));
+  const valid = Boolean( originalRef && originalDate && selected.length && selected.every( ref => ref ? payments.some( p => p.referenceId === ref ) || linkedReceipts.some(p=>p.referenceId===ref) : originalAvailable ) );
   const current = selected.length === 1 ? busy[ chosen || originalRef ] : undefined;
   const run = useRef<AbortController | null>( null );
   const [ bulkBusy, setBulkBusy ] = useState( false );
@@ -57,10 +76,29 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       const fresh = parsePayments( raw );
       // Refuse an absent, malformed or incomplete list; never silently omit a payment.
       if ( !Array.isArray( raw ) || fresh.length !== raw.length ) throw new Error( 'Invoice list unavailable' );
-      const available = [ ...( originalAvailable ? [ '' ] : [] ), ...fresh.map( p => p.referenceId ) ];
+      let linked:LinkedReceipt[]=[];
+      if (!only || only.some(ref=>!fresh.some(p=>p.referenceId===ref) && ref!=='')) {
+        const children=await fetchLinkedReceipts(summariesEndpoint,token,orderNumber,signal);
+        if(!active() || signal.aborted) return;
+        if(children.kind==='expired'){onExpired();return;}
+        if(children.kind!=='ok' || (!only && !children.complete)) throw new Error('Linked receipts unavailable');
+        linked=children.rows;
+      }
+      const available = [ ...( originalAvailable ? [ '' ] : [] ), ...fresh.map( p => p.referenceId ), ...linked.map(row=>row.referenceId) ];
+      if(new Set(available).size!==available.length) throw new Error('Ambiguous receipt selection');
       if ( only && ( !only.length || only.some( ref => !available.includes( ref ) ) ) ) throw new Error( 'Selected receipts unavailable' );
       const refs = only ? [...only] : available;
-      const result = await collectOrderInvoiceArchive( token, orderNumber, originalRef, originalDate, refs, signal );
+      if(only && refs.length===1) {
+        const child=linked.find(row=>row.referenceId===refs[0]);
+        if(child) {
+          const grant=await fetchInvoiceUrl(token,child.referenceId,child.createdAt,undefined,signal);
+          if(!active() || signal.aborted) return;
+          if(grant.kind==='expired'){onExpired();return;}
+          if(grant.kind==='ok'){triggerDownload(grant.url);return;}
+          setBulkError(grant.kind==='none'?'This receipt is not available yet. Check again later.':'Could not download this receipt. Try again.');return;
+        }
+      }
+      const result = await collectOrderInvoiceArchive( token, orderNumber, originalRef, originalDate, refs, signal, linked );
       if ( !active() || signal.aborted ) return;
       if ( result.kind === 'expired' ) { onExpired(); return; }
       if ( result.kind === 'ok' ) { downloadInvoiceArchive( result.blob, result.filename.replace( /^invoices-/, 'receipts-' ) ); return; }
@@ -93,13 +131,20 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
+      {linkedReceipts.map(payment=><label key={payment.referenceId}>
+        <Checkbox checked={selected.includes(payment.referenceId)} onChange={()=>toggle(payment.referenceId)} />
+        <span><strong>{payment.service} receipt</strong><small>{date(payment.paidAt)}</small>
+          <small data-wc-no-translate>{payment.orderNumber} · {payment.referenceId}</small></span>
+        <span data-wc-no-translate>{formatPaiseINR(payment.amountPaise,payment.currency)}</span>
+      </label>)}
     </fieldset>
+    {linkedState!=='ready' && <p role="status">{linkedState==='loading'?'Checking linked receipts…':'Some linked receipts are unavailable. Refresh before downloading all receipts.'} {linkedState!=='loading' && <Button data-public-action="" variant="secondary" size="sm" type="button" className="oic-refresh" disabled={bulkBusy} onClick={()=>setLinkedRevision(n=>n+1)}>Refresh linked receipts</Button>}</p>}
     { !paymentsReady && <p role="status">Request receipts have not been loaded. <Button data-public-action="" variant="secondary" size="sm" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</Button></p> }
     { current === 'none' && <p role="status">This receipt is not available yet. Check again later.</p> }
     { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this receipt. Try again.</p> }
     { bulkError && <p role="alert">{ bulkError }</p> }
     <div className="oic-actions">
-      <Button data-public-action="" variant="primary" type="button" loading={ current === 'busy' } disabled={ !valid || bulkBusy || anyBusy } onClick={ () => selected.length === 1 ? onDownload( chosen ) : void downloadAll( selected ) }>
+      <Button data-public-action="" variant="primary" type="button" loading={ current === 'busy' || (bulkBusy && childSelected && selected.length===1) } disabled={ !valid || bulkBusy || anyBusy } onClick={ () => selected.length === 1 && !childSelected ? onDownload( chosen ) : void downloadAll( selected ) }>
         { current === 'busy' ? 'Preparing receipt…' : selected.length > 1 ? 'Download selected receipts (ZIP)' : 'Download receipt' }</Button>
       <Button data-public-action="" variant="secondary" type="button" loading={ bulkBusy } disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
         onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing receipts…' : 'Download all receipts (ZIP)' }</Button>

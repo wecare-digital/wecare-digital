@@ -669,7 +669,7 @@ def _action(event: Dict[str, Any], body: Dict[str, Any]) -> str:
         if explicit in ("request-application", "create", "status", "active-checkout", "resume-checkout", "prepare", "quote", "verify", "profile",
                         "claim-basket", "order", "request-service-start",
                         "request-service-web-quote", "request-service-web-start", "request-service-web-status",
-                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries",
+                        "request-service-web-prepare", "request-service-web-resume", "request-service-web-summaries", "request-linked-receipts",
                         "request-amendment-web-quote", "request-amendment-web-status", "request-amendment-web-prepare",
                         "request-amendment-web-resume", "request-pickup-web-quote", "request-pickup-web-status",
                         "request-pickup-web-prepare", "request-pickup-web-resume", "website-nonpayment-readiness", "website-nonpayment-submit", "customer-dues-list", "customer-dues-review", "customer-dues-payment-prepare",
@@ -1031,6 +1031,17 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             if method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout"):
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST"}, origin))
             return _request_record(body, origin, identity=identity, customer=identity.customer_id)
+        if action == "request-linked-receipts":
+            if (method != "POST" or not commerce_path.rstrip("/").endswith("/ecommerce/checkout")
+                    or set(body) != {"action", "orderNumber"}):
+                return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
+            try:
+                result = f004_customer_view.linked_receipts_for_order(
+                    _keys_table(), _orders_table(), _attempts_table(),
+                    identity.customer_id, body["orderNumber"])
+            except ValueError:
+                return _hardened(cors_response(404, {"error": "ORDER_UNAVAILABLE"}, origin))
+            return _hardened(cors_response(200, result, origin))
         if action == "request-service-web-summaries":
             if set(body) != {"action", "orderNumbers"}:
                 return _hardened(cors_response(400, {"error": "INVALID_REQUEST_FIELDS"}, origin))
