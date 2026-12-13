@@ -60,6 +60,8 @@ def payments(order):
                  "currency": "INR", "paidAt": stamp,
                  "requestReference": reference if contract[2] and isinstance(reference, str) and reference.startswith(contract[2]) and REQUEST.fullmatch(reference) else "",
                  "saved": row.get("flowStatus") == "COMPLETED"}
+        if service == "SUBMIT_REQUEST" and entry["saved"] and row.get("applicationVersion") == "application-v1":
+            entry["application"] = True
         # Duplicate references OR attempts with contradictory references are
         # integrity problems, not multiple invoices. Suppress every affected row.
         attempt_refs.setdefault(aid, set()).add(ref)

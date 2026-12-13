@@ -33,6 +33,7 @@ const workspaces = [
   { label: 'Customers', detail: 'Identity, address, consent and customer history', href: '/workspace/customers' },
   { label: 'Communications', detail: 'Inbox and communications management', href: '/workspace/communications' },
   { label: 'Commerce', detail: 'Orders and catalog', href: '/workspace/commerce' },
+  { label: 'Request', detail: 'Order requests, responses, customer documents, Vault and invoices', href: '/workspace/request' },
   { label: 'Payments', detail: 'Collect and ledger', href: '/workspace/payments' },
   { label: 'Vault', detail: 'Manual secure-file delivery and access', href: '/workspace/service' },
   { label: 'Platform', detail: 'Infrastructure, integrations and diagnostics', href: '/workspace/platform' },

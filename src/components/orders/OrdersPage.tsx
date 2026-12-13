@@ -618,7 +618,7 @@ export default function OrdersPage (): React.ReactElement {
                         return (
                           <span className="ord-id-text">
                             <span className="ord-ordno" data-wc-no-translate>{ order.orderNumber }</span>
-                            <span className="ord-subdate">{ servicePaymentLabel( row.paid.sku ) } · { dateLabel( row.paid.paidAt ) }</span>
+                            <span className="ord-subdate">{ servicePaymentLabel( row.paid.sku, row.paid.application ) } · { dateLabel( row.paid.paidAt ) }</span>
                             { row.paid.requestReference && <span className="ord-subdate" data-wc-no-translate>{ row.paid.requestReference }</span> }
                           </span>
                         );
@@ -715,7 +715,7 @@ export default function OrdersPage (): React.ReactElement {
                             reviewPayHref={ dues.rows.length === 1 ? requestHref( { action: 'review-pay', invoice: dues.rows[0].invoiceId } ) : undefined }
                             onReviewPay={ dues.rows.length > 1 ? () => openRequest( { action: 'review-pay' } ) : undefined }
                             serviceInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt ) && ( order.createdAt as number ) > 0
-                              ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku ) + ' invoice',
+                              ? paidRequests.map( paid => ( { id: paid.referenceId, label: servicePaymentLabel( paid.sku, paid.application ) + ' invoice',
                                 subtitle: [ dateLabel( paid.paidAt ), paid.requestReference || paid.referenceId ].filter( Boolean ).join( ' · ' ),
                                 busy: false, download: () => openRequest( { action: 'invoice', order: order.orderNumber, ref: paid.referenceId } ) } ) ) : [] }
                             onAllInvoices={ featureFlags.invoiceDownload && order.referenceId && Number.isInteger( order.createdAt )

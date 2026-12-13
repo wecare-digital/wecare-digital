@@ -16,7 +16,9 @@ import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import ServiceDataState from '../../../components/service/ServiceDataState';
 import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
 import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
+import RequestDropDocsIndex from './RequestDropDocsIndex';
 import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 
 function maskedPhone(value?: string): string {
   const digits = (value || '').replace(/\D/g, '');
@@ -147,6 +149,7 @@ export default function CustomerDropDocs() {
         <PaymentTemplateMedia serviceLabel="Drop Docs" templates={templates} />
       </section>
 
+      <RequestDropDocsIndex />
       <WebsiteDropDocsOrders />
       <section className="cdd-panel" aria-label="Customer-submitted Drop Docs files">
         <div className="cdd-rowhead">
@@ -157,29 +160,20 @@ export default function CustomerDropDocs() {
         </div>
         <ServiceDataState loading={loading} failure={failure}
           empty={rows.length === 0} emptyLabel="No paid customer Drop Docs uploads found" onRetry={refresh}>
-          <div className="cdd-records">
-            {rows.map(doc => (
-              <article className="cdd-record" key={doc.documentId}>
-                <div className="cdd-record-main">
-                  <strong>{doc.fileName || doc.documentRef || 'Customer document'}</strong>
-                  <small>{doc.customerName || 'Customer'} · {maskedPhone(doc.customerPhone)} · {when(doc.createdAt)}</small>
-                  <small>Request {doc.dropDocsRequestId} · {doc.orderNumber || 'Order linked to request'} · Status: {doc.status || 'unknown'}</small>
-                  {doc.notes && <p>{doc.notes}</p>}
-                </div>
-                <div className="cdd-record-actions">
-                  <Button variant="secondary" size="sm" icon="download" onClick={() => { void download(doc); }}>Download for review</Button>
-                  {!doc.archivedAt && doc.status !== 'approved' && (
-                    <Button variant="secondary" size="sm" disabled={!!saving}
-                      onClick={() => { void review(doc, 'approved'); }}>Approve</Button>
-                  )}
-                  {!doc.archivedAt && doc.status !== 'rejected' && (
-                    <Button variant="secondary" size="sm" disabled={!!saving}
-                      onClick={() => { void review(doc, 'rejected'); }}>Reject</Button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
+          <Table ariaLabel="WhatsApp Drop Docs table" keyField="documentId" data={rows}
+            caption="Paid WhatsApp customer uploads returned by the current document list."
+            columns={[
+              { key: 'doc', header: 'Document', rowHeader: true, render: doc => <>{doc.fileName || doc.documentRef || 'Customer document'}{doc.notes && <small>{doc.notes}</small>}</> },
+              { key: 'order', header: 'Order / request', render: doc => <>{doc.orderNumber || 'Order linked to request'}<small>{doc.dropDocsRequestId}</small></> },
+              { key: 'customer', header: 'Customer', render: doc => <>{doc.customerName || 'Customer'}<small>{maskedPhone(doc.customerPhone)}</small></> },
+              { key: 'createdAt', header: 'Uploaded', render: doc => when(doc.createdAt) },
+              { key: 'status', header: 'Status', render: doc => doc.status || 'unknown' },
+              { key: 'actions', header: 'Actions', render: doc => <div className="cdd-record-actions">
+                <Button variant="secondary" size="sm" icon="download" onClick={() => { void download(doc); }}>Download for review</Button>
+                {!doc.archivedAt && doc.status !== 'approved' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'approved'); }}>Approve</Button>}
+                {!doc.archivedAt && doc.status !== 'rejected' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'rejected'); }}>Reject</Button>}
+              </div> },
+            ]} />
         </ServiceDataState>
       </section>
       <style jsx>{`
@@ -205,13 +199,8 @@ export default function CustomerDropDocs() {
         .cdd-journey li span{overflow-wrap:anywhere;font-size:13px}
         .cdd-rowhead{display:flex;align-items:start;justify-content:space-between;gap:12px}
         .cdd-rowhead h2{margin-bottom:2px}
-        .cdd-records{display:grid;gap:10px}
-        .cdd-record{display:flex;justify-content:space-between;gap:14px;padding:14px;border:1px solid var(--border);border-radius:10px}
-        .cdd-record-main{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
-        .cdd-record-main small{color:var(--text-muted)}
-        .cdd-record-main p{margin:4px 0}
         .cdd-record-actions{display:flex;align-items:start;flex-wrap:wrap;gap:7px}
-        @media(max-width:700px){.cdd-head,.cdd-record{flex-direction:column}.cdd-record-actions{width:100%}}
+        @media(max-width:700px){.cdd-head{flex-direction:column}.cdd-record-actions{width:100%}}
       `}</style>
     </section>
   );

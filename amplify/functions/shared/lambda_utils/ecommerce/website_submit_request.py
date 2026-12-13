@@ -650,10 +650,14 @@ def complete(db, attempts, attempt, *, contact, phone, reference_id, spec=SUBMIT
         raise RuntimeError("F004_SUBMISSION_READBACK_MISMATCH")
     index = activities[0][0]
     prefix = f"serviceActivities[{index}]"
-    orders.update_item(Key={"orderId": oid},
-                       UpdateExpression=f"SET {prefix}.flowStatus=:done, {prefix}.flowSubmissionId=:sid",
+    update = f"SET {prefix}.flowStatus=:done, {prefix}.flowSubmissionId=:sid"
+    values = {":owner": owner, ":aid": aid, ":done": "COMPLETED", ":sid": sid}
+    if attempt.get("applicationSnapshot"):
+        update += f", {prefix}.applicationVersion=:application"
+        values[":application"] = APPLICATION_VERSION
+    orders.update_item(Key={"orderId": oid}, UpdateExpression=update,
                        ConditionExpression=f"customerId=:owner AND {prefix}.paymentAttemptId=:aid",
-                       ExpressionAttributeValues={":owner": owner, ":aid": aid, ":done": "COMPLETED", ":sid": sid})
+                       ExpressionAttributeValues=values)
     # The actual saved row is also the staff Flow Responses record. Update the
     # existing contact projection without inventing a WhatsApp conversation message.
     stamp = saved.get("createdAt")

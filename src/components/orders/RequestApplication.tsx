@@ -9,7 +9,7 @@ import Button from '../ui/Button';
 
 export type Field = { type: string; label: string; required: boolean; options: string[] };
 export type FormSpec = { title: string; version: string; fields: Field[] };
-type Quote = { tax: string; lines: { label: string; paise: number }[]; totalPaise: number };
+type Quote = { tax: string; lines: { label: string; paise: number }[]; totalPaise: number; quoteId?: string; expiresAt?: number };
 const money = (n: number) => (n / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
 const endpoint = (process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api') + '/ecommerce/checkout';
 
@@ -51,6 +51,7 @@ export default function Application({
           op,
           revision,
           expectedTotalPaise: quote?.totalPaise,
+          quoteId: quote?.quoteId,
           answers,
         }),
       });
@@ -123,7 +124,7 @@ export default function Application({
         return;
       }
       setRevision(data.revision);
-      if (op === 'load') setDocuments(data.documents);
+      if (op === 'load') { setDocuments(data.documents || {}); setQuote(data.quote || undefined); }
       if (op === 'load')
         setAnswers(
           data.answers ?? form.fields.map((f) => (['checkbox', 'consent'].includes(f.type) ? false : '')),
@@ -279,6 +280,7 @@ export default function Application({
               </p>
             ))}
             <strong>Total {money(quote.totalPaise)}</strong> · Includes applicable GST
+            {quote.expiresAt && <p>Quote expires {new Date(quote.expiresAt * 1000).toLocaleString('en-IN')}.</p>}
             <Button type="button" disabled={busy} onClick={() => run('pay')}>
               Pay {money(quote.totalPaise)} and submit
             </Button>

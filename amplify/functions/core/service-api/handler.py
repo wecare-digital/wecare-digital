@@ -821,6 +821,24 @@ def _f003_order_page(params, event):
         return _resp(503, {'error': 'DROP_DOCS_UNAVAILABLE'})
 
 
+def _request_drop_docs_index(params, event):
+    if not _f003_staff(event):
+        return _resp(403, {'error': 'STAFF_AUTH_REQUIRED'})
+    if not set(params) <= {'source', 'channel', 'cursor'}:
+        return _resp(400, {'error': 'INVALID_DROP_DOCS_FIELDS'})
+    try:
+        _, orders, _, documents = _f003_tables()
+        page = f003_view.request_document_index(
+            orders, documents, channel=params.get('channel'),
+            cursor=params.get('cursor') or None)
+        return _resp(200, page)
+    except f003_upload.UploadRejected:
+        return _resp(400, {'error': 'INVALID_DROP_DOCS_INDEX'})
+    except Exception as exc:
+        logger.warning(json.dumps({'event': 'request_drop_docs_index_unavailable', 'reason': type(exc).__name__}))
+        return _resp(503, {'error': 'DROP_DOCS_UNAVAILABLE'})
+
+
 def _f003_signer_role():
     role = os.environ.get("WEBSITE_F003_STAFF_SIGNER_ROLE_ARN", "")
     account = os.environ.get("AWS_ACCOUNT_ID", "775261844268")
@@ -1942,6 +1960,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return _update_document(doc_id, body)
         elif '/documents' in path:
             if method == 'GET':
+                if params.get('source') == 'request-drop-docs':
+                    return _request_drop_docs_index(params, event)
                 if params.get('source') == f003_paid.SOURCE:
                     return _f003_order_page(params, event)
                 return _list_documents(params)

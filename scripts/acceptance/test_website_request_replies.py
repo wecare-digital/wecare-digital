@@ -183,13 +183,19 @@ def test_application_snapshot_owner_consent_version_and_revision(monkeypatch):
     result = call("quote", version=version, revision=1, answers=[True], totalPaise=1)
     assert result["quote"]["totalPaise"] == 29099
     assert [l["paise"] for l in result["quote"]["lines"]] == [19900, 3582, -117, 4900, 707, 127]
+    assert result["quote"]["quoteId"] and result["quote"]["pricingVersion"]
+    assert call("quote", version=version, revision=1, answers=[True]) == result
+    assert call("load", version=version)["quote"] == result["quote"]
+    with pytest.raises(ValueError):
+        call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=29099, quoteId="changed")
     with pytest.raises(ValueError):
         call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=1)
     with pytest.raises(ValueError):
         call("pay", version=version, revision=2, answers=[False], expectedTotalPaise=29099)
     assert not payments
-    call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=29099)
+    call("pay", version=version, revision=2, answers=[True], expectedTotalPaise=29099, quoteId=result["quote"]["quoteId"])
     assert payments[0][2]["response"] == REPLY_ID and payments[0][3] == 29099
+    assert payments[0][2]["quoteId"] == result["quote"]["quoteId"]
 
 
 def test_upload_projection_excludes_private_paths():

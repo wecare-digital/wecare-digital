@@ -8,6 +8,11 @@ import { authFetch } from '../../api/core';
 import type { CustomerRequest, ServicePayment } from '../../components/orders/CustomerOrderRequests';
 import type { Field } from '../../components/orders/RequestApplication';
 import WebsiteDropDocsOrders from '../../components/workspace/service/WebsiteDropDocsOrders';
+import RequestDropDocsIndex from '../../components/workspace/service/RequestDropDocsIndex';
+import { useUserRole } from '../../hooks/useUserRole';
+import SEO from '../../components/SEO';
+import Link from 'next/link';
+import { isOrderNumber } from '../../lib/paymentVocabulary';
 
 type RecordView = {
   details: { reference: string; number: string; currency: string; total: string }[];
@@ -64,6 +69,7 @@ function Documents() {
   return (
     <section>
       <h2>Drop Docs</h2>
+      <RequestDropDocsIndex />
       <p>
         Website and WhatsApp records. Check upload reservations for files still processing. Verification alone
         does not grant access.
@@ -277,15 +283,18 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
   );
 }
 
-export default function RequestWorkspace() {
+function AdminRequestWorkspace() {
   const [order, setOrder] = useState('');
   const [record, setRecord] = useState<RecordView>();
   const [status, setStatus] = useState('');
   const load = async () => {
+    if (!isOrderNumber(order.trim().toUpperCase())) { setStatus('Enter a valid order number.'); return; }
     setRecord(undefined);
     setStatus('Loading…');
     try {
-      setRecord(await request<RecordView>({ op: 'read', order }));
+      const number = order.trim().toUpperCase();
+      setRecord(await request<RecordView>({ op: 'read', order: number }));
+      setOrder(number);
       setStatus('');
     } catch {
       setStatus('Order unavailable. Check the number and administrator access.');
@@ -294,6 +303,7 @@ export default function RequestWorkspace() {
   return (
     <main className="request-workspace">
       <h1>Request</h1>
+      <nav aria-label="Request operations"><Link href="/workspace/vault">Vault files and publication</Link>{' · '}<Link href="/workspace/payments?view=ledger">Invoice records</Link></nav>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -415,4 +425,14 @@ export default function RequestWorkspace() {
       `}</style>
     </main>
   );
+}
+
+/** Backend staff-request currently requires Admin + MFA. Do not mount the
+ * privileged composer or document requests before the staff role is known. */
+export default function RequestWorkspace() {
+  const { role, loading } = useUserRole();
+  return <><SEO title="Request" description="Order responses, applications and private document operations." noindex />
+    {loading ? <p role="status">Checking staff access…</p> : role === 'Admin' ? <AdminRequestWorkspace />
+      : <p role="alert">Custom application operations require administrator access.</p>}
+  </>;
 }

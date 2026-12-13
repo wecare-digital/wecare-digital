@@ -4,6 +4,7 @@ import { isOrderNumber } from '../../../lib/paymentVocabulary';
 import { openExternal } from '../../../lib/capacitor';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 
 function when ( value: number ) {
   return new Date( value * 1000 ).toLocaleString( 'en-IN', { dateStyle: 'medium', timeStyle: 'short' } );
@@ -86,17 +87,20 @@ export default function WebsiteDropDocsOrders () {
     { page && <>
       <h3>{ page.orderNumber }</h3>
       { page.documents.length === 0 && <p>No paid website documents on this page.</p> }
-      { page.documents.map( doc => <article key={ doc.documentId }>
-        <strong>{ doc.name }</strong>
-        <small>{ doc.fileName } · { ( doc.size / 1048576 ).toFixed( 2 ) } MB · { when( doc.createdAt ) }</small>
-        <small>Status: { doc.status }</small>
-        { doc.note && <p>{ doc.note }</p> }
-        <div className="actions">
-          <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</Button>
-          <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</Button>
-          <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</Button>
-        </div>
-      </article> ) }
+      { page.documents.length > 0 && <Table ariaLabel="Website Drop Docs table" keyField="documentId" data={ page.documents }
+        caption="Verified paid files for the selected order."
+        columns={ [
+          { key: 'name', header: 'Document', rowHeader: true, render: doc => <>{ doc.name }<small>{ doc.fileName } · { ( doc.size / 1048576 ).toFixed( 2 ) } MB</small>{ doc.note && <p>{ doc.note }</p> }</> },
+          { key: 'order', header: 'Order', render: () => page.orderNumber },
+          { key: 'paymentReference', header: 'Payment reference', render: doc => doc.paymentReference || 'Not recorded' },
+          { key: 'createdAt', header: 'Uploaded', render: doc => when( doc.createdAt ) },
+          { key: 'status', header: 'Review status' },
+          { key: 'actions', header: 'Actions', render: doc => <div className="actions">
+            <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</Button>
+            <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</Button>
+            <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</Button>
+          </div> },
+        ] } /> }
       <div className="actions">
         { cursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber ) }>Newest documents</Button> }
         { page.nextCursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber, page.nextCursor || undefined ) }>Older documents</Button> }
