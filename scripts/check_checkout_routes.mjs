@@ -41,3 +41,6 @@ assert.equal(legacyCheckoutHref('?a=attempt-fixture', ''), '/checkout/?a=attempt
 for (const [search, hash] of [['', ''], ['?a=', ''], ['?contribute=1', ''], ['?a=one', '#due=inv']])
   assert.equal(legacyCheckoutHref(search, hash), CHECKOUT_RECOVERY, search + hash);
 console.log('Checkout route contract:', cases.length + invalid.length + 8, 'checks passed');
+
+assert.deepEqual(resolveCheckoutRoute('?contribute=1&requestOrder=WD-ORD-TEST2345',''),{kind:'review',explicit:true});
+for (const query of ['?requestOrder=WD-ORD-TEST2345','?contribute=1&requestOrder=../foreign','?contribute=1&requestOrder=WD-ORD-TEST2345&requestOrder=WD-ORD-TEST2346','?a=attempt&requestOrder=WD-ORD-TEST2345']) assert.deepEqual(resolveCheckoutRoute(query,''),{kind:'recover'});

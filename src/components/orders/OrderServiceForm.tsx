@@ -171,7 +171,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, selecti
   if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" orderNumber={ linked || undefined } heading="Give back" description="Review your contribution before continuing to website checkout.">
     <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
-    <div className="osf-actions"><a className="osf-action" data-wc-action="primary" data-wc-action-arrow="" href={ CONTRIBUTE_CTA_HREF }>Review &amp; Pay</a>{ close }</div>
+    <div className="osf-actions"><a className="osf-action" data-wc-action="primary" data-wc-action-arrow="" href={ CONTRIBUTE_CTA_HREF + ( linked ? '&requestOrder=' + encodeURIComponent( linked ) : '' ) }>Review &amp; Pay</a>{ close }</div>
   </OrderServiceFrame>;
   if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault" orderNumber={ linked || undefined }>
     <VaultOrderDirectory key={ token + ':' + linked } token={ token } orderNumber={ linked || undefined } selectionRef={ selectionRef }

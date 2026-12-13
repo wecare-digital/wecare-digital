@@ -1,3 +1,4 @@
+import { isOrderNumber } from './paymentVocabulary.ts';
 import { selectedDueInvoiceFromHash, selectedOrderNumberFromHash, paidOrderServiceFromHash, type PaidOrderService } from './orderRequestSelection.ts';
 
 /** Every website payment journey has one public checkout pathname. URL values are
@@ -32,6 +33,8 @@ export function resolveCheckoutRoute ( search: string, hash: string ): CheckoutR
   const fragment = new URLSearchParams( hash.replace( /^#/, '' ) );
   const q = SELECTORS.filter( key => query.has( key ) );
   const h = SELECTORS.filter( key => fragment.has( key ) );
+  if ( fragment.has( 'requestOrder' ) || ( query.has( 'requestOrder' ) &&
+    ( query.getAll( 'requestOrder' ).length !== 1 || query.get( 'contribute' ) !== '1' || !isOrderNumber( query.get( 'requestOrder' ) ) ) ) ) return { kind: 'recover' };
   if ( q.some( key => query.getAll( key ).length !== 1 )
     || h.some( key => fragment.getAll( key ).length !== 1 )
     || q.length > 1 || ( q.length && h.length ) ) return { kind: 'recover' };

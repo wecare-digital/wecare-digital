@@ -2,6 +2,8 @@
  * A read-only checkout quote from the authenticated ProductsTable pricing path.
  * Catalogue display prices are NEVER a financial source of truth.
  */
+import { isOrderNumber } from './paymentVocabulary.ts';
+
 interface CheckoutQuoteItem {
   name: string;
   quantity: number;
@@ -21,6 +23,7 @@ interface CheckoutQuoteCharges {
 }
 export interface CheckoutQuote {
   currency: 'INR';
+  linkedOrderNumber?: string;
   items: CheckoutQuoteItem[];
   charges: CheckoutQuoteCharges;
 }
@@ -34,7 +37,7 @@ export function parseCheckoutQuote ( body: unknown ): CheckoutQuote | null {
   const payload = body as { status?: unknown; quote?: unknown };
   if ( payload.status !== 'QUOTE_READY' || !payload.quote
       || typeof payload.quote !== 'object' ) return null;
-  const quote = payload.quote as { currency?: unknown; items?: unknown; charges?: unknown };
+  const quote = payload.quote as { currency?: unknown; items?: unknown; charges?: unknown; linkedOrderNumber?: unknown };
   if ( quote.currency !== 'INR' || !Array.isArray( quote.items )
       || quote.items.length < 1 || quote.items.length > 100
       || !quote.charges || typeof quote.charges !== 'object' ) return null;
@@ -70,5 +73,7 @@ export function parseCheckoutQuote ( body: unknown ): CheckoutQuote | null {
   if ( c.deliveryLabel === 'Express' || c.deliveryLabel === 'Delivery' ) {
     charges.deliveryLabel = c.deliveryLabel;
   }
-  return { currency: 'INR', items, charges };
+  const linked = quote.linkedOrderNumber;
+  if ( linked !== undefined && ( typeof linked !== 'string' || !isOrderNumber( linked ) ) ) return null;
+  return { currency: 'INR', items, charges, ...( typeof linked === 'string' ? { linkedOrderNumber: linked } : {} ) };
 }

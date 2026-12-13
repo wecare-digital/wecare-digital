@@ -1786,7 +1786,29 @@ def _native_quote(identity: customer_auth.CustomerIdentity, line_items: list, no
     return unified_pricing.quote_from_base_snapshot(base)
 
 
-def _website_snapshot(identity: customer_auth.CustomerIdentity, line_items: list, now: int):
+def _contribution_request_scope(identity, line_items, body):
+    """An optional contribution parent must be an existing order owned by this session."""
+    if "requestOrderNumber" not in body:
+        return {}
+    number = body["requestOrderNumber"]
+    if not isinstance(number, str) or not order_keys.is_public_order_number(number) or not isinstance(line_items, list) or len(line_items) != 1:
+        raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
+    line = line_items[0]
+    if not isinstance(line, dict):
+        raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
+    ref = line.get("catalogReference") or {}
+    if (not isinstance(ref, dict) or str(ref.get("catalogItemId") or "").lower() not in CONTRIBUTION_PRODUCT_IDS
+            or type(line.get("quantity")) is not int or line["quantity"] != 1):
+        raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE")
+    from lambda_utils.ecommerce import website_drop_docs
+    try:
+        order = website_drop_docs.owned_order(_keys_table(), _orders_table(), identity.customer_id, number)
+    except website_drop_docs.UploadRejected:
+        raise ValueError("CONTRIBUTION_ORDER_UNAVAILABLE") from None
+    return {"linkedOrderId": order["orderId"], "linkedOrderNumber": order["orderNumber"]}
+
+
+def _website_snapshot(identity: customer_auth.CustomerIdentity, line_items: list, now: int, *, request_scope=None):
     """The website basket's immutable QuoteSnapshot, priced from ProductsTable.
 
     The collection comes from ProductsTable via `_native_quote`
@@ -1796,7 +1818,21 @@ def _website_snapshot(identity: customer_auth.CustomerIdentity, line_items: list
     website submits `catalogReference` line items, which `_native_quote` reads as ProductsTable
     product and variant ids.
     """
-    return _native_quote(identity, line_items, now)
+    if not request_scope:
+        return _native_quote(identity, line_items, now)
+    # Scope participates in the stable cart ID and the immutable quote hash.
+    # The existing fixed-gross contribution calculator is unchanged.
+    base = _native_quote(identity, line_items, now,
+                         f004_scope=["contribution-order", request_scope["linkedOrderId"]])
+    frozen = base.frozen_data
+    metadata = dict(frozen.get("pricingMetadata") or {})
+    metadata.update(request_scope)
+    return checkout_pricing.build_snapshot(
+        customer_id=base.customer_id, cart_id=base.cart_id, cart_revision=base.cart_revision,
+        quote=base.quote, created_at=base.created_at,
+        ttl_seconds=base.expires_at-base.created_at, site=frozen.get("site"),
+        items=frozen.get("items"), address=frozen.get("address"),
+        delivery=frozen.get("delivery"), pricing_metadata=metadata)
 
 
 def _reserve_website_attempt(attempt: Dict[str, Any]) -> None:
@@ -2415,9 +2451,10 @@ def _verify_vault_website_renewal(identity: customer_auth.CustomerIdentity,
 
 
 def _website_quote_payload(identity: customer_auth.CustomerIdentity,
-                           line_items: list) -> Optional[Dict[str, Any]]:
+                           line_items: list, request_scope=None) -> Optional[Dict[str, Any]]:
     """The read-only invoice-style breakdown for a website basket, or None when unavailable."""
-    snapshot = _website_snapshot(identity, line_items, int(time.time()))
+    snapshot = (_website_snapshot(identity, line_items, int(time.time()), request_scope=request_scope)
+                if request_scope else _website_snapshot(identity, line_items, int(time.time())))
     spec = _website_invoice_lines(snapshot)
     if not spec:
         return None
@@ -2431,7 +2468,8 @@ def _website_quote_payload(identity: customer_auth.CustomerIdentity,
     delivery = frozen.get("delivery") if isinstance(frozen.get("delivery"), dict) else {}
     if delivery.get("optionId") in ("express", "contribute-express"):
         charges["deliveryLabel"] = "Express"
-    return {"currency": "INR", "items": items, "charges": charges}
+    return {"currency": "INR", "items": items, "charges": charges,
+            **({"linkedOrderNumber": request_scope["linkedOrderNumber"]} if request_scope else {})}
 
 
 def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
@@ -2459,6 +2497,7 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
     if refusal is not None:
         return answer(refusal[0], refusal[1])
     try:
+        request_scope = _contribution_request_scope(identity, line_items, body)
         _verify_vault_website_renewal(identity, body, line_items)
         profile = _checkout_profile(identity)
         # The customer-details gate decides whether this basket may be PAID, not what it costs:
@@ -2482,12 +2521,14 @@ def _website_quote(identity: customer_auth.CustomerIdentity, body: Dict[str, Any
             # read-only breakdown rides along so the customer sees the price while filling
             # the form; any pricing failure falls back to the exact previous answer.
             try:
-                preview = _website_quote_payload(identity, line_items)
+                preview = (_website_quote_payload(identity, line_items, request_scope) if request_scope
+                           else _website_quote_payload(identity, line_items))
             except Exception:  # noqa: BLE001 - the details gate must always reach the browser
                 preview = None
             return answer(409, {"error": details_required,
                                 **({"quote": preview} if preview else {})})
-        quote = _website_quote_payload(identity, line_items)
+        quote = (_website_quote_payload(identity, line_items, request_scope) if request_scope
+                 else _website_quote_payload(identity, line_items))
         if quote is None:
             return answer(503, {"error": "QUOTE_BREAKDOWN_UNAVAILABLE"})
         return answer(200, {"status": "QUOTE_READY", "quote": quote})
@@ -2590,7 +2631,12 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     try:
         # Phase O-1: before pricing, a resumed key bound to a superseded service intent.
         _refuse_rebound_service_intent(identity, request_key, body, keys)
-        snapshot = _website_snapshot(identity, line_items, now)
+        try:
+            request_scope = _contribution_request_scope(identity, line_items, body)
+        except ValueError:
+            return cors_response(409, {"error": "CART_NOT_PAYABLE"}, origin)
+        snapshot = (_website_snapshot(identity, line_items, now, request_scope=request_scope)
+                    if request_scope else _website_snapshot(identity, line_items, now))
         # Validate the reviewed total before gateway creation. Legacy clients
         # can omit it until the frontend and backend rollout is complete.
         if "expectedTotalPaise" in body:
@@ -2651,6 +2697,7 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
                         snapshot.quote.collection_before_convenience_paise,
                     "quoteExpiresAt": snapshot.expires_at,
                     "policyVersion": snapshot.policy_version,
+                    **request_scope,
                     # Phase O-1: `{"serviceLine": {...}}` for a services basket, `{}` otherwise,
                     # so every other PAYREF# row is byte-identical to before.
                     #
@@ -2725,6 +2772,7 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
             # conditional-emit rule `payment_attempt.build` applies to `cartId` and `retryOf`.
             reserve_attempt=lambda attempt: _reserve_website_attempt(
                 dict(attempt, channel=channel, customerPhone=_profile_phone(identity),
+                     **request_scope,
                      **({customer_uuid.ATTRIBUTE: public_customer_uuid}
                         if public_customer_uuid else {}),
                      # The ONE ContactsTable row this customer has - the row the session owns,
