@@ -1,4 +1,6 @@
-import Application, { type FormSpec } from './RequestApplication';
+import type { FormSpec } from './RequestApplication';
+import { applicationRef, requestHref } from '../../lib/orderActionRoute';
+import ActionLink from '../ui/ActionLink';
 import React, { useEffect, useState } from 'react';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 
@@ -107,6 +109,23 @@ export function useCustomerOrderRequests (
   return loaded?.token === token ? loaded : EMPTY;
 }
 
+/** Enumerate only assignments already returned for the verified customer order.
+ * The payment endpoint still independently proves the exact assignment. */
+export function assignedApplications ( requests: CustomerRequest[] ) {
+  const seen = new Set<string>();
+  return requests.flatMap( request => request.updates.flatMap( update => {
+    if ( typeof update.id !== 'string' || !Array.isArray( update.forms ) ) return [];
+    return update.forms.flatMap( form => {
+      if ( !form || typeof form.title !== 'string' || typeof form.version !== 'string'
+          || !Array.isArray( form.fields ) || form.fields.length < 1 || form.fields.length > 20 ) return [];
+      const ref = applicationRef( request.reference, update.id!, form.version );
+      if ( !ref || seen.has( ref ) ) return [];
+      seen.add( ref );
+      return [ { ref, reference: request.reference, response: update.id!, form, active: request.active } ];
+    } );
+  } ) );
+}
+
 function RequestTime ( { value }: { value: number } ): React.ReactElement {
   const date = new Date( value * 1000 );
   return <time dateTime={ date.toISOString() }>{ date.toLocaleString( [], {
@@ -134,8 +153,10 @@ export default function CustomerOrderRequests ( {
             <RequestTime value={ update.postedAt } />
             <p>{ update.text }</p>
             { application && update.fileId && <a href={ '/vault/?file=' + encodeURIComponent(update.fileId) }>View Vault file and access terms</a> }
-            { application?.order && update.id && update.forms?.map(form => <Application key={update.id + form.version}
-              token={application.token} form={form} order={application.order!} reference={request.reference} response={update.id!} />) }
+            { application?.order && assignedApplications( [{ ...request, updates: [update] }] ).map( item =>
+              <ActionLink key={ item.ref } href={ requestHref( { action: 'submit-application', order: application.order!, ref: item.ref } ) }>
+                Submit Application · { item.form.title }
+              </ActionLink> ) }
           </li> ) }
         </ul> : <p>No response has been shared yet.</p> }
       </li> ) }

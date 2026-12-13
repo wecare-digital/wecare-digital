@@ -31,8 +31,8 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
 
 import { REQUEST_ACTIONS, REQUEST_PATH, needsOrder, requestHref, parseRequestSelection, requestSignInHref } from '../src/lib/orderActionRoute.ts';
 
-test('all fourteen Orders actions including Customer Information resolve to one private Request page', () => {
-  assert.equal(REQUEST_ACTIONS.length, 14);
+test('all sixteen Orders actions including Customer Information and legacy Invoice resolve to one private Request page', () => {
+  assert.equal(REQUEST_ACTIONS.length, 16);
   assert.ok(has(REQUEST_ACTIONS, 'customer-information'));
   for (const action of REQUEST_ACTIONS) {
     const selection = {action, ...(needsOrder(action)?{order:'WD-ORD-ABC23456'}:{}), ...(action==='review-pay'?{invoice:'fixture-invoice'}:{}), ...(action==='invoice'?{ref:'WD-PAY-FIXTURE'}:{})};
@@ -45,11 +45,20 @@ test('all fourteen Orders actions including Customer Information resolve to one 
   }
 });
 test('ambiguous or injected Request selectors cannot mount any customer form', () => {
-  for (const hash of ['#action=invoice&action=referral','#action=invoice&ref=foo','#action=subscribe&order=WD-ORD-ABC23456','#action=customer-information&order=WD-ORD-ABC23456','#action=customer-information&phone=123','#action=review-pay&invoice=../other','#action=invoice&order=WD-ORD-ABC23456&ref=https%3A%2F%2Fevil.test','#action=drop-docs&order=WD-ORD-ABC23456&amount=1','#action=unknown','#action=review-pay&invoice=x&invoice=y']) assert.equal(parseRequestSelection(hash),null,hash);
+  for (const hash of ['#action=invoice&action=referral','#action=invoice&ref=foo','#action=customer-information&phone=123','#action=review-pay&invoice=../other','#action=invoice&order=WD-ORD-ABC23456&ref=https%3A%2F%2Fevil.test','#action=drop-docs&order=WD-ORD-ABC23456&amount=1','#action=unknown','#action=review-pay&invoice=x&invoice=y']) assert.equal(parseRequestSelection(hash),null,hash);
   assert.deepEqual(parseRequestSelection('#order=WD-ORD-ABC23456&service=request-amendment'),{action:'request-amendment',order:'WD-ORD-ABC23456'});
   assert.deepEqual(parseRequestSelection('#drop-docs=WD-ORD-ABC23456'),{action:'drop-docs',order:'WD-ORD-ABC23456'});
   assert.deepEqual(parseRequestSelection('#due=fixture-invoice'),{action:'review-pay',invoice:'fixture-invoice'});
   assert.deepEqual(parseRequestSelection('#service=referral'),{action:'referral'});
+  for (const action of ['subscribe','customer-information','leave-review','referral','contribute','vault']) {
+    const selection={action,order:'WD-ORD-ABC23456'};
+    assert.deepEqual(parseRequestSelection(new URL(requestHref(selection),'https://wecare.digital').hash),selection);
+  }
+  const assignment={action:'submit-application',order:'WD-ORD-ABC23456',ref:'WD-SR-ABCDEF01~12345678-1234-4234-8234-123456789abc~'+'a'.repeat(64)};
+  assert.deepEqual(parseRequestSelection(new URL(requestHref(assignment),'https://wecare.digital').hash),assignment);
+  assert.equal(parseRequestSelection('#action=submit-application&order=WD-ORD-ABC23456&ref=invalid'),null);
+  assert.equal(parseRequestSelection('#action=submit-application&ref='+encodeURIComponent(assignment.ref)),null);
+  assert.deepEqual(parseRequestSelection('#action=receipts&order=WD-ORD-ABC23456&ref=WD-PAY-FIXTURE'),{action:'receipts',order:'WD-ORD-ABC23456',ref:'WD-PAY-FIXTURE'});
 });
 
 

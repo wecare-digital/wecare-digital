@@ -185,7 +185,7 @@ export default function Application({
         <p>
           {order} · {reference} · Version {form.version.slice(0, 8)}
         </p>
-        <p>₹199 base charge plus applicable charges. Review the full amount before payment.</p>
+        <p>₹199 plus applicable charges. Review the full amount before payment.</p>
         {form.fields.map((f, i) => {
           const change = (v: string | boolean) => {
             setAnswers(answers.map((a, j) => (i === j ? v : a)));

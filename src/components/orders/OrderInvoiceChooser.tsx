@@ -3,7 +3,7 @@ import Button from '../ui/Button';
 import { parsePayments, servicePaymentLabel, type ServicePayment } from './CustomerOrderRequests';
 import { formatPaiseINR } from '../../lib/money';
 import { collectOrderInvoiceArchive, downloadInvoiceArchive } from '../../lib/orderInvoiceArchive';
-import Radio from '../ui/Radio';
+import Checkbox from '../ui/Checkbox';
 
 type Props = {
   orderNumber: string; originalRef: string; originalDate: number | null; originalAmount: number | null;
@@ -20,17 +20,19 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
   originalAvailable, payments, paymentsReady, initialRef, busy, onDownload, onClose, onRefresh, token, summariesEndpoint, onExpired }: Props ): React.ReactElement {
   const id = useId();
   const title = useRef<HTMLHeadingElement>( null );
-  const [ chosen, setChosen ] = useState( initialRef );
+  const [ selected, setSelected ] = useState<string[]>( initialRef ? [initialRef] : originalAvailable ? [''] : [] );
+  const chosen = selected.length === 1 ? selected[0] : '';
+  const toggle = ( ref: string ) => setSelected( previous => previous.includes( ref ) ? previous.filter( item => item !== ref ) : [...previous, ref] );
   useEffect( () => { title.current?.focus( { preventScroll: true } ); title.current?.scrollIntoView( { block: 'start' } ); }, [] );
-  const valid = Boolean( originalRef && originalDate && ( chosen ? payments.some( p => p.referenceId === chosen ) : originalAvailable ) );
-  const current = busy[ chosen || originalRef ];
+  const valid = Boolean( originalRef && originalDate && selected.length && selected.every( ref => ref ? payments.some( p => p.referenceId === ref ) : originalAvailable ) );
+  const current = selected.length === 1 ? busy[ chosen || originalRef ] : undefined;
   const run = useRef<AbortController | null>( null );
   const [ bulkBusy, setBulkBusy ] = useState( false );
   const [ bulkError, setBulkError ] = useState( '' );
   const anyBusy = busy[ originalRef ] === 'busy' || payments.some( p => busy[ p.referenceId ] === 'busy' );
   useEffect( () => () => { run.current?.abort(); }, [ token, orderNumber ] );
 
-  async function downloadAll () {
+  async function downloadAll ( only?: readonly string[] ) {
     if ( run.current || anyBusy || !token || !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 ) return;
     const controller = new AbortController();
     run.current = controller;
@@ -55,50 +57,52 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       const fresh = parsePayments( raw );
       // Refuse an absent, malformed or incomplete list; never silently omit a payment.
       if ( !Array.isArray( raw ) || fresh.length !== raw.length ) throw new Error( 'Invoice list unavailable' );
-      const refs = [ ...( originalAvailable ? [ '' ] : [] ), ...fresh.map( p => p.referenceId ) ];
+      const available = [ ...( originalAvailable ? [ '' ] : [] ), ...fresh.map( p => p.referenceId ) ];
+      if ( only && ( !only.length || only.some( ref => !available.includes( ref ) ) ) ) throw new Error( 'Selected receipts unavailable' );
+      const refs = only ? [...only] : available;
       const result = await collectOrderInvoiceArchive( token, orderNumber, originalRef, originalDate, refs, signal );
       if ( !active() || signal.aborted ) return;
       if ( result.kind === 'expired' ) { onExpired(); return; }
-      if ( result.kind === 'ok' ) { downloadInvoiceArchive( result.blob, result.filename ); return; }
-      setBulkError( result.kind === 'none' ? 'Not all invoices are available yet. Download available invoices individually.'
-        : result.kind === 'too-large' ? 'The archive is too large. Download invoices individually.'
-        : 'Could not download all invoices. Try again or download individually.' );
+      if ( result.kind === 'ok' ) { downloadInvoiceArchive( result.blob, result.filename.replace( /^invoices-/, 'receipts-' ) ); return; }
+      setBulkError( result.kind === 'none' ? 'Not all receipts are available yet. Download available receipts individually.'
+        : result.kind === 'too-large' ? 'The archive is too large. Download receipts individually.'
+        : 'Could not download all receipts. Try again or download individually.' );
     } catch {
-      if ( active() ) setBulkError( 'Could not download all invoices. Try again or download individually.' );
+      if ( active() ) setBulkError( 'Could not download all receipts. Try again or download individually.' );
     } finally {
       clearTimeout( timeout );
       if ( active() ) {
-        if ( signal.aborted ) setBulkError( 'Invoice download timed out. Try again or download individually.' );
+        if ( signal.aborted ) setBulkError( 'Receipt download timed out. Try again or download individually.' );
         run.current = null;
         setBulkBusy( false );
       }
     }
   }
   return <section className="oic public-auth-task-container" aria-labelledby={ id } aria-busy={ bulkBusy }>
-    <h2 ref={ title } id={ id } tabIndex={ -1 }>Choose invoice</h2>
+    <h2 ref={ title } id={ id } tabIndex={ -1 }>Choose receipts</h2>
     <p>Linked to <strong data-wc-no-translate>{ orderNumber }</strong></p>
     <fieldset disabled={ bulkBusy }>
-      <legend>Select the invoice you want to download</legend>
-      { originalAvailable && <label><Radio name={ id } checked={ !chosen } onChange={ () => setChosen( '' ) } />
-        <span><strong>Order invoice</strong><small>{ originalDate ? date( originalDate ) : '' }</small></span>
+      <legend>Select the receipts you want to download</legend>
+      { originalAvailable && <label><Checkbox checked={ selected.includes( '' ) } onChange={ () => toggle( '' ) } />
+        <span><strong>Order receipt</strong><small>{ originalDate ? date( originalDate ) : '' }</small></span>
         <span data-wc-no-translate>{ formatPaiseINR( originalAmount, currency ) || 'Amount unavailable' }</span></label> }
       { payments.map( ( payment, index ) => <label key={ payment.referenceId }>
-        <Radio name={ id } checked={ chosen === payment.referenceId } onChange={ () => setChosen( payment.referenceId ) } />
-        <span><strong>{ servicePaymentLabel( payment.sku, payment.application ) } invoice { payments.slice( index ).filter( item => item.sku === payment.sku && Boolean( item.application ) === Boolean( payment.application ) ).length }</strong>
+        <Checkbox checked={ selected.includes( payment.referenceId ) } onChange={ () => toggle( payment.referenceId ) } />
+        <span><strong>{ servicePaymentLabel( payment.sku, payment.application ) } receipt { payments.slice( index ).filter( item => item.sku === payment.sku && Boolean( item.application ) === Boolean( payment.application ) ).length }</strong>
           <small>{ date( payment.paidAt ) }</small>
           { payment.requestReference && <small data-wc-no-translate>{ payment.requestReference }</small> }
         </span><span data-wc-no-translate>{ formatPaiseINR( payment.amountPaise, payment.currency ) }</span>
       </label> ) }
     </fieldset>
-    { !paymentsReady && <p role="status">Request invoices have not been loaded. <Button data-public-action="" variant="secondary" size="sm" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</Button></p> }
-    { current === 'none' && <p role="status">This invoice is not available yet. Check again later.</p> }
-    { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this invoice. Try again.</p> }
+    { !paymentsReady && <p role="status">Request receipts have not been loaded. <Button data-public-action="" variant="secondary" size="sm" type="button" className="oic-refresh" disabled={ bulkBusy } onClick={ onRefresh }>Refresh</Button></p> }
+    { current === 'none' && <p role="status">This receipt is not available yet. Check again later.</p> }
+    { ( current === 'failed' || current === 'rate' ) && <p role="alert">Could not download this receipt. Try again.</p> }
     { bulkError && <p role="alert">{ bulkError }</p> }
     <div className="oic-actions">
-      <Button data-public-action="" variant="primary" type="button" loading={ current === 'busy' } disabled={ !valid || bulkBusy || current === 'busy' } onClick={ () => onDownload( chosen ) }>
-        { current === 'busy' ? 'Preparing invoice…' : 'Download invoice' }</Button>
+      <Button data-public-action="" variant="primary" type="button" loading={ current === 'busy' } disabled={ !valid || bulkBusy || anyBusy } onClick={ () => selected.length === 1 ? onDownload( chosen ) : void downloadAll( selected ) }>
+        { current === 'busy' ? 'Preparing receipt…' : selected.length > 1 ? 'Download selected receipts (ZIP)' : 'Download receipt' }</Button>
       <Button data-public-action="" variant="secondary" type="button" loading={ bulkBusy } disabled={ !originalRef || !originalDate || !Number.isInteger( originalDate ) || originalDate <= 0 || bulkBusy || anyBusy }
-        onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing invoices…' : 'Download all invoices (ZIP)' }</Button>
+        onClick={ () => void downloadAll() }>{ bulkBusy ? 'Preparing receipts…' : 'Download all receipts (ZIP)' }</Button>
       <Button data-public-action="" variant="ghost" type="button" onClick={ onClose }>Cancel</Button>
     </div>
     <style jsx>{`

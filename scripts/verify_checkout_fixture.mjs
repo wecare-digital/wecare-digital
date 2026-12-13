@@ -534,10 +534,10 @@ async function runScenario(browser,width,mode) {
     const menu = page.getByRole('dialog', {name:'Order actions'});
     await menu.waitFor({state:'visible'});
     assert.equal(await page.locator('.ord-table .ord-inv').count(),0,'Invoices must not have separate table icons');
-    assert.ok(await menu.getByRole('group',{name:'Invoice',exact:true}).getByRole('button',{name:'Order invoice',exact:true}).isEnabled());
-    assert.ok(await menu.getByRole('group',{name:'Invoice',exact:true}).getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
+    assert.ok(await menu.getByRole('group',{name:'Receipts',exact:true}).getByRole('button',{name:'Order invoice',exact:true}).isEnabled());
+    assert.ok(await menu.getByRole('group',{name:'Receipts',exact:true}).getByRole('button',{name:'Download all receipts (ZIP)',exact:true}).isEnabled());
     assert.equal(await menu.locator('.orm-section').count(),0,'No separate Request/Actions labels');
-    assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Leave Review','Subscribe','Referral','View Response','Contribute','Order invoice','Download all invoices (ZIP)']);
+    assert.deepEqual(await menu.locator('.orm-title').allTextContents(),['Submit Request','Request Amendment','Drop Docs','Vault','Track','Pickup Request','Submit Application','Leave Review','Subscribe','Referral','View Response','Contribute','Order receipt','Download all receipts (ZIP)']);
     assert.deepEqual(await menu.locator('.orm-family-title span').allTextContents(),['Shipments','Invoice']);
     assert.equal(await menu.evaluate(el=>getComputedStyle(el).borderRadius),'8px','Orders menu panel radius');
     const searchActions = menu.getByRole('searchbox',{name:'Search order actions'});
@@ -605,7 +605,7 @@ async function runScenario(browser,width,mode) {
     const invoiceMore=invoicePage.getByRole('button',{name:'More actions for '+order,exact:true});
     await invoiceMore.click();
     const invoiceMenu=invoicePage.getByRole('dialog',{name:'Order actions'});
-    const allInvoices=invoiceMenu.getByRole('button',{name:'Download all invoices (ZIP)',exact:true});
+    const allInvoices=invoiceMenu.getByRole('button',{name:'Download all receipts (ZIP)',exact:true});
     await allInvoices.waitFor();
     assert.equal(await allInvoices.count(),1,'Paid row menu exposes invoice chooser');
     assert.ok(await allInvoices.isEnabled());
@@ -615,8 +615,8 @@ async function runScenario(browser,width,mode) {
     await originalInvoice.waitFor({state:'visible'});
     assert.deepEqual(await chooser.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopWidth,s.borderTopLeftRadius];}),['rgba(0, 0, 0, 0)','0px','0px'],'Invoice chooser uses the borderless task panel');
     assert.ok(await originalInvoice.isChecked(),'Original invoice is initially selected');
-    assert.ok(await chooser.getByRole('button',{name:'Download invoice',exact:true}).isEnabled());
-    assert.ok(await chooser.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).isEnabled());
+    assert.ok(await chooser.getByRole('button',{name:'Download receipt',exact:true}).isEnabled());
+    assert.ok(await chooser.getByRole('button',{name:'Download all receipts (ZIP)',exact:true}).isEnabled());
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening the chooser must not request a signed link');
     await chooser.getByRole('button',{name:'Cancel',exact:true}).click();
     await chooser.waitFor({state:'detached'});
@@ -636,7 +636,7 @@ async function runScenario(browser,width,mode) {
     assert.equal(await invoicePage.locator('.ord-table').count(),0);
     assert.equal(events.filter(event=>event==='invoice:mock').length,0,'Opening an invoice must not download it');
     const downloaded=invoicePage.waitForEvent('download',{timeout:15000});
-    await selectedInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
+    await selectedInvoice.getByRole('button',{name:'Download receipt',exact:true}).click();
     const attachment=await downloaded;
     assert.equal(attachment.suggestedFilename(),'synthetic-checkout-fixture.txt');
     assert.equal(events.filter(event=>event==='invoice:mock').length,1);
@@ -1120,7 +1120,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       await paidRows.filter({ hasText: reference }).locator('.orm-more').click();
       await requestMenu.getByRole('button', { name: 'Download request invoice', exact:true }).click();
       const firstInvoice=page.getByRole('region',{name:'Choose invoice'});
-      await firstInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
+      await firstInvoice.getByRole('button',{name:'Download receipt',exact:true}).click();
       await firstInvoice.getByText('This invoice is not available yet. Check again later.',{exact:true}).waitFor();
       assert.equal(invoiceReads, 1);
       assert.equal(new URL(page.url()).pathname,'/orders/request/');
@@ -1132,7 +1132,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       await secondInvoice.getByRole('radio',{name:new RegExp(reference2)}).waitFor();
       assert.ok(await secondInvoice.getByRole('radio',{name:new RegExp(reference2)}).isChecked());
       const downloaded = page.waitForEvent('download', { timeout: 20000 });
-      await secondInvoice.getByRole('button',{name:'Download invoice',exact:true}).click();
+      await secondInvoice.getByRole('button',{name:'Download receipt',exact:true}).click();
       const attachment = await downloaded;
       assert.equal(attachment.suggestedFilename(), 'synthetic-checkout-fixture.txt');
       assert.equal(invoiceReads, 2);
@@ -1140,13 +1140,13 @@ async function verifyPaidRequestJourney(amendment = false) {
       await page.waitForURL(url=>url.pathname==='/orders/');
       // One action: original and both owner-scoped service invoices, never a partial archive.
       await page.getByRole('button',{name:'More actions for '+number,exact:true}).click();
-      const nestedInvoices=requestMenu.getByRole('group',{name:'Invoice',exact:true});
+      const nestedInvoices=requestMenu.getByRole('group',{name:'Receipts',exact:true});
       assert.equal(await nestedInvoices.locator('.orm-title').filter({hasText:serviceTitle+' invoice'}).count(),2,'Every paid request gets its own nested invoice item');
       assert.equal(await nestedInvoices.getByText(reference2,{exact:false}).count(),1);
       assert.equal(await nestedInvoices.getByText(reference,{exact:false}).count(),1);
-      await nestedInvoices.getByRole('button',{name:'Download all invoices (ZIP)',exact:true}).click();
+      await nestedInvoices.getByRole('button',{name:'Download all receipts (ZIP)',exact:true}).click();
       const chooser = page.getByRole('region',{name:'Choose invoice'});
-      const archiveButton = chooser.getByRole('button', {name:'Download all invoices (ZIP)',exact:true});
+      const archiveButton = chooser.getByRole('button', {name:'Download all receipts (ZIP)',exact:true});
       archiveMode = 'missing';
       let unexpectedDownloads = 0;
       const countDownload = () => { unexpectedDownloads++; };
@@ -1311,7 +1311,7 @@ async function verifyAccountRecovery() {
       const retry=b.getByRole('button',{name:'Continue existing payment',exact:true});
       await retry.waitFor({state:'visible'});
       assert.equal(await b.evaluate(()=>window.__recoveryOpen||0),0);
-      assert.equal(await b.getByRole('button',{name:'Download invoice',exact:true}).count(),0);
+      assert.equal(await b.getByRole('button',{name:'Download receipt',exact:true}).count(),0);
       assert.match(await b.locator('.receipt-total').innerText(),/300(?:\.00)?/);
       await retry.click();
       await b.getByText('Your payment is still being checked. Please check the status again.',{exact:true}).waitFor();
@@ -1325,7 +1325,7 @@ async function verifyAccountRecovery() {
       // Observe the exact account-owned grant request and actual download. Keep
       // both promises observed even if the click fails; an unhandled timeout
       // must not terminate the remaining independent synthetic scenarios.
-      const invoiceButton=b.getByRole('button',{name:'Download invoice',exact:true});
+      const invoiceButton=b.getByRole('button',{name:'Download receipt',exact:true});
       const grant=b.waitForResponse(response=>new URL(response.url()).pathname==='/api/ecommerce/my-invoice'&&response.request().method()==='POST',{timeout:20000});
       const download=b.waitForEvent('download',{timeout:20000});
       const evidence=Promise.allSettled([grant,download]);
@@ -1420,7 +1420,7 @@ async function verifyDueJourney() {
       await page.getByRole('heading',{name:'Original invoice paid',exact:true}).waitFor();
       await page.getByRole('button',{name:'Check receipt',exact:true}).click();
       const download=page.waitForEvent('download',{timeout:20000});
-      await page.getByRole('button',{name:'Download invoice',exact:true}).click();
+      await page.getByRole('button',{name:'Download receipt',exact:true}).click();
       assert.equal((await download).suggestedFilename(),'synthetic-checkout-fixture.txt');
       assert.equal(downloads,1);assert.equal(verified,1);assert.ok(reads>=1);
       console.log(JSON.stringify({engine,duesJourney:true,prepared,resumed,verified,downloads,syntheticOnly:true}));

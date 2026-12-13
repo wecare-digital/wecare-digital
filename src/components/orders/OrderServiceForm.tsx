@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Button from '../ui/Button';
 import CheckoutProfile, { type CheckoutProfileValue } from '../CheckoutProfile';
-import CustomerOrderRequests, { type CustomerRequest } from './CustomerOrderRequests';
+import CustomerOrderRequests, { assignedApplications, type CustomerRequest } from './CustomerOrderRequests';
+import Application from './RequestApplication';
+import { requestHref } from '../../lib/orderActionRoute';
+import ActionLink from '../ui/ActionLink';
 import OrderServiceFrame from './OrderServiceFrame';
 import DropDocsOrderHistory from './DropDocsOrderHistory';
 import DropDocsUploadJourney from './DropDocsUploadJourney';
@@ -15,7 +18,7 @@ import { CONTRIBUTION_AMOUNT_LABEL, CONTRIBUTE_CTA_HREF } from '../../config/con
 import Radio from '../ui/Radio';
 import Checkbox from '../ui/Checkbox';
 
-export type AttachedService = Exclude<OrderRequestId, 'submit-request'> | CustomerMenuAction | 'view-response' | 'customer-information';
+export type AttachedService = Exclude<OrderRequestId, 'submit-request'> | CustomerMenuAction | 'view-response' | 'customer-information' | 'submit-application';
 const PROFILE_URL = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/customer/profile';
 
 type Field = {
@@ -76,7 +79,7 @@ function SourceSections ( { screens }: { screens: Screen[] } ): React.ReactEleme
   </section> ) }</>;
 }
 
-function SubscribeForm ( { token, onExpired, onClose, editing = false }: { token: string; onExpired: () => void; onClose: () => void; editing?: boolean } ): React.ReactElement {
+function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = false }: { token: string; onExpired: () => void; onClose: () => void; orderNumber?: string; editing?: boolean } ): React.ReactElement {
   const [ profile, setProfile ] = useState<CheckoutProfileValue | null>( null );
   const [ state, setState ] = useState<'loading' | 'ready' | 'error' | 'saved'>( 'loading' );
   const [ revision, setRevision ] = useState( 0 );
@@ -105,7 +108,7 @@ function SubscribeForm ( { token, onExpired, onClose, editing = false }: { token
     return () => controller.abort();
   }, [ token, revision ] );
   const title = editing ? 'Customer Information' : 'Subscribe';
-  return <OrderServiceFrame title={ title } heading={ state === 'saved' ? 'Details saved' : title }
+  return <OrderServiceFrame title={ title } orderNumber={ orderNumber } heading={ state === 'saved' ? 'Details saved' : title }
     description={ state === 'saved' ? 'You can now use your saved details across WECARE.DIGITAL services.' : editing ? 'Review and update your customer details.' : 'Save your details once for faster service on WECARE.DIGITAL.' }>
     { state === 'loading' && <p role="status">Checking your profile…</p> }
     { state === 'error' && <p role="alert">Your profile could not be loaded.</p> }
@@ -152,20 +155,20 @@ function DropDocsPreviewFields (): React.ReactElement {
 }
 
 type Props = {
-  action: AttachedService; token: string; orderNumber?: string; orderNumbers: readonly string[];
+  action: AttachedService; token: string; orderNumber?: string; selectionRef?: string; orderNumbers: readonly string[];
   requestsByOrder: Record<string, CustomerRequest[]>; trackUnavailable?: Record<string, boolean>; onClose: () => void; onExpired: () => void;
  };
 
 /** Attached service forms. Working website rails are reused; unimplemented
  * write/payment contracts are explicitly disabled rather than simulating receipt. */
-export default function OrderServiceForm ( { action, token, orderNumber, orderNumbers, requestsByOrder,
+export default function OrderServiceForm ( { action, token, orderNumber, selectionRef, orderNumbers, requestsByOrder,
   trackUnavailable, onClose, onExpired }: Props ): React.ReactElement {
   const [ chosen, setChosen ] = useState( orderNumber || '' );
   const linked = orderNumbers.includes( chosen ) ? chosen : '';
   const flow = FLOWS[ action ];
   const close = <Button type="button" className="osf-action" variant="ghost" onClick={ onClose }>Cancel</Button>;
-  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } onClose={ onClose } editing />;
-  if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" heading="Give back" description="Review your contribution before continuing to website checkout.">
+  if ( action === 'subscribe' || action === 'customer-information' ) return <SubscribeForm token={ token } onExpired={ onExpired } orderNumber={ linked || undefined } onClose={ onClose } editing />;
+  if ( action === 'contribute' ) return <OrderServiceFrame title="Contribute" orderNumber={ linked || undefined } heading="Give back" description="Review your contribution before continuing to website checkout.">
     <div className="osf-price"><span>Contribution</span><strong>{ CONTRIBUTION_AMOUNT_LABEL }</strong></div>
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
     <div className="osf-actions"><a className="osf-action" data-wc-action="primary" data-wc-action-arrow="" href={ CONTRIBUTE_CTA_HREF }>Review &amp; Pay</a>{ close }</div>
@@ -173,7 +176,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
   if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault">
     <VaultOrderDirectory key={ token } token={ token } onExpired={ onExpired } onClose={ onClose } />
   </OrderServiceFrame>;
-  if ( action === 'referral' ) return <OrderServiceFrame title="Referral" heading="Share a referral">
+  if ( action === 'referral' ) return <OrderServiceFrame title="Referral" orderNumber={ linked || undefined } heading="Share a referral">
     <WebsiteNonpaymentJourney key={ token + ':referral' } service="referral" token={ token } orderNumber=""
       onExpired={ onExpired } onClose={ onClose } preview={ <>
         <PreviewFields fields={ [
@@ -186,6 +189,27 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
         <div className="osf-actions"><Button type="button" className="osf-action" variant="primary" disabled>Submit referral</Button>{ close }</div>
       </> } />
   </OrderServiceFrame>;
+  if ( action === 'submit-application' ) {
+    const loaded = Boolean( linked && Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) );
+    const forms = assignedApplications( linked ? requestsByOrder[ linked ] || [] : [] );
+    const selected = selectionRef ? forms.find( item => item.ref === selectionRef ) : undefined;
+    return <OrderServiceFrame title="Submit Application" heading={ selected ? selected.form.title : 'Choose an application' } orderNumber={ linked }
+      description="Open a form shared by our team for this order. Each application has its own saved details and payment.">
+      <div className="osf-fields">
+        { !loaded ? <p role="status">Application forms are not available yet. Return to Orders and try again.</p>
+          : selectionRef && !selected ? <p role="status">This application is not available for the selected order.</p>
+          : selected ? <Application key={ selected.ref } token={ token } order={ linked }
+              reference={ selected.reference } response={ selected.response } form={ selected.form } />
+          : forms.length ? forms.map( item => <div className="osf-linked" key={ item.ref }>
+              <strong>{ item.form.title }</strong>
+              <span data-wc-no-translate>{ item.reference }</span>
+              <ActionLink href={ requestHref( { action: 'submit-application', order: linked, ref: item.ref } ) }>Open application</ActionLink>
+            </div> ) : <p role="status">No application has been shared for this order yet.</p> }
+        { selectionRef && <ActionLink href={ requestHref( { action: 'submit-application', order: linked } ) }>All applications for this order</ActionLink> }
+        <div className="osf-actions">{ close }</div>
+      </div>
+    </OrderServiceFrame>;
+  }
   if ( action === 'view-response' ) {
     const loaded = Boolean( linked && Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) );
     const rows = linked ? requestsByOrder[ linked ] || [] : [];
@@ -213,7 +237,7 @@ export default function OrderServiceForm ( { action, token, orderNumber, orderNu
     const track = action === 'shipments-track';
     return <OrderServiceFrame title={ track ? 'Track Shipping' : 'Leave Review' }
       heading={ track ? 'Tracking details' : "What would you love us to make possible?" }
-      iconLabel={ track ? 'Track' : 'Leave Review' } orderNumber={ track ? linked : undefined }>
+      iconLabel={ track ? 'Track' : 'Leave Review' } orderNumber={ linked || undefined }>
       { track && !linked && <div className="osf-field"><Select label="Order or request" value={ chosen } onChange={ setChosen } menuClassName="public-checkout-select"
         options={ [ { value: '', label: 'Choose an order' }, ...orderNumbers.map( number => ( { value: number, label: number } ) ) ] } /></div> }
       <WebsiteNonpaymentJourney key={ [ token, action, linked ].join( ':' ) } service={ action } token={ token } orderNumber={ linked }

@@ -126,7 +126,7 @@ assert.match(orderActions, /\.orm-more\{[^}]*inline-size:44px;min-inline-size:44
 assert.doesNotMatch(orders, /className="ord-inv"/, 'Invoice downloads belong inside Actions');
 assert.match(orders, /onInvoiceDownload=/, 'Order-owned invoice callback remains wired');
 assert.doesNotMatch(orderActions, /<span>(?:Request|Actions)<\/span>/, 'One continuous order menu without section labels');
-assert.match(orderActions, /aria-label="Invoice"/, 'Invoice downloads use the nested invoice family');
+assert.match(orderActions, /aria-label="Receipts"/, 'Receipt downloads use the nested receipt family');
 assert.match(orders, /background:var\(--public-brand-lime\);/, 'Default Orders header uses brand accent');
 assert.match(css, /\[data-wc-unified-action-notice-host\]\s*\{[^}]*position:static/, 'Action feedback must be in-flow');
 assert.doesNotMatch(css, /\.wc-action-toast-host\s*\{/, 'No floating toast host');

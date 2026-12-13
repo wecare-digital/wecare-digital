@@ -24,9 +24,9 @@ import { parseRequestSelection, requestHref, requestSignInHref, needsOrder, type
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const LABELS = {
   'submit-request': 'Submit Request', 'request-amendment': 'Request Amendment', 'drop-docs': 'Drop Docs',
-  vault: 'Vault', 'shipments-track': 'Track', 'request-pickup': 'Pickup Request', 'leave-review': 'Leave Review',
+  vault: 'Vault', 'shipments-track': 'Track', 'request-pickup': 'Pickup Request', 'submit-application': 'Submit Application', 'leave-review': 'Leave Review',
   subscribe: 'Subscribe', 'customer-information': 'Customer Information', referral: 'Referral', 'view-response': 'View Response', 'review-pay': 'Review & Pay',
-  contribute: 'Contribute', invoice: 'Invoice',
+  contribute: 'Contribute', receipts: 'Receipts', invoice: 'Receipts',
 };
 function done () { void Router.push( '/orders/' ); }
 
@@ -43,7 +43,7 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
   const controller = useRef<AbortController | null>( null );
   const title = LABELS[ selection.action ];
   const paid = selection.action === 'submit-request' || selection.action === 'request-amendment' || selection.action === 'request-pickup';
-  const readOrders = needsOrder( selection.action ) && !( paid && selection.order );
+  const readOrders = ( needsOrder( selection.action ) || Boolean( selection.order ) ) && !( paid && selection.order );
   const expire = () => {
     clearSession();
     setToken( '' );
@@ -97,7 +97,7 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
   };
   const linked = rows.find( row => row.orderNumber === selection.order );
   const history = useCustomerOrderRequests( API, token,
-    linked && ( selection.action === 'invoice' || selection.action === 'view-response' ) ? linked.orderNumber : '', historyRevision );
+    linked && ( selection.action === 'invoice' || selection.action === 'receipts' || selection.action === 'view-response' || selection.action === 'submit-application' || selection.action === 'vault' ) ? linked.orderNumber : '', historyRevision );
   const dues = useCustomerDues( API, selection.action === 'review-pay' && !selection.invoice ? token : '', expire );
   const invoice = async ( ref: string ) => {
     if ( !linked || !token || !linked.referenceId || !linked.createdAt || flight.current ) return;
@@ -120,17 +120,17 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
   if ( state === 'error' ) return panel( 'Request unavailable', <><p role="alert">Could not verify your orders.</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Try again</Button></> );
   if ( paid && selection.order ) return <SubmitRequestJourney orderNumber={ selection.order } service={ selection.action as 'submit-request' | 'request-amendment' | 'request-pickup' }
     accessToken={ token } onDone={ done } onExpired={ expire } />;
-  if ( needsOrder( selection.action ) && !linked ) return panel( selection.order ? 'Order unavailable' : 'Choose an order', <>
+  if ( ( needsOrder( selection.action ) || selection.order ) && !linked ) return panel( selection.order ? 'Order unavailable' : 'Choose an order', <>
     { selection.order ? <p role="status">This order could not be found in your verified history.</p> : rows.map( row => <Link key={ row.orderNumber } className="osf-action" data-wc-action="secondary" data-wc-action-arrow="" href={ requestHref( { action: selection.action, order: row.orderNumber } ) }>{ row.orderNumber }</Link> ) }
     { !selection.order && !rows.length && !cursor && <p role="status">No orders available.</p> }
     { cursor && <Button type="button" className="osf-action" variant="secondary" onClick={ () => void more() }>Older orders</Button> }
   </> );
-  if ( selection.action === 'invoice' && linked ) {
-    if ( !featureFlags.invoiceDownload || !linked.referenceId || !Number.isInteger( linked.createdAt ) || ( linked.createdAt || 0 ) <= 0 ) return panel( 'Invoice unavailable', null );
+  if ( ( selection.action === 'invoice' || selection.action === 'receipts' ) && linked ) {
+    if ( !featureFlags.invoiceDownload || !linked.referenceId || !Number.isInteger( linked.createdAt ) || ( linked.createdAt || 0 ) <= 0 ) return panel( 'Receipt unavailable', null );
     const payments = history.payments[ linked.orderNumber ] || [];
     const ready = Object.prototype.hasOwnProperty.call( history.payments, linked.orderNumber );
     if ( selection.ref && ( !ready || !payments.some( row => row.referenceId === selection.ref ) ) )
-      return panel( ready ? 'Invoice unavailable' : 'Checking invoice', <><p role="status">{ ready ? 'This invoice is not available for this order.' : 'Checking the selected invoice.' }</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => setHistoryRevision( n => n + 1 ) }>Refresh</Button></> );
+      return panel( ready ? 'Receipt unavailable' : 'Checking receipt', <><p role="status">{ ready ? 'This receipt is not available for this order.' : 'Checking the selected receipt.' }</p><Button type="button" className="osf-action" variant="secondary" onClick={ () => setHistoryRevision( n => n + 1 ) }>Refresh</Button></> );
     return <OrderInvoiceChooser orderNumber={ linked.orderNumber } originalRef={ linked.referenceId }
       originalDate={ linked.createdAt } originalAmount={ linked.amountPaise } currency={ linked.currency }
       originalAvailable={ ['captured','refunded'].includes( linked.status ) } payments={ payments } paymentsReady={ ready }
@@ -142,7 +142,7 @@ function RequestBody ( { selection }: { selection: RequestSelection } ): React.R
     if ( dues.state !== 'ready' ) return panel( 'Checking invoices', null );
     return <OrderDueChooser dues={ dues.rows } onClose={ done } requestPage />;
   }
-  return <OrderServiceForm action={ selection.action as AttachedService } token={ token } orderNumber={ linked?.orderNumber }
+  return <OrderServiceForm action={ selection.action as AttachedService } token={ token } orderNumber={ linked?.orderNumber } selectionRef={ selection.ref }
     orderNumbers={ rows.map( row => row.orderNumber ) } requestsByOrder={ history.rows } trackUnavailable={ history.trackUnavailable } onClose={ done } onExpired={ expire } />;
 }
 
