@@ -6,7 +6,7 @@ import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField
  * contact's thread separately, with per-message channel badges.
  * Sending is channel-specific, so replies deep-link to the channel's own tool.
  *
- * WhatsApp's dedicated inbox ([retired public path]/whatsapp) stays as-is for full WhatsApp send features.
+ * WhatsApp's dedicated inbox (/workspace/whatsapp) stays as-is for full WhatsApp send features.
  */
 
 import FlowResponseDetails, { flowResponseTitle } from '../../../../components/FlowResponseDetails';
