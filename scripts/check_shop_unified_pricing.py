@@ -54,12 +54,13 @@ APPROVED_PAIRS = [
     ("Request · Vault", 4900, 882, 28, 4900, 266, 48, 10968),
     ("Shipment · Track", 0, 0, 0, 0, 0, 0, 0),
     ("Shipment · Pickup", 65000, 11700, 383, 4900, 2030, 365, 83612),
+    ("Subscribe", 2500, 450, 14, 4900, 196, 35, 8067),
 ]
 
 
 class UnifiedShopPricingTests(unittest.TestCase):
     def test_every_approved_product_matches_exactly_to_the_paise(self):
-        self.assertEqual(len(APPROVED_PAIRS), 29)
+        self.assertEqual(len(APPROVED_PAIRS), 30)
         self.assertEqual(sum(name == "Contribute" for name, *_ in APPROVED_PAIRS), 1)
         for name, base, gst, delight, express, fee, fee_gst, total in APPROVED_PAIRS:
             with self.subTest(item=name):
@@ -228,24 +229,27 @@ class UnifiedShopPricingTests(unittest.TestCase):
             unified_pricing.quote_from_base_snapshot(
                 self.base_snapshot([vault, other]))
 
-    def test_backend_manifest_contains_29_approved_skus_without_test_product(self):
+    def test_backend_manifest_contains_30_approved_skus_without_test_product(self):
         import json
         from collections import Counter
         root = Path(__file__).resolve().parents[1]
         manifest = json.loads(
             (root / "scripts/shop_express_register_20261207.json").read_text(encoding="utf-8"))
         records = manifest["items"]
-        self.assertEqual(len(records), 29)
-        self.assertEqual(len({x["productId"] for x in records}), 29)
-        self.assertEqual(len({x["variantId"] for x in records}), 29)
+        self.assertEqual(len(records), 30)
+        self.assertEqual(len({x["productId"] for x in records}), 30)
+        self.assertEqual(len({x["variantId"] for x in records}), 30)
         self.assertNotIn("native:commerce-test-2", {x["productId"] for x in records})
         self.assertEqual(Counter(x["expressPaise"] for x in records),
-                         Counter({4900: 28, 0: 1}))
+                         Counter({4900: 29, 0: 1}))
         vault = next(x for x in records if x["slug"] == "vault")
         self.assertEqual((vault["productId"], vault["variantId"], vault["basePricePaise"]),
                          (express_policy.VAULT_PRODUCT_ID, express_policy.VAULT_VARIANT_ID, 4900))
         contribute = next(x for x in records if x["slug"] == "contribute")
         self.assertEqual(contribute["basePricePaise"], 30000)
+        sub = next(x for x in records if x["slug"] == "subscribe")
+        self.assertEqual((sub["productId"], sub["variantId"], sub["basePricePaise"]),
+                         ("native:subscribe", "SUB7Q4M2", 2500))
         prices = Counter(base for name,base,*_ in APPROVED_PAIRS if name != "Contribute")
         self.assertEqual(prices,
                          Counter(x["basePricePaise"] for x in records if x["slug"] != "contribute"))

@@ -551,6 +551,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       if ( new URLSearchParams( window.location.search ).get( 'contribute' ) === '1' ) {
         setContributionSelectionError( error instanceof Error && error.message === 'CONTRIBUTION_UNAVAILABLE'
           ? CONTRIBUTION_UNAVAILABLE_MESSAGE : 'Could not update your cart. Check browser storage and reload.' );
+      } else if (new URLSearchParams(window.location.search).get('subscribe') === '1') {
+        setContributionSelectionError('Subscribe selection unavailable. Return to Request and try again. Nothing has been charged.');
       } else setCartUnavailable( true );
       setReady( true );
       return undefined;
@@ -686,15 +688,17 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         // Do not reveal a late quote after its owning session has been cleared or replaced.
         if ( getSession()?.accessToken !== session.accessToken ) return;
         const candidate = response.ok ? parseCheckoutQuote( body ) : null;
-        const parsed = candidate && ( candidate.linkedOrderNumber || '' ) === requestOrderNumber
-          && (subscription ? candidate.subscriptionVersion === SUBSCRIBE_VERSION && candidate.charges.totalPaise === SUBSCRIBE_APPROVED_TOTAL_PAISE : !candidate.subscriptionVersion) ? candidate : null;
+        const matchesSelection = ( candidate: ReturnType<typeof parseCheckoutQuote> ) => candidate
+          && ( candidate.linkedOrderNumber || '' ) === requestOrderNumber
+          && (subscription ? candidate.subscriptionVersion === SUBSCRIBE_VERSION && candidate.charges.totalPaise === SUBSCRIBE_APPROVED_TOTAL_PAISE : !candidate.subscriptionVersion);
+        const parsed = matchesSelection(candidate) ? candidate : null;
         if ( !parsed ) {
           savePayConsent.current = null;
           savedConsentReady.current = false;
           const error = String( body.error || '' );
           if ( error === 'PROFILE_REQUIRED' || error === 'DELIVERY_DETAILS_REQUIRED' ) {
             const preview = response.status === 409 ? parseCheckoutQuote( { status: 'QUOTE_READY', quote: body.quote } ) : null;
-            setPreviewQuote( preview && basketFingerprint( toLineItems( readCart() ) ) === fingerprint
+            setPreviewQuote( preview && matchesSelection(preview) && basketFingerprint( toLineItems( readCart() ) ) === fingerprint
               ? { quote: preview, basket: fingerprint, token: session.accessToken } : null );
             // The profile editor can display a catalogue preview but cannot prepare
             // payment until its owned save and a new ready quote have succeeded.

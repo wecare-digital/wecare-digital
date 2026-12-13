@@ -2666,8 +2666,11 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
                     if request_scope else _website_snapshot(identity, line_items, now))
         # Validate the reviewed total before gateway creation. Legacy clients
         # can omit it until the frontend and backend rollout is complete.
-        if request_scope.get("subscriptionVersion") and "expectedTotalPaise" not in body:
-            return cors_response(409, {"error": "QUOTE_CHANGED"}, origin)
+        if request_scope.get("subscriptionVersion"):
+            if not public_contact_id:
+                return cors_response(409, {"error": "PROFILE_REQUIRED"}, origin)
+            if "expectedTotalPaise" not in body:
+                return cors_response(409, {"error": "QUOTE_CHANGED"}, origin)
         if "expectedTotalPaise" in body:
             reviewed_total = body["expectedTotalPaise"]
             if type(reviewed_total) is not int or reviewed_total <= 0:

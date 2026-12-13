@@ -39,10 +39,15 @@ for x in manifest:
                  "variants":[variant]})
 report=_catalogue_check(rows)
 assert report["ok"], report["issues"]
-assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==29
+assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==30
 cards={c["slug"]:c for c in report["priceCards"]}
 assert cards["elsewhere-trip"]["totalPayablePaise"]==113710
 assert cards["contribute"]["totalPayablePaise"]==30000
+assert cards["subscribe"]["totalPayablePaise"]==8067
+assert cards["subscribe"]["availability"]=="guarded"
+sub=next(r for r in rows if r["slug"]=="subscribe")
+for flag in ("websiteEnabled","metaEnabled"):
+    assert not _catalogue_check([dict(sub,**{flag:True})])["ok"]
 assert cards["shipments-track"]["totalPayablePaise"]==0
 assert cards["vault"]["totalPayablePaise"]==10968
 assert cards["niji-setu"]["availability"]=="retired"
@@ -62,13 +67,13 @@ archive={**rows[0],"status":"archived","websiteEnabled":False,"metaEnabled":Fals
 _validate_catalogue_change(rows,archive)
 assert 'updates["websiteEnabled"] = False' in source.read_text()
 assert 'updates["metaEnabled"] = False' in source.read_text()
-print("PASS: automatic SKU assignment, reserved reference namespace, global collision check, archive withdrawal and all 29 owner-approved price cards")
+print("PASS: automatic SKU assignment, reserved reference namespace, global collision check, archive withdrawal and all 30 owner-approved price cards")
 
 draft_plan=json.loads((ROOT/"scripts/catalogue_drafts_20261207.json").read_text())["products"]
 draft_rows=[{"id":d["productId"],"slug":d["slug"],"title":d["title"],"status":"draft","currency":"INR","websiteEnabled":False,"metaEnabled":False,"canonicalPath":d["canonicalPath"],"variants":[{"sku":d["sku"],"priceMinor":d["basePricePaise"],"expressPaise":4900}]} for d in draft_plan]
 draft_report=_catalogue_check(rows+draft_rows)
 assert draft_report["ok"],draft_report["issues"]
-assert len(draft_report["priceCards"])==37
+assert len(draft_report["priceCards"])==38
 assert sum(c["availability"]=="draft" for c in draft_report["priceCards"])==8
 assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-air")["totalPayablePaise"]==113710
 
@@ -78,7 +83,7 @@ assert len(discovery)==8
 discovery_rows=[{"id":"native:bharat-search-"+d["pageId"],"slug":"bharat-search-"+d["pageId"],"title":d["pageId"],"status":"draft","currency":"INR","priceMinor":d["priceMinor"],"websiteEnabled":False,"metaEnabled":False,"canonicalPath":"/bharat-search/"+d["pageId"]+"/","variants":[{"sku":d["sku"],"priceMinor":d["priceMinor"],"expressPaise":4900}]} for d in discovery]
 with_discovery=_catalogue_check(rows+draft_rows+discovery_rows)
 assert with_discovery["ok"],with_discovery["issues"]
-assert with_discovery["productCount"]==45 and with_discovery["variantCount"]==45
+assert with_discovery["productCount"]==46 and with_discovery["variantCount"]==46
 discovery_cards=[c for c in with_discovery["priceCards"] if c["slug"].startswith("bharat-search-")]
 assert len(discovery_cards)==8
 assert all(c["availability"]=="draft" and c["catalogPricePaise"]==4900 for c in discovery_cards)

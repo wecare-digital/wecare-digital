@@ -31,6 +31,14 @@ assert.ok(has(orders, '<CustomerAccountActions />')&&has(request, '<CustomerAcco
 assert.ok(request.indexOf('if ( !resolved ) return')<request.indexOf('<CustomerAccountActions active='),'No private actions before session resolution');
 assert.ok(has(request, 'requestSignInHref( selection )')&&has(request, "if ( !session )"),'Existing session and return gates retained');
 const form=read('src/components/orders/OrderServiceForm.tsx');
-assert.ok(has(form, "action === 'subscribe' || action === 'customer-information'")&&has(form, "onClose={ onClose } editing />")&&has(form, "Authorization: 'Bearer ' + token")&&has(form, "body: '{}'")&&has(form, "onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
+assert.ok(has(form, "action === 'subscribe' || action === 'customer-information'")&&has(form, "onClose={ onClose } editing paidSubscribe={action === 'subscribe'} />")&&has(form, "Authorization: 'Bearer ' + token")&&has(form, "body: '{}'")&&has(form, "onReady={ () => setState( 'saved' ) }"),'Reuse authenticated profile form and explicit server-confirmed save');
+// Both routes still use the same authenticated editor. Only the explicit
+// Subscribe action offers the reviewed payment step, AFTER server-confirmed save.
+assert.ok(has(form,'<CheckoutProfile accessToken={ token } mode="create" initial={ profile }') &&
+  has(form,"state === 'saved' && paidSubscribe && <ActionLink") &&
+  has(form,"'/checkout/?subscribe=1'") &&
+  has(form,"encodeURIComponent(orderNumber)") &&
+  has(form,'Verified WhatsApp number (read-only)'),
+  'Paid Subscribe retains the existing read-only identity and explicit save-before-payment contract');
 assert.ok(!form.includes('sendProfileUpdate'),'Opening profile does not initiate WhatsApp message');
 console.log('Public customer account navigation, tooltip and auth contracts passed.');

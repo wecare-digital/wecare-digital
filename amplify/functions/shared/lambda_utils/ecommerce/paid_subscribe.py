@@ -66,7 +66,8 @@ def valid_capture(attempt, snapshot, captured):
         return False
     line = items[0]
     if (line.get("productId") != PRODUCT_ID or line.get("variantId") != SKU
-            or line.get("quantity") != 1 or line.get("unitPricePaise") != PRICE_PAISE):
+            or not _whole(line.get("quantity")) or line["quantity"] != 1
+            or not _whole(line.get("unitPricePaise")) or line["unitPricePaise"] != PRICE_PAISE):
         return False
     if bool(attempt.get("linkedOrderId")) != bool(attempt.get("linkedOrderNumber")):
         return False
