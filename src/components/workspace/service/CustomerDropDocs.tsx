@@ -18,6 +18,7 @@ import PaymentTemplateMedia from '../pay/PaymentTemplateMedia';
 import WebsiteDropDocsOrders from './WebsiteDropDocsOrders';
 import RequestDropDocsIndex from './RequestDropDocsIndex';
 import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 
 function maskedPhone(value?: string): string {
   const digits = (value || '').replace(/\D/g, '');
@@ -159,25 +160,20 @@ export default function CustomerDropDocs() {
         </div>
         <ServiceDataState loading={loading} failure={failure}
           empty={rows.length === 0} emptyLabel="No paid customer Drop Docs uploads found" onRetry={refresh}>
-          <div className="cdd-table-scroll" role="region" aria-label="WhatsApp Drop Docs table" tabIndex={0}>
-            <table className="cdd-table">
-              <caption>Paid WhatsApp customer uploads returned by the current document list.</caption>
-              <thead><tr><th scope="col">Document</th><th scope="col">Order / request</th><th scope="col">Customer</th><th scope="col">Uploaded</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-              <tbody>{rows.map(doc => (
-                <tr key={doc.documentId}>
-                  <th scope="row">{doc.fileName || doc.documentRef || 'Customer document'}{doc.notes && <small>{doc.notes}</small>}</th>
-                  <td>{doc.orderNumber || 'Order linked to request'}<small>{doc.dropDocsRequestId}</small></td>
-                  <td>{doc.customerName || 'Customer'}<small>{maskedPhone(doc.customerPhone)}</small></td>
-                  <td>{when(doc.createdAt)}</td><td>{doc.status || 'unknown'}</td>
-                  <td><div className="cdd-record-actions">
-                    <Button variant="secondary" size="sm" icon="download" onClick={() => { void download(doc); }}>Download for review</Button>
-                    {!doc.archivedAt && doc.status !== 'approved' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'approved'); }}>Approve</Button>}
-                    {!doc.archivedAt && doc.status !== 'rejected' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'rejected'); }}>Reject</Button>}
-                  </div></td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
+          <Table ariaLabel="WhatsApp Drop Docs table" keyField="documentId" data={rows}
+            caption="Paid WhatsApp customer uploads returned by the current document list."
+            columns={[
+              { key: 'doc', header: 'Document', rowHeader: true, render: doc => <>{doc.fileName || doc.documentRef || 'Customer document'}{doc.notes && <small>{doc.notes}</small>}</> },
+              { key: 'order', header: 'Order / request', render: doc => <>{doc.orderNumber || 'Order linked to request'}<small>{doc.dropDocsRequestId}</small></> },
+              { key: 'customer', header: 'Customer', render: doc => <>{doc.customerName || 'Customer'}<small>{maskedPhone(doc.customerPhone)}</small></> },
+              { key: 'createdAt', header: 'Uploaded', render: doc => when(doc.createdAt) },
+              { key: 'status', header: 'Status', render: doc => doc.status || 'unknown' },
+              { key: 'actions', header: 'Actions', render: doc => <div className="cdd-record-actions">
+                <Button variant="secondary" size="sm" icon="download" onClick={() => { void download(doc); }}>Download for review</Button>
+                {!doc.archivedAt && doc.status !== 'approved' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'approved'); }}>Approve</Button>}
+                {!doc.archivedAt && doc.status !== 'rejected' && <Button variant="secondary" size="sm" disabled={!!saving} onClick={() => { void review(doc, 'rejected'); }}>Reject</Button>}
+              </div> },
+            ]} />
         </ServiceDataState>
       </section>
       <style jsx>{`
@@ -203,12 +199,6 @@ export default function CustomerDropDocs() {
         .cdd-journey li span{overflow-wrap:anywhere;font-size:13px}
         .cdd-rowhead{display:flex;align-items:start;justify-content:space-between;gap:12px}
         .cdd-rowhead h2{margin-bottom:2px}
-        .cdd-table-scroll{max-width:100%;overflow-x:auto}
-        .cdd-table{width:100%;border-collapse:collapse;text-align:start}
-        .cdd-table caption{text-align:start;color:var(--text-muted);padding:8px 0}
-        .cdd-table th,.cdd-table td{padding:12px;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere;text-align:start}
-        .cdd-table small{display:block;color:var(--text-muted);margin-top:4px}
-        .cdd-table-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
         .cdd-record-actions{display:flex;align-items:start;flex-wrap:wrap;gap:7px}
         @media(max-width:700px){.cdd-head{flex-direction:column}.cdd-record-actions{width:100%}}
       `}</style>

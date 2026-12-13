@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import * as api from '../../../api/client';
 import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 import { isOrderNumber } from '../../../lib/paymentVocabulary';
 
 /** Read-only metadata directory. Review, download and payment remain in the
@@ -55,18 +56,16 @@ export default function RequestDropDocsIndex() {
     {state === 'error' && <div role="alert">Cross-order document register unavailable. The order-specific tools below remain available. <Button variant="secondary" onClick={() => refresh(n => n + 1)}>Try again</Button>{cursor && <Button variant="secondary" onClick={() => go()}>First page</Button>}</div>}
     {state === 'ready' && page && <>
       {page.unavailableCount > 0 && <p role="alert">{page.unavailableCount} candidate record(s) could not be linked safely and are omitted from this page.</p>}
-      <div className="request-dd-scroll" role="region" aria-label="Customer files across orders table" tabIndex={0}>
-        <table>
-          <caption>{channel === 'website' ? 'Website' : 'WhatsApp'} · {page.documents.length} records on this page</caption>
-          <thead><tr><th scope="col">Document</th><th scope="col">Order</th><th scope="col">Request</th><th scope="col">Payment reference</th><th scope="col">Uploaded</th><th scope="col">Review status</th></tr></thead>
-          <tbody>{page.documents.map(row => <tr key={row.documentId}>
-            <th scope="row">{row.name}<small>{row.contentType}</small></th>
-            <td><Link href={{pathname:'/workspace/commerce',query:{view:'orders',search:row.orderNumber}}}>{row.orderNumber}</Link></td>
-            <td>{row.requestReference || 'Not recorded'}</td><td>{row.paymentReference || 'Not recorded'}</td>
-            <td>{row.createdAt ? new Date(row.createdAt * 1000).toLocaleString('en-IN') : 'Not recorded'}</td><td>{row.status}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
+      {page.documents.length > 0 && <Table ariaLabel="Customer files across orders table" keyField="documentId" data={page.documents}
+        caption={`${channel === 'website' ? 'Website' : 'WhatsApp'} · ${page.documents.length} records on this page`}
+        columns={[
+          { key: 'name', header: 'Document', rowHeader: true, render: row => <>{row.name}<small>{row.contentType}</small></> },
+          { key: 'orderNumber', header: 'Order', render: row => <Link href={{pathname:'/workspace/commerce',query:{view:'orders',search:row.orderNumber}}}>{row.orderNumber}</Link> },
+          { key: 'requestReference', header: 'Request', render: row => row.requestReference || 'Not recorded' },
+          { key: 'paymentReference', header: 'Payment reference', render: row => row.paymentReference || 'Not recorded' },
+          { key: 'createdAt', header: 'Uploaded', render: row => row.createdAt ? new Date(row.createdAt * 1000).toLocaleString('en-IN') : 'Not recorded' },
+          { key: 'status', header: 'Review status' },
+        ]} />}
       {!page.documents.length && <p role="status">No linked files on this page.{page.nextCursor ? ' More index records are available.' : ''}</p>}
       <nav aria-label="Document register pages">
         {cursor && <Button variant="secondary" onClick={() => go()}>First page</Button>}
@@ -77,11 +76,6 @@ export default function RequestDropDocsIndex() {
       .request-dd-index{min-width:0;display:grid;gap:12px;padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
       .request-dd-index h2,.request-dd-index p{margin:0}
       .request-dd-index nav{display:flex;flex-wrap:wrap;gap:8px}
-      .request-dd-scroll{max-width:100%;overflow-x:auto}
-      .request-dd-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-      table{width:100%;border-collapse:collapse;text-align:start}
-      caption{text-align:start;color:var(--text-muted);padding:8px 0}
-      th,td{padding:12px;vertical-align:top;border-bottom:1px solid var(--border);text-align:start;overflow-wrap:anywhere}
       small{display:block;color:var(--text-muted);margin-top:4px}
     `}</style>
   </section>;

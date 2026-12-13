@@ -4,6 +4,7 @@ import { isOrderNumber } from '../../../lib/paymentVocabulary';
 import { openExternal } from '../../../lib/capacitor';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import Button from '../../ui/Button';
+import Table from '../../ui/Table';
 
 function when ( value: number ) {
   return new Date( value * 1000 ).toLocaleString( 'en-IN', { dateStyle: 'medium', timeStyle: 'short' } );
@@ -86,22 +87,20 @@ export default function WebsiteDropDocsOrders () {
     { page && <>
       <h3>{ page.orderNumber }</h3>
       { page.documents.length === 0 && <p>No paid website documents on this page.</p> }
-      { page.documents.length > 0 && <div className="website-dd-table" role="region" aria-label="Website Drop Docs table" tabIndex={ 0 }>
-        <table>
-          <caption>Verified paid files for the selected order.</caption>
-          <thead><tr><th scope="col">Document</th><th scope="col">Order</th><th scope="col">Payment reference</th><th scope="col">Uploaded</th><th scope="col">Review status</th><th scope="col">Actions</th></tr></thead>
-          <tbody>{ page.documents.map( doc => <tr key={ doc.documentId }>
-            <th scope="row">{ doc.name }<small>{ doc.fileName } · { ( doc.size / 1048576 ).toFixed( 2 ) } MB</small>{ doc.note && <p>{ doc.note }</p> }</th>
-            <td>{ page.orderNumber }</td><td>{ doc.paymentReference || 'Not recorded' }</td>
-            <td>{ when( doc.createdAt ) }</td><td>{ doc.status }</td>
-            <td><div className="actions">
-              <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</Button>
-              <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</Button>
-              <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</Button>
-            </div></td>
-          </tr> ) }</tbody>
-        </table>
-      </div> }
+      { page.documents.length > 0 && <Table ariaLabel="Website Drop Docs table" keyField="documentId" data={ page.documents }
+        caption="Verified paid files for the selected order."
+        columns={ [
+          { key: 'name', header: 'Document', rowHeader: true, render: doc => <>{ doc.name }<small>{ doc.fileName } · { ( doc.size / 1048576 ).toFixed( 2 ) } MB</small>{ doc.note && <p>{ doc.note }</p> }</> },
+          { key: 'order', header: 'Order', render: () => page.orderNumber },
+          { key: 'paymentReference', header: 'Payment reference', render: doc => doc.paymentReference || 'Not recorded' },
+          { key: 'createdAt', header: 'Uploaded', render: doc => when( doc.createdAt ) },
+          { key: 'status', header: 'Review status' },
+          { key: 'actions', header: 'Actions', render: doc => <div className="actions">
+            <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void download( doc.documentId ) }>Download</Button>
+            <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'approved' } onClick={ () => void review( doc.documentId, 'approved' ) }>Approve</Button>
+            <Button variant="secondary" size="sm" disabled={ saving || loading || doc.status === 'rejected' } onClick={ () => void review( doc.documentId, 'rejected' ) }>Reject</Button>
+          </div> },
+        ] } /> }
       <div className="actions">
         { cursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber ) }>Newest documents</Button> }
         { page.nextCursor && <Button variant="secondary" size="sm" disabled={ saving || loading } onClick={ () => void load( page.orderNumber, page.nextCursor || undefined ) }>Older documents</Button> }
@@ -124,12 +123,6 @@ export default function WebsiteDropDocsOrders () {
       .website-dd input:focus-visible,.website-dd textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
       .website-dd article{padding:12px;background:var(--bg-secondary);border-radius:6px;overflow-wrap:anywhere}
       .website-dd small{color:var(--text-muted)}
-      .website-dd-table{max-width:100%;overflow-x:auto}
-      .website-dd-table:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-      .website-dd-table table{width:100%;border-collapse:collapse;text-align:start}
-      .website-dd-table caption{text-align:start;color:var(--text-muted);padding:8px 0}
-      .website-dd-table th,.website-dd-table td{padding:12px;vertical-align:top;border-bottom:1px solid var(--border);text-align:start;overflow-wrap:anywhere}
-      .website-dd-table small{display:block;margin-top:4px}
       .website-dd .actions{display:flex;flex-wrap:wrap;gap:8px}
     `}</style>
   </section>;
