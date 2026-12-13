@@ -354,7 +354,7 @@ const AuthShell: React.FC<{
     <Authenticator.Provider>
       <AuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: AuthBrandHeader } }>
-          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(); signOut?.(); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(signOut); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
         </Authenticator>
       </AuthGate>
     </Authenticator.Provider>

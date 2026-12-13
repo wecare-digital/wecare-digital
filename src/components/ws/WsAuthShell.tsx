@@ -109,7 +109,7 @@ const WsAuthShell: React.FC<{
     <Authenticator.Provider>
       <WsAuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: WsBrandHeader } }>
-          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(); signOut?.(); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut: async () => { const revoked = await logoutStaffSession(signOut); if (!revoked) console.warn('Staff session revocation unconfirmed; browser restoration blocked.'); }, user } ) }</> }
         </Authenticator>
       </WsAuthGate>
     </Authenticator.Provider>

@@ -39,7 +39,7 @@ def handler(event, context):
         body = json.loads(event.get("body") or "{}")
     except (TypeError, ValueError):
         body = {}
-    if isinstance(body, dict) and body.get("action") in staff_session.ACTIONS:
+    if isinstance(body, dict) and isinstance(body.get("action"), str) and body["action"] in staff_session.ACTIONS:
         rc = event.get("requestContext", {})
         if rc.get("routeKey") == "POST /auth/validate" or event.get("routeKey") == "POST /auth/validate":
             return staff_session.handle(event, body, staff_session.live_custody)

@@ -141,6 +141,7 @@ def verify_result(cognito, result, expected, now):
     if (data.get("iss") != f"https://cognito-idp.us-east-1.amazonaws.com/{POOL}"
             or data.get("aud") != CLIENT or data.get("token_use") != "id"
             or data.get("sub") != identity["subject"] or data.get("cognito:username") != identity["username"]
+            or data.get("origin_jti") != identity["family"]
             or _integer(data.get("auth_time")) != identity["authTime"]
             or _integer(data.get("exp")) <= now):
         raise Invalid()
