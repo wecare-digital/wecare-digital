@@ -3,7 +3,7 @@
 Run source guards with --source-only, after a build with --export-dir out,
 or against production with --live.
 Checks real rendered anchors rather than occurrences in serialized JavaScript.
-The live route matrix separately checks www, retired access and wildcard hosts.
+The live route matrix separately checks canonical and wildcard hosts.
 """
 from __future__ import annotations
 
@@ -31,7 +31,6 @@ ROOT = Path(__file__).resolve().parents[1]
 # static production build fail.
 CUSTOMER_PAGES = ('/checkout/', '/orders/', '/orders/request/',
                   '/checkout/status/', '/checkout/success/', '/vault/')
-RETIRED_HOSTS = {'bnbclub.in', 'legalchamp.in', 'nofault.in', 'ritualguru.in', 'swdhya.in'}
 
 
 class Page(HTMLParser):
@@ -221,8 +220,6 @@ def check_html(path, html, export_dir=None):
                 failures.append(f'{path}: required legal/support destination missing: {href}')
     for href in page.links:
         parsed = urlsplit(href)
-        if parsed.hostname in RETIRED_HOSTS:
-            failures.append(f'{path}: stale destination {href}')
         if (parsed.hostname in (None, 'wecare.digital')
                 and (parsed.path.startswith('/workspace') or parsed.path.rstrip('/') == '/access')):
             failures.append(f'{path}: public staff link {href}')

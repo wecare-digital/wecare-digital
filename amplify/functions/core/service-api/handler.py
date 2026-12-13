@@ -1897,9 +1897,6 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     try:
         # ── ORDERS ──
-        # POST /orders/sync is gone with the Wix store sync it served (4ee023cc deleted
-        # `_sync_orders` and left this call behind, so the live route answered a NameError 500).
-        # It now falls through to the 404 below; the API Gateway route itself can be removed.
         if '/orders/' in path and '/submissions' in path:
             order_id = _extract_path_param(path, 'orders')
             return _get_order_submissions(order_id)

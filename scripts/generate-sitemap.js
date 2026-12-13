@@ -68,8 +68,6 @@ const PUBLIC_EXACT = new Set( [
   '/elsewhere/rail',
   '/elsewhere/cruise',
   '/expo-week',
-  // Renamed '[retired public path]' -> '[retired public path]' -> '/anew'. Alphabetical, so it moved to the
-  // top of this group.
   '/anew',
   '/hunar/kaushal',
   '/hunar/prastuti',
@@ -376,8 +374,7 @@ function reportLastmod ( lastmods ) {
  * 1. AN ALLOWLIST ENTRY THAT DOES NOT EXIST IN THE EXPORT IS DROPPED SILENTLY.
  *    findHtmlFiles only emits routes it actually finds, which is the safe direction —
  *    but it means renaming or deleting a public page leaves a dead entry here and the
- *    sitemap just gets quietly shorter. '[retired public path]' -> '[retired public path]' -> '/anew'
- *    already happened once. Warn, do not fail: a legitimately removed page should not
+ *    sitemap just gets quietly shorter. Warn, do not fail: a legitimately removed page should not
  *    block a deploy, it should be noticed.
  *
  * 2. A URL CANNOT BE IN THE SITEMAP AND DISALLOWED IN robots.txt AT THE SAME TIME.
