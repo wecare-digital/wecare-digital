@@ -36,3 +36,9 @@ export function accessLabel ( row: FileRow, now = Date.now() ): string {
   }
 }
 
+/** Display grouping is not an access grant. Existing exact-file APIs verify
+ * ownership and paid entitlement independently. Never treat the separate Vault
+ * payment order as the original order, or override conflicting original linkage. */
+export function fileMatchesOrder ( row: FileRow, order?: string, attached: readonly string[] = [] ): boolean {
+  return !order || ( row.linkedOrderNumber ? row.linkedOrderNumber === order : attached.includes( row.fileId ) );
+}
