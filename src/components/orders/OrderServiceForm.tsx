@@ -173,11 +173,14 @@ export default function OrderServiceForm ( { action, token, orderNumber, selecti
     <p className="osf-notice">Final amount and applicable charges are confirmed at checkout.</p>
     <div className="osf-actions"><a className="osf-action" data-wc-action="primary" data-wc-action-arrow="" href={ CONTRIBUTE_CTA_HREF }>Review &amp; Pay</a>{ close }</div>
   </OrderServiceFrame>;
-  if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault">
-    <VaultOrderDirectory key={ token } token={ token } onExpired={ onExpired } onClose={ onClose } />
+  if ( action === 'vault' ) return <OrderServiceFrame title="Vault" heading="Access your files" iconLabel="Vault" orderNumber={ linked || undefined }>
+    <VaultOrderDirectory key={ token + ':' + linked } token={ token } orderNumber={ linked || undefined } selectionRef={ selectionRef }
+      attachedIds={ linked ? ( requestsByOrder[ linked ] || [] ).flatMap( request => request.updates.flatMap( update =>
+        typeof update.fileId === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test( update.fileId ) ? [update.fileId] : [] ) ) : [] }
+      historyReady={ !linked || Object.prototype.hasOwnProperty.call( requestsByOrder, linked ) } onExpired={ onExpired } onClose={ onClose } />
   </OrderServiceFrame>;
   if ( action === 'referral' ) return <OrderServiceFrame title="Referral" orderNumber={ linked || undefined } heading="Share a referral">
-    <WebsiteNonpaymentJourney key={ token + ':referral' } service="referral" token={ token } orderNumber=""
+    <WebsiteNonpaymentJourney key={ token + ':referral' } service="referral" token={ token } orderNumber={ linked }
       onExpired={ onExpired } onClose={ onClose } preview={ <>
         <PreviewFields fields={ [
           { type: 'TextInput', name: 'referred_name', label: 'Their name', required: true, maxLength: 120 },

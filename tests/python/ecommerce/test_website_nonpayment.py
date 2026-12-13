@@ -177,3 +177,18 @@ def test_referral_stale_disclosure_approval_cannot_enable_revision(setup, monkey
 def test_referral_stale_client_disclosure_cannot_submit(setup):
     assert setup.run(referral(consentVersion="F008-website-sharing-consent-v1"))[0] == 400
     assert not setup.calls and not setup.keys.puts
+
+
+@pytest.mark.parametrize("factory", [idea, referral])
+def test_optional_order_context_is_owner_verified_and_frozen(setup, factory):
+    body = factory(orderNumber=setup.number)
+    first = setup.run(body)
+    assert first[0] == 200
+    row = setup.submissions.rows[first[1]["reference"]]
+    assert row["customerId"] == setup.owner.customer_id
+    assert row["orderId"] == "synthetic-order" and row["orderNumber"] == setup.number
+    assert setup.run(body) == first
+    assert setup.run(factory())[0] == 409
+    setup.orders.rows["synthetic-order"]["customerId"] = "foreign-owner"
+    assert setup.run(factory(orderNumber=setup.number, clickKey="9" * 32))[0] == 404
+    assert len(setup.calls) == 1

@@ -136,6 +136,12 @@ def _dispatch(body, *, owner, keys, orders, submissions, now, claim):
     if not enabled:
         raise Refused("SERVICE_UNAVAILABLE", 503)
     base = {"action", "service", "clickKey"}
+    context = None
+    if service != "shipments-track" and "orderNumber" in body:
+        context = website_drop_docs.owned_order(keys, orders, owner.customer_id, body.get("orderNumber"))
+        if context.get("contactId") and context["contactId"] != owner.contact_id:
+            raise Refused("ORDER_UNAVAILABLE", 404)
+        base.add("orderNumber")
     click = body.get("clickKey")
     if not isinstance(click, str) or not re.fullmatch(r"[0-9a-f]{32}", click):
         raise Refused("INVALID_FIELDS")
@@ -201,6 +207,11 @@ def _dispatch(body, *, owner, keys, orders, submissions, now, claim):
                  "schemaVersion": "1", "subject": "Track Shipping", "description": note,
                  "targetType": "order", "targetReference": number,
                  "orderId": order["orderId"], "orderNumber": number}
+    if context:
+        # The order association is part of the immutable request fingerprint.
+        # Never accept an owner or order id supplied by the browser.
+        form.update(order_id=context["orderId"], order_number=context["orderNumber"])
+        extra.update(orderId=context["orderId"], orderNumber=context["orderNumber"])
     digest = _digest(owner.customer_id + "\x00" + service + "\x00" + click)
     sid = prefix + "-" + digest[:24].upper()
     fingerprint = _digest(json.dumps(form, sort_keys=True, ensure_ascii=False,

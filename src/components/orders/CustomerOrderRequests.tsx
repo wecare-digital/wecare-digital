@@ -152,7 +152,7 @@ export default function CustomerOrderRequests ( {
           { request.updates.map( ( update, index ) => <li key={ `${update.postedAt}-${index}` }>
             <RequestTime value={ update.postedAt } />
             <p>{ update.text }</p>
-            { application && update.fileId && <a href={ '/vault/?file=' + encodeURIComponent(update.fileId) }>View Vault file and access terms</a> }
+            { application?.order && update.fileId && /^[A-Za-z0-9_-]{1,120}$/.test( update.fileId ) && <ActionLink href={ requestHref( { action: 'vault', order: application.order, ref: update.fileId } ) }>View Vault file and access terms</ActionLink> }
             { application?.order && assignedApplications( [{ ...request, updates: [update] }] ).map( item =>
               <ActionLink key={ item.ref } href={ requestHref( { action: 'submit-application', order: application.order!, ref: item.ref } ) }>
                 Submit Application · { item.form.title }

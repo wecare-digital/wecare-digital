@@ -16,14 +16,13 @@ function crc32(data: Uint8Array): number {
 }
 
 /** A bounded ZIP32 archive of already-compressed PNGs; no network or payment side effects. */
-export function buildInvoiceZip(entries: Entry[]): Blob {
+function buildBoundedZip(entries: Entry[], permitted: (entry: Entry) => boolean): Blob {
   if (!entries.length || entries.length > MAX_FILES) throw new Error('Invalid archive size');
   const parts: ArrayBuffer[] = [], directory: ArrayBuffer[] = [];
   const names = new Set<string>();
   let offset = 0, centralSize = 0, total = 0;
   for (const { name, data } of entries) {
-    if (!/^[A-Za-z0-9_-]+\.png$/.test(name) || names.has(name) ||
-        !PNG_SIGNATURE.every((byte, i) => data[i] === byte)) throw new Error('Invalid invoice');
+    if (names.has(name) || !permitted({name, data})) throw new Error('Invalid archive entry');
     names.add(name);
     total += data.length;
     if (total > MAX_BYTES) throw new Error('Archive too large');
@@ -66,7 +65,19 @@ export function buildInvoiceZip(entries: Entry[]): Blob {
   return new Blob([...parts, ...directory, end], { type: 'application/zip' });
 }
 
-async function readBoundedPng(response: Response, remaining: number): Promise<Uint8Array | null> {
+export function buildInvoiceZip(entries: Entry[]): Blob {
+  return buildBoundedZip(entries, ({name, data}) => /^[A-Za-z0-9_-]+\.png$/.test(name)
+    && PNG_SIGNATURE.every((byte, i) => data[i] === byte));
+}
+
+/** Private file names are generated from validated file IDs; no path separators,
+ * executable entries, zip recursion, or original untrusted filenames. */
+export function buildVaultZip(entries: Entry[]): Blob {
+  return buildBoundedZip(entries, ({name, data}) =>
+    /^[A-Za-z0-9_-]{1,120}\.(pdf|png|jpg|webp|bin)$/.test(name) && data.length > 0);
+}
+
+export async function readBoundedBytes(response: Response, remaining: number): Promise<Uint8Array | null> {
   if (!response.ok || !response.body) throw new Error('Invoice unavailable');
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -85,7 +96,12 @@ async function readBoundedPng(response: Response, remaining: number): Promise<Ui
   const data = new Uint8Array(size);
   let offset = 0;
   for (const chunk of chunks) { data.set(chunk, offset); offset += chunk.byteLength; }
-  if (!PNG_SIGNATURE.every((byte, i) => data[i] === byte)) throw new Error('Invalid invoice');
+  return data;
+}
+
+async function readBoundedPng(response: Response, remaining: number): Promise<Uint8Array | null> {
+  const data = await readBoundedBytes(response, remaining);
+  if (data && !PNG_SIGNATURE.every((byte, i) => data[i] === byte)) throw new Error('Invalid invoice');
   return data;
 }
 

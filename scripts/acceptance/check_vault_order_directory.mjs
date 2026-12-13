@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseFiles, accessLabel } from '../../src/lib/vaultOrderDirectory.ts';
+import { parseFiles, accessLabel, fileMatchesOrder } from '../../src/lib/vaultOrderDirectory.ts';
 
 const row = { fileId: 'synthetic_file-1', displayName: 'Synthetic PDF', status: 'active', accessState: 'READY', accessWindowEndsAt: 1000 };
 assert.deepEqual( parseFiles( { files: [], count: 0 } ), [] );

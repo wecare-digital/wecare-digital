@@ -49,7 +49,8 @@ export function parseRequestSelection ( hash: string ): RequestSelection | null 
   if ( ( order !== null && ( !acceptsOrder( action ) || !isOrderNumber( order ) ) )
     || ( invoice !== null && ( action !== 'review-pay' || !ID.test( invoice ) ) )
     || ( ref !== null && ( !order || !( ( action === 'invoice' || action === 'receipts' ) && ID.test( ref )
-      || action === 'submit-application' && APPLICATION_REF.test( ref ) ) ) ) ) return null;
+      || action === 'submit-application' && APPLICATION_REF.test( ref )
+      || action === 'vault' && /^[A-Za-z0-9_-]{1,120}$/.test( ref ) ) ) ) ) return null;
   return { action, ...( order ? { order } : {} ), ...( invoice ? { invoice } : {} ), ...( ref ? { ref } : {} ) };
 }
 

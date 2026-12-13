@@ -58,6 +58,9 @@ test('ambiguous or injected Request selectors cannot mount any customer form', (
   assert.deepEqual(parseRequestSelection(new URL(requestHref(assignment),'https://wecare.digital').hash),assignment);
   assert.equal(parseRequestSelection('#action=submit-application&order=WD-ORD-ABC23456&ref=invalid'),null);
   assert.equal(parseRequestSelection('#action=submit-application&ref='+encodeURIComponent(assignment.ref)),null);
+  assert.deepEqual(parseRequestSelection('#action=vault&order=WD-ORD-ABC23456&ref=synthetic-file'),{action:'vault',order:'WD-ORD-ABC23456',ref:'synthetic-file'});
+  assert.equal(parseRequestSelection('#action=vault&ref=synthetic-file'),null);
+  assert.equal(parseRequestSelection('#action=vault&order=WD-ORD-ABC23456&ref=../foreign'),null);
   assert.deepEqual(parseRequestSelection('#action=receipts&order=WD-ORD-ABC23456&ref=WD-PAY-FIXTURE'),{action:'receipts',order:'WD-ORD-ABC23456',ref:'WD-PAY-FIXTURE'});
 });
 
