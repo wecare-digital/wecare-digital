@@ -5,12 +5,14 @@ inclusion: always
 
 The owner wants fast CI. Every agent working in this repo must follow these rules unless the owner asks otherwise in the current conversation.
 
-## CI stays minimal
-- The only workflows are `.github/workflows/ci.yml` and `.github/workflows/auto-merge.yml`. Do not add workflow files, including QA-only, browser, acceptance or push-triggered ones.
-- The required job "Public release regression checks" runs only: checkout, revision check, pinned `npm ci`, Python dependency install and `python3 scripts/check_release_contracts.py` (about 45 seconds).
-- Do not add to CI or to `scripts/check_release_contracts.py`: `npm run build`, ESLint or the lint warning ratchet, `pytest`, `node --test`, Playwright/Chromium or any browser run. Amplify runs the production build after merge. `check_release_contracts.py` also runs inside every Amplify build, so anything added there slows production deploys too.
-- `scripts/check_ci_minimal.cjs` enforces this and fails the required check if it is broken. Do not edit or remove it to get a PR through.
-- Run browser, lint and Python test checks locally when you need them. Do not wire them into CI.
+## Scoped CI for the fresh platform (owner update, 14 Dec 2026)
+- Keep only ci.yml and auto-merge.yml. Keep the required job name "Public release regression checks" and the exact synthetic-merge revision check.
+- scripts/check_pr_contracts.py plans from the actual base-to-merge diff, including deletions and renames. Continuity records under docs/continuity/ need only the route/policy/gitignore guards and JSON validation, without dependency installation.
+- Narrow product-owned frontend changes run the shared safety, checkout, authentication, privacy and current-route contracts plus the affected product tests. A change outside those explicitly scoped directories, including backend, shared code, policy, config, dependency or test changes, runs the full existing release-contract suite.
+- Web changes run typecheck and lint changed source; lint/dependency config changes run full lint. Backend-only changes run source validation and full release contracts until individual backend dependency boundaries are proven. Native links are checked; device builds remain separate release checks.
+- Full provider-free release contracts still run before every Amplify production build. No production build or browser suite is duplicated in routine PR CI. Do not remove a safety assertion simply to obtain a passing result.
+- scripts/check_ci_minimal.cjs enforces the new CI policy. Changes to CI policy require manual review. Do not maintain a historical public URL registry; current registration and synthetic missing-page probes are the authority.
+- Before independent backend production publishing, run the complete release suite against the exact release revision and follow the existing deployment approval path.
 
 ## Do not hold or block PRs
 - Do not add the `do-not-merge` label and do not keep PRs as drafts to stop auto-merge. Branches named `qa/...` are skipped by auto-merge, so do not use a `qa/` branch for work that should ship.
@@ -22,4 +24,4 @@ The owner wants fast CI. Every agent working in this repo must follow these rule
 
 ## Keep the release contracts green in the same PR
 - The `scripts/check_*.cjs` / `check_*.mjs` contracts assert exact source text. If your change renames a component, swaps `<button>` for the shared `<Button>`, or rewrites markup a contract quotes, update that assertion in the same PR so it checks the same behaviour against the new code. Do not delete an assertion to make it pass.
-- Before pushing, run the contracts locally: `python3 scripts/check_release_contracts.py` (needs boto3), or at least `node scripts/<name>` for each Node check listed in it, plus `npx tsc --noEmit`. CI no longer builds the site, so a type error otherwise first shows up as a failed Amplify build.
+- Before pushing policy/shared changes, run the contracts locally: `python3 scripts/check_release_contracts.py` (needs boto3), or at least `node scripts/<name>` for each Node check listed in it, plus `npx tsc --noEmit`. CI no longer builds the site, so a type error otherwise first shows up as a failed Amplify build.
