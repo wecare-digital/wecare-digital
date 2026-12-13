@@ -6,7 +6,7 @@ This on-demand AWS CodeBuild project is deliberately independent of the producti
 
 1. Sign in to the authorized AWS account using your approved authentication method.
 2. Open [CodeBuild project wecare-cloud-qa](https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/wecare-cloud-qa?region=us-east-1).
-3. Select **Start build**. Read the build status and CloudWatch logs. Do not add buildspec, role, image or environment overrides.
+3. Select the successful active Amplify production job and retrieve its matching private build evidence JSON from the account-owned diagnostics bucket. Start the QA build with only `PUBLIC_QA_EVIDENCE_JSON` set to that JSON via the approved operator start-build interface. Do not add buildspec, role, image or other environment overrides. The QA role remains logs-only. Read the build status and CloudWatch logs.
 4. Look for `QA_RESULT`, `OTEL_QA` and `QA_SUMMARY`. The suite's exit status and individual check records distinguish execution failures from reported findings.
 
 The build is manual, limited to one concurrent small Linux build and 15 minutes, with 7-day log retention. It uses no permanent server, no VPC/NAT gateway, no Docker privileged mode, no S3 artifacts, no paid WAF and no production API credentials. The build role can write only to its own log group.

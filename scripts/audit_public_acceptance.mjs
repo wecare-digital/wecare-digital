@@ -82,7 +82,7 @@ async function readAcceptanceText(path, maxBytes = 16 * 1024 * 1024) {
   });
 }
 // Hash Home's build identifier and asset references as an additional guard.
-// The revision endpoint, when pinned, separately identifies the Git commit.
+// Private build evidence, when pinned, separately identifies the Git commit.
 async function deploymentFingerprint() {
   const html = await readAcceptanceText('/');
   const data = html.match(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);

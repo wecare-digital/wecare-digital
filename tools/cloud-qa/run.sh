@@ -67,11 +67,21 @@ async function check(name,fn) {
 }
 const origin='https://wecare.digital';
 const read=async url=>fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
-let revision;
+let revision, expectedBuildId;
+async function verifyHome(r) {
+  assert.equal(r.status,200);
+  const html=await r.text();
+  const data=[...html.matchAll(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/gi)];
+  assert.equal(data.length,1);
+  assert.equal(JSON.parse(data[0][1]).buildId,expectedBuildId);
+}
 await check('production-revision-and-headers',async()=>{
-  const rr=await read(origin+'/revision.txt'); assert.equal(rr.status,200);
-  revision=(await rr.text()).trim(); assert.match(revision,/^[a-f0-9]{40}$/);
-  const r=await read(origin+'/'); assert.equal(r.status,200); await r.body?.cancel();
+  const evidence=JSON.parse(process.env.PUBLIC_QA_EVIDENCE_JSON||'null');
+  assert.match(evidence?.revision||'',/^[a-f0-9]{40}$/);
+  assert.match(evidence?.buildId||'',/^[A-Za-z0-9_-]{1,128}$/);
+  expectedBuildId=evidence.buildId;
+  const r=await read(origin+'/'); await verifyHome(r);
+  revision=evidence.revision;
   const headers=Object.fromEntries(['strict-transport-security','x-content-type-options','content-security-policy','referrer-policy','permissions-policy','x-frame-options'].map(k=>[k,r.headers.has(k)]));
   return {revision,headers};
 });
@@ -105,7 +115,7 @@ await check('public-browser-accessibility-performance',async()=>{
       } finally {await c.close();}
     }
   } finally {await browser.close();}
-  const rr=await read(origin+'/revision.txt'); assert.equal(rr.status,200); assert.equal((await rr.text()).trim(),revision);
+  await verifyHome(await read(origin+'/'));
   return {pages,method:'anonymous GET-only lab; external requests blocked; findings are not a full WCAG certification'};
 });
 const server=createServer((req,res)=>{
