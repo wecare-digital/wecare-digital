@@ -44,6 +44,7 @@ const WsCommerce: React.FC<PageProps> = ({ signOut, user }) => {
               aria-current={view === 'orders' ? 'page' : undefined}>Orders</Link>
             <Link href="/ws/commerce?view=catalog" className={view === 'catalog' ? 'wsx-tab on' : 'wsx-tab'}
               aria-current={view === 'catalog' ? 'page' : undefined}>Pricing catalog</Link>
+            <Link href="/ws/request" className="wsx-tab">Request</Link>
           </nav>
 
           <div className={view === 'orders' ? 'wsx-panel wsx-orders' : 'wsx-panel'}>

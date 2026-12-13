@@ -17,6 +17,7 @@
  * API are introduced here. All amounts are server-owned; the frontend never computes a price.
  */
 import React from 'react';
+import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import CollectCreatePanel from '../../../components/ws/collect/CollectCreatePanel';
@@ -37,6 +38,7 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
+  const router = useRouter();
   const [ tab, setTab ] = React.useState<Tab>( 'create' );
   const [ preview, setPreview ] = React.useState<WsCollectPreview | null>( null );
   const [ previewError, setPreviewError ] = React.useState( '' );
@@ -47,6 +49,12 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
   const changed = React.useCallback( () => setRevision( n => n + 1 ), [] );
 
   const switchTab = ( next: Tab ) => { setTab( next ); setPreview( null ); setPreviewError( '' ); };
+  const linkedView = router.query.view;
+  React.useEffect(() => {
+    if (router.isReady && (linkedView === 'vault' || linkedView === 'log')) {
+      setTab(linkedView); setPreview(null); setPreviewError('');
+    }
+  }, [router.isReady, linkedView]);
 
   return (
     <>

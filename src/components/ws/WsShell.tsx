@@ -7,7 +7,7 @@
  * Collapsed preference survives /ws route changes and reloads. The right
  * side remains content-only, without a repeated header or footer.
  *
- * Mobile: six reachable navigation destinations in a safe-area-aware bottom bar,
+ * Mobile: seven reachable navigation destinations in a safe-area-aware bottom bar,
  * including Home. Sign out remains available in Settings, without introducing
  * a duplicate mobile header or covering page content.
  *
@@ -24,7 +24,7 @@ import SearchClearButton from '../SearchClearButton';
 import { PublicSearchLabel } from '../PublicSearchControls';
 import IconButton from '../ui/IconButton';
 
-type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'settings';
+type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'request' | 'settings';
 
 interface WsShellProps {
   children: ReactNode;
@@ -101,6 +101,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'collect', label: 'Collect', href: '/ws/collect', icon: CollectGlyph },
   { id: 'customers', label: 'Customers', href: '/ws/customers', icon: CustomersGlyph },
   { id: 'commerce', label: 'Commerce', href: '/ws/commerce', icon: CommerceGlyph },
+  { id: 'request', label: 'Request', href: '/ws/request', icon: CollectGlyph },
   { id: 'settings', label: 'Settings', href: '/ws/settings', icon: SettingsGlyph },
 ];
 
@@ -407,7 +408,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             max(16px,env(safe-area-inset-left,0px));
         }
 
-        /* All six sections, including Home, stay reachable without a top bar. */
+        /* All seven sections, including Home, stay reachable without a top bar. */
         .ws-bottomnav{
           position:fixed;
           z-index:1100;

@@ -44,6 +44,7 @@ import type React from 'react';
 import '../lib/amplifyConfig';
 import { Authenticator, ThemeProvider, type Theme, useAuthenticator } from '@aws-amplify/ui-react';
 import AuthBrandHeader from './AuthBrand';
+import StaffSessionRenewal from './security/StaffSessionRenewal';
 import Header from './Header';
 import Footer from './Footer';
 import PublicShare from './PublicShare';
@@ -349,7 +350,7 @@ const AuthShell: React.FC<{
     <Authenticator.Provider>
       <AuthGate>
         <Authenticator hideSignUp={ true } components={ { Header: AuthBrandHeader } }>
-          { ( { signOut, user } ) => <>{ children( { signOut, user } ) }</> }
+          { ( { signOut, user } ) => <><StaffSessionRenewal key={user?.userId} />{ children( { signOut, user } ) }</> }
         </Authenticator>
       </AuthGate>
     </Authenticator.Provider>

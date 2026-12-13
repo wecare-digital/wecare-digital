@@ -263,8 +263,7 @@ function isWriteMethod ( init?: RequestInit ): boolean {
 export async function authFetch ( input: string, init: RequestInit = {} ): Promise<Response> {
   const destination = trustedApiUrl( input );
   const request = isWriteMethod( init ) ? withIdempotencyKey( destination, init ) : init;
-  const token = await getAuthToken();
-  return fetch( destination, {
+  const send = ( token: string | null ) => fetch( destination, {
     ...request,
     headers: {
       'Content-Type': 'application/json',
@@ -272,6 +271,15 @@ export async function authFetch ( input: string, init: RequestInit = {} ): Promi
       ...( token ? { Authorization: `Bearer ${token}` } : {} ),
     },
   } );
+  const token = await getAuthToken();
+  const response = await send( token );
+  // Retry reads only after a definitive 401. Never replay a mutation or a
+  // network/timeout/403 response. Keep the existing write idempotency contract.
+  if ( response.status === 401 && token && !isWriteMethod( request ) && !request.signal?.aborted ) {
+    const fresh = await getAuthToken( true );
+    if ( fresh && !request.signal?.aborted ) return send( fresh );
+  }
+  return response;
 }
 
 /** Verify the signed-in user has the Admin role through the live Cognito-backed API. */

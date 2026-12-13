@@ -69,3 +69,20 @@ assert.ok(has(ws, '--ws-bottomnav-h:76px'),'Compact rail reserves enough vertica
 const css=readFileSync('src/styles/workspace-shell.css','utf8');
 assert.ok(has(css, '.workspace-shell .workspace-main .ps-tab{min-height:44px!important;min-width:44px!important}'));
 console.log('Workspace navigation: keyboard, rendered tab semantics, unique IDs, embedded state, links and access-boundary contracts passed.');
+
+// Both protected routes import one Request component. Preserve the role gate and
+// authenticated staff API, rather than building another customer-data endpoint.
+for (const path of ['src/pages/ws/request.tsx','src/pages/workspace/request.tsx']) {
+  const page=readFileSync(path,'utf8');
+  assert.ok(page.includes('components/workspace/service/RequestWorkspace'));
+  assert.ok(page.includes('noindex'));
+}
+const request=readFileSync('src/components/workspace/service/RequestWorkspace.tsx','utf8');
+assert.ok(request.includes("role === 'Admin'"));
+assert.ok(request.includes("action: 'staff-request'"));
+assert.ok(ws.includes("id: 'request', label: 'Request', href: '/ws/request'"));
+const renewal=readFileSync('src/components/security/StaffSessionRenewal.tsx','utf8');
+assert.ok(renewal.includes('fetchAuthSession({forceRefresh:true})'));
+assert.ok(renewal.includes('window.clearInterval(timer)'));
+assert.ok(renewal.includes("document.visibilityState !== 'visible'"));
+assert.ok(!/localStorage\.(setItem|getItem)|\bsignOut\s*\(/.test(renewal));
