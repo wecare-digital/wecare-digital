@@ -1,9 +1,7 @@
-# Session handoff — 2026-12-14
+# Session handoff — 2026-12-15
 
-Inspected revision a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3. AWS Core/Data Analytics rejected account link. No fresh AWS mutations or inventory verification.
+Preserve the dated evidence in Git history, CLOSURE-TRACKER-20261214.md, TEST-RESULTS.md and BLOCKERS.md. The consolidated shared-platform plan in MASTER-PLAN.md is authoritative; website and 33-project development remain last, with credential changes separately deferred.
 
-Fresh public checks: Orders/GetKosh/UdyamBids indexable and in sitemap; 1,470 URL observations including 1,424 posts; retired discovery and pagination paths 404; missing artwork 404; anonymous catalogue 401; private /get/ probe goes Home. Source menu covers 39 registered static and six canonical shop routes. Rendered Contribute not established.
+PR #3319 merged with its required check successful. Amplify job 1481 succeeded; the subsequent release must be matched to fresh QA evidence. Production table backup coverage was 78/78, and four non-prefix table protection settings were verified live. The booking/retry-ledger template changes are source synchronization; confirm stack reconciliation separately before claiming IaC closure.
 
-Previous-session evidence: PRs #3299/#3301 merged; #1462/#1463 succeeded; #1464 running at last AWS check. Catalog media v10/native catalogue v50; eight empty backups, three obsolete Lambda versions, retired S3 version and marker removed. RCS preserved. Historical only.
-
-Next: reconnect AWS; verify exact release and network dependencies; remove confirmed unused residuals; test authenticated/provider-backed journeys and retention. See BLOCKERS.md.
+Current work: complete handler authorization and live authenticated/provider acceptance using approved fixtures and recipients; verify S3 restored object integrity and a safe cleanup manifest; evaluate gross-cost reductions without weakening security or continuity. Keep private financial and security evidence outside public source. No credential change, payment, customer communication, or production object deletion is implied by this documentation.

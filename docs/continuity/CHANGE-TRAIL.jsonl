@@ -3,3 +3,4 @@
 {"date":"2026-12-14","scope":"previous","change":"Delete eight empty backups, three obsolete Lambda versions, retired artwork version and marker","status":"historical AWS evidence; not refreshed"}
 {"date":"2026-12-14","scope":"current","sourceRevision":"a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3","change":"Public smoke checks, source navigation coverage and AWS connection diagnosis","status":"public checks completed; AWS blocked"}
 {"date":"2026-12-14","scope":"current","change":"Nine continuity records, cleanup/page inventory updates and provider-free release tests","status":"source proposal; full release not certified"}
+{"date":"2026-12-15","scope":"shared-platform","change":"Synchronize two DynamoDB CloudFormation protection defaults, add backup regression and refresh continuity evidence","status":"source review; no stack deployment or production object deletion certified"}
