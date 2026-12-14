@@ -15,3 +15,10 @@ Registered static pages or recognized dynamic shapes; actual exported HTML; exac
 
 ## Outstanding
 Full Amplify build/export and live sitemap verification of this source change are required. PR CI is no-op, not test evidence. WWW change set remains separate. Do not purge historical Git commits, customer/payment records, notification history, active short links, backups or media without approved exact scope. Public development follows cleanup.
+
+## Follow-up — owner-approved cleanup
+- The six retired drafts were subsequently verified absent: 1,424 published posts and 1,424 derived SEO records remain.
+- The reviewed retired public storage prefix was purged: 69 object versions and 75 delete markers removed; zero versions remain. The 13 current WhatsApp media objects were verified unchanged.
+- Public-only sitemap PR #3291 merged; Amplify #1454 and #1455 succeeded. Live sitemap contained 1,529 unique current public URLs and no tested retired-brand or protected paths. A later bulk blog API request timed out, so do not claim a new full API comparison for that request.
+- This change removes the two auxiliary AI discovery exports and their generator/configuration, and consolidates robots.txt into one shared crawler group. Static verification refuses the retired files and still requires all registered pages to exist. Public sitemap, RSS and site search remain in the build. Live removal requires a successful deployment of this revision.
+- The historic catalogue identity migration remains separate and pending. Do not change product primary keys, variant IDs or transaction history during website cleanup.

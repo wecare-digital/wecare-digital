@@ -4,11 +4,18 @@
  * private page access or customer data. Build with the repository's npm build.
  */
 import assert from 'node:assert/strict';
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,writeFile,lstat,stat} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {isPublicRoute,isIndexableHtml} from './public-sitemap-policy.mjs';
 const dir=resolve(process.argv[2]||'out');
+// These retired discovery files must never be published again. The normal
+// missing-file route supplies HTTP 404 and the browser's Home handoff.
+for(const name of ['llms.txt','llms-full.txt']){
+  try{await lstat(join(dir,name));}
+  catch(error){if(error.code==='ENOENT')continue;throw error;}
+  throw new Error('Retired discovery artifact found in export: '+name);
+}
 const xml=await readFile(join(dir,'sitemap.xml'),'utf8');
 const urls=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].replaceAll('&amp;','&'));
 const failures=[];
@@ -16,6 +23,11 @@ const origin='https://wecare.digital';
 const seen=new Set();
 const catalogue=JSON.parse(await readFile(new URL('../config/public-pages.json',import.meta.url),'utf8'));
 const registered=new Set(catalogue.pages.map(p=>p.path.replace(/\/$/,'')||'/'));
+assert.ok(registered.size>=5,'Public registration unexpectedly empty');
+for(const route of registered){
+  assert.ok(isPublicRoute(route,registered),'Non-public registered route: '+route);
+  assert.ok((await stat(join(dir,route.slice(1),'index.html'))).isFile(),'Missing registered export: '+route);
+}
 function tags(html,name){return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>','gi'))].map(m=>m[0]);}
 function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x27]','i').exec(tag)?.[1]||'';}
 function check(html,url,indexable){

@@ -92,7 +92,7 @@ constrained by static `output: 'export'`); the `overrides`/guard-script machiner
   **546** files (`.py`), total TypeScript = **350** files (`.ts/.tsx`).
 - Build chains six generators (`package.json` `build`): `generate-public-pages.js`,
   `generate-vendor-css.js`, `next build`, `generate-sitemap.js`,
-  `generate-blog-search-index.js`, `generate-blog-rss.js`, `generate-llms-txt.js`.
+  `generate-blog-search-index.js`, `generate-blog-rss.js`, and the then-used auxiliary AI discovery generator (subsequently retired).
 - Lifecycle guards (`package.json` `postinstall`/`prebuild`): `guard_braces_depth.cjs`,
   `guard_minimatch_preprocess.cjs`, `check-retired-public-pages.cjs`,
   `check_minimatch_preprocess.cjs` - these MUST pass.

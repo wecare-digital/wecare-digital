@@ -7,6 +7,7 @@ Owner decision, 14 December 2026.
 - Missing apex public paths: shared HTTP 404 document, then Home in the browser. No individual old-page redirect registry.
 - Keep the six existing Amplify rules and canonical /r/ short links. Active configured codes retain their destinations; unknown, inactive or expired codes go Home. No link records or customer/payment data are deleted.
 - Do not publish the Git source revision as a website asset. Verify deployment through the successful Amplify job and matching private build evidence.
+- Public discovery uses the standard sitemap, robots policy and blog RSS only. Retired discovery files follow the generic missing-page response; no specific redirect rule.
 - Complete current public pages and their backend contracts first; consolidate workspace afterward.
 
 ## Release sequence
