@@ -3,7 +3,7 @@
 Owner decision, 14 December 2026.
 
 - Canonical website: https://wecare.digital/. Current public pages resolve normally.
-- WWW and unused wildcard web hosts: HTTP 302 to the apex Home, dropping path and query. Existing explicit service hosts remain untouched.
+- WWW: HTTP 302 to the apex Home, dropping path and query. Old subdomains (stack., ritual., hr. and every other name formerly caught by the *.wecare.digital wildcard) are removed from DNS and do not resolve. Existing explicit service hosts (mta-sts, sip, mail/DKIM and verification records) remain untouched.
 - Missing apex public paths: shared HTTP 404 document, then Home in the browser. No individual old-page redirect registry.
 - Keep the six existing Amplify rules and canonical /r/ short links. Active configured codes retain their destinations; unknown, inactive or expired codes go Home. No link records or customer/payment data are deleted.
 - Do not publish the Git source revision as a website asset. Verify deployment through the successful Amplify job and matching private build evidence.

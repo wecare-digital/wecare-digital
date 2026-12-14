@@ -13,7 +13,9 @@ import re
 
 CLOUDFRONT_ZONE_ID = "Z2FDTNDATAQYW2"
 RETIRED_DOMAIN = "d27evp2npt2kzr.cloudfront.net"
-ROUTED_NAMES = ("*.wecare.digital.",)
+# Owner decision 14 Dec 2026: only www is routed; the *.wecare.digital wildcard was removed
+# so old subdomains (stack., ritual., hr., ...) no longer resolve.
+ROUTED_NAMES = ("www.wecare.digital.",)
 MANAGED_NAMES = ROUTED_NAMES
 
 

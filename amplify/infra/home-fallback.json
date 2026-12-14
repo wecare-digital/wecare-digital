@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Wildcard home fallback; shared certificate and standard logging v2 remain externally managed; legacy log bucket retained for archive.",
+  "Description": "WWW home fallback (owner decision 14 Dec 2026: www goes to Home; old wildcard subdomains removed). Shared certificate and standard logging v2 remain externally managed; legacy log bucket retained for archive.",
   "Parameters": {
     "HostedZoneId": {
       "Type": "AWS::Route53::HostedZone::Id",
@@ -26,7 +26,7 @@
         },
         "AutoPublish": true,
         "FunctionConfig": {
-          "Comment": "All fallback hosts, including www, redirect to the apex home (302).",
+          "Comment": "www.wecare.digital redirects to the apex home (302).",
           "Runtime": "cloudfront-js-2.0"
         },
         "FunctionCode": "function handler(event) {\n  return {\n    statusCode: 302,\n    statusDescription: 'Found',\n    headers: {\n      'location': {value: 'https://wecare.digital/'},\n      'cache-control': {value: 'no-store'},\n      'x-content-type-options': {value: 'nosniff'},\n      'referrer-policy': {value: 'no-referrer'},\n      'content-security-policy': {value: \"default-src 'none'; frame-ancestors 'none'\"}\n    }\n  };\n}\n"
@@ -37,9 +37,9 @@
       "Properties": {
         "DistributionConfig": {
           "Enabled": true,
-          "Comment": "Wildcard home fallback",
+          "Comment": "WWW home fallback",
           "Aliases": [
-            "*.wecare.digital"
+            "www.wecare.digital"
           ],
           "IPV6Enabled": true,
           "HttpVersion": "http2and3",
@@ -98,10 +98,10 @@
         "HostedZoneId": {
           "Ref": "HostedZoneId"
         },
-        "Comment": "Wildcard fallback aliases; one CloudFormation-owned record group.",
+        "Comment": "WWW fallback aliases; one CloudFormation-owned record group.",
         "RecordSets": [
           {
-            "Name": "*.wecare.digital.",
+            "Name": "www.wecare.digital.",
             "Type": "A",
             "AliasTarget": {
               "HostedZoneId": "Z2FDTNDATAQYW2",
@@ -115,7 +115,7 @@
             }
           },
           {
-            "Name": "*.wecare.digital.",
+            "Name": "www.wecare.digital.",
             "Type": "AAAA",
             "AliasTarget": {
               "HostedZoneId": "Z2FDTNDATAQYW2",
