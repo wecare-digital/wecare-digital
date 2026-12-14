@@ -24,8 +24,8 @@ export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
   'guided-resolution': line( 'c3921ac7-32d5-5852-96b8-434161bb53fd', 'guided-resolution', 'CGR9N6M4', 'Clear Closure · Guided Resolution', '₹1,999.00' ),
   'file-assist': line( '9e51eb4c-00f2-523e-91be-6c9d312adfa7', 'file-assist', 'CCS7K3P8', 'Clear Closure · Case Submission', '₹1,499.00' ),
   'paperwork': line( '78334b88-160f-5811-9827-d958e50dfcde', 'paperwork', 'CPW5M9Q2', 'Clear Closure · Paperwork', '₹899.00' ),
-  'ritual-guru-puja-guidance': line( '0e0cc8ea-036c-5b57-aec2-8f98e3c2df82', 'ritual-guru-puja-guidance', 'RPG8N4K6', 'Aastha · Vidhi', '₹399.00' ),
-  'ritual-guru-diy-puja-kit': line( '45af1dfb-fddb-53b0-950c-da703ade9264', 'ritual-guru-diy-puja-kit', 'RDK6P3M9', 'Aastha · Samagri', '₹899.00' ),
+  'aastha-vidhi': line( '0e0cc8ea-036c-5b57-aec2-8f98e3c2df82', 'aastha-vidhi', 'RPG8N4K6', 'Aastha · Vidhi', '₹399.00' ),
+  'aastha-samagri': line( '45af1dfb-fddb-53b0-950c-da703ade9264', 'aastha-samagri', 'RDK6P3M9', 'Aastha · Samagri', '₹899.00' ),
   'anew': line( '6794847f-303e-598e-bdfb-74db0a642fed', 'anew', 'ANW7Q5K2', 'Anew', '₹599.00' ),
   'hunar-kaushal': line( 'native:hunar-kaushal', 'hunar-kaushal', 'KSL9M2Q4', 'Hunar · Kaushal', '₹99.00' ),
   'hunar-prastuti': line( 'native:hunar-prastuti', 'hunar-prastuti', 'PST7K4N2', 'Hunar · Prastuti', '₹299.00' ),
@@ -41,7 +41,7 @@ export const productCheckoutLine = ( slug: string ): ProductCheckoutLine | null 
 /** Quick checkout is limited to reviewed fixed-price services whose short card
  * can describe the purchased scope. Specialist journeys, goods and unreviewed
  * offers keep their full detail/selection page. Always match the live projection. */
-const QUICK_CHECKOUT_SLUGS = new Set( ['grahak-os','anew','ritual-guru-puja-guidance','hunar-kaushal','hunar-prastuti'] );
+const QUICK_CHECKOUT_SLUGS = new Set( ['grahak-os','anew','aastha-vidhi','hunar-kaushal','hunar-prastuti'] );
 export function quickCheckoutLine ( listing: { slug: string; sku?: string; formattedPrice?: string; name: string } ): ProductCheckoutLine | null {
   if ( !QUICK_CHECKOUT_SLUGS.has( listing.slug ) ) return null;
   const candidate = productCheckoutLine( listing.slug );

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { matchProductPrice } from '../src/lib/productPriceMatch.ts';
+import { matchProductPrice, matchShopProductPrice } from '../src/lib/productPriceMatch.ts';
 const live={available:true,sku:'ETR6M3K8',paise:12345,rupees:'123.45',breakdown:{itemSubtotalPaise:12345,totalPayablePaise:20000}};
 test('product price follows backend changes and matches the canonical variant',()=>{
   assert.deepEqual(matchProductPrice(live,'ETR6M3K8'),{state:'ready',paise:12345,formattedPrice:'₹123.45'});
@@ -11,4 +11,14 @@ test('Contribute displays its saved gross amount rather than a taxable base',()=
   const row={...live,sku:undefined,paise:30000,breakdown:{itemSubtotalPaise:20645,totalPayablePaise:30000}};
   assert.equal(matchProductPrice(row,'CNT5Q2M8',true).formattedPrice,'₹300.00');
   assert.equal(matchProductPrice(row,'CNT5Q2M8').state,'unavailable');
+});
+
+test('current slug can resolve a single exact stable SKU during catalogue rename',()=>{
+  const renamed={ 'current-slug':live };
+  assert.equal(matchShopProductPrice(renamed,'current-slug','ETR6M3K8').state,'ready');
+  assert.equal(matchShopProductPrice(renamed,'new-slug','ETR6M3K8').state,'ready');
+  assert.equal(matchShopProductPrice({a:live,b:live},'new-slug','ETR6M3K8').state,'unavailable');
+  assert.equal(matchShopProductPrice({...renamed,'new-slug':{...live,sku:'WRONGSKU'}},'new-slug','ETR6M3K8').state,'unavailable');
+  assert.equal(matchShopProductPrice(renamed,'new-slug','OTHER123').state,'unavailable');
+  assert.equal(matchShopProductPrice(renamed,'new-slug','').state,'unavailable');
 });

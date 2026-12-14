@@ -1,5 +1,23 @@
 [
   {
+    "slug": "aastha-panchang",
+    "descriptionHtml": "Panchang brings astrology, Vastu, Panchang and ritual-calendar guidance together. Ask about timing, space, tithi, nakshatra, yoga, karana, vara and traditional observances. Dates and timings depend on location and calendar tradition. Live self-service calculations are not available yet. Guidance is traditional and interpretive, not guaranteed predictions or a substitute for professional advice.",
+    "priceMinor": 9900,
+    "status": "active"
+  },
+  {
+    "slug": "aastha-samagri",
+    "descriptionHtml": "A clearly labelled set of puja essentials for self-led worship, with a checklist and simple use guidance. Contents can vary by puja, tradition and availability.",
+    "priceMinor": 89900,
+    "status": "active"
+  },
+  {
+    "slug": "aastha-vidhi",
+    "descriptionHtml": "Clear step-by-step guidance for a puja you are doing yourself, including preparation, sequence and item use. Ritual practice varies by family, region and tradition.",
+    "priceMinor": 39900,
+    "status": "active"
+  },
+  {
     "slug": "anew",
     "descriptionHtml": "Share a decision you’re weighing and receive a written reflection — what matters most, what’s driving it, what deserves another look. No calls; read in your own time.",
     "priceMinor": 59900,
@@ -213,24 +231,6 @@
     "slug": "request-pickup",
     "descriptionHtml": "Arrange collection of paperwork for an existing request. Pickup depends on courier availability; do not hand over unrequested original certificates.",
     "priceMinor": 65000,
-    "status": "active"
-  },
-  {
-    "slug": "ritual-guru-diy-puja-kit",
-    "descriptionHtml": "A clearly labelled set of puja essentials for self-led worship, with a checklist and simple use guidance. Contents can vary by puja, tradition and availability.",
-    "priceMinor": 89900,
-    "status": "active"
-  },
-  {
-    "slug": "ritual-guru-puja-guidance",
-    "descriptionHtml": "Clear step-by-step guidance for a puja you are doing yourself, including preparation, sequence and item use. Ritual practice varies by family, region and tradition.",
-    "priceMinor": 39900,
-    "status": "active"
-  },
-  {
-    "slug": "ritual-guru-ritva",
-    "descriptionHtml": "Panchang brings astrology, Vastu, Panchang and ritual-calendar guidance together. Ask about timing, space, tithi, nakshatra, yoga, karana, vara and traditional observances. Dates and timings depend on location and calendar tradition. Live self-service calculations are not available yet. Guidance is traditional and interpretive, not guaranteed predictions or a substitute for professional advice.",
-    "priceMinor": 9900,
     "status": "active"
   },
   {

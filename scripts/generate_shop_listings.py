@@ -67,18 +67,17 @@ SHELF_ORDER: tuple[str, ...] = (
     "expo-week",
     "dastavez-drafting", "dastavez-registration", "dastavez-legal-reference",
     "guided-resolution", "file-assist", "paperwork",
-    "ritual-guru-puja-guidance", "ritual-guru-diy-puja-kit", "ritual-guru-ritva",
+    "aastha-vidhi", "aastha-samagri", "aastha-panchang",
     "anew", "hunar-kaushal", "hunar-prastuti",
     "merchandise", "kiosk",
     "contribute",
 )
 
-# Public rename retains all existing commerce identities. A future catalogue
-# refresh must use the approved public paths/names instead of recreating retired links.
+# Current Aastha identities must use the approved public paths and names.
 AASTHA_PUBLIC_ROUTES: dict[str, tuple[str, str]] = {
-    "ritual-guru-puja-guidance": ("/aastha/vidhi/", "Aastha · Vidhi"),
-    "ritual-guru-diy-puja-kit": ("/aastha/samagri/", "Aastha · Samagri"),
-    "ritual-guru-ritva": ("/aastha/panchang/", "Panchang"),
+    "aastha-vidhi": ("/aastha/vidhi/", "Aastha · Vidhi"),
+    "aastha-samagri": ("/aastha/samagri/", "Aastha · Samagri"),
+    "aastha-panchang": ("/aastha/panchang/", "Panchang"),
 }
 
 #: Live, purchasable rows kept off the horizontal image rail (owner rule: Contribute).

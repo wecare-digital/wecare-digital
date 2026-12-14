@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchShopCataloguePrices } from './servicePricing';
-import { matchProductPrice, type ProductCataloguePrice } from './productPriceMatch';
+import { matchProductPrice, matchShopProductPrice, type ProductCataloguePrice } from './productPriceMatch';
 export type { ProductCataloguePrice } from './productPriceMatch';
 
 /** Match a current live row; abort obsolete reads and refresh on return to the tab. */
@@ -17,7 +17,7 @@ export function useProductCataloguePrice (slug: string, variantId: string, contr
       controller=run;
       if(announce)setResult({key,value:{state:'loading'}});
       void fetchShopCataloguePrices(run.signal).then(data=>{
-        if(!run.signal.aborted) setResult({key,value:matchProductPrice(contribution?data.requests.contribute:data.shop[slug],variantId,contribution)});
+        if(!run.signal.aborted) setResult({key,value:contribution ? matchProductPrice(data.requests.contribute,variantId,true) : matchShopProductPrice(data.shop,slug,variantId)});
       }).catch(()=>{if(!run.signal.aborted)setResult({key,value:{state:'unavailable'}});});
     };
     refresh(false);

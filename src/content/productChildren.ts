@@ -295,7 +295,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     path: '/aastha/panchang/',
     parent: 'Aastha',
     product: {
-      slug: 'ritual-guru-ritva',
+      slug: 'aastha-panchang',
       name: 'Panchang',
       blurb: 'Astrology, Vastu, Panchang and ritual-calendar guidance.',
       title: 'Panchang — astrology, Vastu & calendar | WECARE.DIGITAL',
@@ -322,7 +322,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     path: '/aastha/vidhi/',
     parent: 'Aastha',
     product: {
-      slug: 'ritual-guru-puja-guidance',
+      slug: 'aastha-vidhi',
       name: 'Vidhi',
       blurb: 'Clear step-by-step guidance for a puja you are doing yourself.',
       title: 'Vidhi — step-by-step ritual guidance | WECARE.DIGITAL',
@@ -347,7 +347,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     path: '/aastha/samagri/',
     parent: 'Aastha',
     product: {
-      slug: 'ritual-guru-diy-puja-kit',
+      slug: 'aastha-samagri',
       name: 'Samagri',
       blurb: 'A clearly labelled set of puja essentials for self-led worship.',
       title: 'Samagri — labelled puja essentials | WECARE.DIGITAL',

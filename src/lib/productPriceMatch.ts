@@ -14,3 +14,15 @@ export function matchProductPrice (
   if (!Number.isSafeInteger(paise) || paise <= 0 || row.paise !== paise) return {state:'unavailable'};
   return {state:'ready',paise,formattedPrice:'₹'+(paise/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
 }
+
+/** Resolve the public price by current slug, or by a unique exact variant SKU
+ * when the catalogue slug has changed. A conflicting direct row fails closed.
+ * Payment still resolves the product ID server-side. */
+export function matchShopProductPrice (
+  rows: Record<string, ServicePrice & { sku?: string }>, slug: string, variantId: string,
+): ProductCataloguePrice {
+  if (Object.prototype.hasOwnProperty.call(rows, slug)) return matchProductPrice(rows[slug], variantId);
+  if (!slug || !variantId) return {state:'unavailable'};
+  const matches = Object.values(rows).filter(row => row.sku === variantId);
+  return matchProductPrice(matches.length === 1 ? matches[0] : undefined, variantId);
+}
