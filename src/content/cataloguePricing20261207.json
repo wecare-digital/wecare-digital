@@ -255,7 +255,7 @@
     "totalPayablePaise": 113710
   },
   {
-    "slug": "ritual-guru-puja-guidance",
+    "slug": "aastha-vidhi",
     "name": "Aastha · Vidhi",
     "sku": "RPG8N4K6",
     "referenceSku": null,
@@ -270,7 +270,7 @@
     "totalPayablePaise": 53274
   },
   {
-    "slug": "ritual-guru-diy-puja-kit",
+    "slug": "aastha-samagri",
     "name": "Aastha · Samagri",
     "sku": "RDK6P3M9",
     "referenceSku": null,
@@ -285,7 +285,7 @@
     "totalPayablePaise": 113710
   },
   {
-    "slug": "ritual-guru-ritva",
+    "slug": "aastha-panchang",
     "name": "Panchang",
     "sku": "PNC6K4Q8",
     "referenceSku": null,

@@ -222,10 +222,9 @@ export const SHOP_PRODUCTS: ShopProduct[] = VISIBLE
   .map( project )
   .sort( ( a, b ) => a.name.localeCompare( b.name ) );
 
-// The Aastha product IDs/slugs still resolve carts, but the old branded
-// /shop/<slug>/ aliases must not produce a second public detail page.
+// Aastha specialist pages are canonical; do not generate duplicate Shop detail pages.
 const RETIRED_SHOP_DETAIL_SLUGS = new Set( [
-  'ritual-guru-puja-guidance', 'ritual-guru-diy-puja-kit', 'ritual-guru-ritva',
+  'aastha-vidhi', 'aastha-samagri', 'aastha-panchang',
   'sehat', // canonical Arogya Yatra page only; no ordinary product checkout
 ] );
 export const SHOP_DETAIL_PRODUCTS = SHOP_PRODUCTS.filter(

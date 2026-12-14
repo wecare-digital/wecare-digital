@@ -9,7 +9,7 @@ const child = productChildByPath( '/aastha/panchang/' );
 const PanchangPage: React.FC = () => (
   <>
     <MetaCatalogView
-      productId="native:ritual-guru-ritva"
+      productId="native:aastha-panchang"
       variantId="2b1655cf-198a-438d-93b6-c57612b819b6"
       name="Panchang"
       value={ 99 }

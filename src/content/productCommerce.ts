@@ -18,7 +18,7 @@ const ORDER_ONLY_SKUS: Readonly<Record<string, string>> = {
 };
 /** Keep the existing commerce-policy ownership for specialist tools; showing
  * their SKU must not turn on a different purchase or policy flow. */
-const SPECIALIST_ROUTES = new Set( [ 'vayulok', 'elsewhere-activities', 'ritual-guru-ritva' ] );
+const SPECIALIST_ROUTES = new Set( [ 'vayulok', 'elsewhere-activities', 'aastha-panchang' ] );
 export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
   ...ORDER_ONLY_SKUS,
   ...Object.fromEntries( Object.entries( PUBLIC_SKUS ).filter( ( [ slug ] ) => !SPECIALIST_ROUTES.has( slug ) ) ),
@@ -51,7 +51,7 @@ export interface ProductPolicyCopy {
 }
 
 const PHYSICAL_PRODUCT_SLUGS = new Set<string>( [
-  'ritual-guru-diy-puja-kit',
+  'aastha-samagri',
   'merchandise',
   'kiosk',
 ] );
@@ -116,17 +116,17 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Paperwork is document-preparation support, not legal advice or representation.',
   },
-  'ritual-guru-puja-guidance': {
+  'aastha-vidhi': {
     shipping: 'Puja guidance is supplied digitally unless a physical item is separately included.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Ritual practices vary by family, region and tradition. Vidhi provides guidance for self-led worship without claiming that one sequence is universally correct.',
   },
-  'ritual-guru-diy-puja-kit': {
+  'aastha-samagri': {
     shipping: 'Puja kits are shipped to the confirmed delivery address. Delivery coverage, charges and estimated dates are disclosed for the order.',
     returns: 'Returns or replacements depend on item condition, disclosed conditions and applicable law. Statutory remedies for defective, damaged or misdescribed goods remain available.',
     disclaimer: 'Kit contents may vary by puja, tradition and availability. Check the confirmed item list against your requirements before purchasing.',
   },
-  'ritual-guru-ritva': {
+  'aastha-panchang': {
     shipping: 'Panchang and traditional guidance are supplied digitally unless physical delivery is separately agreed.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Panchang, astrology and Vastu are traditional interpretive practices, not guaranteed predictions or regulated professional advice.',
