@@ -26,8 +26,8 @@ What it creates (all idempotent)
    nobody tags it. Live since 2026-11-28.
 4c. Explicit selections for the three additional DynamoDB tables and primary
    S3 bucket; regional S3 opt-in after checking the tag-selected bucket scope.
-5. SNS notifications to `stack-wecare-digital` on BACKUP_JOB_FAILED /
-   RESTORE_JOB_FAILED / COPY_JOB_FAILED.
+5. Job-level AWS Backup failure and expiry notifications to the existing
+   operations alarm topic. Object-level diagnostics must use a separate private sink.
 
 Vault Lock
 ----------
@@ -66,7 +66,20 @@ VAULT = "wecare-backup-vault"
 PLAN_NAME = "wecare-backup-plan"
 SELECTION = "wecare-backup-selection"
 ARN_SELECTION = "wecare-backup-selection-ddb-arn"
-SNS_ARN = f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital"
+SNS_ARN = f"arn:aws:sns:{REGION}:{ACCOUNT}:wecare-alarm-notifications"
+NOTIFICATION_EVENTS = {
+    "BACKUP_JOB_FAILED", "BACKUP_JOB_EXPIRED", "RESTORE_JOB_FAILED", "COPY_JOB_FAILED",
+}
+NOTIFICATION_PUBLISH_STATEMENT = {
+    "Sid": "AllowAWSBackupJobFailurePublish",
+    "Effect": "Allow",
+    "Principal": {"Service": "backup.amazonaws.com"},
+    "Action": "sns:Publish",
+    "Resource": SNS_ARN,
+    # AWS Backup supports same-account SNS destinations only. Check the
+    # source account when supplied by the service; scope publishing to this topic.
+    "Condition": {"StringEqualsIfExists": {"aws:SourceAccount": ACCOUNT}},
+}
 
 BACKUP_TAG_KEY = "backup"
 BACKUP_TAG_VALUE = "daily"
@@ -355,23 +368,57 @@ def ensure_s3_opt_in(apply: bool) -> None:
     print("  S3 regional opt-in: enabled; other settings preserved")
 
 
+def backup_notification_policy(policy):
+    """Preserve unrelated alarm publishers; refuse unexpected same-Sid drift."""
+    existing = [st for st in policy.get("Statement", [])
+                if st.get("Sid") == NOTIFICATION_PUBLISH_STATEMENT["Sid"]]
+    if existing:
+        if existing != [NOTIFICATION_PUBLISH_STATEMENT]:
+            raise RuntimeError("Backup notification SNS policy drift; review before applying")
+        return policy
+    return {**policy, "Statement": [*policy.get("Statement", []),
+                                   NOTIFICATION_PUBLISH_STATEMENT]}
+
+
 def ensure_notifications(apply: bool) -> None:
+    if not apply:
+        print(f"  would configure backup job alerts -> {SNS_ARN.split(':')[-1]}")
+        return
     c = backup()
-    if apply:
-        try:
-            c.put_backup_vault_notifications(
-                BackupVaultName=VAULT,
-                SNSTopicArn=SNS_ARN,
-                BackupVaultEvents=[
-                    "BACKUP_JOB_FAILED", "RESTORE_JOB_FAILED", "COPY_JOB_FAILED",
-                ],
-            )
-            print(f"  notifications -> {SNS_ARN.split(':')[-1]} on *_FAILED")
-        except ClientError as exc:
-            print(f"  notifications: {exc.response['Error']['Code']} "
-                  "(SNS topic policy may need backup.amazonaws.com publish rights)")
-    else:
-        print(f"  would set vault notifications -> {SNS_ARN.split(':')[-1]}")
+    sns = boto3.client("sns", region_name=REGION)
+    subs = [sub for page in sns.get_paginator("list_subscriptions_by_topic").paginate(
+                TopicArn=SNS_ARN) for sub in page.get("Subscriptions", [])]
+    if (len(subs) != 1 or subs[0].get("Protocol") != "email" or
+            not subs[0].get("SubscriptionArn", "").startswith("arn:")):
+        raise RuntimeError("Backup alarm topic does not have the expected confirmed email subscriber")
+    attrs = sns.get_topic_attributes(TopicArn=SNS_ARN)["Attributes"]
+    if attrs.get("KmsMasterKeyId"):
+        raise RuntimeError("Encrypted alarm topic requires verification of AWS Backup KMS publish permissions")
+    before = json.loads(attrs["Policy"])
+    after = backup_notification_policy(before)
+    if after != before:
+        if json.loads(sns.get_topic_attributes(TopicArn=SNS_ARN)["Attributes"]["Policy"]) != before:
+            raise RuntimeError("Alarm topic policy changed concurrently; retry")
+        sns.set_topic_attributes(TopicArn=SNS_ARN, AttributeName="Policy",
+                                 AttributeValue=json.dumps(after, separators=(",", ":")))
+    verified = json.loads(sns.get_topic_attributes(TopicArn=SNS_ARN)["Attributes"]["Policy"])
+    if verified != after:
+        raise RuntimeError("Backup notification SNS policy readback mismatch")
+    try:
+        current = c.get_backup_vault_notifications(BackupVaultName=VAULT)
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] != "ResourceNotFoundException":
+            raise
+        current = {}
+    events = set(current.get("BackupVaultEvents", [])) | NOTIFICATION_EVENTS
+    if any("OBJECT" in event for event in events):
+        raise RuntimeError("Object-level events must use a private diagnostic sink, not email")
+    c.put_backup_vault_notifications(BackupVaultName=VAULT, SNSTopicArn=SNS_ARN,
+                                     BackupVaultEvents=sorted(events))
+    result = c.get_backup_vault_notifications(BackupVaultName=VAULT)
+    if result.get("SNSTopicArn") != SNS_ARN or set(result.get("BackupVaultEvents", [])) != events:
+        raise RuntimeError("Backup notification configuration readback mismatch")
+    print(f"  backup job alerts -> {SNS_ARN.split(':')[-1]} (confirmed email destination)")
 
 
 def ensure_vault_lock_governance(apply: bool) -> None:
