@@ -190,7 +190,7 @@ def list_records(record_type: str, scope: str = '', limit: int = 200) -> List[Di
 
 
 def query_index(index_name: str, key_name: str, key_value: str, limit: int = 0,
-                newest_first: bool = False) -> List[Dict[str, Any]]:
+                newest_first: bool = False, attributes: Iterable[str] = ()) -> List[Dict[str, Any]]:
     """Every item on a GSI partition, paginated, with NO 500-item ceiling.
 
     WHY THIS EXISTS ALONGSIDE `list_records`.
@@ -210,6 +210,12 @@ def query_index(index_name: str, key_name: str, key_value: str, limit: int = 0,
         'KeyConditionExpression': Key(key_name).eq(key_value),
         'ScanIndexForward': not newest_first,
     }
+    names = list(attributes)
+    if names:
+        # Read only the named attributes. The public blog list never renders `content`,
+        # which is ~80% of each row; projecting it away cut the full read from ~15s to ~3s.
+        kwargs['ProjectionExpression'] = ', '.join(f'#p{i}' for i in range(len(names)))
+        kwargs['ExpressionAttributeNames'] = {f'#p{i}': name for i, name in enumerate(names)}
     items: List[Dict[str, Any]] = []
     while True:
         response = table().query(**kwargs)
@@ -318,6 +324,12 @@ def _blog_view(item: Dict[str, Any], include_content: bool = True) -> Dict[str, 
     return result
 
 
+# Every attribute _blog_view reads except `content`.
+BLOG_LIST_ATTRIBUTES = (
+    'id', 'title', 'slug', 'excerpt', 'url', 'seoTitle', 'metaDescription', 'focusKeyword',
+    'secondaryKeywords', 'tags', 'jsonLd', 'publishedAt', 'updatedAt', 'coverImage', 'status',
+    'category', 'hashtags', 'authorName', 'robots',
+)
 def list_blog_posts(published_only: bool = False, limit: int = 500, include_content: bool = True) -> List[Dict[str, Any]]:
     """List blog posts; limit=0 fetches the whole corpus for public/static SEO reads.
 
@@ -327,7 +339,8 @@ def list_blog_posts(published_only: bool = False, limit: int = 500, include_cont
     reader for the complete public corpus.
     """
     posts = (query_index('recordType-createdAt-index', 'recordType', BLOG_RECORD_TYPE,
-                         limit=0, newest_first=True)
+                         limit=0, newest_first=True,
+                         attributes=() if include_content else BLOG_LIST_ATTRIBUTES)
              if limit == 0 else list_records(BLOG_RECORD_TYPE, limit=limit))
     if published_only:
         posts = [post for post in posts if post.get('status') == 'published']
