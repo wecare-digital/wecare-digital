@@ -76,12 +76,13 @@ Usage
     python scripts/audit_route_auth.py --strict     # also report the strict delta
     python scripts/audit_route_auth.py --json       # machine-readable evidence
     python scripts/audit_route_auth.py --api zllr9lrg7j
-    python scripts/audit_route_auth.py --gate       # exit 1 if any OPEN route
+    python scripts/audit_route_auth.py --gate       # fail on OPEN or dangling routes
+    python scripts/audit_route_auth.py --require-source-coverage  # also fail on unresolved targets
 
 Exit codes
 ----------
     0  no OPEN routes, or report mode
-    1  at least one OPEN route (only with --gate)
+    1  gate findings (OPEN/dangling, and unresolved with --require-source-coverage)
     2  could not query AWS
 """
 
@@ -181,7 +182,6 @@ EXPECTED_PUBLIC_ROUTES = {
     # Provider webhooks authenticate by signature over the raw body, which cannot
     # be expressed as an API Gateway authorizer. Verified in the handler.
     "GET /webhook/sinch-rcs": "Sinch health probe; POST carries the HMAC",
-    "POST /webhook/sinch-rcs": "Sinch Conversation API HMAC over rawBody.nonce.timestamp",
     # Public catalogue artwork is fetched by browsers and Meta before any customer identity
     # exists. The dedicated handler accepts GET only, validates an exact lowercase
     # *-4096.png filename, and its execution role can only GetObject below the one
@@ -199,7 +199,19 @@ EXPECTED_PUBLIC_ROUTES = {
 
 # Route keys are reused across APIs, and a reason written for one handler says nothing about
 # another. A key listed here is allowlisted only when its route targets one of these functions.
-PUBLIC_ROUTE_TARGETS: dict[str, set[str]] = {}
+PUBLIC_ROUTE_TARGETS: dict[str, set[str]] = {
+    "GET /seo-tools/blog-public": {"wecare-blog-public"},
+    "GET /seo-tools/blog-public/{proxy+}": {"wecare-blog-public"},
+    "GET /r/{code}": {"stack-wecare-url-shortener"},
+    "POST /auth/validate": {"wecare-auth-middleware"},
+    "POST /auth/email-verification": {"wecare-email-verification"},
+    "POST /vayulok/environment": {"wecare-vayulok-environment"},
+    "GET /webhook/sinch-rcs": {"wecare-rcs-dlr"},
+    "GET /catalog-media/{filename}": {"wecare-catalog-media"},
+    "GET /ecommerce/service-prices": {"wecare-commerce"},
+}
+if set(PUBLIC_ROUTE_TARGETS) != set(EXPECTED_PUBLIC_ROUTES):
+    raise RuntimeError("Every expected-public route needs an explicit handler target")
 
 # Public by protocol on one function only; none remain.
 EXPECTED_PUBLIC_BY_FUNCTION: dict[str, dict[str, str]] = {}
@@ -309,12 +321,6 @@ def classify(routes, integrations, sources, live_functions, markers):
     for rt in sorted(routes, key=lambda x: x["RouteKey"]):
         key = rt["RouteKey"]
         method = key.split()[0]
-        if rt.get("AuthorizationType") not in (None, "NONE"):
-            authorized += 1
-            continue
-        if method in EXPECTED_PUBLIC_METHODS:
-            continue
-
         target = (rt.get("Target") or "").split("/")[-1]
         uri = integrations.get(target, "")
         fn = ""
@@ -322,20 +328,28 @@ def classify(routes, integrations, sources, live_functions, markers):
         if m:
             fn = m.group(1)
 
+        # Check wiring before auth or public/preflight classification. A JWT
+        # authorizer or an allowlisted path must never hide a missing target.
+        if not fn:
+            unresolved.append((key, "<unresolved>"))
+            continue
+        if live_functions is not None and fn not in live_functions:
+            dangling.append((key, fn))
+            continue
+        if rt.get("AuthorizationType") not in (None, "NONE"):
+            authorized += 1
+            continue
+        if method in EXPECTED_PUBLIC_METHODS:
+            continue
+
         reason = EXPECTED_PUBLIC_ROUTES.get(key)
-        allowed_targets = PUBLIC_ROUTE_TARGETS.get(key)
-        if reason and allowed_targets is not None and fn not in allowed_targets:
+        allowed_targets = PUBLIC_ROUTE_TARGETS.get(key, set())
+        if reason and fn not in allowed_targets:
             reason = None
         if not reason:
             reason = EXPECTED_PUBLIC_BY_FUNCTION.get(fn, {}).get(key)
         if reason:
             expected_public.append((key, reason))
-            continue
-
-        # A route whose target function does not exist is retirement residue,
-        # not an authentication question. Report it separately.
-        if fn and live_functions and fn not in live_functions:
-            dangling.append((key, fn))
             continue
 
         src = sources.get(fn, "")
@@ -350,10 +364,20 @@ def classify(routes, integrations, sources, live_functions, markers):
     return authorized, handler_ok, open_routes, dangling, unresolved, expected_public
 
 
+def audit_exit_code(open_routes, dangling, unresolved, gate, require_source_coverage):
+    if (gate or require_source_coverage) and (open_routes or dangling):
+        return 1
+    if require_source_coverage and unresolved:
+        return 1
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--gate", action="store_true",
-                    help="exit 1 if any OPEN route is found")
+                    help="exit 1 if an OPEN or dangling route is found")
+    ap.add_argument("--require-source-coverage", action="store_true",
+                    help="fail on OPEN, dangling or unresolved source targets")
     ap.add_argument("--api", action="append", metavar="API_ID",
                     help="restrict to one api id (repeatable); default is all")
     ap.add_argument("--lenient", action="store_true",
@@ -454,7 +478,8 @@ def main() -> int:
 
     if args.json:
         print(json.dumps(report, indent=2, sort_keys=True))
-        return 1 if (total_open and args.gate) else 0
+        return audit_exit_code(total_open, total_dangling, total_unresolved,
+                               args.gate, args.require_source_coverage)
 
     print(f"HTTP APIs scanned : {len(api_ids)}  ({', '.join(api_ids)})")
     print(f"handler dirs      : {len(sources)}")
@@ -496,9 +521,8 @@ def main() -> int:
         print("NOTE: --lenient accepted the retired weak markers. The default run "
               "is the honest one.\n")
 
-    if total_open and args.gate:
-        return 1
-    return 0
+    return audit_exit_code(total_open, total_dangling, total_unresolved,
+                           args.gate, args.require_source_coverage)
 
 
 if __name__ == "__main__":
