@@ -16,10 +16,16 @@ Public pages first, workspace second. No historical URL registry.
 
 ## Remaining partial items
 - Owner decision: retire the historical URL inventory and individual historical crawl from the active checklist; retain the generic missing-page 404-to-Home contract. Historical source/backup and archive deletion require separate exact-scope remediation.
-- Sinch RCS send and DLR Lambdas are active and have no VPC config returned. The retired SMS egress stack is DELETE_FAILED due to two attached Lambda ENIs in its two private subnets; the ENIs are described as belonging to the temporary egress probe, whose function and versions are not found. Do not force-detach network interfaces or delete RCS resources; full Lambda version dependency enumeration exceeded API-call bounds. Separate safe network remediation required.
+- Sinch SMS cleanup: complete enumeration of 73 functions and 5,836 version entries located three obsolete notification-worker versions (68–70) retaining the VPC. They were deleted after alias, event-source, concurrency, schedule and policy checks. Live worker v109 and RCS send v104/DLR v105 remain Active. Stack record is now DELETE_COMPLETE with retained VPC, subnets, SG and two in-use ENIs still physically present. No force detach; verify AWS ENI cleanup and remove residual networking separately.
 - Full backend, security and product journeys remain untested. Protect active payment, short-link, Vault and RCS services. Public product development after cleanup; workspace redesign deferred.
 
 ## Public registration update (candidate)
 - Keep `/orders/` indexable as a generic public entry; customer order data and exact-file access remain authenticated.
 - Register `/udyam-bids/` and `/get-kosh/` in the public metadata, crawl allowlist and generated catalogue; both remain explicitly not launched. Add Blog to the shared public menu. Check every registered page is represented in the menu and sitemap.
 - Full export and live verification pending; do not claim deployment success based on this source update.
+
+## Targeted cleanup and API follow-up
+- Eight user backups of deleted tables, each verified with zero items and bytes, permanently deleted; remaining 31 include 27 nonempty user backups and four system backups. Preserve active recovery and audit evidence until exact retention approval.
+- Retired `bharat-rx-4096.png` noncurrent S3 version and its marker permanently deleted; zero versions remain for that key. Active products and customer files unchanged.
+- Add Blog SVG and Contribute menu entry. Keep dynamic article/topic discovery in Blog, not thousands of global menu links.
+- Missing approved-media keys: return 404 only when an exact-key scoped S3 listing proves absence; retain 503 for genuine storage failures. Catalog `/catalog/products` GET compatibility is staff-only and reads current native ProductsTable, not retired Meta catalogue management. Backend provisioning and live verification pending.

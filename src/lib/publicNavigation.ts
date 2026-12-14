@@ -184,6 +184,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
               { label: 'Referral', href: CUSTOMER_MENU_HREFS.referral, match: '/orders', searchTerms: [ 'partner', 'refer', 'earn' ] },
               { label: 'Merchandise', href: '/shop/merchandise/', searchTerms: [ 'partner', 'refer', 'earn' ] },
               { label: 'Kiosk', href: '/shop/kiosk/', searchTerms: [ 'partner', 'refer', 'earn' ] },
+              { label: 'Contribute', href: '/shop/contribute/', searchTerms: [ 'contribute', 'support' ] },
             ],
           },
         ],

@@ -2,6 +2,7 @@
 
 Only exact lowercase *-4096.png filenames are accepted. The Lambda has read-only
 S3 permission scoped to that one prefix and returns image bytes through API Gateway.
+An exact-key existence probe distinguishes a missing object from a denied existing object.
 """
 from __future__ import annotations
 
@@ -68,7 +69,18 @@ def handler(event, context):
         code = str(error.response.get("Error", {}).get("Code") or "")
         if code in {"NoSuchKey", "NoSuchObject", "404", "NotFound"}:
             return _response(404, "NOT_FOUND")
-        return _response(503, "CATALOG_MEDIA_TEMPORARILY_UNAVAILABLE")
+        # S3 may return AccessDenied for a missing key when GetObject is allowed
+        # but ListBucket is not globally allowed. Probe only this validated key;
+        # never turn a denied existing object or failed probe into a false 404.
+        if code in {"AccessDenied", "403", "Forbidden"}:
+            try:
+                listed = S3.list_objects_v2(Bucket=BUCKET, Prefix=PREFIX + name, MaxKeys=1)
+                if not any(row.get("Key") == PREFIX + name for row in listed.get("Contents", [])):
+                    return _response(404, "NOT_FOUND")
+            except ClientError:
+                pass
+        return _response(503, "CATALOG_MEDIA_TEMPORARILY_UNAVAILABLE",
+                         extra_headers={"Cache-Control": "no-store"})
 
     body = obj["Body"].read()
     headers = {"Content-Length": str(len(body))}

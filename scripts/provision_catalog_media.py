@@ -64,6 +64,19 @@ def role_arn():
         for s in statements
     ):
         raise RuntimeError("catalog-media role is not scoped to approved catalog-deploy artwork")
+    # The key existence probe may list only the approved artwork prefix. It must
+    # not gain permission to enumerate other public or private bucket namespaces.
+    expected_probe = {
+        "Sid": "ProbeCatalogArtworkExistence", "Effect": "Allow",
+        "Action": ["s3:ListBucket"], "Resource": ["arn:aws:s3:::wecare-digital-get"],
+        "Condition": {"StringLike": {"s3:prefix": "secure/d/public/catalog-deploy/catalog/products/*"}},
+    }
+    current_probe = [s for s in statements if s.get("Sid") == expected_probe["Sid"]]
+    if current_probe and current_probe != [expected_probe]:
+        raise RuntimeError("catalog-media existence probe policy drift")
+    if not current_probe:
+        iam.put_role_policy(RoleName=ROLE, PolicyName=POLICY,
+                            PolicyDocument=json.dumps({**policy, "Statement": statements + [expected_probe]}))
     return role["Arn"]
 
 
