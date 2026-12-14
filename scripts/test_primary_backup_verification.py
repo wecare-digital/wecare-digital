@@ -7,6 +7,7 @@ from provision_aws_backup import (
     ARN_SELECTION, BACKUP_TAG_KEY, BACKUP_TAG_VALUE, DDB_PREFIX_ARN,
     PLAN_RULES, SELECTION, EXTRA_SELECTION, EXTRA_DDB_ARNS, ROLE_ARN,
     primary_configuration_ok, primary_coverage, primary_health, s3_recovery_ok,
+    NOTIFICATION_PUBLISH_STATEMENT, NOTIFICATION_EVENTS, backup_notification_policy,
 )
 
 NOW = dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc)
@@ -50,6 +51,20 @@ class PrimaryVerification(unittest.TestCase):
         missing = dict(selections)
         del missing[EXTRA_SELECTION]
         self.assertFalse(primary_configuration_ok(PLAN_RULES, missing, {"Locked": True}))
+
+    def test_notification_policy_preserves_existing_publishers(self):
+        other = {"Sid": "Existing", "Effect": "Allow", "Action": "sns:Publish"}
+        before = {"Version": "2012-10-17", "Statement": [other]}
+        after = backup_notification_policy(before)
+        self.assertEqual(before["Statement"], [other])
+        self.assertEqual(after["Statement"], [other, NOTIFICATION_PUBLISH_STATEMENT])
+        self.assertEqual(backup_notification_policy(after), after)
+        drift = copy.deepcopy(after)
+        drift["Statement"][1]["Resource"] = "*"
+        with self.assertRaises(RuntimeError):
+            backup_notification_policy(drift)
+        self.assertIn("BACKUP_JOB_EXPIRED", NOTIFICATION_EVENTS)
+        self.assertFalse(any("OBJECT" in event for event in NOTIFICATION_EVENTS))
 
     def test_s3_partial_backup_fails(self):
         points = [{"RecoveryPointArn": "p", "Status": "COMPLETED"}]
