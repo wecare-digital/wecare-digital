@@ -1,19 +1,30 @@
-# Master execution plan — P0/P1 first
+# Master execution plan — consolidated shared-platform closure first
 
-2026-12-14. Public foundation before workspace. Product projects are in PRODUCT-STATUS.json.
+Updated 2026-12-15. The 33 registered projects and public-page identities remain authoritative in PRODUCT-STATUS.json. Shared-platform maintenance is distinct from project-level development.
 
-## P0
-- Confirm exact successful Amplify release; verify rendered menu and current sitemap.
-- Remove retired SMS network only after current dependency checks and AWS releases managed ENIs; preserve RCS.
-- Keep genuine public pages indexable; retain generic 404 and private authorization. Retire the historical individual URL crawl.
-- Reconcile exact obsolete S3 keys, versions and backups against dependency, legal retention and recoverability before deletion.
-- Maintain all continuity files and evidence.
+## 1. Shared infrastructure and security
+- Refresh cloud, repository and provider inventories; reconcile live state with source and continuity records.
+- Confirm exact successful Amplify release, rendered menu, current sitemap and public/private routing contracts. Retain generic 404 behavior and retire the historical individual URL crawl.
+- Verify backup coverage and isolated recovery integrity; maintain encryption, retention and production recoverability.
+- Audit API routes, Lambda aliases and handlers, IAM, data ownership, sessions, monitoring, runtime and dependencies.
+- Complete release concurrency and deduplication regression; use existing provider-free tests before incurring paid cloud builds.
+- Remove retired network and obsolete artifacts only after dependency, rollback, retention and recovery checks. Preserve active RCS and other production services.
 
-## P1
-- Run release fixtures and browser regression, then approved staff/customer tests: catalogue, Vault ownership and authorized delivery.
-- Verify signed provider callback, idempotency and payment reconciliation using designated sandbox or approved real test evidence. No fabricated capture or unsolicited charge.
-- Audit API routes, Lambda aliases, table dependencies/TTL/IAM, S3 access/encryption, Cognito/session, monitoring, Glue/Athena and backup recovery. RCS and WhatsApp tests require designated recipients.
-- Verify exposed credential rotation/revocation at provider; coordinate Git rewrite across references and account for hosted retention. Do not force-push an unverified plan.
+## 2. Operational acceptance and cost control
+- Verify approved staff/customer sessions, authentication, Vault ownership and downloads, catalogue, signed provider callbacks, idempotency and payment reconciliation.
+- Audit existing communications, analytics, CRM/workspace, mobile and AI/WebMCP shared foundations; no new project development.
+- Run fresh scoped and full dependency scans; remediate verified issues with tests.
+- Maintain gross-cost monitoring covering all services, support and subscriptions independently of credits/refunds. Preserve the existing budget; optimize idle capacity, redundant builds and obsolete storage without weakening security or backups.
+- Use approved test accounts, fixtures and recipients. No unsolicited live charge, refund or customer communication.
 
-## P2+
-Public product journeys, then workspace/CRM, mobile and agents. No broader redesign in P0/P1.
+## 3. Cleanup, QA and continuity
+- Use reviewed commits, dependency-aware deletion manifests and verified rollback paths; no uncertain production or recovery data deletion.
+- Confirm final Cloud QA against the exact release, and distinguish public smoke and mocked tests from live authenticated/provider acceptance.
+- Synchronize test results, blocker tracker and decision records; keep sensitive findings and financial detail in private evidence. Record PASS, PARTIAL, FAIL, BLOCKED, DEFERRED or NOT APPLICABLE with evidence and actual/estimated savings separately.
+
+## 4. Deferred scope
+- Credential/key rotations, revocation and credential-dependent history rewriting require separate owner authorization. Maintain existing access while preparing restricted access; no force-push.
+- Website redesign and individual development of all 33 projects come last, after shared-platform closure. The project register is not a certificate of project acceptance.
+
+## Evidence
+See TEST-RESULTS.md and BLOCKERS.md. The prior plan remains available in Git history.
