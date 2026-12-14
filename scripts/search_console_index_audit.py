@@ -78,7 +78,6 @@ DEFAULT_PATHS = [
     "/anew/",                   # a marketing route
     "/relay-os/",               # current platform page
     "/contact/",                # ContactPage, the conversion route
-    "/llms.txt",                # the AI surface, to see if Google treats it as a page
     "/terms/",                  # a thin legal page, the most likely to be declined on merit
 ]
 

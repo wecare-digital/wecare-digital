@@ -1,59 +1,11 @@
 #!/usr/bin/env node
 /**
- * Derive the `pages` array of config/public-pages.json by scanning the repository.
- *
- * WHAT PROBLEM THIS CLOSES
- * ------------------------
- * config/public-pages.json is what scripts/generate-llms-txt.js turns into /llms.txt. Until now its `pages` array was
- * retyped by hand, which made it the fifth hand-kept copy of the same list:
- *
- *   src/pages/*.tsx                          the pages that actually exist
- *   src/pages/_app.tsx   PUBLIC_PAGE_META    the render allowlist + the schema description
- *   scripts/generate-sitemap.js PUBLIC_EXACT the crawl allowlist
- *   src/content/products.ts              the currently published product definitions
- *   config/public-pages.json                 what a machine reader is told
- *
- * A hand-kept fifth copy fails in one direction silently and in the other direction
- * embarrassingly. Miss a new page and it is invisible to every reader of /llms.txt.
- * Leave a deleted page in and /llms.txt hands a reader a URL that 404s.
- *
- * So the array is generated. Add a page, delete a page, or reword its description, and the
- * catalogue follows on the next build with no second edit.
- *
- * WHAT IS DERIVED AND WHAT IS NOT - the honest split
- * -------------------------------------------------
- *   path         PUBLIC_EXACT, intersected with a real file under src/pages   derived
- *   name         PUBLIC_PAGE_META, else products.ts                       derived
- *   description  PUBLIC_PAGE_META                                            derived
- *   group        products.ts -> services, content/legal -> legal,
- *                else STRUCTURAL below                                        declared
- *
- * `group` is the one field no scan can infer, because "is this a platform product or a
- * consumer service" is a positioning decision and nothing in the tree records it. It is
- * therefore DECLARED, and a public route that matches no rule is a hard REFUSAL printing the
- * exact line to add. That is the point rather than a shortcoming: the alternative to failing
- * the build is guessing a group, and a page filed under the wrong heading in llms.txt is
- * harder to notice than a build that stops.
- *
- * Everything else in the file - site, groups, ai_surface, usage_terms - is hand-written and is
- * read and written back untouched. This generator owns `pages` and nothing else.
- *
- * WHY IT READS SOURCE AS TEXT RATHER THAN IMPORTING IT
- * ---------------------------------------------------
- * The same reason src/test/PublicAiSurface.test.ts does: _app.tsx runs Amplify.configure at
- * module scope, products.ts is TypeScript, and this is a plain Node script in the build chain
- * before any transpile step. The values wanted are literals in the files, not runtime exports.
- *
- * RUN ORDER: before generate-llms-txt.js, and it does NOT need out/
- * ----------------------------------------------------------------
- * It reads src/ and config/ only, so it can run before `next build`. That is deliberate -
- * generate-llms-txt.js REFUSES to write when a catalogued page is missing from the export, and
- * that check is only meaningful if the catalogue was settled before the export was made.
- *
- * Run:
- *     node scripts/generate-public-pages.js            # write config/public-pages.json
- *     node scripts/generate-public-pages.js --check     # exit 1 if it would change (CI)
- *     node scripts/generate-public-pages.js --dry-run   # print the diff, write nothing
+ * Derive the current pages array of config/public-pages.json from the source.
+ * Keep the crawl allowlist, render metadata, and actual page files aligned.
+ * Group assignments are explicit; never guess an unknown public route.
+ * The generator owns pages only. Site and groups remain owner-maintained.
+ * Run before next build; --check and --dry-run do not modify the catalogue.
+ * Export verification confirms all registered pages exist after the build.
  */
 
 import fs from 'fs';
@@ -262,9 +214,7 @@ function legalPages () {
  * Does a route have a file that Next will emit?
  *
  * This is the check that makes a DELETED page disappear from the catalogue rather than
- * lingering as a published dead link. generate-llms-txt.js makes the stronger version of the
- * same check against out/, but only at the end of a build; catching it here means the
- * catalogue is right before anything reads it.
+ * lingering as a published dead link. The static SEO verifier also checks the actual export.
  */
 function hasPageFile ( routePath ) {
   const slug = routePath === '/' ? 'index' : routePath.replace( /^\//, '' );
@@ -323,7 +273,7 @@ function buildPages ( catalog ) {
       'or add a line to STRUCTURAL in this file:',
       ...unplaced.map( route => `    { path: '${route}', group: 'services' },` ),
       '',
-      'Guessing one would file the page under the wrong heading in /llms.txt, which is far harder to notice than this failure.',
+      'Guessing would assign the wrong public page group.',
     );
   }
 
@@ -372,7 +322,7 @@ function buildPages ( catalog ) {
   }
 
   // Descriptions come from PUBLIC_PAGE_META, which is also what feeds WebPage.description in
-  // the schema graph - so a crawler and an agent reading /llms.txt get the same sentence
+  // the schema graph - so the current page registration and schema share the same sentence
   // rather than two accounts of one page.
   const pages = [];
   const undescribed = [];
@@ -430,8 +380,7 @@ for ( const entry of added ) console.log( `  + ${entry}` );
 if ( checkOnly ) {
   console.error(
     '\npublic-pages CHECK FAILED: config/public-pages.json is not what a fresh scan produces.'
-    + '\n  The committed catalogue disagrees with the pages that actually exist, so /llms.txt'
-    + '\n  is describing a site that is not the one in this tree.'
+    + '\n  The committed registration disagrees with the pages that actually exist.'
     + '\n\n  Regenerate and commit:  node scripts/generate-public-pages.js\n',
   );
   process.exit( 1 );

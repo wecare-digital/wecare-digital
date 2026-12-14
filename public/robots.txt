@@ -1,78 +1,6 @@
-# robots.txt for wecare.digital
-#
-# WHY THIS FILE CARRIES SO MANY Disallow LINES.
-# next.config.js sets output:'export', so the authenticated dashboard is exported as
-# static HTML into the SAME bucket as the public marketing pages. Every dashboard route
-# is therefore fetchable by a crawler that guesses the path. Those pages render an empty
-# shell for an unauthenticated visitor, so indexing them adds nothing and publishes the
-# internal route map. Authentication gates the DATA, not the HTML; this file is what
-# keeps the routes out of the index.
-#
-# Publish current pages via the generated sitemap. Missing page names are not
-# enumerated in robots.txt: crawlers may fetch the real 404/noindex response.
-# The live API and authenticated workspace namespaces remain restricted.
-#
-# Deliberately NOT disallowed: /images/ holds public assets referenced by the marketing
-# pages, and blocking it would stop those images being indexed.
-
+# WECARE.DIGITAL - public website crawl policy.
+# All crawlers share these rules. Authentication protects private data.
 User-agent: *
-Allow: /
-
-Disallow: /api/
-# The public catalogue artwork is served from under /api/ (the catalog-media Lambda), and the shop
-# pages render it. Without this line the Disallow above hid every product image from image search.
-# The longer (more specific) rule wins, so this opens that one read-only prefix and nothing else.
-Allow: /api/catalog-media/
-# Missing public paths use the shared 404 document.
-Disallow: /workspace/
-Disallow: /ws/
-
-# ── AI crawlers and answer engines ────────────────────────────────────────────────
-#
-# THE TRAP THIS BLOCK EXISTS TO AVOID, stated first because it is counter-intuitive.
-# A named User-agent group REPLACES the `User-agent: *` group for that agent - robots.txt
-# has no inheritance. So the obvious way to welcome an AI crawler:
-#
-#     User-agent: GPTBot
-#     Allow: /
-#
-# does not mean "same as everyone else, and welcome". It means GPTBot gets a group with no
-# Disallow at all, which GRANTS it /workspace/, /ws/ and /api/ - the authenticated dashboard that
-# the * group above is the only thing holding out of the index. Welcoming a crawler by name
-# and handing it the internal route map is the same edit.
-#
-# Hence the Disallow lines are repeated verbatim below. If a line is added to the *
-# group above, it must be added here too. scripts/generate-llms-txt.js and
-# scripts/generate-sitemap.js both fail the build when an advertised URL is Disallowed, so a
-# contradiction in ONE direction is caught automatically; this direction - a named agent
-# being granted more than * - is not, and is why the duplication is deliberate rather than
-# sloppy.
-#
-# WHY NAME THEM AT ALL, given * already allows them. Two reasons. Google-Extended is not a
-# crawler but a control token for Gemini and Vertex grounding, so its absence and its
-# presence-with-Allow are different statements and only the second is a decision on the
-# record. And naming the set is what makes a future opt-out a one-line change to a group
-# that already exists, rather than a new group somebody writes in a hurry and gets wrong in
-# the way described above.
-#
-# Not named, deliberately: CCBot (Common Crawl feeds training corpora we have no
-# relationship with) and the SEO backlink crawlers. Their absence leaves them under *,
-# which allows them - this is a list of agents we have thought about, not a whitelist.
-User-agent: GPTBot
-User-agent: OAI-SearchBot
-User-agent: ChatGPT-User
-User-agent: ClaudeBot
-User-agent: Claude-User
-User-agent: Claude-SearchBot
-User-agent: Google-Extended
-User-agent: PerplexityBot
-User-agent: Perplexity-User
-User-agent: Applebot-Extended
-User-agent: meta-externalagent
-User-agent: Bytespider
-User-agent: cohere-ai
-User-agent: DuckAssistBot
-User-agent: MistralAI-User
 Allow: /
 Disallow: /api/
 Allow: /api/catalog-media/
@@ -80,17 +8,3 @@ Disallow: /workspace/
 Disallow: /ws/
 
 Sitemap: https://wecare.digital/sitemap.xml
-# The blog RSS feed. There is no standard robots.txt directive for a feed (Sitemap: is the only
-# registered one), so this is a comment rather than an invented field a parser would have to skip.
-# The feed is also advertised to browsers and readers via <link rel="alternate"> on every blog and
-# post page, which is the discovery path that actually matters. Generated at build time by
-# scripts/generate-blog-rss.js.
-#
-#   https://wecare.digital/blog/rss.xml    RSS 2.0, the 50 most recent posts, newest first
-
-# Not a standard directive, so a comment: there is no registered robots.txt field for
-# llms.txt and inventing one would be noise a parser has to skip. Both files are generated
-# at build time by scripts/generate-llms-txt.js from config/public-pages.json.
-#
-#   https://wecare.digital/llms.txt        curated map of the public pages
-#   https://wecare.digital/llms-full.txt   the same plus every article title and summary
