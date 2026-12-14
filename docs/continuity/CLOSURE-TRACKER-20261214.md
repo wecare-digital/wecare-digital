@@ -92,3 +92,12 @@ Each needs approval, test accounts, provider sandbox access or a dedicated sessi
 ## Readiness for the deferred development phase
 
 Not yet certified. The shared-platform checks above are incomplete (see "Not performed"). Do not start the 33-project phase until P0.4 and the P1 acceptance items pass or the owner accepts them as deferred.
+
+## Update: CodeBuild review (same day)
+
+| ID | Finding | Status |
+|---|---|---|
+| Q-1 | `wecare-cloud-qa` failures: 12 of 34 historical builds. Most (11-Dec) were manual runs while the QA script was being written. The scheduled 03:30 run on 14-Dec failed all production-dependent checks using the older script (`274018…`). The project now carries the newer script (`a78b76…`), and every run since 09:30 on 14-Dec passed (latest at 23:16). Cause of the 03:30 failure was not isolated (an AssertionError on the first production check). The next scheduled run is the real confirmation. | PARTIAL |
+| Q-2 | The 06:19 manual run failed only the browser smoke and accessibility checks; all other checks passed. | resolved by later passes, cause not isolated |
+| C-8 | Deleted 5 unreferenced one-off CodeBuild projects (secure-files, wa-template-registry, request-audit, payflow-source-gate, inbox-delete). No schedules, no policy references, no builds in progress. Their IAM roles remain (some can update Lambdas); delete them as a follow-up. Summary stored privately outside the repo. Cost impact is small (idle projects cost nothing); the gain is less standing deploy permission and clutter. | DONE |
+| C-9 | Remaining 7 projects: cloud-qa, cloud-qa-validation, release-automation, docs-scraper-image-build (all CloudFormation-managed), plus mattercount-release, f003-release-acceptance, f003-parser-build (referenced in `amplify/infra/*` docs; kept). | — |
