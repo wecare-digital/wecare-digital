@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditedRevision": "85a3fa47ed78fd0233e2710e37a3b622cee30ebe",
+  "auditedRevision": "20a51e7653445af43b20060099eaa42be66979d5",
   "asOf": "2026-12-14",
   "authority": "config/public-pages.json for current public registration; src/pages for current route templates; generated sitemap for crawlable URLs",
   "publicRegistration": [
@@ -432,11 +432,6 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/shop/page/[page].tsx",
-      "route": "/shop/page/[page]",
-      "scope": "public-or-customer-flow"
-    },
-    {
       "source": "src/pages/terms.tsx",
       "route": "/terms",
       "scope": "public-or-customer-flow"
@@ -589,14 +584,15 @@
   ],
   "liveSitemap": {
     "url": "https://wecare.digital/sitemap.xml",
-    "observedUrlCount": 1529,
+    "observedUrlCount": 1526,
     "postUrls": 1424,
     "blogListingUrls": 60,
-    "shopUrls": 10
+    "shopUrls": 7
   },
   "notes": [
     "No historical URL registry is included.",
     "Dynamic templates do not represent every generated URL.",
-    "Catalogue identity and authenticated customer routes are not public marketing pages."
+    "Catalogue identity and authenticated customer routes are not public marketing pages.",
+    "Live sitemap rechecked after single Shop page deployment; no Shop pagination URLs."
   ]
 }
