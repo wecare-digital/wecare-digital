@@ -40,7 +40,6 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { mergedAwaySlugs } from './blog-merges.js';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 
@@ -133,10 +132,9 @@ async function main () {
     console.warn( `Blog RSS: fetch failed (${error.message}) — writing an empty feed.` );
   }
 
-  // Merged-away source slugs have no page: 404 then Home. Canonical posts remain live.
-  const mergedAway = mergedAwaySlugs();
+  // The native API returns published posts only; the feed uses that current corpus.
   const items = posts
-    .filter( post => post && post.slug && post.title && !mergedAway.has( post.slug ) )
+    .filter( post => post && post.slug && post.title )
     .sort( byNewest )
     .slice( 0, FEED_LIMIT );
 

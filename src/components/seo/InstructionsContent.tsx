@@ -34,184 +34,57 @@ export default function InstructionsContent () {
         </p>
       </Card>
 
-      {/* ═══ 1. BLOG POST JSON-LD ═══ */ }
-      <JCard n="1" title='Blog Post (/post/*) — BlogPosting + BreadcrumbList + FAQPage'
-        desc="AWS-native blog posts. BlogPosting, BreadcrumbList and approved FAQPage data are served from stored records; approved SEO is stored with the post and rendered by Amplify."
-        code={ `// ── 1. BlogPosting ──
+      {/* Current schema examples contain placeholders rather than historical page copy. */ }
+      <JCard n="1" title="Published blog article — BlogPosting and BreadcrumbList"
+        desc="Derive article fields from the current published AWS record. Attach FAQPage only when an approved record exists."
+        code={ `// Article example: replace placeholders from the current post
 {
   "@context": "https://schema.org",
   "@type": "BlogPosting",
-  "headline": "Stand: The Practice of Standing With Another",
-  "description": "Standing with another is a conscious free choice rooted in responsibility and intentionality—without requiring reciprocity.",
-  "keywords": "standing with another, conscious free choice, willingness to be responsible, being in relationship, intentionality",
-  "url": "https://wecare.digital/post/stand",
-  "image": ["https://wecare.digital/get/o/stream/media/m/wecare-digital.png"],
-  "datePublished": "2025-09-12T00:18:04.958Z",
-  "dateModified": "2025-09-12T00:18:04.958Z",
-  "wordCount": 75,
-  "author": { "@type": "Person", "name": "{AUTHOR_NAME}", "url": "{AUTHOR_URL}" },
-  "publisher": { "@type": "Organization", "name": "WECARE.DIGITAL", "logo": { "@type": "ImageObject", "url": "https://wecare.digital/get/o/stream/media/m/wecare-digital.png" } },
-  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://wecare.digital/post/stand" },
-  "inLanguage": "en-IN",
-  "articleSection": "Philosophy of Relationship"
+  "headline": "{ARTICLE_TITLE}",
+  "description": "{CURRENT_DESCRIPTION}",
+  "url": "{CANONICAL_POST_URL}",
+  "datePublished": "{PUBLISHED_AT}",
+  "dateModified": "{UPDATED_AT}",
+  "author": { "@type": "Person", "name": "{AUTHOR_NAME}" },
+  "publisher": { "@id": "https://wecare.digital/#organization" },
+  "inLanguage": "en-IN"
 }
+// BreadcrumbList: Home → Blog → current article.
+// FAQPage: approved FAQ records only.` } />
 
-// ── 2. BreadcrumbList ──
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://wecare.digital/" },
-    { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://wecare.digital/blog" },
-    { "@type": "ListItem", "position": 3, "name": "Stand", "item": "https://wecare.digital/post/stand" }
-  ]
-}
-
-// ── 3. FAQPage (from blog content) ──
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What does it mean to stand with another person?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Standing with another means being willing to be responsible for standing up for and supporting another person, even while acknowledging they may require neither."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Does standing with someone require reciprocity?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. Making a choice to stand with another neither requires nor depends on the other person's reciprocity or their choice to also stand with you."
-      }
-    }
-  ]
-}`} />
-
-      {/* ═══ 2. SITE PAGE JSON-LD ═══ */ }
-      <JCard n="2" title='Site Page (/, /bnb, /legal-champ...) — WebPage + Organization + BreadcrumbList + FAQPage'
-        desc="37 public pages. Homepage also gets WebSite + ItemList. FAQ page gets FAQPage with all Q&As."
-        code={ `// ── 1. WebPage ──
-{
+      <JCard n="2" title="Registered public page — WebPage and site entities"
+        desc="Use config/public-pages.json and the current page metadata as the authority. Never advertise a missing route."
+        code={ `{
   "@context": "https://schema.org",
   "@type": "WebPage",
-  "name": "Microservices for Everyday Bharat",
-  "description": "Digital services for everyday Bharat — travel, legal, ritual, reflection, and dispute resolution with transparent pricing.",
-  "keywords": "digital services India, everyday Bharat, travel support, legal support, WECARE.DIGITAL",
-  "url": "https://wecare.digital/",
-  "image": "https://wecare.digital/get/o/stream/media/m/wecare-digital.png",
-  "publisher": { "@type": "Organization", "name": "WECARE.DIGITAL" },
-  "mainEntityOfPage": { "@type": "WebPage", "@id": "https://wecare.digital/" },
+  "name": "{CURRENT_PAGE_TITLE}",
+  "description": "{CURRENT_PAGE_DESCRIPTION}",
+  "url": "{CANONICAL_PAGE_URL}",
+  "isPartOf": { "@id": "https://wecare.digital/#website" },
   "inLanguage": "en-IN"
 }
+// Use the current Organization and WebSite nodes; add only supported page schema.` } />
 
-// ── 2. Organization (homepage) ──
-{
+      <JCard n="3" title="Shop detail — ItemPage"
+        desc="The current image-free shop emits ItemPage. Do not add a Product, Offer, or product image that the page does not provide."
+        code={ `{
   "@context": "https://schema.org",
-  "@type": "Organization",
-  "name": "WECARE.DIGITAL",
-  "url": "https://wecare.digital/",
-  "logo": "https://wecare.digital/get/o/stream/media/m/wecare-digital.png",
-  "email": "one@wecare.digital",
-  "telephone": "+91 9330994400",
-  "address": { "@type": "PostalAddress", "streetAddress": "The W.B.S.I.D.C. Building", "addressLocality": "Kolkata", "addressRegion": "West Bengal", "postalCode": "700012", "addressCountry": "IN" }
-}
-
-// ── 3. BreadcrumbList ──
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://wecare.digital/" },
-    { "@type": "ListItem", "position": 2, "name": "Elsewhere · Visa", "item": "https://wecare.digital/elsewhere/visa/" }
-  ]
-}
-
-// ── 4. FAQPage (from page content) ──
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What services does WECARE.DIGITAL offer?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Travel, legal documentation, ritual kits, self-inquiry sessions, and online dispute resolution across India."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "Where is WECARE.DIGITAL based?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Kolkata, West Bengal, India. The W.B.S.I.D.C. Building, Phears Lane, 700012."
-      }
-    }
-  ]
-}`} />
-
-      {/* ═══ 3. PRODUCT JSON-LD ═══ */ }
-      <JCard n="3" title='Product (/shop/*) — Product + Offer + BreadcrumbList + FAQPage'
-        desc="5 products. Includes price, currency (INR), availability. FAQ about the product."
-        code={ `// ── 1. Product + Offer ──
-{
-  "@context": "https://schema.org",
-  "@type": "Product",
-  "name": "Partner · Merchandise",
-  "description": "WECARE.DIGITAL merchandise.",
-  "url": "https://wecare.digital/shop/merchandise/",
-  "image": "https://d1kf2rchz7yras.cloudfront.net/o/catalog/products/example.png",
-  "brand": { "@type": "Brand", "name": "WECARE.DIGITAL" },
-  "offers": {
-    "@type": "Offer",
-    "price": "1999",
-    "priceCurrency": "INR",
-    "availability": "https://schema.org/InStock",
-    "url": "https://wecare.digital/shop/merchandise/"
-  },
+  "@type": "ItemPage",
+  "@id": "{CURRENT_SHOP_ROUTE}#webpage",
+  "url": "{CANONICAL_PRODUCT_URL}",
+  "name": "{CURRENT_PRODUCT_NAME}",
+  "description": "{CURRENT_DESCRIPTION}",
+  "isPartOf": { "@id": "https://wecare.digital/#website" },
+  "publisher": { "@id": "https://wecare.digital/#organization" },
   "inLanguage": "en-IN"
-}
+}` } />
 
-// ── 2. BreadcrumbList ──
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [
-    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://wecare.digital/" },
-    { "@type": "ListItem", "position": 2, "name": "Store", "item": "https://wecare.digital/shop/" },
-    { "@type": "ListItem", "position": 3, "name": "Merchandise", "item": "https://wecare.digital/shop/merchandise/" }
-  ]
-}
-
-// ── 3. FAQPage ──
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "What is WECARE.DIGITAL Merchandise?",
-      "acceptedAnswer": { "@type": "Answer", "text": "WECARE.DIGITAL merchandise available through the shop." }
-    },
-    {
-      "@type": "Question",
-      "name": "How much does Merchandise cost?",
-      "acceptedAnswer": { "@type": "Answer", "text": "₹1,999.00 at the current catalogue price." }
-    }
-  ]
-}`} />
-
-      {/* ═══ 4. SYSTEM PAGE JSON-LD ═══ */ }
-      <JCard n="4" title='System Page (checkout, status, 404...) — no rich schema'
-        desc="Checkout and payment status pages are noindex. The legacy cart URL serves a noindex checkout handoff for existing links."
-        code={ `// Checkout → null (noindex, nofollow — no JSON-LD)
-// Payment status → null (noindex, nofollow — no JSON-LD)
-// Cart URL → noindex client-side handoff to /checkout/
-// Login-gated pages → null (not crawlable)` } />
+      <JCard n="4" title="System pages — no public marketing schema"
+        desc="Authentication, checkout and payment status are functional pages. Missing paths use the shared 404 document."
+        code={ `// Checkout and payment status: retain noindex.
+// Authenticated workspace: retain noindex and authorization.
+// Missing public page: HTTP 404 and Home handoff.` } />
 
       {/* ═══ 5. NEW PAGE ═══ */ }
       <JCard n="5" title='Any New Page (future)'
@@ -220,7 +93,7 @@ export default function InstructionsContent () {
 // Deterministic engine derives BlogPosting + BreadcrumbList from the post
 // FAQPage only from an approved stored record
 
-// New site page / product → schema derived from the page catalog
+// New site page / shop detail → use the current route and page schema contract
 
 // System page → minimal WebPage or null (noindex)`} />
 
@@ -230,7 +103,7 @@ export default function InstructionsContent () {
           <li>Clean = wipe stored audit records for a page</li>
           <li>Blog titles: expert-written only</li>
           <li>Stored audit records require human approval before they are used</li>
-          <li>Focus and secondary keywords are stored with the AWS post and rendered by Amplify metadata</li>
+          <li>Maintain only relevant keywords on current published articles; do not import historical brand keyword lists</li>
           <li>All old duplicate JSON-LD wiped on Apply — complete replacement</li>
           <li>Author is stored per AWS post; the current Admin identity is the default</li>
         </ul>
@@ -244,8 +117,8 @@ export default function InstructionsContent () {
          → conditional approval → SEO saved to the AWS BlogPost
          → public read API → Amplify static /blog and /post/{slug}
 
-Keywords: focus + secondary keywords are stored on the BlogPost and rendered in public metadata
-JSON-LD: BlogPosting + BreadcrumbList + FAQPage (3 scripts, no duplicates)
+Keywords: current article metadata only; no historical keyword registry
+JSON-LD: BlogPosting + BreadcrumbList; FAQPage only with approved content
 Mutations: fail-closed idempotency claims; actor always comes from Cognito
 Pages/products: review only; apply is intentionally unsupported`}</pre>
       </Card>
