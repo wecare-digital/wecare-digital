@@ -24,7 +24,7 @@ Environment: Node v24.22.1 (nvm; `.nvmrc` asks for 24), npm ci with 687 packages
 | `scripts/verify_public_task_containers.mjs` | 40 | 40 | 0 |
 | `scripts/verify_foundation_adoption.mjs` | 43 | 43 | 0 (after the fix below) |
 
-Total 83 of 83. A local self-signed certificate and `out/revision.txt` (the HEAD SHA, untracked) were used to satisfy the revision guard.
+Total 83 of 83. A local self-signed certificate and the then-used local build marker (the HEAD SHA, untracked) were used to satisfy the revision guard.
 
 Baseline failure fixed at its cause: `verify_foundation_adoption.mjs` clicked `group.locator('button[aria-pressed="false"]').first()` and then asserted on the same lazy locator. After the click it re-resolved to the next unselected button, so `aria-pressed` read `false`. The page behaved correctly (checked separately). The script now pins the clicked segment by index.
 

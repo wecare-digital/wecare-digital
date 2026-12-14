@@ -87,18 +87,12 @@ def matrix() -> list[dict]:
 
     # ── hosts ────────────────────────────────────────────────────────────────────────
     rows.append(_row("host", f"{SITE}/", 200, "the canonical home"))
-    # www IS A RETIRED NAMED HOST CAUGHT BY THE WILDCARD HOME FALLBACK. The owner excluded www
-    # when restoring the wildcard on 2026-10-19, and e6fead218 (2026-10-24, "Keep only the apex
-    # plus intentional mta-sts and sip service hosts") removed the fallback exclusions. Since then
-    # www, like every unused subdomain, gets CloudFront E1IY68ICLQP3PY's fixed 302 to the apex
-    # home, for every path. That commit also set WWW to the apex here, which turned these rows
-    # into "the apex has no HTTP service" - five failures on a correct site. WWW is the www host
-    # again, and the rows assert the fallback: every www URL ends at the bare apex home.
-    rows.append(_row("host", f"{WWW}/", 200, "retired www lands on the apex home via the wildcard fallback",
+    # Every WWW path and query uses the fixed Home fallback.
+    rows.append(_row("host", f"{WWW}/", 200, "www lands on the apex Home",
                      terminal_url=f"{SITE}/"))
     rows.append(_row("host", f"{WWW}/contact/", 200, "a www path also lands on the apex HOME, not a page",
                      terminal_url=f"{SITE}/"))
-    rows.append(_row("host", f"{WWW}/blog/", 200, "retired www path, second sample",
+    rows.append(_row("host", f"{WWW}/blog/", 200, "www path, second sample",
                      terminal_url=f"{SITE}/"))
     rows.append(_row("host", f"http://{SITE.split('://')[1]}/", 200,
                      "http apex reaches https apex", terminal_url=f"{SITE}/"))
@@ -113,7 +107,7 @@ def matrix() -> list[dict]:
     # The fallback's Location is a fixed https://wecare.digital/, so the query is dropped: the
     # exact terminal URL proves an OAuth code sent to www is never carried to the apex.
     rows.append(_row("host", f"{WWW}/?code=zzztest&state=zzz", 200,
-                     "retired www has no OAuth landing route; the code is dropped",
+                     "www has no OAuth landing route; the code is dropped",
                      terminal_url=f"{SITE}/"))
 
     # ── the 404 fallback ─────────────────────────────────────────────────────────────
