@@ -111,6 +111,8 @@ def main() -> int:
     print("Release automation build-list pagination guard passed.", flush=True)
     print("== test_release_retry_budget.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_retry_budget.py")], cwd=ROOT, check=True)
+    print("== test_docs_release_concurrency.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_docs_release_concurrency.py")], cwd=ROOT, check=True)
     print("== recovery target validation ==", flush=True)
     for mode in ("--plan", "--apply", "--verify"):
         for target in ("123", "abcdefgh1234", "１２３４５６７８９０１２", "775261844268"):

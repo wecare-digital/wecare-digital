@@ -193,6 +193,29 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return run(["git", *args])
 
 
+def start_docs_build_with_retry(cb, spec: str, commit: str, *,
+                                timeout=20 * 60, interval=20,
+                                clock=time.monotonic, sleep=time.sleep):
+    """Wait only on known concurrency rejection; propagate other errors.
+    The build request is identical on each rejected attempt. Never start a
+    second build after a successful response or retry an ambiguous error.
+    """
+    deadline = clock() + timeout
+    while True:
+        try:
+            return cb.start_build(
+                projectName=DOCS_PROJECT, buildspecOverride=spec,
+                environmentVariablesOverride=[
+                    {"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}
+                ])["build"]
+        except cb.exceptions.AccountLimitExceededException:
+            remaining = deadline - clock()
+            if remaining <= 0:
+                raise
+            log("Docs image build slot busy; retrying within bounded wait")
+            sleep(min(interval, remaining))
+
+
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
     resolved = lam.get_function(FunctionName=DOCS_FUNCTION)["Code"]["ResolvedImageUri"]
@@ -214,17 +237,7 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     if n != 1:
         failures.append("docs-scraper: could not pin RELEASE_SHA in the image buildspec")
         return
-    # The image project allows one concurrent build; wait for a running one (up to 20 min).
-    wait_until = time.time() + 20 * 60
-    while True:
-        try:
-            build = cb.start_build(projectName=DOCS_PROJECT, buildspecOverride=spec,
-                                   environmentVariablesOverride=[{"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}])["build"]
-            break
-        except cb.exceptions.AccountLimitExceededException:
-            if time.time() > wait_until:
-                raise
-            time.sleep(20)
+    build = start_docs_build_with_retry(cb, spec, commit)
     deadline = time.time() + 40 * 60
     while True:
         build = cb.batch_get_builds(ids=[build["id"]])["builds"][0]
