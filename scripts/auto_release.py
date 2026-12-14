@@ -214,8 +214,17 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     if n != 1:
         failures.append("docs-scraper: could not pin RELEASE_SHA in the image buildspec")
         return
-    build = cb.start_build(projectName=DOCS_PROJECT, buildspecOverride=spec,
-                           environmentVariablesOverride=[{"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}])["build"]
+    # The image project allows one concurrent build; wait for a running one (up to 20 min).
+    wait_until = time.time() + 20 * 60
+    while True:
+        try:
+            build = cb.start_build(projectName=DOCS_PROJECT, buildspecOverride=spec,
+                                   environmentVariablesOverride=[{"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"}])["build"]
+            break
+        except cb.exceptions.AccountLimitExceededException:
+            if time.time() > wait_until:
+                raise
+            time.sleep(20)
     deadline = time.time() + 40 * 60
     while True:
         build = cb.batch_get_builds(ids=[build["id"]])["builds"][0]
