@@ -1,4 +1,3 @@
-import blogMerges from '../../config/blog-merges.json';
 import { createPacedRequestGate, retryAfterMs } from './public-blog-request-gate';
 
 export interface PublicBlogPost {
@@ -269,13 +268,8 @@ async function fetchJsonOrThrow ( url: string, label: string ): Promise<any | nu
   }
 }
 
-/**
- * POSTS RETIRED BY AN APPROVED MERGE (config/blog-merges.json). Their URL answers 301 to the
- * post that stays, so they are dropped here, once, for every page that lists the corpus: no
- * /post/<from>/ page, no card, no pager or related link, and therefore no sitemap entry.
- */
-const MERGED_AWAY = new Set( blogMerges.merges.map( merge => merge.from ) );
-
+// The published-only AWS blog API is the current publication authority.
+// Draft posts have no public route; missing paths use the shared 404 fallback.
 async function fetchAllPosts (): Promise<PublicBlogPost[]> {
   const body = await fetchJsonOrThrow( PUBLIC_BLOG_API, 'blog listing' );
   if ( !body?.ok || !Array.isArray( body.posts ) )
@@ -283,7 +277,7 @@ async function fetchAllPosts (): Promise<PublicBlogPost[]> {
     throw new Error( 'blog listing: response was not a post array' );
   }
   const posts: PublicBlogPost[] = body.posts;
-  return posts.filter( post => !MERGED_AWAY.has( post.slug ) );
+  return posts;
 }
 
 /**

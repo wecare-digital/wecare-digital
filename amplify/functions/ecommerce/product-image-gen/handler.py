@@ -359,7 +359,6 @@ def _generate_and_upload(body: dict, request_id: str) -> Dict[str, Any]:
       price: '₹2,999' (optional)
       tagline: custom tagline (optional)
       countryName: override country name (optional)
-      category: S3 subfolder (default: 'bnb-club')
       productId: optional context only; product mutation is refused here
       expectedUpdatedAt: ignored; use native catalog admin for product edits
     """
@@ -371,7 +370,6 @@ def _generate_and_upload(body: dict, request_id: str) -> Dict[str, Any]:
     price = body.get('price', '')
     tagline = body.get('tagline', '')
     country_name = body.get('countryName', '')
-    category = body.get('category', 'bnb-club').strip('/')
 
     # Generate PNG
     png_bytes = _generate_png(country, visa_type, price, tagline, country_name)

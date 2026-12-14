@@ -1,0 +1,602 @@
+{
+  "schemaVersion": 1,
+  "auditedRevision": "85a3fa47ed78fd0233e2710e37a3b622cee30ebe",
+  "asOf": "2026-12-14",
+  "authority": "config/public-pages.json for current public registration; src/pages for current route templates; generated sitemap for crawlable URLs",
+  "publicRegistration": [
+    {
+      "path": "/",
+      "name": "Home",
+      "group": "start"
+    },
+    {
+      "path": "/contact",
+      "name": "Contact",
+      "group": "start"
+    },
+    {
+      "path": "/blog",
+      "name": "Blog",
+      "group": "start"
+    },
+    {
+      "path": "/shop",
+      "name": "Shop",
+      "group": "start"
+    },
+    {
+      "path": "/orders",
+      "name": "Orders",
+      "group": "start"
+    },
+    {
+      "path": "/relay-os",
+      "name": "Relay OS",
+      "group": "platform"
+    },
+    {
+      "path": "/atmos/nano-climate",
+      "name": "Nano Climate",
+      "group": "platform"
+    },
+    {
+      "path": "/atmos/mattercount",
+      "name": "MatterCount",
+      "group": "platform"
+    },
+    {
+      "path": "/elsewhere/visa",
+      "name": "Visa",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/trip",
+      "name": "Trip",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/air",
+      "name": "Air",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/activities",
+      "name": "Activities",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/rail",
+      "name": "Rail",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/cruise",
+      "name": "Cruise",
+      "group": "services"
+    },
+    {
+      "path": "/elsewhere/arogya-yatra",
+      "name": "Arogya Yatra",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/drafting",
+      "name": "Drafting",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/registration",
+      "name": "Registration",
+      "group": "services"
+    },
+    {
+      "path": "/dastavez/legal-reference",
+      "name": "Legal Reference",
+      "group": "services"
+    },
+    {
+      "path": "/aastha/panchang",
+      "name": "Panchang",
+      "group": "services"
+    },
+    {
+      "path": "/aastha/vidhi",
+      "name": "Vidhi",
+      "group": "services"
+    },
+    {
+      "path": "/aastha/samagri",
+      "name": "Samagri",
+      "group": "services"
+    },
+    {
+      "path": "/hunar/kaushal",
+      "name": "Kaushal",
+      "group": "services"
+    },
+    {
+      "path": "/hunar/prastuti",
+      "name": "Prastuti",
+      "group": "services"
+    },
+    {
+      "path": "/niji-setu/parichay",
+      "name": "Parichay",
+      "group": "services"
+    },
+    {
+      "path": "/niji-setu/khata",
+      "name": "Khata",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/indices",
+      "name": "Indices",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/economy",
+      "name": "Economy",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/jan-suvidha",
+      "name": "Jan Suvidha",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/registry",
+      "name": "Registry",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/yojana",
+      "name": "Yojana",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/ip",
+      "name": "IP",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/geography",
+      "name": "Geography",
+      "group": "services"
+    },
+    {
+      "path": "/bharat-search/statistics",
+      "name": "Statistics",
+      "group": "services"
+    },
+    {
+      "path": "/expo-week",
+      "name": "Expo Week",
+      "group": "services"
+    },
+    {
+      "path": "/anew",
+      "name": "Anew",
+      "group": "services"
+    },
+    {
+      "path": "/privacy",
+      "name": "Privacy",
+      "group": "legal"
+    },
+    {
+      "path": "/terms",
+      "name": "Terms",
+      "group": "legal"
+    }
+  ],
+  "routeTemplates": [
+    {
+      "source": "src/pages/404.tsx",
+      "route": "/404",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/aastha/panchang.tsx",
+      "route": "/aastha/panchang",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/aastha/samagri.tsx",
+      "route": "/aastha/samagri",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/aastha/vidhi.tsx",
+      "route": "/aastha/vidhi",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/anew.tsx",
+      "route": "/anew",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/atmos/mattercount.tsx",
+      "route": "/atmos/mattercount",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/atmos/nano-climate.tsx",
+      "route": "/atmos/nano-climate",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/auth.tsx",
+      "route": "/auth",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/economy.tsx",
+      "route": "/bharat-search/economy",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/geography.tsx",
+      "route": "/bharat-search/geography",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/indices.tsx",
+      "route": "/bharat-search/indices",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/ip.tsx",
+      "route": "/bharat-search/ip",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/jan-suvidha.tsx",
+      "route": "/bharat-search/jan-suvidha",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/registry.tsx",
+      "route": "/bharat-search/registry",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/statistics.tsx",
+      "route": "/bharat-search/statistics",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/bharat-search/yojana.tsx",
+      "route": "/bharat-search/yojana",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/blog/index.tsx",
+      "route": "/blog",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/blog/page/[page].tsx",
+      "route": "/blog/page/[page]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/blog/topic/[topic].tsx",
+      "route": "/blog/topic/[topic]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/blog/topic/[topic]/page/[page].tsx",
+      "route": "/blog/topic/[topic]/page/[page]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/checkout/index.tsx",
+      "route": "/checkout",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/checkout/status.tsx",
+      "route": "/checkout/status",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/checkout/success.tsx",
+      "route": "/checkout/success",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/contact.tsx",
+      "route": "/contact",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/drafting.tsx",
+      "route": "/dastavez/drafting",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/legal-reference.tsx",
+      "route": "/dastavez/legal-reference",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/dastavez/registration.tsx",
+      "route": "/dastavez/registration",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/activities.tsx",
+      "route": "/elsewhere/activities",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/air.tsx",
+      "route": "/elsewhere/air",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/arogya-yatra.tsx",
+      "route": "/elsewhere/arogya-yatra",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/cruise.tsx",
+      "route": "/elsewhere/cruise",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/rail.tsx",
+      "route": "/elsewhere/rail",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/trip.tsx",
+      "route": "/elsewhere/trip",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/elsewhere/visa.tsx",
+      "route": "/elsewhere/visa",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/expo-week.tsx",
+      "route": "/expo-week",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/get-kosh.tsx",
+      "route": "/get-kosh",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/hunar/kaushal.tsx",
+      "route": "/hunar/kaushal",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/hunar/prastuti.tsx",
+      "route": "/hunar/prastuti",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/index.tsx",
+      "route": "/",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/niji-setu/khata.tsx",
+      "route": "/niji-setu/khata",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/niji-setu/parichay.tsx",
+      "route": "/niji-setu/parichay",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/orders.tsx",
+      "route": "/orders",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/orders/request.tsx",
+      "route": "/orders/request",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/post/[slug].tsx",
+      "route": "/post/[slug]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/privacy.tsx",
+      "route": "/privacy",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/relay-os/index.tsx",
+      "route": "/relay-os",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/shop/[slug].tsx",
+      "route": "/shop/[slug]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/shop/index.tsx",
+      "route": "/shop",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/shop/page/[page].tsx",
+      "route": "/shop/page/[page]",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/terms.tsx",
+      "route": "/terms",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/udyam-bids.tsx",
+      "route": "/udyam-bids",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/vault.tsx",
+      "route": "/vault",
+      "scope": "public-or-customer-flow"
+    },
+    {
+      "source": "src/pages/workspace/access/index.tsx",
+      "route": "/workspace/access",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/automation/index.tsx",
+      "route": "/workspace/automation",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/collect/index.tsx",
+      "route": "/workspace/collect",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/commerce/index.tsx",
+      "route": "/workspace/commerce",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/communications/index.tsx",
+      "route": "/workspace/communications",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/content/index.tsx",
+      "route": "/workspace/content",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/customers/index.tsx",
+      "route": "/workspace/customers",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/broadcast/index.tsx",
+      "route": "/workspace/engage/broadcast",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/channels/index.tsx",
+      "route": "/workspace/engage/channels",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/inbox/index.tsx",
+      "route": "/workspace/engage/inbox",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/logs/index.tsx",
+      "route": "/workspace/engage/logs",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/settings/index.tsx",
+      "route": "/workspace/engage/settings",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/engage/whatsapp/my-account.tsx",
+      "route": "/workspace/engage/whatsapp/my-account",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/index.tsx",
+      "route": "/workspace",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/payments/index.tsx",
+      "route": "/workspace/payments",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/platform/index.tsx",
+      "route": "/workspace/platform",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/request.tsx",
+      "route": "/workspace/request",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/service/index.tsx",
+      "route": "/workspace/service",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/task/index.tsx",
+      "route": "/workspace/task",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/workspace/vault/index.tsx",
+      "route": "/workspace/vault",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/collect/index.tsx",
+      "route": "/ws/collect",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/commerce/index.tsx",
+      "route": "/ws/commerce",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/customers/index.tsx",
+      "route": "/ws/customers",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/inbox/index.tsx",
+      "route": "/ws/inbox",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/index.tsx",
+      "route": "/ws",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/request.tsx",
+      "route": "/ws/request",
+      "scope": "workspace"
+    },
+    {
+      "source": "src/pages/ws/settings/index.tsx",
+      "route": "/ws/settings",
+      "scope": "workspace"
+    }
+  ],
+  "liveSitemap": {
+    "url": "https://wecare.digital/sitemap.xml",
+    "observedUrlCount": 1529,
+    "postUrls": 1424,
+    "blogListingUrls": 60,
+    "shopUrls": 10
+  },
+  "notes": [
+    "No historical URL registry is included.",
+    "Dynamic templates do not represent every generated URL.",
+    "Catalogue identity and authenticated customer routes are not public marketing pages."
+  ]
+}
