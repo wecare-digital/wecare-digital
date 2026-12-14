@@ -19,13 +19,17 @@ Public pages first, workspace second. No historical URL registry.
 - Sinch SMS cleanup: complete enumeration of 73 functions and 5,836 version entries located three obsolete notification-worker versions (68–70) retaining the VPC. They were deleted after alias, event-source, concurrency, schedule and policy checks. Live worker v109 and RCS send v104/DLR v105 remain Active. Stack record is now DELETE_COMPLETE with retained VPC, subnets, SG and two in-use ENIs still physically present. No force detach; verify AWS ENI cleanup and remove residual networking separately.
 - Full backend, security and product journeys remain untested. Protect active payment, short-link, Vault and RCS services. Public product development after cleanup; workspace redesign deferred.
 
-## Public registration update (candidate)
+## Public registration update (live)
 - Keep `/orders/` indexable as a generic public entry; customer order data and exact-file access remain authenticated.
 - Register `/udyam-bids/` and `/get-kosh/` in the public metadata, crawl allowlist and generated catalogue; both remain explicitly not launched. Add Blog to the shared public menu. Check every registered page is represented in the menu and sitemap.
-- Full export and live verification pending; do not claim deployment success based on this source update.
+- Prior AWS evidence: Amplify #1462 succeeded. Fresh public observation confirms Orders, GetKosh and UdyamBids are indexable and present in the sitemap; 1,470 URL observations, 1,424 articles, no numbered Blog/Shop pagination or private namespaces observed.
 
 ## Targeted cleanup and API follow-up
 - Eight user backups of deleted tables, each verified with zero items and bytes, permanently deleted; remaining 31 include 27 nonempty user backups and four system backups. Preserve active recovery and audit evidence until exact retention approval.
 - Retired `bharat-rx-4096.png` noncurrent S3 version and its marker permanently deleted; zero versions remain for that key. Active products and customer files unchanged.
 - Add Blog SVG and Contribute menu entry. Keep dynamic article/topic discovery in Blog, not thousands of global menu links.
-- Missing approved-media keys: return 404 only when an exact-key scoped S3 listing proves absence; retain 503 for genuine storage failures. Catalog `/catalog/products` GET compatibility is staff-only and reads current native ProductsTable, not retired Meta catalogue management. Backend provisioning and live verification pending.
+- Missing approved-media keys: return 404 only when an exact-key scoped S3 listing proves absence; retain 503 for genuine storage failures. Catalog `/catalog/products` GET compatibility is staff-only and reads current native ProductsTable, not retired Meta catalogue management. Previously deployed media v10 and native catalogue v50; fresh public checks return missing-media 404 and anonymous catalogue alias 401.
+
+## P0/P1 continuation
+- Source revision a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3: 39 registered static and six canonical /shop/ product destinations covered by source menu. Rendered Contribute entry not independently verified. Retired discovery files and numbered blog/shop paths return 404; private /get/ probe goes Home.
+- AWS Core and AWS Data Analytics account connection rejected; #1464 and retained resources cannot be refreshed. The last-known AWS figures are historical, not a fresh inventory. See BLOCKERS.md and TEST-RESULTS.md.

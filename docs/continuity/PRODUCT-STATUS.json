@@ -1,0 +1,526 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2026-12-14",
+  "sourceRevision": "a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3",
+  "authority": "Existing master-audit project IDs; no project-level end-to-end certification.",
+  "projects": [
+    {
+      "id": "WEC-00",
+      "name": "Architecture and permanent continuity",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-01",
+      "name": "Home and shared public design",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-02",
+      "name": "Authentication and session recovery",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-03",
+      "name": "Redirects, domains and SEO",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-04",
+      "name": "Workspace shell and navigation",
+      "status": "deferred"
+    },
+    {
+      "id": "WEC-05",
+      "name": "Backend and API security",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-06",
+      "name": "Shop and catalogue",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-07",
+      "name": "Checkout, orders and payments",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-08",
+      "name": "Request and service management",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-09",
+      "name": "Vault and Drop Docs",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-10",
+      "name": "Aastha",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-11",
+      "name": "Atmos — MatterCount",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-12",
+      "name": "Atmos — Nano Climate",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-13",
+      "name": "Bharat Search",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-14",
+      "name": "Dastavez",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-15",
+      "name": "Elsewhere",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-16",
+      "name": "Arogya Yatra",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-17",
+      "name": "Hunar",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-18",
+      "name": "Niji Setu",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-19",
+      "name": "Anew",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-20",
+      "name": "Udyam Bids",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-21",
+      "name": "Get Kosh",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-22",
+      "name": "Relay OS",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-23",
+      "name": "Expo Week",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-24",
+      "name": "CRM customers and commerce",
+      "status": "deferred"
+    },
+    {
+      "id": "WEC-25",
+      "name": "WhatsApp, RCS and communications",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-26",
+      "name": "Automation and task management",
+      "status": "deferred"
+    },
+    {
+      "id": "WEC-27",
+      "name": "Workspace access and platform",
+      "status": "deferred"
+    },
+    {
+      "id": "WEC-28",
+      "name": "Blog and content",
+      "status": "partial"
+    },
+    {
+      "id": "WEC-29",
+      "name": "Public mobile app",
+      "status": "pending"
+    },
+    {
+      "id": "WEC-30",
+      "name": "Internal CRM mobile app",
+      "status": "deferred"
+    },
+    {
+      "id": "WEC-31",
+      "name": "WebMCP and agent integrations",
+      "status": "unverified"
+    },
+    {
+      "id": "WEC-32",
+      "name": "Final QA and release verification",
+      "status": "pending"
+    }
+  ],
+  "publicPages": [
+    {
+      "path": "/",
+      "name": "Home",
+      "group": "start",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/contact",
+      "name": "Contact",
+      "group": "start",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/blog",
+      "name": "Blog",
+      "group": "start",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/shop",
+      "name": "Shop",
+      "group": "start",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/orders",
+      "name": "Orders",
+      "group": "start",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "public SEO verified; functionality not certified"
+    },
+    {
+      "path": "/relay-os",
+      "name": "Relay OS",
+      "group": "platform",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/atmos/nano-climate",
+      "name": "Nano Climate",
+      "group": "platform",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/atmos/mattercount",
+      "name": "MatterCount",
+      "group": "platform",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/visa",
+      "name": "Visa",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/trip",
+      "name": "Trip",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/air",
+      "name": "Air",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/activities",
+      "name": "Activities",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/rail",
+      "name": "Rail",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/cruise",
+      "name": "Cruise",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/elsewhere/arogya-yatra",
+      "name": "Arogya Yatra",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/drafting",
+      "name": "Drafting",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/registration",
+      "name": "Registration",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/dastavez/legal-reference",
+      "name": "Legal Reference",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/aastha/panchang",
+      "name": "Panchang",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/aastha/vidhi",
+      "name": "Vidhi",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/aastha/samagri",
+      "name": "Samagri",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/hunar/kaushal",
+      "name": "Kaushal",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/hunar/prastuti",
+      "name": "Prastuti",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/niji-setu/parichay",
+      "name": "Parichay",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/niji-setu/khata",
+      "name": "Khata",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/udyam-bids",
+      "name": "UdyamBids",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-launched",
+      "qa": "public SEO verified; functionality not certified"
+    },
+    {
+      "path": "/get-kosh",
+      "name": "GetKosh",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-launched",
+      "qa": "public SEO verified; functionality not certified"
+    },
+    {
+      "path": "/bharat-search/indices",
+      "name": "Indices",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/economy",
+      "name": "Economy",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/jan-suvidha",
+      "name": "Jan Suvidha",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/registry",
+      "name": "Registry",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/yojana",
+      "name": "Yojana",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/ip",
+      "name": "IP",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/geography",
+      "name": "Geography",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/bharat-search/statistics",
+      "name": "Statistics",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/expo-week",
+      "name": "Expo Week",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/anew",
+      "name": "Anew",
+      "group": "services",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/privacy",
+      "name": "Privacy",
+      "group": "legal",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    },
+    {
+      "path": "/terms",
+      "name": "Terms",
+      "group": "legal",
+      "sourceRegistered": true,
+      "sourceMenuCovered": true,
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
+    }
+  ]
+}

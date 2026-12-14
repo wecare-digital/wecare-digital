@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "auditedRevision": "20a51e7653445af43b20060099eaa42be66979d5",
+  "auditedRevision": "a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3",
   "asOf": "2026-12-14",
   "authority": "config/public-pages.json for current public registration; src/pages for current route templates; generated sitemap for crawlable URLs",
   "publicRegistration": [
@@ -584,17 +584,17 @@
   ],
   "liveSitemap": {
     "url": "https://wecare.digital/sitemap.xml",
-    "observedUrlCount": 1526,
+    "observedUrlCount": 1470,
     "postUrls": 1424,
-    "blogListingUrls": 60,
-    "shopUrls": 7
+    "numberedBlogUrls": 0,
+    "numberedShopUrls": 0,
+    "privateNamespaceUrls": 0,
+    "observation": "Public sitemap extracted URL observation; not exact build evidence."
   },
   "notes": [
     "No historical URL registry is included.",
     "Dynamic templates do not represent every generated URL.",
     "Catalogue identity and authenticated customer routes are not public marketing pages.",
-    "Live sitemap rechecked after single Shop page deployment; no Shop pagination URLs.",
-    "Owner update: Orders, GetKosh and UdyamBids are registered indexable public URLs; current site export and sitemap must be verified after deployment. The live sitemap figures remain the last observed baseline.",
-    "Retired blog pagination templates removed in the subsequent source revision; observed sitemap baseline is historical."
+    "Source navigation covers 39 registered static and six canonical /shop/ product destinations. Rendered Contribute and latest AWS job remain unverified."
   ]
 }
