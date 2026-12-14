@@ -18,8 +18,6 @@
       "Effect": "Deny",
       "Principal": "*",
       "Action": [
-        "s3:GetObject",
-        "s3:GetObjectVersion",
         "s3:PutObject",
         "s3:PutObjectTagging",
         "s3:PutObjectVersionTagging"
@@ -28,6 +26,24 @@
       "Condition": {
         "ArnNotEquals": {
           "aws:PrincipalArn": "arn:aws:iam::775261844268:role/wecare-mattercount-runtime"
+        }
+      }
+    },
+    {
+      "Sid": "MatterCountPrivateBackupReadOnly",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion"
+      ],
+      "Resource": "arn:aws:s3:::wecare-digital-get/secure/u/mattercount/assessments/v1/*",
+      "Condition": {
+        "ArnNotEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::775261844268:role/wecare-mattercount-runtime",
+            "arn:aws:iam::775261844268:role/wecare-backup-role"
+          ]
         }
       }
     },

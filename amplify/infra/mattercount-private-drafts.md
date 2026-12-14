@@ -14,7 +14,7 @@ Use the existing versioned, encrypted, public-access-blocked `wecare-digital-get
 
 The owner hash is derived from the validated customer Cognito subject. Do not use the Drop Docs folder for MatterCount data. No folder marker or new bucket is needed.
 
-`mattercount-bucket-policy-statements.json` records the nine live MatterCount-specific Deny statements. **Merge these statements by Sid into the existing policy; never replace the shared policy with this fragment.** Preserve all unrelated statements. CloudFront cannot read any MatterCount object. The runtime can only write conditionally, cannot forge scan tags, and cannot retrieve a PDF without the clean GuardDuty tag. Only the existing scanner role can change its scan tags; the scanner is allowed to read evidence for inspection.
+`mattercount-bucket-policy-statements.json` records the ten live MatterCount-specific Deny statements. **Merge these statements by Sid into the existing policy; never replace the shared policy with this fragment.** Preserve all unrelated statements. CloudFront cannot read any MatterCount object. The AWS Backup service role is included only in the assessment-read exception; assessment writes remain runtime-only and malware-scanning evidence protections remain unchanged. The runtime can only write conditionally, cannot forge scan tags, and cannot retrieve a PDF without the clean GuardDuty tag. Only the existing scanner role can change its scan tags; the scanner is allowed to read evidence for inspection.
 
 The existing `wecare-f003-drop-docs-malware` stack was updated in place to scan the MatterCount evidence prefix as well as its original Drop Docs prefix. No plan replacement, no separate scanner or new bucket.
 
