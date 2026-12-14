@@ -15,3 +15,5 @@
 - Applied: customer session table TTL enabled; point-in-time recovery and deletion protection added to the three tables that lacked them; lifecycle rules added to the CloudTrail (delete-marker cleanup), credential-backup and maintenance-report buckets; TLS-only policy on the maintenance-report bucket; 43 obsolete maintenance-report versions deleted after a verified local backup; obsolete F003 parser probe function and role removed.
 - Not changed: credentials, IAM, branch protection, Lambda functions and tables without proof of disuse.
 No force detach of managed interfaces; no uncertain recovery data deleted; no mock tests used as real acceptance.
+
+See CLOSURE-TRACKER-20261214.md for the 2026-12-14 fresh audit. Updates: 12 high-severity dependency findings no longer reproduce (0 high, 0 critical); release concurrency regression test merged (#3317); residual SMS ENIs and VPC no longer exist; DynamoDB PITR and deletion protection enabled on script-managed tables.
