@@ -73,7 +73,7 @@ if (exists(deadDesignDir)) {
 const ALLOWED_NONINDEXABLE_PAGES = new Set([
   '/_app', '/_document', '/404', '/auth', '/vault',
   '/checkout', '/checkout/status', '/checkout/success', '/orders/request',
-  '/blog/page/[page]', '/blog/topic/[topic]', '/blog/topic/[topic]/page/[page]',
+  '/blog/topic/[topic]',
   '/post/[slug]', '/shop/[slug]',
   // The /ws workspace is an authenticated, non-indexable staff surface (its own
   // login skin + scoped shell), not a public marketing page. Registered here so

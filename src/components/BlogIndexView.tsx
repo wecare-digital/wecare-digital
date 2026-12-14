@@ -153,15 +153,6 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
               </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
-            {/* Real links keep the small prerendered slices reachable without
-                JavaScript and if the full index fails. No number/count picker. */}
-            { !hasFullShelf && totalPages > 1 && (
-              <nav className="blog-fallback" aria-label="Browse available posts">
-                { page > 1 && <Link href={ blogPageHref( page - 1, streamBase ) } rel="prev" prefetch={ false }>Newer posts</Link> }
-                { page < totalPages && <Link href={ blogPageHref( page + 1, streamBase ) } rel="next" prefetch={ false }>Older posts</Link> }
-              </nav>
-            ) }
-
             { visiblePosts.length > 0 ? (
               <div className="blog-shelf">
                 <section ref={ shelfRef } className="post-grid" data-public-shelf-track="" aria-label={ searching ? 'Matching posts' : 'Published posts' }
@@ -205,9 +196,6 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
         h2 :global(a:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:3px;border-radius:2px}
         .post-copy p{font-size:var(--public-body-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);color:var(--public-brand-green);margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
         .meta{margin-top:auto;font-size:var(--public-meta-size);font-weight:600;line-height:var(--public-body-leading);color:var(--public-text)}
-        .blog-fallback{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 12px;border-bottom:1px solid var(--public-hairline)}
-        .blog-fallback :global(a){display:inline-flex;align-items:center;min-height:44px;color:var(--public-brand-green);text-underline-offset:3px}
-        .blog-fallback :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}
         .blog-search-status{font-size:var(--public-meta-size);color:var(--public-text);margin:0 0 12px}
         .blog-search-status p{margin:0 0 8px}
         .blog-search{position:relative;margin:0 0 32px;max-width:520px}
@@ -225,7 +213,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
           .category-switch{margin-bottom:24px}
           h2{font-size:var(--public-mobile-card-size)}
         }
-        @media(forced-colors:active){h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible),.blog-fallback :global(a:focus-visible){outline-color:Highlight}}
+        @media(forced-colors:active){h2::after{background:CanvasText}.post-grid:focus-visible,h2 :global(a:focus-visible){outline-color:Highlight}}
         @media(prefers-reduced-motion:reduce){.blog-search input,.category-switch :global(a){transition:none}}
       `}</style>
     </BlogHero>

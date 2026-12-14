@@ -42,7 +42,7 @@ assert.ok(has(blog, 'className="post-grid" data-public-shelf-track=""') && has(b
 assert.ok(has(blog, '<PublicProgressSlider') && has(blog, 'aria-label="Scroll published posts"') && has(blog, 'onScroll={ measureShelf }'),'Blog shares the real scroll control');
 assert.ok(!blog.includes('<Pager') && !blog.includes('Choose page') && !blog.includes('Page { page } of'),'No visible numbered pager');
 assert.ok(has(blog, 'PUBLIC_SHELF_CARD_PALETTE') && has(blog, 'cardPaletteBySlug.get( post.slug )') && has(palette, 'SHELF_CARD_ACCENTS') && has(palette, 'var(--public-home-surface)'),'Blog uses the same five stable palette slots as shop');
-assert.ok(has(blog, 'hasFullShelf') && has(blog, 'posts.every( post => slugs.has( post.slug ) )') && has(blog, 'firstPageSlug') && has(blog, 'rel="prev"') && has(blog, 'rel="next"'),'Preserve legacy anchors and crawlable fallback');
+assert.ok(has(blog, 'hasFullShelf') && has(blog, 'posts.every( post => slugs.has( post.slug ) )') && has(blog, 'firstPageSlug'),'Keep the full shelf only when every prerendered post is present');
 assert.ok(has(read('scripts/generate-blog-search-index.js'), 'card.authorName = post.authorName'),'Hydration preserves blog authors');
 const perspectives=read('src/components/ProductBlogPanel.tsx');
 assert.ok(has(perspectives, 'className="pbp-track" data-public-shelf-track=""') && has(perspectives, 'data-public-shelf-card=""') && has(perspectives, 'onScroll={ measureShelf }'),'Anew uses the shared continuous native shelf');

@@ -375,53 +375,7 @@
       }
     ]
   },
-  "/blog/page/[page]": {
-    "commerce": false,
-    "rows": [
-      {
-        "label": "Editorial information",
-        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
-      },
-      {
-        "label": "Corrections",
-        "text": "Report material inaccuracies to customer care.",
-        "links": [
-          {
-            "label": "one@wecare.digital",
-            "href": "mailto:one@wecare.digital"
-          }
-        ]
-      },
-      {
-        "label": "Voluntary contributions",
-        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
-      }
-    ]
-  },
   "/blog/topic/[topic]": {
-    "commerce": false,
-    "rows": [
-      {
-        "label": "Editorial information",
-        "text": "Articles provide general information, not personalised professional advice. Access conditions depend on the selected publication or offering. Any applicable charges are disclosed before you authorise a purchase."
-      },
-      {
-        "label": "Corrections",
-        "text": "Report material inaccuracies to customer care.",
-        "links": [
-          {
-            "label": "one@wecare.digital",
-            "href": "mailto:one@wecare.digital"
-          }
-        ]
-      },
-      {
-        "label": "Voluntary contributions",
-        "text": "Optional contributions use the fixed total shown before payment and do not purchase goods or services. They are generally non-refundable; erroneous, duplicate, unauthorised or fraudulent payments may be reviewed for refund or reversal."
-      }
-    ]
-  },
-  "/blog/topic/[topic]/page/[page]": {
     "commerce": false,
     "rows": [
       {

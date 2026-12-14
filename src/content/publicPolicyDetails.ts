@@ -206,9 +206,7 @@ export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCop
 
   if (
     pathname === '/blog'
-    || pathname === '/blog/page/[page]'
     || pathname === '/blog/topic/[topic]'
-    || pathname === '/blog/topic/[topic]/page/[page]'
   ) return BLOG_INDEX_POLICY;
 
   if ( pathname === '/post/[slug]' ) return BLOG_POST_POLICY;

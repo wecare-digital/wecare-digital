@@ -11,8 +11,6 @@ export function policyForPublicPath(pathname) {
   const shop = path.match(/^\/shop\/([^/]+)$/);
   if (shop) return productDataPolicies[Object.hasOwn(shopPolicyRoutes, shop[1]) ? shopPolicyRoutes[shop[1]] : '/shop/[slug]'];
   if (/^\/post\/[^/]+$/.test(path)) return productDataPolicies['/post/[slug]'];
-  if (/^\/blog\/topic\/[^/]+\/page\/[^/]+$/.test(path)) return productDataPolicies['/blog/topic/[topic]/page/[page]'];
   if (/^\/blog\/topic\/[^/]+$/.test(path)) return productDataPolicies['/blog/topic/[topic]'];
-  if (/^\/blog\/page\/[^/]+$/.test(path)) return productDataPolicies['/blog/page/[page]'];
   return undefined;
 }

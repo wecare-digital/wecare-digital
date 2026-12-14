@@ -1,6 +1,6 @@
 /** Current public routes and indexability. No retired URL registry. */
 export const ORIGIN = 'https://wecare.digital';
-const DYNAMIC = /^\/(?:post\/[a-z0-9][a-z0-9-]*|blog\/page\/(?:[2-9]|[1-9]\d+)|blog\/topic\/[a-z0-9][a-z0-9-]*(?:\/page\/(?:[2-9]|[1-9]\d+))?|shop\/[a-z0-9][a-z0-9-]*)$/;
+const DYNAMIC = /^\/(?:post\/[a-z0-9][a-z0-9-]*|blog\/topic\/[a-z0-9][a-z0-9-]*|shop\/[a-z0-9][a-z0-9-]*)$/;
 const PROTECTED = /^\/(?:workspace|ws|api|auth|checkout|vault|get|r|404)(?:\/|$)|^\/orders\/request(?:\/|$)/;
 export function isPublicRoute(route, registered) {
   return !PROTECTED.test(route) && (registered.has(route) || DYNAMIC.test(route));
