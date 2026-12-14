@@ -444,8 +444,7 @@ const PUBLIC_PAGE_META: Record<string, {
   //
   // THE SEVEN PRODUCT PAGES stay in the isContentPublic chain as '/shop/[slug]', NOT here: this
   // map is keyed on router.pathname, so a dynamic route keyed here would compute every URL from
-  // the literal '[slug]'. Only the index front door belongs in this map. '/shop/page/[page]' is
-  // in that chain for the same reason.
+  // the literal '[slug]'. Only the index front door belongs in this map.
   //
   // THE DESCRIPTION WAS REWORDED when the listing widened from the eight catalogue rows to
   // every product and service the site sells: most cards now link to /<slug>/ rather than to
@@ -594,16 +593,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     // Head below and makes components/ShopProductHead.tsx responsible for the whole of it -
     // including the Organization and WebSite entities, which otherwise would not exist on the page
     // for its Product.brand and Offer.seller references to resolve against.
-    || router.pathname === '/shop/[slug]'
-    // Pages 2..N of the catalogue listing - see src/pages/shop/page/[page].tsx. It belongs in
-    // THIS chain and not in PUBLIC_PAGE_META for the same reason /shop/[slug] and
-    // /blog/page/[page] do: the map is keyed on router.pathname, which here is the pattern
-    // '/shop/page/[page]', so the canonical, og:url and the WebPage node's @id would all be
-    // computed from a literal '[page]'. Being here suppresses the sitewide Head below and makes
-    // components/ShopListingHead.tsx responsible for the whole of it.
-    // WITHOUT THIS LINE every page but the first renders an empty body at HTTP 200 - a 404 that
-    // does not look like one, with a 200 in the sitemap and a 200 in every uptime check.
-    || router.pathname === '/shop/page/[page]';
+    || router.pathname === '/shop/[slug]';
   // Only currently registered public pages receive public chrome and metadata.
   // PUBLIC_PAGE_META is the single list of public marketing routes now. The seven new product
   // pages made the old inline chain of ORs unreadable and, worse, made it possible to add a
@@ -821,7 +811,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
           <link rel="apple-touch-icon" href={ LOGO_URL } key="apple-touch-icon" />
           {/* THE VIEWPORT, THEME COLOUR AND MANIFEST ARE OUT OF THE GATE TOO, for the favicon's
               reason. They describe the device shell, not the page's identity, and none of the
-              replacement heads (BlogIndexHead, ShopListingHead, ShopProductHead, the post Head)
+              replacement heads (BlogIndexHead, ShopProductHead, the post Head)
               declares them - so the 1,516 blog, post and shop-detail pages shipped Next's bare
               `width=device-width`, with no viewport-fit=cover, and env(safe-area-inset-*)
               resolved to 0 under every notch and home indicator on those routes. Measured on

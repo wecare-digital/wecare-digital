@@ -46,8 +46,3 @@ export const SHOP_LISTINGS: ShopListing[] = [
   { slug:'contribute', name:'Contribute', blurb:'Contribute from WECARE.DIGITAL.', sku:'CNT5Q2M8', href:'/shop/contribute/', formattedPrice:'₹300.00', showOnShopShelf:false, source:'product' },
 ];
 
-export const SHOP_LISTINGS_PER_PAGE = 6;
-export const shopListingPageCount = ( total: number ): number =>
-  Math.max( 1, Math.ceil( total / SHOP_LISTINGS_PER_PAGE ) );
-export const shopListingPageHref = ( page: number ): string =>
-  ( page <= 1 ? '/shop/' : `/shop/page/${page}/` );

@@ -835,11 +835,6 @@
     "commerce": true,
     "rows": []
   },
-  "/shop/page/[page]": {
-    "commerce": true,
-    "rows": [],
-    "footer": "Prices, product specifications, availability and applicable charges are confirmed before purchase. Independent providers may have separate conditions. Your statutory rights remain unaffected."
-  },
   "/terms": {
     "commerce": true,
     "rows": [

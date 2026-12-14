@@ -1,4 +1,3 @@
-import { SHOP_LISTING_DESCRIPTION } from './ShopListingHead';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ORDER_REQUESTS, orderRequestMenuHref } from '../lib/orderRequestSelection';
@@ -68,16 +67,13 @@ const REQUEST_LISTINGS: ShopListing[] = ORDER_REQUESTS.map(item => ({
 }));
 
 interface ShopListingViewProps {
-  /** This page's slice, in order. */
-  listings: ShopListing[];
   /** The whole shelf, for the search box's denominator and for filtering. */
   allListings: ShopListing[];
-  /** 1-based. Page 1 is /shop/; every other page is /shop/page/N/. */
-  page: number;
-  totalPages: number;
 }
+const SHOP_LISTING_DESCRIPTION =
+  'Every WECARE.DIGITAL product and service on one page, each linking to its own page.';
 
-const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, totalPages } ) => {
+const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings } ) => {
   /**
    * READ ?q= ON FIRST RENDER, because BlogSearch's no-JavaScript path is a GET form that
    * navigates to /shop/?q=... and because a search result page should be linkable. Done in a
@@ -131,9 +127,9 @@ const ShopListingView: React.FC<ShopListingViewProps> = ( { allListings, page, t
       ariaLabel="WECARE.DIGITAL shop"
     >
       <div className="shop-in">
-        <PageShell title={ page === 1 ? 'Shop' : `Shop, page ${page} of ${totalPages}` }
-          description={ page === 1 ? SHOP_LISTING_DESCRIPTION : `${SHOP_LISTING_DESCRIPTION} Page ${page} of ${totalPages}.` }
-          canonical={ page === 1 ? '/shop/' : `/shop/page/${page}/` }
+        <PageShell title="Shop"
+          description={ SHOP_LISTING_DESCRIPTION }
+          canonical="/shop/"
           crumbs={ [ { name: 'Home', href: '/' }, { name: 'Shop' } ] } />
 
         {/* Live mode, and the count's denominator is the WHOLE shelf: "3 of 15" is the true

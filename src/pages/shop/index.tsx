@@ -1,61 +1,17 @@
 import type { GetStaticProps } from 'next';
 import ShopListingView from '../../components/ShopListingView';
-import {
-  SHOP_LISTINGS, SHOP_LISTINGS_PER_PAGE, shopListingPageCount, type ShopListing,
-} from '../../content/shopProducts';
-
+import { SHOP_LISTINGS, type ShopListing } from '../../content/shopProducts';
 /**
- * /shop/ - page 1 of the catalogue listing.
+ * /shop/ - the whole catalogue on one page, with search.
  *
- * RESTORED 2026-10-10, on owner instruction, after being withdrawn on 2026-10-04: the three
- * /shop 301 rules were removed from live Amplify Hosting customRules, and '/shop' is in
- * PUBLIC_PAGE_META (src/pages/_app.tsx) and PUBLIC_EXACT (scripts/generate-sitemap.js). Those two
- * are what make this route render at HTTP 200 with a public shell rather than the staff sign-in
- * page, and keep it in the sitemap. The retired ShopIndexRedirect test no longer runs.
- *
- * THIN ON PURPOSE. This file was 130 lines of markup and styles over the eight catalogue rows; it is
- * now a route that says "page 1". The view lives in components/ShopListingView.tsx and the data
- * in src/content/shopProducts.ts, both shared with src/pages/shop/page/[page].tsx - two routes
- * render the identical page and a copy of either would drift.
- *
- * IT KEEPS BOTH A DEFAULT EXPORT AND A getStaticProps, and both are load-bearing: output:
- * 'export' builds the page from that pair. Keep both exports during refactors.
- *
- * NO Header AND NO Footer. _app.tsx mounts the chrome for every public route, and
- * Centralized public chrome must not be mounted again on this page.
- *
- * ShopListingView uses the public PageShell for metadata and one breadcrumb input for UI
- * and JSON-LD. _app still owns the allowlist, WebPage/Service graph and central chrome.
- *
- * PAGE 1 IS HERE AND NOT AT /shop/page/1/. Two URLs serving the same six cards is duplicate
- * content, and /shop/ is the one in the sitemap, in config/public-pages.json and in the header.
- * getStaticPaths in the sibling route therefore starts at 2, and shopListingPageHref() knows to
- * send page 1 here.
+ * It keeps both a default export and getStaticProps: output: 'export' builds the page from
+ * that pair. _app.tsx mounts the public chrome, so this page adds no Header or Footer.
  */
-
 export interface ShopListingPageProps {
-  listings: ShopListing[];
   allListings: ShopListing[];
-  page: number;
-  totalPages: number;
 }
-
-const ShopIndex = ( props: ShopListingPageProps ) => (
-  <>
-    <ShopListingView { ...props } />
-  </>
-);
-
+const ShopIndex = ( props: ShopListingPageProps ) => <ShopListingView { ...props } />;
 export const getStaticProps: GetStaticProps<ShopListingPageProps> = async () => ( {
-  props: {
-    listings: SHOP_LISTINGS.slice( 0, SHOP_LISTINGS_PER_PAGE ),
-    // The WHOLE shelf as well as the slice, so the search box filters every product rather than
-    // this page's six. Roughly 2 kB of __NEXT_DATA__ against the 128 kB threshold blogcheck
-    // enforces, which is why the blog's lazily-fetched index is not needed here.
-    allListings: SHOP_LISTINGS,
-    page: 1,
-    totalPages: shopListingPageCount( SHOP_LISTINGS.length ),
-  },
+  props: { allListings: SHOP_LISTINGS },
 } );
-
 export default ShopIndex;

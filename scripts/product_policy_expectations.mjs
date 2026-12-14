@@ -8,7 +8,6 @@ export const shopPolicyRoutes = read('../src/content/shopProductDataPolicyRoutes
 export function policyForPublicPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (Object.hasOwn(productDataPolicies, path)) return productDataPolicies[path];
-  if (/^\/shop\/page\/[^/]+$/.test(path)) return productDataPolicies['/shop/page/[page]'];
   const shop = path.match(/^\/shop\/([^/]+)$/);
   if (shop) return productDataPolicies[Object.hasOwn(shopPolicyRoutes, shop[1]) ? shopPolicyRoutes[shop[1]] : '/shop/[slug]'];
   if (/^\/post\/[^/]+$/.test(path)) return productDataPolicies['/post/[slug]'];
