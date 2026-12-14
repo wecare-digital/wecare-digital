@@ -5,7 +5,12 @@ import base64
 import io
 import re
 from pathlib import Path
-from botocore.exceptions import ClientError
+# Use the narrow error interface consumed by the extracted handler. This test
+# runs before Amplify installs boto3 in its staging phase.
+class ClientError(Exception):
+    def __init__(self, response, operation):
+        self.response = response
+        super().__init__(operation)
 p = Path(__file__).resolve().parents[1] / "amplify/functions/ecommerce/catalog-media/handler.py"
 tree = ast.parse(p.read_text())
 nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in {"_response", "handler"}]

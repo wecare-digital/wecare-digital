@@ -63,6 +63,8 @@ CHECKS = (
     "check_product_data_policies.mjs",
     "check_braces_depth_guard.cjs",
     "check_checkout_routes.mjs",
+    "acceptance/check_checkout_handoffs.mjs",
+    "acceptance/check_vault_order_directory.mjs",
     "check_public_native_links.mjs",
     "check_unified_search_skin.cjs",
     "check_workspace_css_scope.cjs",
@@ -145,6 +147,9 @@ def main() -> int:
     print("== check_native_catalogue_admin.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_native_catalogue_admin.py")],
                    cwd=ROOT, check=True)
+    for name in ("check_catalog_media_missing.py", "check_catalog_read_alias.py"):
+        print(f"== {name} ==", flush=True)
+        subprocess.run([sys.executable, str(ROOT / "scripts" / name)], cwd=ROOT, check=True)
     print("== check_public_asset_audit.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_public_asset_audit.py")],
                    cwd=ROOT, check=True)
