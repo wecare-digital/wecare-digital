@@ -5,11 +5,16 @@ inclusion: always
 
 The owner wants fast CI. Every agent working in this repo must follow these rules unless the owner asks otherwise in the current conversation.
 
-## No PR CI (owner decision, 14 Dec 2026)
-- PR CI took too long, so the owner turned it off. `.github/workflows/ci.yml` has one no-op step under the required job name "Public release regression checks" so branch protection and auto-merge.yml keep working. Do not add checkout, installs, tests, lint, builds or any other step to it, and do not add other workflows.
-- Full provider-free release contracts still run before every Amplify production build (amplify.yml runs scripts/check_release_contracts.py). A failing contract or type error shows up as a failed Amplify build; the previous site stays live.
-- scripts/check_ci_minimal.cjs enforces this. Changes to CI policy require manual review and an explicit owner request.
-- Run the checks locally before merging shared/policy changes (see below).
+## Scoped PR CI is ON (owner decision, 14 Dec 2026)
+- The owner turned automatic PR checks back on after the brief no-op period (#3286). Do not turn them off again without an explicit owner request.
+- Keep only ci.yml and auto-merge.yml. Keep the required job name "Public release regression checks" and the exact synthetic-merge revision check.
+- scripts/check_pr_contracts.py plans from the actual base-to-merge diff, including deletions and renames. Continuity records under docs/continuity/ need only the route/policy/gitignore guards and JSON validation, without dependency installation.
+- Narrow product-owned frontend changes run the shared safety, checkout, authentication, privacy and current-route contracts plus the affected product tests. A change outside those explicitly scoped directories, including backend, shared code, policy, config, dependency or test changes, runs the full existing release-contract suite.
+- Web changes run typecheck and lint changed source; lint/dependency config changes run full lint. Backend-only changes run source validation and full release contracts until individual backend dependency boundaries are proven. Native links are checked; device builds remain separate release checks.
+- Full provider-free release contracts still run before every Amplify production build. No production build or browser suite is duplicated in routine PR CI. Do not remove a safety assertion simply to obtain a passing result.
+- scripts/check_ci_minimal.cjs enforces the new CI policy. Changes to CI policy require manual review. Do not maintain a historical public URL registry; current registration and synthetic missing-page probes are the authority.
+- Before independent backend production publishing, run the complete release suite against the exact release revision and follow the existing deployment approval path.
+
 ## Do not hold or block PRs
 - Do not add the `do-not-merge` label and do not keep PRs as drafts to stop auto-merge. Branches named `qa/...` are skipped by auto-merge, so do not use a `qa/` branch for work that should ship.
 

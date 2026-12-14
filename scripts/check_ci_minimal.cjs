@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-// Owner decision (14 Dec 2026): no PR CI. ci.yml keeps only the required job
-// name as a no-op; the full predeploy suite still runs in every Amplify build.
+// Owner-approved scoped CI policy. Keep the required job name, the full
+// predeploy suite, and fail-closed validation on every PR.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -15,12 +15,18 @@ if (fs.existsSync(workflowDir)) {
     'Keep a single PR validation workflow and the existing auto-merge workflow');
   const ci = read('.github/workflows/ci.yml');
   const steps = [...ci.matchAll(/^\s+- (?:name|uses): (.+)$/gm)].map(m => m[1].trim());
-  assert.deepEqual(steps, ['No PR checks'],
-    'Owner decision: PR CI is a single no-op step (release contracts run in Amplify)');
+  assert.deepEqual(steps, [
+    'actions/checkout@v6', 'Check tested revision', 'Plan PR checks',
+    'actions/setup-node@v6', 'Install dependencies', 'actions/setup-python@v6',
+    'Install Python dependencies', 'Run PR checks',
+  ], 'CI must validate the exact revision and run the scoped policy');
   assert.match(ci, /name: Public release regression checks/);
   assert.match(ci, /pull_request:\s*\n\s*branches: \[wecare\.digital\]/);
   assert.match(ci, /permissions:\s*\n\s*contents: read/);
-  assert.doesNotMatch(ci, /actions\/checkout|pull_request_target|npm |pip |python|pytest|playwright|chromium|secrets\./i);
+  assert.match(ci, /persist-credentials: false/);
+  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA" --plan/);
+  assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA"\s*$/);
+  assert.doesNotMatch(ci, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
   const auto = read('.github/workflows/auto-merge.yml');
   assert.match(auto, /REQUIRED_CHECK: Public release regression checks/);
 }
