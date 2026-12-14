@@ -51,6 +51,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
         links: [
           { label: 'Home', href: '/', match: '/' },
           { label: 'Shop', href: '/shop/', match: '/shop' },
+          { label: 'Blog', href: '/blog/', match: '/blog', searchTerms: [ 'articles', 'posts' ] },
         ],
       },
       {

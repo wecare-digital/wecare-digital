@@ -58,6 +58,8 @@ const PUBLIC_EXACT = new Set( [
   '/elsewhere/rail',
   '/elsewhere/cruise',
   '/expo-week',
+  '/udyam-bids',
+  '/get-kosh',
   '/anew',
   '/hunar/kaushal',
   '/hunar/prastuti',

@@ -107,6 +107,8 @@ const STRUCTURAL = [
   { path: '/hunar/prastuti', group: 'services' },
   { path: '/niji-setu/parichay', group: 'services' },
   { path: '/niji-setu/khata', group: 'services' },
+  { path: '/udyam-bids', group: 'services' },
+  { path: '/get-kosh', group: 'services' },
   { path: '/bharat-search/indices', group: 'services' },
   { path: '/bharat-search/economy', group: 'services' },
   { path: '/bharat-search/jan-suvidha', group: 'services' },
