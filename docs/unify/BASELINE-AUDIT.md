@@ -12,7 +12,7 @@ Source inspected: [0582cc6a7f6ff2dfe81ec8a2e06308ba1280dc06](https://github.com/
 
 ## Exact static export census
 
-[Public acceptance run 47593844696](https://github.com/wecare-digital/wecare-digital/actions/runs/47593844696), exact-public-export artifact 15963074731. The archive's revision.txt declares synthetic merge e717ab063bbe142a9ddfab3ff71a5127d9fba80e; the Git tree is 76741b203248a48a5fe37300655f6d0630f15a34, matching draft PR #2863 head b75b35f5da76b5b14f60e7a040a45c8513469af1 based on b468be55fe82128ba977f2803e5fc07e6f1c9341. Verified SHA-256 of export.tar.gz against export.sha256: 05468e9cd3161da72e633187a159aaa18826e0bd62d5317c2c91023f7af4f554.
+[Public acceptance run 47593844696](https://github.com/wecare-digital/wecare-digital/actions/runs/47593844696), exact-public-export artifact 15963074731. The archive's then-used build marker declared synthetic merge e717ab063bbe142a9ddfab3ff71a5127d9fba80e; the Git tree is 76741b203248a48a5fe37300655f6d0630f15a34, matching draft PR #2863 head b75b35f5da76b5b14f60e7a040a45c8513469af1 based on b468be55fe82128ba977f2803e5fc07e6f1c9341. Verified SHA-256 of export.tar.gz against export.sha256: 05468e9cd3161da72e633187a159aaa18826e0bd62d5317c2c91023f7af4f554.
 
 Read every generated HTML file in the archive; parsed .rp-mark and its .rp-cyc-word descendants. Counted 1,540 pages with one pill instance each. This is static markup evidence, including generated article pages and redirect exports; not 1,540 independent components, hydrated timing tests, or a count of live routes. Client-only modes must be tested separately.
 
