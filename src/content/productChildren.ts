@@ -313,8 +313,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       ],
       note: 'Astrology and Vastu are traditional interpretive practices, not guaranteed predictions. Panchang dates and timings vary by location and calendar tradition; confirm specific ritual timings with a trusted local source. This is not medical, legal, financial or other professional advice.',
       ctaLabel: 'Ask for Panchang guidance',
-      // Retain the existing WhatsApp routing keyword and stable commerce identity.
-      ctaHref: whatsappKeywordLink( 'Ritva' ),
+      ctaHref: whatsappKeywordLink( 'Aastha Panchang' ),
       ctaNote: 'Checkout on WhatsApp →',
     },
   },

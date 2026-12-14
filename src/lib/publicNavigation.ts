@@ -104,7 +104,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
             children: [
               { label: 'Vidhi', href: '/aastha/vidhi/', match: '/aastha/vidhi', searchTerms: [ 'puja guidance', 'ritual sequence' ] },
               { label: 'Samagri', href: '/aastha/samagri/', match: '/aastha/samagri', searchTerms: [ 'diy puja kit', 'puja essentials' ] },
-              { label: 'Panchang', href: '/aastha/panchang/', match: '/aastha/panchang', searchTerms: [ 'ritva', 'astrology', 'vastu', 'panchanga', 'panjika', 'ritual calendar', 'tithi', 'nakshatra' ] },
+              { label: 'Panchang', href: '/aastha/panchang/', match: '/aastha/panchang', searchTerms: [ 'astrology', 'vastu', 'panchanga', 'panjika', 'ritual calendar', 'tithi', 'nakshatra' ] },
             ],
           },
           { label: 'Anew', href: '/anew/', match: '/anew' },

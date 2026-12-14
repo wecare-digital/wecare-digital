@@ -1,21 +1,21 @@
 # Current website cleanup status — 14 December 2026
 
-Audited source 20a51e7653445af43b20060099eaa42be66979d5. Public pages first, workspace second. No historical URL registry.
+Public pages first, workspace second. No historical URL registry.
 
-## Production verified
-- Both retired AI discovery files and Shop pagination are absent (HTTP 404 in sampled live probes); revision file removal verified previously. Simplified robots policy is live. WWW deep path goes directly to apex Home.
-- Live sitemap: 1,526 distinct apex URLs; no Shop pagination, protected paths or tested retired-brand strings. Public registration: 37 pages. Page templates: 78, including 27 workspace templates.
-- Production SEO table: 1,424 published posts and 1,424 derived SEO rows; zero retired drafts. Previous full keyword/content scan found no tested old brand strings. Preserve published content.
-- Retired public storage prefix purged: 69 versions and 75 delete markers removed. Current WhatsApp media retained.
+## Verified production baseline
+- PR #3296 merged at e21578b79ba47f1b1eca9f2f759fac739af77c40; Amplify #1459 BUILD, DEPLOY and VERIFY succeeded.
+- Both retired AI discovery files and former Shop pagination return HTTP 404. Revision file removal verified previously. Simplified robots policy is live. WWW deep path goes directly to apex Home.
+- Live sitemap: 1,526 distinct apex URLs, including 1,424 posts; no Shop pagination, protected paths or tested old-brand strings. Current registration: 37 pages; 78 page templates, including 27 workspace templates.
+- Production SEO table: 1,424 published posts and 1,424 derived SEO rows; zero retired drafts. Retired public storage prefix purged: 69 versions and 75 delete markers removed. Current WhatsApp media retained.
 - Historical Search Console audit inventoried 142 distinct former apex/WWW paths and 30 other-host records; individual HTTP checks incomplete. No verified full Wix archive located.
-- Sinch RCS send/DLR retained. Failed SMS egress stack requires separate dependency review.
 
-## Current catalogue identity cutover
-- Source migration uses the three current Aastha slugs, existing public paths, prices, exact variant IDs/display SKUs, and the current native Panchang product key. Vidhi and Samagri keep their UUID keys. Specialist pages must not generate duplicate Shop detail pages.
-- The production catalogue and 20 related tables were checked. No matching stored references to the reviewed identities/variants were found in the 20 related tables. Browser-held carts, external systems and historic backups are not covered.
-- Deploy this source revision successfully before atomically changing the three live catalogue rows. Current price reads use a unique exact variant SKU when a requested slug is absent; no historical alias registry. Do not change variant IDs, amounts, publication flags, customer/payment/order records or provider permissions.
-- After the live transaction: scan ProductsTable for old identifiers, confirm 48 records and unchanged variant/price/path fields; read the public price map and check the three current pages. A source PR is not completion of the production cutover.
+## Aastha identity migration complete
+- Current slugs: aastha-panchang, aastha-vidhi and aastha-samagri. Current native Panchang key: native:aastha-panchang. Other two UUID keys unchanged.
+- All 57 occurrences in 18 identified source files replaced and the merged files reread with zero old identifier matches. Exact-SKU price fixture passed. Conditional four-operation DynamoDB transaction completed only after verified deployment. ProductsTable remains 48 rows; all nonidentity product fields and the other 45 rows were verified unchanged.
+- Post-transaction scan covered all 78 listed us-east-1 DynamoDB tables using bounded, paginated consistent scans; 5,606 rows observed, zero tested former-brand matches. The public prices API returned all three current slugs, existing SKUs, ₹99/₹399/₹899 base prices and no former-brand keys. The canonical pages rendered current names, and all three former Shop aliases returned 404. No payment was initiated.
+- Additional standalone old public search term, chat prefill and seed image name removed in this follow-up. The two catalogue artwork objects were copied under current names with identical ETags, sizes and metadata; active Panchang image references updated and verified with other fields unchanged. The former live object names may be retired after merge and dependency checks. Historic noncurrent object versions remain subject to retention. No actual chat or RCS message was sent; external routing still requires normal functional verification.
 
-## Remaining
-- Catalogue cutover and deployment verification; individual historical URL probes; unverified binary artwork and external caches; full backend and security functional review. Keep active payment, short-link, Vault and RCS services. Do not rewrite historical Git or purge backups.
-- Continue public product development after cleanup; workspace redesign deferred.
+## Remaining partial items
+- Historical URL inventory is not a complete historic crawl; individual HTTP tests and external cache removal remain separate. No Git history or backups were purged. Binary artwork contents have not been exhaustively reviewed.
+- Sinch RCS send and DLR Lambdas are active and have no VPC config returned. The retired SMS egress stack is DELETE_FAILED due to two attached Lambda ENIs in its two private subnets; the ENIs are described as belonging to the temporary egress probe, whose function and versions are not found. Do not force-detach network interfaces or delete RCS resources; full Lambda version dependency enumeration exceeded API-call bounds. Separate safe network remediation required.
+- Full backend, security and product journeys remain untested. Protect active payment, short-link, Vault and RCS services. Public product development after cleanup; workspace redesign deferred.
