@@ -11,6 +11,7 @@ CHECKS = (
     "check_ci_minimal.cjs",
     "check_gitignore_safety.cjs",
     "check_home_fallback.cjs",
+    "check_public_sitemap_policy.mjs",
     "check_action_ui_contracts.cjs",
     "check_contextual_feedback.cjs",
     "check_foundation_legacy_ratchet.cjs",
