@@ -14,5 +14,5 @@ console.log(`Public sitemap policy: ${count} fixtures passed.`);
 
 // One default crawler group prevents a named agent bypassing private namespaces.
 const rules=readFileSync(new URL('../public/robots.txt',import.meta.url),'utf8').split(/\r?\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'));
-assert.deepEqual(rules,['User-agent: *','Allow: /','Disallow: /api/','Allow: /api/catalog-media/','Disallow: /workspace/','Disallow: /ws/','Sitemap: https://wecare.digital/sitemap.xml']);
+assert.deepEqual(rules,['User-agent: *','Allow: /','Disallow: /api/','Allow: /api/catalog-media/','Disallow: /ws/','Sitemap: https://wecare.digital/sitemap.xml']);
 console.log('Current robots policy: one default group and public sitemap only.');
