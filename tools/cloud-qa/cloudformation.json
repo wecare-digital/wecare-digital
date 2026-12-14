@@ -79,7 +79,10 @@
                   "Sid": "BranchJobs",
                   "Effect": "Allow",
                   "Action": "amplify:ListJobs",
-                  "Resource": "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital"
+                  "Resource": [
+                    "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital",
+                    "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital/jobs/*"
+                  ]
                 },
                 {
                   "Sid": "EvidenceOnly",
