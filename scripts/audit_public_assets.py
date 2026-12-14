@@ -106,7 +106,7 @@ def inventory(root, config):
         except ValueError:
             continue
         for kind, pattern in [('article', r'/post/[^/]+/'), ('shopDetail', r'/shop/(?!page/)[^/]+/'),
-                              ('blogPage', r'/blog/page/[1-9][0-9]*/'), ('shopPage', r'/shop/page/[1-9][0-9]*/')]:
+                              ('blogPage', r'/blog/page/[1-9][0-9]*/')]:
             if re.fullmatch(pattern, path):
                 samples.setdefault(kind, path)
     return list(dict.fromkeys(routes + list(samples.values()))), samples

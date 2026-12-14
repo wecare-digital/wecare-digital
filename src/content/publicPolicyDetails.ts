@@ -197,12 +197,6 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
   disclaimer: 'Published information may become outdated. Verify material facts with authoritative sources and seek qualified advice where necessary. Contributions do not confer editorial influence or a financial return.',
 };
 
-const SHOP_PAGE_POLICY: PublicPolicyCopy = {
-  shipping: 'Delivery or digital fulfilment depends on the selected product, confirmed destination and disclosed delivery charges or service arrangements.',
-  returns: 'Return and replacement eligibility depends on the item, its condition, customisation and disclosed terms. Statutory remedies for defective, misdescribed or late goods and deficient services remain available.',
-  refunds: 'Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
-  disclaimer: 'Prices, availability and service scope are confirmed before purchase. Independent providers may have separate terms. Your statutory rights remain unaffected.',
-};
 
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
   // The compact Home notice uses route-specific rows only. A redirect-only 404 has no content policy.
@@ -218,7 +212,6 @@ export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCop
   ) return BLOG_INDEX_POLICY;
 
   if ( pathname === '/post/[slug]' ) return BLOG_POST_POLICY;
-  if ( pathname === '/shop/page/[page]' ) return SHOP_PAGE_POLICY;
   if ( pathname === '/orders/request' ) return PAGE_POLICY[ '/checkout' ];
 
   return PAGE_POLICY[ pathname ] || null;

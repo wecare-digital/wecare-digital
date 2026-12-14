@@ -125,11 +125,6 @@ export const SHOP_LISTINGS: ShopListing[] = [
 
 FOOTER = """];
 
-export const SHOP_LISTINGS_PER_PAGE = 6;
-export const shopListingPageCount = ( total: number ): number =>
-  Math.max( 1, Math.ceil( total / SHOP_LISTINGS_PER_PAGE ) );
-export const shopListingPageHref = ( page: number ): string =>
-  ( page <= 1 ? '/shop/' : `/shop/page/${page}/` );
 """
 
 
@@ -351,8 +346,6 @@ def build(rows: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]], list[s
     slugs = [str(r.get("slug")) for r in listed]
     if len(set(slugs)) != len(slugs):
         raise ProjectionError("duplicate slugs among listed products")
-    if "page" in slugs:
-        raise ProjectionError("a product slugged 'page' would collide with /shop/page/N/")
     listed.sort(key=lambda r: snapshot_order_key(str(r.get("slug"))))
     listings = [listing_for(row, projection) for row in listed]
     # Retain the exact canonical SKU even when a separate displaySku is published.

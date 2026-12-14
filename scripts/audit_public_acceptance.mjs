@@ -494,7 +494,7 @@ try {
             width:track.clientWidth, compact:track.hasAttribute("data-public-reading-shelf"), cards:cardStyles};
         }));
         result.sharedShelves=shelves.map(s=>({cards:s.cards.length,width:s.width,wrap:s.wrap,gap:s.gap}));
-        const shelfExpected=route.path==='/shop/'||route.path.startsWith('/shop/page/')||route.path==='/blog/'||route.path.startsWith('/blog/page/')||route.path.startsWith('/blog/topic/');
+        const shelfExpected=route.path==='/shop/'||route.path==='/blog/'||route.path.startsWith('/blog/page/')||route.path.startsWith('/blog/topic/');
         if(shelfExpected && !shelves.length) result.failures.push('Expected shared catalogue/editorial shelf is missing');
         for(const shelf of shelves){
           if(shelf.display!=='flex'||shelf.wrap!=='nowrap'||shelf.gap!=='16px'||shelf.overflow!=='auto') result.failures.push('Common shelf track geometry mismatch');

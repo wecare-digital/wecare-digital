@@ -69,7 +69,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   // They are navigable, but not advertised in the marketing catalogue or sitemap.
   '/udyam-bids', '/get-kosh',
   '/blog/page/[page]', '/blog/topic/[topic]', '/blog/topic/[topic]/page/[page]',
-  '/post/[slug]', '/shop/[slug]', '/shop/page/[page]',
+  '/post/[slug]', '/shop/[slug]',
   // The /ws workspace is an authenticated, non-indexable staff surface (its own
   // login skin + scoped shell), not a public marketing page. Registered here so
   // the orphaned-page guard does not reject it; it is intentionally never in the
