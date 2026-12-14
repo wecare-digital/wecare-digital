@@ -19,9 +19,13 @@ assert.equal(cf.CustomerAuthorizer.Properties.JwtConfiguration.Issuer,'https://c
 assert.equal(cf.CustomerInvokePermission.Properties.SourceArn,'arn:aws:execute-api:us-east-1:775261844268:zllr9lrg7j/prod/POST/mattercount/v1');
 assert.deepEqual(scanner.MalwarePlan.Properties.ProtectedResource.S3Bucket.ObjectPrefixes,['secure/u/service-requests/drop-docs/','secure/u/mattercount/evidence/v1/']);
 assert.equal(scanner.MalwarePlan.Properties.Actions.Tagging.Status,'ENABLED');
-assert.equal(policy.length,9);
+assert.equal(policy.length,10);
 assert.ok(policy.every(s=>s.Effect==='Deny'&&s.Resource.startsWith('arn:aws:s3:::wecare-digital-get/secure/u/mattercount/')));
 const sid=name=>policy.find(s=>s.Sid===name);
+assert.deepEqual(sid('MatterCountPrivateRuntimeOnly').Action,['s3:PutObject','s3:PutObjectTagging','s3:PutObjectVersionTagging']);
+assert.deepEqual(sid('MatterCountPrivateBackupReadOnly').Action,['s3:GetObject','s3:GetObjectVersion']);
+assert.deepEqual(sid('MatterCountPrivateBackupReadOnly').Condition.ArnNotEquals['aws:PrincipalArn'],['arn:aws:iam::775261844268:role/wecare-mattercount-runtime','arn:aws:iam::775261844268:role/wecare-backup-role']);
+
 assert.equal(sid('MatterCountDenyCloudFrontPrivateObjects').Principal.Service,'cloudfront.amazonaws.com');
 assert.equal(sid('MatterCountEvidenceDenyUnscannedRead').Condition.StringNotEquals['s3:ExistingObjectTag/GuardDutyMalwareScanStatus'],'NO_THREATS_FOUND');
 assert.equal(sid('MatterCountEvidenceOnlyScannerTags').Condition.ArnNotEquals['aws:PrincipalArn'],'arn:aws:iam::775261844268:role/wecare-f003-malware-scanner');
