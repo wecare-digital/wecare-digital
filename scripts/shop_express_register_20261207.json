@@ -152,21 +152,21 @@
     {
       "productId": "45af1dfb-fddb-53b0-950c-da703ade9264",
       "variantId": "RDK6P3M9",
-      "slug": "ritual-guru-diy-puja-kit",
+      "slug": "aastha-samagri",
       "basePricePaise": 89900,
       "expressPaise": 4900
     },
     {
       "productId": "0e0cc8ea-036c-5b57-aec2-8f98e3c2df82",
       "variantId": "RPG8N4K6",
-      "slug": "ritual-guru-puja-guidance",
+      "slug": "aastha-vidhi",
       "basePricePaise": 39900,
       "expressPaise": 4900
     },
     {
-      "productId": "native:ritual-guru-ritva",
+      "productId": "native:aastha-panchang",
       "variantId": "2b1655cf-198a-438d-93b6-c57612b819b6",
-      "slug": "ritual-guru-ritva",
+      "slug": "aastha-panchang",
       "basePricePaise": 9900,
       "expressPaise": 4900
     },
