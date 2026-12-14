@@ -63,6 +63,8 @@ const PUBLIC_EXACT = new Set( [
   '/hunar/prastuti',
   '/niji-setu/parichay',
   '/niji-setu/khata',
+  '/udyam-bids',
+  '/get-kosh',
   '/aastha/panchang',
   '/aastha/vidhi',
   '/aastha/samagri',

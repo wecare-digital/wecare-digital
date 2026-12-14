@@ -191,6 +191,18 @@
       "description": "A planned invoice creation tool for preparing and sharing professional invoices."
     },
     {
+      "path": "/udyam-bids",
+      "group": "services",
+      "name": "UdyamBids",
+      "description": "Tender discovery and tracking are not yet available."
+    },
+    {
+      "path": "/get-kosh",
+      "group": "services",
+      "name": "GetKosh",
+      "description": "Prepaid card services are not yet available."
+    },
+    {
       "path": "/bharat-search/indices",
       "group": "services",
       "name": "Indices",

@@ -67,6 +67,10 @@ for(const url of urls){
   }
   catch(e){failures.push({url,errors:['missing export']});}
 }
+for(const route of registered){
+  const url=origin+(route==='/'?'/':route+'/');
+  if(!seen.has(url)) failures.push({url,errors:['registered public page missing from sitemap']});
+}
 for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){
   if(seen.has(origin+path)) failures.push({url:origin+path,errors:['private page in sitemap']});
   try{check(await readFile(join(dir,path.slice(1),'index.html'),'utf8'),origin+path,false);}
