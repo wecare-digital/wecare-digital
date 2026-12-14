@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ORIGIN, isPublicRoute, isIndexableHtml } from './public-sitemap-policy.mjs';
-const registered = new Set(['/', '/contact', '/orders', '/shop', '/blog', '/workspace', '/ws', '/checkout', '/orders/request']);
+const registered = new Set(['/', '/contact', '/orders', '/shop', '/blog', '/udyam-bids', '/get-kosh', '/workspace', '/ws', '/checkout', '/orders/request']);
 let count = 0;
-for (const route of ['/', '/contact', '/orders', '/shop', '/blog', '/post/current-article', '/blog/page/2', '/blog/topic/gastronomy', '/blog/topic/gastronomy/page/10', '/shop/current-product']) { assert.ok(isPublicRoute(route, registered), route); count++; }
+for (const route of ['/', '/contact', '/orders', '/shop', '/blog', '/udyam-bids', '/get-kosh', '/post/current-article', '/blog/page/2', '/blog/topic/gastronomy', '/blog/topic/gastronomy/page/10', '/shop/current-product']) { assert.ok(isPublicRoute(route, registered), route); count++; }
 for (const route of ['/unregistered', '/workspace', '/workspace/settings', '/ws', '/ws/request', '/api/test', '/auth', '/checkout', '/vault', '/get/file', '/r/code', '/404', '/orders/request', '/post/article/extra', '/blog/page/1', '/blog/topic/gastronomy/page/0', '/shop/page/2', '/shop/page/01', '/shop/item/extra']) { assert.equal(isPublicRoute(route, registered), false, route); count++; }
 const link = href => `<link href="${href}" rel="canonical">`;
 const html = markup => `<html><head>${markup}</head><body>Example</body></html>`;

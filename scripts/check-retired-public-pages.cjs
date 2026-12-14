@@ -49,6 +49,14 @@ for (const route of catalogueRoutes) {
   if (!approvedPublicRoutes.has(route)) failures.push('Public catalogue route missing from crawl registry: ' + route);
 }
 
+// Every registered static public page must be reachable in the public menu.
+const publicMenu = fs.readFileSync(path.join(root, 'src/lib/publicNavigation.ts'), 'utf8');
+const publicMenuRoutes = new Set([...publicMenu.matchAll(/href:\s*['"](\/[^'"]*)['"]/g)]
+  .map(match => match[1].replace(/\/$/, '') || '/'));
+for (const route of catalogueRoutes) {
+  if (!publicMenuRoutes.has(route)) failures.push('Registered public page missing from menu: ' + route);
+}
+
 for (const relative of deadModules) {
   if (exists(relative)) failures.push('Retired page-only module reappeared: ' + relative);
 }
@@ -65,9 +73,6 @@ if (exists(deadDesignDir)) {
 const ALLOWED_NONINDEXABLE_PAGES = new Set([
   '/_app', '/_document', '/404', '/auth', '/vault',
   '/checkout', '/checkout/status', '/checkout/success', '/orders/request',
-  // Public pre-launch holding pages use UpcomingProductPage's explicit noindex.
-  // They are navigable, but not advertised in the marketing catalogue or sitemap.
-  '/udyam-bids', '/get-kosh',
   '/blog/page/[page]', '/blog/topic/[topic]', '/blog/topic/[topic]/page/[page]',
   '/post/[slug]', '/shop/[slug]',
   // The /ws workspace is an authenticated, non-indexable staff surface (its own

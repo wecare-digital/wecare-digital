@@ -51,7 +51,7 @@ const { pages } = JSON.parse(await readFile(new URL('../config/public-pages.json
 // Arogya Yatra is public since #2531 (sign-in is checked at submission), so it
 // is audited as an indexable page; only Orders still redirects to sign-in.
 const routes = pages.map(p => ({ path: pathOf(p.path), name: p.name, kind: pathOf(p.path) === '/orders/' ? 'gated' : 'indexable' }));
-for (const path of ['/get-kosh/', '/udyam-bids/', '/auth/', '/checkout/', '/checkout/status/', '/checkout/success/']) {
+for (const path of ['/auth/', '/checkout/', '/checkout/status/', '/checkout/success/']) {
   const legacyCheckout = path === '/checkout/status/' || path === '/checkout/success/';
   routes.push({ path, name: path, kind: 'noindex', ...(legacyCheckout ? { redirectTo: '/checkout/' } : {}) });
 }

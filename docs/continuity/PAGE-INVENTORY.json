@@ -130,6 +130,16 @@
       "group": "services"
     },
     {
+      "path": "/udyam-bids",
+      "name": "UdyamBids",
+      "group": "services"
+    },
+    {
+      "path": "/get-kosh",
+      "name": "GetKosh",
+      "group": "services"
+    },
+    {
       "path": "/bharat-search/indices",
       "name": "Indices",
       "group": "services"
@@ -593,6 +603,7 @@
     "No historical URL registry is included.",
     "Dynamic templates do not represent every generated URL.",
     "Catalogue identity and authenticated customer routes are not public marketing pages.",
-    "Live sitemap rechecked after single Shop page deployment; no Shop pagination URLs."
+    "Live sitemap rechecked after single Shop page deployment; no Shop pagination URLs.",
+    "Owner update: Orders, GetKosh and UdyamBids are registered indexable public URLs; current site export and sitemap must be verified after deployment. The live sitemap figures remain the last observed baseline."
   ]
 }

@@ -432,6 +432,8 @@ const PUBLIC_PAGE_META: Record<string, {
   '/hunar/kaushal': { name: 'Kaushal', type: 'WebPage', description: 'A focused skills and learning path built around what you want to do next.', serviceType: 'Skills learning and development support' },
   '/hunar/prastuti': { name: 'Prastuti', type: 'WebPage', description: 'CV, professional profile and pitch deck creation built from real experience.', serviceType: 'CV, professional profile and pitch deck creation' },
   '/niji-setu/parichay': { name: 'Parichay', type: 'WebPage', description: 'A planned digital bio and personal profile tool for sharing your identity and links.' },
+  '/udyam-bids': { name: 'UdyamBids', type: 'WebPage', description: 'Tender discovery and tracking are not yet available.' },
+  '/get-kosh': { name: 'GetKosh', type: 'WebPage', description: 'Prepaid card services are not yet available.' },
   '/niji-setu/khata': { name: 'Khata', type: 'WebPage', description: 'A planned invoice creation tool for preparing and sharing professional invoices.' },
   // Request and tracking actions live inside /orders/; their retired public
   // landing pages remain absent. /vault/?file= remains an owner-checked handoff.
@@ -635,9 +637,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
     || router.pathname === '/orders/request'
     || router.pathname === '/checkout/status'
     || router.pathname === '/checkout/success'
-    // Pre-launch product destinations: public chrome, noindex on the page, not in the sitemap.
-    || router.pathname === '/udyam-bids'
-    || router.pathname === '/get-kosh'
+    // Upcoming products are registered public information pages in PUBLIC_PAGE_META.
     || CUSTOMER_SERVICE_ROUTES.has( router.pathname )
     || Object.prototype.hasOwnProperty.call( PUBLIC_PAGE_META, router.pathname )
     || isContentPublic;
