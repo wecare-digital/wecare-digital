@@ -18,12 +18,14 @@ What it creates (all idempotent)
      - monthly@ 05:00 UTC on the 1st, retain 365 days (cold storage after 90)
 4. A TAG-BASED selection: everything tagged `backup=daily` is backed up. The
    script also APPLIES that tag to every `stack-wecare-digital-*` DynamoDB table,
-   the two retained CDK tables, and the media bucket — so a newly provisioned
+   the three additional explicitly selected tables, and the media bucket — so a newly provisioned
    table joins the plan the moment it carries the tag (the design in §4.2/§4.6).
 4b. An ARN-PATTERN selection `wecare-backup-selection-ddb-arn` for
    `table/stack-wecare-digital-*`, same role. Tags were missed in practice (audit
    AWS-16: 4 tables untagged on 2026-11-28), so a prefix table is covered even if
    nobody tags it. Live since 2026-11-28.
+4c. Explicit selections for the three additional DynamoDB tables and primary
+   S3 bucket; regional S3 opt-in after checking the tag-selected bucket scope.
 5. SNS notifications to `stack-wecare-digital` on BACKUP_JOB_FAILED /
    RESTORE_JOB_FAILED / COPY_JOB_FAILED.
 
@@ -71,8 +73,17 @@ BACKUP_TAG_VALUE = "daily"
 
 DDB_PREFIX = "stack-wecare-digital-"
 DDB_PREFIX_ARN = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{DDB_PREFIX}*"
-EXTRA_DDB: set[str] = set()
+EXTRA_DDB: set[str] = {
+    "wecare-arogya-bookings",
+    "wecare-mattercount",
+    "wecare-release-automation-RetryLedger-19I50R3QS8D2N",
+}
 MEDIA_BUCKET = "wecare-digital-get"
+EXTRA_SELECTION = "wecare-backup-selection-ddb-extras"
+MEDIA_SELECTION = "wecare-backup-selection-s3-get"
+MEDIA_ARN = f"arn:aws:s3:::{MEDIA_BUCKET}"
+EXTRA_DDB_ARNS = {f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{name}"
+                  for name in EXTRA_DDB}
 
 MANAGED_POLICIES = [
     # DynamoDB/EBS/etc. backup + restore live under service-role/.
@@ -283,6 +294,67 @@ def ensure_arn_selection(apply: bool, pid: str) -> None:
         print(f"    created ARN selection ({DDB_PREFIX_ARN})")
 
 
+def explicit_selection_ok(selection, resources):
+    return (set(selection.get("Resources", [])) == set(resources)
+            and selection.get("IamRoleArn") == ROLE_ARN
+            and not selection.get("NotResources")
+            and not selection.get("ListOfTags")
+            and not any((selection.get("Conditions") or {}).values()))
+
+
+def ensure_explicit_selection(apply: bool, pid: str, name: str, resources) -> None:
+    c = backup()
+    matches = [x for page in c.get_paginator("list_backup_selections").paginate(BackupPlanId=pid)
+               for x in page.get("BackupSelectionsList", []) if x["SelectionName"] == name]
+    if matches:
+        if len(matches) != 1:
+            raise RuntimeError(f"Duplicate backup selection: {name}")
+        selection = c.get_backup_selection(
+            BackupPlanId=pid, SelectionId=matches[0]["SelectionId"])["BackupSelection"]
+        if not explicit_selection_ok(selection, resources):
+            raise RuntimeError(f"Backup selection drift: {name}; manual review required")
+        print(f"  selection {name}: verified")
+        return
+    print(f"  selection {name}: MISSING")
+    if apply:
+        c.create_backup_selection(
+            BackupPlanId=pid,
+            BackupSelection={"SelectionName": name, "IamRoleArn": ROLE_ARN,
+                             "Resources": sorted(resources)},
+        )
+
+
+def ensure_s3_opt_in(apply: bool) -> None:
+    c = backup()
+    before = c.describe_region_settings()["ResourceTypeOptInPreference"]
+    if before.get("S3"):
+        print("  S3 regional opt-in: enabled")
+        return
+    print("  S3 regional opt-in: disabled")
+    if not apply:
+        return
+    if s3().get_bucket_versioning(Bucket=MEDIA_BUCKET).get("Status") != "Enabled":
+        raise RuntimeError("Primary media bucket must have versioning enabled")
+    client = s3()
+    for page in client.get_paginator("list_buckets").paginate():
+        for bucket in page.get("Buckets", []):
+            name = bucket["Name"]
+            try:
+                tags = client.get_bucket_tagging(Bucket=name).get("TagSet", [])
+            except ClientError as exc:
+                if exc.response["Error"]["Code"] != "NoSuchTagSet":
+                    raise
+                tags = []
+            if name != MEDIA_BUCKET and any(t["Key"] == BACKUP_TAG_KEY and
+                                           t["Value"] == BACKUP_TAG_VALUE for t in tags):
+                raise RuntimeError("Additional tagged S3 bucket: review backup scope")
+    c.update_region_settings(ResourceTypeOptInPreference={"S3": True})
+    after = c.describe_region_settings()["ResourceTypeOptInPreference"]
+    if not after.get("S3") or any(after.get(k) != v for k, v in before.items() if k != "S3"):
+        raise RuntimeError("Unexpected regional backup setting change")
+    print("  S3 regional opt-in: enabled; other settings preserved")
+
+
 def ensure_notifications(apply: bool) -> None:
     c = backup()
     if apply:
@@ -368,18 +440,32 @@ def primary_configuration_ok(plan, selections, vault):
         return False
     tags = selections.get(SELECTION, {})
     arn_selection = selections.get(ARN_SELECTION, {})
-    # Require the two additive selectors actually used by the production plan.
+    # Require existing tag and ARN selectors plus explicit extra tables.
     tag_ok = any(t.get("ConditionType") == "STRINGEQUALS"
                  and t.get("ConditionKey") == BACKUP_TAG_KEY
                  and t.get("ConditionValue") == BACKUP_TAG_VALUE
                  for t in tags.get("ListOfTags", []))
     arn_ok = DDB_PREFIX_ARN in arn_selection.get("Resources", [])
-    return bool(tag_ok and arn_ok and vault.get("Locked")
+    extras_ok = explicit_selection_ok(selections.get(EXTRA_SELECTION, {}), EXTRA_DDB_ARNS)
+    return bool(tag_ok and arn_ok and extras_ok and vault.get("Locked")
                 and not tags.get("NotResources") and not arn_selection.get("NotResources"))
 
 
 def primary_health(configured, states):
     return bool(configured and states and all(state == "COMPLETED" for state in states.values()))
+
+
+def s3_recovery_ok(opted_in, versioning, selected, points, jobs):
+    """A completed job with object failures is not a successful S3 backup."""
+    recent = [j for j in jobs if j.get("CreationDate")]
+    if not (opted_in and versioning == "Enabled" and selected and recent):
+        return False
+    latest = max(recent, key=lambda j: j["CreationDate"])
+    return bool(latest.get("State") == "COMPLETED"
+                and not latest.get("StatusMessage")
+                and latest.get("RecoveryPointArn")
+                and any(p.get("RecoveryPointArn") == latest["RecoveryPointArn"]
+                        and p.get("Status") == "COMPLETED" for p in points))
 
 
 def main() -> int:
@@ -441,13 +527,17 @@ def main() -> int:
         # S3 is explicitly a separate protection surface. Do not quietly equate
         # versioning with AWS Backup or an independent replica.
         s3_opted_in = c.describe_region_settings().get("ResourceTypeOptInPreference", {}).get("S3", False)
-        points = sum(len(page.get("RecoveryPoints", [])) for page in
-                     c.get_paginator("list_recovery_points_by_resource").paginate(
-                         ResourceArn=f"arn:aws:s3:::{MEDIA_BUCKET}"))
+        points = [point for page in c.get_paginator("list_recovery_points_by_resource").paginate(
+                      ResourceArn=MEDIA_ARN) for point in page.get("RecoveryPoints", [])]
+        media_jobs = [j for page in c.get_paginator("list_backup_jobs").paginate(
+                          ByResourceArn=MEDIA_ARN, ByCreatedAfter=since)
+                      for j in page.get("BackupJobs", [])]
         versioning = s3().get_bucket_versioning(Bucket=MEDIA_BUCKET).get("Status", "Disabled")
-        print(f"S3 versioning={versioning}; AWS Backup opt-in={s3_opted_in}; recovery points={points}")
-        if not s3_opted_in or not points:
-            print("S3 AWS Backup coverage NOT VERIFIED; independent recovery requires separate evidence.")
+        media_configured = explicit_selection_ok(selections.get(MEDIA_SELECTION, {}), {MEDIA_ARN})
+        media_ok = s3_recovery_ok(s3_opted_in, versioning, media_configured, points, media_jobs)
+        print(f"S3 versioning={versioning}; AWS Backup opt-in={s3_opted_in}; recovery points={len(points)}")
+        print("S3 RECOVERY POINT RESULT:", "PASS" if media_ok else "NOT VERIFIED")
+        print("Separate isolated restore evidence is still required.")
         healthy = primary_health(configured, states)
         print("PRIMARY DYNAMODB RESULT:", "PASS" if healthy else "FAIL")
         return 0 if healthy else 2
@@ -462,6 +552,9 @@ def main() -> int:
     if pid:
         ensure_selection(apply, pid)
         ensure_arn_selection(apply, pid)
+        ensure_explicit_selection(apply, pid, EXTRA_SELECTION, EXTRA_DDB_ARNS)
+        ensure_explicit_selection(apply, pid, MEDIA_SELECTION, {MEDIA_ARN})
+        ensure_s3_opt_in(apply)
     ensure_notifications(apply)
     if args.lock_governance:
         print("\n--- Vault Lock (governance) ---")
