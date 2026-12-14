@@ -1,11 +1,11 @@
-# P0/P1 blockers — 2026-12-14 (updated after backend audit)
+# Shared-platform blockers — updated 2026-12-15
 | Priority | Blocker | Closure evidence |
 |---|---|---|
-| P0 | AWS Core/Data Analytics account connection rejected | Restore eligible linked account and fresh inventory |
-| P0 | Two formerly in-use SMS ENIs and residual VPC | Current dependency checks, AWS interface release, residual resources absent and RCS active |
+| P0 | Restricted cloud access and account-level acceptance | Cloud inventory readback succeeded; privileged access and remaining connection exceptions tracked privately |
+| P0 | Active RCS acceptance and remaining regional verification | Retired SMS ENIs and VPC resolved in the primary region (see historical tracker); confirm active RCS end-to-end delivery and any remaining regional inventory |
 | P1 | Authenticated Vault and native catalogue | Approved test customer/staff sessions and file fixture; owner access and cross-owner denial |
-| P1 | Valid signed payment callback and idempotency | Provider-side test webhook with coordinated secret rotation, then reconciliation |
-| P1 | Historical credential exposure/Git history | Provider-side rotation verified for every affected credential; then coordinated ref rewrite and hosted retention review (owner go-ahead required) |
+| P1 | Valid signed payment callback and idempotency | Approved provider-side sandbox/test webhook and reconciliation with unchanged credentials |
+| Deferred | Credential-related remediation and historical Git cleanup | Separate owner authorization and private evidence before coordinated ref rewrite/retention review |
 | P1 | Payment/Vault automated coverage gaps | Owner decision: CI tests are intentionally minimal; gaps recorded in TEST-RESULTS.md |
 | P1 | IAM and account-level hardening items | Owner decisions recorded in the private audit notes, not in this public repo |
 ## Closed 2026-12-14
@@ -16,4 +16,13 @@
 - Not changed: credentials, IAM, branch protection, Lambda functions and tables without proof of disuse.
 No force detach of managed interfaces; no uncertain recovery data deleted; no mock tests used as real acceptance.
 
-See CLOSURE-TRACKER-20261214.md for the 2026-12-14 fresh audit. Updates: 12 high-severity dependency findings no longer reproduce (0 high, 0 critical); release concurrency regression test merged (#3317); residual SMS ENIs and VPC no longer exist; DynamoDB PITR and deletion protection enabled on script-managed tables.
+## Updated 2026-12-15
+- Standard production Cloud QA verified against the deployed revision; dedicated concurrency regression passed 4/4 locally. See TEST-RESULTS.md.
+- Shared-platform operational acceptance, restore integrity, complete dependency coverage and verified storage cleanup remain open where evidence is incomplete.
+- An all-service before-credits budget was configured alongside the existing budget; financial detail and savings evidence remain private. No commercial commitment or production service was changed.
+- Credential changes and website/33-project development remain deferred. The product register is unchanged.
+
+## Reconciliation with the 2026-12-14 closure tracker (#3318)
+- Preserve [CLOSURE-TRACKER-20261214.md](CLOSURE-TRACKER-20261214.md) as the dated evidence for that audit session. Its scoped dependency checks no longer reproduced the earlier 12 high-severity findings; container images, Lambda layers and mobile dependencies remained outside that scan. The release concurrency regression (#3317) was merged and passed its four offline tests.
+- The tracker records retirement of the residual SMS ENIs/VPC and PITR/deletion-protection remediation for script-managed DynamoDB tables. Do not reopen those verified closures merely because an older blocker row is stale. Infrastructure-as-code synchronization and broader recovery/operational acceptance still require their own evidence.
+- The 2026-12-15 QA result in TEST-RESULTS.md supersedes the tracker's previously unmatched QA status for release 1479 only. The new all-service budget complements the previous budget; cost monitoring is not realized savings. Dated observations are not a substitute for fresh verification of later releases or changes.
