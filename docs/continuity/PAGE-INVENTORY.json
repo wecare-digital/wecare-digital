@@ -287,18 +287,8 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/blog/page/[page].tsx",
-      "route": "/blog/page/[page]",
-      "scope": "public-or-customer-flow"
-    },
-    {
       "source": "src/pages/blog/topic/[topic].tsx",
       "route": "/blog/topic/[topic]",
-      "scope": "public-or-customer-flow"
-    },
-    {
-      "source": "src/pages/blog/topic/[topic]/page/[page].tsx",
-      "route": "/blog/topic/[topic]/page/[page]",
       "scope": "public-or-customer-flow"
     },
     {
@@ -604,6 +594,7 @@
     "Dynamic templates do not represent every generated URL.",
     "Catalogue identity and authenticated customer routes are not public marketing pages.",
     "Live sitemap rechecked after single Shop page deployment; no Shop pagination URLs.",
-    "Owner update: Orders, GetKosh and UdyamBids are registered indexable public URLs; current site export and sitemap must be verified after deployment. The live sitemap figures remain the last observed baseline."
+    "Owner update: Orders, GetKosh and UdyamBids are registered indexable public URLs; current site export and sitemap must be verified after deployment. The live sitemap figures remain the last observed baseline.",
+    "Retired blog pagination templates removed in the subsequent source revision; observed sitemap baseline is historical."
   ]
 }

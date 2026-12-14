@@ -34,6 +34,7 @@ TABLE = "stack-wecare-digital-ProductsTable"
 STAFF_POOL = "us-east-1_cSx0RHCIR"
 ROUTES = (
     "GET /native-catalog/products",
+    "GET /catalog/products",
     "POST /native-catalog/products",
     "GET /native-catalog/products/{id}",
     "PATCH /native-catalog/products/{id}",
@@ -226,6 +227,15 @@ def apply():
             FunctionName=FUNCTION, Qualifier="live",
             StatementId=statement, Action="lambda:InvokeFunction",
             Principal="apigateway.amazonaws.com", SourceArn=source,
+        )
+    except ClientError as error:
+        if error.response["Error"]["Code"] != "ResourceConflictException":
+            raise
+    try:
+        lam.add_permission(
+            FunctionName=FUNCTION, Qualifier="live", StatementId="ApiGatewayNativeCatalogReadAlias",
+            Action="lambda:InvokeFunction", Principal="apigateway.amazonaws.com",
+            SourceArn=f"arn:aws:execute-api:{REGION}:{ACCOUNT}:{aid}/*/GET/catalog/products",
         )
     except ClientError as error:
         if error.response["Error"]["Code"] != "ResourceConflictException":

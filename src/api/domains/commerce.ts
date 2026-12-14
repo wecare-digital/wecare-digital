@@ -1006,7 +1006,8 @@ export async function exportSubmissionsCsv ( params?: { flowCode?: string; payme
 // with it: src/components/CatalogBrowser.tsx (deleted) and the inbox composer's
 // 'Load products' picker. This is the CUT branch of the catalog-lookup decision; the
 // catalog SEND below and in the inbox is a DIFFERENT, LIVE surface over WA_BIZ_BASE
-// and deliberately stays.
+// and deliberately stays. The owner-requested GET /catalog/products compatibility
+// route now targets the staff-only native catalog list (not Meta product lookup).
 
 // ── Catalog product admin (Meta catalog create/list/delete via WA Business API) ──
 interface CatalogProductInput {

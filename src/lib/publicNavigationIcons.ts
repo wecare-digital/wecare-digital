@@ -3,6 +3,7 @@
 export const NAV_ICON_PATHS: Record<string, string> = {
   'Bharat Search': 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 4 4',
   Home: 'M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3Z',
+  Blog: 'M4 4h16v16H4ZM7 8h10M7 12h10M7 16h6',
   // Google Material Symbols Outlined local_mall, FILL 0 / wght 400 / GRAD 0 / opsz 24.
   Shop: 'M200-80q-33 0-56.5-23.5T120-160v-480q0-33 23.5-56.5T200-720h80q0-83 58.5-141.5T480-920q83 0 141.5 58.5T680-720h80q33 0 56.5 23.5T840-640v480q0 33-23.5 56.5T760-80H200Zm0-80h560v-480H200v480Zm280-240q83 0 141.5-58.5T680-600h-80q0 50-35 85t-85 35q-50 0-85-35t-35-85h-80q0 83 58.5 141.5T480-400ZM360-720h240q0-50-35-85t-85-35q-50 0-85 35t-35 85ZM200-160v-480 480Z',
   // Google Material Symbols Outlined satellite_alt, FILL 0 / wght 400 / GRAD 0 / opsz 24.
@@ -76,6 +77,7 @@ const MATERIAL_NAV_ICON_LABELS = new Set( [
 export const FILLED_NAV_ICON_LABELS = new Set( MATERIAL_NAV_ICON_LABELS );
 export const NAV_ICON_VIEW_BOXES: Record<string, string> = {
   Home: '1.2 1.7 21.6 21.6',
+  Blog: '1.2 1.2 21.6 21.6',
   Shop: '21.82 -958.18 916.36 916.36',
   'Relay OS': '-41.82 -993.82 1003.64 1003.64',
   Atmos: '43.63 -916.37 872.73 872.73',

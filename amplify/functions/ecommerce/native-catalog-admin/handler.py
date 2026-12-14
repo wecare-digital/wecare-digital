@@ -556,6 +556,12 @@ def handle_request(event: dict[str, Any], table) -> dict[str, Any]:
     if auth is not None:
         return auth
     who = str(event.get("_auth", {}).get("username") or "staff")
+    # Read-only compatibility for the owner-requested legacy URL. The canonical
+    # authority remains AWS ProductsTable; staff auth above is unchanged.
+    if path.rstrip("/") in {"/catalog/products", "/prod/catalog/products", "/api/catalog/products"}:
+        if method != "GET":
+            return _resp(405, {"error": "METHOD_NOT_ALLOWED"}, origin)
+        path = "/native-catalog/products"
     if "/native-catalog/products" not in path:
         return _resp(404, {"error": "NOT_FOUND"}, origin)
     suffix = path.split("/native-catalog/products", 1)[1].strip("/")
