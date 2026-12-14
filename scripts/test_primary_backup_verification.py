@@ -2,6 +2,8 @@
 """Provider-free tests for primary backup verification."""
 import copy
 import datetime as dt
+import json
+from pathlib import Path
 import unittest
 from provision_aws_backup import (
     ARN_SELECTION, BACKUP_TAG_KEY, BACKUP_TAG_VALUE, DDB_PREFIX_ARN,
@@ -19,6 +21,19 @@ def job(resource, hours=0, state="COMPLETED", plan="plan", point="recovery"):
 
 
 class PrimaryVerification(unittest.TestCase):
+    def test_cloudformation_retains_live_table_protection(self):
+        root = Path(__file__).resolve().parents[1]
+        for path, logical_id in (
+            ("amplify/infra/arogya-booking.json", "Bookings"),
+            ("amplify/infra/release-automation.json", "RetryLedger"),
+            ("amplify/infra/mattercount-private-drafts.json", "Index"),
+        ):
+            with self.subTest(path=path):
+                table = json.loads((root / path).read_text())["Resources"][logical_id]
+                self.assertEqual(table["DeletionPolicy"], "Retain")
+                self.assertIs(table["Properties"]["DeletionProtectionEnabled"], True)
+                self.assertIs(table["Properties"]["PointInTimeRecoverySpecification"]["PointInTimeRecoveryEnabled"], True)
+
     def test_missing_resource_fails(self):
         states = primary_coverage(["a", "b"], [job("a")], "plan")
         self.assertEqual(states, {"a": "COMPLETED", "b": "MISSING"})

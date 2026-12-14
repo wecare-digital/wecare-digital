@@ -33,3 +33,7 @@ Public pages first, workspace second. No historical URL registry.
 ## P0/P1 continuation
 - Source revision a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3: 39 registered static and six canonical /shop/ product destinations covered by source menu. Rendered Contribute entry not independently verified. Retired discovery files and numbered blog/shop paths return 404; private /get/ probe goes Home.
 - AWS Core and AWS Data Analytics account connection rejected; #1464 and retained resources cannot be refreshed. The last-known AWS figures are historical, not a fresh inventory. See BLOCKERS.md and TEST-RESULTS.md.
+
+## Shared-platform storage and network follow-up — 2026-12-15
+- Earlier connection-rejection and residual primary-region SMS network observations are historical; subsequent live reads confirmed primary-region inventory and retirement of those residuals. Preserve active RCS delivery acceptance as outstanding.
+- Six known private build-artifact/evidence prefixes were inventoried, using only object metadata. No completed artifact was deleted: age alone cannot establish that a release or recovery dependency is obsolete. Keep current and rollback releases, private QA evidence, and backup retention protected. A verified version-level manifest is required before deletion.

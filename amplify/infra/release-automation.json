@@ -473,6 +473,10 @@
       "UpdateReplacePolicy": "Retain",
       "Properties": {
         "BillingMode": "PAY_PER_REQUEST",
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true
+        },
+        "DeletionProtectionEnabled": true,
         "AttributeDefinitions": [
           {
             "AttributeName": "claim",

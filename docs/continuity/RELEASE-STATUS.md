@@ -11,3 +11,6 @@ Inspected source a2ff2e694c5d6e2eb2c6f6cfa0950ccb500e8ce3.
 | Catalogue media/native catalogue | previous v10/v50; HTTP behavior verified, alias not refreshed |
 
 Use private build evidence and exact successful Amplify job to prove source/deployment equality. No public revision marker. New fixture runner needs execution evidence, not merge-only sign-off.
+
+## Verification update — 2026-12-15
+- PR #3319 merged after the required public release regression check passed. Amplify job 1481 succeeded for that merge revision. A subsequent deployment was observed in progress; confirm the latest successful release before a fresh Cloud QA execution. The previously verified 12/12 QA applies only to release 1479 until exact revision evidence for a newer run is available.
