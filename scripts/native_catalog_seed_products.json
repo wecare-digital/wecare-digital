@@ -72,7 +72,7 @@
       "canonicalPath": "/elsewhere/activities/",
       "priceMinor": 9900,
       "sku": "467728ca-5e3e-47c2-b6ba-14e76f9b4cd6",
-      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/activities-4096.png",
+      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/activities-v4-4096.png",
       "variantLabel": "Standard"
     },
     {
@@ -81,7 +81,7 @@
       "canonicalPath": "/aastha/panchang/",
       "priceMinor": 9900,
       "sku": "2b1655cf-198a-438d-93b6-c57612b819b6",
-      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/aastha-panchang-4096.png",
+      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/aastha-panchang-v4-4096.png",
       "variantLabel": "Standard"
     },
     {
@@ -90,7 +90,7 @@
       "canonicalPath": "/atmos/nano-climate/",
       "priceMinor": 29900,
       "sku": "e458f22c-bf73-42fe-8b00-9415e3561f59",
-      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/vayulok-4096.png",
+      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/vayulok-v4-4096.png",
       "variantLabel": "Standard"
     }
   ]
