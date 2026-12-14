@@ -47,6 +47,7 @@ RUN pip install --no-cache-dir --only-binary=awslambdaric -r requirements.txt aw
 # updates and remove apt caches; no runtime package downloads are required.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends libatomic1 \
     && python -m playwright install --with-deps --only-shell chromium \
     && chmod -R a+rX /ms-playwright \
     && rm -rf /var/lib/apt/lists/*
