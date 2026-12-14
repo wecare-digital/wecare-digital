@@ -572,21 +572,11 @@ export default function App ( { Component, pageProps }: AppProps ) {
   // route has to be added here as well as created under src/pages.
   // Blog and post pages own their own <head> via SEO.tsx, so the sitewide Head below is
   // suppressed for them - that is stack's arrangement and it is kept.
-  // '/blog/page/[page]' is pages 2..N of the paginated index. It MUST be here: the blog was
-  // one 834-post document until it was split, and a missing entry would serve 34 empty
-  // bodies at HTTP 200 while the sitemap advertised every one of them. It belongs in this
-  // check rather than in PUBLIC_PAGE_META because, like /blog and /post/[slug], it declares
-  // its own <head> and structured data - see components/BlogIndexHead.tsx.
   // '/blog/topic/[topic]' is one prerendered stream per non-default category. It MUST be here:
   // the default category is served at /blog/, so these are the only index pages that list their
   // own posts, and a missing entry would serve them as empty bodies at HTTP 200.
   const isContentPublic = router.pathname === '/blog'
-    || router.pathname === '/blog/page/[page]'
     || router.pathname === '/blog/topic/[topic]'
-    // The category streams paginate now - see src/pages/blog/topic/[topic]/page/[page].tsx.
-    // Without this line every page but the first of every stream renders an empty body at
-    // HTTP 200, which is the "404 that does not look like one" the note below describes.
-    || router.pathname === '/blog/topic/[topic]/page/[page]'
     || router.pathname === '/post/[slug]'
     // The seven catalogue pages. They belong in THIS chain and not in PUBLIC_PAGE_META for the
     // same reason /post/[slug] does: the map is keyed on router.pathname, which for a dynamic

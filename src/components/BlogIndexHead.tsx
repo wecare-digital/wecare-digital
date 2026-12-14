@@ -164,8 +164,6 @@ const BlogIndexHead: React.FC<BlogIndexHeadProps> = ( { page, totalPages, topic,
             /blog/rss.xml. The same tag is on the /blog/ branch below and on every post page. */}
         <link rel="alternate" type="application/rss+xml" title="WECARE.DIGITAL Blog"
           href={ `${ORIGIN}/blog/rss.xml` } />
-        { page > 1 && <link rel="prev" href={ `${ORIGIN}${blogPageHref( page - 1, topicHref )}` } /> }
-        { page < totalPages && <link rel="next" href={ `${ORIGIN}${blogPageHref( page + 1, topicHref )}` } /> }
         <meta property="og:type" content="website" />
         <meta property="og:title" content={ title } />
         <meta property="og:description" content={ description } />
@@ -265,8 +263,6 @@ const BlogIndexHead: React.FC<BlogIndexHeadProps> = ( { page, totalPages, topic,
           scripts/generate-blog-rss.js and served at /blog/rss.xml. */}
       <link rel="alternate" type="application/rss+xml" title="WECARE.DIGITAL Blog"
         href={ `${ORIGIN}/blog/rss.xml` } />
-      { page > 1 && <link rel="prev" href={ `${ORIGIN}${blogPageHref( page - 1 )}` } /> }
-      { page < totalPages && <link rel="next" href={ `${ORIGIN}${blogPageHref( page + 1 )}` } /> }
       <meta property="og:type" content="website" />
       <meta property="og:title" content={ title } />
       <meta property="og:description" content={ description } />

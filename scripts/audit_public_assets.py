@@ -105,8 +105,8 @@ def inventory(root, config):
             path = route_path(u.path)
         except ValueError:
             continue
-        for kind, pattern in [('article', r'/post/[^/]+/'), ('shopDetail', r'/shop/(?!page/)[^/]+/'),
-                              ('blogPage', r'/blog/page/[1-9][0-9]*/')]:
+        for kind, pattern in [('article', r'/post/[^/]+/'), ('shopDetail', r'/shop/[^/]+/'),
+                              ('blogTopic', r'/blog/topic/[a-z0-9-]+/')]:
             if re.fullmatch(pattern, path):
                 samples.setdefault(kind, path)
     return list(dict.fromkeys(routes + list(samples.values()))), samples
@@ -173,7 +173,7 @@ def audit(root, config, expected, evidence_file):
     if verify_evidence(root, expected, evidence_file) != evidence:
         raise ValueError('Export evidence changed during measurement')
     return {'schema': SCHEMA, 'revision': revision, 'routes': results, 'sitemapSamples': samples,
-            'missingSamples': [k for k in ('article', 'shopDetail', 'blogPage', 'shopPage') if k not in samples],
+            'missingSamples': [k for k in ('article', 'shopDetail', 'blogTopic') if k not in samples],
             'assets': {p: {**a, 'routeCount': usage[p]} for p, a in sorted(assets.items())},
             'issues': issues, 'limitations': ['HTML-declared script, stylesheet and preload references only; no runtime chunk, lazy image or font download inventory.',
                 'Gzip estimates use each file separately; not CDN transfer, browser cache or network timing.',

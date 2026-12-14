@@ -73,7 +73,6 @@ INSPECT_URL = "https://searchconsole.googleapis.com/v1/urlInspection/index:inspe
 DEFAULT_PATHS = [
     "/",                        # home - the one Google reported a canonical conflict on
     "/blog/",                   # blog index page 1, the only page carrying the full Blog node
-    "/blog/page/2/",            # a paginated index - tests whether pagination is reachable
     "/post/moar-kali/",         # an individual article
     "/anew/",                   # a marketing route
     "/relay-os/",               # current platform page

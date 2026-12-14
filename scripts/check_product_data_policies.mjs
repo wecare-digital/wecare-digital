@@ -34,7 +34,7 @@ const fixedFreeCopy = /\b(?:free of charge|without (?:charge|payment)|no payment
 for (const [route, policy] of Object.entries(policies)) assert.doesNotMatch(JSON.stringify(policy), fixedFreeCopy, route + ': no blanket free-access wording');
 for (const file of ['src/content/publicPolicyDetails.ts','src/content/productCommerce.ts']) assert.doesNotMatch(read(file), fixedFreeCopy, file + ': no legacy free-access policy copy');
 const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
-const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise','/blog','/blog/page/[page]','/blog/topic/[topic]','/blog/topic/[topic]/page/[page]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
+const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise','/blog','/blog/topic/[topic]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
 for (const route of offeringRoutes) assert.match(policies[route].rows.map(row => row.text).join(' '), pricingDisclosure, route + ': disclose charges before authorisation');
 for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise']) assert.match(policies[route].rows.map(row => row.text).join(' '), /not currently available/i, route + ': preserve unavailable service status');
 assert.match(policies['/elsewhere/arogya-yatra'].rows[0].text, /does not confirm a hospital appointment or authorise a payment/i, 'Appointment enquiry does not authorise a charge');
@@ -47,7 +47,7 @@ for (const [slug, route] of Object.entries(shopPolicyRoutes)) {
   assert.deepEqual(policyForPublicPath('/shop/' + slug + '/'), policies[route]);
 }
 assert.deepEqual(policyForPublicPath('/shop/guided-resolution/'), policies['/shop/[slug]']);
-assert.deepEqual(policyForPublicPath('/blog/topic/example/page/2/'), policies['/blog/topic/[topic]/page/[page]']);
+assert.deepEqual(policyForPublicPath('/blog/topic/example/'), policies['/blog/topic/[topic]']);
 assert.deepEqual(policyForPublicPath('/post/example/'), policies['/post/[slug]']);
 assert.deepEqual(policyForPublicPath('/'), policies['/']);
 assert.equal(policyForPublicPath('/404/'), undefined);
