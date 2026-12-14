@@ -25,6 +25,7 @@ Disallow: /api/
 Allow: /api/catalog-media/
 # Missing public paths use the shared 404 document.
 Disallow: /workspace/
+Disallow: /ws/
 
 # ── AI crawlers and answer engines ────────────────────────────────────────────────
 #
@@ -36,11 +37,11 @@ Disallow: /workspace/
 #     Allow: /
 #
 # does not mean "same as everyone else, and welcome". It means GPTBot gets a group with no
-# Disallow at all, which GRANTS it /workspace/ and /api/ - the authenticated dashboard that
+# Disallow at all, which GRANTS it /workspace/, /ws/ and /api/ - the authenticated dashboard that
 # the * group above is the only thing holding out of the index. Welcoming a crawler by name
 # and handing it the internal route map is the same edit.
 #
-# Hence the two Disallow lines are repeated verbatim below. If a line is added to the *
+# Hence the Disallow lines are repeated verbatim below. If a line is added to the *
 # group above, it must be added here too. scripts/generate-llms-txt.js and
 # scripts/generate-sitemap.js both fail the build when an advertised URL is Disallowed, so a
 # contradiction in ONE direction is caught automatically; this direction - a named agent
@@ -76,6 +77,7 @@ Allow: /
 Disallow: /api/
 Allow: /api/catalog-media/
 Disallow: /workspace/
+Disallow: /ws/
 
 Sitemap: https://wecare.digital/sitemap.xml
 # The blog RSS feed. There is no standard robots.txt directive for a feed (Sitemap: is the only

@@ -7,12 +7,15 @@ import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
+import {isPublicRoute,isIndexableHtml} from './public-sitemap-policy.mjs';
 const dir=resolve(process.argv[2]||'out');
 const xml=await readFile(join(dir,'sitemap.xml'),'utf8');
 const urls=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].replaceAll('&amp;','&'));
 const failures=[];
 const origin='https://wecare.digital';
 const seen=new Set();
+const catalogue=JSON.parse(await readFile(new URL('../config/public-pages.json',import.meta.url),'utf8'));
+const registered=new Set(catalogue.pages.map(p=>p.path.replace(/\/$/,'')||'/'));
 function tags(html,name){return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>','gi'))].map(m=>m[0]);}
 function attr(tag,name){return new RegExp('\\b'+name+'=["\\x27]([^"\\x27]*)["\\x27]','i').exec(tag)?.[1]||'';}
 function check(html,url,indexable){
@@ -41,9 +44,15 @@ for(const url of urls){
   const parsed=new URL(url);
   assert.equal(parsed.origin,origin);
   assert.ok(!parsed.search&&!parsed.hash&&!parsed.pathname.includes('..'));
+  const route=parsed.pathname.replace(/\/$/,'')||'/';
+  if(!isPublicRoute(route,registered)) failures.push({url,errors:['not a current public route']});
   if(seen.has(url)) failures.push({url,errors:['duplicate sitemap URL']});
   seen.add(url);
-  try{check(await readFile(join(dir,parsed.pathname.replace(/^\/+/,'').replace(/\/?$/,'/'),'index.html'),'utf8'),url,true);}
+  try{
+    const html=await readFile(join(dir,parsed.pathname.replace(/^\/+/,'').replace(/\/?$/,'/'),'index.html'),'utf8');
+    if(!isIndexableHtml(html,route)) failures.push({url,errors:['not a self-canonical indexable page']});
+    check(html,url,true);
+  }
   catch(e){failures.push({url,errors:['missing export']});}
 }
 for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){

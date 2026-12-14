@@ -1,23 +1,13 @@
 #!/usr/bin/env node
-/**
- * Generate the PUBLIC sitemap for wecare.digital from the static export.
- *
- * THE APEX, NOT `www`, and that is not a typo correction. This header said
- * `wecare.digital` until 2026-09-30, while SITE_URL below has always emitted the apex.
- * The mismatch matters because Search Console's URL Inspection reports the home page as
- * "Duplicate, Google chose different canonical than user" with Google's canonical set to
- * `https://wecare.digital/` - a URL that 301s to the apex. Google is holding a stale
- * `www` signal, every current signal we emit says apex (canonical, og:url, this sitemap,
- * robots.txt, llms.txt - all measured at 0 `www` references), and a comment naming the
- * wrong host is exactly how somebody "helpfully" reintroduces one.
- *
- * The repository contains many authenticated dashboard pages under the same
- * static export. They must never be emitted into the public sitemap.
+/** Generate the sitemap from the current static export on the canonical apex.
+ * Only registered public routes and current dynamic page shapes may be included.
+ * Each listed page must have exactly one self-canonical and no noindex or refresh.
  */
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { isPublicRoute, isIndexableHtml } from './public-sitemap-policy.mjs';
 
 const __filename = fileURLToPath( import.meta.url );
 const __dirname = path.dirname( __filename );
@@ -86,66 +76,11 @@ const PUBLIC_EXACT = new Set( [
   // and Partner - come in through the '/shop/' PREFIX below, which is separate.
   '/shop',
 ] );
-// '/blog/page/' is pages 2..N of the paginated blog index. It has to be a prefix rather than
-// exact entries because the count moves with the corpus - 834 posts at 24 a page is 35 pages
-// today and a different number after the next publish, so listing them would go stale on a
-// content change rather than on a code change.
-//
-// THEY MUST BE IN THE SITEMAP. Before pagination every post was linked from the single /blog/
-// document; now 810 of the 834 are listed only on pages 2-35, so leaving those pages out would
-// leave most of the corpus with no crawlable listing at all. This is also why BlogIndexHead
-// makes each page self-canonical and index,follow rather than pointing them at /blog/.
-// '/blog/topic/' is one stream per non-default category. Those streams are the ONLY index pages
-// listing their posts - /blog/ paginates the default category only - so leaving them out would
-// advertise 824 posts and hide 40.
-// '/shop/' is the seven catalogue pages. A prefix rather than seven exact entries because the set
-// is enumerated from src/content/catalog.json by getStaticPaths - it changes when the snapshot
-// is refreshed, which is a content change, and listing the slugs here would mean a sitemap that
-// goes stale on a data refresh instead of on a code change.
-//
-// THIS PREFIX MUST STAY, and since 2026-10-04 it is the ONLY way the product pages are advertised.
-// It used to read "/shop/ links to all seven, but a product page is the page a search should land
-// on" - the index was withdrawn on owner instruction that day, so there is no longer a listing
-// linking to them at all and this prefix is their only crawlable route in. Note it keeps working
-// because normalizeRoute('/shop/file-assist/') yields '/shop/file-assist', which still
-// startsWith('/shop/'); the withdrawn index was an EXACT entry, so removing it cannot affect this.
-const PUBLIC_PREFIXES = [ '/post/', '/blog/page/', '/blog/topic/', '/shop/' ];
-
+// Current dynamic route shapes are validated by the shared policy.
 function normalizeRoute ( base ) {
   if ( !base ) return '/';
   const route = base.startsWith( '/' ) ? base : '/' + base;
   return route.replace( /\/+$/, '' ) || '/';
-}
-
-function isPublicRoute ( route ) {
-  return PUBLIC_EXACT.has( route ) || PUBLIC_PREFIXES.some( prefix => route.startsWith( prefix ) );
-}
-
-// A sitemap lists CANONICAL URLs only. A page whose rel=canonical names another URL is a duplicate
-// by its own declaration - since catalog v2, /shop/anew/ canonicalises to /anew/ - and listing it is
-// the "Duplicate, Google chose different canonical than user" signal this file exists to stop.
-function canonicalElsewhere ( html, route ) {
-  const tag = ( html.match( /<link\b[^>]*\brel="canonical"[^>]*>/i ) || [] )[ 0 ];
-  const href = tag && ( tag.match( /\bhref="([^"]+)"/i ) || [] )[ 1 ];
-  if ( !href ) return false;
-  try { return normalizeRoute( new URL( href, 'https://wecare.digital' ).pathname ) !== route; }
-  catch { return false; }
-}
-
-// A page that tells crawlers not to index it does not belong in the list of pages to index.
-// Post robots values come from the blog API (post/[slug].tsx), so a post switched to noindex there
-// must drop out of the sitemap on the next build rather than keep being advertised.
-function isNoindex ( html ) {
-  for ( const tag of html.match( /<meta\b[^>]*\bname="(?:robots|googlebot)"[^>]*>/gi ) || [] ) {
-    const content = ( tag.match( /\bcontent="([^"]*)"/i ) || [] )[ 1 ] || '';
-    if ( /(^|[\s,])(noindex|none)([\s,]|$)/i.test( content ) ) return true;
-  }
-  return false;
-}
-
-function excludedFromSitemap ( file, route ) {
-  const html = fs.readFileSync( file, 'utf8' );
-  return canonicalElsewhere( html, route ) || isNoindex( html );
 }
 
 function findHtmlFiles ( dir, base = '' ) {
@@ -166,7 +101,7 @@ function findHtmlFiles ( dir, base = '' ) {
     else if ( entry.name === 'index.html' )
     {
       const route = normalizeRoute( base );
-      if ( isPublicRoute( route ) && !excludedFromSitemap( fullPath, route ) ) urls.push( route );
+      if ( isPublicRoute( route, PUBLIC_EXACT ) && isIndexableHtml( fs.readFileSync( fullPath, 'utf8' ), route ) ) urls.push( route );
     }
   }
   return urls;
