@@ -24,11 +24,11 @@ Not re-counted this session: 33 projects and 39 page entries (repo records only,
 | ID | Severity | Finding | Status |
 |---|---|---|---|
 | S-1 | Medium | 355 of 364 routes have no gateway authorizer; auth is enforced in handlers. Static scan: 64 of 71 handlers contain an auth or signature marker. Destructive routes (`system-cleanup`, `messages-delete` clear-all) require Admin, staff-pool token, enrolled MFA and a single-use confirmation token. The 7 handlers without a marker (`customer-web-auth`, `catalog-media`, `get-miss-redirect`, `notification-worker`, `blog-auto-audit`, `blog-public`, `whatsapp-analytics-export`) look public or internal by design but are not individually proven. No gateway authorizer changes were made, to avoid breaking public and webhook routes. | PARTIAL |
-| S-2 | Medium | Handler-level auth was checked by static scan and two handler reads. A live per-route unauthenticated probe matrix was not run. | PARTIAL |
+| S-2 | Medium | `scripts/audit_route_auth.py` over both HTTP APIs (364 routes): 0 OPEN, 0 DANGLING, 1 UNRESOLVED (`GET /esg/v1/health` -> `wecare-esg-materiality`, source not located), 9 allowlisted public routes. Live unauthenticated GET probes through `https://wecare.digital/api` on 20 routes: 18 returned 401, 2 returned 200 (`/ecommerce/service-prices`, `/esg/v1/health`, both intended public); `/auth/state` returned 404. Non-GET routes were not probed live because a miss could delete data. | PARTIAL |
 | D-1 | Medium | 70+ DynamoDB tables had no point-in-time recovery; 15 had no deletion protection. | RESOLVED for 74 script-managed `stack-wecare-digital-*` tables (PITR on all 74; deletion protection on the 11 that lacked it). Total table data is about 10 MB, so PITR cost is negligible. |
-| D-2 | Low | 4 CloudFormation-managed tables (`wecare-arogya-bookings`, `wecare-mattercount`, `wecare-workspace-mcp`, release-automation RetryLedger) still lack PITR and deletion protection. Change belongs in their stacks. | DEFERRED |
+| D-2 | Low | The 4 CloudFormation-managed tables (`wecare-arogya-bookings`, `wecare-mattercount`, `wecare-workspace-mcp`, release-automation RetryLedger) were re-checked later on 2026-12-14: PITR ENABLED and deletion protection True on all 4. `wecare-mattercount` source (`amplify/infra/mattercount-private-drafts.json`) already sets PITR true; the other three stack templates were not compared to live. The first three now also carry tag `backup=daily` (added 2026-12-14), so AWS Backup selects them. | PARTIAL (source parity of 3 stacks unverified) |
 | D-3 | Low | The live PITR and deletion-protection changes are not yet in the table-creation scripts. Source and live differ until the scripts are updated, and a script that recreates a table would not carry these settings. | OPEN |
-| B-1 | Info | Vault is locked; recovery points exist. Isolated restore validation was not run this session. Earlier records mark P0.2 verified. | PARTIAL |
+| B-1 | Info | Vault is locked; recovery points exist. Isolated PITR restore test passed for `wecare-mattercount` (latest restorable time into a temporary table: key schema `owner`/`snapshot` and item count 3 matched the source; temporary table deleted). One small table only: other tables and S3 restores with checksums were not tested. | PARTIAL |
 | V-1 | Resolved | Dependency scan: root npm lockfile 0 high/critical (1 low); `tools/mattercount-ocr` 0; `requirements-ci.txt` and `requirements-dev.txt` no known vulnerabilities (pip-audit); open Dependabot alerts: 1 low. The earlier "12 high" finding no longer reproduces. Container images, Lambda layers and mobile packages were not scanned. | PASS (scope as stated) |
 | R-1 | Resolved | Release concurrency: #3316 (wait for docs image build slot) and #3317 (regression test `scripts/test_docs_release_concurrency.py`, registered in `check_release_contracts.py`) are merged. 4 tests pass locally. | PASS |
 | S3-1 | Info | No lifecycle rules on any of the 7 buckets, and versioning is on for 6. No version or object inventory was taken, so no deletion was performed. | DEFERRED |
@@ -67,13 +67,26 @@ Each needs approval, test accounts, provider sandbox access or a dedicated sessi
 | P1.11 Git history credential cleanup | DEFERRED | Owner excluded credential rotation; history rewrite is not safe before rotation. |
 | P1.12 Obsolete S3 release cleanup | DEFERRED | Needs version inventory, deletion manifest and dependency check. |
 | P1.13 WhatsApp, Sinch RCS, email, voice delivery | BLOCKED | Approved test recipients. |
-| P1.14 Glue/Athena queries | NOT RUN | Not inspected this session. |
-| Isolated DynamoDB/S3 restore test | NOT RUN | Existing evidence accepted; fresh test pending. |
+| P1.14 Glue/Athena queries | PARTIAL | `SELECT count(*)` succeeded on all 5 tables of `wecare_analytics` in workgroup `wecare-analytics-governed`. Data quality, permissions and result accuracy not audited. |
+| Isolated DynamoDB/S3 restore test | PARTIAL | DynamoDB: one table restored and verified (see B-1). S3 restore not run. |
 | Accessibility, performance, mobile checks, container/layer scans | NOT RUN | Not part of this session. |
+
+## Additional verified items (later 2026-12-14)
+
+- CloudTrail `wecare-management-events`: logging, multi-region, log file validation on, no KMS key.
+- GuardDuty: 1 open low finding, `Policy:IAMUser/RootCredentialUsage` (the CLI session is the root user). Clears when a non-root path is approved (P0.1).
+- Cognito: staff pool MFA OPTIONAL, customer pool MFA OFF; both with deletion protection. MFA enforcement not changed (lock-out risk, untested).
+- CloudFront: 3 distributions; the `/get` origin uses the default CloudFront certificate, so TLSv1 minimum is an AWS default.
+- Lightsail `wecare-voice-bot-nano` (52.3.44.165) is the target of `sip.wecare.digital` with ports 5061/tcp, 10000/udp and 80 open. Treat as the SIP/voice endpoint; do not shut down without owner confirmation (C-3).
+- CloudWatch: log group `/aws/lambda/wecare-bulk-job-control` had no retention; set to 30 days (rollback: `aws logs delete-retention-policy --log-group-name /aws/lambda/wecare-bulk-job-control`).
+- Secrets Manager: 10 secrets, none with rotation enabled; rotation DEFERRED (credentials excluded).
+- Release automation: builds #414 and later ran after #3316 without the concurrency failure.
 
 ## Rollback for this session's AWS changes
 
 - PITR off: `aws dynamodb update-continuous-backups --table-name <t> --point-in-time-recovery-specification PointInTimeRecoveryEnabled=false`
+- Backup tag removal (3 tables): `aws dynamodb untag-resource --resource-arn <arn> --tag-keys backup`
+- S3 versioning on `wecare-digital-mta-sts` was enabled; it can be suspended with `aws s3api put-bucket-versioning --bucket wecare-digital-mta-sts --versioning-configuration Status=Suspended`
 - Deletion protection off: `aws dynamodb update-table --table-name <t> --no-deletion-protection-enabled`
 
 ## Readiness for the deferred development phase
