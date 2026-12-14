@@ -17,6 +17,11 @@ allow list the functions do use. The guard is a customer-managed policy
 are already at IAM's 10,240-byte aggregate limit (PutRolePolicy LimitExceeded, 2026-10-15), and
 no existing document is modified. Rollback detaches and deletes the guard.
 
+The same managed policy may also contain a function-code-only network mutation
+Deny. It must not be overwritten or detached by this legacy secret-guard workflow.
+Use --verify-network-guard to check the current scoped function inventory and IAM
+simulation; updating that scope requires a separate reviewed change.
+
 Modes (plan by default):
     (default)  show the guard, validate it with IAM Access Analyzer and simulate it together with
                the role's current policies (SimulateCustomPolicy). Writes nothing.
@@ -57,6 +62,57 @@ def guard_document() -> dict:
         "Action": ["secretsmanager:GetSecretValue", "secretsmanager:BatchGetSecretValue"],
         "Resource": [f"{SECRET_ARN}{name}-??????" for name in DENIED],
     }]}
+
+
+NETWORK_GUARD_SID = "DenyFunctionCodeNetworkInterfaceMutation"
+NETWORK_MUTATION_ACTIONS = (
+    "ec2:CreateNetworkInterface", "ec2:DeleteNetworkInterface",
+    "ec2:AssignPrivateIpAddresses", "ec2:UnassignPrivateIpAddresses",
+)
+
+
+def network_guard_statement(function_arns) -> dict:
+    arns = sorted(set(function_arns))
+    prefix = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
+    if not arns or any(not arn.startswith(prefix) or ":" in arn[len(prefix):]
+                       or "*" in arn or "?" in arn for arn in arns):
+        raise ValueError("Expected exact unqualified function ARNs")
+    return {"Sid": NETWORK_GUARD_SID, "Effect": "Deny",
+            "Action": list(NETWORK_MUTATION_ACTIONS), "Resource": "*",
+            "Condition": {"ArnEquals": {"lambda:SourceFunctionArn": arns}}}
+
+
+def network_guard_ok(document, function_arns) -> bool:
+    matches = [s for s in document.get("Statement", []) if s.get("Sid") == NETWORK_GUARD_SID]
+    return matches == [network_guard_statement(function_arns)] and all(
+        s in document.get("Statement", []) for s in guard_document()["Statement"])
+
+
+def verify_network_guard(iam, lam, sts, *, out=print) -> int:
+    if sts.get_caller_identity().get("Account") != ACCOUNT:
+        return 2
+    role_arn = f"arn:aws:iam::{ACCOUNT}:role/{ROLE}"
+    functions = [fn for page in lam.get_paginator("list_functions").paginate()
+                 for fn in page.get("Functions", []) if fn.get("Role") == role_arn]
+    arns = sorted(fn["FunctionArn"] for fn in functions)
+    current = iam.get_policy(PolicyArn=POLICY_ARN)["Policy"]["DefaultVersionId"]
+    document = iam.get_policy_version(PolicyArn=POLICY_ARN, VersionId=current)["PolicyVersion"]["Document"]
+    if not network_guard_ok(document, arns):
+        out("NETWORK GUARD DRIFT: review exact function scope and policy before modifying")
+        return 1
+    base = {"PolicySourceArn": role_arn, "ActionNames": list(NETWORK_MUTATION_ACTIONS),
+            "ResourceArns": ["*"]}
+    code = iam.simulate_principal_policy(**base, ContextEntries=[{
+        "ContextKeyName": "lambda:SourceFunctionArn", "ContextKeyValues": [arns[0]],
+        "ContextKeyType": "string"}])["EvaluationResults"]
+    service = iam.simulate_principal_policy(**base)["EvaluationResults"]
+    expected = len(NETWORK_MUTATION_ACTIONS)
+    passed = (len(code) == len(service) == expected
+              and all(x["EvalDecision"] == "explicitDeny" for x in code)
+              and all(x["EvalDecision"] == "allowed" for x in service))
+    out(f"NETWORK GUARD {'PASS' if passed else 'FAIL'}: {len(arns)} functions; "
+        "code mutation denied, Lambda service permissions preserved")
+    return 0 if passed else 1
 
 
 def _probe(name: str) -> str:
@@ -188,6 +244,13 @@ class Guard:
             return 2
         if not self.guard_ok():
             return 2
+        if self._policy_exists():
+            version = self.iam.get_policy(PolicyArn=POLICY_ARN)["Policy"]["DefaultVersionId"]
+            document = self.iam.get_policy_version(PolicyArn=POLICY_ARN, VersionId=version)[
+                "PolicyVersion"]["Document"]
+            if document != guard_document():
+                self.out("REFUSED: managed guard contains additional controls; do not detach or delete it")
+                return 2
         if self.applied():
             self.iam.detach_role_policy(RoleName=ROLE, PolicyArn=POLICY_ARN)
             self.out(f"detach_role_policy {ROLE} {POLICY_ARN}")
@@ -203,9 +266,16 @@ def main(argv=None) -> int:
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--rollback", action="store_true")
     parser.add_argument("--confirm")
+    parser.add_argument("--verify-network-guard", action="store_true",
+                        help="read-only check of the deployed function-code network guard")
     args = parser.parse_args(argv)
     import boto3
 
+    if args.verify_network_guard:
+        if args.apply or args.rollback:
+            parser.error("--verify-network-guard is read-only")
+        return verify_network_guard(boto3.client("iam"),
+                                    boto3.client("lambda", region_name=REGION), boto3.client("sts"))
     tool = Guard(boto3.client("iam"), boto3.client("accessanalyzer", region_name=REGION),
                  boto3.client("sts", region_name=REGION))
     if args.rollback:
