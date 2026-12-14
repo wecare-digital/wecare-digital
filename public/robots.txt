@@ -4,7 +4,6 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Allow: /api/catalog-media/
-Disallow: /workspace/
 Disallow: /ws/
 
 Sitemap: https://wecare.digital/sitemap.xml
