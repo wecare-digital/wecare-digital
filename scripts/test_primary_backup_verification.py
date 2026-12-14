@@ -5,7 +5,8 @@ import datetime as dt
 import unittest
 from provision_aws_backup import (
     ARN_SELECTION, BACKUP_TAG_KEY, BACKUP_TAG_VALUE, DDB_PREFIX_ARN,
-    PLAN_RULES, SELECTION, primary_configuration_ok, primary_coverage, primary_health,
+    PLAN_RULES, SELECTION, EXTRA_SELECTION, EXTRA_DDB_ARNS, ROLE_ARN,
+    primary_configuration_ok, primary_coverage, primary_health, s3_recovery_ok,
 )
 
 NOW = dt.datetime(2026, 12, 11, tzinfo=dt.timezone.utc)
@@ -37,6 +38,7 @@ class PrimaryVerification(unittest.TestCase):
             SELECTION: {"ListOfTags": [{"ConditionType": "STRINGEQUALS",
                        "ConditionKey": BACKUP_TAG_KEY, "ConditionValue": BACKUP_TAG_VALUE}]},
             ARN_SELECTION: {"Resources": [DDB_PREFIX_ARN]},
+            EXTRA_SELECTION: {"Resources": sorted(EXTRA_DDB_ARNS), "IamRoleArn": ROLE_ARN},
         }
         self.assertTrue(primary_configuration_ok(PLAN_RULES, selections, {"Locked": True}))
         self.assertFalse(primary_configuration_ok(PLAN_RULES, selections, {"Locked": False}))
@@ -45,6 +47,18 @@ class PrimaryVerification(unittest.TestCase):
         bad_plan["Rules"][0]["Lifecycle"]["DeleteAfterDays"] = 1
         self.assertFalse(primary_configuration_ok(bad_plan, selections, {"Locked": True}))
         self.assertFalse(primary_health(False, {"a": "COMPLETED"}))
+        missing = dict(selections)
+        del missing[EXTRA_SELECTION]
+        self.assertFalse(primary_configuration_ok(PLAN_RULES, missing, {"Locked": True}))
+
+    def test_s3_partial_backup_fails(self):
+        points = [{"RecoveryPointArn": "p", "Status": "COMPLETED"}]
+        good = job("s3", point="p")
+        self.assertTrue(s3_recovery_ok(True, "Enabled", True, points, [good]))
+        partial = dict(good, StatusMessage="One or more objects failed")
+        self.assertFalse(s3_recovery_ok(True, "Enabled", True, points, [partial]))
+        self.assertFalse(s3_recovery_ok(True, "Enabled", False, points, [good]))
+        self.assertFalse(s3_recovery_ok(True, "Enabled", True, [], [good]))
 
 
 if __name__ == "__main__":
