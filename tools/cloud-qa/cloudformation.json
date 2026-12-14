@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "WECARE.DIGITAL isolated on-demand QA, no production access",
+  "Description": "WECARE.DIGITAL daily isolated QA with scoped read-only private build evidence and no production writes",
   "Resources": {
     "QaLog": {
       "Type": "AWS::Logs::LogGroup",
@@ -69,8 +69,51 @@
                 }
               ]
             }
+          },
+          {
+            "PolicyName": "qa-private-build-evidence-read",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Sid": "BranchJobs",
+                  "Effect": "Allow",
+                  "Action": "amplify:ListJobs",
+                  "Resource": "arn:aws:amplify:us-east-1:775261844268:apps/d22dm4b0jn71jw/branches/wecare.digital"
+                },
+                {
+                  "Sid": "EvidenceOnly",
+                  "Effect": "Allow",
+                  "Action": "s3:GetObject",
+                  "Resource": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/validation/wecare.digital/public-performance/*/*/build-evidence.json"
+                },
+                {
+                  "Sid": "DecryptEvidenceOnly",
+                  "Effect": "Allow",
+                  "Action": "kms:Decrypt",
+                  "Resource": "arn:aws:kms:us-east-1:775261844268:key/00dda739-d302-4a73-872a-f71f9d28bc81",
+                  "Condition": {
+                    "StringEquals": {
+                      "kms:ViaService": "s3.us-east-1.amazonaws.com"
+                    },
+                    "StringLike": {
+                      "kms:EncryptionContext:aws:s3:arn": "arn:aws:s3:::cdk-hnb659fds-assets-775261844268-us-east-1/customer-commerce/validation/wecare.digital/public-performance/*/*/build-evidence.json"
+                    }
+                  }
+                }
+              ]
+            }
           }
         ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Read exact deployment identity before removing cloud credentials.",
+          "must": [
+            "No customer data, secrets reads, production writes or general S3 reads.",
+            "KMS decrypt restricted to S3 evidence encryption context."
+          ]
+        }
       }
     },
     "QaProject": {
@@ -80,7 +123,7 @@
       ],
       "Properties": {
         "Name": "wecare-cloud-qa",
-        "Description": "On-demand anonymous read-only browser and synthetic API, load and dependency QA",
+        "Description": "On-demand public browser and API health, isolated page audits, load, dependency and trace QA",
         "ServiceRole": {
           "Fn::GetAtt": [
             "QaRole",
@@ -92,7 +135,7 @@
         },
         "Source": {
           "Type": "NO_SOURCE",
-          "BuildSpec": "version: 0.2\nphases:\n  install:\n    runtime-versions:\n      nodejs: 26\n  build:\n    commands:\n      - |\n        set -eu\n        curl -fsS --retry 2 --max-time 60 https://raw.githubusercontent.com/wecare-digital/wecare-digital/c928c8f8281f4490ca012c8e53ca2027e6d89f56/tools/cloud-qa/run.sh -o /tmp/wecare-cloud-qa.sh\n        bash -n /tmp/wecare-cloud-qa.sh\n        bash /tmp/wecare-cloud-qa.sh\n"
+          "BuildSpec": "version: 0.2\nphases:\n  install:\n    runtime-versions:\n      nodejs: 26\n  build:\n    commands:\n      - |\n        set -eu\n        umask 077\n        printf '%s' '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' | base64 -d | gzip -d > /tmp/wecare-cloud-qa.sh\n        printf '%s  %s\\n' 'a78b761e064eeed1a8012f7ac84d598c5193d850d667bd30cda537839f7dc03a' /tmp/wecare-cloud-qa.sh | sha256sum -c -\n        bash -n /tmp/wecare-cloud-qa.sh\n        bash /tmp/wecare-cloud-qa.sh\n"
         },
         "Environment": {
           "Type": "LINUX_CONTAINER",
@@ -127,6 +170,90 @@
             "Value": "device-independent-on-demand-testing"
           }
         ]
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Resolve private successful deployment evidence; preserve 12 checks.",
+          "must": [
+            "No public revision marker.",
+            "No live payment or load testing."
+          ]
+        }
+      }
+    },
+    "QaResultQuery": {
+      "Type": "AWS::Logs::QueryDefinition",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "WECARE Cloud QA/Results",
+        "LogGroupNames": [
+          {
+            "Ref": "QaLog"
+          }
+        ],
+        "QueryString": "fields @timestamp, @logStream, @message | filter @message like /^QA_RESULT / | sort @timestamp desc | limit 100"
+      }
+    },
+    "QaSummaryQuery": {
+      "Type": "AWS::Logs::QueryDefinition",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "WECARE Cloud QA/Build summaries",
+        "LogGroupNames": [
+          {
+            "Ref": "QaLog"
+          }
+        ],
+        "QueryString": "fields @timestamp, @logStream, @message | filter @message like /^QA_SUMMARY / | sort @timestamp desc | limit 20"
+      }
+    },
+    "QaTraceQuery": {
+      "Type": "AWS::Logs::QueryDefinition",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "WECARE Cloud QA/OpenTelemetry traces",
+        "LogGroupNames": [
+          {
+            "Ref": "QaLog"
+          }
+        ],
+        "QueryString": "fields @timestamp, @logStream, @message | filter @message like /^OTEL_QA / | sort @timestamp desc | limit 20"
+      }
+    },
+    "BusinessRegressionQuery": {
+      "Type": "AWS::Logs::QueryDefinition",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "WECARE Cloud QA/Business workflow regressions",
+        "LogGroupNames": [
+          {
+            "Ref": "QaLog"
+          }
+        ],
+        "QueryString": "fields @timestamp, @logStream, @message | filter @message like /^BUSINESS_REGRESSIONS / | sort @timestamp desc | limit 20"
+      }
+    },
+    "LighthouseDetailQuery": {
+      "Type": "AWS::Logs::QueryDefinition",
+      "DependsOn": [
+        "QaLog"
+      ],
+      "Properties": {
+        "Name": "WECARE Cloud QA/Lighthouse resource diagnostics",
+        "LogGroupNames": [
+          {
+            "Ref": "QaLog"
+          }
+        ],
+        "QueryString": "fields @timestamp, @logStream, @message | filter @message like /^LIGHTHOUSE_DIAGNOSTICS / | sort @timestamp desc | limit 20"
       }
     }
   },
@@ -142,7 +269,15 @@
       }
     },
     "SourceRevision": {
-      "Value": "bfabe72a8f51efcd85c816af6276c638fc3d400b"
+      "Value": "860813865baa289d785a4fb4aba19082e260a3e9"
+    },
+    "ScriptSha256": {
+      "Value": "274018674cfd64c1aa63a855089689e41d455e8d50b1ff8c938dc3558d88ab24"
+    }
+  },
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
     }
   }
 }
