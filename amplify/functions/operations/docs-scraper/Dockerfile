@@ -4,7 +4,14 @@
 #
 # Build context is the repository root (see docs-scraper-deploy.yml) because
 # handler.py imports amplify/functions/shared/lambda_utils.
-FROM mcr.microsoft.com/playwright/python:v1.65.2-jammy
+# The generic Playwright image includes unused browser engines and multimedia
+# packages. Use a smaller supported Debian/Python base and install only
+# Chromium's headless shell and its required native dependencies.
+FROM python:3.12-slim-bookworm
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /var/task
 
@@ -32,11 +39,17 @@ COPY amplify/functions/operations/docs-scraper/requirements.txt ./requirements.t
 # wheel for this image's Python and architecture. If a future version is
 # sdist-only by design, the alternative is `apt-get install -y cmake` above this
 # line, which costs build time on every layer rebuild to gain nothing else.
-RUN pip install --no-cache-dir -r requirements.txt awslambdaric==4.0.0
+RUN pip install --no-cache-dir --only-binary=awslambdaric -r requirements.txt awslambdaric==4.0.0 \
+    && pip check
 
-# Chromium is included in the Playwright image; this keeps the browser version
-# aligned with the Python Playwright package.
-RUN python -m playwright install chromium
+# Only install the headless Chromium variant used by the handler. The exact
+# Playwright pin selects its matching browser. Apply available OS security
+# updates and remove apt caches; no runtime package downloads are required.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && python -m playwright install --with-deps --only-shell chromium \
+    && chmod -R a+rX /ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY amplify/functions/operations/docs-scraper/handler.py ./handler.py
 COPY amplify/functions/shared/lambda_utils ./lambda_utils
