@@ -193,6 +193,16 @@ try {
           assert.equal(vaultDownloads,1,'Only the synthetic download request was made');
           await checkFrame('idle');
         }
+        if(!['single-field','vault'].includes(role)) await checkFrame('idle');
+        if(role==='status'&&width===1440){
+          const nested=await container.evaluate(el=>{
+            const child=document.createElement('div'); child.dataset.publicTaskFrame='checking'; el.appendChild(child);
+            try{return {outer:getComputedStyle(el,'::before').borderTopWidth,inner:getComputedStyle(child,'::before').content,accent:getComputedStyle(child,'::after').content,animation:getComputedStyle(el,'::after').animationName};}
+            finally{child.remove();}
+          });
+          assert.deepEqual(nested,{outer:'2px',inner:'none',accent:'none',animation:'none'},'Nested pending work changes only the outer frame, with reduced motion');
+          await checkFrame('idle');
+        }
         const actions = await container.locator('button[data-wc-action]:not([data-wc-action="icon"]):visible').evaluateAll(nodes=>nodes.map(el=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect();
           return {label:el.textContent.trim(),radius:s.borderTopLeftRadius,height:r.height,size:el.dataset.wcActionSize||'md'};

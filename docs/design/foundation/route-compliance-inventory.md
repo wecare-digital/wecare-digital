@@ -55,11 +55,12 @@ The CTA role applies to actions with visible text. When measuring the first acti
 | Reading reference | Terms, Privacy | 720px document column; independent contents rail |
 | Customer identity | Auth phone and OTP; registration, customer details, address | Phone/OTP: 400px single-field task with connected tonal label and checking glyph; profile/address review: 720px; shared decorative task perimeter, no checking-specific field perimeter |
 | Vault | Owner-verified exact-file access, error/retry, download and checkout selection | 560px compact task, shared decorative task perimeter; functional payment option and silent initial ownership restoration retained |
-| Checkout | Cart, pending route, recovery, status, invoice, request | 720px, unboxed |
-| Requests | OrderServiceFrame, invoice chooser, Submit Request/Amendment/Pickup, request loading, nonpayment forms | 720px, unboxed; inherited forms retain semantics |
-| Appointment | Planner, parent grid, policy content | 720px where available; knowledge rail stays separate |
-| Legal acceptance | Existing checkout/request acceptance step | 720px available, unboxed |
-| Specialist | Elsewhere Travel Assistant; four Green Ledger input tools | Shared unboxed surface; existing 940px travel and full-content tool measures |
-| Functional exceptions | Orders history, Vault payment options, maps, policy contents, product/result cards, dialogs, menus, Workspace dashboards | Preserve approved role-specific surfaces and widths |
+| Checkout | Cart, pending route, recovery, status, invoice, request | 720px, unboxed measure with shared decorative perimeter |
+| Requests | OrderServiceFrame, invoice chooser, Submit Request/Amendment/Pickup, Drop Docs, applications, request loading, nonpayment forms | 720px, shared perimeter; nested pending states share the outer line |
+| Appointment | Planner, parent grid, policy content | 720px where available; planner perimeter only, knowledge rail stays separate |
+| Legal acceptance | Existing checkout/request acceptance step | 720px available; perimeter suppressed inside a framed task |
+| Specialist | Elsewhere Travel Assistant; four Green Ledger input tools | Shared perimeter; existing 940px travel and full-content tool measures; synchronous tools do not animate |
+| Staff and data | Customer editors, Vault workbench and WS Vault, payment framework, inbox composer, workspace search, public result and service data sections | Shared inside-edge perimeter where space is tight; preserve functional controls and authorization |
+| Functional exceptions | Orders history, Vault payment options, maps, policy contents, product/result cards, native/provider controls, menus, unreviewed Workspace dashboards | Preserve approved role-specific surfaces and widths |
 
 Current source coverage is not a substitute for a rendered consumer census. The loopback export test checks the public task surface, width, reflow and no standalone privacy text; authenticated states and device acceptance still require their own tests.

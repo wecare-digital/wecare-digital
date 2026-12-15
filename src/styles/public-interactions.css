@@ -432,7 +432,7 @@
 /* Nested tasks report pending work to the outer section without drawing another perimeter. */
 [data-public-task-frame] [data-public-task-frame]::before,
 [data-public-task-frame] [data-public-task-frame]::after{content:none;animation:none}
-@media print{[data-public-task-frame]::before,[data-public-task-frame]::after{content:none;animation:none}}
+@media print{[data-public-task-frame]::before,[data-public-task-frame]::after{content:none!important;animation:none!important}}
 
 /* Shared icon-first field feedback. The icon's hit area is 44px; the glyph is 32px.
  * The disclosure lives outside the label, retains the real accessible description,

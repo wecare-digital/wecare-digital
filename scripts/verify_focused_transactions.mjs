@@ -204,6 +204,9 @@ try{
       }),'Total and Checkout share the same content edges');
       const container=page.locator('section.cart-in.public-auth-task-container');
       assert.equal(await container.count(),1);
+      assert.equal(await container.getAttribute('data-public-task-frame'),'idle','Checkout has a resting section frame when its quote is ready');
+      const perimeter=await container.evaluate(el=>{const s=getComputedStyle(el,'::before');return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderRadius,events:s.pointerEvents}});
+      assert.deepEqual(perimeter,{width:'1px',color:'rgb(227, 239, 198)',radius:'16px',events:'none'},'Checkout shares the approved Auth/Vault perimeter without resizing');
       for(const part of ['.cart-customer-summary','.cart-order-summary','.cart-payment-panel','.receipt-total','.cart-pay-website']){
         assert.equal(await container.locator(part).count(),1,part+' must be inside the same container');
       }
