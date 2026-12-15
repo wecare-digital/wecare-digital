@@ -210,6 +210,9 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
     if not recipients:
         return _response(400, {'error': 'No eligible recipients', **dropped})
     
+    if not scheduled_at and not BULK_QUEUE_URL:
+        return _response(503, {'error': 'Bulk queue is not configured. Nothing was created.'})
+
     # Generate job ID
     job_id = str(uuid.uuid4())
     now = int(time.time())
@@ -254,11 +257,21 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
         )
         return _response(500, {'error': 'Recipients could not be stored. Nothing was sent.', 'jobId': job_id})
     
-    # Enqueue for processing (if not scheduled)
-    if not scheduled_at and BULK_QUEUE_URL:
-        _enqueue_job(job_id, channel, content, template_name, template_params, 
-                     phone_number_id, recipients)
-    
+    # Queue failures must preserve the original job as the recovery handle.
+    if not scheduled_at:
+        try:
+            _enqueue_job(job_id, channel, content, template_name, template_params,
+                         phone_number_id, recipients)
+        except Exception:
+            logger.exception("Bulk create enqueue incomplete")
+            bulk_jobs.mark_job(jobs_table, job_id, bulk_jobs.JOB_PAUSED, int(time.time()),
+                               bulk_jobs.JOB_RUNNABLE)
+            state = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
+            return _response(503, {'error': 'Queueing incomplete. Reload the existing job; resume if paused.',
+                                   'jobId': job_id, 'status': state.get('status', 'unknown')})
+        state = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
+        job['status'] = state.get('status', 'unknown')
+
     logger.info(json.dumps({
         'event': 'bulk_job_created',
         'jobId': job_id,
@@ -370,52 +383,26 @@ def _store_recipients(job_id: str, recipients: List[Dict]) -> None:
 
 def _enqueue_job(job_id: str, channel: str, content: str, template_name: str,
                  template_params: List, phone_number_id: str, recipients: List[Dict]) -> None:
-    """Enqueue job chunks to SQS for processing."""
-    try:
-        # Chunk recipients
-        chunks = [recipients[i:i+CHUNK_SIZE] for i in range(0, len(recipients), CHUNK_SIZE)]
-        enqueued = 0
-        
-        for chunk_idx, chunk in enumerate(chunks):
-            message = {
-                'jobId': job_id,
-                'chunkIndex': chunk_idx,
-                'channel': channel,
-                'content': content,
-                'templateName': template_name,
-                'templateParams': template_params,
-                'phoneNumberId': phone_number_id,
-                'recipients': chunk,
-            }
-            
-            try:
-                send_kwargs = {
-                    'QueueUrl': BULK_QUEUE_URL,
-                    'MessageBody': json.dumps(message, default=str),
-                }
-                if '.fifo' in BULK_QUEUE_URL:
-                    send_kwargs['MessageGroupId'] = job_id
-                sqs.send_message(**send_kwargs)
-                enqueued += 1
-            except Exception as chunk_err:
-                logger.error(f"Failed to enqueue chunk {chunk_idx} for job {job_id}: {str(chunk_err)}")
-        
-        # Update job status to in_progress
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #status = :status, updatedAt = :now',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':status': 'in_progress',
-                ':now': Decimal(str(int(time.time())))
-            }
-        )
-        
-        logger.info(f"Enqueued {enqueued}/{len(chunks)} chunks for job {job_id}")
-        
-    except Exception as e:
-        logger.error(f"Enqueue job error: {str(e)}")
+    """Enqueue every chunk or raise; a late enqueue never reopens a halted job."""
+    if not BULK_QUEUE_URL:
+        raise RuntimeError("Bulk queue is not configured")
+    jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
+    chunks = [recipients[i:i+CHUNK_SIZE] for i in range(0, len(recipients), CHUNK_SIZE)]
+    for chunk_idx, chunk in enumerate(chunks):
+        state = bulk_jobs.norm(jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True)
+                               .get('Item', {}).get('status'))
+        if state not in bulk_jobs.JOB_RUNNABLE:
+            raise RuntimeError("Job left runnable state while enqueueing")
+        message = {
+            'jobId': job_id, 'chunkIndex': chunk_idx,
+            'recipients': [{'recipientId': bulk_jobs.recipient_id(job_id, chunk_idx * CHUNK_SIZE + offset)}
+                           for offset in range(len(chunk))],
+        }
+        send_kwargs = {'QueueUrl': BULK_QUEUE_URL, 'MessageBody': json.dumps(message)}
+        if '.fifo' in BULK_QUEUE_URL:
+            send_kwargs['MessageGroupId'] = job_id
+        sqs.send_message(**send_kwargs)
+    bulk_jobs.mark_job(jobs_table, job_id, bulk_jobs.JOB_IN_PROGRESS, int(time.time()), {bulk_jobs.JOB_PENDING})
 
 
 def _get_recipient_stats(job_id: str) -> Dict[str, int]:
