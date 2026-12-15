@@ -35,6 +35,7 @@ import Button from '../../../components/ui/Button';
 import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
+import StatusBadge, {type StatusTone} from '../../../components/ui/StatusBadge';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -44,18 +45,13 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; serv
 
 const PER_PAGE = 25;
 
-// Paint drawn from the repo's own semantic scale: --success, --warning, --danger.
-const PAID: Record<string, { bg: string; fg: string }> = {
-  captured: { bg: '#f0fdf4', fg: '#15803d' },
-  paid: { bg: '#f0fdf4', fg: '#15803d' },
-  pending: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
-  failed: { bg: '#f5f5f5', fg: '#1f2937' },
-  refunded: { bg: '#eff6ff', fg: '#1d4ed8' },
-  cancelled: { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' },
+const PAYMENT_TONES: Record<string,StatusTone> = {
+  captured:'success',paid:'success',pending:'pending',failed:'failed',refunded:'info',cancelled:'neutral',
 };
-
-const paint = ( s?: string ) =>
-  PAID[ ( s || '' ).toLowerCase() ] || { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' };
+function paymentTone(status?:string):StatusTone {
+  const key = (status || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PAYMENT_TONES,key) ? PAYMENT_TONES[key] : 'neutral';
+}
 
 /** Preserve stored amounts; null, blank and non-finite values are not zero. */
 function storedAmount(value: unknown): number | null {
@@ -392,14 +388,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
               </>
             ) },
             { key: 'total', header: 'Total', align: 'end', cellClassName: 'ir-total', render: ( inv ) => money( inv.total, inv.currency ) },
-            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => {
-              const p = paint( inv.paymentStatus );
-              return (
-                <span className="ir-badge" style={ { background: p.bg, color: p.fg } }>
-                  { inv.paymentStatus || 'unknown' }
-                </span>
-              );
-            } },
+            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => (
+              <StatusBadge tone={paymentTone(inv.paymentStatus)}>{inv.paymentStatus || 'unknown'}</StatusBadge>
+            ) },
             { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
             { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
             { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
@@ -467,10 +458,6 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         .ir-muted{color:rgba(0,0,0,.54);font-size:var(--text-sm)}
         .ir-when,:global(.ir-table .ir-when){color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
         .ir-state,:global(.ir-table .ir-state){text-align:center;padding:40px;color:rgba(0,0,0,.54)}
-        .ir-badge{
-          display:inline-flex;align-items:center;padding:4px 12px;border-radius:50px;
-          font-size:var(--text-sm);font-weight:600;text-transform:capitalize;
-        }
         .ir-pill{
           font-family:inherit;font-size:var(--text-sm);font-weight:500;color:rgba(0,0,0,.898);
           background:#fff;border:2px solid var(--border);border-radius:50px;

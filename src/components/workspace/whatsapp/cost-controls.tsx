@@ -40,7 +40,7 @@ const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } 
 
     const flags = data?.flags || {};
     const meta = data?.meta || {};
-    const enabledCount = Object.values( flags ).filter( Boolean ).length;
+    const enabledCount = Object.values( flags ).filter( value => value === true ).length;
 
     const content = (
         <div style={ { maxWidth: 860, margin: '0 auto', padding: 16 } }>
@@ -76,8 +76,8 @@ const CostControls: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                     <Table<any> ariaLabel="Cost control flags" keyField="name" data={ Object.keys( flags ).map( name => ( { name } ) ) } columns={ [
                         { key: 'name', header: 'Flag', render: ( { name }: any ) => <span style={ { fontFamily: 'monospace', fontSize: 'var(--text-xs)' } }>{ name }</span> },
                         { key: 'service', header: 'Service', render: ( { name }: any ) => meta[ name ]?.service || '—' },
-                        { key: 'risk', header: 'Cost risk', render: ( { name }: any ) => <RiskBadge level={ meta[ name ]?.risk || 'medium' } /> },
-                        { key: 'state', header: 'State', render: ( { name }: any ) => <FeatureFlagBadge name={ name.replace( 'ENABLE_', '' ) } enabled={ !!flags[ name ] } /> },
+                        { key: 'risk', header: 'Cost risk', render: ( { name }: any ) => <RiskBadge level={ meta[ name ]?.risk } /> },
+                        { key: 'state', header: 'State', render: ( { name }: any ) => <FeatureFlagBadge name={ name.replace( 'ENABLE_', '' ) } enabled={ typeof flags[ name ] === 'boolean' ? flags[ name ] : undefined } /> },
                     ] } />
                 ) }
                 <p style={ { fontSize: 'var(--text-xs)', color: '#888', marginTop: 12 } }>

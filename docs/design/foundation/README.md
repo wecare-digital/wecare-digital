@@ -58,6 +58,12 @@ Owner-approved 10 December 2026 (Option B): the canonical PolicyDetails native d
 
 Owner-selected direction: Option 4 (unified tonal surfaces with contextual purpose labels and compact tool names) with the existing five-colour Shop palette on labels and circular icons. Search is the first control, all tabs stay in a single native horizontally scrollable row, and only the selected tab receives the full palette tint. See [V14 acceptance and integration](v14-control-shelf.md). The approved component is included in Activities, MatterCount and the provider-free design reference. Deployed acceptance is recorded separately.
 
+## 15 December shared foundation continuation
+
+Source changes: single-field Auth uses a 400px maximum, the existing connected tonal label (no repeated placeholder), and shared checking feedback with a finite lime perimeter pulse; Vault keeps its compact 560px maximum and customer details retain 720px. Reduced-motion and forced-colour behavior remains explicit. StatusBadge is the shared presentation primitive for migrated WhatsApp, SEO and ledger statuses; missing risk, flag and invoice information is not inferred as a confirmed value. Workspace Table reuses Checkbox and preserves caller-provided cell styles and accessibility names. Product SEO metrics reuse WorkspaceMetricGrid. The shared outcome predicate rejects explicit false and ok:false results; retry captures the attempted callback (callers must capture immutable input). CSS/TS delivery status values are checked for parity. Existing design reference specimens demonstrate real shared components with synthetic values.
+
+Not a claim of complete platform migration: V15 data provenance and result families, remaining card/status consumers, server-wide search, complete journey contracts, overlay reconciliation and native/assistive technology acceptance remain open. Preserve source rights, owner checks, explicit provider acknowledgement and the closure gates in docs/continuity/BLOCKERS.md. Exact-release Cloud QA is required separately.
+
 ## Regenerate visual QA on demand
 
 Generated QA screenshots are disposable. Generate fresh evidence from the exact revision when needed.
