@@ -99,7 +99,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     } finally { busy.current = false; }
   };
 
-  if ( loading ) return <p role="status">Checking service availability…</p>;
+  if ( loading ) return <p data-public-task-frame="checking" role="status">Checking service availability…</p>;
   if ( !available ) return <>{ preview }</>;
   if ( phase === 'saved' ) return <div className="osf-fields">
     <p role="status">{ track ? 'Your tracking request has been received and linked for review.' : referral ? 'Your referral has been shared privately with our team.' : 'Thank you for sharing your idea with our team.' }</p>
@@ -115,7 +115,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
       onCancel={ () => { setPhase( 'edit' ); setNotice( '' ); } } />
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
-  return <form className="osf-fields" onSubmit={ submit }>
+  return <form className="osf-fields" data-public-task-frame={ phase === 'pending' ? 'checking' : 'idle' } onSubmit={ submit }>
     { track ? <p className="osf-copy">Add any tracking reference or delivery details you have.</p>
       : referral ? <fieldset className="osf-fields" disabled={ locked }>
         <p className="osf-copy">Share details only with the person&apos;s permission. Submitting a referral does not sign anyone up for marketing or automatically send a message.</p>

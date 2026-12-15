@@ -506,7 +506,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable } windowExpired={ windowExpired }
           recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
           onCheckPayment={ automaticReadExpired ? () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } : undefined } />
-      </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" aria-label={ config.title }>
+      </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" data-public-task-frame={ unavailable ? 'idle' : 'checking' } aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
         { unavailable && <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }

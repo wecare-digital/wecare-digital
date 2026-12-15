@@ -108,7 +108,7 @@ function SubscribeForm ( { token, onExpired, onClose, orderNumber, editing = fal
     return () => controller.abort();
   }, [ token, revision ] );
   const title = editing ? 'Customer Information' : 'Subscribe';
-  return <OrderServiceFrame title={ title } orderNumber={ orderNumber } heading={ state === 'saved' ? 'Details saved' : title }
+  return <OrderServiceFrame title={ title } orderNumber={ orderNumber } checking={ state === 'loading' } heading={ state === 'saved' ? 'Details saved' : title }
     description={ state === 'saved' ? 'You can now use your saved details across WECARE.DIGITAL services.' : editing ? 'Review and update your customer details.' : 'Save your details once for faster service on WECARE.DIGITAL.' }>
     { state === 'loading' && <p role="status">Checking your profile…</p> }
     { state === 'error' && <p role="alert">Your profile could not be loaded.</p> }

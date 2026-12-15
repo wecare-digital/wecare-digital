@@ -182,7 +182,7 @@ export default function AppointmentPlanner (): React.ReactElement {
       onChange={ value => { if ( choices.includes( value ) ) update( key, value ); } } />
   );
 
-  return <section className={ `${styles.planner} public-auth-task-container` } aria-labelledby="ay-title">
+  return <section className={ `${styles.planner} public-auth-task-container` } data-public-task-frame={ busy ? 'checking' : 'idle' } aria-labelledby="ay-title">
     <p className={ styles.eyebrow }>Arogya Yatra · hospital assistance</p>
     <h2 id="ay-title">Submit an appointment request</h2>
     <p>Tell us the hospital and care you are looking for. Choose Apollo, name another hospital, or ask WECARE to help you choose.</p>
