@@ -33,16 +33,24 @@ Owner decision (15 Dec 2026): keep three permanent buckets and consolidate opera
 | Credential backups (4 versions → 6 objects) | 4 | 0 | 0 (SHA-256, KMS key, metadata) | 138,584 |
 | Maintenance reports | 1 | 0 | 0 (ETag) | 1,211 |
 
-## Retirement
+## Retirement (complete)
 | Bucket | Status |
 |---|---|
-| `wecare-credential-backups-775261844268` | Deleted 2026-12-15 (4 versions removed) |
-| `wecare-maintenance-reports-775261844268` | Deleted 2026-12-15 (1 version removed) |
-| `wecare-cloudtrail-775261844268` | Lifecycle `retire-expire-all-20261215` set; bucket delete after it is empty (1–3 days). Remove that rule to cancel. |
-| `wecare-home-fallback-logbucket-zl8wltb0on7s` | Same as above |
+| `wecare-credential-backups-775261844268` | Deleted 2026-12-15 00:28 UTC (4 versions removed after verified copy) |
+| `wecare-maintenance-reports-775261844268` | Deleted 2026-12-15 00:28 UTC (1 version removed after verified copy) |
+| `wecare-home-fallback-logbucket-zl8wltb0on7s` | Deleted 2026-12-15 00:44 UTC by a parallel root session, after the per-object verification above |
+| `wecare-cloudtrail-775261844268` | Deleted by a parallel root session; absent at 01:2x UTC |
 
-## Known consequence
-CloudTrail digest files record the original bucket and key of each log file. `aws cloudtrail validate-logs` therefore cannot validate the copied history (before 2026-12-15T00:11Z) at its new location. The copies are byte-identical (ETag and size verified per object). Validation works for logs delivered after the switch.
+The account now has exactly three buckets. The four temporary `expire-misprefixed-*` lifecycle rules were removed after their prefixes were emptied directly (77,240 CloudTrail and 8,261 home-fallback `//` copies permanently deleted); `wecare-digital-get` is back to eight rules.
+
+## CloudTrail history reset (owner decision, 2026-12-15)
+The owner chose to start CloudTrail integrity fresh rather than keep history that `validate-logs` cannot check.
+- Permanently deleted all 77,240 copied pre-switch log and digest files (identified by the `SHA256` checksum the copy job added; native CloudTrail deliveries carry `CRC64NVME`). The source bucket is also gone, so CloudTrail history before 2026-12-15T00:11Z now exists only in CloudTrail's 90-day console Event history.
+- Kept 197 native deliveries from 00:12 UTC onward.
+- Log-file validation was switched off and on at about 01:25 UTC to start a new digest chain. Logs delivered between 00:12 and the reset are kept but are not covered by a digest. Everything delivered after the reset is covered by the new chain; the first digest arrives within about an hour.
+
+## Earlier consequence (superseded by the reset)
+Digest files record each log file's original bucket and key, so the copied history could not be validated at the new location. Resolved by the reset above.
 
 ## Producers switched in source
 `scripts/provision_cloudtrail.py` (trail-only; verifies, never writes, the shared bucket policy and lifecycle), `scripts/secrets_backup.py`, `scripts/export_cognito_users.py`, `scripts/txt_source_healthcheck.py`, `scripts/maintenance_report.py` (+ test). An unidentified writer placed `dlq-archive/2026-12-14/…` in the maintenance bucket on 2026-12-14; it is not in this repository. If it runs again after the bucket is deleted, it will fail rather than write elsewhere.
