@@ -63,6 +63,7 @@ MANIFEST: dict[str, dict] = {
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
+    "stack-wecare-url-shortener": {"verify_only": True, "probe": api_probe("/links")},
 }
 
 # Actions the shared role grants that a migrated function must no longer have.
@@ -109,9 +110,24 @@ def conversation_meta_policy() -> dict:
     ]}
 
 
+def shortener_policy() -> dict:
+    links = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ShortLinksTable"
+    clicks = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-LinkClicksTable"
+    logs = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/stack-wecare-url-shortener"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "LinkLifecycle", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"], "Resource": links},
+        {"Sid": "LinkClicks", "Effect": "Allow", "Action": ["dynamodb:Query", "dynamodb:PutItem"], "Resource": clicks},
+        {"Sid": "StaffRoleLookup", "Effect": "Allow", "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"], "Resource": STAFF_POOL},
+        {"Sid": "OwnLogGroup", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": logs + ":*"},
+        {"Sid": "XRayWrite", "Effect": "Allow", "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"},
+    ]}
+
+
 def policy_for(fn: str) -> dict:
     if fn == "wecare-payments-read":
         return payment_reader_policy()
+    if fn == "stack-wecare-url-shortener":
+        return shortener_policy()
     if fn == "wecare-conversation-meta":
         return conversation_meta_policy()
     group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}"
@@ -175,7 +191,7 @@ def verify_deployed(fn: str) -> bool:
         return False
     expected_trust = ({"Version": "2012-10-17", "Statement": [
         {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]}
-        if fn in ("wecare-payments-read", "wecare-conversation-meta") else trust())
+        if fn in ("wecare-payments-read", "wecare-conversation-meta", "stack-wecare-url-shortener") else trust())
     if role.get("AssumeRolePolicyDocument") != expected_trust:
         return False
     inline = iam.list_role_policies(RoleName=name)
@@ -207,6 +223,11 @@ def verify_deployed(fn: str) -> bool:
         audit = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"
         denies += [(action, meta) for action in ("dynamodb:DeleteItem", "dynamodb:DeleteTable", "dynamodb:UpdateTable")]
         denies += [(action, audit) for action in ("dynamodb:GetItem", "dynamodb:Scan", "dynamodb:UpdateItem", "dynamodb:DeleteItem")]
+    if fn == "stack-wecare-url-shortener":
+        links = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ShortLinksTable"
+        clicks = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-LinkClicksTable"
+        denies += [(action, links) for action in ("dynamodb:DeleteItem", "dynamodb:DeleteTable")]
+        denies += [(action, clicks) for action in ("dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Scan", "dynamodb:DeleteTable")]
     for action, resource in denies:
         response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                   ResourceArns=[resource])

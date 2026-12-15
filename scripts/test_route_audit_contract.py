@@ -92,6 +92,26 @@ class RouteAuditContract(unittest.TestCase):
             actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
             self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:")) or a == "*" for a in actions))
 
+    def test_shortener_policy_has_no_hard_delete_or_cross_service_grants(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "shortener_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<shortener-policy>", "exec"), ns)
+        st = {s["Sid"]: s for s in ns["shortener_policy"]()["Statement"]}
+        self.assertEqual(set(st), {"LinkLifecycle", "LinkClicks", "StaffRoleLookup", "OwnLogGroup", "XRayWrite"})
+        self.assertEqual(st["LinkLifecycle"]["Action"], ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"])
+        self.assertTrue(st["LinkLifecycle"]["Resource"].endswith(":table/stack-wecare-digital-ShortLinksTable"))
+        self.assertEqual(st["LinkClicks"]["Action"], ["dynamodb:Query", "dynamodb:PutItem"])
+        self.assertTrue(st["LinkClicks"]["Resource"].endswith(":table/stack-wecare-digital-LinkClicksTable"))
+        self.assertEqual(st["StaffRoleLookup"]["Resource"], "staff-pool-fixture")
+        self.assertEqual(st["StaffRoleLookup"]["Action"], ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"])
+        self.assertTrue(st["OwnLogGroup"]["Resource"].endswith(":/aws/lambda/stack-wecare-url-shortener:*"))
+        for statement in st.values():
+            self.assertEqual(statement["Effect"], "Allow")
+            self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:", "dynamodb:Delete")) or a == "*" for a in statement["Action"]))
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"
