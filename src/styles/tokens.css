@@ -237,6 +237,10 @@
   --public-search-inset-shadow: inset 0 1px 3px rgba(0,0,0,.10);
   --public-search-field-surface: #f3f9e0;
   --public-search-active-surface: #ebf5d2;
+  /* Discovery rows are distinct from the focused input. Reuse existing colours. */
+  --public-search-result-surface: var(--public-bg);
+  --public-search-result-active-surface: var(--public-field-label-surface);
+  --public-search-result-divider: var(--public-card-hairline);
   --public-home-surface: var(--public-lime-tint);
   --public-home-surface-border: 2px solid var(--public-brand-lime);
   --public-home-surface-radius: 14px;

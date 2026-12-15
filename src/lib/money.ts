@@ -47,7 +47,9 @@ export function storedCurrencyKey(value:unknown):string {
 export function formatStoredMajorCurrency(amount:unknown,currency:unknown):string {
   const value=storedMajorAmount(amount),code=storedCurrencyKey(currency);
   if(value===null||code==='Unknown currency') return '—';
-  try{return new Intl.NumberFormat('en-IN',{style:'currency',currency:code,maximumFractionDigits:2}).format(value)}
-  catch{return `${code} ${value.toFixed(2)}`}
+  // Let the currency's standard minor-unit precision govern display (JPY 0,
+  // INR 2, KWD 3). Never force every currency into a two-decimal representation.
+  try{return new Intl.NumberFormat('en-IN',{style:'currency',currency:code}).format(value)}
+  catch{return '—'}
 }
 export default formatPaiseINR;

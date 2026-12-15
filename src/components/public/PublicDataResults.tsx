@@ -20,9 +20,7 @@ export type PublishedResults =
 
 /** Present authorized public values only. No provider requests or external actions. */
 export default function PublicDataResults(props:{data:PublishedResults;title:string}) {
-  return <div data-public-task-frame={props.data.state==='loading'?'checking':'idle'} data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
-    <PublicDataContent {...props}/>
-  </div>;
+  return <PublicDataContent {...props}/>;
 }
 function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
   const [page,setPage]=useState(1);
@@ -37,20 +35,32 @@ function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
     : <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
   const pages=Math.max(1,Math.ceil(data.records.length/10));
   const current=Math.min(page,pages);
+  const first=(current-1)*10+1,last=Math.min(current*10,data.records.length);
   return <section aria-label={title+' results'} data-public-data-results="" data-result-state={data.state}>
     {incomplete&&<div role="status" className="pdr-coverage"><StatusBadge tone="pending">{data.state==='partial'?'Partial results':'Stale results'}</StatusBadge><p>{data.message}</p></div>}
-    <p className="pdr-count">{data.records.length} {data.records.length===1?'record':'records'}{incomplete?' shown':''}</p>
+    <p className="pdr-count" role="status">{pages>1
+      ? `Showing ${first}–${last} of ${data.records.length} loaded records`
+      : `${data.records.length} ${data.records.length===1?'record':'records'}${incomplete?' shown':''}`}</p>
     <ul className="pdr-list">{data.records.slice((current-1)*10,current*10).map(record=><li key={record.id}>
       <h3>{record.title}</h3>
       {record.summary&&<p>{record.summary}</p>}
       <FieldTable label={record.title+' details'} fields={record.fields}/>
-      <ActionDisclosure summary="Source information" size="sm">
-        {record.provenance.length?<FieldTable label="Data provenance" fields={record.provenance}/>:<p>Source information is unavailable.</p>}
-      </ActionDisclosure>
+      {record.provenance.length ? <>
+        <dl className="pdr-source" aria-label="Source and coverage">
+          {record.provenance.filter((field,index)=>index===0||/^(reporting year|reference year|data status|coverage|last updated|published|reporting period)$/i.test(field.label)).map((field,index)=><div key={index}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}
+        </dl>
+        <ActionDisclosure summary="Source information" size="sm">
+          <FieldTable label="Data provenance" fields={record.provenance}/>
+        </ActionDisclosure>
+      </> : <p className="pdr-source">Source information is unavailable.</p>}
     </li>)}</ul>
     {pages>1&&<Pagination currentPage={current} totalPages={pages} onPageChange={setPage} ariaLabel="Published result pages"/>}
     <style jsx>{`
-      .pdr-count{font-size:var(--public-supporting-size);color:var(--public-muted)}
+      .pdr-count,.pdr-source{font-size:var(--public-supporting-size);color:var(--public-muted)}
+      .pdr-source{display:grid;gap:var(--space-2);margin:var(--space-3) 0;overflow-wrap:anywhere}
+      .pdr-source div{display:grid;gap:var(--space-1)}
+      .pdr-source dt{font-weight:600}
+      .pdr-source dd{margin:0}
       .pdr-coverage{padding:var(--space-3);border:1px solid var(--public-hairline);border-radius:var(--public-outlined-radius);background:var(--public-status-neutral-surface)}
       .pdr-coverage p{margin:var(--space-2) 0 0;font-size:var(--public-supporting-size)}
       .pdr-list{list-style:none;padding:0;margin:0;display:grid;gap:var(--space-3)}

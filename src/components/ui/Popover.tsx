@@ -207,6 +207,8 @@ const Popover: React.FC<PopoverProps> = ( {
         const onKeyDown = ( e: KeyboardEvent ) => {
             if ( e.key === 'Escape' ) {
                 if ( e.defaultPrevented || e.isComposing ) return;
+                // The open picker consumes Escape before other window handlers.
+                e.preventDefault();
                 onDismiss( 'escape' );
                 // Focus returns to the anchor. Nothing else can hold it: DOM focus never
                 // enters the panel, so without this the operator is dropped on <body>.

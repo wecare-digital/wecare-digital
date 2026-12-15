@@ -115,44 +115,8 @@
   transform: none;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0,1fr));
-  gap: 13px;
-  margin-bottom: 24px;
-}
-
-.statCard {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  padding: 18px 21px;
-  border: 1px solid var(--ws-hairline, #e8e8e5);
-  border-radius: 13px;
-  background: var(--ws-paper, #fff);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(35,35,35,.035));
-}
-
-.statCard > span {
-  color: var(--ws-muted, #787774);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.statCard > strong {
-  color: var(--ws-ink, #262626);
-  font-size: clamp(24px, 2.5vw, 33px);
-  line-height: 1.2;
-  font-weight: 730;
-  letter-spacing: -.8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.statCard > small {
-  color: var(--ws-muted, #787774);
-  font-size: 11px;
-  line-height: 1.5;
-}
+.stats {display:grid;justify-items:start;gap:var(--space-3);margin-bottom:var(--space-6)}
+.stats > :global([data-workspace-metric-grid]){width:100%;margin:0}
 
 .directory {
   border: 1px solid var(--ws-hairline, #e8e8e5);
@@ -642,8 +606,6 @@
     grid-template-columns: minmax(180px,1.7fr) minmax(155px,1.4fr) minmax(87px,.75fr);
   }
   .listHeading > :nth-child(4), .addressCell { display: none; }
-  .stats { gap: 9px; }
-  .statCard { padding: 14px; }
 }
 
 @media (max-width: 600px) {
@@ -653,11 +615,6 @@
   .description { font-size: 12px; }
   .headingButtons { width: 100%; }
   .headingButtons .primaryButton { flex: 1 1 auto; }
-  .stats { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 7px; margin-bottom: 14px; }
-  .statCard { padding: 12px 10px; gap: 5px; border-radius: 10px; }
-  .statCard > span { font-size: 10px; min-height: 24px; }
-  .statCard > strong { font-size: 24px; }
-  .statCard > small { font-size: 9px; min-height: 28px; }
   .directory { border-radius: 12px; }
   .toolbar { padding: 13px 12px 11px; gap: 10px; }
   .searchBox { height: 44px; padding: 0 11px; }
@@ -713,7 +670,6 @@
 
 @media (max-width: 360px) {
   .tab, .activeTab { font-size: 9px; padding-left: 5px; padding-right: 5px; }
-  .statCard > strong { font-size: 21px; }
   .updatedCell > span { max-width: 55px; white-space: normal; text-align: right; }
   .detailFields { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
 }
@@ -727,41 +683,6 @@
 /* Bulk quality review: a deliberately selected, confirm-gated action.
  * Layout is appended after existing page breakpoints so iOS / Android rules stay explicit.
  */
-.statAction {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  width: 100%;
-  padding: 18px 21px;
-  border: 1px solid var(--ws-hairline, #e8e8e5);
-  border-radius: 13px;
-  background: var(--ws-paper, #fff);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(35,35,35,.035));
-  color: var(--ws-ink, #262626);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-.statAction > span {
-  color: var(--ws-muted, #787774);
-  font-size: 12px;
-  font-weight: 600;
-}
-.statAction > strong {
-  font-size: clamp(24px, 2.5vw, 33px);
-  font-weight: 730;
-  letter-spacing: -.8px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.statAction > small { color: var(--ws-muted, #787774); font-size: 11px; line-height: 1.5; }
-.statAction:hover:not(:disabled) {
-  background: var(--ws-selected, #eaf0e7);
-  border-color: var(--ws-green, #24533b);
-}
-.statAction:focus-visible { outline: 2px solid var(--ws-green, #24533b); outline-offset: 2px; }
-.statAction:disabled { opacity: .55; cursor: not-allowed; }
-
 .cleanupInfo {
   display: flex;
   gap: 15px;
@@ -802,13 +723,8 @@
 .tab:disabled, .activeTab:disabled { cursor: not-allowed; opacity: .6; }
 
 @media (max-width: 860px) {
-  .statAction { padding: 14px; }
 }
 @media (max-width: 600px) {
-  .statAction { padding: 12px 10px; gap: 5px; border-radius: 10px; }
-  .statAction > span { font-size: 10px; min-height: 24px; }
-  .statAction > strong { font-size: 24px; }
-  .statAction > small { font-size: 9px; min-height: 28px; }
   .tabs { flex-wrap: wrap; justify-content: flex-start; gap: 3px; }
   .tab, .activeTab { padding: 9px 10px; font-size: 11px; min-width: 0; min-height: 40px; }
   .cleanupInfo { flex-direction: column; align-items: stretch; gap: 10px; padding: 13px 12px; }
@@ -827,11 +743,9 @@
   .bulkActions > button { width: 100%; white-space: normal; min-height: 48px; line-height: 1.25; }
 }
 @media (max-width: 360px) {
-  .statAction > strong { font-size: 21px; }
   .tab, .activeTab { font-size: 10px; padding-left: 8px; padding-right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .statAction { transition: none; }
 }
 
 /* A focused search has a contrasting inner indicator rather than a dark frame. */

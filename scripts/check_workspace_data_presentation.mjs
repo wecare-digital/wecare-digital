@@ -62,11 +62,14 @@ assert.match(metrics,/<dt[^>]*>Billed<\/dt><dd[^>]*>123,456\.78<\/dd>/);
 assert.match(metrics,/—/);
 const read=p=>readFileSync(p,'utf8');
 const css=read('src/styles/workspace-shell.css');
-assert.ok(has(css, '[data-workspace-metric-grid]'));
+const gridSource=read('src/components/ui/WorkspaceMetricGrid.tsx');
+assert.ok(has(gridSource,'[data-workspace-metric-grid]{')&&has(gridSource,'[data-workspace-metric-card]{')&&has(gridSource,'@media(max-width:480px)'),'Both staff shells use component-owned metric styling');
+assert.ok(!css.includes('data-workspace-metric-grid'),'Metric styling must not depend on the removable Workspace-only sheet');
 assert.ok(has(css, '[data-workspace-table-region] > table[data-workspace-table]'));
 assert.ok(has(css, 'button[data-workspace-page-action][type=button][aria-label]'));
 const {public:publicCss,workspace:staffCss}=require('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
-for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','data-workspace-page-action']){
+assert.ok(!publicCss.includes('data-workspace-metric-grid')&&!staffCss.includes('data-workspace-metric-grid'),'Component-owned grid CSS stays out of global stylesheet variants');
+for(const marker of ['data-workspace-table-frame','data-workspace-page-action']){
  assert.ok(!publicCss.includes(marker),'Workspace marker leaked into public CSS: '+marker);
  assert.ok(has(staffCss, marker),'Missing staff stylesheet marker: '+marker);
 }
@@ -85,6 +88,15 @@ const tableTags=jsxTags('src/components/ui/Table.tsx');
 assert.ok(tableTags.includes('Checkbox')&&!tableTags.includes('input'),'Table selection must use shared Checkbox');
 const archTags=jsxTags('src/components/workspace/platform/SystemArchitecture.tsx');
 assert.ok(archTags.includes('WorkspaceMetricGrid'),'Reference inventory metrics use the shared grid');
+const customerTags=jsxTags('src/components/ws/customers/CustomerList.tsx');
+assert.ok(customerTags.includes('WorkspaceMetricGrid'),'WS customer directory uses shared metric definitions');
+const customerSource=read('src/components/ws/customers/CustomerList.tsx');
+assert.ok(has(customerSource,'request !== loadRevision.current')&&has(customerSource,'request === loadRevision.current'),'Customer refresh discards stale results');
+assert.match(render(Grid,{ariaLabel:'Coverage',metrics:[{label:'Loaded',value:0,detail:'Loaded records only'}]}),/data-workspace-metric-detail=""[^>]*>Loaded records only/);
+const Service=component('ServiceDataState','service');
+const noRows=render(Service,{loading:false,empty:true,partial:true,partialLabel:'Coverage not established',emptyLabel:'No reviews'});
+assert.match(noRows,/Incomplete results/);assert.match(noRows,/Coverage not established/);assert.doesNotMatch(noRows,/No reviews/);
+assert.match(render(Service,{loading:true,empty:false}),/aria-label="Loading records"/);
 const Results=component('PublicDataResults','public');
 const record={id:'fixture',title:'Synthetic record',fields:[{label:'Amount',value:'0'}],provenance:[]};
 for(const state of ['partial','stale']){
@@ -96,6 +108,10 @@ for(const state of ['partial','stale']){
 }
 assert.match(render(Results,{title:'Fixture',data:{state:'unavailable',message:'Publisher unavailable'}}),/Publisher unavailable/);
 assert.match(render(Results,{title:'Fixture',data:{state:'empty'}}),/No matching results/);
+const many=Array.from({length:11},(_,i)=>({...record,id:'r'+i,provenance:[{label:'Publisher',value:'Synthetic publisher'},{label:'Reporting year',value:'2011'}]}));
+const firstPage=render(Results,{title:'Fixture',data:{state:'ready',records:many}});
+assert.match(firstPage,/Showing 1–10 of 11 loaded records/);
+assert.match(firstPage,/<dl[^>]+aria-label="Source and coverage"/);assert.match(firstPage,/Synthetic publisher/);
 const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
 for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(has(invoices, exact),exact);
 assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');
