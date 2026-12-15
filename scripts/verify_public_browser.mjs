@@ -779,7 +779,7 @@ try {
             const focusedCheckout = ['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''));
             assert.equal(await page.locator('footer.ft-footer').count(), focusedCheckout ? 0 : 1, name + ': shared footer');
             assert.equal(await page.locator('.public-share').count(), focusedCheckout ? 0 : 1, name + ': shared action rail');
-            assert.equal(await page.locator('details.wc-policy').count(), focusedCheckout ? 0 : 1, name + ': policy count');
+            assert.equal(await page.locator('details.wc-policy').count(), focusedCheckout || new URL(page.url()).pathname === '/' ? 0 : 1, name + ': policy count');
             if (!focusedCheckout) {
               const chrome = await page.evaluate(() => ({
                 insets: [...document.querySelectorAll('.public-action-tail,.ft-in')].map(el => [getComputedStyle(el).paddingLeft,getComputedStyle(el).paddingRight]),
@@ -942,11 +942,12 @@ try {
           if (['/checkout','/orders'].includes(new URL(page.url()).pathname.replace(/\/$/, ''))) {
             assert.equal(await page.locator('details.wc-policy,footer.ft-footer,.public-share,.wc-langbar').count(),0,name + ': focused checkout tail');
           } else {
-            // Public content pages retain their shared policy and footer.
+            // Home alone omits the ordinary public disclosure; shared footer remains.
             const policies = page.locator('details.wc-policy');
-            assert.equal(await policies.count(), 1,
+            const home = new URL(page.url()).pathname === '/';
+            assert.equal(await policies.count(), home ? 0 : 1,
               name + ': missing or duplicate Policy details');
-            {
+            if (!home) {
               assert.equal((await policies.locator('summary').innerText()).trim(), 'Policy details',
                 name + ': incorrect policy summary');
               const policySummary=policies.locator('summary');

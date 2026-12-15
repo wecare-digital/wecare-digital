@@ -199,9 +199,8 @@ const BLOG_POST_POLICY: PublicPolicyCopy = {
 
 
 export function publicPolicyDetailsForRoute( pathname: string ): PublicPolicyCopy | null {
-  // The compact Home notice uses route-specific rows only. A redirect-only 404 has no content policy.
-  if ( pathname === '/' ) return { shipping: '', returns: '', refunds: '', disclaimer: '' };
-  if ( pathname === '/404' ) return null;
+  // Home has no Policy details disclosure. The redirect-only 404 has no content policy.
+  if ( pathname === '/' || pathname === '/404' ) return null;
   if ( pathname === '/shop/[slug]' || EMBEDDED_POLICY_ROUTES.has( pathname ) ) return null;
 
   if (

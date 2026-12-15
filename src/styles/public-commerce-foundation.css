@@ -259,6 +259,9 @@
   width:min(100%,var(--public-task-measure)); max-width:100%; min-width:0; margin:0;
   align-self:flex-start;
 }
+.public-auth-task-container[data-public-task-size="compact"] {
+  --public-task-measure: var(--public-compact-task-measure);
+}
 :is(.public-auth-task-container,.public-unboxed-layout),
 :root:has([data-public-auth-button-theme="active"]) :is(.public-auth-task-container,.public-unboxed-layout) {
   padding:0;
