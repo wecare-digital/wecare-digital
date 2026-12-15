@@ -372,7 +372,7 @@ const InboxView: React.FC = () => {
 
             { canSend ? (
               <form
-                className="ib-composer"
+                className="ib-composer" data-public-task-frame={ sending ? 'checking' : 'idle' } data-public-task-frame-inset="inside"
                 onSubmit={ e => { e.preventDefault(); void send(); } }
               >
                 <input

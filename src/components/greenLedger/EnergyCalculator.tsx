@@ -192,7 +192,7 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
+      <form className="gl-form gl-no-print public-unboxed-layout" data-public-task-frame="idle" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading">
         <p className="gl-hint">A blank field makes only the results that need it UNKNOWN. Enter 0 only for a measured or stated zero.</p>
 
         { errors.length > 0 ? (

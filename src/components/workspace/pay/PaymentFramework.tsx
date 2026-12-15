@@ -63,7 +63,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
   }, [section, refresh]);
 
   return (
-    <section className="pf" aria-labelledby="pf-title" aria-busy={loading}>
+    <section className="pf" data-public-task-frame={ loading ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-labelledby="pf-title" aria-busy={loading}>
       <header className="pf-head">
         <div>
           <p className="pf-kicker">{LABELS[section]} / FRAMEWORK</p>

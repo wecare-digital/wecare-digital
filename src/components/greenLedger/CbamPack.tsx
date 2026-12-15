@@ -193,7 +193,7 @@ const CbamPackTool: React.FC<{initialForm?:CbamForm;onPrepareRecord?: (record:Re
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-cbam">
+      <form className="gl-form gl-no-print public-unboxed-layout" data-public-task-frame="idle" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-cbam">
         <h2 id="gl-form-heading-cbam" tabIndex={ -1 } ref={ formHeadingRef }>Your data</h2>
         <p className="gl-hint">Every field is optional. A blank field is listed as UNKNOWN with what to collect. Use plain digits and a point for decimals, for example 1250 or 0.5. Dates are written YYYY-MM-DD.</p>
 
