@@ -42,6 +42,36 @@ rm -f "$work/qa-jobs.json" "$work/private-build-evidence.json"
 # Strip AWS credentials before dependency installation or browser tests.
 unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_CONTAINER_CREDENTIALS_RELATIVE_URI AWS_CONTAINER_CREDENTIALS_FULL_URI AWS_CONTAINER_AUTHORIZATION_TOKEN AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
 export AWS_EC2_METADATA_DISABLED=true
+
+# Fail closed before installing tools if the public deployment does not match
+# private evidence. Brief retries tolerate normal CDN propagation. Do not
+# print build identities, page HTML, response bodies or credentials.
+cat > qa-home-identity.mjs <<'HOME_IDENTITY_JS'
+export function classifyHomeIdentity(html, expectedBuildId) {
+  const data=[...html.matchAll(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/gi)];
+  if(data.length!==1) return 'HOME_BUILD_ID_MISSING_OR_DUPLICATE';
+  let actual;
+  try { actual=JSON.parse(data[0][1])?.buildId; }
+  catch { return 'HOME_BUILD_ID_INVALID'; }
+  return actual===expectedBuildId ? 'MATCH' : 'HOME_BUILD_ID_MISMATCH';
+}
+HOME_IDENTITY_JS
+node --input-type=module <<'PREFLIGHT_JS'
+import {classifyHomeIdentity} from './qa-home-identity.mjs';
+const evidence=JSON.parse(process.env.PUBLIC_QA_EVIDENCE_JSON||'null');
+let reason='HOME_PREFLIGHT_UNAVAILABLE';
+for(let attempt=0;attempt<3;attempt++){
+  try{
+    const r=await fetch('https://wecare.digital/',{redirect:'error',signal:AbortSignal.timeout(12000)});
+    if(r.status!==200){reason='HOME_HTTP_STATUS';await r.body?.cancel();}
+    else{reason=classifyHomeIdentity(await r.text(),evidence.buildId);}
+    if(reason==='MATCH')break;
+  }catch{reason='HOME_PREFLIGHT_UNAVAILABLE';}
+  if(attempt<2)await new Promise(resolve=>setTimeout(resolve,5000));
+}
+console.log('QA_PREFLIGHT '+JSON.stringify({status:reason==='MATCH'?'PASS':'FAILED',reason}));
+if(reason!=='MATCH')process.exitCode=1;
+PREFLIGHT_JS
 export PLAYWRIGHT_BROWSERS_PATH="$work/browsers"
 export CI=true
 export K6_NO_USAGE_REPORT=true
@@ -157,6 +187,7 @@ exit "$status"
 BUSINESS_SH
 cat > run.mjs <<'JS'
 import assert from 'node:assert/strict';
+import {classifyHomeIdentity} from './qa-home-identity.mjs';
 import {createServer} from 'node:http';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
@@ -177,7 +208,8 @@ async function check(name,fn) {
     span.setStatus({code:1});
   } catch(e) {
     // Report only the error class or process exit status, not response bodies or secrets.
-    results.push({name,status:'FAILED',error:e?.name||'Error',code:typeof e?.code==='number'?e.code:undefined});
+    const safeIdentityReasons=['HOME_HTTP_STATUS','HOME_BUILD_ID_MISSING_OR_DUPLICATE','HOME_BUILD_ID_INVALID','HOME_BUILD_ID_MISMATCH'];
+    results.push({name,status:'FAILED',error:e?.name||'Error',code:typeof e?.code==='number'?e.code:undefined,reason:safeIdentityReasons.includes(e?.qaIdentityCode)?e.qaIdentityCode:undefined});
     span.setStatus({code:2});
   } finally {span.end(); console.log('QA_RESULT '+JSON.stringify(results.at(-1)));}
 }
@@ -185,11 +217,12 @@ const origin='https://wecare.digital';
 const read=async url=>fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
 let revision, expectedBuildId;
 async function verifyHome(r) {
-  assert.equal(r.status,200,'Production Home HTTP status');
-  const html=await r.text();
-  const data=[...html.matchAll(/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/gi)];
-  assert.equal(data.length,1,'Expected exactly one Home build identity');
-  assert.equal(JSON.parse(data[0][1]).buildId,expectedBuildId,'Production build identity changed or mismatched');
+  const reason=r.status!==200?'HOME_HTTP_STATUS':classifyHomeIdentity(await r.text(),expectedBuildId);
+  if(reason!=='MATCH'){
+    const error=new Error('Production Home identity verification failed');
+    error.qaIdentityCode=reason;
+    throw error;
+  }
 }
 let publicPaths=[];
 const snapshot=new Map();
