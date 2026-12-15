@@ -147,6 +147,12 @@ MANIFEST: dict[str, dict] = {
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
     # Push provider is not configured; do not activate token writes or SNS publishing.
     "wecare-push-notifications": {"verify_only": True, "probe": api_probe("/push/devices")},
+    # Verified runtime-only migrations on 15 Dec 2026. Never invoke scheduled cleanup,
+    # provider writes or bulk control operations as probes. Positive acceptance is separate.
+    "wecare-media-cleanup": {"verify_only": True, "probe": api_probe("/media/cleanup")},
+    "wecare-catalog-management": {"verify_only": True, "probe": api_probe("/catalog/products")},
+    "wecare-marketing-ads": {"verify_only": True, "probe": api_probe("/marketing-ads")},
+    "wecare-bulk-job-control": {"verify_only": True, "probe": api_probe("/bulk/control")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
     "stack-wecare-url-shortener": {"verify_only": True, "probe": api_probe("/links")},
 }
@@ -237,7 +243,60 @@ def push_notifications_policy() -> dict:
     ]}
 
 
+REVIEWED_RUNTIME_SCOPES = {
+    "wecare-media-cleanup", "wecare-catalog-management", "wecare-marketing-ads",
+    "wecare-bulk-job-control",
+}
+
+
+def reviewed_runtime_policy(fn: str, meta_secret_arn: str = "") -> dict:
+    """Exact verified live scope; the Meta secret ARN comes from metadata, never its value."""
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    queue = f"arn:aws:sqs:{REGION}:{ACCOUNT}:"
+    bucket = "arn:aws:s3:::wecare-digital-get/"
+    group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}:*"
+    def allow(sid, actions, resource):
+        return {"Sid": sid, "Effect": "Allow", "Action": actions, "Resource": resource}
+    if fn == "wecare-media-cleanup":
+        grants = [allow("MediaCleanupRows", ["dynamodb:Scan", "dynamodb:UpdateItem"], table + "MediaFilesTable")]
+    elif fn == "wecare-catalog-management":
+        grants = [allow("CatalogCacheWrite", ["dynamodb:PutItem"], table + "CatalogCacheTable")]
+    elif fn == "wecare-marketing-ads":
+        grants = [allow("OutgoingMediaReadOnly", ["s3:GetObject"],
+                        [bucket + "secure/d/public/whatsapp/outgoing/*",
+                         bucket + "secure/d/public/whatsapp/wa-tpl/*"])]
+    elif fn == "wecare-bulk-job-control":
+        grants = [
+            allow("JobControl", ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"], table + "BulkJobsTable"),
+            allow("RecipientControl", ["dynamodb:UpdateItem", "dynamodb:BatchWriteItem"], table + "BulkRecipientsTable"),
+            allow("RecipientJobIndex", ["dynamodb:Query"], table + "BulkRecipientsTable/index/jobId-index"),
+            allow("BulkQueueEnqueue", ["sqs:SendMessage"], queue + "stack-wecare-digital-bulk-queue"),
+            allow("PrivateReportWrite", ["s3:PutObject"], bucket + "secure/d/internal/operations/bulk-reports/*"),
+        ]
+    else:
+        raise ValueError("unreviewed runtime")
+    if fn != "wecare-bulk-job-control":
+        prefix = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-"
+        if not meta_secret_arn.startswith(prefix) or "*" in meta_secret_arn or "?" in meta_secret_arn:
+            raise ValueError("exact Meta secret ARN required")
+        grants.append(allow("MetaTokenReadOnly", ["secretsmanager:GetSecretValue"], meta_secret_arn))
+    grants.extend([
+        allow("StaffAuth", ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"], STAFF_POOL),
+        allow("OwnLogs", ["logs:CreateLogStream", "logs:PutLogEvents"], group),
+    ])
+    if fn == "wecare-media-cleanup":
+        grants.append(allow("ExistingFailureQueues", ["sqs:SendMessage"],
+                            [queue + "wecare-lambda-async-dlq", queue + "wecare-async-failure-destinations-dlq"]))
+    if fn != "wecare-marketing-ads":
+        grants.append(allow("TraceWrite", ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "*"))
+    return {"Version": "2012-10-17", "Statement": grants}
+
+
 def policy_for(fn: str) -> dict:
+    if fn in REVIEWED_RUNTIME_SCOPES:
+        arn = "" if fn == "wecare-bulk-job-control" else session.client("secretsmanager").describe_secret(
+            SecretId="wecare/meta-system-user-token")["ARN"]
+        return reviewed_runtime_policy(fn, arn)
     if fn == "wecare-push-notifications":
         return push_notifications_policy()
     if fn == "wecare-payments-read":
@@ -331,7 +390,9 @@ def verify_deployed(fn: str) -> bool:
         resources = resources if isinstance(resources, list) else [resources]
         for value in resources:
             resource = value.replace(":*", ":log-stream:probe")
-            if fn == "wecare-push-notifications":
+            if fn == "wecare-push-notifications" or fn in REVIEWED_RUNTIME_SCOPES:
+                if resource.endswith("/*"):
+                    resource = resource[:-1] + "synthetic-permission-probe"
                 for action in actions:
                     response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                               ResourceArns=[resource])
@@ -379,14 +440,24 @@ def verify_deployed(fn: str) -> bool:
         denies += [("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
                    ("sns:CreatePlatformEndpoint", f"arn:aws:sns:{REGION}:{ACCOUNT}:app/GCM/push-fixture"),
                    ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
+    if fn in REVIEWED_RUNTIME_SCOPES:
+        denies += [("secretsmanager:PutSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-Probe0"),
+                   ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/o/stream/media/reports/synthetic.json"),
+                   ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+                   ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live")]
+        if fn == "wecare-bulk-job-control":
+            denies += [("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/operations/bulk-reports/synthetic.json"),
+                       ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/operations/bulk-reports/synthetic.json"),
+                       ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-BulkRecipientsTable"),
+                       ("sqs:ReceiveMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
     for action, resource in denies:
         response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                   ResourceArns=[resource])
         decisions = response.get("EvaluationResults", [])
         if response.get("IsTruncated") or len(decisions) != 1 or decisions[0]["EvalActionName"] != action or decisions[0]["EvalDecision"] not in ("implicitDeny", "explicitDeny"):
             return False
-        if fn == "wecare-push-notifications" and (decisions[0].get("EvalResourceName") != resource
-                                                  or decisions[0].get("MissingContextValues")):
+        if (fn == "wecare-push-notifications" or fn in REVIEWED_RUNTIME_SCOPES) and (
+                decisions[0].get("EvalResourceName") != resource or decisions[0].get("MissingContextValues")):
             return False
     return True
 

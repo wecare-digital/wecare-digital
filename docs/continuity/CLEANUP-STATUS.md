@@ -20,3 +20,6 @@ Removed 5 files with no references in source, CI, checks or Kiro config, after a
 - Kept `docs/audit/*`: read by `scripts/check_action_ui_contracts.cjs` and the design-foundation inventories.
 - Branches: GitHub now holds only `wecare.digital` plus open PR branches. Stale tracking refs `origin/audit/repo-light` (#3328, squash-merged) and `origin/pr3336` (superseded by #3335, fixes verified on main) and merged local branches removed. Tip SHAs recorded outside the tree.
 - Tracked tree before this pass: 1,785 files, 29,482,734 bytes.
+
+## Additional retention readback — 2026-12-15
+Full regional fleet preliminary version inventory: 5,238 published, 618 retained by newest-10/known reference rules, 4,620 preliminary candidates. All 72 function reads completed, no deletion. Direct invocation/source and older documented rollback references need independent inspection. Full local checkout remains unavailable due DNS; the recorded 433-script audit in pass 4 was not independently rerun here. Post-cutover GET backup job created at 05:00 UTC; wait for COMPLETED recovery point before checksum restore.

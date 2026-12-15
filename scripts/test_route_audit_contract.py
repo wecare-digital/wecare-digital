@@ -168,6 +168,42 @@ class RouteAuditContract(unittest.TestCase):
             self.assertEqual(statement["Effect"], "Allow")
         self.assertIn('"wecare-push-notifications": {"verify_only": True', source)
 
+    def test_reviewed_runtime_scopes_are_exact(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "reviewed_runtime_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<reviewed-runtime>", "exec"), ns)
+        policy = ns["reviewed_runtime_policy"]
+        secret = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/meta-system-user-token-AbCdEf"
+        expected = {
+            "wecare-media-cleanup": {"MediaCleanupRows", "MetaTokenReadOnly", "StaffAuth", "OwnLogs", "ExistingFailureQueues", "TraceWrite"},
+            "wecare-catalog-management": {"CatalogCacheWrite", "MetaTokenReadOnly", "StaffAuth", "OwnLogs", "TraceWrite"},
+            "wecare-marketing-ads": {"OutgoingMediaReadOnly", "MetaTokenReadOnly", "StaffAuth", "OwnLogs"},
+            "wecare-bulk-job-control": {"JobControl", "RecipientControl", "RecipientJobIndex", "BulkQueueEnqueue", "PrivateReportWrite", "StaffAuth", "OwnLogs", "TraceWrite"},
+        }
+        for fn, sids in expected.items():
+            with self.subTest(fn=fn):
+                statements = {x["Sid"]: x for x in policy(fn, secret)["Statement"]}
+                self.assertEqual(set(statements), sids)
+                self.assertIn(f'"{fn}": {{"verify_only": True', source)
+                self.assertTrue(all(x["Effect"] == "Allow" for x in statements.values()))
+                self.assertEqual(statements["StaffAuth"]["Resource"], "staff-pool-fixture")
+                self.assertEqual(statements["OwnLogs"]["Resource"], f"arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/{fn}:*")
+                if "MetaTokenReadOnly" in statements:
+                    self.assertEqual(statements["MetaTokenReadOnly"]["Action"], ["secretsmanager:GetSecretValue"])
+                    self.assertEqual(statements["MetaTokenReadOnly"]["Resource"], secret)
+                for st in statements.values():
+                    self.assertFalse(any(action in ("*", "s3:*", "dynamodb:*", "lambda:InvokeFunction", "secretsmanager:PutSecretValue") for action in st["Action"]))
+        bulk = {x["Sid"]: x for x in policy("wecare-bulk-job-control")["Statement"]}
+        self.assertEqual(bulk["PrivateReportWrite"]["Resource"], "arn:aws:s3:::wecare-digital-get/secure/d/internal/operations/bulk-reports/*")
+        self.assertEqual(bulk["PrivateReportWrite"]["Action"], ["s3:PutObject"])
+        self.assertEqual(bulk["RecipientJobIndex"]["Resource"], "arn:aws:dynamodb:us-east-1:123456789012:table/stack-wecare-digital-BulkRecipientsTable/index/jobId-index")
+        self.assertEqual(bulk["BulkQueueEnqueue"]["Action"], ["sqs:SendMessage"])
+        with self.assertRaises(ValueError):
+            policy("wecare-marketing-ads", secret + "*")
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"
