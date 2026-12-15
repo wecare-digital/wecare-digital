@@ -76,7 +76,11 @@ def _handle(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if http_method not in ('GET', 'POST', 'PUT', 'DELETE'):
         return _error_response(405, 'Method not allowed')
     path_params = event.get('pathParameters') or {}
+    query_params = event.get('queryStringParameters') or {}
     job_id = path_params.get('jobId')
+    if job_id and query_params.get('jobId') and job_id != query_params['jobId']:
+        return _error_response(400, 'Conflicting job identifiers')
+    job_id = job_id or query_params.get('jobId')
     
     # Handle GET request - get single job
     if http_method == 'GET':
@@ -203,7 +207,7 @@ def _handle(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             'error': str(e),
             'requestId': request_id
         }))
-        return _error_response(500, 'Internal server error')
+        return _error_response(503, 'Bulk operation could not be completed; retry or reconcile')
 
 
 def _get_job(job_id: str) -> Dict[str, Any]:
@@ -240,7 +244,9 @@ def _pause_job(job_id: str, request_id: str) -> Dict[str, Any]:
 def _resume_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
     """Read the index before transition; failed queueing leaves a resumable job."""
     pending_recipients = _get_pending_recipients(job_id)
-    if pending_recipients and not BULK_QUEUE_URL:
+    if not pending_recipients:
+        return {'status': 'conflict', 'message': 'No pending recipients; reconcile existing outcomes before resume'}
+    if not BULK_QUEUE_URL:
         return {'status': 'error', 'message': 'Bulk queue is unavailable'}
     if not _transition(job_id, bulk_jobs.JOB_PENDING, {bulk_jobs.JOB_PAUSED}, 'resumedAt'):
         return {'status': 'conflict', 'message': 'Job state changed; reload'}

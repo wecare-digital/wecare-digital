@@ -56,12 +56,14 @@ def check_rate_limit(
     resource_id: str,
     max_per_second: int = 80,
     table_name: Optional[str] = None,
+    *,
+    fail_closed: bool = False,
 ) -> bool:
     """
     Atomic increment-and-check against the RateLimit table.
 
     Returns True if under the limit, False if exceeded.
-    Fails open (returns True) on errors, to avoid blocking traffic.
+    Existing callers fail open by default. Bulk sending opts into fail_closed=True.
 
     Keys on ``id`` only - see the module docstring for why that matters.
     """
@@ -94,7 +96,7 @@ def check_rate_limit(
         )
 
         count = int(response.get('Attributes', {}).get('messageCount', 0))
-        return count <= max_per_second
+        return (not fail_closed or count > 0) and count <= max_per_second
 
     except Exception as e:
         # Fail open deliberately. But a key-schema or missing-table error is a
@@ -113,7 +115,7 @@ def check_rate_limit(
                 type(e).__name__,
             ),
         )
-        return True
+        return not fail_closed
 
 
 def check_client_rate_limit(

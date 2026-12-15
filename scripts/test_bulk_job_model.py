@@ -55,6 +55,11 @@ def _resolve(token: str, names: dict, values: dict):
 
 def _eval_condition(expr: str, item: dict, names: dict, values: dict) -> bool:
     for clause in re.split(r"\s+AND\s+", expr.strip()):
+        exists = re.fullmatch(r"attribute_exists\(([^)]+)\)", clause.strip())
+        if exists:
+            if names.get(exists.group(1), exists.group(1)) not in item:
+                return False
+            continue
         m = re.fullmatch(r"(\S+)\s+IN\s+\((.*)\)", clause.strip())
         if m:
             attr = _resolve(m.group(1), names, values)[1]
@@ -154,6 +159,24 @@ class FakeTable:
         return _Writer()
 
 
+class FakeTransactionClient:
+    def __init__(self, tables):
+        self.tables = tables
+
+    def transact_write_items(self, TransactItems):
+        from boto3.dynamodb.types import TypeDeserializer
+        de = TypeDeserializer()
+        staging = copy.deepcopy(self.tables)
+        for item in TransactItems:
+            update = copy.deepcopy(item["Update"])
+            table = staging[update.pop("TableName")]
+            for field in ("Key", "ExpressionAttributeValues"):
+                update[field] = {key: de.deserialize(value) for key, value in update[field].items()}
+            table.update_item(**update)
+        for name, table in staging.items():
+            self.tables[name].items = table.items
+
+
 class FakeResource:
     def __init__(self, tables):
         self.tables = tables
@@ -196,6 +219,7 @@ def fresh(total: int, status: str = "in_progress", recipient_status: str = "pend
     resource = FakeResource(tables)
     for module in (worker, control, create):
         module.dynamodb = resource
+    worker.outcome_client = FakeTransactionClient(tables)
     sends = []
     worker.SEND_MODE = "LIVE"
     worker.check_rate_limit = lambda *a, **k: True
@@ -372,12 +396,105 @@ def test_sqs_failure_is_not_acknowledged():
     check(len(sends) == 2, "successful batch replay does not resend")
 
 
+def test_bulk_worker_uses_job_and_fails_closed():
+    tables, job_id, sends = fresh(2)
+    captured = []
+    worker._send_whatsapp = lambda phone, sender, template, params, content, *rest: captured.append((sender, template, content))
+    body = chunk_messages(job_id, 2)[0]
+    body.update({"channel": "SMS", "phoneNumberId": "wrong", "templateName": "unapproved", "content": "override"})
+    run(body)
+    check(captured == [("p", "t", ""), ("p", "t", "")], "queue cannot override approved fields")
+    tables, job_id, sends = fresh(2)
+    worker.check_rate_limit = lambda *a, **k: False
+    try:
+        run(chunk_messages(job_id, 2)[0])
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("exhausted rate limit was acknowledged")
+    check(not sends and all(row["status"] == "pending" for row in tables[RECIPIENTS].items.values()),
+          "rate denial does not claim or send")
+    tables, job_id, sends = fresh(2)
+    worker.SEND_MODE = "SIMULATION"
+    check("error" in run(chunk_messages(job_id, 2)[0]) and not sends, "disabled delivery never counts a sent row")
+    tables, job_id, sends = fresh(2)
+    try:
+        run({"jobId": job_id, "recipients": []})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("empty explicit chunk fell through to entire job")
+    check(not sends, "empty chunk cannot send the entire job")
+
+
+def test_bulk_outcome_transaction_and_uncertain_delivery():
+    tables, job_id, sends = fresh(1)
+    class BrokenTransaction:
+        def transact_write_items(self, **_):
+            raise RuntimeError("synthetic transaction error")
+    worker.outcome_client = BrokenTransaction()
+    try:
+        run(chunk_messages(job_id, 1)[0])
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("failed transaction acknowledged")
+    check(len(sends) == 1 and tables[JOBS].items[job_id]["sentCount"] == 0
+          and tables[RECIPIENTS].items[job_id + "-0"]["status"] == "sending",
+          "transaction failure leaves uncertain claim, no split count")
+    worker.outcome_client = FakeTransactionClient(tables)
+    run(chunk_messages(job_id, 1)[0])
+    check(len(sends) == 1, "uncertain outcome cannot resend on redelivery")
+    tables, job_id, sends = fresh(1)
+    def uncertain(*args, **kwargs):
+        sends.append("attempted")
+        raise worker.DeliveryUncertain("synthetic timeout")
+    worker._send_whatsapp = uncertain
+    try:
+        run(chunk_messages(job_id, 1)[0])
+    except worker.DeliveryUncertain:
+        pass
+    else:
+        raise AssertionError("uncertain provider outcome counted as terminal")
+    check(tables[RECIPIENTS].items[job_id + "-0"]["status"] == "sending"
+          and tables[JOBS].items[job_id]["sentCount"] == 0, "ambiguous delivery remains unconfirmed")
+    run(chunk_messages(job_id, 1)[0])
+    check(len(sends) == 1, "provider timeout never triggers a repeat send")
+
+
+def test_bulk_create_queue_failure():
+    tables, job_id, sends = fresh(1, status="pending")
+    create.BULK_QUEUE_URL = "https://sqs.invalid/q"
+    def fail(**_):
+        raise RuntimeError("synthetic queue failure")
+    create.sqs.send_message = fail
+    create._sender_waba = lambda *_: "waba-fixture"
+    create._approved_template = lambda *_: {"category": "UTILITY"}
+    create._eligible_recipients = lambda rows, *args: (rows, {"droppedOptedOut": 0, "droppedUnknownContacts": 0})
+    response = create._create_job({"recipients": [{"contactId": "c0"}], "templateName": "approved"}, "test", "fixture")
+    data = json.loads(response["body"])
+    check(response["statusCode"] == 503 and data["status"] == "paused"
+          and tables[JOBS].items[data["jobId"]]["status"] == "paused", "incomplete enqueue returns recoverable job")
+    check(not sends, "creation failure never sends")
+    tables, job_id, sends = fresh(1, status="pending")
+    def fast_worker(**_):
+        tables[JOBS].items[job_id]["status"] = "completed"
+    create.sqs.send_message = fast_worker
+    create._enqueue_job(job_id, "WHATSAPP", "", "approved", [], "p", [{"contactId": "c0"}])
+    check(tables[JOBS].items[job_id]["status"] == "completed", "enqueue cannot resurrect completed job")
+    create.BULK_QUEUE_URL = ""
+    before = len(tables[JOBS].items)
+    response = create._create_job({"recipients": [{"contactId": "c0"}], "templateName": "approved"}, "test", "fixture")
+    check(response["statusCode"] == 503 and len(tables[JOBS].items) == before, "missing queue rejects before creation")
+
+
 def main() -> int:
     for test in (test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
                  test_resume_only_pending, test_legacy_uppercase_rows,
                  test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats,
                  test_race_and_retry_fail_closed, test_report_failure_and_terminal_delete,
-                 test_sqs_failure_is_not_acknowledged):
+                 test_sqs_failure_is_not_acknowledged, test_bulk_worker_uses_job_and_fails_closed,
+                 test_bulk_outcome_transaction_and_uncertain_delivery, test_bulk_create_queue_failure):
         test()
     print("bulk job model: all checks passed")
     return 0

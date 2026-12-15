@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List, Optional
 
 from boto3.dynamodb.conditions import Attr, Key
+from boto3.dynamodb.types import TypeSerializer
 
 RECIPIENTS_JOB_INDEX = "jobId-index"
 CHUNK_SIZE = 100  # recipients per SQS message; bulk-job-create uses the same value
@@ -79,17 +80,22 @@ def chunk_recipient_ids(job_id: str, body: Dict[str, Any]) -> Optional[List[str]
     Create enqueues `recipients` (no ids) with an integer `chunkIndex`; ids follow from
     the global index. Resume enqueues `[{recipientId, contactId}]`.
     """
-    recipients = body.get("recipients")
+    if "recipients" not in body:
+        return None  # historical replay without chunk metadata
+    recipients = body["recipients"]
     if not isinstance(recipients, list) or not recipients:
-        return None
+        raise ValueError("Explicit bulk chunk must contain recipients")
     chunk = body.get("chunkIndex")
     ids: List[str] = []
     for offset, entry in enumerate(recipients):
-        rid = entry.get("recipientId") if isinstance(entry, dict) else None
-        if not rid and isinstance(chunk, int) and not isinstance(chunk, bool):
+        if not isinstance(entry, dict):
+            raise ValueError("Invalid bulk recipient entry")
+        rid = entry.get("recipientId")
+        if not rid and type(chunk) is int and chunk >= 0:
             rid = recipient_id(job_id, chunk * CHUNK_SIZE + offset)
-        if rid:
-            ids.append(str(rid))
+        if not isinstance(rid, str) or not rid.startswith(job_id + "-"):
+            raise ValueError("Invalid or foreign bulk recipient id")
+        ids.append(rid)
     return ids
 
 
@@ -114,37 +120,29 @@ def claim_recipient(table, job_id: str, rid: str, now: int) -> Optional[Dict[str
     return resp.get("Attributes") or {}
 
 
-def finish_recipient(table, rid: str, sent: bool, now: int, error: str = "") -> None:
-    """Record the outcome of a claimed row."""
+def record_outcome(client, jobs_table: str, recipients_table: str, job_id: str,
+                   rid: str, sent: bool, now: int, error: str = "") -> None:
+    """Atomically finalize a claim and count it; uncertain outcomes stay 'sending'."""
+    serializer = TypeSerializer()
+    def values(data):
+        return {key: serializer.serialize(value) for key, value in data.items()}
+    rv = {":s": R_SENT if sent else R_FAILED, ":sending": R_SENDING, ":job": job_id, ":now": now}
+    expression = "SET #s = :s, updatedAt = :now"
     if sent:
-        table.update_item(
-            Key={"id": rid},
-            UpdateExpression="SET #s = :s, sentAt = :now, updatedAt = :now",
-            ExpressionAttributeNames={"#s": "status"},
-            ExpressionAttributeValues={":s": R_SENT, ":now": now},
-        )
+        expression += ", sentAt = :now"
     else:
-        table.update_item(
-            Key={"id": rid},
-            UpdateExpression="SET #s = :s, errorDetails = :e, updatedAt = :now",
-            ExpressionAttributeNames={"#s": "status"},
-            ExpressionAttributeValues={":s": R_FAILED, ":e": error[:500], ":now": now},
-        )
-
-
-def add_job_outcome(jobs_table, job_id: str, sent: bool, now: int) -> Dict[str, Any]:
-    """Atomically count one outcome on the job; returns the job after the update.
-
-    Chunks run concurrently, so a read-modify-write of sentCount would lose updates.
-    """
+        expression += ", errorDetails = :error"
+        rv[":error"] = error[:500]
     field = "sentCount" if sent else "failedCount"
-    resp = jobs_table.update_item(
-        Key={"id": job_id},
-        UpdateExpression=f"ADD {field} :one SET updatedAt = :now",
-        ExpressionAttributeValues={":one": 1, ":now": now},
-        ReturnValues="ALL_NEW",
-    )
-    return resp.get("Attributes") or {}
+    client.transact_write_items(TransactItems=[
+        {"Update": {"TableName": recipients_table, "Key": values({"id": rid}),
+                    "UpdateExpression": expression, "ConditionExpression": "jobId = :job AND #s = :sending",
+                    "ExpressionAttributeNames": {"#s": "status"}, "ExpressionAttributeValues": values(rv)}},
+        {"Update": {"TableName": jobs_table, "Key": values({"id": job_id}),
+                    "UpdateExpression": f"SET updatedAt = :now ADD {field} :one",
+                    "ConditionExpression": "attribute_exists(#pk)", "ExpressionAttributeNames": {"#pk": "id"},
+                    "ExpressionAttributeValues": values({":one": 1, ":now": now})}},
+    ])
 
 
 def mark_job(jobs_table, job_id: str, status: str, now: int, only_from: Iterable[str]) -> bool:
