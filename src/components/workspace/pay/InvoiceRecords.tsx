@@ -40,6 +40,7 @@ import Select, { type SelectOption } from '../../../components/ui/Select';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import * as api from '../../../api/client';
+import { storedMajorAmount as storedAmount, storedCurrencyKey as currencyKey, formatStoredMajorCurrency } from '../../../lib/money';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; serviceKind?: string; }
 
@@ -53,25 +54,8 @@ function paymentTone(status?:string):StatusTone {
   return Object.prototype.hasOwnProperty.call(PAYMENT_TONES,key) ? PAYMENT_TONES[key] : 'neutral';
 }
 
-/** Preserve stored amounts; null, blank and non-finite values are not zero. */
-function storedAmount(value: unknown): number | null {
-  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-function currencyKey(value: unknown): string {
-  const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  return /^[A-Z]{3}$/.test(code) ? code : 'Unknown currency';
-}
 export function money ( amount?: number | null, currency?: string ): string {
-  const value = storedAmount(amount);
-  const code = currencyKey(currency);
-  if (value === null || code === 'Unknown currency') return '—';
-  try {
-    return new Intl.NumberFormat('en-IN', {style:'currency', currency:code, maximumFractionDigits:2}).format(value);
-  } catch {
-    return `${code} ${value.toFixed(2)}`;
-  }
+  return formatStoredMajorCurrency(amount,currency);
 }
 
 interface InvoiceCurrencyTotals {

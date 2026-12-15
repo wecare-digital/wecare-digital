@@ -128,6 +128,11 @@ try {
           const field=container.locator('[data-public-integrated-field]').first();
           assert.equal(await field.locator('label').innerText(),'WhatsApp number');
           assert.equal(await field.locator('input[type="tel"]').getAttribute('placeholder'),null,'No duplicate visible label');
+          const type=await field.evaluate(el=>({input:getComputedStyle(el.querySelector('input[type="tel"]')).fontSize, country:getComputedStyle(el.querySelector('.country-trigger')).fontSize,label:getComputedStyle(el.querySelector('label')).fontSize,role:getComputedStyle(document.documentElement).getPropertyValue('--public-form-value-size').trim()}));
+          const expected=width<768?'18px':'20px';
+          assert.equal(type.input,expected,label+' connected form value typography');
+          assert.equal(type.country,expected,label+' calling code uses form value role');
+          assert.equal(type.label,'15px',label+' connected tonal label typography');
           const skin=await field.evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderTopLeftRadius,labelBackground:getComputedStyle(el.querySelector('label')).backgroundColor}));
           assert.equal(skin.radius,'13px',label+' connected field radius');
           assert.notEqual(skin.background,'rgba(0, 0, 0, 0)',label+' connected field surface');

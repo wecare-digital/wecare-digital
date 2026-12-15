@@ -4,7 +4,7 @@ Owner clarification: the eight public pages and 126 V14 topic tabs publish resul
 
 ## Proposed V15 result foundation
 
-Reuse public Table, Pagination, ActionDisclosure, DataLoading and EmptyState. The shared result component distinguishes unpublished, loading, error, empty and ready states. Record fields and source provenance are presented inline; numeric observations may use the same table. Chart, map, filters, comparisons and export layouts will be enabled as applicable data contracts are approved.
+Reuse public Table, Pagination, ActionDisclosure, DataLoading and EmptyState. The shared result component distinguishes unpublished, loading, error, empty and ready states. Record fields and source provenance are presented inline; numeric observations may use the same table. Partial and stale result states explicitly label coverage and do not present zero returned rows as complete empty results; unavailable sources and missing provenance have separate truthful copy. Chart, map, filters, comparisons and export layouts will be enabled as applicable data contracts are approved.
 
 Except for the existing sourced historical India and state/UT population records, topics use the unpublished state until actual authorized data is supplied. No fictional data, external result actions or personal data collection. Use the existing WECARE.DIGITAL API Setu account when appropriate subscriptions and publication rights are verified; no new provider connection, infrastructure or credentials in this change.
 

@@ -132,12 +132,15 @@ check(has(page, '<InvoiceRecords') &&
       'Active invoice ledger must clear stale rows and ignore superseded responses');
 const esbuild = require('esbuild');
 const vm = require('node:vm');
+const loadedMoney={exports:{}};
+vm.runInNewContext(esbuild.transformSync(read('src/lib/money.ts'),{loader:'ts',format:'cjs',target:'es2022'}).code,{module:loadedMoney,exports:loadedMoney.exports,Intl,Number},{timeout:4000});
+check(loadedMoney.exports.formatPaiseINR(0,'INR')==='₹0.00' && loadedMoney.exports.formatPaiseINR(Number.MAX_SAFE_INTEGER+1,'INR')==='' && loadedMoney.exports.formatPaiseINR(100,'USD')==='', 'Safe integer paise and explicit INR required');
 const loadedLedger = {exports: {}};
 const compiledLedger = esbuild.transformSync(ledgerSource, {
   loader: 'tsx', format: 'cjs', target: 'es2022',
 }).code;
 vm.runInNewContext(compiledLedger, {
-  module: loadedLedger, exports: loadedLedger.exports, require: () => ({}), Intl,
+  module: loadedLedger, exports: loadedLedger.exports, require: name => name==='../../../lib/money'?loadedMoney.exports:{}, Intl,
 }, {timeout: 4000});
 const grouped = loadedLedger.exports.invoiceTotalsByCurrency([
   {currency: 'INR', total: 100, tax: 18, paymentStatus: 'captured'},

@@ -182,19 +182,19 @@ const Modal: React.FC<ModalProps> = ({
 const overlayStyle: React.CSSProperties = {
   position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
   background: 'rgba(0,0,0,0.5)', display: 'flex',
-  alignItems: 'center', justifyContent: 'center', zIndex: 1000,
+  alignItems: 'center', justifyContent: 'center', zIndex: 'var(--z-modal-backdrop)',
   padding: '20px',
 };
 
 const modalStyle: React.CSSProperties = {
-  background: '#fff', borderRadius: '16px', width: '100%',
+  background: 'var(--bg)', borderRadius: 'var(--radius-2xl)', width: '100%',
   maxHeight: '90dvh', overflow: 'hidden', display: 'flex',
   flexDirection: 'column', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)',
 };
 
 const headerStyle: React.CSSProperties = {
   display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-  padding: '16px 20px', borderBottom: '1px solid #e5e7eb',
+  padding: '16px 20px', borderBottom: '1px solid var(--border)',
 };
 
 const footerJustify = { end: 'flex-end', start: 'flex-start', between: 'space-between', stretch: 'stretch' } as const;
@@ -205,7 +205,7 @@ const bodyStyle: React.CSSProperties = {
 
 const footerStyle: React.CSSProperties = {
   display: 'flex', justifyContent: 'flex-end', gap: '12px',
-  padding: '16px 20px', borderTop: '1px solid #e5e7eb',
+  padding: '16px 20px', borderTop: '1px solid var(--border)',
 };
 
 export default Modal;

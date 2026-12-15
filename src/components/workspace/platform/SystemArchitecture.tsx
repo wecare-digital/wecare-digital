@@ -10,6 +10,7 @@ import { canonicalFlowId } from '../../../lib/canonicalFlows';
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Table from '../../ui/Table';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
@@ -54,10 +55,6 @@ const pill = ( bg: string, color: string ): React.CSSProperties => ( {
 
 const card = ( active = false ): React.CSSProperties => ( {
   border: `2px solid ${active ? C.borderActive : C.border}`, borderRadius: C.radius, background: C.bg, padding: 16, transition: 'border-color 0.15s',
-} );
-
-const statCard = ( bg: string, color: string ): React.CSSProperties => ( {
-  padding: '14px 16px', background: bg, borderRadius: C.radius, border: `2px solid ${C.border}`,
 } );
 
 const sectionTitle: React.CSSProperties = { fontSize: 'var(--text-md)', fontWeight: 700, color: C.textDark, margin: '0 0 12px' };
@@ -583,25 +580,20 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
   // ─── Tab Renderers ───
   const renderOverview = () => (
     <div style={ { display: 'flex', flexDirection: 'column', gap: 20 } }>
-      {/* Stats Grid */ }
-      <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 } }>
-        { [
-          { label: 'Lambda Functions', value: '42', color: C.greenBg, text: C.green },
-          { label: 'DynamoDB Tables', value: `${DB_TABLES.length}`, color: C.blueBg, text: C.blue },
-          { label: 'AWS Services', value: `${AWS_RESOURCES.length}`, color: C.amberBg, text: C.amber },
-          { label: 'Frontend Routes', value: `${FRONTEND_ROUTES.length}`, color: '#f5f3ff', text: '#7c3aed' },
-          { label: 'SQS Queues', value: '4', color: C.greenBg, text: C.green },
-          { label: 'S3 Paths', value: `${STORAGE_PATHS.length}`, color: C.blueBg, text: C.blue },
-          { label: 'Dependencies', value: `${DEPENDENCIES.length}`, color: C.amberBg, text: C.amber },
-          { label: 'Bot Menu Items', value: `${BOT_MENU.length}`, color: '#f5f3ff', text: '#7c3aed' },
-          { label: 'Customer Service Flows', value: `${CUSTOMER_SERVICE_FORMS.length}`, color: C.greenBg, text: C.green },
-        ].map( s => (
-          <div key={ s.label } style={ statCard( s.color, s.text ) }>
-            <div style={ { fontSize: 'var(--h1)', fontWeight: 800, color: s.text } }>{ s.value }</div>
-            <div style={ { fontSize: 'var(--text-xs)', fontWeight: 500, color: C.textMuted, marginTop: 2 } }>{ s.label }</div>
-          </div>
-        ) ) }
-      </div>
+      {/* Static reference inventory is not a live AWS inventory. */}
+      <section aria-label="Reference inventory">
+        <p style={{color:'var(--text-muted)',fontSize:'var(--text-sm)'}}>Documented architecture inventory only — not live AWS resource counts.</p>
+        <WorkspaceMetricGrid ariaLabel="Documented architecture inventory" metrics={[
+          {label:'Documented Lambda functions',value:LAMBDAS.length},
+          {label:'Documented DynamoDB tables',value:DB_TABLES.length},
+          {label:'Documented AWS services',value:AWS_RESOURCES.length},
+          {label:'Documented frontend routes',value:FRONTEND_ROUTES.length},
+          {label:'Documented S3 paths',value:STORAGE_PATHS.length},
+          {label:'Documented dependencies',value:DEPENDENCIES.length},
+          {label:'Documented bot menu items',value:BOT_MENU.length},
+          {label:'Documented customer service flows',value:CUSTOMER_SERVICE_FORMS.length},
+        ]}/>
+      </section>
 
       {/* System Summary */ }
       <div style={ card() }>
