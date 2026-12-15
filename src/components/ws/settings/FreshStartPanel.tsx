@@ -34,7 +34,7 @@ const FreshStartPanel: React.FC = () => {
   };
 
   const apply = async () => {
-    if ( !preview ) return;
+    if ( !preview || !preview.confirmationToken ) return;
     setPhase( 'applying' ); setError( '' );
     const res = await applyFreshStart( preview.confirmationToken, phrase );
     if ( !res.ok ) {
@@ -58,9 +58,8 @@ const FreshStartPanel: React.FC = () => {
     <section className="fs" aria-labelledby="fs-title">
       <h2 id="fs-title" className="fs-h">Fresh start</h2>
       <p className="fs-p">
-        Deletes all chats, contacts, unpaid orders, payment requests and WhatsApp media.
-        Every customer who has paid is kept, with their invoices, orders, payments, Vault files and chat.
-        Products, templates, settings and the invoice counter are not touched.
+        Preview the proposed cleanup scope. Financial evidence is retained and destructive execution
+        is suspended while payment records are being reconciled.
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
@@ -78,7 +77,7 @@ const FreshStartPanel: React.FC = () => {
             { preview.protectedCustomers.map( c => (
               <li key={ c.contactId }>{ c.name || 'No name' } <span className="fs-muted">{ c.phone }</span></li>
             ) ) }
-            { preview.protectedCustomerCount === 0 && <li className="fs-muted">No paid customers found. Everything listed below will be deleted.</li> }
+            { preview.protectedCustomerCount === 0 && <li className="fs-muted">No paid customers identified by the current evidence. No deletion is authorized.</li> }
           </ul>
 
           <Table<any> ariaLabel="Fresh start scope" keyField="name" data={ rows.map( ( [ name, v ] ) => ( { name, ...v } ) ) } columns={ [
@@ -86,10 +85,14 @@ const FreshStartPanel: React.FC = () => {
               { key: 'keep', header: 'Keep' },
               { key: 'delete', header: 'Delete', render: ( r: any ) => <span className={ r.delete ? 'fs-del' : '' }>{ r.delete }</span> },
             ] } />
-          <p className="fs-total">Delete { preview.deleteRowTotal } records and { preview.deleteObjectTotal } files.</p>
+          <p className="fs-total">Preview candidates: { preview.deleteRowTotal } records and { preview.deleteObjectTotal } files.</p>
           { preview.warning && <p className="fs-err">{ preview.warning }</p> }
 
-          { nothingToDelete ? (
+          { !preview.confirmationToken ? (
+            <div className="fs-actions">
+              <Button data-wcs="components-ws-settings-freshstartpanel" variant="secondary" size="sm" glyph={ false } className="fs-btn" onClick={ () => { setPreview( null ); setPhase( 'idle' ); } }>Close preview</Button>
+            </div>
+          ) : nothingToDelete ? (
             <p className="fs-muted">Nothing to delete.</p>
           ) : (
             <>

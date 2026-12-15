@@ -25,7 +25,8 @@ was for, and act. Nothing in this script writes financial state.
     python scripts/reconcile_captures.py --ack pay_LIVExxxx    # acknowledge one capture
     python scripts/reconcile_captures.py --ack-all             # acknowledge every unresolved row
 
-Exit codes: 0 nothing unresolved, 1 at least one capture still unacknowledged.
+Report/ack-all exit codes: 0 all captures resolved, 1 at least one capture is still open.
+Acknowledgement is not resolution; acknowledged captures remain open.
 """
 
 from __future__ import annotations
@@ -74,6 +75,23 @@ def parked_captures() -> list[dict]:
     return rows
 
 
+def capture_status(row: dict) -> str:
+    """Only explicit RESOLVED is terminal, including legacy acknowledgement rows."""
+    state = str(row.get("status") or "").strip().upper()
+    if state == "RESOLVED":
+        return "RESOLVED"
+    if state == "ACKNOWLEDGED" or row.get("acknowledged"):
+        return "ACKNOWLEDGED"
+    return "UNRESOLVED"
+
+
+def capture_counts(rows: list[dict]) -> dict:
+    counts = {state: 0 for state in ("UNRESOLVED", "ACKNOWLEDGED", "RESOLVED")}
+    for row in rows:
+        counts[capture_status(row)] += 1
+    return counts
+
+
 def describe(row: dict) -> str:
     age_minutes = int((time.time() - int(row.get("createdAt") or 0)) / 60)
     return (
@@ -81,7 +99,7 @@ def describe(row: dict) -> str:
         f"ref {str(row.get('referenceId') or '-')[:24]:24}  "
         f"outcome={str(row.get('outcome') or '-')[:22]:22}  "
         f"parked {age_minutes}m ago  "
-        f"{'ACK' if row.get('acknowledged') else 'UNRESOLVED'}"
+        f"{capture_status(row)}"
     )
 
 
@@ -103,8 +121,12 @@ def main(argv=None) -> int:
         return 0
 
     parked = parked_captures()
-    unresolved = [r for r in parked if not r.get("acknowledged")]
-    print(f"parked captures: {len(parked)} ({len(unresolved)} unacknowledged)")
+    counts = capture_counts(parked)
+    unresolved = [r for r in parked if capture_status(r) == "UNRESOLVED"]
+    open_count = counts["UNRESOLVED"] + counts["ACKNOWLEDGED"]
+    print(f"parked captures: {len(parked)} ({open_count} open; "
+          f"{counts['UNRESOLVED']} unresolved, {counts['ACKNOWLEDGED']} acknowledged, "
+          f"{counts['RESOLVED']} resolved)")
     for row in parked:
         print(describe(row))
 
@@ -119,10 +141,10 @@ def main(argv=None) -> int:
                 _table(), payment_id=row["paymentId"], actor=args.actor)
             print(f"  {str(row['paymentId'])[:20]}  ACK")
         print("\nrows retained; acknowledgement does not resolve or discharge them")
-        return 0
+        return 1 if open_count else 0
 
-    if unresolved:
-        print("\nreport only; pass --ack <paymentId> or --ack-all to acknowledge")
+    if open_count:
+        print("\nreport only; open captures require reconciliation, not just acknowledgement")
         return 1
     return 0
 
