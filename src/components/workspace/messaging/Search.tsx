@@ -66,7 +66,7 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
     if(query.length<2)return;
     const run:Run={query:query.toLowerCase(),controller:new AbortController(),busy:false,cursor:null,seen:new Set()};
     active.current=run;
-    setContactState('loading');setMessageState('loading');
+    queueMicrotask(()=>{ if(current(run)){setContactState('loading');setMessageState('loading');} });
     const timer=window.setTimeout(()=>{
       void api.searchContactsResult(query,30,run.controller.signal).then(result=>{
         if(!current(run))return;

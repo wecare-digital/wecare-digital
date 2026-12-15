@@ -303,6 +303,8 @@ def _actor(event: Dict[str, Any]) -> str:
 def _sender_waba(phone_number_id: str) -> str:
     """The WABA that owns our sender id, or '' when it cannot be resolved. Never guesses."""
     value = str(phone_number_id or '').strip()
+    if value not in bulk_jobs.SENDER_META_PHONE and value not in bulk_jobs.SENDER_META_PHONE.values():
+        return ''  # the worker would fail every recipient of a job with any other sender id
     meta_phone_id = value.rsplit('-direct-', 1)[-1] if '-direct-' in value else value
     return direct_send.waba_for_meta_phone(meta_phone_id) if meta_phone_id.isdigit() else ''
 
