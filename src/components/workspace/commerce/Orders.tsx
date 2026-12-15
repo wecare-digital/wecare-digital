@@ -31,6 +31,7 @@ import {
 import { openExternal } from '../../../lib/capacitor';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { staffWebsiteRequestDetail, staffWebsiteRequestKind } from '../../../lib/staffWebsiteRequest';
+import { formatDate as formatSharedDate, formatDateTime as formatSharedDateTime } from '../../../lib/formatting';
 
 const PAGE_SIZE = 20;
 const ORDER_STATUSES = [ 'pending', 'processing', 'partially-shipped', 'shipped', 'completed', 'canceled' ];
@@ -115,9 +116,7 @@ function buildWdOrdDisplay ( orderId: string ): string {
 }
 
 function formatDate ( ts?: number ): string {
-  if ( !ts ) return '—';
-  const d = new Date( ts < 1e12 ? ts * 1000 : ts );
-  return d.toLocaleDateString( 'en-IN', { day: 'numeric', month: 'short', year: '2-digit' } );
+  return formatSharedDate( ts, { shortYear: true } );
 }
 
 function orderFulfilment ( order: api.Order ): string {
@@ -171,12 +170,7 @@ function returnStageOptions ( sub: api.FlowSubmissionItem ): SelectOption[] {
 }
 
 function formatDateTime ( ts?: number ): string {
-  if ( !ts ) return '—';
-  const d = new Date( ts < 1e12 ? ts * 1000 : ts );
-  return d.toLocaleDateString( 'en-IN', {
-    day: 'numeric', month: 'short', year: '2-digit',
-    hour: '2-digit', minute: '2-digit',
-  } );
+  return formatSharedDateTime( ts, { shortYear: true } );
 }
 
 function safeTrackingUrl ( value?: string ): string | null {

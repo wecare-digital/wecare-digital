@@ -3,6 +3,7 @@ import { FieldGlyph } from './FieldFeedback';
 import IconButton from './IconButton';
 import type { ContextualStatus } from '../../hooks/useContextualFeedback';
 import { publicActionText } from '../../lib/publicActionNotices';
+import { scrollBehavior } from '../../lib/motion';
 
 export type ContextualFeedbackKind = 'saved' | 'processing' | 'retry' | 'copied' | 'info';
 
@@ -29,7 +30,7 @@ export function ContextualFeedback( { kind, title, subtitle, className, type, on
   // A persistent error may be raised by a control far from where this card is
   // rendered; bring it into view (no focus steal) when it appears.
   useEffect( () => {
-    if ( urgent && typeof ref.current?.scrollIntoView === 'function' ) ref.current.scrollIntoView( { block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' } );
+    if ( urgent && typeof ref.current?.scrollIntoView === 'function' ) ref.current.scrollIntoView( { block: 'nearest', behavior: scrollBehavior() } );
   }, [ urgent ] );
   return <div ref={ ref } className={ 'wc-contextual-feedback' + ( className ? ' ' + className : '' ) } data-contextual-feedback={ kind }
     data-wc-action-feedback="" data-notice-tone={type}>

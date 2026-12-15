@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import { workspacePagination } from '../../lib/workspaceDataNavigation';
+import type { PaginationSummary } from '../../lib/dataQuery';
 
 interface PaginationProps {
   currentPage: number;
@@ -10,6 +11,12 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
   showInfo?: boolean;
   ariaLabel?: string;
+  /**
+   * Honest counts from describeCoverage(). When given, the page text says "loaded" unless every
+   * record is loaded, the range text states what is counted, and a note explains any gap between
+   * loaded and total. Without it the component only knows the page numbers it was handed.
+   */
+  summary?: PaginationSummary;
 }
 
 const Pagination: React.FC<PaginationProps> = ({
@@ -18,6 +25,7 @@ const Pagination: React.FC<PaginationProps> = ({
   onPageChange,
   showInfo = true,
   ariaLabel = 'Pagination',
+  summary,
 }) => {
   const model = workspacePagination(currentPage, totalPages);
   const btnStyle = (disabled: boolean): React.CSSProperties => ({
@@ -40,14 +48,20 @@ const Pagination: React.FC<PaginationProps> = ({
   return (
     <nav data-workspace-pagination="" aria-label={ariaLabel}
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      {summary && <p data-workspace-page-range="" style={{ flexBasis: '100%', margin: 0, textAlign: 'center', fontSize: 'var(--public-meta-size)', color: 'var(--public-text)' }}>
+        {summary.rangeText}
+      </p>}
       {button('First page', 'first', model.first)}
       {button('Previous page', 'previous', model.previous)}
       {showInfo && <span data-workspace-page-info="" role="status" aria-live="polite" aria-atomic="true"
         style={{ fontSize: 'var(--public-meta-size)', color: 'var(--public-text)', fontWeight: 500 }}>
-        {model.page === null ? 'Page unavailable' : 'Page ' + model.page + ' of ' + model.pages}
+        {model.page === null ? 'Page unavailable' : summary ? summary.pageText : 'Page ' + model.page + ' of ' + model.pages}
       </span>}
       {button('Next page', 'next', model.next)}
       {button('Last page', 'last', model.last)}
+      {summary?.note && <p data-workspace-page-note="" style={{ flexBasis: '100%', margin: 0, textAlign: 'center', fontSize: 'var(--public-meta-size)', color: 'var(--public-muted)' }}>
+        {summary.note}
+      </p>}
       <style jsx global>{`[data-wc-page-direction]:dir(rtl){transform:scaleX(-1)}`}</style>
     </nav>
   );

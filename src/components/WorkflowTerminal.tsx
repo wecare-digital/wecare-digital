@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from './ui/IconButton';
+import { prefersReducedMotion } from '../lib/motion';
 
 /**
  * Animated workflow terminal, from the owner's HTML mock, restyled onto the site.
@@ -416,8 +417,7 @@ const WorkflowTerminal: React.FC = () => {
 
       setHidden( isHidden() );
 
-      const reduce = typeof window.matchMedia === 'function'
-        && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+      const reduce = prefersReducedMotion();
       // The finished state is now the INITIAL state, so this branch no longer has to build it -
       // it only has to stop the stepper from leaving it. `paused` rather than a missing `run`,
       // so the control still means something.
