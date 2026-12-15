@@ -30,6 +30,7 @@
  * quickly; customer APIs validate them against the customer pool.
  */
 
+import { invalidateScope } from './scopedReadCache';
 const REGION = process.env.NEXT_PUBLIC_COGNITO_REGION || 'us-east-1';
 /** Public identifiers. Neither is a secret; both are safe in client code. */
 const CLIENT_ID = process.env.NEXT_PUBLIC_CUSTOMER_CLIENT_ID || '4avmt9n4gpmkvkdk88qbtit33o';
@@ -52,6 +53,7 @@ let memorySession: CustomerSession | null = null;
 
 function discardAccessToken (): void {
   sessionRevision += 1;
+  invalidateScope( 'customer' );
   memorySession = null;
   try {
     window.sessionStorage.removeItem( TOKEN_KEY );

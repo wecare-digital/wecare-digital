@@ -123,6 +123,45 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     clock.advance(4000); assert.equal(h.current.status, 'idle', 'error reverts when errorResetMs is set');
   }
 
+  // Shared 'unknown outcome' model: an uncertain write blocks resubmission until reconciled.
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const { useContextualFeedback } = load('src/hooks/useContextualFeedback.ts', rt, clock);
+    const h = rt.mount(() => useContextualFeedback({ errorResetMs: 10 }));
+    let sends = 0;
+    const uncertain = { ok: false, failure: { kind: 'timeout', outcomeUnknown: true, retryable: false } };
+    assert.equal(await h.current.run(async () => { sends++; return uncertain; }), false);
+    assert.equal(h.current.status, 'unknown'); assert.equal(h.current.reconciliationRequired, true);
+    clock.advance(60000); assert.equal(h.current.status, 'unknown', 'unknown never auto-clears');
+    assert.equal(await h.current.run(async () => { sends++; return true; }), false);
+    assert.equal(sends, 1, 'a second submission must not run while the outcome is unknown');
+    h.current.reset(); assert.equal(h.current.status, 'unknown', 'reset must not dismiss an unconfirmed outcome');
+    assert.equal(await h.current.reconcile(async () => 'unknown'), false);
+    assert.equal(h.current.status, 'unknown');
+    assert.equal(await h.current.reconcile(async () => 'not-applied'), true);
+    assert.equal(h.current.status, 'idle');
+    assert.equal(await h.current.run(async () => { sends++; return true; }), true); assert.equal(sends, 2);
+    // A thrown explicit uncertain outcome is also unknown; a plain throw is an error.
+    await h.current.run(async () => { throw { outcomeUnknown: true }; });
+    assert.equal(h.current.status, 'unknown');
+    await h.current.reconcile(async () => 'applied');
+    await h.current.run(async () => { throw new Error('x'); });
+    assert.equal(h.current.status, 'error');
+  }
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const action = load('src/hooks/useActionStatus.ts', rt, clock);
+    const outcome = load('src/lib/actionOutcome.ts', rt, clock);
+    const h = rt.mount(() => action.useActionStatus());
+    for (const [result, expected] of [[true, 'done'], [undefined, 'done'], [false, 'failed'], [{ ok: false, failure: { outcomeUnknown: true } }, 'unknown']]) {
+      assert.equal(outcome.classifyActionResult(result), expected === 'done' ? 'done' : expected);
+    }
+    await h.current.execute(async () => ({ ok: false, failure: { outcomeUnknown: true } }));
+    assert.equal(h.current.status, 'unknown');
+    await assert.rejects(h.current.execute(async () => { throw { outcomeUnknown: true }; }));
+    assert.equal(h.current.status, 'unknown');
+    assert.equal(outcome.classifyActionError(new Error('x')), 'failed');
+  }
   // Shared operation result semantics and retry callback identity.
   {
     const rt = createRuntime(); const clock = createClock();

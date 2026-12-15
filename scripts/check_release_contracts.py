@@ -18,6 +18,7 @@ CHECKS = (
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
     "check_bounded_search_reads.cjs",
+    "check_api_deadline_lifecycle.cjs",
     "check_workspace_data_presentation.mjs",
     "check_workspace_dialogs.mjs",
     "check_overlay_stack.mjs",
