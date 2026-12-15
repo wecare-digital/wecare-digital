@@ -60,3 +60,9 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 - #3354: nine deployment-selection fixtures passed; required CI and CodeQL analyses succeeded. CloudFormation UPDATE_COMPLETE and live BuildSpec digest matched. Full end-to-end QA for this runner on a stable new revision remains pending.
 - #1504 Cloud QA 12/12, 39/39 public HTTP, 38/38 browser; newer deployments are not covered.
 - SEO and QA Scheduler target and unrelated-resource simulations passed (2 allows, 2 denies).
+
+## Additional runtime and reconciliation evidence — 2026-12-15
+- Media cleanup, catalogue management, marketing ads, bulk control: 81/81 exact IAM simulations and 18/18 candidate/live authorization probes; code preserved. No provider, report, bulk, or customer mutations. Role source contract is in the accompanying PR.
+- Razorpay provider read-only verified 5/5 captured, INR 353.44, no refunds or corresponding internal payment/attempt binding; resolution and sandbox callbacks remain open.
+- Version retention is a preliminary non-deleting inventory; 72/72 reads completed in separate bounded batches.
+- #3360 deployed digest readback passed; current exact-revision Cloud QA and fresh GET backup/restore remain open.
