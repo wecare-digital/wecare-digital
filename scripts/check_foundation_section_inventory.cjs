@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Structural source census. A lexical miss is not proof of a runtime miss:
  * a caller may already supply the outer task section. Do not migrate native
- */provider controls or navigation solely to make this count go down. */
+ * provider controls or navigation solely to make this count go down. */
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
