@@ -110,9 +110,28 @@ MANIFEST: dict[str, dict] = {
         {"Sid": "InvoiceByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
         STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils crm/{store,service,keys,states,entities},
+    # contact_key, payment_status, identity.provenance, middleware, response, logging. CRM store:
+    # Put/Get/Update and index Query on the five Crm* tables (no Scan, Delete, batch or
+    # transaction). Handler: Contacts GetItem, Invoices Query on contactId-index, Payments GetItem.
+    "wecare-crm": {"statements": [
+        {"Sid": "CrmTables", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"],
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-Crm{t}"
+                      for t in ("Pipelines", "Stages", "Leads", "Opportunities", "Activities")]
+                     + [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-Crm{t}/index/*"
+                        for t in ("Pipelines", "Stages", "Leads", "Opportunities", "Activities")]},
+        {"Sid": "CustomerContextRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable",
+                      f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"]},
+        {"Sid": "InvoicesByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
+    # Push provider is not configured; do not activate token writes or SNS publishing.
+    "wecare-push-notifications": {"verify_only": True, "probe": api_probe("/push/devices")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
     "stack-wecare-url-shortener": {"verify_only": True, "probe": api_probe("/links")},
 }
@@ -192,7 +211,20 @@ def scheduled_messages_policy() -> dict:
     ]}
 
 
+def push_notifications_policy() -> dict:
+    """Exact deployed v103 scope. Provider activation needs a separate reviewed migration."""
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "PushTokenReadOnly", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan"], "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PushTokensTable"},
+        {"Sid": "StaffAuth", "Effect": "Allow", "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"], "Resource": STAFF_POOL},
+        {"Sid": "OwnLogs", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-push-notifications:*"},
+        {"Sid": "ExistingFailureQueue", "Effect": "Allow", "Action": "sqs:SendMessage", "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-lambda-async-dlq"},
+        {"Sid": "TraceWrite", "Effect": "Allow", "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"},
+    ]}
+
+
 def policy_for(fn: str) -> dict:
+    if fn == "wecare-push-notifications":
+        return push_notifications_policy()
     if fn == "wecare-payments-read":
         return payment_reader_policy()
     if fn == "wecare-scheduled-messages":
@@ -239,11 +271,13 @@ def ensure_role(fn: str) -> str:
 def simulate(fn: str, arn: str) -> list[str]:
     problems = []
     for st in policy_for(fn)["Statement"]:
-        res = st["Resource"].replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogGroupOnly" else st["Resource"]
-        for action in st["Action"]:
-            r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
-            if r["EvaluationResults"][0]["EvalDecision"] != "allowed":
-                problems.append(f"expected ALLOW {action} on {res}")
+        raw = st["Resource"] if isinstance(st["Resource"], list) else [st["Resource"]]
+        for res in raw:
+            res = res.replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogGroupOnly" else res
+            for action in st["Action"]:
+                r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
+                if r["EvaluationResults"][0]["EvalDecision"] != "allowed":
+                    problems.append(f"expected ALLOW {action} on {res}")
     for action, res in MUST_DENY:
         r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
         if r["EvaluationResults"][0]["EvalDecision"] == "allowed":
@@ -282,6 +316,18 @@ def verify_deployed(fn: str) -> bool:
         resources = resources if isinstance(resources, list) else [resources]
         for value in resources:
             resource = value.replace(":*", ":log-stream:probe")
+            if fn == "wecare-push-notifications":
+                for action in actions:
+                    response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                              ResourceArns=[resource])
+                    decisions = response.get("EvaluationResults", [])
+                    if (response.get("IsTruncated") or len(decisions) != 1
+                            or decisions[0].get("EvalActionName") != action
+                            or decisions[0].get("EvalResourceName") != resource
+                            or decisions[0].get("MissingContextValues")
+                            or decisions[0].get("EvalDecision") != "allowed"):
+                        return False
+                continue
             response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=actions,
                                                       ResourceArns=[resource])
             decisions = response.get("EvaluationResults", [])
@@ -312,11 +358,20 @@ def verify_deployed(fn: str) -> bool:
         denies += [("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp"),
                    ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live"),
                    ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
+    if fn == "wecare-push-notifications":
+        tokens = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PushTokensTable"
+        denies += [(action, tokens) for action in ("dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem")]
+        denies += [("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
+                   ("sns:CreatePlatformEndpoint", f"arn:aws:sns:{REGION}:{ACCOUNT}:app/GCM/push-fixture"),
+                   ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
     for action, resource in denies:
         response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                   ResourceArns=[resource])
         decisions = response.get("EvaluationResults", [])
         if response.get("IsTruncated") or len(decisions) != 1 or decisions[0]["EvalActionName"] != action or decisions[0]["EvalDecision"] not in ("implicitDeny", "explicitDeny"):
+            return False
+        if fn == "wecare-push-notifications" and (decisions[0].get("EvalResourceName") != resource
+                                                  or decisions[0].get("MissingContextValues")):
             return False
     return True
 

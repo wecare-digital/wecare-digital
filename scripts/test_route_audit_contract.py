@@ -143,6 +143,31 @@ class RouteAuditContract(unittest.TestCase):
             self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "dynamodb:Delete", "sqs:Receive", "sqs:Purge"))
                                  or a == "*" for a in statement["Action"]))
 
+    def test_push_notifications_policy_matches_inactive_provider_scope(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        tree = ast.parse(source)
+        function = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+                        and n.name == "push_notifications_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<push-policy>", "exec"), ns)
+        doc = ns["push_notifications_policy"]()
+        st = {x["Sid"]: x for x in doc["Statement"]}
+        self.assertEqual(set(st), {"PushTokenReadOnly", "StaffAuth", "OwnLogs", "ExistingFailureQueue", "TraceWrite"})
+        self.assertEqual(st["PushTokenReadOnly"]["Action"], ["dynamodb:GetItem", "dynamodb:Scan"])
+        self.assertEqual(st["PushTokenReadOnly"]["Resource"], "arn:aws:dynamodb:us-east-1:123456789012:table/stack-wecare-digital-PushTokensTable")
+        self.assertEqual(st["StaffAuth"]["Action"], ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"])
+        self.assertEqual(st["StaffAuth"]["Resource"], "staff-pool-fixture")
+        self.assertEqual(st["OwnLogs"]["Action"], ["logs:CreateLogStream", "logs:PutLogEvents"])
+        self.assertEqual(st["OwnLogs"]["Resource"], "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/wecare-push-notifications:*")
+        self.assertEqual(st["ExistingFailureQueue"]["Action"], "sqs:SendMessage")
+        self.assertEqual(st["ExistingFailureQueue"]["Resource"], "arn:aws:sqs:us-east-1:123456789012:wecare-lambda-async-dlq")
+        self.assertEqual(st["TraceWrite"]["Action"], ["xray:PutTraceSegments", "xray:PutTelemetryRecords"])
+        self.assertEqual(st["TraceWrite"]["Resource"], "*")
+        for statement in st.values():
+            self.assertEqual(statement["Effect"], "Allow")
+        self.assertIn('"wecare-push-notifications": {"verify_only": True', source)
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"

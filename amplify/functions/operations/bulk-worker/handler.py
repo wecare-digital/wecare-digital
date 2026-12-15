@@ -9,13 +9,13 @@ import logging
 import time
 import uuid
 import boto3
-from boto3.dynamodb.conditions import Key, Attr
 from typing import Dict, Any, Optional
 
 from lambda_utils.response import cors_response, cors_headers, options_response, extract_origin
 from lambda_utils.middleware import require_auth
 from lambda_utils.privacy import mask_phone
 from lambda_utils.rate_limit import check_rate_limit
+from lambda_utils import bulk_jobs
 
 from lambda_utils.logging import get_logger
 
@@ -87,7 +87,13 @@ def handler(event, context):
 
 
 def _process_job(body: Dict, request_id: str) -> Dict:
-    """Process a single bulk job."""
+    """Send one SQS chunk of a bulk job.
+
+    Only the recipients this message names are touched (a message without a
+    recipient list, such as a DLQ replay of an old message, falls back to the job's
+    pending rows). Every row is claimed `pending -> sending` before the send, so a
+    redelivered or duplicated chunk, or a resume, never sends twice.
+    """
     job_id = body.get('jobId')
     if not job_id:
         return {'error': 'jobId required'}
@@ -96,130 +102,85 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
     contacts_table = dynamodb.Table(CONTACTS_TABLE)
 
-    try:
-        # Get job details
-        job = jobs_table.get_item(Key={'id': job_id}).get('Item')
-        if not job:
-            return {'error': f'Job {job_id} not found'}
+    job = jobs_table.get_item(Key={'id': job_id}).get('Item')
+    if not job:
+        return {'error': f'Job {job_id} not found'}
+    status = bulk_jobs.norm(job.get('status'))
+    if status not in bulk_jobs.JOB_RUNNABLE:
+        return {'jobId': job_id, 'status': 'skipped', 'reason': f'job is {status or "unknown"}'}
+    if status == bulk_jobs.JOB_PENDING and not bulk_jobs.mark_job(
+            jobs_table, job_id, bulk_jobs.JOB_IN_PROGRESS, int(time.time()), bulk_jobs.JOB_RUNNABLE):
+        return {'jobId': job_id, 'status': 'skipped', 'reason': 'job left the runnable state'}
 
-        if job.get('status') in ['CANCELLED', 'COMPLETED']:
-            return {'status': 'skipped', 'reason': f'Job is {job["status"]}'}
+    ids = bulk_jobs.chunk_recipient_ids(job_id, body)
+    if ids is None:
+        ids = [r['id'] for r in bulk_jobs.query_job_recipients(recipients_table, job_id)
+               if bulk_jobs.norm(r.get('status')) == bulk_jobs.R_PENDING]
 
-        # Update job status to IN_PROGRESS
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #s = :s, updatedAt = :u',
-            ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={':s': 'IN_PROGRESS', ':u': int(time.time())}
-        )
+    channel = (job.get('channel') or 'WHATSAPP').upper()
+    template_name = body.get('templateName') or job.get('templateName')
+    template_params = body.get('templateParams') or job.get('templateParams') or []
+    content = body.get('content') or job.get('content') or ''
+    phone_number_id = body.get('phoneNumberId') or job.get('phoneNumberId') or DEFAULT_PHONE_NUMBER_ID
 
-        # Get pending recipients (with full pagination)
-        all_recipients = []
-        query_kwargs = {
-            'KeyConditionExpression': Key('jobId').eq(job_id),
-            'FilterExpression': Attr('status').eq('PENDING'),
-        }
-        while True:
-            response = recipients_table.query(**query_kwargs)
-            all_recipients.extend(response.get('Items', []))
-            if 'LastEvaluatedKey' not in response:
-                break
-            query_kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
-        recipients = all_recipients
+    sent = failed = skipped = 0
+    halted = ''
+    latest = job
+    for rid in ids:
+        current = bulk_jobs.norm(jobs_table.get_item(Key={'id': job_id}).get('Item', {}).get('status'))
+        if current not in bulk_jobs.JOB_RUNNABLE:
+            halted = current
+            break
+        row = bulk_jobs.claim_recipient(recipients_table, job_id, rid, int(time.time()))
+        if row is None:
+            skipped += 1  # already sent, failed, cancelled or claimed by another delivery
+            continue
+        contact_id = row.get('contactId')
+        try:
+            contact = contacts_table.get_item(Key={'id': contact_id}).get('Item', {}) if contact_id else {}
+            phone = contact.get('phone', '')
+            if not phone:
+                raise ValueError('No phone number')
+            if SEND_MODE == 'LIVE':
+                if channel == 'WHATSAPP':
+                    # Check DynamoDB-backed rate limit before sending
+                    for _retry in range(3):
+                        if check_rate_limit('whatsapp', phone_number_id, max_per_second=RATE_LIMIT_PER_SECOND):
+                            break
+                        logger.warning(f'[{request_id}] Rate limit exceeded for {phone_number_id}, throttling')
+                        time.sleep(0.5)
+                    _send_whatsapp(phone, phone_number_id, template_name, template_params, content, contact_id, request_id)
+                elif channel == 'SMS':
+                    # The `live` alias: the unqualified name would run $LATEST.
+                    _send_via_lambda('wecare-outbound-sms:live', {
+                        'contactId': contact_id, 'phoneNumber': phone, 'content': content,
+                    }, request_id)
+                elif channel == 'EMAIL':
+                    if not contact.get('email', ''):
+                        raise ValueError('No email address')
+                    _send_via_lambda('wecare-outbound-email:live', {
+                        'contactId': contact_id, 'subject': body.get('subject', 'Message from WECARE.DIGITAL'),
+                        'content': content,
+                    }, request_id)
+                else:
+                    raise ValueError(f'Unsupported channel: {channel}')
+            ok, error = True, ''
+        except Exception as e:
+            logger.error(f'[{request_id}] Failed to send to {contact_id}: {e}')
+            ok, error = False, str(e)
+        now = int(time.time())
+        bulk_jobs.finish_recipient(recipients_table, rid, ok, now, error)
+        latest = bulk_jobs.add_job_outcome(jobs_table, job_id, ok, now)
+        sent, failed = sent + ok, failed + (not ok)
+        time.sleep(1.0 / RATE_LIMIT_PER_SECOND)
 
-        channel = job.get('channel', 'WHATSAPP')
-        template_name = body.get('templateName')
-        template_params = body.get('templateParams', [])
-        content = body.get('content', '')
-        phone_number_id = body.get('phoneNumberId', DEFAULT_PHONE_NUMBER_ID)
-
-        sent_count = int(job.get('sentCount', 0))
-        failed_count = int(job.get('failedCount', 0))
-
-        for recipient in recipients:
-            # Check if job was cancelled
-            current_job = jobs_table.get_item(Key={'id': job_id}).get('Item', {})
-            if current_job.get('status') == 'CANCELLED':
-                break
-
-            contact_id = recipient.get('contactId')
-            recipient_id = recipient.get('recipientId')
-
-            try:
-                # Get contact phone
-                contact = contacts_table.get_item(Key={'id': contact_id}).get('Item', {})
-                phone = contact.get('phone', '')
-                if not phone:
-                    raise ValueError('No phone number')
-
-                if SEND_MODE == 'LIVE':
-                    if channel == 'WHATSAPP':
-                        # Check DynamoDB-backed rate limit before sending
-                        for _retry in range(3):
-                            if check_rate_limit('whatsapp', phone_number_id, max_per_second=RATE_LIMIT_PER_SECOND):
-                                break
-                            logger.warning(f'[{request_id}] Rate limit exceeded for {phone_number_id}, throttling')
-                            time.sleep(0.5)
-                        _send_whatsapp(phone, phone_number_id, template_name, template_params, content, contact_id, request_id)
-                    elif channel == 'SMS':
-                        # The `live` alias: the unqualified name would run $LATEST.
-                        _send_via_lambda('wecare-outbound-sms:live', {
-                            'contactId': contact_id, 'phoneNumber': phone, 'content': content,
-                        }, request_id)
-                    elif channel == 'EMAIL':
-                        email = contact.get('email', '')
-                        if not email:
-                            raise ValueError('No email address')
-                        _send_via_lambda('wecare-outbound-email:live', {
-                            'contactId': contact_id, 'subject': body.get('subject', 'Message from WECARE.DIGITAL'),
-                            'content': content,
-                        }, request_id)
-                    else:
-                        raise ValueError(f'Unsupported channel: {channel}')
-
-                # Update recipient status
-                recipients_table.update_item(
-                    Key={'id': recipient_id},
-                    UpdateExpression='SET #s = :s, sentAt = :t',
-                    ExpressionAttributeNames={'#s': 'status'},
-                    ExpressionAttributeValues={':s': 'SENT', ':t': int(time.time())}
-                )
-                sent_count += 1
-            except Exception as e:
-                logger.error(f'[{request_id}] Failed to send to {contact_id}: {e}')
-                recipients_table.update_item(
-                    Key={'id': recipient_id},
-                    UpdateExpression='SET #s = :s, errorDetails = :e',
-                    ExpressionAttributeNames={'#s': 'status'},
-                    ExpressionAttributeValues={':s': 'FAILED', ':e': str(e)}
-                )
-                failed_count += 1
-
-            # Rate limiting
-            time.sleep(1.0 / RATE_LIMIT_PER_SECOND)
-
-        # Update job final status
-        final_status = 'COMPLETED'
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #s = :s, sentCount = :sc, failedCount = :fc, updatedAt = :u',
-            ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={
-                ':s': final_status, ':sc': sent_count, ':fc': failed_count, ':u': int(time.time())
-            }
-        )
-
-        return {'jobId': job_id, 'status': final_status, 'sent': sent_count, 'failed': failed_count}
-
-    except Exception as e:
-        logger.error(f'[{request_id}] Job {job_id} error: {e}')
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #s = :s, updatedAt = :u',
-            ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={':s': 'FAILED', ':u': int(time.time())}
-        )
-        return {'error': str(e)}
+    final = bulk_jobs.norm(latest.get('status')) or status
+    if not halted and bulk_jobs.is_finished(latest) and bulk_jobs.mark_job(
+            jobs_table, job_id, bulk_jobs.JOB_COMPLETED, int(time.time()), bulk_jobs.JOB_RUNNABLE):
+        final = bulk_jobs.JOB_COMPLETED
+    result = {'jobId': job_id, 'status': halted or final, 'sent': sent, 'failed': failed, 'skipped': skipped}
+    logger.info(json.dumps({'event': 'bulk_chunk_processed', 'chunkIndex': body.get('chunkIndex'), **result}))
+    return result
 
 
 def _send_whatsapp(phone: str, phone_number_id: str, template_name: str,
