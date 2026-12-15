@@ -174,14 +174,15 @@ export async function listContacts (): Promise<Contact[]> {
   return result.ok ? result.data : [];
 }
 
-export async function searchContactsResult ( query: string, limit = 20 ): Promise<ApiResult<Contact[]>> {
+export async function searchContactsResult ( query: string, limit = 20, signal?: AbortSignal ): Promise<ApiResult<Contact[]>> {
   const q = query.trim();
   if ( !q ) return { ok: true, data: [] };
   const result = await apiCallResult<any>(
-    `${API_BASE}/contacts/search?q=${encodeURIComponent( q )}&limit=${Math.max( 1, Math.min( limit, 100 ) )}`
+    `${API_BASE}/contacts/search?q=${encodeURIComponent( q )}&limit=${Math.max( 1, Math.min( limit, 100 ) )}`, {signal}, 0, 8000, false
   );
   if ( !result.ok ) return result;
-  const contacts = Array.isArray( result.data ) ? result.data : ( result.data?.contacts || [] );
+  const contacts = Array.isArray(result.data) ? result.data : result.data?.contacts;
+  if (!Array.isArray(contacts)||contacts.some(row=>!row||typeof row!=='object')) return {ok:false,failure:{kind:'server',status:null,message:'Contact search response unavailable',url:'',retryable:true,at:Date.now()}};
   return { ok: true, data: contacts.map( normalizeContact ) };
 }
 

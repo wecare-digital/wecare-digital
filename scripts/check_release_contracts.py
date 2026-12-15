@@ -17,6 +17,7 @@ CHECKS = (
     "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
+    "check_bounded_search_reads.cjs",
     "check_workspace_data_presentation.mjs",
     "check_workspace_dialogs.mjs",
     "check_public_progress_contract.cjs",

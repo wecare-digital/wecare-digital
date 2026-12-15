@@ -69,7 +69,7 @@ const required = [
   ],
   [
     "src/components/BlogIndexView.tsx",
-    "data-public-state={ searching && indexState === 'loading' ? 'loading' : 'empty' }"
+    "data-public-state={ searching && indexState === 'loading' ? 'loading' : searching && indexState === 'failed' ? 'error' : 'empty' }"
   ],
   [
     "src/components/BlogIndexView.tsx",
@@ -258,3 +258,5 @@ for (const [file,role,property] of [["src/components/BlogIndexView.tsx","editori
   assert.ok(has(source, 'data-public-shelf-card="" data-public-shelf-palette="'+role+'"') && has(source, property),'Shared shelf palette: '+file);
 }
 assert.ok(has(read('src/components/public/PublicPageFoundation.tsx'), '@media(forced-colors:active){[data-public-shelf-card][data-public-shelf-palette]{border:1px solid CanvasText}}'),'Shared shelf forced-colour boundary');
+
+assert.ok(has(index,'No matches in available posts. The full archive is unavailable.'),'Unavailable archive must not be classified as globally empty');

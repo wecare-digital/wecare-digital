@@ -51,6 +51,8 @@ export type ApiFailureKind =
   | 'rate-limited'
   /** Request never produced a response: CORS, DNS, offline. */
   | 'network'
+  /** Caller abandoned a safe read; not a connectivity failure or retry. */
+  | 'cancelled'
   /** Any other non-2xx status. */
   | 'http';
 
@@ -312,13 +314,23 @@ interface ApiRequest {
 
 async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, tokenRefreshed: boolean ): Promise<ApiResult<T>> {
   const { url, destination, options, write, timeoutMs, allowRetries } = request;
+  // Only safe reads may be abandoned by the caller. A write retains its existing
+  // timeout/unknown-outcome contract; cancellation must never imply rollback.
+  const readSignal = write ? undefined : options?.signal ?? undefined;
+  const cancelled = (): ApiResult<T> => ({ok:false,failure:{
+    kind:'cancelled',status:null,message:'Request cancelled',url:'',retryable:false,at:Date.now(),
+  }});
+  if (readSignal?.aborted) return cancelled();
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  readSignal?.addEventListener('abort',forwardAbort,{once:true});
+  const timeoutId = setTimeout( () => controller.abort(), timeoutMs );
   try
   {
-    const controller = new AbortController();
-    const timeoutId = setTimeout( () => controller.abort(), timeoutMs ); // Per-operation timeout; 8 seconds by default
 
     // Inject Cognito auth token
     const token = await getAuthToken();
+    if (readSignal?.aborted) return cancelled();
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
     const response = await fetch( destination, {
@@ -331,14 +343,17 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
       },
     } );
 
+    if (readSignal?.aborted) return cancelled();
     clearTimeout( timeoutId );
 
     if ( response.ok )
     {
+      const data = await response.json() as T;
+      if (readSignal?.aborted) return cancelled();
       connectionStatus = 'connected';
       lastConnectionError = null;
       lastApiFailure = null;
-      return { ok: true, data: await response.json() as T };
+      return { ok: true, data };
     }
 
     // Parse a structured refusal once. Callers that need to recover from an expected 4xx
@@ -354,6 +369,7 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
         errorBody = parsed as Record<string, unknown>;
       }
     } catch { /* non-JSON refusal; status text remains the fallback */ }
+    if (readSignal?.aborted) return cancelled();
 
     // Handle specific HTTP errors
     let kind: ApiFailureKind = 'http';
@@ -432,6 +448,7 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
         : `HTTP ${response.status}: ${response.statusText}`;
     }
 
+    if (readSignal?.aborted) return cancelled();
     const refusalCode = errorBody?.errorCode ?? errorBody?.code;
     const failure = recordFailure(
       kind,
@@ -442,10 +459,12 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
       errorBody || undefined,
       write,
     );
-    console.error( `API error: ${failure.message}`, url );
+    // Do not print a query, record identifier, refusal body or bearer-bearing error.
+    console.error('API request refused', failure.kind, failure.status);
     return { ok: false, failure };
   } catch ( e: any )
   {
+    if (readSignal?.aborted) return cancelled();
     // Retry on network errors
     if ( allowRetries && retryCount < RETRY_CONFIG.maxRetries && ( e.name === 'AbortError' || e.name === 'TypeError' ) )
     {
@@ -474,8 +493,11 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
       message = e.message || 'Connection failed';
     }
     const failure = recordFailure( kind, null, message, url, undefined, undefined, write );
-    console.error( 'API call failed:', failure.message, url, e );
+    console.error('API request failed', failure.kind);
     return { ok: false, failure };
+  } finally {
+    clearTimeout(timeoutId);
+    readSignal?.removeEventListener('abort',forwardAbort);
   }
 }
 

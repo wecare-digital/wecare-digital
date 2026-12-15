@@ -2,6 +2,7 @@ import { API_BASE } from '../../config/constants';
 import '../../lib/amplifyConfig';
 import { apiCall, apiCallResult, authFetch, WA_BIZ_BASE } from '../core';
 import type { ApiResult } from '../core';
+import {parseStaffRecordPage,type StaffSearchDomain,type StaffRecordPage} from '../../lib/staffRecordSearchContract';
 
 // ============================================================================
 // INVOICE API (Unified Invoice System)
@@ -1168,7 +1169,7 @@ type OrderListParams = {
   search?: string;
   limit?: number;
 };
-export async function listOrdersResult ( params?: OrderListParams ): Promise<ApiResult<{ orders: Order[]; count: number }>> {
+export async function listOrdersResult ( params?: OrderListParams, signal?:AbortSignal ): Promise<ApiResult<{ orders: Order[]; count: number }>> {
   const qs = new URLSearchParams();
   if ( params?.status ) qs.set( 'status', params.status );
   if ( params?.source ) qs.set( 'source', params.source );
@@ -1177,7 +1178,7 @@ export async function listOrdersResult ( params?: OrderListParams ): Promise<Api
   if ( params?.search ) qs.set( 'search', params.search );
   if ( params?.limit ) qs.set( 'limit', String( params.limit ) );
   const query = qs.toString();
-  return apiCallResult<{ orders: Order[]; count: number }>( `${ORDERS_BASE}${query ? '?' + query : ''}` );
+  return apiCallResult<{ orders: Order[]; count: number }>( `${ORDERS_BASE}${query ? '?' + query : ''}`,signal?{signal}:undefined );
 }
 export async function listOrders ( params?: OrderListParams ): Promise<{ orders: Order[]; count: number }> {
   const result = await listOrdersResult( params );
@@ -1548,3 +1549,16 @@ export async function getTrackingData ( orderId: string ): Promise<TrackingData 
 
 
 
+
+/** Staff-only bounded search on the existing authorized GET routes.
+ * Explicit v1 contract, no broad legacy fallback; release requires live alias and role acceptance. */
+export async function searchStaffRecordPage(domain:StaffSearchDomain,query:string,options:{cursor?:string;signal?:AbortSignal;limit?:number}={}):Promise<ApiResult<StaffRecordPage>>{
+  const q=query.trim();
+  if(q.length<2||q.length>120||/[\u0000-\u001f]/.test(q))return {ok:false,failure:{kind:'http',status:null,message:'Invalid search query',url:'',retryable:false,at:Date.now()}};
+  const qs=new URLSearchParams({searchMode:'staff-record-v1',q,limit:String(Math.min(20,Math.max(1,options.limit??8)))});
+  if(options.cursor)qs.set('cursor',options.cursor);
+  const endpoint=domain==='invoice'?INVOICE_BASE:WA_BIZ_BASE+'/flow-submissions';
+  const result=await apiCallResult<unknown>(endpoint+'?'+qs.toString(),{signal:options.signal},0,8000,false);
+  if(!result.ok)return result;
+  try{return {ok:true,data:parseStaffRecordPage(result.data,domain)};}catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable',url:'',retryable:true,at:Date.now()}};}
+}

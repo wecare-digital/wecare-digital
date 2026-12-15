@@ -21,6 +21,8 @@ import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
 import SearchClearButton from '../SearchClearButton';
+import SearchMatchText from '../SearchMatchText';
+import {SearchResultCopy,SearchResultArrow,searchResultPaint} from '../SearchResultPresentation';
 import { PublicSearchLabel } from '../PublicSearchControls';
 import IconButton from '../ui/IconButton';
 
@@ -155,6 +157,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
   /* Local section finder only: never imply this queries customer messages,
      Commerce records or any other backend business data. */
   const query = navQuery.trim().toLowerCase();
+  const searchingSections=!!query&&!collapsed;
   const visibleNavItems = collapsed || !query
     ? NAV_ITEMS
     : NAV_ITEMS.filter( item => item.label.toLowerCase().includes(query) );
@@ -216,8 +219,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           { !collapsed && <SearchClearButton query={ navQuery } placement="inline" onClear={ () => setNavQuery( '' ) } /> }
         </div>
 
-        <nav id="ws-sidebar-navigation" className="ws-nav" aria-label="Workspace sections">
-          { visibleNavItems.map( item => {
+        <nav id="ws-sidebar-navigation" className="ws-nav" aria-label="Workspace sections" data-public-search-results={searchingSections?'':undefined}>
+          { visibleNavItems.map( (item,index) => {
             const Icon = item.icon;
             const isActive = item.id === active;
             return (
@@ -225,12 +228,12 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
                 key={ item.id }
                 href={ item.href }
                 className={ `ws-nav-link ${isActive ? 'active' : ''}` }
+                data-public-search-result-row={searchingSections?'':undefined} data-public-search-result-layout={searchingSections?'stacked':undefined} style={searchingSections?searchResultPaint(index):undefined}
                 aria-label={ collapsed ? item.label : undefined }
                 title={ collapsed ? item.label : undefined }
                 aria-current={ isActive ? 'page' : undefined }
               >
-                <span className="ws-nav-icon"><Icon /></span>
-                <span className="ws-nav-label">{ item.label }</span>
+                {searchingSections?<><SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={item.label} query={navQuery}/></span></SearchResultCopy><SearchResultArrow/></>:<><span className="ws-nav-icon"><Icon /></span><span className="ws-nav-label">{ item.label }</span></>}
               </Link>
             );
           } ) }
@@ -542,6 +545,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             white-space:nowrap;
             transition:background-color .16s ease,color .16s ease;
           }
+          .ws-nav-link[data-public-search-result-row]{white-space:normal;overflow-wrap:anywhere}
+          .ws-nav-link[data-public-search-result-row]::before{display:none}
           .ws-nav-link:hover{
             background:var(--public-lime-tint,rgba(209,244,112,.22));
             color:var(--public-brand-green,#1a1a1a);
