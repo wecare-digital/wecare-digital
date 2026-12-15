@@ -483,6 +483,11 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
     // Actual post-verification price loading and action states use shared progress.
     if ( stage === 'loading' && !error ) return null;
 
+    // Only decorate visible, owner-verified work; silent identity restoration and
+    // irrelevant price reads for already-paid files retain their existing behavior.
+    const taskChecking = stage === 'files' && ( Boolean( working )
+        || ( pricingLoading && files.some( file => accessStateOf( file ) === 'UNPAID' ) ) );
+
     return (
         <CustomerVaultChrome>
             {/* noindex: a personal collection point, not a marketing page. There is
@@ -519,7 +524,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 mobileFoundation
                 compact
             >
-                <div className="sf-card public-auth-task-container" data-public-task-size="compact">
+                <div className="sf-card public-auth-task-container" data-public-task-size="compact" data-public-task-frame={ taskChecking ? 'checking' : 'idle' } aria-busy={ taskChecking }>
                     <div className="sf-card-overview">
                         <span className="sf-vault-icon" aria-hidden="true">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"

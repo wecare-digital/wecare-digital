@@ -236,6 +236,11 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-progress-title">
           <h3 id="ref-progress-title">Progress and sliders</h3>
+          <p>Whole-task perimeter (synthetic examples). The thin border remains at rest; only pending work gets a moving accent. Field focus stays independent.</p>
+          <div className="reference-task-frames">
+            <div data-public-task-frame="idle"><strong>Ready</strong><p className="reference-meta">Section ready for input.</p></div>
+            <div data-public-task-frame="checking"><strong>Checking</strong><p className="reference-meta">Pending sample operation; no provider request.</p></div>
+          </div>
           <div className="reference-progress"><span>Humidity</span><strong>64%</strong></div>
           <PublicProgressIndicator value={ 64 } label="Sample humidity" valueText="64 percent" />
           <div className="reference-progress"><span>Interactive opacity</span><strong>{ amount }%</strong></div>
@@ -295,6 +300,8 @@ export default function PublicDesignReference() {
         .reference-name-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--space-3);min-width:0}
         .reference-form label{font-size:var(--public-supporting-size);font-weight:600}
         .reference-count{text-align:end;font-variant-numeric:tabular-nums}
+        .reference-task-frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--space-6);padding:var(--space-2);min-width:0}
+        .reference-task-frames>div{min-width:0;display:grid;gap:var(--space-2);padding:var(--space-1)}
         .reference-progress{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
         .reference-progress strong,.reference-reading,.reference-missing strong{font-variant-numeric:tabular-nums}
         .reference-weather,.reference-missing{min-width:0;display:grid;gap:var(--space-2);border-radius:var(--public-card-radius);padding:var(--public-card-padding-mobile)}

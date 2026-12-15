@@ -387,6 +387,47 @@
 @media(forced-colors:active){[data-public-result-check][data-selected="true"]{background:Highlight;color:HighlightText;border:1px solid HighlightText;forced-color-adjust:none}}
 @media(forced-colors:active){:is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic){background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}}
 
+/* Opt-in whole-task perimeter. It uses the existing palette and spacing and
+   does not resize controls, intercept clicks or create a new stacking context.
+   A quiet border stays visible at rest. Only genuine pending work gets a moving
+   accent; after two passes it remains a steady border until the work settles. */
+@property --wc-task-frame-angle {
+  syntax:"<angle>";
+  inherits:false;
+  initial-value:0deg;
+}
+[data-public-task-frame]{position:relative}
+[data-public-task-frame]::before{
+  content:"";position:absolute;inset:calc(-1 * var(--space-2));
+  border:1px solid var(--public-field-label-surface);
+  border-radius:var(--public-card-radius);box-sizing:border-box;
+  pointer-events:none;
+}
+[data-public-task-frame="checking"]::before{
+  border:2px solid var(--public-brand-lime);
+}
+@media(forced-colors:none) and (prefers-reduced-motion:no-preference){
+  @supports (mask-composite:exclude) and (background:conic-gradient(from 0deg,transparent,white)){
+    [data-public-task-frame="checking"]::after{
+      content:"";position:absolute;inset:calc(-1 * var(--space-2));
+      border-radius:var(--public-card-radius);padding:2px;box-sizing:border-box;
+      background:conic-gradient(from var(--wc-task-frame-angle),transparent 0deg 230deg,var(--public-action-primary-glyph-fill) 270deg,var(--public-brand-green) 315deg,var(--public-brand-lime) 345deg,transparent 360deg);
+      mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      mask-composite:exclude;pointer-events:none;
+      animation:wc-task-frame-trace 2.4s linear 2 both;
+    }
+    @keyframes wc-task-frame-trace{
+      0%{--wc-task-frame-angle:0deg;opacity:1}
+      90%{opacity:1}
+      100%{--wc-task-frame-angle:360deg;opacity:0}
+    }
+  }
+}
+@media(forced-colors:active){
+  [data-public-task-frame]::before{border-color:CanvasText}
+  [data-public-task-frame="checking"]::before{border-color:Highlight}
+}
+
 /* Shared icon-first field feedback. The icon's hit area is 44px; the glyph is 32px.
  * The disclosure lives outside the label, retains the real accessible description,
  * and expands in normal flow only when explicitly opened. */
