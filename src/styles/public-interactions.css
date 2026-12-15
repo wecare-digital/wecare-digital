@@ -411,7 +411,7 @@
     [data-public-task-frame="checking"]::after{
       content:"";position:absolute;inset:calc(-1 * var(--space-2));
       border-radius:var(--public-card-radius);padding:2px;box-sizing:border-box;
-      background:conic-gradient(from var(--wc-task-frame-angle),transparent 0deg 230deg,var(--public-action-primary-glyph-fill) 270deg,var(--public-brand-green) 315deg,var(--public-brand-lime) 345deg,transparent 360deg);
+      background:conic-gradient(from var(--wc-task-frame-angle),transparent 0deg 230deg,var(--public-action-primary-glyph-fill) 270deg,var(--public-action-progress-track) 315deg,var(--public-brand-lime) 345deg,transparent 360deg);
       mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
       mask-composite:exclude;pointer-events:none;
       animation:wc-task-frame-trace 2.4s linear 2 both;
