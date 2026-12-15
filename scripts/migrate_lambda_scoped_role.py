@@ -60,6 +60,37 @@ MANIFEST: dict[str, dict] = {
                                "probe": api_probe("/auth/verify")},
     "wecare-faq-handler": {"statements": [STAFF_AUTH, XRAY],
                            "probe": api_probe("/faq")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils middleware/http_path/response/logging only.
+    # GET scans VoiceCDRTable; Admin-only DELETE clear-logs uses batch_writer (BatchWriteItem).
+    # ADMIN_MFA_REQUIRED=true, so middleware also calls admin_get_user. No S3, secrets, SQS,
+    # Lambda invoke, DLQ, async destination or event-source mapping.
+    "wecare-voice-cdr-read": {"statements": [
+        {"Sid": "VoiceCdrTable", "Effect": "Allow", "Action": ["dynamodb:Scan", "dynamodb:BatchWriteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-VoiceCDRTable"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/voice-cdr-read")},
+    # Reviewed 15 Dec 2026. handler.py + the same four lambda_utils modules. Read-only Scan of
+    # WhatsAppOutboundTable for template statistics; nothing else.
+    "wecare-template-analytics": {"statements": [
+        {"Sid": "OutboundTableRead", "Effect": "Allow", "Action": ["dynamodb:Scan"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/templates/analytics")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils audit/masking/middleware/response/logging.
+    # Rules CRUD on AutomationRulesTable; record_audit appends to AuditLogsTable. No S3,
+    # secrets, SQS, Lambda invoke, DLQ, async destination or event-source mapping.
+    "wecare-automation-rules": {"statements": [
+        {"Sid": "RulesTable", "Effect": "Allow",
+         "Action": ["dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AutomationRulesTable"},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/automation/rules")},
+    # Reviewed 15 Dec 2026. Admin-only. AWS Health describe_events and Trusted Advisor
+    # check/summary reads; neither API supports resource-level permissions.
+    "wecare-billing": {"statements": [
+        {"Sid": "HealthAndTrustedAdvisorRead", "Effect": "Allow",
+         "Action": ["health:DescribeEvents", "support:DescribeTrustedAdvisorChecks",
+                    "support:DescribeTrustedAdvisorCheckSummaries"], "Resource": "*"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/billing")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
