@@ -1,10 +1,11 @@
 # Current cleanup status — 2026-12-15
 
-- Three permanent S3 buckets verified. Four retired buckets absent; migration and owner-approved CloudTrail history reset recorded in [S3 consolidation](../execution/s3-three-bucket-consolidation-20261215.md). Verify fresh integrity chain independently.
-- Primary-region retired SMS networking and obsolete CodeBuild cleanup previously verified. Active RCS remains in scope.
-- Generic missing-page 404-to-Home and current registered routes remain the policy. No historical URL crawl; see [ROUTING-POLICY.md](ROUTING-POLICY.md).
-- Private release-artifact prefixes need version-level dependency, rollback and retention reconciliation. Investigate retired maintenance-report bucket's unidentified writer; do not recreate the bucket without approval.
-- Remove generated screenshot PNGs; keep original design references, tests, deployment scripts, manifests, product register and current source.
-- Classify scripts and Markdown by references, operational use, redundancy and necessary evidence before further removal. Never execute destructive utilities as a reference audit. No credential rotation, history rewrite or unverified customer/recovery deletion.
+- Three permanent S3 buckets verified, four retired buckets absent. See [S3 consolidation](../execution/s3-three-bucket-consolidation-20261215.md); post-cutover backup and regional integrity remain independent gates.
+- Seven retired CodeBuild projects and associated roles recorded removed; five projects remain at snapshot. Preserve documented rebuild paths and active services.
+- Generic missing-page 404-to-Home and current registered routes remain the policy. No historical URL crawl; see [routing policy](ROUTING-POLICY.md).
+- Superseded closure tracker removed from the working tree; current [pending audit](PENDING-AUDIT-20261215.md) and [prompt](NEXT-SESSION-PROMPT.md) replace stale duplicate open-item lists. Historical Git revisions remain intact.
+- Generated screenshot folder removed; regeneration instructions live in the [design foundation](../design/foundation/README.md#regenerate-visual-qa-on-demand). Preserve original references.
+- At initial review only the protected production branch remained. No branch deletion needed. No verified obsolete operational script identified: preserve current tests, security guards, deployment/recovery utilities and manually invoked tools. Continue full-checkout script-reference review before deleting.
+- Release-artifact retirement needs exact dependency, rollback and retention proof. Maintenance report source targets the consolidated bucket; do not recreate retired buckets. No credential rotation, history rewrite or customer/recovery deletion.
 
-Active gates: [BLOCKERS.md](BLOCKERS.md). Historical detailed cleanup evidence remains in prior revisions, not duplicated here.
+Active gates: [BLOCKERS.md](BLOCKERS.md).

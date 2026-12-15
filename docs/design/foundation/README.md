@@ -7,7 +7,7 @@
 | [tokens/README.md](tokens/README.md) | Colour, type, spacing, radius, shadow, motion, layer and layout values from tokens.css and design-tokens.ts |
 | [component-inventory.md](component-inventory.md) | Version status (V6 to V13), PR tracking, remaining legacy components, gallery consolidation plan |
 | [samples/README.md](samples/README.md) | Original PNGs and SVG archive with provenance |
-| [screenshots/README.md](screenshots/README.md) | Regenerate temporary QA captures from verified renders |
+| [Regenerate visual QA](#regenerate-visual-qa-on-demand) | Regenerate temporary QA captures from verified renders |
 | [acceptance/visual.md](acceptance/visual.md) | Visual checklist |
 | [acceptance/accessibility.md](acceptance/accessibility.md) | Desktop, mobile, foldable, RTL, keyboard and screen reader checklist |
 | [acceptance/seo.md](acceptance/seo.md) | Search Console, Core Web Vitals, canonical, sitemap, robots |
@@ -44,7 +44,7 @@ Home ClosingBand and shared PillButton, Button and IconButton use the V6 action 
 [More products](concepts/v6-more-products.svg) is a reference concept, not a live screenshot. Header uses the shared secondary action and circular glyph; the original double-chevron SVG and scroll behaviour remain. Public, Workspace and compact /ws no longer render standalone skip controls; existing main landmarks and the shared Alt+Shift+M shortcut remain. Release contracts now validate the intended keyboard behaviour rather than the removed links.
 
 ## Tracking
-See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/), [tokens/](tokens/) and [screenshots/](screenshots/). V6 sizes and icon tones, the shared busy glyph and the V7 `useActionStatus` primitive are documented there.
+See [component-inventory.md](component-inventory.md), [acceptance/](acceptance/), [tokens/](tokens/) and [visual QA instructions](#regenerate-visual-qa-on-demand). V6 sizes and icon tones, the shared busy glyph and the V7 `useActionStatus` primitive are documented there.
 
 ## Audit 9 Dec 2026 (fix/audit-ui-a11y-feedback)
 Fixed: Workspace legacy hover/active/focus rules no longer override V6 actions; disabled beats icon tones; checked checkbox keeps a 3:1 border and the selected tab has an underline; persistent errors are not replaced by later success/info; urgent feedback scrolls into view (reduced motion respected); shallow route changes keep results; one live region per notice; Tabs no longer point aria-controls at missing panels; Table headers align to start; PayFlow and Orders report failures they used to swallow; legal acceptance counts only for the contact's current owner.
@@ -57,3 +57,14 @@ Owner-approved 10 December 2026 (Option B): the canonical PolicyDetails native d
 ## V14 Unified Contextual Control Shelf
 
 Owner-selected direction: Option 4 (unified tonal surfaces with contextual purpose labels and compact tool names) with the existing five-colour Shop palette on labels and circular icons. Search is the first control, all tabs stay in a single native horizontally scrollable row, and only the selected tab receives the full palette tint. See [V14 acceptance and integration](v14-control-shelf.md). The approved component is included in Activities, MatterCount and the provider-free design reference. Deployed acceptance is recorded separately.
+
+## Regenerate visual QA on demand
+
+Generated QA screenshots are disposable. Generate fresh evidence from the exact revision when needed.
+
+- Use `npm run qa:public-design` for the provider-free gallery. Set `PUBLIC_DESIGN_OUTPUT` outside the tracked source tree.
+- Use `scripts/verify_public_browser.mjs` and `scripts/verify_foundation_adoption.mjs` with `PUBLIC_QA_OUTPUT` outside the tracked tree.
+- Use `node scripts/check_layout_overflow.cjs --base http://localhost:3000 --routes /,/contact/ --widths 280,320,390,768` for overflow checks. Supply a temporary `--shots` directory only when images are needed.
+- Record revision, browser, viewport and test results. Never commit generated captures, customer information or temporary unauthenticated pages.
+
+Preserve [original design references](samples/originals/) and [component inventory](component-inventory.md). Create a fresh explicit comparison baseline only when required.

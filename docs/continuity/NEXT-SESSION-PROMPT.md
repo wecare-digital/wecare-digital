@@ -1,24 +1,14 @@
-# Next-session prompt — WECARE.DIGITAL shared-platform closure
+# Final pending-only execution prompt
 
-Copy the block below into a new session. It reflects `PENDING-AUDIT-20261215.md`.
+Refresh the protected production branch, open PRs, live AWS inventory and exact release before acting. Read [current pending audit](PENDING-AUDIT-20261215.md), [blockers](BLOCKERS.md), [FinOps baseline](FINOPS-20261215.md) and [test results](TEST-RESULTS.md). Concurrent work may already have closed items; do not repeat it.
 
----
+1. Complete remaining shared-role migrations with source and deployed-package dependency review, resource-specific permission simulation, internal and external tests, numbered candidates, rollback aliases and exact live readback. Audit all API Gateway routes, authorizers, integration/alias permissions, internal invokes, URL configs, scheduled/event sources and ownership. Enable only missing required scoped grants/routes after dependency verification; never bypass authorization. Coordinate the three unqualified function release paths before qualifying their seven routes.
+2. Verify fresh CloudTrail signatures, log hashes and regional chain coverage including Bahrain. Keep the three permanent buckets, protected audit and credential prefixes, 78 protected DynamoDB tables, retention and recovery. Verify post-consolidation GET backup.
+3. Remediate docs-scraper image OS findings with a tested base image, exact digest scan, release gate and rollback. Verify CodeQL, remaining dependency coverage and normal Cloud Run deployment of the merged weather fix.
+4. Use approved synthetic staff/customer sessions for OTP/MFA, logout, expiry, Vault/cross-owner access, catalogue, CRM and mobile API acceptance. Verify provider-signed payment and communications callbacks, replay/idempotency and delivery only using approved sandbox events and recipients. Investigate unmatched captures with exact provider and internal attribution; do not fabricate financial records.
+5. Verify analytics freshness/completeness and AI/WebMCP tool authorization/usage controls; preserve existing shared-platform functionality.
+6. Keep the repository lean. Audit tracked scripts and Markdown with the existing script-reference audit and full checkout, including dynamic/manual consumers. Remove only confirmed obsolete folders/files/merged branches; retain tests, guards, manifests, original design assets, source and recovery/deployment utilities. Generated screenshots outside the tracked tree. Clean obsolete release artifacts, Lambda versions and ECR images only with version-level retention, active references and rollback proof.
+7. Reduce gross AWS spend: Kiro and Business Support+ require owner decisions; review build batching, compute and deduplication. Preserve security alarms, active voice, DNS and recovery. No savings claim without billing evidence.
+8. Batch reviewed changes; run existing mandatory CI and exact final stable production Cloud QA once, matching revision. Record completed/partial/blocked/deferred evidence in existing continuity files. Distinguish live business acceptance from mocked tests and estimates from actual savings.
 
-Continue WECARE.DIGITAL shared-platform closure. Repository: `~/wecare-aws/repo`, production branch `wecare.digital`. AWS account 775261844268, us-east-1, via the AWS MCP tools. Read `docs/continuity/PENDING-AUDIT-20261215.md` first. It is the current source of truth for open items. Another agent may be working in the same checkout and account, so check `git status`, open PRs and recent CloudTrail events before changing anything.
-
-Rules:
-- Do not rotate, revoke or create credentials, keys or secrets, change non-root connector access, or rewrite Git history. These are deferred by the owner.
-- Do not start website redesign or work on the 33 registered projects.
-- Make small, reversible PRs. Run `scripts/check_release_contracts.py` before opening each PR. It needs `npm ci`, then `node scripts/guard_braces_depth.cjs && node scripts/guard_minimatch_preprocess.cjs`, and a venv with `requirements-ci.txt`.
-- Do not use mocked results as live acceptance. Record PASS, PARTIAL, FAIL, BLOCKED or DEFERRED with evidence in `docs/continuity/`.
-
-Work in this order:
-1. **CQ-1:** triage the 52 open high CodeQL alerts (`gh api repos/wecare-digital/wecare-digital/code-scanning/alerts?state=open`), starting with the 28 clear-text-logging alerts in `amplify/functions/`, the DOM XSS in `src/components/TemplateSender.tsx` and the 2 weak-hashing alerts. Fix real leaks with regression checks, and dismiss false positives with a written reason per alert (`scripts/triage_codeql_logging.py`).
-2. **P0.4:** confirm the latest Amplify job for `wecare.digital` succeeded. Then confirm a `wecare-cloud-qa` build passed with `QA_EVIDENCE revision=` equal to that job's commit, including the scheduled 03:30 UTC run.
-3. **S-2:** probe the unauthenticated PUT, PATCH and DELETE routes on API `zllr9lrg7j` with no credentials and an empty body. Record status codes only. Any 2xx on a non-public route is a defect to fix in its handler.
-4. **I-1:** move the first low-risk function group off `wecare-digital-lambda-role` with `scripts/migrate_lambda_scoped_role.py`, one function per PR, verifying the function after each move.
-5. Update `PENDING-AUDIT-20261215.md` (or a dated successor) and `SESSION-HANDOFF.md`.
-
-Owner decisions still open: `wecare-user` admin access without MFA (I-2), the account password policy (I-5), the Sinch RCS signing secret (S-3), Security Hub, deleting the 5 orphan CodeBuild roles, the Support plan, Kiro capacity, the Lightsail voice bot, and test accounts, sandbox and recipients for the Cognito, Vault, Razorpay and messaging acceptance. Ask about these. Do not act on them without a yes.
-
----
+Exclusions: no credential/key rotation or revocation, no restricted non-root access changes, no history rewrite, no reopening accepted administrator/MFA, password-policy, Sinch or Security Hub exceptions, no unauthorized messages or transactions, no customer/recovery data deletion, no unnecessary paid infrastructure. Website redesign and all 33 projects remain the final phase.

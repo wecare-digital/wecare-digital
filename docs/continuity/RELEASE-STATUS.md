@@ -1,3 +1,3 @@
-# Release status — 2026-12-15
+# Release status — audit snapshot 2026-12-15
 
-Amplify #1486 succeeded for revision `148f8c1b70820fa64a2c7cfea5a6f7ba0c2d54a3`. PR #3326 subsequently merged; its deployment #1487 was running when checked. Verify the newest successful release and matching private evidence before standard Cloud QA. Last recorded 12/12 standard QA applies to #1479; see [TEST-RESULTS.md](TEST-RESULTS.md). No public revision marker.
+Latest observed successful Amplify job #1499 (revision `7c2fbbfa016b6513d87ac50c86046450e2376226`); #1500 running, #1501 queued at the snapshot. Concurrent commits and this cleanup may advance the revision. Last verified exact-release Cloud QA: #1492 (revision `5e90d572a8f4725f3e7c7d7f5d1cfe269ab71e8e`), 12/12. Verify latest stable deployment and matching private QA evidence; do not rerun a suite already certified for that exact revision. No public revision marker.
