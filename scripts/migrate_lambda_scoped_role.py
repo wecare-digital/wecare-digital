@@ -112,6 +112,7 @@ MANIFEST: dict[str, dict] = {
         STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
+    "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
     "stack-wecare-url-shortener": {"verify_only": True, "probe": api_probe("/links")},
 }
@@ -173,9 +174,29 @@ def shortener_policy() -> dict:
     ]}
 
 
+def scheduled_messages_policy() -> dict:
+    scheduled = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ScheduledMessagesTable"
+    contacts = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"
+    lambda_prefix = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
+    queue_prefix = f"arn:aws:sqs:{REGION}:{ACCOUNT}:"
+    logs = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-scheduled-messages"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "ScheduledRows", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"], "Resource": scheduled},
+        {"Sid": "DueAndStatusIndex", "Effect": "Allow", "Action": ["dynamodb:Query"], "Resource": scheduled + "/index/status-scheduledAt-index"},
+        {"Sid": "ContactLookup", "Effect": "Allow", "Action": ["dynamodb:GetItem"], "Resource": contacts},
+        {"Sid": "DispatchOnly", "Effect": "Allow", "Action": ["lambda:InvokeFunction"], "Resource": [lambda_prefix + "wecare-outbound-whatsapp:live", lambda_prefix + "wecare-secure-files:live"]},
+        {"Sid": "FailureDeliveryOnly", "Effect": "Allow", "Action": ["sqs:SendMessage"], "Resource": [queue_prefix + "wecare-lambda-async-dlq", queue_prefix + "wecare-async-failure-destinations-dlq"]},
+        {"Sid": "StaffLookup", "Effect": "Allow", "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"], "Resource": STAFF_POOL},
+        {"Sid": "OwnLogGroup", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": logs + ":*"},
+        {"Sid": "XRayWrite", "Effect": "Allow", "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"},
+    ]}
+
+
 def policy_for(fn: str) -> dict:
     if fn == "wecare-payments-read":
         return payment_reader_policy()
+    if fn == "wecare-scheduled-messages":
+        return scheduled_messages_policy()
     if fn == "stack-wecare-url-shortener":
         return shortener_policy()
     if fn == "wecare-conversation-meta":
@@ -257,13 +278,16 @@ def verify_deployed(fn: str) -> bool:
     for statement in doc["Statement"]:
         actions = statement["Action"]
         actions = actions if isinstance(actions, list) else [actions]
-        resource = statement["Resource"].replace(":*", ":log-stream:probe")
-        response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=actions,
-                                                  ResourceArns=[resource])
-        decisions = response.get("EvaluationResults", [])
-        if response.get("IsTruncated") or set(row["EvalActionName"] for row in decisions) != set(actions) or any(
-                row["EvalDecision"] != "allowed" for row in decisions):
-            return False
+        resources = statement["Resource"]
+        resources = resources if isinstance(resources, list) else [resources]
+        for value in resources:
+            resource = value.replace(":*", ":log-stream:probe")
+            response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=actions,
+                                                      ResourceArns=[resource])
+            decisions = response.get("EvaluationResults", [])
+            if response.get("IsTruncated") or set(row["EvalActionName"] for row in decisions) != set(actions) or any(
+                    row["EvalDecision"] != "allowed" for row in decisions):
+                return False
     denies = list(MUST_DENY)
     if fn == "wecare-payments-read":
         table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"
@@ -278,6 +302,16 @@ def verify_deployed(fn: str) -> bool:
         clicks = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-LinkClicksTable"
         denies += [(action, links) for action in ("dynamodb:DeleteItem", "dynamodb:DeleteTable")]
         denies += [(action, clicks) for action in ("dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Scan", "dynamodb:DeleteTable")]
+    if fn == "wecare-scheduled-messages":
+        scheduled = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ScheduledMessagesTable"
+        contacts = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"
+        denies += [(action, scheduled) for action in ("dynamodb:DeleteItem", "dynamodb:DeleteTable")]
+        denies += [(action, contacts) for action in ("dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Scan")]
+        for queue in ("wecare-lambda-async-dlq", "wecare-async-failure-destinations-dlq"):
+            denies += [(action, f"arn:aws:sqs:{REGION}:{ACCOUNT}:{queue}") for action in ("sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:PurgeQueue")]
+        denies += [("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp"),
+                   ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live"),
+                   ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
     for action, resource in denies:
         response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                   ResourceArns=[resource])
