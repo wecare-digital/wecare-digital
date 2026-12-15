@@ -13,6 +13,8 @@ import { seoToolsFetch } from '../../../api/seo';
 
 import Button from '../../ui/Button';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
+import FoundationStatusBadge from '../../ui/StatusBadge';
+import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 interface SitePage {
   path: string; name: string; type: string; url: string;
@@ -322,12 +324,12 @@ function ProductPagesTab({ products, audits, bulkRunning, onCleanAudit, onViewAu
   let filtered = showNoSeo ? products.filter((p: ProductPage) => !p.hasJsonLd) : products;
   if (search) { const q = search.toLowerCase(); filtered = filtered.filter((p: ProductPage) => p.name.toLowerCase().includes(q) || (p.slug || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)); }
   return (<>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 16 }}>
-      <StatCard label="Total Products" value={products.length} />
-      <StatCard label="With JSON-LD" value={products.filter((p: ProductPage) => p.hasJsonLd).length} />
-      <StatCard label="Missing Schema" value={noSeoCount} />
-      <StatCard label="In Stock" value={products.filter((p: ProductPage) => p.inStock).length} />
-    </div>
+    <WorkspaceMetricGrid ariaLabel="Product SEO summary" metrics={[
+      {label:'Total Products',value:products.length},
+      {label:'With JSON-LD',value:products.filter((p: ProductPage) => p.hasJsonLd).length},
+      {label:'Missing Schema',value:noSeoCount},
+      {label:'In Stock',value:products.filter((p: ProductPage) => p.inStock).length},
+    ]} />
     {/* Search box */}
     <div style={{ marginBottom: 10 }}>
       <WorkspaceSearchField label="Search products by name or slug" value={search} onChange={setSearch} style={{ width: '100%' }} />
@@ -673,19 +675,9 @@ function CF({ label, value, max }: { label: string; value: string; max: number }
   </div>);
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const bg = status === 'applied' ? '#dcfce7' : status === 'approved' ? '#dbeafe' : status === 'pending_review' ? 'var(--status-pending-bg)' : '#f3f4f6';
-  const color = status === 'applied' ? '#166534' : status === 'approved' ? '#1e40af' : status === 'pending_review' ? 'var(--status-pending-fg)' : 'var(--text-muted)';
-  return <span style={{ padding: '2px 8px', borderRadius: 6, fontSize: 'var(--text-xs)', fontWeight: 600, background: bg, color }}>{status.replace('_', ' ')}</span>;
-}
-
-function StatCard({ label, value }: { label: string; value: any }) {
-  return (
-    <div style={{ background: '#fff', border: '1.5px solid var(--border)', borderRadius: 13, padding: '16px 20px' }}>
-      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{label}</div>
-      <div style={{ fontSize: 'var(--text-3xl)', fontWeight: 700, marginTop: 4, color: 'var(--accent)' }}>{value ?? '—'}</div>
-    </div>
-  );
+function StatusBadge({status}:{status:string}) {
+  const tone = status === 'applied' ? 'success' : status === 'approved' ? 'info' : status === 'pending_review' ? 'pending' : status === 'rejected' ? 'failed' : 'neutral';
+  return <FoundationStatusBadge tone={tone}>{status ? status.replace(/_/g,' ') : 'unknown'}</FoundationStatusBadge>;
 }
 
 export default PagesManager;

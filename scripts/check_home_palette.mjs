@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import generator from './generate-global-css.cjs';
-import { colors } from '../src/lib/design-tokens.ts';
+import { colors, status } from '../src/lib/design-tokens.ts';
 
 // This is a palette contract, not a claim about rendered component focus.
 // Resolve the actual declarations, including compatibility aliases.
@@ -38,6 +38,13 @@ test('JavaScript and CSS ordinary surface and ink roles agree', () => {
 });
 
 
+test('Shared TypeScript delivery status palette agrees with CSS', () => {
+  for (const [name,role] of Object.entries(status)) {
+    assert.equal(role.fg,resolve('--status-'+name+'-fg'),name+' foreground');
+    assert.equal(role.bg,resolve('--status-'+name+'-bg'),name+' background');
+    assert.equal(role.solid,resolve('--status-'+name),name+' solid');
+  }
+});
 test('Both global variants use the same forest/lime role definitions', () => {
   const variants = generator.assembleGlobalStyles(process.cwd());
   for (const stylesheet of Object.values(variants)) {

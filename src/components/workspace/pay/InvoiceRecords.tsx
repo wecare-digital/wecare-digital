@@ -35,6 +35,7 @@ import Button from '../../../components/ui/Button';
 import Table from '../../../components/ui/Table';
 import Pagination from '../../../components/ui/Pagination';
 import WorkspaceMetricGrid from '../../../components/ui/WorkspaceMetricGrid';
+import StatusBadge, {type StatusTone} from '../../../components/ui/StatusBadge';
 import Select, { type SelectOption } from '../../../components/ui/Select';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -44,59 +45,62 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; serv
 
 const PER_PAGE = 25;
 
-// Paint drawn from the repo's own semantic scale: --success, --warning, --danger.
-const PAID: Record<string, { bg: string; fg: string }> = {
-  captured: { bg: '#f0fdf4', fg: '#15803d' },
-  paid: { bg: '#f0fdf4', fg: '#15803d' },
-  pending: { bg: 'var(--status-pending-bg)', fg: 'var(--status-pending-fg)' },
-  failed: { bg: '#f5f5f5', fg: '#1f2937' },
-  refunded: { bg: '#eff6ff', fg: '#1d4ed8' },
-  cancelled: { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' },
+const PAYMENT_TONES: Record<string,StatusTone> = {
+  captured:'success',paid:'success',pending:'pending',failed:'failed',refunded:'info',cancelled:'neutral',
 };
+function paymentTone(status?:string):StatusTone {
+  const key = (status || '').toLowerCase();
+  return Object.prototype.hasOwnProperty.call(PAYMENT_TONES,key) ? PAYMENT_TONES[key] : 'neutral';
+}
 
-const paint = ( s?: string ) =>
-  PAID[ ( s || '' ).toLowerCase() ] || { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' };
-
-/**
- * Money, from the invoice's own currency field.
- *
- * Falls back to INR rather than to a bare number: an amount with no currency beside
- * it is the kind of ambiguity that gets read as the wrong figure, and every invoice
- * in this system is raised in one.
- */
-function money ( amount?: number, currency?: string ): string {
-  const value = typeof amount === 'number' && Number.isFinite( amount ) ? amount : 0;
-  try
-  {
-    return new Intl.NumberFormat( 'en-IN', {
-      style: 'currency', currency: currency || 'INR', maximumFractionDigits: 2,
-    } ).format( value );
-  } catch
-  {
-    // An unknown currency code throws rather than degrading, so say the code.
-    return `${currency || 'INR'} ${value.toFixed( 2 )}`;
+/** Preserve stored amounts; null, blank and non-finite values are not zero. */
+function storedAmount(value: unknown): number | null {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function currencyKey(value: unknown): string {
+  const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z]{3}$/.test(code) ? code : 'Unknown currency';
+}
+export function money ( amount?: number | null, currency?: string ): string {
+  const value = storedAmount(amount);
+  const code = currencyKey(currency);
+  if (value === null || code === 'Unknown currency') return '—';
+  try {
+    return new Intl.NumberFormat('en-IN', {style:'currency', currency:code, maximumFractionDigits:2}).format(value);
+  } catch {
+    return `${code} ${value.toFixed(2)}`;
   }
 }
 
 interface InvoiceCurrencyTotals {
   count: number;
-  billed: number;
-  collected: number;
-  tax: number;
+  billed: number | null;
+  collected: number | null;
+  tax: number | null;
 }
 
-/** Group stored amounts by their own currency; never add different currencies. */
+/** Only complete stored amounts in a known currency are summed. A missing
+ * constituent makes its aggregate unknown rather than silently understating it. */
 export function invoiceTotalsByCurrency(invoices: api.Invoice[]): Record<string, InvoiceCurrencyTotals> {
   const totals: Record<string, InvoiceCurrencyTotals> = Object.create(null);
-  const amount = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const add = (sum: number | null, raw: unknown): number | null => {
+    const value = storedAmount(raw);
+    return sum === null || value === null || !Number.isFinite(sum + value) ? null : sum + value;
+  };
   for (const invoice of invoices) {
-    const currency = (invoice.currency || 'INR').trim().toUpperCase() || 'INR';
+    const currency = currencyKey(invoice.currency);
     const group = totals[currency] ||= {count: 0, billed: 0, collected: 0, tax: 0};
     group.count += 1;
-    group.billed += amount(invoice.total);
-    group.tax += amount(invoice.tax);
+    if (currency === 'Unknown currency') {
+      group.billed = group.collected = group.tax = null;
+      continue;
+    }
+    group.billed = add(group.billed, invoice.total);
+    group.tax = add(group.tax, invoice.tax);
     if (['captured', 'paid'].includes((invoice.paymentStatus || '').toLowerCase())) {
-      group.collected += amount(invoice.total);
+      group.collected = add(group.collected, invoice.total);
     }
   }
   return totals;
@@ -384,14 +388,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
               </>
             ) },
             { key: 'total', header: 'Total', align: 'end', cellClassName: 'ir-total', render: ( inv ) => money( inv.total, inv.currency ) },
-            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => {
-              const p = paint( inv.paymentStatus );
-              return (
-                <span className="ir-badge" style={ { background: p.bg, color: p.fg } }>
-                  { inv.paymentStatus || 'unknown' }
-                </span>
-              );
-            } },
+            { key: 'paymentStatus', header: 'Payment', render: ( inv ) => (
+              <StatusBadge tone={paymentTone(inv.paymentStatus)}>{inv.paymentStatus || 'unknown'}</StatusBadge>
+            ) },
             { key: 'createdAt', header: 'Raised', cellClassName: 'ir-when', render: ( inv ) => when( inv.createdAt ) },
             { key: 'paidAt', header: 'Paid', cellClassName: 'ir-when', render: ( inv ) => when( inv.paidAt ) },
             { key: 'delivery', header: '', headerAriaLabel: 'Delivery', render: ( inv ) => (
@@ -407,9 +406,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         ) }
 
         <p className="ir-note">
-          Totals are summed from each invoice&apos;s stored total, never recomputed
-          from line items — the invoice is the record. Phone numbers show the last
-          four digits only.
+          Totals cover the loaded, filtered records (up to 2,000); collected totals include confirmed paid records only.
+          Amounts are not recomputed from line items. A dash means a missing amount or currency, not zero.
+          Phone numbers show the last four digits only.
         </p>
         </>
         ) }
@@ -459,10 +458,6 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         .ir-muted{color:rgba(0,0,0,.54);font-size:var(--text-sm)}
         .ir-when,:global(.ir-table .ir-when){color:rgba(0,0,0,.54);font-size:var(--text-sm);white-space:nowrap}
         .ir-state,:global(.ir-table .ir-state){text-align:center;padding:40px;color:rgba(0,0,0,.54)}
-        .ir-badge{
-          display:inline-flex;align-items:center;padding:4px 12px;border-radius:50px;
-          font-size:var(--text-sm);font-weight:600;text-transform:capitalize;
-        }
         .ir-pill{
           font-family:inherit;font-size:var(--text-sm);font-weight:500;color:rgba(0,0,0,.898);
           background:#fff;border:2px solid var(--border);border-radius:50px;

@@ -85,3 +85,10 @@ export type { SearchableLocationFieldProps, LocationSuggestion, LocationSearchSt
 
 export { useAsyncAction } from '../../hooks/useAsyncAction';
 export type { AsyncActionOptions } from '../../hooks/useAsyncAction';
+
+export { default as StatusBadge } from './StatusBadge';
+export type { StatusBadgeProps, StatusTone } from './StatusBadge';
+export { default as WorkspaceMetricGrid } from './WorkspaceMetricGrid';
+export { default as WorkspaceDataRegion } from './WorkspaceDataRegion';
+export { default as FieldFeedbackFrame, FieldGlyph } from './FieldFeedback';
+export { default as ActionFeedbackNotice } from './ActionFeedbackNotice';

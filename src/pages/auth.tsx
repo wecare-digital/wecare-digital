@@ -362,10 +362,10 @@ const AuthPage: React.FC = () => {
         mobileFoundation
         compact
       >
-        <section className="auth-card public-auth-task-container" data-public-task-size={ review ? undefined : 'compact' } aria-label={ review ? 'Review customer details' : 'Sign in' }>
+        <section className="auth-card public-auth-task-container" data-public-task-size={ review ? undefined : 'single-field' } aria-label={ review ? 'Review customer details' : 'Sign in' }>
           { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
             { ( !step || step.phase === 'phone' ) && (
-              <FieldFeedbackFrame state={ busy ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
+              <FieldFeedbackFrame state={ busy || ( !step && !startupError ) ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
               <div className="public-outlined-field" data-public-outline-static="" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-phone">WhatsApp number</label>
                 <div className="phone-control">
@@ -440,7 +440,7 @@ const AuthPage: React.FC = () => {
                     spellCheck={ false }
                     enterKeyHint="next"
                     maxLength={ 18 }
-                    placeholder="WhatsApp number" data-public-neutral-placeholder=""
+                    
                     value={ phone }
                     onChange={ event => {
                       setPhone( event.target.value.replace( /[^0-9 ]/g, '' ) );
@@ -457,13 +457,13 @@ const AuthPage: React.FC = () => {
             ) }
 
             { step && step.phase !== 'phone' && (
-              <FieldFeedbackFrame state={ busy ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
+              <FieldFeedbackFrame state={ busy || ( !step && !startupError ) ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
               <div className="public-outlined-field" data-public-integrated-field="">
                 <label className="auth-label" htmlFor="auth-code">WhatsApp code</label>
                 <input
                   ref={ codeRef }
                   id="auth-code"
-                  placeholder="WhatsApp code" data-public-neutral-placeholder=""
+                  
                   className="code-control"
                   type="text"
                   inputMode="numeric"
@@ -517,13 +517,12 @@ const AuthPage: React.FC = () => {
       </RotatingHero>
 
       <style jsx>{`
-        /* Geometry and Home panel surface are shared with Checkout. */
+        /* Single-field tasks use the shared connected field and task measure. */
         .auth-card{color:var(--public-text);font-family:var(--font-sans)}
         /* Match the header navigation chip: soft neutral rounded square, not a circle. */
         .auth-label{display:block;margin:0 0 12px;color:var(--public-text);font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
-        /* Exact public-menu search treatment: no box, no side border, no fill; one bottom hairline. */
-        .phone-control{position:relative;display:flex;align-items:stretch;width:100%;min-width:0;min-height:56px;border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;background:transparent;box-shadow:none;transition:border-color .2s,box-shadow .2s}
-        .phone-control:focus-within{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
+        /* Only the composite phone layout lives here; the connected field owns its skin. */
+        .phone-control{position:relative;display:flex;align-items:center;width:100%;min-width:0;min-height:var(--public-field-accessory-target);box-sizing:border-box}
         .country-picker{--public-hover-radius:6px;position:relative;display:flex;flex:0 0 auto;min-width:0}
         .country-trigger{min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer} :global([data-wcs="pages-auth"].country-trigger){min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-body-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer}
         .country-trigger[aria-expanded='true']{background:var(--public-lime-tint)} :global([data-wcs="pages-auth"].country-trigger[aria-expanded='true']){background:var(--public-lime-tint)}
@@ -537,8 +536,7 @@ const AuthPage: React.FC = () => {
         .phone-control>input::placeholder,.code-control::placeholder{color:var(--public-muted)}
         .phone-control>input:focus-visible,.code-control:focus-visible{outline:0}
         .country-row:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} :global([data-wcs="pages-auth"].country-row:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
-        .code-control{border:0;border-bottom:1px solid var(--public-hairline);border-radius:0;box-shadow:none;transition:border-color .2s,box-shadow .2s}
-        .code-control:focus{border-bottom-color:var(--public-brand-green);box-shadow:0 2px 0 0 var(--public-brand-green)}
+        
         .country-panel{position:fixed;z-index:1200;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;overflow:hidden;border:1px solid var(--public-hairline);border-block-start:var(--public-search-shell-top) solid var(--public-brand-lime);border-radius:var(--public-search-shell-radius);background:var(--public-bg);box-shadow:var(--public-picker-panel-shadow);overscroll-behavior:contain;padding:4px}
         .country-search{--public-hover-radius:var(--public-search-field-radius);min-width:0;margin:0 0 4px;padding:0 4px;flex:0 0 auto}
         .country-search input{width:0;min-width:0;flex:1 1 68px;min-height:44px;margin:0;padding:0 6px;border:0;border-radius:var(--public-search-field-radius);-webkit-appearance:none;appearance:none;background:transparent;color:var(--public-body);font:500 var(--public-supporting-size)/1.2 var(--font-sans);outline:0;box-shadow:none}
@@ -558,11 +556,10 @@ const AuthPage: React.FC = () => {
         .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700} :global([data-wcs="pages-auth"].country-row[aria-selected='true']){background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}
         @media(forced-colors:active){.country-row[aria-selected='true']{border-inline-start-color:Highlight}}
         /* Shared action treatment for Sign in, Verify, Resend and Edit on all viewports. */
-        .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:22px;width:100%}
+        .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:12px;width:100%}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
          @media(max-width:767px){
           .auth-label{font-size:var(--public-mobile-card-size)}
-          .phone-control{min-height:54px}
           .country-trigger{min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)} :global([data-wcs="pages-auth"].country-trigger){min-width:82px;min-height:52px;padding:0 10px 0 2px;font-size:var(--public-mobile-form-font-size)}
           .phone-control>input{min-height:52px;padding:0 2px 0 12px;font-size:var(--public-mobile-form-font-size)}
           .code-control{min-height:52px;padding:0 2px;border-radius:0;font-size:var(--public-mobile-form-font-size)}

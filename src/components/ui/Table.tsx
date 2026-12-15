@@ -5,6 +5,7 @@
 import React from 'react';
 import DataLoading from './DataLoading';
 import EmptyState from './EmptyState';
+import Checkbox from './Checkbox';
 
 interface Column<T> {
   key: string;
@@ -100,18 +101,17 @@ function Table<T extends Record<string, any>>({
   const alignment = (col: Column<T>) => !publicAppearance ? col.align : undefined;
 
   return (
-    <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px', overflow: 'hidden' }}>
+    <div data-workspace-table-frame={publicAppearance ? undefined : ''} data-public-table-frame={publicAppearance ? '' : undefined} style={publicAppearance ? undefined : { background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', overflow: 'hidden' }}>
       <div data-workspace-table-region={publicAppearance ? undefined : ''} data-public-table-region={publicAppearance ? '' : undefined} role="region" className={regionClassName} aria-label={ariaLabel} tabIndex={0} style={{ overflowX: 'auto' }}>
         <table className={tableClassName} data-workspace-table={publicAppearance ? undefined : ''} data-public-table={publicAppearance ? 'standard' : undefined} aria-label={ariaLabel} aria-busy={publicAppearance ? undefined : loading} style={publicAppearance ? { minWidth: 'min(100%, 280px)' } : { width: '100%', borderCollapse: 'collapse', minWidth: '600px' }}>
           {caption ? <caption className={captionClassName}>{caption}</caption> : null}
           <thead style={hideHeader ? visuallyHidden : undefined}>
-            <tr style={publicAppearance ? undefined : { background: '#f9fafb' }}>
+            <tr style={publicAppearance ? undefined : { background: 'var(--status-queued-bg)' }}>
               {selectable && (
                 <th scope="col" style={publicAppearance ? undefined : thStyle}>
-                  <input type="checkbox" aria-label="Select all rows" checked={allSelected}
-                    disabled={selectionDisabled || undefined} aria-checked={mixed ? 'mixed' : undefined}
-                    ref={element => { if (element) element.indeterminate = mixed; }}
-                    onChange={e => onSelectAll?.(e.target.checked)} className="wc-check" />
+                  <Checkbox aria-label="Select all rows" checked={allSelected}
+                    disabled={selectionDisabled || undefined} indeterminate={mixed}
+                    onChange={e => onSelectAll?.(e.target.checked)} />
                 </th>
               )}
               {columns.map(col => (
@@ -129,18 +129,20 @@ function Table<T extends Record<string, any>>({
                 const expanded = renderExpandedRow?.(item);
                 return (
                 <React.Fragment key={String(item[keyField])}>
-                <tr className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid #e5e7eb', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
+                <tr className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid var(--border)', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle} onClick={onRowClick ? e => e.stopPropagation() : undefined}>
-                      <input type="checkbox" aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} className="wc-check" />
+                      <Checkbox aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} />
                     </td>
                   )}
                   {columns.map(col => {
                     const content = col.render ? col.render(item, rowIndex) : item[col.key];
                     const extra = col.cellProps?.(item);
+                    const className = [col.cellClassName,extra?.className].filter(Boolean).join(' ') || undefined;
+                    const style = publicAppearance ? extra?.style : {...tdStyle,...extra?.style};
                     return col.rowHeader
-                      ? <th scope="row" key={col.key} {...extra} className={col.cellClassName} aria-label={col.cellAriaLabel?.(item)} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</th>
-                      : <td key={col.key} {...extra} className={col.cellClassName} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={publicAppearance ? undefined : tdStyle}>{content}</td>;
+                      ? <th scope="row" key={col.key} {...extra} className={className} aria-label={col.cellAriaLabel?.(item) ?? extra?.['aria-label']} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={style}>{content}</th>
+                      : <td key={col.key} {...extra} className={className} data-label={col.dataLabel && typeof col.header === 'string' ? col.header : undefined} data-workspace-align={alignment(col)} style={style}>{content}</td>;
                   })}
                 </tr>
                 {expanded ? <tr className={expandedRowClassName}><td colSpan={columns.length + (selectable ? 1 : 0)} style={publicAppearance ? undefined : tdStyle}>{expanded}</td></tr> : null}
@@ -157,12 +159,12 @@ function Table<T extends Record<string, any>>({
 }
 
 const thStyle: React.CSSProperties = {
-  padding: '12px 16px', textAlign: 'start', borderBottom: '1px solid #e5e7eb',
-  fontSize: '12px', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase',
+  padding: '12px 16px', textAlign: 'start', borderBottom: '1px solid var(--border)',
+  fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
 };
 
 const tdStyle: React.CSSProperties = {
-  padding: '12px 16px', fontSize: '14px',
+  padding: '12px 16px', fontSize: 'var(--text-md)',
 };
 
 const visuallyHidden: React.CSSProperties = {
@@ -174,7 +176,7 @@ const sortButtonStyle: React.CSSProperties = {
 };
 
 const emptyStyle: React.CSSProperties = {
-  padding: '40px', textAlign: 'center', color: '#6b7280',
+  padding: '40px', textAlign: 'center', color: 'var(--text-muted)',
 };
 
 export default Table;

@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { publicActionText } from '../lib/publicActionNotices';
+import { actionResultFailed } from '../lib/actionOutcome';
 
 export type ContextualStatus = 'idle' | 'processing' | 'success' | 'error' | 'pending';
 export type ContextualControl = 'save' | 'copy' | 'send' | 'profile' | 'payment';
@@ -66,7 +67,7 @@ export function useContextualFeedback( { resetMs = CONTEXTUAL_SUCCESS_MS, errorR
     const id = ++runId.current;
     apply( 'processing' );
     try {
-      const ok = ( await action() ) !== false;
+      const ok = !actionResultFailed( await action() );
       if ( runId.current === id ) apply( ok ? 'success' : 'error' );
       return ok;
     } catch {

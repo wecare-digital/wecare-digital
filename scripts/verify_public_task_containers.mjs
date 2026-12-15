@@ -16,7 +16,7 @@ await verifyQaRevision(snapshotOrigin, revision);
 const output = process.env.PUBLIC_QA_OUTPUT;
 if (output) await mkdir(output,{recursive:true});
 const routes = [
-  ['/auth/', '.auth-card.public-auth-task-container', 'compact'],
+  ['/auth/', '.auth-card.public-auth-task-container', 'single-field'],
   ['/vault/?file=fixture-private-doc', '.sf-card.public-auth-task-container', 'vault'],
   ['/checkout/status/?a=qa-task-layout', '.co-card.public-auth-task-container', 'status'],
   ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
@@ -30,7 +30,9 @@ const browser = await chromium.launch({headless:true});
 try {
   for (const [width,dir] of [[1440,'ltr'],[768,'ltr'],[390,'ltr'],[390,'rtl'],[280,'ltr']]) {
     for (const [path,selector,role] of routes) {
-      const context = await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:'reduce',serviceWorkers:'block'});
+      const context = await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:role==='single-field'&&width===1440?'no-preference':'reduce',serviceWorkers:'block'});
+      let releaseAuth=()=>{};
+      const authGate=new Promise(resolve=>{releaseAuth=resolve;});
       try {
         let statusReads=0, vaultReads=0;
         if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
@@ -39,7 +41,7 @@ try {
           const request=route.request(),url=new URL(request.url()),method=request.method();
           const json=data=>route.fulfill({status:200,headers:cors,json:data});
           if(path==='/auth/'&&url.origin===snapshotOrigin.origin&&url.pathname==='/auth/state'&&method==='GET')
-            return json({phase:'phone',csrf:'synthetic-layout-only',message:'',website:true,returnPath:'/checkout/',clientName:'',destination:''});
+            return authGate.then(()=>json({phase:'phone',csrf:'synthetic-layout-only',message:'',website:true,returnPath:'/checkout/',clientName:'',destination:''}));
           if(role==='vault'&&(url.origin===snapshotOrigin.origin||url.origin===canonicalOrigin.origin)){
             if(url.pathname==='/api/ecommerce/customer-session'){
               if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
@@ -85,13 +87,24 @@ try {
           assert.ok(vaultReads>0,'Vault must resolve from synthetic exact-file read');
         }
         await container.waitFor({state:'visible'});
-        if(path==='/auth/')await container.locator('.phone-control').waitFor({state:'visible'});
+        if(path==='/auth/'){
+          const checking=container.locator('[data-field-state="checking"] > [data-public-integrated-field]');
+          await checking.waitFor({state:'visible'});
+          const motion=await checking.evaluate(el=>{const s=getComputedStyle(el);return {outline:s.outlineColor,width:s.outlineWidth,animation:s.animationName};});
+          assert.equal(motion.outline,'rgb(209, 244, 112)','Actual startup shows lime checking perimeter');
+          assert.equal(motion.width,'2px');
+          assert.equal(motion.animation,width===1440?'wc-connected-field-checking':'none','Checking respects reduced motion');
+          if(output)await page.screenshot({path:join(output,'auth-checking-'+width+'-'+dir+'.png'),fullPage:true});
+          releaseAuth();
+          await checking.waitFor({state:'detached'});
+          await container.locator('.phone-control').waitFor({state:'visible'});
+        }
         await page.evaluate(direction=>{document.documentElement.dir=direction;},dir);
         await page.evaluate(async()=>{await document.fonts.ready;});
         const result=await container.evaluate((el,role)=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement,ps=getComputedStyle(p);
           const available=p.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
-          const max=role==='travel'?940:role==='wide'?Infinity:['compact','vault'].includes(role)?560:720;
+          const max=role==='travel'?940:role==='wide'?Infinity:role==='single-field'?400:['compact','vault'].includes(role)?560:720;
           const grid=el.closest('.ay-layout');
           const gridWidth=grid?.clientWidth;
           const documentWidth=document.documentElement.clientWidth;
@@ -111,7 +124,14 @@ try {
         assert.ok(result.scroll<=result.documentWidth+2,label+' page reflow');
         if(path==='/auth/') {
           const phone=await container.locator('.phone-control').evaluate(el=>{const r=el.getBoundingClientRect(),input=el.querySelector('input[type="tel"]').getBoundingClientRect(),country=el.querySelector('.country-trigger').getBoundingClientRect();return {width:r.width,height:r.height,inside:input.left>=r.left-1&&input.right<=r.right+1&&country.left>=r.left-1&&country.right<=r.right+1,input:input.width,trigger:country.width};});
-          assert.ok(phone.inside&&phone.width<=result.width+1&&phone.input>0&&phone.trigger>=44&&phone.height<100,label+' phone and calling-code control containment '+JSON.stringify(phone));
+          assert.ok(phone.inside&&phone.width<=result.width+1&&phone.input>0&&phone.trigger>=44&&phone.height<60,label+' compact phone and calling-code control containment '+JSON.stringify(phone));
+          const field=container.locator('[data-public-integrated-field]').first();
+          assert.equal(await field.locator('label').innerText(),'WhatsApp number');
+          assert.equal(await field.locator('input[type="tel"]').getAttribute('placeholder'),null,'No duplicate visible label');
+          const skin=await field.evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderTopLeftRadius,labelBackground:getComputedStyle(el.querySelector('label')).backgroundColor}));
+          assert.equal(skin.radius,'13px',label+' connected field radius');
+          assert.notEqual(skin.background,'rgba(0, 0, 0, 0)',label+' connected field surface');
+          assert.notEqual(skin.labelBackground,'rgba(0, 0, 0, 0)',label+' tonal label surface');
           assert.equal(await container.getByText('Privacy Policy',{exact:true}).count(),0,label+' no standalone privacy text');
           assert.equal(await container.locator('[data-legal-privacy-notice]').count(),0);
         }
@@ -130,7 +150,7 @@ try {
         }
         if(output)await page.screenshot({path:join(output,'task-'+width+'-'+dir+'-'+path.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true});
         console.log('PASS',label,Math.round(result.width)+'px');
-      } finally { await context.close(); }
+      } finally { releaseAuth(); await context.close(); }
     }
   }
 } finally { await browser.close(); }
