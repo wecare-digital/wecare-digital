@@ -42,3 +42,7 @@ Added release gates: synthetic media error outcomes; read-only catalogue alias r
 
 ## Payment reader least-privilege migration
 Version 106 was verified live with unchanged code, exact scoped role and three successful candidate plus three post-switch checks. The direct IAM-authorized missing-record read returned 404, and API-shaped missing/invalid token requests returned 401. No real account login, financial mutation or payment callback occurred. The source follow-up adds offline error-redaction, exact-role and internal-dispatch regressions; CI verification is required.
+
+## Conversation metadata least-privilege migration
+- Production alias v95 to v96: unchanged code, dedicated role, twelve allow/deny simulation groups passed. IAM-authorized read of a unique nonexistent conversation returned the expected unsaved default; missing or invalid token GET and anonymous PUT/POST returned 401. Five candidate and five live probes passed. No customer record writes. Real staff acceptance is separate.
+- All 57 qualified API integration targets independently read back as active served versions; 214 of 364 routes still use the shared runtime role. Seven unqualified routes require individual deployment-contract review.
