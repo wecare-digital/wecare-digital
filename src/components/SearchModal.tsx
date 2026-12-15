@@ -210,7 +210,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       setRetrieving( true );
       // Publish each settled source independently. Keep established result order
       // and canonical identities so a slow source cannot change the focused option.
-      let pending=3+requestedDomains.length;
+      let pending=exact?requestedDomains.length:3+requestedDomains.length;
       const failed=new Set<string>();
       const current=()=>!cancelled && workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current );
       function finishInitial(){if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed.size>0);}}
@@ -223,6 +223,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           if(current()){failed.add(source);setPartial(true);}
         }).finally(()=>{if(current())finishInitial();});
       }
+      if(!exact){
       collect('contacts',api.searchContactsResult( trimmed, 8, linkAbort.signal ).then(r => searchSourceData(r, Array.isArray)), data=>{
         const records: SearchResult[]=[];
         data.forEach( contact => records.push( {
@@ -245,6 +246,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           } ) );
         return records;
       });
+      }
       const publishStaffRows=(domain:StaffSearchDomain,data:StaffRecordPage):SearchResult[]=>domain==='invoice'
         ? data.records.map(invoice=>({
           id:`invoice-${invoice.invoiceId}`,type:'invoice' as const,title:invoice.invoiceNumber||invoice.invoiceId,
@@ -259,7 +261,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       for(const domain of requestedDomains){
         let cursor:string|null=null,busy=false,terminal=false,pages=0;
         const seen=new Set<string>();
-        const update=(status:StaffPageStatus)=>{if(current())setStaffPages(previous=>({...previous,[domain]:status}));};
+        const update=(status:StaffPageStatus)=>{
+          if(!current())return;
+          if((status.state==='complete'||status.state==='limited'||(status.state==='unavailable'&&!status.retryable))&&document.activeElement?.getAttribute('data-staff-page-action')===domain)inputRef.current?.focus({preventScroll:true});
+          setStaffPages(previous=>({...previous,[domain]:status}));
+        };
         const load=async(initial=false)=>{
           if(!current()||busy||terminal)return;
           busy=true;update({state:'loading'});
@@ -282,7 +288,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         staffActions.current[domain]=()=>{void load();};
         void load(true);
       }
-      collect('links',fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
+      if(!exact)collect('links',fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
             if (!response.ok) throw new Error('Link search unavailable');
             const data = await response.json();
             if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
@@ -400,7 +406,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             const actionable=status.state==='partial'||(status.state==='unavailable'&&status.retryable);
             return <div key={domain} className="search-page-source">
               <span data-public-search-result-status="" role="status">{label}: {status.state==='loading'?'Searching':status.state==='partial'?'More pages':status.state==='limited'?'Page budget reached':status.state==='unavailable'?'Unavailable or incomplete':'Search complete'}</span>
-              {actionable||status.state==='loading'?<Button size="sm" variant="secondary" glyph={false} loading={status.state==='loading'} onClick={()=>staffActions.current[domain]?.()}>{status.state==='unavailable'?'Retry '+label.toLowerCase():'Search more '+label.toLowerCase()}</Button>:null}
+              {actionable||status.state==='loading'?<Button data-staff-page-action={domain} size="sm" variant="secondary" glyph={false} loading={status.state==='loading'} onClick={()=>staffActions.current[domain]?.()}>{status.state==='unavailable'?'Retry '+label.toLowerCase():'Search more '+label.toLowerCase()}</Button>:null}
             </div>;
           })}
         </div>}
