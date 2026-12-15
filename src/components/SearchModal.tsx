@@ -400,7 +400,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           overflow-y:auto;
           overscroll-behavior:contain;
           padding:var(--space-2);
-          background:var(--public-bg);
+          background:var(--public-search-result-surface);
         }
 
         .search-modal .search-result-item{
@@ -411,6 +411,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           align-items:center;
           gap:12px;
           border:1px solid transparent;
+          border-block-end-color:var(--public-search-result-divider);
+          background:var(--public-search-result-surface);
           border-radius:var(--public-picker-option-radius);
           cursor:pointer;
           color:var(--public-brand-green);
@@ -418,8 +420,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-modal .search-result-item:hover,
         .search-modal .search-result-item.selected{
-          background:var(--public-search-active-surface);
-          border-color:transparent;
+          background:var(--public-search-result-active-surface);
         }
 
         .search-modal .search-result-icon{
@@ -448,7 +449,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           text-overflow:ellipsis;
           white-space:normal;
           overflow-wrap:anywhere;
-          font-size:var(--public-menu-row-size);
+          font-size:var(--public-body-size);
         }
 
         .search-modal .search-result-subtitle{
@@ -457,7 +458,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           text-overflow:ellipsis;
           white-space:normal;
           overflow-wrap:anywhere;
-          font-size:var(--public-menu-description-size);
+          font-size:var(--public-supporting-size);
         }
 
         .search-modal .search-result-type{
@@ -484,7 +485,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           padding:11px 18px;
           background:var(--bg-secondary);
           border-top:1px solid var(--border);
-          font-size:var(--public-menu-description-size);
+          font-size:var(--public-supporting-size);
           color:var(--public-muted);
         }
 

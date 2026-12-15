@@ -183,7 +183,13 @@ try{
         await visaResult.waitFor({state:'visible'});
         await page.mouse.move(0,0);
         assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use a circular arrow');
-        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['16px','600','rgb(235, 245, 210)'],'Exact result receives the V5 soft lime highlight');
+        const resultPaint=await visaResult.evaluate(el=>{
+          const s=getComputedStyle(el),title=getComputedStyle(el.querySelector('[data-public-search-result-title]')),detail=getComputedStyle(el.querySelector('[data-public-search-result-detail]')),root=getComputedStyle(document.documentElement);
+          return {row:s.backgroundColor,titleSize:title.fontSize,titleWeight:title.fontWeight,detailSize:detail.fontSize,font:title.fontFamily,body:root.getPropertyValue('--public-body-size').trim(),weight:root.getPropertyValue('--public-card-weight').trim(),support:root.getPropertyValue('--public-supporting-size').trim()};
+        });
+        assert.equal(resultPaint.row,'rgb(227, 239, 198)','Best match uses distinct soft green, not the focused field');
+        assert.equal(resultPaint.titleSize,resultPaint.body);assert.equal(resultPaint.titleWeight,resultPaint.weight);assert.equal(resultPaint.detailSize,resultPaint.support);assert.match(resultPaint.font,/Inter/);
+        assert.notEqual(resultPaint.row,await field.evaluate(el=>getComputedStyle(el).backgroundColor),'Result and field must remain visually distinct');
         assert.equal(await visaResult.locator('.nav-result-family').evaluate(el=>getComputedStyle(el).textAlign),'end','Aligned result family');
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
         await search.fill('Drafting');
@@ -282,7 +288,7 @@ try{
         await search.fill('Privacy');
         const privacy=nav.locator('.nav-results .nav-item').filter({hasText:'Privacy'}).first();
         await privacy.waitFor({state:'visible'});
-        assert.equal(await privacy.evaluate(el=>getComputedStyle(el).fontSize),'18px','Search result has a compact independent type scale');
+        assert.equal(await privacy.locator('[data-public-search-result-title]').evaluate(el=>getComputedStyle(el).fontSize),await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--public-body-size').trim()),'Search result follows Home body scale');
         await search.fill('');
         if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':route.replace(/\//g,'-'))+'.png')});
         await search.focus();

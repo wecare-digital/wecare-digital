@@ -585,7 +585,6 @@ export default function OrdersPage (): React.ReactElement {
                 <WorkspaceSearchField id="ord-search-input" label="Search" value={ query }
                   autoComplete="off" style={ { maxInlineSize: 360 } }
                   onChange={ value => { setQuery( value ); setPage( 1 ); } } />
-                {cursor && <p className="ord-search-scope" role="status">Searching loaded orders. More orders are available to load.</p>}
               </div>
 
               { /* The shared Table renders one real table at every width; the scroll region
@@ -874,7 +873,6 @@ export default function OrdersPage (): React.ReactElement {
           .ord-account-action[aria-busy='true']{cursor:progress} :global([data-wcs="components-orders-orderspage"].ord-account-action[aria-busy='true']){cursor:progress}
           .ord-list .ord-h2{margin:0}
           .ord-search{display:flex;flex-direction:column;gap:6px;padding:0 14px 10px}
-           .ord-search-scope{margin:0;font-size:var(--public-supporting-size);color:var(--public-muted)}
 
 
           /* The homepage is the source of truth: Inter, white, forest green and lime.
