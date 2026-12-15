@@ -330,6 +330,8 @@ def publish_live_alias(lam) -> None:
         raise SystemExit(f"[lambda] {FUNCTION_NAME}: live alias reads v{served}, expected v{version}")
     print(f"[lambda] {FUNCTION_NAME}: live v{previous} -> v{version}; rollback: aws lambda update-alias "
           f"--function-name {FUNCTION_NAME} --name live --function-version {previous}")
+
+
 def deploy_lambda(zip_bytes: bytes) -> None:
     lam = boto3.client("lambda", region_name=REGION)
     config = dict(

@@ -317,6 +317,8 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
         return
     report.append(f"docs-scraper: deployed {tag} ({new[:19]}) as live v{version}; rollback alias to v{previous} "
                   f"(digest {digest})")
+
+
 def release_arogya(dry_run: bool) -> None:
     out = Path(tempfile.mkdtemp(prefix="arogya-"))
     proc = run([sys.executable, "scripts/build_arogya_booking.py", "--output", str(out)])
