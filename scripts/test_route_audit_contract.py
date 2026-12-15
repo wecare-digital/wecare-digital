@@ -36,6 +36,13 @@ class RouteAuditContract(unittest.TestCase):
                 found = audit(key, "wecare-blog-public", auth=auth, live=set())
                 self.assertEqual(found[3], [(key, "wecare-blog-public")])
 
+    def test_public_translation_is_explicit_and_target_bound(self):
+        for key in ("GET /site-language/languages", "POST /site-language/translate"):
+            with self.subTest(key=key):
+                self.assertEqual(len(audit(key, "wecare-site-language")[-1]), 1)
+                self.assertEqual(audit(key, "different-handler", source="def handler(event): return {}")[-1], [])
+        self.assertNotIn("POST /site-language/tts", EXPECTED_PUBLIC_ROUTES)
+
     def test_provider_signature_is_not_anonymous_allowlist(self):
         key = "POST /webhook/sinch-rcs"
         self.assertNotIn(key, EXPECTED_PUBLIC_ROUTES)

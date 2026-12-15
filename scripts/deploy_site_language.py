@@ -19,7 +19,7 @@ REGION = "us-east-1"
 ACCOUNT = "775261844268"
 API_ID = "zllr9lrg7j"  # HTTP API behind wecare.digital/api
 FUNCTION_NAME = "wecare-site-language"
-ROLE_NAME = "wecare-digital-lambda-role"
+ROLE_NAME = "wecare-site-language-scoped-role"
 ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/{ROLE_NAME}"
 TABLE_NAME = "stack-wecare-digital-SiteLanguageCache"
 HANDLER = Path("amplify/functions/core/site-language/handler.py")
@@ -77,62 +77,57 @@ def ensure_table() -> None:
     print("[ddb] TTL disabled; not changing retention")
 
 
-def ensure_role_policy() -> None:
-    iam = boto3.client("iam", region_name=REGION)
-    policy = {
+def role_policy(secret_arn: str, key_arn: str) -> dict:
+    """Only the permissions exercised by the public translation runtime."""
+    if not secret_arn.startswith(f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{GOOGLE_SECRET_NAME}-") or "*" in secret_arn or "?" in secret_arn:
+        raise ValueError("Unexpected translation secret ARN")
+    if not key_arn.startswith(f"arn:aws:kms:{REGION}:{ACCOUNT}:key/") or "*" in key_arn or "?" in key_arn:
+        raise ValueError("Unexpected translation KMS key ARN")
+    return {
         "Version": "2012-10-17",
         "Statement": [
-            {
-                # The three "Resource": "*" statements below (Translate, Comprehend,
-                # Polly) are the narrowest IAM allows: these actions have no
-                # resource-level permissions (no ARN to scope to). Every other
-                # statement in this policy is scoped to a single ARN.
-                "Effect": "Allow",
-                "Action": ["translate:ListLanguages", "translate:TranslateText"],
-                "Resource": "*",
-            },
-            {
-                # Amazon Translate implements SourceLanguageCode="auto" by
-                # calling Comprehend on the caller's behalf, so auto-detect
-                # fails with AccessDenied without this. Deep testing caught it:
-                # every request that omitted sourceLanguage returned 500.
-                "Effect": "Allow",
-                "Action": ["comprehend:DetectDominantLanguage"],
-                "Resource": "*",
-            },
-            {
-                "Effect": "Allow",
-                "Action": ["polly:DescribeVoices", "polly:SynthesizeSpeech"],
-                "Resource": "*",
-            },
-            {
-                "Effect": "Allow",
-                "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
-                "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{TABLE_NAME}",
-            },
-            {
-                # Google Cloud Translation key, read at request time and cached in
-                # the container. Scoped to this one secret by ARN: the role is
-                # shared with every other Lambda in the account, so a wildcard here
-                # would hand all 28 secrets to all of them. The -* suffix matches
-                # the six random characters Secrets Manager appends to every ARN.
-                "Effect": "Allow",
-                "Action": ["secretsmanager:GetSecretValue"],
-                "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{GOOGLE_SECRET_NAME}-*",
-            },
-            {
-                "Effect": "Allow",
-                "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"],
-                "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}:*",
-            },
+            {"Effect": "Allow", "Action": ["translate:ListLanguages", "translate:TranslateText", "comprehend:DetectDominantLanguage"], "Resource": "*"},
+            {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+             "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{TABLE_NAME}"},
+            {"Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": secret_arn},
+            {"Effect": "Allow", "Action": "kms:Decrypt", "Resource": key_arn,
+             "Condition": {"StringEquals": {
+                 "kms:ViaService": f"secretsmanager.{REGION}.amazonaws.com",
+                 "kms:EncryptionContext:SecretARN": secret_arn}}},
+            {"Effect": "Allow", "Action": "logs:CreateLogGroup",
+             "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}"},
+            {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+             "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION_NAME}:*"},
         ],
     }
-    iam.put_role_policy(
-        RoleName=ROLE_NAME,
-        PolicyName="wecare-site-language",
-        PolicyDocument=json.dumps(policy),
-    )
-    print(f"[iam] ensured inline policy on {ROLE_NAME}")
+
+
+def ensure_role_policy() -> None:
+    iam = boto3.client("iam", region_name=REGION)
+    secret = boto3.client("secretsmanager", region_name=REGION).describe_secret(SecretId=GOOGLE_SECRET_NAME)
+    key = boto3.client("kms", region_name=REGION).describe_key(KeyId=secret["KmsKeyId"])["KeyMetadata"]
+    if key["KeyState"] != "Enabled":
+        raise RuntimeError("Translation secret key is not enabled")
+    policy = role_policy(secret["ARN"], key["Arn"])
+    trust = {"Version": "2012-10-17", "Statement": [{
+        "Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"},
+        "Action": "sts:AssumeRole"}]}
+    try:
+        role = iam.get_role(RoleName=ROLE_NAME)["Role"]
+    except iam.exceptions.NoSuchEntityException:
+        role = iam.create_role(RoleName=ROLE_NAME, AssumeRolePolicyDocument=json.dumps(trust),
+                               Description="Scoped site-language translation runtime")["Role"]
+    if role["AssumeRolePolicyDocument"] != trust:
+        raise RuntimeError("Unexpected site-language role trust; review instead of overwriting")
+    inline = iam.list_role_policies(RoleName=ROLE_NAME)
+    managed = iam.list_attached_role_policies(RoleName=ROLE_NAME)
+    if (inline.get("IsTruncated") or managed.get("IsTruncated")
+            or set(inline["PolicyNames"]) - {"wecare-site-language"}
+            or managed["AttachedPolicies"] or role.get("PermissionsBoundary")):
+        raise RuntimeError("Unexpected additional site-language role policy; review")
+    iam.put_role_policy(RoleName=ROLE_NAME, PolicyName="wecare-site-language",
+                        PolicyDocument=json.dumps(policy))
+    print(f"[iam] ensured dedicated policy on {ROLE_NAME}")
 
 
 def package() -> bytes:
@@ -203,8 +198,8 @@ def deploy_lambda(zip_bytes: bytes) -> str:
 def ensure_alias() -> str:
     """Publish the current code and move the live alias onto it.
 
-    A new version is only cut when $LATEST actually differs from what the alias
-    already serves, so repeated deploys of unchanged code do not pile up
+    A new version is cut when the code or execution role differs from what the alias
+    already serves, so repeated deploys of unchanged code and role do not pile up
     versions.
     """
     lam = boto3.client("lambda", region_name=REGION)
@@ -214,11 +209,11 @@ def ensure_alias() -> str:
     try:
         alias = lam.get_alias(FunctionName=FUNCTION_NAME, Name=ALIAS_NAME)
         current_version = alias["FunctionVersion"]
-        served_sha = lam.get_function_configuration(
+        served = lam.get_function_configuration(
             FunctionName=FUNCTION_NAME, Qualifier=current_version
-        )["CodeSha256"]
-        if served_sha == latest_sha:
-            print(f"[lambda] alias {ALIAS_NAME} already serves version {current_version} (code unchanged)")
+        )
+        if served["CodeSha256"] == latest_sha and served["Role"] == ROLE_ARN:
+            print(f"[lambda] alias {ALIAS_NAME} already serves version {current_version} (code and role unchanged)")
             return f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}:{ALIAS_NAME}"
     except lam.exceptions.ResourceNotFoundException:
         pass
