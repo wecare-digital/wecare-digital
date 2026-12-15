@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import Tabs, { type TabItem } from '../ui/Tabs';
 import Button from '../ui/Button';
 import SearchMatchText from '../SearchMatchText';
+import { SearchResultCopy } from '../SearchResultPresentation';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from '../PublicSearchControls';
 import { PublicProgressSlider } from '../PublicProgress';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
@@ -140,8 +141,8 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
     {query.trim() && !placeSearch && <section className="pcs-results" data-public-search-results="" aria-label={'Matching ' + ariaLabel}>
       <p data-public-search-result-status="" role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
       {matches.length > 0 && <ul>{matches.map(item => <li key={item.id}>
-        <Button variant="bare" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result" data-public-search-result-row="" aria-pressed={activeTab === item.id}>
-          <span className="pcs-result-copy"><strong data-public-search-result-title=""><SearchMatchText text={item.label} query={query}/></strong><span data-public-search-result-detail="">{item.contextLabel} · {item.description}</span></span>
+        <Button variant="bare" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result" data-public-search-result-row="" data-public-search-result-layout="stacked" aria-pressed={activeTab === item.id}>
+          <SearchResultCopy><strong data-public-search-result-title=""><SearchMatchText text={item.label} query={query}/></strong><span data-public-search-result-detail="">{item.contextLabel} · {item.description}</span></SearchResultCopy>
           <PublicResultCheck selected={activeTab === item.id} />
         </Button>
       </li>)}</ul>}

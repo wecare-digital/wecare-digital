@@ -106,3 +106,9 @@ Generated QA screenshots are disposable. Generate fresh evidence from the exact 
 - Record revision, browser, viewport and test results. Never commit generated captures, customer information or temporary unauthenticated pages.
 
 Preserve [original design references](samples/originals/) and [component inventory](component-inventory.md). Create a fresh explicit comparison baseline only when required.
+
+## Consolidated closure — search reading layout and staff CSS ownership
+
+Discovery results use shared `SearchResultCopy` and `SearchResultArrow` with stacked title/category/detail, Home typography, neutral separation, 16px row padding and a white resting surface. Best-match ranking is a group label, not a permanent selection tint; active/focused/hovered results retain the existing soft lime. V14 tool selection keeps its check indicator. No discovery perimeter, no provider-picker or transaction redesign. Workspace quick search deduplicates local/remote contact identifiers and discloses bounded retrieval; it is not complete server search.
+
+`WorkspaceMetricGrid` owns its staff metric layout within the component, so both authenticated shells share it without placing `/ws` rules in the removable Workspace-only sheet. Keep the CSS scope gate intact and prove geometry with the existing fixture. The 33-project closure matrix remains in the route inventory; no project is certified by this source pass.

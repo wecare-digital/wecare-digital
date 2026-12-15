@@ -62,11 +62,14 @@ assert.match(metrics,/<dt[^>]*>Billed<\/dt><dd[^>]*>123,456\.78<\/dd>/);
 assert.match(metrics,/—/);
 const read=p=>readFileSync(p,'utf8');
 const css=read('src/styles/workspace-shell.css');
-assert.ok(has(css, '[data-workspace-metric-grid]'));
+const gridSource=read('src/components/ui/WorkspaceMetricGrid.tsx');
+assert.ok(has(gridSource,'[data-workspace-metric-grid]{')&&has(gridSource,'[data-workspace-metric-card]{')&&has(gridSource,'@media(max-width:480px)'),'Both staff shells use component-owned metric styling');
+assert.ok(!css.includes('data-workspace-metric-grid'),'Metric styling must not depend on the removable Workspace-only sheet');
 assert.ok(has(css, '[data-workspace-table-region] > table[data-workspace-table]'));
 assert.ok(has(css, 'button[data-workspace-page-action][type=button][aria-label]'));
 const {public:publicCss,workspace:staffCss}=require('./generate-global-css.cjs').assembleGlobalStyles(process.cwd());
-for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','data-workspace-page-action']){
+assert.ok(!publicCss.includes('data-workspace-metric-grid')&&!staffCss.includes('data-workspace-metric-grid'),'Component-owned grid CSS stays out of global stylesheet variants');
+for(const marker of ['data-workspace-table-frame','data-workspace-page-action']){
  assert.ok(!publicCss.includes(marker),'Workspace marker leaked into public CSS: '+marker);
  assert.ok(has(staffCss, marker),'Missing staff stylesheet marker: '+marker);
 }

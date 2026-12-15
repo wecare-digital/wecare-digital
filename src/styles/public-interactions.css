@@ -125,6 +125,16 @@
   box-sizing:border-box;min-block-size:var(--tap-min);min-inline-size:0;overflow-wrap:anywhere;
   background:var(--public-search-result-surface);border-block-end:1px solid var(--public-search-result-divider);
 }
+/* Discovery rows share a stacked reading order while links, combobox options
+ * and tool-selection buttons keep their existing native interaction semantics. */
+[data-public-search-results] [data-public-search-result-layout="stacked"]{
+  display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;
+  gap:var(--space-3);padding:var(--space-4);text-align:start;
+}
+[data-public-search-result-copy]{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);min-inline-size:0;overflow-wrap:anywhere}
+[data-public-search-result-arrow]{display:grid;place-items:center;inline-size:24px;block-size:24px;color:var(--public-brand-green)}
+[data-public-search-result-arrow] svg{inline-size:20px;block-size:20px}
+:where([dir="rtl"]) [data-public-search-result-arrow] svg{transform:scaleX(-1)}
 [data-public-search-results] [data-public-search-result-row]:is(:focus-visible,[aria-selected="true"],[aria-pressed="true"],[aria-current="page"]){background:var(--public-search-result-active-surface)}
 @media(hover:hover) and (pointer:fine){
   [data-public-search-results] [data-public-search-result-row]:hover{background:var(--public-search-result-active-surface)}
@@ -541,11 +551,9 @@ button[data-field-feedback-icon]{cursor:pointer}
 [data-public-control-shelf] .pcs-results{margin-block:var(--space-4);color:var(--public-forest-ink)}
 [data-public-control-shelf] .pcs-results p{margin:0 0 var(--space-3)}
 [data-public-control-shelf] .pcs-results ul{display:grid;gap:var(--space-2);list-style:none;margin:0;padding:0}
-[data-public-control-shelf] .pcs-result{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);inline-size:100%;text-align:start;padding:var(--space-3);border:0;border-block-end:1px solid var(--public-search-result-divider);border-radius:var(--public-picker-option-radius);background:var(--public-search-result-surface);cursor:pointer}
+[data-public-control-shelf] .pcs-result{inline-size:100%;border:0;border-block-end:1px solid var(--public-search-result-divider);border-radius:var(--public-picker-option-radius);background:var(--public-search-result-surface);cursor:pointer}
 [data-public-control-shelf] .pcs-result:is(:focus-visible,[aria-pressed="true"]){background:var(--public-search-result-active-surface)}
 @media(hover:hover) and (pointer:fine){[data-public-control-shelf] .pcs-result:hover{background:var(--public-search-result-active-surface)}}
-[data-public-control-shelf] .pcs-result-copy{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);min-inline-size:0;white-space:normal}
-[data-public-control-shelf] .pcs-result-copy > span{font-weight:var(--public-body-weight)}
 @container (min-width:800px){[data-public-control-shelf] .pcs-search{position:sticky;inset-inline-start:0;z-index:1;background:var(--public-bg)}}
 @media(hover:hover) and (pointer:fine){[data-public-control-shelf] .public-control-tabs > .tab-btn:not([aria-selected="true"]):not(:disabled):hover{background:var(--public-search-active-surface)}}
 @media(forced-colors:active){[data-public-control-shelf] .public-control-tabs > .tab-btn{border:1px solid ButtonText;background:ButtonFace;color:ButtonText}[data-public-control-shelf] .public-control-tabs > .tab-btn[aria-selected="true"]{border:2px solid Highlight}[data-public-control-shelf] .public-control-tabs > .tab-btn:focus-visible{outline:2px solid Highlight}[data-public-control-shelf] .pcs-tab-icon{border:1px solid ButtonText}}

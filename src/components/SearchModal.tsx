@@ -10,7 +10,7 @@ import * as api from '../api/client';
 import SearchClearButton from './SearchClearButton';
 import SearchMatchText from './SearchMatchText';
 import { PublicSearchLabel } from './PublicSearchControls';
-import { PublicLimeArrow } from './PublicSearchDropdown';
+import { SearchResultCopy, SearchResultArrow } from './SearchResultPresentation';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
 import { workspaceResultIndex, workspaceSearchIsCurrent } from '../lib/workspaceControlContracts';
@@ -266,7 +266,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         const seen = new Set<string>();
         const merged = [ ...navigation, ...records, ...local ].filter( item => {
-          const key = `${item.type}:${item.id}`;
+          const key = `${item.type}:${item.type === 'contact' ? item.id.replace(/^contact-(?:local-)?/, '') : item.id}`;
           if ( seen.has( key ) ) return false;
           seen.add( key );
           return true;
@@ -340,7 +340,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
         </div>
 
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found in searched records' }</p> }
         <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
@@ -349,22 +349,24 @@ const SearchModal: React.FC<SearchModalProps> = ( {
                 role="option"
                 aria-selected={ index === selectedIndex }
                 className={ `search-result-item ${index === selectedIndex ? 'selected' : ''}` }
-                data-public-search-result-row=""
+                data-public-search-result-row="" data-public-search-result-layout="stacked"
                 onClick={ () => activate( result ) }
                 onMouseEnter={ () => setSelectedIndex( index ) }
               >
                 
-                <div className="search-result-info">
-                  <div className="search-result-title" data-public-search-result-title=""><SearchMatchText text={ result.title } query={ query } /></div>
+                <SearchResultCopy>
+                  <span className="search-result-title" data-public-search-result-title=""><SearchMatchText text={ result.title } query={ query } /></span>
+                  <span className="search-result-type" data-public-search-result-detail="">{ result.type }</span>
                   { result.subtitle && (
-                    <div className="search-result-subtitle" data-public-search-result-detail="">{ result.subtitle }</div>
+                    <span className="search-result-subtitle" data-public-search-result-detail="">{ result.subtitle }</span>
                   ) }
-                </div>
-                <div className="search-result-type" data-public-search-result-detail="">{ result.type }</div><PublicLimeArrow direction="right" />
+                </SearchResultCopy>
+                <SearchResultArrow />
               </div>
             ) ) }
         </div>
 
+        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Some record sources are bounded.</p> }
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>
@@ -405,11 +407,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-modal .search-result-item{
           min-height:var(--public-picker-option-height);
-          padding:var(--space-3);
+          padding:var(--space-4);
           display:grid;
-          grid-template-columns:minmax(0,1fr) minmax(0,30%) 30px;
+          grid-template-columns:minmax(0,1fr) 24px;
           align-items:center;
-          gap:12px;
+          gap:var(--space-3);
           border:1px solid transparent;
           border-block-end-color:var(--public-search-result-divider);
           background:var(--public-search-result-surface);
@@ -421,44 +423,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         .search-modal .search-result-item:hover,
         .search-modal .search-result-item.selected{
           background:var(--public-search-result-active-surface);
-        }
-
-        .search-modal .search-result-icon{
-          width:40px;
-          height:40px;
-          display:flex;
-          align-items:center;
-          justify-content:center;
-          border-radius:10px;
-          background:var(--bg-secondary);
-          color:var(--accent);
-          font-size:18px;
-          font-weight:750;
-        }
-
-        .search-modal .search-result-info{
-          min-width:0;
-          display:flex;
-          flex-direction:column;
-          gap:3px;
-        }
-
-        .search-modal .search-result-title{
-          min-width:0;
-          overflow:hidden;
-          text-overflow:ellipsis;
-          white-space:normal;
-          overflow-wrap:anywhere;
-          font-size:var(--public-body-size);
-        }
-
-        .search-modal .search-result-subtitle{
-          min-width:0;
-          overflow:hidden;
-          text-overflow:ellipsis;
-          white-space:normal;
-          overflow-wrap:anywhere;
-          font-size:var(--public-supporting-size);
         }
 
         .search-modal .search-result-type{
@@ -495,24 +459,14 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             max-height:calc(100dvh - 160px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
             border-radius:16px;
           }
-          .search-modal .search-result-item{
-            min-height:68px;
-            grid-template-columns:minmax(0,1fr) 30px;
-          }
-          .search-modal .search-result-type{
-            grid-column:1;
-            grid-row:2;
-            justify-self:start;
-            margin-top:2px;
-          }
           .search-modal .search-footer{
             display:none;
           }
         }
 
-        .search-modal .search-result-type{white-space:normal;overflow-wrap:anywhere;background:transparent;text-align:end}
+        .search-modal .search-result-type{white-space:normal;overflow-wrap:anywhere;background:transparent;text-align:start}
         .search-modal .search-status{display:flex;align-items:center;gap:8px}
-        @media(max-width:640px){.search-modal .search-result-item > .public-lime-arrow{grid-column:2;grid-row:1/3}}
+        .search-modal .search-coverage{margin:0;padding:var(--space-2);overflow-wrap:anywhere}
 
         @media(forced-colors:active){
           .search-modal,

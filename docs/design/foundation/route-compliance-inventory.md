@@ -69,3 +69,43 @@ The CTA role applies to actions with visible text. When measuring the first acti
 Approved spacing: 24px desktop, 16px mobile/coarse-pointer/fold, 12px below 360px, within the established maximum task measure. No duplicate nested padding or animated input outlines. The current structural source census is available through `node scripts/check_foundation_section_inventory.cjs --json`.
 
 Current source coverage is not a substitute for a rendered consumer census. The loopback export test checks the public task surface, width, reflow and no standalone privacy text; authenticated states and device acceptance still require their own tests.
+
+## All-project closure matrix — source inventory, not acceptance
+
+Mapped from `docs/continuity/PRODUCT-STATUS.json` (as of 2026-12-14). The prior registry status is retained. Every row requires evidence against the exact release; this matrix is an acceptance checklist, not a claim of individual runtime review.
+
+| ID | Project | Registry status | Remaining acceptance focus |
+| --- | --- | --- | --- |
+| WEC-00 | Architecture and permanent continuity | partial | Canonical architecture, revision and continuity evidence |
+| WEC-01 | Home and shared public design | pending | Home roles, search rows and keyboard/reflow |
+| WEC-02 | Authentication and session recovery | pending | Approved test identities, OTP/MFA and recovery |
+| WEC-03 | Redirects, domains and SEO | partial | Redirect matrix, canonical links and SEO |
+| WEC-04 | Workspace shell and navigation | deferred | Shell navigation, focus and responsive overlays |
+| WEC-05 | Backend and API security | partial | Scoped roles, route/owner denial and signed callbacks |
+| WEC-06 | Shop and catalogue | partial | Search/filter coverage, product cards and catalogue provenance |
+| WEC-07 | Checkout, orders and payments | pending | Authoritative amounts, idempotency, sandbox payment and recovery |
+| WEC-08 | Request and service management | pending | Request validation, state transitions and authorized record search |
+| WEC-09 | Vault and Drop Docs | pending | Owner/cross-owner denial, file status and upload/download |
+| WEC-10 | Aastha | partial | Shared forms, reading surfaces, locale and source coverage |
+| WEC-11 | Atmos — MatterCount | pending | Tool state, scientific units, provenance and narrow/RTL |
+| WEC-12 | Atmos — Nano Climate | pending | Scientific inputs, charts, data freshness and units |
+| WEC-13 | Bharat Search | pending | Authorized published data, partial states, sources and export rights |
+| WEC-14 | Dastavez | pending | Document forms, reference content and service recovery |
+| WEC-15 | Elsewhere | pending | Travel results, real availability and request recovery |
+| WEC-16 | Arogya Yatra | pending | Appointment inputs, availability and approved test booking |
+| WEC-17 | Hunar | pending | Service forms, catalogue and responsive layout |
+| WEC-18 | Niji Setu | pending | Identity/ledger authorization, formatting and privacy |
+| WEC-19 | Anew | pending | Source and journey inventory; no certification |
+| WEC-20 | Udyam Bids | pending | Authorized bid search and coverage; preserve unlaunched state |
+| WEC-21 | Get Kosh | pending | Authorized records and payment/service acceptance; preserve launch state |
+| WEC-22 | Relay OS | pending | Public content and integration permission boundaries |
+| WEC-23 | Expo Week | pending | Content and event-data freshness/coverage |
+| WEC-24 | CRM customers and commerce | deferred | Customer records, metrics, pagination and owner/role denial |
+| WEC-25 | WhatsApp, RCS and communications | partial | Message states, attachments, provider callbacks and no unintended sends |
+| WEC-26 | Automation and task management | deferred | Async lifecycle, duplicate protection and scheduling permissions |
+| WEC-27 | Workspace access and platform | deferred | Role-based access, settings and overlay focus |
+| WEC-28 | Blog and content | partial | Search, article typography and unframed content |
+| WEC-29 | Public mobile app | pending | Physical iOS/Android, WebView, screen reader and offline behavior |
+| WEC-30 | Internal CRM mobile app | deferred | Native staff authorization, privacy and device acceptance |
+| WEC-31 | WebMCP and agent integrations | unverified | Tool permissions, data isolation, citations and cancellation |
+| WEC-32 | Final QA and release verification | pending | Exact revision, build/QA match and all unresolved gate evidence |
