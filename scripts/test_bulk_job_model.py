@@ -92,14 +92,17 @@ class FakeTable:
         self.name, self.items, self.gsis = name, {}, set(gsis)
         self.query_calls = []
 
-    def get_item(self, Key):
+    def get_item(self, Key, **_):
         item = self.items.get(Key["id"])
         return {"Item": copy.deepcopy(item)} if item else {}
 
     def put_item(self, Item):
         self.items[Item["id"]] = copy.deepcopy(Item)
 
-    def delete_item(self, Key):
+    def delete_item(self, Key, ConditionExpression=None, ExpressionAttributeNames=None, ExpressionAttributeValues=None):
+        if ConditionExpression and not _eval_condition(ConditionExpression, self.items.get(Key["id"], {}),
+                ExpressionAttributeNames or {}, ExpressionAttributeValues or {}):
+            raise ConditionalCheckFailedException("The conditional request failed")
         self.items.pop(Key["id"], None)
 
     def update_item(self, Key, UpdateExpression, ExpressionAttributeValues,
@@ -316,10 +319,65 @@ def test_create_stats():
     check(create.CHUNK_SIZE == bulk_jobs.CHUNK_SIZE, "create and worker share the chunk size")
 
 
+def test_race_and_retry_fail_closed():
+    tables, job_id, sends = fresh(2, status="completed")
+    check(control._pause_job(job_id, "test")["status"] == "conflict", "stale pause cannot reopen completed job")
+    check(control._resume_job(job_id, tables[JOBS].items[job_id], "test")["status"] in ("error", "conflict"), "stale resume cannot reopen completed job")
+    check(control._cancel_job(job_id, tables[JOBS].items[job_id], "test")["status"] == "conflict", "stale cancel cannot overwrite completed job")
+    check(not sends, "stale controls never send")
+    tables, job_id, sends = fresh(2, status="paused")
+    control.BULK_QUEUE_URL = "https://sqs.invalid/q"
+    def fail(**_):
+        raise RuntimeError("synthetic queue failure")
+    control.sqs.send_message = fail
+    check(control._resume_job(job_id, tables[JOBS].items[job_id], "test")["status"] == "error", "failed enqueue is not reported as success")
+    check(tables[JOBS].items[job_id]["status"] == "paused", "failed resume leaves retryable paused job")
+    check(not sends, "failed resume did not send")
+
+
+def test_report_failure_and_terminal_delete():
+    tables, job_id, sends = fresh(2)
+    def fail(**_):
+        raise RuntimeError("synthetic report failure")
+    control.s3.put_object = fail
+    try:
+        control._cancel_job(job_id, tables[JOBS].items[job_id], "test")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("report failure was swallowed")
+    check(tables[JOBS].items[job_id]["status"] == "cancelled", "cancel is durable and report can be retried")
+    puts = []
+    control.s3.put_object = lambda **kw: puts.append(kw)
+    check(control._cancel_job(job_id, tables[JOBS].items[job_id], "test")["status"] == "cancelled" and len(puts) == 1, "retry repairs private report")
+    check(control._delete_job(job_id, "test")["deleted"], "terminal job deletion completes")
+    tables, job_id, sends = fresh(2)
+    check(not control._delete_job(job_id, "test")["deleted"], "running job deletion refused")
+    check(job_id in tables[JOBS].items and len(tables[RECIPIENTS].items) == 2, "running job retained")
+
+
+def test_sqs_failure_is_not_acknowledged():
+    tables, job_id, sends = fresh(2, gsi=False)
+    try:
+        worker.handler({"Records": [{"body": json.dumps({"jobId": job_id})}]}, None)
+    except ValidationException:
+        pass
+    else:
+        raise AssertionError("SQS storage failure incorrectly acknowledged")
+    check(not sends, "failed batch sends nothing")
+    tables, job_id, sends = fresh(2)
+    event = {"Records": [{"body": json.dumps(chunk_messages(job_id, 2)[0])}]}
+    worker.handler(event, None)
+    worker.handler(event, None)
+    check(len(sends) == 2, "successful batch replay does not resend")
+
+
 def main() -> int:
     for test in (test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
                  test_resume_only_pending, test_legacy_uppercase_rows,
-                 test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats):
+                 test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats,
+                 test_race_and_retry_fail_closed, test_report_failure_and_terminal_delete,
+                 test_sqs_failure_is_not_acknowledged):
         test()
     print("bulk job model: all checks passed")
     return 0

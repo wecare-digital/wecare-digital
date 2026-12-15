@@ -49,6 +49,15 @@ origin = ''
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+    """Do not turn a failed database/queue/report action into a successful response."""
+    try:
+        return _handle(event, context)
+    except Exception:
+        logger.exception("Bulk control request failed")
+        return _error_response(503, "Bulk operation could not be completed; retry or reconcile")
+
+
+def _handle(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """
     Handle bulk job control operations.
     Requirement 8.7: Implement pause, resume, and cancel operations
@@ -62,7 +71,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if _auth is not None:
         return _auth
 
-    http_method = event.get('requestContext', {}).get('http', {}).get('method', 'PUT')
+    http_method = (event.get('requestContext', {}).get('http', {}).get('method')
+                   or event.get('httpMethod') or 'GET').upper()
+    if http_method not in ('GET', 'POST', 'PUT', 'DELETE'):
+        return _error_response(405, 'Method not allowed')
     path_params = event.get('pathParameters') or {}
     job_id = path_params.get('jobId')
     
@@ -97,6 +109,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if not job:
             return _error_response(404, 'Job not found')
         result = _delete_job(job_id, request_id)
+        if not result.get('deleted'):
+            return _error_response(409 if result.get('conflict') else 503, result['message'])
         return {
             'statusCode': 200,
             'headers': cors_headers(origin),
@@ -109,9 +123,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     
     try:
         # Parse request body for PUT
-        body = json.loads(event.get('body', '{}'))
+        body = json.loads(event.get('body') or '{}')
+        if not isinstance(body, dict):
+            return _error_response(400, 'JSON object required')
+        if job_id and body.get('jobId') and job_id != body['jobId']:
+            return _error_response(400, 'Conflicting job identifiers')
         job_id = job_id or body.get('jobId')
-        action = body.get('action') or body.get('status', '').lower()
+        action = str(body.get('action') or body.get('status') or '').lower()
         
         # Map status to action
         if action in ['paused', 'pause']:
@@ -141,8 +159,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if action == 'resume' and current_status != 'paused':
             return _error_response(400, 'Can only resume paused jobs')
         
-        if action == 'cancel' and current_status in ['completed', 'cancelled']:
-            return _error_response(400, 'Job already completed or cancelled')
+        if action == 'cancel' and current_status == bulk_jobs.JOB_COMPLETED:
+            return _error_response(409, 'Job already completed')
+        # Cancelling again is allowed to repair a failed report or interrupted recipient cleanup.
         
         # Execute action
         if action == 'pause':
@@ -152,6 +171,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         else:  # cancel
             result = _cancel_job(job_id, job, request_id)
         
+        if result.get('status') == 'conflict':
+            return _error_response(409, result['message'])
+        if result.get('status') == 'error':
+            return _error_response(503, result['message'])
+
         logger.info(json.dumps({
             'event': 'bulk_job_control',
             'jobId': job_id,
@@ -183,114 +207,77 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
 
 def _get_job(job_id: str) -> Dict[str, Any]:
-    """Get bulk job record."""
+    """Read the current state; a storage failure is not a missing row."""
+    return dynamodb.Table(BULK_JOBS_TABLE).get_item(
+        Key={'id': job_id}, ConsistentRead=True).get('Item', {})
+
+
+def _transition(job_id: str, target: str, allowed, timestamp: str) -> bool:
+    allowed = sorted(set(allowed) | {value.upper() for value in allowed})
+    values = {f':from{i}': value for i, value in enumerate(allowed)}
+    now = Decimal(str(int(time.time())))
     try:
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        response = jobs_table.get_item(Key={'id': job_id})
-        return response.get('Item', {})
-    except Exception:
-        return {}
+        dynamodb.Table(BULK_JOBS_TABLE).update_item(
+            Key={'id': job_id},
+            UpdateExpression=f'SET #status = :status, {timestamp} = :now, updatedAt = :now',
+            ConditionExpression=f'#status IN ({", ".join(values)})',
+            ExpressionAttributeNames={'#status': 'status'},
+            ExpressionAttributeValues={':status': target, ':now': now, **values},
+        )
+        return True
+    except Exception as exc:
+        if 'ConditionalCheckFailed' in type(exc).__name__ or 'ConditionalCheckFailed' in str(exc):
+            return False
+        raise
 
 
 def _pause_job(job_id: str, request_id: str) -> Dict[str, Any]:
-    """Pause a bulk job."""
-    try:
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #status = :status, pausedAt = :now, updatedAt = :now',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':status': 'paused',
-                ':now': Decimal(str(int(time.time())))
-            }
-        )
-        
-        return {'status': 'paused', 'message': 'Job paused successfully'}
-        
-    except Exception as e:
-        logger.error(f"Pause job error: {str(e)}")
-        return {'status': 'error', 'message': str(e)}
+    if not _transition(job_id, bulk_jobs.JOB_PAUSED, bulk_jobs.JOB_RUNNABLE, 'pausedAt'):
+        return {'status': 'conflict', 'message': 'Job state changed; reload'}
+    return {'status': 'paused', 'message': 'Job paused successfully'}
 
 
 def _resume_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
-    """Resume a paused bulk job."""
+    """Read the index before transition; failed queueing leaves a resumable job."""
+    pending_recipients = _get_pending_recipients(job_id)
+    if pending_recipients and not BULK_QUEUE_URL:
+        return {'status': 'error', 'message': 'Bulk queue is unavailable'}
+    if not _transition(job_id, bulk_jobs.JOB_PENDING, {bulk_jobs.JOB_PAUSED}, 'resumedAt'):
+        return {'status': 'conflict', 'message': 'Job state changed; reload'}
     try:
-        # Update status to pending
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #status = :status, resumedAt = :now, updatedAt = :now',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':status': 'pending',
-                ':now': Decimal(str(int(time.time())))
+        size = bulk_jobs.CHUNK_SIZE
+        for offset in range(0, len(pending_recipients), size):
+            # Concurrent pause/cancel must not be undone or create further queue work.
+            if bulk_jobs.norm(_get_job(job_id).get('status')) not in bulk_jobs.JOB_RUNNABLE:
+                return {'status': 'conflict', 'message': 'Job changed during resume; reload'}
+            message = {
+                'jobId': job_id,
+                'chunkIndex': f"resume-{offset // size}",
+                'recipients': pending_recipients[offset:offset + size],
+                'channel': job.get('channel'),
+                'content': job.get('content', ''),
+                'templateName': job.get('templateName'),
+                'templateParams': job.get('templateParams', []),
+                'phoneNumberId': job.get('phoneNumberId'),
             }
-        )
-        
-        # Re-enqueue unprocessed recipients
-        pending_recipients = _get_pending_recipients(job_id)
-        
-        if pending_recipients and BULK_QUEUE_URL:
-            # Chunk and re-enqueue
-            chunk_size = bulk_jobs.CHUNK_SIZE
-            chunks = [pending_recipients[i:i+chunk_size] for i in range(0, len(pending_recipients), chunk_size)]
-            
-            for chunk_index, chunk in enumerate(chunks):
-                message = {
-                    'jobId': job_id,
-                    'chunkIndex': f"resume-{chunk_index}",
-                    'recipients': chunk,
-                    'channel': job.get('channel'),
-                    'content': job.get('content', ''),
-                    'templateName': job.get('templateName'),
-                    'templateParams': job.get('templateParams', []),
-                    'phoneNumberId': job.get('phoneNumberId'),
-                }
-                
-                sqs.send_message(
-                    QueueUrl=BULK_QUEUE_URL,
-                    MessageBody=json.dumps(message, default=str)
-                )
-        
-        return {
-            'status': 'pending',
-            'message': f'Job resumed with {len(pending_recipients)} pending recipients'
-        }
-        
-    except Exception as e:
-        logger.error(f"Resume job error: {str(e)}")
-        return {'status': 'error', 'message': str(e)}
+            sqs.send_message(QueueUrl=BULK_QUEUE_URL, MessageBody=json.dumps(message, default=str))
+    except Exception:
+        logger.exception("Bulk resume enqueue failed")
+        # Earlier chunks may have been accepted. The existing send claim protects replay.
+        _transition(job_id, bulk_jobs.JOB_PAUSED, bulk_jobs.JOB_RUNNABLE, 'pausedAt')
+        return {'status': 'error', 'message': 'Resume incomplete; reload and retry paused recipients'}
+    return {'status': 'pending', 'message': f'Job resumed with {len(pending_recipients)} pending recipients'}
 
 
 def _cancel_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
-    """Cancel a bulk job."""
-    try:
-        now = int(time.time())
-        
-        # Update status to cancelled
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #status = :status, cancelledAt = :now, updatedAt = :now',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':status': 'cancelled',
-                ':now': Decimal(str(now))
-            }
-        )
-        
-        # Update pending recipients to cancelled
-        _cancel_pending_recipients(job_id)
-        
-        # Generate partial report
-        _generate_partial_report(job_id, job, request_id)
-        
-        return {'status': 'cancelled', 'message': 'Job cancelled. Partial report generated.'}
-        
-    except Exception as e:
-        logger.error(f"Cancel job error: {str(e)}")
-        return {'status': 'error', 'message': str(e)}
+    """Cancellation is retryable, but cannot overwrite completed work."""
+    allowed = bulk_jobs.JOB_RUNNABLE | {bulk_jobs.JOB_PAUSED, bulk_jobs.JOB_FAILED,
+                                        bulk_jobs.JOB_CANCELLED}
+    if not _transition(job_id, bulk_jobs.JOB_CANCELLED, allowed, 'cancelledAt'):
+        return {'status': 'conflict', 'message': 'Job state changed; reload'}
+    _cancel_pending_recipients(job_id)
+    _generate_partial_report(job_id, job, request_id)
+    return {'status': 'cancelled', 'message': 'Job cancelled. Partial report generated.'}
 
 
 def _get_pending_recipients(job_id: str) -> list:
@@ -375,7 +362,9 @@ def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
         jobs_table.update_item(
             Key={'id': job_id},
             UpdateExpression='SET reportS3Key = :key',
-            ExpressionAttributeValues={':key': report_key}
+            ConditionExpression='#status IN (:cancelled, :legacy)',
+            ExpressionAttributeNames={'#status': 'status'},
+            ExpressionAttributeValues={':key': report_key, ':cancelled': 'cancelled', ':legacy': 'CANCELLED'}
         )
         
         logger.info(json.dumps({
@@ -385,8 +374,9 @@ def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
             'requestId': request_id
         }))
         
-    except Exception as e:
-        logger.error(f"Generate partial report error: {str(e)}")
+    except Exception:
+        logger.exception("Generate partial report failed")
+        raise
 
 
 def _error_response(status_code: int, message: str) -> Dict[str, Any]:
@@ -399,30 +389,24 @@ def _error_response(status_code: int, message: str) -> Dict[str, Any]:
 
 
 def _delete_job(job_id: str, request_id: str) -> Dict[str, Any]:
-    """Delete a bulk job and its recipients."""
-    try:
-        # Delete job record
-        jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
-        jobs_table.delete_item(Key={'id': job_id})
-        
-        # Delete recipients (optional - could be expensive for large jobs)
-        try:
-            recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-            rows = bulk_jobs.query_job_recipients(recipients_table, job_id)
-            with recipients_table.batch_writer() as batch:
-                for item in rows:
-                    batch.delete_item(Key={'id': item['id']})
-        except Exception as e:
-            logger.warning(f"Failed to delete recipients: {str(e)}")
-        
-        logger.info(json.dumps({
-            'event': 'bulk_job_deleted',
-            'jobId': job_id,
-            'requestId': request_id
-        }))
-        
-        return {'deleted': True, 'message': 'Job deleted successfully'}
-        
-    except Exception as e:
-        logger.error(f"Delete job error: {str(e)}")
-        return {'deleted': False, 'message': str(e)}
+    """Only terminal jobs without pending or uncertain sends are safe to delete."""
+    terminal = {bulk_jobs.JOB_COMPLETED, bulk_jobs.JOB_CANCELLED, bulk_jobs.JOB_FAILED}
+    job = _get_job(job_id)
+    if bulk_jobs.norm(job.get('status')) not in terminal:
+        return {'deleted': False, 'conflict': True, 'message': 'Stop the job before deletion'}
+    recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
+    rows = bulk_jobs.query_job_recipients(recipients_table, job_id)
+    if any(bulk_jobs.norm(row.get('status')) not in
+           {bulk_jobs.R_SENT, bulk_jobs.R_FAILED, bulk_jobs.R_CANCELLED} for row in rows):
+        return {'deleted': False, 'conflict': True, 'message': 'Reconcile pending or in-flight recipients before deletion'}
+    # Keep the parent until its recipient cleanup succeeds, so retry can finish.
+    with recipients_table.batch_writer() as batch:
+        for row in rows:
+            batch.delete_item(Key={'id': row['id']})
+    allowed = sorted(terminal | {status.upper() for status in terminal})
+    values = {f':s{i}': status for i, status in enumerate(allowed)}
+    dynamodb.Table(BULK_JOBS_TABLE).delete_item(
+        Key={'id': job_id}, ConditionExpression=f'#status IN ({", ".join(values)})',
+        ExpressionAttributeNames={'#status': 'status'}, ExpressionAttributeValues=values)
+    logger.info(json.dumps({'event': 'bulk_job_deleted', 'jobId': job_id, 'requestId': request_id}))
+    return {'deleted': True, 'message': 'Job deleted successfully'}
