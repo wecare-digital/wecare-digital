@@ -13,7 +13,7 @@ for(const bad of [{invoices:[]},{...page,count:2},{...page,nextCursor:null},{...
 assert.throws(()=>parse(page,'submission'));
 assert.deepEqual(parse({...page,records:[],count:0},'invoice').coverage,'partial');
 let calls=0,auth=0,mode='abort',start;
-const reqs={'../config/constants':{API_BASE:'https://fixture.invalid/api',RETRY_CONFIG:{maxRetries:2,baseDelayMs:1,maxDelayMs:2}},'../lib/amplifyConfig':{},'aws-amplify/auth':{fetchAuthSession:async()=>{auth++;return {tokens:{accessToken:{toString:()=> 'fixture'}}};}}};
+const reqs={'../config/constants':{API_BASE:'https://fixture.invalid/api',RETRY_CONFIG:{maxRetries:2,baseDelayMs:1,maxDelayMs:2}},'../lib/amplifyConfig':{},'../lib/scopedReadCache':load('src/lib/scopedReadCache.ts',{},()=>{}),'aws-amplify/auth':{fetchAuthSession:async()=>{auth++;return {tokens:{accessToken:{toString:()=> 'fixture'}}};}}};
 const api=load('src/api/core.ts',reqs,async(url,init)=>{
   calls++;
   if(mode==='ok')return new Response(JSON.stringify({items:[]}),{status:200});

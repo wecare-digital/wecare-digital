@@ -327,7 +327,7 @@ export async function createInvoiceEngineResult (
     } );
   } catch ( error )
   {
-    console.error( 'Invoice create request failed:', error );
+    console.error( 'Invoice create request failed:', error instanceof Error ? error.name : 'Error' );
     return { ok: false, status: null, errorCode: 'REQUEST_FAILED', retryable: true, message: '' };
   }
 
