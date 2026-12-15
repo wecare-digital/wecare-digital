@@ -57,46 +57,54 @@ const PAID: Record<string, { bg: string; fg: string }> = {
 const paint = ( s?: string ) =>
   PAID[ ( s || '' ).toLowerCase() ] || { bg: 'var(--bg-secondary)', fg: 'rgba(0,0,0,.54)' };
 
-/**
- * Money, from the invoice's own currency field.
- *
- * Falls back to INR rather than to a bare number: an amount with no currency beside
- * it is the kind of ambiguity that gets read as the wrong figure, and every invoice
- * in this system is raised in one.
- */
-function money ( amount?: number, currency?: string ): string {
-  const value = typeof amount === 'number' && Number.isFinite( amount ) ? amount : 0;
-  try
-  {
-    return new Intl.NumberFormat( 'en-IN', {
-      style: 'currency', currency: currency || 'INR', maximumFractionDigits: 2,
-    } ).format( value );
-  } catch
-  {
-    // An unknown currency code throws rather than degrading, so say the code.
-    return `${currency || 'INR'} ${value.toFixed( 2 )}`;
+/** Preserve stored amounts; null, blank and non-finite values are not zero. */
+function storedAmount(value: unknown): number | null {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function currencyKey(value: unknown): string {
+  const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
+  return /^[A-Z]{3}$/.test(code) ? code : 'Unknown currency';
+}
+export function money ( amount?: number | null, currency?: string ): string {
+  const value = storedAmount(amount);
+  const code = currencyKey(currency);
+  if (value === null || code === 'Unknown currency') return '—';
+  try {
+    return new Intl.NumberFormat('en-IN', {style:'currency', currency:code, maximumFractionDigits:2}).format(value);
+  } catch {
+    return `${code} ${value.toFixed(2)}`;
   }
 }
 
 interface InvoiceCurrencyTotals {
   count: number;
-  billed: number;
-  collected: number;
-  tax: number;
+  billed: number | null;
+  collected: number | null;
+  tax: number | null;
 }
 
-/** Group stored amounts by their own currency; never add different currencies. */
+/** Only complete stored amounts in a known currency are summed. A missing
+ * constituent makes its aggregate unknown rather than silently understating it. */
 export function invoiceTotalsByCurrency(invoices: api.Invoice[]): Record<string, InvoiceCurrencyTotals> {
   const totals: Record<string, InvoiceCurrencyTotals> = Object.create(null);
-  const amount = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+  const add = (sum: number | null, raw: unknown): number | null => {
+    const value = storedAmount(raw);
+    return sum === null || value === null || !Number.isFinite(sum + value) ? null : sum + value;
+  };
   for (const invoice of invoices) {
-    const currency = (invoice.currency || 'INR').trim().toUpperCase() || 'INR';
+    const currency = currencyKey(invoice.currency);
     const group = totals[currency] ||= {count: 0, billed: 0, collected: 0, tax: 0};
     group.count += 1;
-    group.billed += amount(invoice.total);
-    group.tax += amount(invoice.tax);
+    if (currency === 'Unknown currency') {
+      group.billed = group.collected = group.tax = null;
+      continue;
+    }
+    group.billed = add(group.billed, invoice.total);
+    group.tax = add(group.tax, invoice.tax);
     if (['captured', 'paid'].includes((invoice.paymentStatus || '').toLowerCase())) {
-      group.collected += amount(invoice.total);
+      group.collected = add(group.collected, invoice.total);
     }
   }
   return totals;
@@ -407,9 +415,9 @@ const InvoiceRecordsPage: React.FC<PageProps> = ( { signOut, user, embedded, ser
         ) }
 
         <p className="ir-note">
-          Totals are summed from each invoice&apos;s stored total, never recomputed
-          from line items — the invoice is the record. Phone numbers show the last
-          four digits only.
+          Totals cover the loaded, filtered records (up to 2,000); collected totals include confirmed paid records only.
+          Amounts are not recomputed from line items. A dash means a missing amount or currency, not zero.
+          Phone numbers show the last four digits only.
         </p>
         </>
         ) }

@@ -71,6 +71,7 @@ function load(file, rt, clock, extra = {}) {
     if (n === 'react') return rt.react;
     if (extra[n]) return extra[n];
     if (n === '../lib/publicActionNotices') return load('src/lib/publicActionNotices.ts', rt, clock);
+    if (n === '../lib/actionOutcome') return load('src/lib/actionOutcome.ts', rt, clock);
     throw new Error('Unexpected import ' + n + ' in ' + file);
   };
   vm.runInNewContext(code, { module: mod, exports: mod.exports, require: req, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, navigator: extra.navigator, Object, Promise, Error }, { filename: file });
@@ -120,6 +121,41 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     await h.current.run(async () => false);
     assert.equal(h.current.status, 'error');
     clock.advance(4000); assert.equal(h.current.status, 'idle', 'error reverts when errorResetMs is set');
+  }
+
+  // Shared operation result semantics and retry callback identity.
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const action = load('src/hooks/useActionStatus.ts', rt, clock);
+    const h = rt.mount(() => action.useActionStatus());
+    for (const rejected of [false, {ok:false}]) {
+      assert.equal(await h.current.execute(async () => rejected), rejected);
+      assert.equal(h.current.status, 'failed');
+      clock.advance(60000); assert.equal(h.current.status, 'failed');
+    }
+    await h.current.execute(async () => ({ok:true}));
+    assert.equal(h.current.status, 'done');
+    clock.advance(2500); assert.equal(h.current.status, 'idle');
+  }
+  {
+    const rt = createRuntime(); const clock = createClock();
+    const action = load('src/hooks/useActionStatus.ts', rt, clock);
+    const {useAsyncAction} = load('src/hooks/useAsyncAction.ts', rt, clock, {'./useActionStatus':action});
+    let current = 'first'; const seen = [];
+    const h = rt.mount(() => {
+      const submitted = current;
+      return useAsyncAction(async () => { seen.push(submitted); return false; });
+    });
+    await h.current.run();
+    current = 'second';
+    // A state update rerenders the hook with a new draft.
+    await h.current.retry();
+    assert.deepEqual(seen, ['first','first']);
+    await h.current.run();
+    assert.deepEqual(seen, ['first','first','second']);
+    h.current.reset();
+    await h.current.retry();
+    assert.equal(seen.length, 3);
   }
 
   // useActionCopy: success and failure are scoped to the copied value and revert

@@ -5,6 +5,7 @@
  * inline error message or the shared notification for them.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { actionResultFailed } from '../lib/actionOutcome';
 
 export type ActionStatus = 'idle' | 'processing' | 'done' | 'failed';
 
@@ -21,10 +22,13 @@ export function useActionStatus(resetMs = 2500) {
     try {
       const result = await task();
       if (id === run.current) {
-        setStatus('done');
-        timer.current = setTimeout(() => {
-          if (id === run.current) setStatus('idle');
-        }, resetMs);
+        if (actionResultFailed(result)) setStatus('failed');
+        else {
+          setStatus('done');
+          timer.current = setTimeout(() => {
+            if (id === run.current) setStatus('idle');
+          }, resetMs);
+        }
       }
       return result;
     } catch (error) {
