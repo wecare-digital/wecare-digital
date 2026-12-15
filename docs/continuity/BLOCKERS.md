@@ -1,16 +1,22 @@
 # Current shared-platform closure gates — 2026-12-15
 
-| Priority | Gate | Required closure |
-|---|---|---|
-| P0 | Effective IAM and API authorization | Classify public, handler-authorized and provider-signed routes; ownership and denial tests; verify scoped roles on served Lambda versions (latest active inventory and invocation-policy evidence in PENDING-AUDIT-20261215.md; remaining functions require individual review). |
-| P0 | Audit and recovery controls | Verify fresh CloudTrail integrity chain, private-prefix isolation, retention and deployed backup protection. |
-| P0 | Exact-revision production QA | Match latest successful Amplify revision to standard Cloud QA. |
-| P1 | Cognito, Vault and native catalogue | Approved real sessions, OTP/MFA policy, owner and cross-owner acceptance. |
-| P1 | Razorpay | Approved sandbox/fixture checkout, signature, replay/idempotency and reconciliation; no key changes or unapproved charges. |
-| P1 | Communications | Approved recipient and signed callback acceptance; verify active RCS and regional dependencies. |
-| P1 | Dependencies and deployment drift | Full manifest, native, layer and image coverage; reconcile deployed infrastructure safely. |
-| P1 | CRM, mobile, AI/WebMCP | Shared-platform permission, data isolation, compatibility and usage acceptance. |
-| P1 | Storage, repository and spend | Verified obsolete artifacts only; trace consumers; measure gross cost and realized savings separately. |
-| Deferred | Non-root operational access, credential changes and history rewriting | Owner deferred; do not reopen without new authorization. Website and all 33 projects last. |
+The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted CloudTrail financial write auditing, audit-write-failure monitoring and cleanup log retention are configured live. No blanket production certification is claimed.
 
-Closed at verified scope: 78/78 DynamoDB backup coverage, isolated DynamoDB/S3 recovery, primary-region SMS network cleanup, concurrency regression, three-bucket S3 consolidation and prior scoped dependency checks. These do not certify every deployed dependency or live business journey. See [TEST-RESULTS.md](TEST-RESULTS.md), [MASTER-PLAN.md](MASTER-PLAN.md) and [S3 consolidation](../execution/s3-three-bucket-consolidation-20261215.md). Keep sensitive account, financial and provider evidence private.
+| Gate | State | Required remaining evidence / owner action |
+|---|---|---|
+| Financial recovery | BLOCKED / PARTIAL | Five captured payments, INR 353.44. One historical finalized attempt recovered; original live attempt/order/claim absent. Preserve isolated evidence; further restore batch blocked. Authoritative order/ledger/key recovery and duplicate-safe reconciliation by authorized operator. |
+| Destructive cleanup | CONTAINED IN SOURCE | #3394 preview-only; verify live deploy. No destructive apply/legacy unconditional restore until reviewed write fence and recovery. Ordinary allowlisted cleanup unchanged. |
+| Release reliability | LIVE CONFIG FIX | #3395 merged; stack UPDATE_COMPLETE, concurrency 1, abort guard present. Verify actual newest release/QA, payment metric delivery and revision-safe rollback. |
+| Audit coverage | LIVE CONFIG FIX | Eight exact write-only table selectors, six metric filters and one alarm, cleanup logs 30d. Confirm actual delivered data events and notification path without fabricated financial activity. |
+| Bulk jobs | PARTIAL | Routing and #3390 deployed; controlled authenticated complete lifecycle, including no duplicate sends. Prior blocked production probe must not be bypassed. |
+| MatterCount | BLOCKED | Reviewed change set available; authorized operator execution, alias permission and JWT acceptance. |
+| IAM | PARTIAL | 54/72 off shared role; 18 pending. Previous blocked bulk-worker, bulk-job-create, docs-scraper stay blocked; signer trust coordination for service-api. Do not retire shared role while retained versions depend on it. |
+| Recovery | PARTIAL | GET backup completed with eight skipped restricted objects; protected isolated restore passed. Resolve coverage without weakening access; Bahrain outage owner decision. |
+| Auth/provider acceptance | BLOCKED | Approved staff/customer accounts and test recipients; no real customer charge/refund/send. |
+| Rollbacks | PARTIAL | 11 original historical versions absent, 11 replacements active, seven candidates passed 14 auth checks. Positive recovery tests/artifacts still needed; no pruning. |
+| Analytics/GCP | PARTIAL | Fresh operational exports; stale legacy Meta dataset needs consumer/retention review; actual Cloud Run deployment unverified. |
+| FinOps | PARTIAL | Cost baseline verified; Support/Kiro and merge cadence decisions remain. No subscription changes or realized savings asserted. |
+| 33 projects | PARTIAL / DEFERRED | Individual acceptance and final exact-revision QA. See PRODUCT-STATUS.json. |
+| Owner-approved exceptions | DEFERRED | Maintain access, root/non-root, MFA and RCS signing exceptions and Lightsail as recorded. No credential rotation, history rewriting or removal without explicit authorization. |
+
+Do not restart completed IAM/QA/cleanup work simply because historical notes contain older counts. See [NEXT-SESSION-PROMPT.md](NEXT-SESSION-PROMPT.md) and [PENDING-AUDIT-20261215.md](PENDING-AUDIT-20261215.md).

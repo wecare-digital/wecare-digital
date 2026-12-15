@@ -81,14 +81,49 @@ MANAGEMENT_SELECTOR = {
     "FieldSelectors": [{"Field": "eventCategory", "Equals": ["Management"]}],
 }
 
-#: Data events stay OFF by default: S3/Lambda data events on ~76 tables and ~70 functions would
+#: Broad data events stay OFF by default: S3/Lambda data events on all tables/functions would
 #: dominate the bill and the signal. To log one function's callers temporarily, add a
 #: selector with eventCategory=Data, resources.type=AWS::Lambda::Function and
 #: resources.ARN StartsWith the function ARN. StartsWith also matches `:live` and version
 #: ARNs, which a basic selector's exact ARN does not. That is how the caller of
 #: `wecare-catalog-management` was identified on 2026-10-25: root, from an operator
 #: machine, smoke-testing `:live` right after a fleet deploy. It has no production caller.
-ADVANCED_SELECTORS = [MANAGEMENT_SELECTOR]
+# Reviewed, enabled 2026-12-15: exact financial/audit table write events only.
+# Do not add wildcard resources, reads, streams, or unrelated data events.
+FINANCIAL_WRITE_TABLES = (
+    "OrderTable", "InvoicesTable", "InvoiceItemsTable", "PaymentsTable",
+    "PaymentAttemptsTable", "CommerceKeys", "RazorpayWebhookLogTable", "AuditLogsTable",
+)
+FINANCIAL_WRITE_SELECTOR = {
+    "Name": "Financial and audit table writes",
+    "FieldSelectors": [
+        {"Field": "eventCategory", "Equals": ["Data"]},
+        {"Field": "resources.type", "Equals": ["AWS::DynamoDB::Table"]},
+        {"Field": "resources.ARN", "Equals": [
+            f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-{name}"
+            for name in FINANCIAL_WRITE_TABLES
+        ]},
+        {"Field": "readOnly", "Equals": ["false"]},
+    ],
+}
+ADVANCED_SELECTORS = [MANAGEMENT_SELECTOR, FINANCIAL_WRITE_SELECTOR]
+
+
+def selector_matches(actual: dict, expected: dict) -> bool:
+    """CloudTrail reorders selector fields; compare exact semantics, not list order."""
+    def normalized(selector):
+        fields = selector.get("FieldSelectors") or []
+        if any(set(field) != {"Field", "Equals"} for field in fields):
+            return None
+        return sorted((field["Field"], tuple(sorted(field["Equals"]))) for field in fields)
+    current, target = normalized(actual), normalized(expected)
+    return (actual.get("Name") == expected.get("Name") and
+            current is not None and target is not None and current == target)
+
+
+def has_financial_write_audit(response: dict) -> bool:
+    return any(selector_matches(item, FINANCIAL_WRITE_SELECTOR)
+               for item in response.get("AdvancedEventSelectors") or [])
 
 # Opt-in only: CloudTrail S3 data-event logging has an incremental cost. This
 # narrowly scopes future DeleteObject events to the customer Drop Docs source
@@ -122,9 +157,13 @@ def desired_advanced_selectors(existing: dict, *, enable_dropdocs: bool = False)
     """
     if any(s.get("DataResources") for s in existing.get("EventSelectors") or []):
         raise ValueError("Refusing to replace existing basic data-event selectors")
-    selectors = [MANAGEMENT_SELECTOR]
+    selectors = list(ADVANCED_SELECTORS)
     for selector in existing.get("AdvancedEventSelectors") or []:
         if selector.get("Name") == MANAGEMENT_SELECTOR["Name"]:
+            continue
+        if selector.get("Name") == FINANCIAL_WRITE_SELECTOR["Name"]:
+            if not selector_matches(selector, FINANCIAL_WRITE_SELECTOR):
+                raise ValueError("Financial write audit selector drift; manual review required")
             continue
         if enable_dropdocs and selector.get("Name") == DROP_DOCS_DELETE_SELECTOR["Name"]:
             continue
@@ -316,6 +355,7 @@ def verify(*, require_dropdocs_delete_audit: bool = False) -> int:
 
     selectors = ct.get_event_selectors(TrailName=TRAIL)
     checks["IncludeManagementEvents"] = logs_all_management_events(selectors)
+    checks["FinancialWriteAuditExactScope"] = has_financial_write_audit(selectors)
     if require_dropdocs_delete_audit:
         checks["DropDocsDeleteAudit"] = has_dropdocs_delete_audit(selectors)
     for selector in selectors.get("AdvancedEventSelectors") or []:
@@ -329,6 +369,8 @@ def verify(*, require_dropdocs_delete_audit: bool = False) -> int:
     pab = s3.get_public_access_block(Bucket=BUCKET)["PublicAccessBlockConfiguration"]
     checks["BlockPublicAcls"] = pab["BlockPublicAcls"] is True
     checks["RestrictPublicBuckets"] = pab["RestrictPublicBuckets"] is True
+    checks["IgnorePublicAcls"] = pab["IgnorePublicAcls"] is True
+    checks["BlockPublicPolicy"] = pab["BlockPublicPolicy"] is True
 
     for name, ok in checks.items():
         print(f"  {'OK  ' if ok else 'FAIL'}  {name}")
@@ -360,6 +402,8 @@ def main() -> int:
     group.add_argument("--enable-dropdocs-delete-audit", action="store_true")
     group.add_argument("--verify-dropdocs-delete-audit", action="store_true")
     args = parser.parse_args()
+    if boto3.client("sts", region_name=REGION).get_caller_identity()["Account"] != ACCOUNT:
+        parser.error("AWS account mismatch; no actions taken")
     if args.apply:
         return apply()
     if args.verify:

@@ -24,6 +24,48 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_financial_cloudtrail_selector_is_exact_and_order_independent(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/provision_cloudtrail.py").read_text()
+        names = {"ACCOUNT", "REGION", "MANAGEMENT_SELECTOR", "FINANCIAL_WRITE_TABLES",
+                 "FINANCIAL_WRITE_SELECTOR", "ADVANCED_SELECTORS", "DROP_DOCS_DELETE_SELECTOR"}
+        nodes = [node for node in ast.parse(source).body
+                 if (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in names
+                                                         for target in node.targets))
+                 or (isinstance(node, ast.FunctionDef) and node.name in
+                     ("selector_matches", "has_financial_write_audit", "desired_advanced_selectors"))]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<financial-write-audit>", "exec"), ns)
+        finance = ns["FINANCIAL_WRITE_SELECTOR"]
+        fields = {f["Field"]: f["Equals"] for f in finance["FieldSelectors"]}
+        self.assertEqual(fields["readOnly"], ["false"])
+        self.assertEqual(fields["resources.type"], ["AWS::DynamoDB::Table"])
+        self.assertEqual(len(fields["resources.ARN"]), 8)
+        self.assertTrue(all("*" not in arn and "?" not in arn for arn in fields["resources.ARN"]))
+        reordered = {**finance, "FieldSelectors": list(reversed(finance["FieldSelectors"]))}
+        self.assertTrue(ns["has_financial_write_audit"]({"AdvancedEventSelectors": [reordered]}))
+        result = ns["desired_advanced_selectors"]({"AdvancedEventSelectors":
+                                                    [ns["MANAGEMENT_SELECTOR"], reordered, ns["DROP_DOCS_DELETE_SELECTOR"]]})
+        self.assertEqual(result, [ns["MANAGEMENT_SELECTOR"], finance, ns["DROP_DOCS_DELETE_SELECTOR"]])
+        drift = {**finance, "FieldSelectors": [f for f in finance["FieldSelectors"] if f["Field"] != "readOnly"]}
+        with self.assertRaises(ValueError):
+            ns["desired_advanced_selectors"]({"AdvancedEventSelectors": [drift]})
+        self.assertFalse(ns["has_financial_write_audit"]({"AdvancedEventSelectors": [drift]}))
+
+    def test_audit_failure_alarm_is_scoped_to_existing_critical_log_groups(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts/provision_reconciliation_alarms.py").read_text()
+        names = {"SNS_ARN", "AUDIT_FUNCTIONS", "AUDIT_FILTER", "AUDIT_PATTERN", "AUDIT_METRIC", "AUDIT_ALARM"}
+        nodes = [node for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                 and any(isinstance(target, ast.Name) and target.id in names for target in node.targets)]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<audit-alarm>", "exec"), ns)
+        self.assertEqual(len(ns["AUDIT_FUNCTIONS"]), 6)
+        self.assertEqual(ns["AUDIT_PATTERN"], '"audit_write_failed"')
+        self.assertEqual(ns["AUDIT_ALARM"]["Threshold"], 0)
+        self.assertEqual(ns["AUDIT_ALARM"]["Period"], 300)
+        self.assertEqual(ns["AUDIT_ALARM"]["AlarmActions"], [ns["SNS_ARN"]])
+        self.assertEqual(ns["AUDIT_ALARM"]["MetricName"], ns["AUDIT_METRIC"]["metricName"])
+
     def test_financial_recovery_preview_protects_attempts_and_refuses_apply(self):
         import importlib.util
         import sys
