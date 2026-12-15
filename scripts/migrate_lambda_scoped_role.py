@@ -142,6 +142,14 @@ MANIFEST: dict[str, dict] = {
         {"Sid": "SesSendConfigurationSet", "Effect": "Allow", "Action": ["ses:SendEmail"],
          "Resource": f"arn:aws:ses:{REGION}:{ACCOUNT}:configuration-set/wecare-digital"},
         STAFF_AUTH, XRAY], "probe": api_probe("/email/send")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils media_paths/middleware/response/logging.
+    # Operator-only POSTs write generated catalogue art and flag PNGs; the Viewer SVG preview
+    # makes no AWS call. Outbound HTTPS fetch only (no IAM). No other AWS service.
+    "wecare-product-image-gen": {"statements": [
+        {"Sid": "GeneratedImageWrites", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/catalog-deploy/catalog-media/generated/*",
+                      "arn:aws:s3:::wecare-digital-get/o/stream/media/m/flags/*"]},
+        STAFF_AUTH, XRAY], "probe": api_probe("/store/preview-product-image")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
