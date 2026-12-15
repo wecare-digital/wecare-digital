@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Tabs, { type TabItem } from '../ui/Tabs';
 import Button from '../ui/Button';
+import SearchMatchText from '../SearchMatchText';
 import { PublicSearchAccessories, PublicSearchLabel, PublicResultCheck } from '../PublicSearchControls';
 import { PublicProgressSlider } from '../PublicProgress';
 import { PUBLIC_SHELF_CARD_PALETTE } from '../../lib/publicHeroRotation';
@@ -118,7 +119,7 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
 
   return <div data-public-control-shelf="" className="pcs">
     <div ref={shelfRef} className="pcs-track" onScroll={measureShelf}>
-      <form className="pcs-search" data-public-task-frame-exempt="V14 compact search/navigation rail; result sections own the perimeter." role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (placeSearch) placeSearch.onSubmit?.(); else if (matches[0]) selectResult(matches[0].id); }}>
+      <form className="pcs-search" data-public-task-frame-exempt="V14 compact search/navigation rail; search and results use unframed shared typography." role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (placeSearch) placeSearch.onSubmit?.(); else if (matches[0]) selectResult(matches[0].id); }}>
         <div data-public-search-field="standard" className="pcs-search-field">
           <PublicSearchLabel>{searchLabel}</PublicSearchLabel>
           {placeSearch
@@ -136,11 +137,11 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
       <PublicProgressSlider value={shelfProgress} step={0.1} onChange={scrollShelf} aria-label={'Scroll ' + ariaLabel} />
     </div>}
     {placeSearch && <div className="pcs-place-panel">{placeSearch.panel}</div>}
-    {query.trim() && !placeSearch && <section className="pcs-results" data-public-task-frame="idle" data-public-task-frame-spacing="roomy" aria-label={'Matching ' + ariaLabel}>
-      <p role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
+    {query.trim() && !placeSearch && <section className="pcs-results" data-public-search-results="" aria-label={'Matching ' + ariaLabel}>
+      <p data-public-search-result-status="" role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
       {matches.length > 0 && <ul>{matches.map(item => <li key={item.id}>
-        <Button variant="secondary" size="sm" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result">
-          <span className="pcs-result-copy"><strong>{item.label}</strong><span>{item.contextLabel} · {item.description}</span></span>
+        <Button variant="bare" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result" data-public-search-result-row="" aria-pressed={activeTab === item.id}>
+          <span className="pcs-result-copy"><strong data-public-search-result-title=""><SearchMatchText text={item.label} query={query}/></strong><span data-public-search-result-detail="">{item.contextLabel} · {item.description}</span></span>
           <PublicResultCheck selected={activeTab === item.id} />
         </Button>
       </li>)}</ul>}

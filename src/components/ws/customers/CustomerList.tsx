@@ -513,7 +513,7 @@ const CustomerList: React.FC = () => {
         </div>
       )}
 
-      <div className={styles.directory} data-public-task-frame={loading||bulkBusy?'checking':'idle'} data-public-task-frame-inset="inside">
+      <div className={styles.directory} >
         <div className={styles.toolbar}>
           <WorkspaceSearchField label="Search customers" value={search} onChange={setSearch} disabled={bulkBusy} inputRef={searchRef} autoComplete="off" style={{flex:"1 1 200px"}} /><kbd aria-hidden="true">/</kbd>
           <div className={styles.utilityButtons}>

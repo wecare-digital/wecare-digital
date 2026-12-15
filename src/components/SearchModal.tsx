@@ -8,6 +8,7 @@ import { useRouter } from 'next/router';
 import { getAllNavItems } from '../config/navigation';
 import * as api from '../api/client';
 import SearchClearButton from './SearchClearButton';
+import SearchMatchText from './SearchMatchText';
 import { PublicSearchLabel } from './PublicSearchControls';
 import { PublicLimeArrow } from './PublicSearchDropdown';
 import { FieldGlyph } from './ui/FieldFeedback';
@@ -315,7 +316,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
   return (
     <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
-      <div ref={ modalRef } className="search-modal" data-public-task-frame={ retrieving ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
+      <div ref={ modalRef } className="search-modal">
         <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
 
@@ -339,8 +340,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
         </div>
 
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
-        <div className="search-results" id={ listId } role="listbox" aria-label="Search results" aria-busy={ searching } hidden={ results.length === 0 }>
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found' }</p> }
+        <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
                 key={ `${result.type}:${result.id}:${index}` }
@@ -348,17 +349,18 @@ const SearchModal: React.FC<SearchModalProps> = ( {
                 role="option"
                 aria-selected={ index === selectedIndex }
                 className={ `search-result-item ${index === selectedIndex ? 'selected' : ''}` }
+                data-public-search-result-row=""
                 onClick={ () => activate( result ) }
                 onMouseEnter={ () => setSelectedIndex( index ) }
               >
                 
                 <div className="search-result-info">
-                  <div className="search-result-title">{ result.title }</div>
+                  <div className="search-result-title" data-public-search-result-title=""><SearchMatchText text={ result.title } query={ query } /></div>
                   { result.subtitle && (
-                    <div className="search-result-subtitle">{ result.subtitle }</div>
+                    <div className="search-result-subtitle" data-public-search-result-detail="">{ result.subtitle }</div>
                   ) }
                 </div>
-                <div className="search-result-type">{ result.type }</div><PublicLimeArrow direction="right" />
+                <div className="search-result-type" data-public-search-result-detail="">{ result.type }</div><PublicLimeArrow direction="right" />
               </div>
             ) ) }
         </div>
@@ -387,7 +389,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         }
 
         .search-modal .search-input-wrapper{margin:8px;flex-shrink:0}
-        .search-modal .search-status{margin:0;padding:10px 18px;font-size:var(--text-sm);color:var(--public-muted);overflow-wrap:anywhere}
+        .search-modal .search-status{margin:0;padding:var(--space-3) var(--space-2);overflow-wrap:anywhere}
 
 
 
@@ -397,26 +399,26 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           min-height:0;
           overflow-y:auto;
           overscroll-behavior:contain;
-          padding:8px;
-          background:#fff;
+          padding:var(--space-2);
+          background:var(--public-bg);
         }
 
         .search-modal .search-result-item{
-          min-height:62px;
-          padding:10px 12px;
+          min-height:var(--public-picker-option-height);
+          padding:var(--space-3);
           display:grid;
           grid-template-columns:minmax(0,1fr) minmax(0,30%) 30px;
           align-items:center;
           gap:12px;
           border:1px solid transparent;
-          border-radius:12px;
+          border-radius:var(--public-picker-option-radius);
           cursor:pointer;
-          color:var(--text);
+          color:var(--public-brand-green);
         }
 
         .search-modal .search-result-item:hover,
         .search-modal .search-result-item.selected{
-          background:var(--public-brand-lime);
+          background:var(--public-search-active-surface);
           border-color:transparent;
         }
 
@@ -446,10 +448,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           text-overflow:ellipsis;
           white-space:normal;
           overflow-wrap:anywhere;
-          color:var(--text);
           font-size:var(--public-menu-row-size);
-          font-weight:600;
-          line-height:1.3;
         }
 
         .search-modal .search-result-subtitle{
@@ -458,21 +457,13 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           text-overflow:ellipsis;
           white-space:normal;
           overflow-wrap:anywhere;
-          color:var(--text-muted);
           font-size:var(--public-menu-description-size);
-          line-height:1.4;
         }
 
         .search-modal .search-result-type{
-          font-size:10px;
-          font-weight:750;
-          letter-spacing:.06em;
-          color:var(--text-muted);
-          text-transform:uppercase;
-          padding:4px 7px;
-          background:var(--bg-secondary);
-          border-radius:7px;
-          white-space:nowrap;
+          padding:0;
+          text-transform:capitalize;
+          white-space:normal;
         }
 
         .search-modal .search-empty{
@@ -493,8 +484,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           padding:11px 18px;
           background:var(--bg-secondary);
           border-top:1px solid var(--border);
-          font-size:var(--text-xs);
-          color:var(--text-muted);
+          font-size:var(--public-menu-description-size);
+          color:var(--public-muted);
         }
 
         @media(max-width:640px){

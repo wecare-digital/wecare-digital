@@ -20,9 +20,7 @@ export type PublishedResults =
 
 /** Present authorized public values only. No provider requests or external actions. */
 export default function PublicDataResults(props:{data:PublishedResults;title:string}) {
-  return <div data-public-task-frame={props.data.state==='loading'?'checking':'idle'} data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
-    <PublicDataContent {...props}/>
-  </div>;
+  return <PublicDataContent {...props}/>;
 }
 function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
   const [page,setPage]=useState(1);

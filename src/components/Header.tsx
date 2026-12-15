@@ -507,7 +507,7 @@ const Header: React.FC = () => {
                   
                   <div className="nav-results" data-public-search-results="" data-compact={ compactSearchResults ? 'true' : undefined }>
                   { resultGroups.map( group => <div key={ group.key } className="nav-result-group" role="group" aria-label={ group.heading }>
-                    <p className="nav-result-group-heading">{ group.heading }</p>
+                    <p className="nav-result-group-heading" data-public-search-result-status="">{ group.heading }</p>
                     { group.items.map( link => {
                       const resultId = PUBLIC_NAV_ID + '-result-' + filtered.indexOf( link );
                       const hasMetadata = Boolean( link.description );
@@ -516,21 +516,22 @@ const Header: React.FC = () => {
                       key={ link.label + link.href }
                       href={ orderRequestMenuHref( link.label, link.href ) }
                       data-nav-search-key={ menuSearchKey( link ) }
+                      data-public-search-result-row=""
                       className={ `nav-item ${isActive( link ) ? 'active' : ''} ${group.key === 'best' ? 'nav-result-best' : ''}`.trim() }
                       aria-current={ isActive( link ) ? 'page' : undefined }
                       aria-labelledby={ resultId + '-title' }
                       aria-describedby={ resultId + '-family' + ( hasMetadata ? ' ' + resultId + '-metadata' : '' ) }
                       onClick={ event => handleNavClick( event, link ) }
                     >
-                      <span className="nav-result-title" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
-                      <span className="nav-result-family" id={ resultId + '-family' }>{ link.group }</span>
+                      <span className="nav-result-title" data-public-search-result-title="" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
+                      <span className="nav-result-family" data-public-search-result-detail="" id={ resultId + '-family' }>{ link.group }</span>
                       <span className="nav-result-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">{ open && <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /> }</svg></span>
                       { hasMetadata && <span className="nav-result-description" id={ resultId + '-metadata' }>{ link.description }</span> }
                     </a>
                   ); } ) }</div> ) }
                   { !filtered.length && <div className="nav-empty"><p>No matching page.</p></div> }
                   </div>
-                  <p className="nav-search-status" role="status" aria-live="polite" aria-atomic="true">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' }</p>
+                  <p className="nav-search-status" data-public-search-result-status="" role="status" aria-live="polite" aria-atomic="true">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' }</p>
                 </>
               ) }
 
@@ -955,16 +956,16 @@ const Header: React.FC = () => {
         .nav-results{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px;background:var(--public-bg)}
         .nav-results[data-compact='true']{gap:2px}
         .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
-        .nav-result-group-heading{margin:4px 10px;font:500 14px/1.35 var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
+        .nav-result-group-heading{margin:4px 10px;font:500 var(--public-menu-description-size)/1.35 var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
         .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
-        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)} .nav-results :global([data-wcs="components-header"].nav-item){box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:16px;font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
+        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:var(--public-menu-row-size);font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)} .nav-results :global([data-wcs="components-header"].nav-item){box-sizing:border-box;min-height:var(--public-picker-option-height);padding:10px 8px;font-family:var(--font-sans);font-size:var(--public-menu-row-size);font-weight:600;line-height:1.25;letter-spacing:var(--public-body-tracking);border-radius:var(--public-picker-option-radius);background:var(--public-bg)}
         .nav-results .nav-item:not(.active){background:var(--public-bg)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active)){background:var(--public-bg)}
         .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-active-surface)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active):is(:hover,:focus-visible)){background:var(--public-search-active-surface)}
         .nav-results .nav-item.active{background:var(--public-brand-lime);font-weight:600} .nav-results :global([data-wcs="components-header"].nav-item.active){background:var(--public-brand-lime);font-weight:600}
         .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none} .nav-results :global([data-wcs="components-header"].nav-item){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,35%) 30px;align-items:center;gap:8px;height:auto;max-height:none}
         .nav-results .nav-item.nav-result-best:not(.active){background:var(--public-search-active-surface)} .nav-results :global([data-wcs="components-header"].nav-item.nav-result-best:not(.active)){background:var(--public-search-active-surface)}
         .nav-result-title,.nav-result-family{min-width:0;white-space:normal;overflow-wrap:anywhere}
-        .nav-result-family{font-size:var(--public-meta-size);font-weight:400;line-height:1.25;text-align:end}
+        .nav-result-family{font-size:var(--public-menu-description-size);font-weight:400;line-height:1.4;text-align:end}
         .nav-result-arrow{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink)}
         .nav-result-arrow svg{width:18px;height:18px}
         :global([dir='rtl']) .nav-result-arrow svg{transform:scaleX(-1)}

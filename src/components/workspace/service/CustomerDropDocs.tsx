@@ -115,7 +115,7 @@ export default function CustomerDropDocs() {
         <Button variant="secondary" size="sm" icon="refresh" onClick={() => { void refresh(); }} disabled={loading}>Refresh submissions</Button>
       </header>
 
-      <section className="cdd-panel" data-public-task-frame={priceLoading?'checking':'idle'} data-public-task-frame-spacing="roomy" aria-label="Live Drop Docs price and payable amount">
+      <section className="cdd-panel"  aria-label="Live Drop Docs price and payable amount">
         <h2>Live customer amount</h2>
         <div className="cdd-prices">
           <div><small>Catalog price (one service)</small><strong>{priceLoading ? 'Loading…' : live ? money(price.paise) : 'Unavailable'}</strong></div>
@@ -183,8 +183,7 @@ export default function CustomerDropDocs() {
         .cdd-head p{line-height:1.55;max-width:760px;color:var(--text-muted)}
         .cdd-eyebrow{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
         .cdd-panel{border:1px solid var(--border);border-radius:13px;padding:18px;background:var(--surface)}
-        .cdd-panel[data-public-task-frame]{border:0;padding:var(--public-task-frame-padding);border-radius:var(--public-card-radius)}
-        .cdd-panel h2{font-size:19px;margin:0 0 14px}
+         .cdd-panel h2{font-size:19px;margin:0 0 14px}
         .cdd-panel p{color:var(--text-muted);line-height:1.5;margin:12px 0}
         .cdd-prices{display:flex;flex-wrap:wrap;gap:25px}
         .cdd-prices div{display:grid;gap:4px}

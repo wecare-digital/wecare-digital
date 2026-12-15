@@ -105,10 +105,10 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
   };
 
   return (
-    <div className="bs" data-public-task-frame="idle" data-public-task-frame-spacing="roomy">
+    <div className="bs">
       {/* action and method are set in BOTH modes on purpose: they are what the no-JS path
           falls back to, and what makes Enter meaningful before hydration. */}
-      <form ref={ formRef } className="bs-form" role="search" action={ action } method="get">
+      <form ref={ formRef } className="bs-form" data-public-task-frame-exempt="Native search/navigation control; no transaction frame." role="search" action={ action } method="get">
         <label className="bs-label" htmlFor={ inputId }>{ label }</label>
         <div className="bs-field" data-public-search-field="standard">
               <PublicSearchLabel>{ placeholder }</PublicSearchLabel>
@@ -130,7 +130,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
       </form>
 
       { announce && (
-        <p className="bs-count" aria-live="polite">
+        <p className="bs-count" data-public-search-result-status="" aria-live="polite">
           { resultCount === 0
             ? `No ${noun} match that search.`
             : `${resultCount} of ${totalCount} ${noun}` }
@@ -165,7 +165,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
            fill, 1px bottom hairline; on focus the hairline darkens with a lime underline. */
         .bs-form input{
           width:100%;min-width:0;height:var(--public-search-height);padding-block:0;padding-inline:10px var(--public-search-end-padding,44px);
-          font-size:17px;font-family:inherit;color:var(--public-brand-green);background:transparent;
+          font-size:var(--public-form-value-size);font-family:var(--font-sans);color:var(--public-brand-green);background:transparent;
           border:0;border-bottom:2px solid var(--public-search-underline);border-radius:var(--public-hover-radius);outline:none;
           transition:border-color .2s,box-shadow .2s;
         }
@@ -202,8 +202,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
         }
         /* The body rung, muted - it is a status line, not content. */
         .bs-count{
-          margin:12px 0 0;font-size:17px;line-height:1.4;
-          letter-spacing:-.125px;color:rgba(0,0,0,.62);
+          margin:var(--space-3) 0 0;
         }
         @media(max-width:767px){
           .bs-form{max-width:none}
