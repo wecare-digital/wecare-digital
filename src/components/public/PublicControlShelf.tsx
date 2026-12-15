@@ -136,7 +136,7 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
       <PublicProgressSlider value={shelfProgress} step={0.1} onChange={scrollShelf} aria-label={'Scroll ' + ariaLabel} />
     </div>}
     {placeSearch && <div className="pcs-place-panel">{placeSearch.panel}</div>}
-    {query.trim() && !placeSearch && <section className="pcs-results" aria-label={'Matching ' + ariaLabel}>
+    {query.trim() && !placeSearch && <section className="pcs-results" data-public-task-frame="idle" data-public-task-frame-spacing="roomy" aria-label={'Matching ' + ariaLabel}>
       <p role="status">{matches.length ? matches.length + ' matching ' + (matches.length === 1 ? resultNoun : resultNoun + 's') : 'No matching ' + resultNoun + 's.'}</p>
       {matches.length > 0 && <ul>{matches.map(item => <li key={item.id}>
         <Button variant="secondary" size="sm" glyph={false} onClick={() => selectResult(item.id)} className="pcs-result">

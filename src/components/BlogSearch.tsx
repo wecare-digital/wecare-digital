@@ -105,7 +105,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
   };
 
   return (
-    <div className="bs">
+    <div className="bs" data-public-task-frame="idle" data-public-task-frame-spacing="roomy">
       {/* action and method are set in BOTH modes on purpose: they are what the no-JS path
           falls back to, and what makes Enter meaningful before hydration. */}
       <form ref={ formRef } className="bs-form" role="search" action={ action } method="get">
@@ -138,7 +138,7 @@ const BlogSearch: React.FC<BlogSearchProps> = ( {
       ) }
 
       <style jsx>{`
-        .bs{margin:0 0 40px}
+        .bs{margin:0 0 40px;max-width:var(--public-compact-task-measure)}
         /* Same borderless search field used across the menu and blog surfaces. */
         .bs-form{display:flex;align-items:stretch;max-width:520px}
         .bs-field{position:relative;flex:1;min-width:0}

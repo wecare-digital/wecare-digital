@@ -309,6 +309,7 @@
   --public-form-focus-offset: calc(-1 * var(--public-form-focus-width));
   --public-editorial-card-radius: 13px; /* Editorial reading cards and topic links */
   --public-card-radius: 16px;
+  --public-task-frame-padding: var(--space-6); /* within the existing task measure */
   --public-feature-radius: 20px;
   --public-card-surface: var(--public-bg);
   --public-card-hairline: #e5e8dd;
@@ -1166,4 +1167,12 @@ body {
 
 @media (min-width:280px) and (horizontal-viewport-segments:2) {
   :root { --public-enlarged-hero-size:34px; --public-enlarged-section-size:32px; }
+}
+
+/* Keep task frame content away from the edge without consuming the page gutter. */
+@media (max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2) {
+  :root { --public-task-frame-padding: var(--space-4); }
+}
+@media (max-width:359px) {
+  :root { --public-task-frame-padding: var(--space-3); }
 }

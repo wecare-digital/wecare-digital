@@ -93,6 +93,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   const listId = searchId + '-results';
   const resultId = ( index: number ) => listId + '-' + index;
   const [ searching, setSearching ] = useState( false );
+  // The search status includes debounce; motion must reflect actual retrieval only.
+  const [ retrieving, setRetrieving ] = useState( false );
   const [ partial, setPartial ] = useState( false );
   const requestEpoch = useRef( 0 );
   const closingRef = useRef( false );
@@ -101,6 +103,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setResults( next.trim() ? [] : DEFAULT_RESULTS );
     setSelectedIndex( 0 );
     setSearching( Boolean( next.trim() ) );
+    setRetrieving( false );
     setPartial( false );
     setQuery( next );
   };
@@ -116,6 +119,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     if ( !isOpen ) return undefined;
     closingRef.current = false;
     setSearching( false );
+    setRetrieving( false );
     setPartial( false );
     setQuery( '' );
     setSelectedIndex( 0 );
@@ -139,6 +143,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       setResults( DEFAULT_RESULTS );
       setSelectedIndex( 0 );
       setSearching( false );
+      setRetrieving( false );
       setPartial( false );
       return;
     }
@@ -173,10 +178,12 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setResults( local.slice( 0, 10 ) );
     setSelectedIndex( 0 );
     setSearching( true );
+    setRetrieving( false );
     setPartial( false );
 
     let cancelled = false;
     const timer = window.setTimeout( () => {
+      setRetrieving( true );
       void ( async () => {
         const [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ] = await Promise.allSettled( [
           api.searchContacts( trimmed, 8 ),
@@ -266,6 +273,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         setResults( merged.slice( 0, 12 ) );
         setSelectedIndex( 0 );
         setSearching( false );
+        setRetrieving( false );
         setPartial( [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ].some( item => item.status === 'rejected' ) );
       } )();
     }, 250 );
@@ -307,7 +315,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
   return (
     <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
-      <div ref={ modalRef } className="search-modal" data-public-task-frame={ searching ? 'checking' : 'idle' } data-public-task-frame-inset="inside">
+      <div ref={ modalRef } className="search-modal" data-public-task-frame={ retrieving ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
         <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
 

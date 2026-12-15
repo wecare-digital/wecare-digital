@@ -230,7 +230,7 @@ function VaultCreate( { revision, onPreview, onChanged }: Props ) {
   const canPay = payable && filePreviewReady;
 
   return (
-    <div className="vc" data-public-task-frame={ busy ? 'checking' : 'idle' } data-public-task-frame-inset="inside">
+    <div className="vc" data-public-task-frame={ busy ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
       <div style={ busy ? { pointerEvents: 'none', opacity: .7 } : undefined }>
         <PaymentCustomerPicker customer={ customer } onSelect={ chooseCustomer } />
       </div>
@@ -442,7 +442,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
   ];
 
   return (
-    <div className="vl" data-public-task-frame={ busy ? 'checking' : 'idle' } data-public-task-frame-inset="inside">
+    <div className="vl" data-public-task-frame={ busy ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
       <PaymentCustomerPicker customer={ customer } onSelect={ setCustomer } />
       <section className="vl-card">
         <div className="vl-head">

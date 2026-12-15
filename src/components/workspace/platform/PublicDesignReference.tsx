@@ -301,7 +301,7 @@ export default function PublicDesignReference() {
         .reference-form label{font-size:var(--public-supporting-size);font-weight:600}
         .reference-count{text-align:end;font-variant-numeric:tabular-nums}
         .reference-task-frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:var(--space-6);padding:var(--space-2);min-width:0}
-        .reference-task-frames>div{min-width:0;display:grid;gap:var(--space-2);padding:var(--space-1)}
+        .reference-task-frames>div{min-width:0;display:grid;gap:var(--space-3);padding:var(--public-task-frame-padding)}
         .reference-progress{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2);flex-wrap:wrap}
         .reference-progress strong,.reference-reading,.reference-missing strong{font-variant-numeric:tabular-nums}
         .reference-weather,.reference-missing{min-width:0;display:grid;gap:var(--space-2);border-radius:var(--public-card-radius);padding:var(--public-card-padding-mobile)}

@@ -294,7 +294,7 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
   };
 
   return (
-    <section className="vault-workbench" data-public-task-frame={ loading || uploading || !!actionFile ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-label="Exact-file Vault workbench">
+    <section className="vault-workbench" data-public-task-frame={ loading || uploading || !!actionFile ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy" aria-label="Exact-file Vault workbench">
       <header className="vault-intro" style={unified?{display:'none'}:undefined}>
         <div>
           <p className="eyebrow">PAY &amp; FLOW / VAULT</p>
@@ -405,7 +405,7 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
         entitlement and statutory-history review; this workbench does not silently erase paid records.
       </footer>
       <style jsx>{`
-        .vault-workbench{min-width:0;display:grid;gap:20px;max-width:1230px;padding:8px 0 36px}
+        .vault-workbench{min-width:0;display:grid;gap:20px;max-width:1230px}
         .vault-intro{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
         .eyebrow{font-size:11px;letter-spacing:.1em;font-weight:800;color:var(--text-muted);margin:0 0 7px}
         h2{font-size:clamp(23px,3vw,31px);margin:0 0 7px;color:var(--text-primary)}

@@ -1,6 +1,7 @@
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
 import Checkbox from '../../ui/Checkbox';
+import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import React, { useState } from 'react';
 import { API_BASE } from '../../../config/constants';
 import { authFetch } from '../../../api/core';
@@ -76,7 +77,7 @@ function Documents({ compact }: { compact: boolean }) {
     }
   };
   return (
-    <section>
+    <section data-public-task-frame={message === 'Loading…' ? 'checking' : 'idle'} data-public-task-frame-spacing="roomy">
       <h2>Drop Docs</h2>
       <RequestDropDocsIndex requestPath={compact ? '/ws/request' : '/workspace/request'} />
       <p>
@@ -97,12 +98,7 @@ function Documents({ compact }: { compact: boolean }) {
         <option value="documents">Drop Docs records</option>
         <option value="reservations">Website upload reservations</option>
       </select>
-      <input
-        aria-label="Filter loaded uploads"
-        placeholder="Filter loaded records"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
+      <WorkspaceSearchField label="Filter loaded uploads" placeholder="Filter loaded records" value={filter} onChange={setFilter} />
       {cursor !== null && (
         <Button disabled={message === 'Loading…'} onClick={load}>
           {cursor ? 'Load next page' : 'Load uploads'}
@@ -161,9 +157,9 @@ function RequestDirectory({open}: {open:(row:DirectoryRow)=>void}) {
     }catch{setStatus('Request history unavailable. Try again.');}
     finally{flight.current=false;setBusy(false);}
   };
-  return <section><h2>All Requests</h2>
+  return <section data-public-task-frame={busy?'checking':'idle'} data-public-task-frame-spacing="roomy"><h2>All Requests</h2>
     <p>Order-linked website request history, including completed cases. Drop Docs and linked receipt records are available in their existing sections.</p>
-    <input aria-label="Filter loaded requests" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter loaded requests" />
+    <WorkspaceSearchField label="Filter loaded requests" value={filter} onChange={setFilter} placeholder="Filter loaded requests" />
     <Button type="button" disabled={busy||cursor===null} onClick={()=>void load()}>{busy?'Loading…':cursor===''?'Load request history':'Load next page'}</Button>
     <p role="status">{status}</p>
     <Table<DirectoryRow> keyField="reference" ariaLabel="All order-linked requests" appearance="workspace"
@@ -179,6 +175,11 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
   const [forms, setForms] = useState<Template[]>([]);
   const [library,setLibrary]=useState<TemplateEntry[]>([]);
   const [libraryMessage,setLibraryMessage]=useState('');
+  const [libraryPending,setLibraryPending]=useState(0);
+  async function runLibrary(operation:()=>Promise<void>){
+    setLibraryPending(n=>n+1);
+    try{await operation();}finally{setLibraryPending(n=>Math.max(0,n-1));}
+  }
   const [template,setTemplate]=useState('');
   const [vaultIds,setVaultIds]=useState<string[]>(['']);
   const [message, setMessage] = useState('');
@@ -207,17 +208,19 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
     }
   };
   return (
-    <form onSubmit={publish}>
+    <form data-public-task-frame={message === 'Publishing…' || libraryPending>0?'checking':'idle'} data-public-task-frame-spacing="roomy" onSubmit={publish}>
       <fieldset disabled={message === 'Publishing…' || message === 'Published'}>
         <legend>Publish a response</legend>
-        <label>
-          Customer-visible response
-          <textarea name="reply" maxLength={500} required />
+        <label data-public-integrated-field="">
+          <span>Customer-visible response</span>
+          <textarea data-public-ui="" name="reply" maxLength={500} required />
         </label>
         <fieldset><legend>Existing customer Vault files (optional)</legend>
           {vaultIds.map((value,index)=><div key={index}>
-            <input aria-label={'Vault file ID '+(index+1)} value={value} maxLength={100}
-              onChange={e=>setVaultIds(old=>old.map((item,i)=>i===index?e.target.value:item))}/>
+            <label data-public-integrated-field=""><span>{'Vault file ID '+(index+1)}</span>
+              <input data-public-ui="" aria-label={'Vault file ID '+(index+1)} value={value} maxLength={100}
+                onChange={e=>setVaultIds(old=>old.map((item,i)=>i===index?e.target.value:item))}/>
+            </label>
             <Button type="button" variant="secondary" onClick={()=>setVaultIds(old=>old.filter((_,i)=>i!==index))}>Remove file</Button>
           </div>)}
           <Button type="button" disabled={vaultIds.length>=10} onClick={()=>setVaultIds(old=>[...old,''])}>Attach another Vault file</Button>
@@ -229,7 +232,7 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
           </a>
         </p>
         <fieldset><legend>Reusable custom forms</legend>
-          <Button type="button" variant="secondary" onClick={()=>void request<{forms:TemplateEntry[]}>({op:'form-library'}).then(result=>{setLibrary(result.forms);setLibraryMessage(result.forms.length?'Choose a saved form version.':'No saved templates.');}).catch(()=>setLibraryMessage('Form library unavailable.'))}>Load form library</Button>
+          <Button type="button" variant="secondary" onClick={()=>void runLibrary(()=>request<{forms:TemplateEntry[]}>({op:'form-library'}).then(result=>{setLibrary(result.forms);setLibraryMessage(result.forms.length?'Choose a saved form version.':'No saved templates.');}).catch(()=>setLibraryMessage('Form library unavailable.')))}>Load form library</Button>
           <select aria-label="Saved form version" value={template} onChange={e=>setTemplate(e.target.value)}>
             <option value="">Choose a saved form</option>
             {library.map(item=><option key={item.form.version} value={item.form.version}>{item.form.title} · {item.form.version?.slice(0,12)}</option>)}
@@ -322,7 +325,7 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
               >
                 Add field
               </Button>
-              <Button type="button" variant="secondary" disabled={!form.title.trim()||!form.fields.length} onClick={()=>void request<{forms:TemplateEntry[]}>({op:'save-form-template',form}).then(result=>{setLibrary(result.forms);setLibraryMessage('Immutable template version saved.');}).catch(()=>setLibraryMessage('Could not save the template. Check fields or reload the library.'))}>Save reusable version</Button>
+              <Button type="button" variant="secondary" disabled={!form.title.trim()||!form.fields.length} onClick={()=>void runLibrary(()=>request<{forms:TemplateEntry[]}>({op:'save-form-template',form}).then(result=>{setLibrary(result.forms);setLibraryMessage('Immutable template version saved.');}).catch(()=>setLibraryMessage('Could not save the template. Check fields or reload the library.')))}>Save reusable version</Button>
               <Button type="button" onClick={() => setForms(forms.filter((_, j) => j !== i))}>
                 Remove form
               </Button>
@@ -383,16 +386,18 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
       <h1>Request</h1>
       <nav aria-label="Request operations"><Link href={compact ? '/ws/commerce' : '/workspace/commerce?view=orders'}>Orders</Link>{' · '}<Link href={compact ? '/ws/collect?view=vault' : '/workspace/vault'}>Vault files and publication</Link>{' · '}<Link href={compact ? '/ws/collect?view=log' : '/workspace/payments?view=ledger'}>Receipt records</Link></nav>
       <RequestDirectory open={row=>{setOrder(row.order);setSelectedReference(row.canRespond?row.reference:'');void load(row.order,row.canRespond?row.reference:'');}} />
-      <form
+      <form data-public-task-frame={status === 'Loading…'?'checking':'idle'} data-public-task-frame-spacing="roomy"
         onSubmit={(e) => {
           e.preventDefault();
           setSelectedReference('');
           void load(order,'');
         }}
       >
-        <label>
-          Order number{' '}
+        <label data-public-integrated-field="">
+          <span>Order number</span>
           <input
+            data-public-ui=""
+            data-public-neutral-placeholder=""
             required
             placeholder="WD-ORD-…"
             value={order}
@@ -488,40 +493,25 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
           padding: 24px;
           overflow-wrap: anywhere;
         }
-        .request-workspace :is(section, article, fieldset) {
-          margin: 20px 0;
-          padding: 16px;
-          border: 1px solid #bdcfc5;
-          border-radius: 12px;
-          min-width: 0;
+        .request-workspace :is(section, article, fieldset, form) {
+          min-width:0;
+          box-sizing:border-box;
         }
-        .request-workspace :is(input, textarea, select, button) {
-          padding: 10px;
-          margin: 5px;
-          max-width: 95%;
-          border: 1px solid #80958b;
-          border-radius: 8px;
-          font: inherit;
+        .request-workspace > :is(section,form) {margin-block:var(--space-6)}
+        .request-workspace :is(article,fieldset) {
+          margin-block:var(--space-4);
+          padding:var(--space-4);
+          border:1px solid var(--border);
+          border-radius:var(--public-card-radius);
         }
-        .request-workspace textarea {
-          display: block;
-          width: 95%;
-          min-height: 90px;
-        }
-        .request-workspace button {
-          background: #164535;
-          color: white;
-          cursor: pointer;
-        }
-        .request-workspace button:disabled {
-          opacity: 0.5;
-        }
-        .request-workspace :is(th, td) {
-          padding: 10px;
-          text-align: left;
-          border-bottom: 1px solid #bdcfc5;
-          min-width: 125px;
-        }
+        .request-workspace form {display:grid;gap:var(--space-4)}
+        .request-workspace fieldset {display:grid;gap:var(--space-3)}
+        .request-workspace form > fieldset {border:0;padding:0;margin:0}
+        .request-workspace fieldset fieldset {border:0;border-block-start:1px solid var(--border);border-radius:0;padding:var(--space-4) 0 0;margin:var(--space-2) 0}
+        .request-workspace fieldset > div {display:grid;gap:var(--space-3);min-width:0}
+        .request-workspace :is(input,textarea,select) {min-width:0;max-width:100%;box-sizing:border-box}
+        .request-workspace textarea {width:100%;min-height:var(--public-form-textarea-height)}
+        /* Shared fields, buttons and tables retain their own semantic tokens. */
       `}</style>
     </section>
   );

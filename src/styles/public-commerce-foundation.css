@@ -272,6 +272,16 @@
   background:transparent; box-shadow:none;
   box-sizing:border-box; overflow-wrap:anywhere;
 }
+/* The original transparent surface and measure remain; approved perimeters
+   have internal breathing room, never negative offsets into nearby sections. */
+:is(.public-auth-task-container,.public-unboxed-layout)[data-public-task-frame]{
+  padding:var(--public-task-frame-padding);
+}
+:root:has([data-public-auth-button-theme="active"]) :is(.public-auth-task-container,.public-unboxed-layout)[data-public-task-frame]{
+  padding:var(--public-task-frame-padding);
+}
+[data-public-task-frame] :is(.public-auth-task-container,.public-unboxed-layout)[data-public-task-frame]{padding:0}
+:root:has([data-public-auth-button-theme="active"]) [data-public-task-frame] :is(.public-auth-task-container,.public-unboxed-layout)[data-public-task-frame]{padding:0}
 :root:has([data-public-auth-button-theme="active"]) .rh-shell:not(.uses-home-rhythm) .rh-layout:has(> .public-auth-task-container){gap:clamp(24px,3vw,40px)}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{border-top:1px solid var(--public-hairline);padding-top:20px}
@@ -299,7 +309,7 @@
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .receipt-total dd{font-weight:700}
 :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container :is(.cart-pay-website,.cart-profile-payment-actions .checkout-profile-primary){inline-size:100%;min-block-size:var(--public-cta-height);flex:1 1 100%}
 @media(max-width:767px){
-  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:20px}
+  :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-review-grid{gap:24px}
   :root:has([data-public-auth-button-theme="active"]) .cart-in.public-auth-task-container .cart-order-summary{padding-top:16px}
   :root:has([data-public-auth-button-theme="active"]) :is(.cart-in,.auth-card).public-auth-task-container :is(.checkout-profile-grid,.address-grid){row-gap:14px}
 }
