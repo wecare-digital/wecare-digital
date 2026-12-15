@@ -28,7 +28,7 @@ await mkdir(out,{recursive:true});
 // The fingerprint is an observed asset identity, not proof of a Git SHA.
 async function deploymentFingerprint() {
   const html = snapshot ? await new Promise((resolve,reject) => {
-    const request = httpsGet(origin, {rejectUnauthorized:false, timeout:15000,headers:{'Cache-Control':'no-cache'}}, res => {
+    const request = httpsGet(origin, {rejectUnauthorized:new URL(origin).hostname!=='127.0.0.1', timeout:15000,headers:{'Cache-Control':'no-cache'}}, res => {
       if(res.statusCode!==200){res.resume();reject(new Error('Home fingerprint HTTP '+res.statusCode));return;}
       let body='';res.setEncoding('utf8');res.on('data',chunk=>{body+=chunk;if(body.length>8000000){reject(new Error('Unexpected Home response size'));res.destroy();}});res.on('end',()=>resolve(body));res.on('error',reject);
     });request.on('timeout',()=>request.destroy(new Error('Home fingerprint timeout')));request.on('error',reject);
