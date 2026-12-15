@@ -102,6 +102,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   // The search status includes debounce; motion must reflect actual retrieval only.
   const [ retrieving, setRetrieving ] = useState( false );
   const [ partial, setPartial ] = useState( false );
+  const [coverageLimited,setCoverageLimited]=useState(false);
   const requestEpoch = useRef( 0 );
   const closingRef = useRef( false );
   const changeQuery = ( next: string ) => {
@@ -111,7 +112,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setSearching( Boolean( next.trim() ) );
     setRetrieving( false );
     setPartial( false );
-    setQuery( next );
+    setCoverageLimited(false);
+    setQuery( next.slice(0,120) );
   };
   const dismiss = useCallback( () => {
     closingRef.current = true;
@@ -128,6 +130,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setRetrieving( false );
     setPartial( false );
     setQuery( '' );
+    setCoverageLimited(false);
     setSelectedIndex( 0 );
     setResults( DEFAULT_RESULTS );
     const timer = window.setTimeout( () => inputRef.current?.focus(), 100 );
@@ -182,7 +185,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       }
     } );
     setResults( mergeWorkspaceMatches([],local).slice(0,20) );
+    setCoverageLimited(false);
     setSelectedIndex( 0 );
+    if(trimmed.length<2){setSearching(false);setRetrieving(false);setPartial(false);return;}
     setSearching( true );
     setRetrieving( false );
     setPartial( false );
@@ -208,7 +213,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed);}
         });
       }
-      collect(api.searchContactsResult( trimmed, 8 ).then(r => searchSourceData(r, Array.isArray)), data=>{
+      collect(api.searchContactsResult( trimmed, 8, linkAbort.signal ).then(r => searchSourceData(r, Array.isArray)), data=>{
         const records: SearchResult[]=[];
         data.forEach( contact => records.push( {
             id: `contact-${contact.contactId}`, type: 'contact',
@@ -219,7 +224,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           } ) );
         return records;
       });
-      collect(api.listOrdersResult( { search: trimmed, limit: 25 } ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
+      collect(api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
         const records: SearchResult[]=[];
         ( data.orders || [] ).slice( 0, 8 ).forEach( order => records.push( {
             id: `order-${order.orderId}`, type: 'order',
@@ -230,35 +235,21 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           } ) );
         return records;
       });
-      collect(api.listInvoicesEngineResult( { limit: 500 } ).then(r => searchSourceData(r, d => Array.isArray(d?.invoices))), data=>{
-        const records: SearchResult[]=[];
-        data.invoices.filter( invoice =>
-            [ invoice.invoiceNumber, invoice.invoiceId, invoice.orderId, invoice.customerName,
-              invoice.customerPhone, invoice.customerEmail, invoice.paymentId, invoice.referenceId ]
-              .some( value => String( value || '' ).toLowerCase().includes( q ) )
-          ).slice( 0, 8 ).forEach( invoice => records.push( {
-            id: `invoice-${invoice.invoiceId}`, type: 'invoice',
-            title: invoice.invoiceNumber || invoice.invoiceId,
-            subtitle: [ invoice.customerName, invoice.paymentStatus, invoice.orderId ].filter( Boolean ).join( ' · ' ),
-            icon: '▤',
-            path: `/workspace/payments?view=ledger&ledger=invoices&search=${encodeURIComponent( invoice.invoiceNumber || invoice.invoiceId )}`,
-          } ) );
-        return records;
+      collect(api.searchStaffRecordPage('invoice',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
+        if(data.coverage==='partial')setCoverageLimited(true);
+        return data.records.map(invoice=>({
+          id:`invoice-${invoice.invoiceId}`,type:'invoice' as const,title:invoice.invoiceNumber||invoice.invoiceId,
+          subtitle:[invoice.customerName,invoice.paymentStatus,invoice.orderId].filter(Boolean).join(' · '),
+          icon:'▤',path:`/workspace/payments?view=ledger&ledger=invoices&search=${encodeURIComponent(invoice.invoiceNumber||invoice.invoiceId)}`,
+        }));
       });
-      collect(api.listFlowSubmissionsResult( { limit: 250 } ).then(r => searchSourceData(r, d => Array.isArray(d?.submissions)).submissions), data=>{
-        const records: SearchResult[]=[];
-        data.filter( item =>
-            [ item.submissionNumber, item.requestId, item.referenceId, item.orderId, item.orderNumber,
-              item.invoiceId, item.customerUuid, item.senderName, item.customerName, item.phone, item.subject ]
-              .some( value => String( value || '' ).toLowerCase().includes( q ) )
-          ).slice( 0, 8 ).forEach( item => records.push( {
-            id: `service-${item.submissionId}`, type: 'service',
-            title: item.submissionNumber || item.requestId || item.referenceId || item.submissionId,
-            subtitle: [ item.subject, item.customerName || item.senderName, item.status ].filter( Boolean ).join( ' · ' ),
-            icon: '◇',
-            path: `/workspace/service?view=requests&search=${encodeURIComponent( item.submissionNumber || item.requestId || item.submissionId )}`,
-          } ) );
-        return records;
+      collect(api.searchStaffRecordPage('submission',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
+        if(data.coverage==='partial')setCoverageLimited(true);
+        return data.records.map(item=>({
+          id:`service-${item.submissionId}`,type:'service' as const,title:item.submissionNumber||item.requestId||item.referenceId||item.submissionId,
+          subtitle:[item.subject,item.customerName||item.senderName,item.status].filter(Boolean).join(' · '),
+          icon:'◇',path:`/workspace/service?view=requests&search=${encodeURIComponent(item.submissionNumber||item.requestId||item.submissionId)}`,
+        }));
       });
       collect(fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
             if (!response.ok) throw new Error('Link search unavailable');
@@ -330,6 +321,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           <input
             ref={ inputRef }
             type="search"
+            maxLength={120}
             data-public-ui=""
             value={ query }
             onChange={ e => changeQuery( e.target.value ) }
@@ -345,7 +337,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
         </div>
 
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : 'No results found in searched records' }</p> }
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : query.trim().length<2 ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' }</p> }
         <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
@@ -368,7 +360,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             ) ) }
         </div>
 
-        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; other records may exist.</p> }
+        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; {coverageLimited?'more records remain to be searched.':'other records may exist.'}</p> }
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>

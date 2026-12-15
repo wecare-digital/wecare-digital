@@ -2,6 +2,7 @@ import { blogCrumbs } from '../lib/breadcrumbs';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
 import { rankBlogContent } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
+import {SearchResultCopy,SearchResultArrow,searchResultPaint} from './SearchResultPresentation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { POSTS_PER_PAGE, type BlogCard } from '../lib/public-blog';
@@ -153,7 +154,13 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
               </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
 
-            { visiblePosts.length > 0 ? (
+            { searching && visiblePosts.length > 0 ? (
+              <section data-public-search-results="" aria-label="Matching posts">
+                {visiblePosts.map((post,index)=><Link key={post.slug} href={`/post/${post.slug}/`} prefetch={false} data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
+                  <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={post.title} query={query}/></span><span data-public-search-result-detail="">{post.category||'Article'}</span></SearchResultCopy><SearchResultArrow/>
+                </Link>)}
+              </section>
+            ) : visiblePosts.length > 0 ? (
               <div className="blog-shelf">
                 <section ref={ shelfRef } className="post-grid" data-public-shelf-track="" aria-label={ searching ? 'Matching posts' : 'Published posts' }
                   tabIndex={ 0 } onScroll={ measureShelf } data-progress-ready={ canScrollShelf ? 'true' : undefined }>
@@ -174,8 +181,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 </div> }
               </div>
             ) : (
-              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : 'empty' }>
-                { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : 'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
+              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : searching && indexState === 'failed' ? 'unavailable' : 'empty' }>
+                { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : indexState==='failed'?'No matches in available posts. The full archive is unavailable.':'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
           </>

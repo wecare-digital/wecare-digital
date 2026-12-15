@@ -104,7 +104,7 @@ export interface InboxMessagePage {
 
 /** Scope-specific list/thread page. An older backend may return a bounded snapshot instead. */
 export async function listInboxMessagePage ( options: {
-  contactId?: string; channel?: string; cursor?: string; limit?: number;
+  contactId?: string; channel?: string; cursor?: string; limit?: number; signal?:AbortSignal;
 } = {} ): Promise<ApiResult<InboxMessagePage>> {
   const params = new URLSearchParams( {
     view: 'inbox', channel: options.channel || 'ALL',
@@ -112,7 +112,7 @@ export async function listInboxMessagePage ( options: {
   } );
   if ( options.contactId ) params.set( 'contactId', options.contactId );
   if ( options.cursor ) params.set( 'cursor', options.cursor );
-  const result = await apiCallResult<any>( `${API_BASE}/messages?${params}`, undefined, 0, 8000, false );
+  const result = await apiCallResult<any>( `${API_BASE}/messages?${params}`, {signal:options.signal}, 0, 8000, false );
   if ( !result.ok ) return result;
   const data = result.data;
   const messages = Array.isArray( data ) ? data : data?.messages;

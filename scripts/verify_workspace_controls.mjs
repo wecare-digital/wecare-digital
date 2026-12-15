@@ -49,8 +49,7 @@ export async function searchContactsResult(q){
  return {ok:true,data:[]};
 }
 export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
-export async function listInvoicesEngineResult(){return {ok:true,data:{invoices:[]}};}
-export async function listFlowSubmissionsResult(){return {ok:true,data:{submissions:[]}};}
+export async function searchStaffRecordPage(domain,q){return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:q==='partial-fixture'?'partial':'complete',nextCursor:q==='partial-fixture'?'fixture':null}};}
 `}));
     }
   }]})).outputFiles[0].text;
@@ -103,6 +102,8 @@ export async function listFlowSubmissionsResult(){return {ok:true,data:{submissi
       await page.evaluate(()=>window.__fixture.releaseSlow());
       await dialog.getByRole('option',{name:/Later progressive fixture/}).waitFor();
       assert.equal(await search.getAttribute('aria-activedescendant'),selectedBefore,'Slow source must not move selection');
+      await search.fill('partial-fixture');
+      await dialog.getByRole('status').filter({hasText:'No matches in this search page. More records may exist.'}).waitFor();
       await search.fill('offline-fixture');
       await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
       assert.equal(await search.getAttribute('aria-expanded'),'false');
