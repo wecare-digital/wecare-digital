@@ -23,7 +23,7 @@ const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { plac
   useEffect( () => {
     if ( !active || state.key === key ) return;
     const ac = new AbortController();
-    setState( { key, status: 'loading', days: [] } );
+    queueMicrotask( () => { if ( !ac.signal.aborted ) setState( { key, status: 'loading', days: [] } ); } );
     void fetchVayuLokReading( 'pollen_forecast', place, ac.signal )
       .then( async res => res.ok ? parsePollenForecast( await res.json() ) : [] )
       .then( days => { if ( !ac.signal.aborted ) setState( { key, status: days.length ? 'ready' : 'unavailable', days } ); } )

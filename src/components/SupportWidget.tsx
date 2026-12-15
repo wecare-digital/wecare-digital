@@ -616,7 +616,7 @@ const SupportWidget: React.FC = () => {
   useEffect( () => {
     if ( !open || langs.length >= 2 ) return;
     const controller = new AbortController();
-    setCatalogueState( 'loading' );
+    queueMicrotask( () => { if ( !controller.signal.aborted ) setCatalogueState( 'loading' ); } );
     ( async () => {
       try {
         const response = await fetch( `${API_BASE}/languages`, { signal: controller.signal } );

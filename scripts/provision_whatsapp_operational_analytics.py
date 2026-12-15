@@ -2,8 +2,8 @@
 """Provision WhatsApp operational analytics infrastructure and read-only smoke IAM.
 
 Safe default is dry-run. --apply creates/updates only:
-- analytics exporter runtime/deploy roles;
-- read-only post-deploy smoke role;
+- verifies the existing private-only analytics runtime role without overwriting IAM;
+- leaves existing legacy deploy/smoke roles untouched;
 - exporter log retention;
 - four Glue external tables;
 - 400-day S3 analytics retention;
@@ -26,9 +26,8 @@ ACCOUNT = "775261844268"
 FUNCTION = "wecare-whatsapp-analytics-export"
 BUCKET = "wecare-digital-get"
 PREFIX = "secure/d/public/whatsapp/analytics/operational"
-# OPS-1: the export moves to this edge-gated prefix (outside secure/d/public/). The
-# runtime role may write both until the exporter code has moved; drop PREFIX from the
-# grant only after that release.
+# Legacy prefix is retained for archive lifecycle only, never for new writes.
+# Live v4 exports to the gated prefix; public-config versions 1–3 are not safe rollback targets.
 GATED_PREFIX = "secure/d/analytics/whatsapp/operational"
 DATABASE = "wecare_analytics"
 RULE = "wecare-whatsapp-operational-analytics"
@@ -92,8 +91,7 @@ def runtime_policy() -> dict:
         {"Sid":"ReadOperationalSources","Effect":"Allow","Action":["dynamodb:Scan"],
          "Resource":[f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{x}" for x in SOURCE_TABLES]},
         {"Sid":"WriteAnalyticsOnly","Effect":"Allow","Action":["s3:PutObject"],
-         "Resource":[f"arn:aws:s3:::{BUCKET}/{PREFIX}/*",
-                     f"arn:aws:s3:::{BUCKET}/{GATED_PREFIX}/*"]},
+         "Resource":[f"arn:aws:s3:::{BUCKET}/{GATED_PREFIX}/*"]},
         {"Sid":"WriteLogs","Effect":"Allow","Action":["logs:CreateLogStream","logs:PutLogEvents"],
          "Resource":[f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{FUNCTION}:*"]},
         {"Sid":"WriteXRay","Effect":"Allow",
@@ -185,11 +183,15 @@ def apply() -> dict:
     events=boto3.client("events",region_name=REGION)
     lamb=boto3.client("lambda",region_name=REGION)
 
-    ensure_role(iam,RUNTIME_ROLE,
-                {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]},
-                "WhatsAppOperationalAnalyticsRuntime",runtime_policy())
-    ensure_role(iam,DEPLOY_ROLE,github_trust(),"WhatsAppOperationalAnalyticsDeploy",deploy_policy())
-    ensure_role(iam,SMOKE_ROLE,github_trust(),"WhatsAppReadOnlyPostDeploySmoke",smoke_policy())
+    # Reprovisioning data infrastructure must not restore legacy public grants or
+    # recreate former CI deployment roles. IAM changes require their own reviewed gate.
+    runtime = iam.get_role_policy(RoleName=RUNTIME_ROLE, PolicyName="WhatsAppOperationalAnalyticsRuntime")
+    if runtime["PolicyDocument"] != runtime_policy():
+        raise RuntimeError("Analytics runtime grants differ from reviewed private-only scope")
+    cfg = lamb.get_function_configuration(FunctionName=FUNCTION, Qualifier="live")
+    if (cfg.get("Role") != f"arn:aws:iam::{ACCOUNT}:role/{RUNTIME_ROLE}"
+            or cfg.get("Environment", {}).get("Variables", {}).get("ANALYTICS_PREFIX") != GATED_PREFIX):
+        raise RuntimeError("Analytics live configuration is not pinned to private export")
 
     log_group=f"/aws/lambda/{FUNCTION}"
     try: logs.create_log_group(logGroupName=log_group)
@@ -248,7 +250,7 @@ def apply() -> dict:
     except lamb.exceptions.ResourceNotFoundException:
         pass
 
-    return {"roles":[RUNTIME_ROLE,DEPLOY_ROLE,SMOKE_ROLE],"glueTables":sorted(DATASETS),
+    return {"verifiedRuntimeRole":RUNTIME_ROLE,"legacyRolesChanged":False,"glueTables":sorted(DATASETS),
             "retentionDays":400,"scheduleInstalled":scheduled}
 
 
@@ -257,7 +259,7 @@ def main() -> int:
     ap.add_argument("--apply",action="store_true")
     args=ap.parse_args()
     if not args.apply:
-        print(json.dumps({"apply":False,"roles":[RUNTIME_ROLE,DEPLOY_ROLE,SMOKE_ROLE],
+        print(json.dumps({"apply":False,"verifyRuntimeRole":RUNTIME_ROLE,"legacyRolesChanged":False,
                           "glueTables":sorted(DATASETS),"retentionDays":400,
                           "schedule":"rate(1 hour) after Lambda exists"},indent=2))
         return 0

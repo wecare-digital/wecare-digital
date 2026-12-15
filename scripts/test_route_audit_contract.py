@@ -24,6 +24,96 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_callback_role_policies_are_verify_only(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts/migrate_lambda_scoped_role.py").read_text()
+        names = ("partner_refresh_policy", "plivo_answer_policy", "callback_runtime_cases")
+        nodes = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name in names]
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012"}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<callback-scope>", "exec"), ns)
+        base = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/"
+        partner = ns["partner_refresh_policy"](base + "meta-system-user-token-AbCdEf")
+        plivo = ns["plivo_answer_policy"](base + "plivo-answer-AbCdEf", base + "plivo/api-AbCdEf",
+                                         "arn:aws:kms:us-east-1:123456789012:key/fixture")
+        for fn, policy, total, allowed in (("wecare-partner-token-refresh", partner, 17, 7),
+                                            ("wecare-plivo-answer", plivo, 21, 10)):
+            self.assertIn(f'"{fn}": {{"verify_only": True', source)
+            cases = ns["callback_runtime_cases"](fn, policy)
+            self.assertEqual(len(cases), total)
+            self.assertEqual(sum(row[2] for row in cases), allowed)
+        self.assertEqual(partner["Statement"][2]["Resource"], base + "partners/*")
+        self.assertEqual(plivo["Statement"][-1]["Condition"]["StringEquals"]["kms:EncryptionContext:SecretARN"],
+                         base + "plivo/api-AbCdEf")
+        with self.assertRaises(ValueError):
+            ns["partner_refresh_policy"](base + "meta-system-user-token-*")
+
+    def test_analytics_runtime_writes_private_only(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts/provision_whatsapp_operational_analytics.py").read_text()
+        names = {"REGION", "ACCOUNT", "FUNCTION", "BUCKET", "PREFIX", "GATED_PREFIX", "SOURCE_TABLES"}
+        nodes = [node for node in ast.parse(source).body
+                 if (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in names for target in node.targets))
+                 or (isinstance(node, ast.FunctionDef) and node.name == "runtime_policy")]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<analytics-private-scope>", "exec"), ns)
+        writes = [row for row in ns["runtime_policy"]()["Statement"] if "s3:PutObject" in row["Action"]]
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(writes[0]["Resource"], ["arn:aws:s3:::wecare-digital-get/secure/d/analytics/whatsapp/operational/*"])
+        apply = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name == "apply")
+        self.assertFalse(any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ensure_role"
+                             for node in ast.walk(apply)))
+
+    def test_seo_code_deploy_preserves_configuration_and_revision(self):
+        from unittest.mock import Mock
+        import base64
+        import hashlib
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/deploy_seo_tools.py").read_text()
+        nodes = [node for node in ast.parse(source).body
+                 if (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name)
+                     and target.id in ("CONFIG_FIELDS", "FUNCTION_NAME", "REGION") for target in node.targets))
+                 or (isinstance(node, ast.FunctionDef) and node.name in
+                     ("verify_existing_deployment", "publish_live_alias", "deploy_lambda"))]
+        fake = Mock()
+        ns = {"boto3": Mock(client=Mock(return_value=fake)), "base64": base64, "hashlib": hashlib}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<seo-code-release>", "exec"), ns)
+        package = b"synthetic fixture"
+        digest = base64.b64encode(hashlib.sha256(package).digest()).decode()
+        original = {"Role": "arn:aws:iam::123456789012:role/seo-scoped-fixture",
+                    "Runtime": "python3.15", "Handler": "seo_tools_handler.handler",
+                    "PackageType": "Zip", "State": "Active", "LastUpdateStatus": "Successful",
+                    "RevisionId": "latest-before", "CodeSha256": "old-package",
+                    "Environment": {"Variables": {"COST_MODE": "FREE"}}}
+        alias = {"FunctionVersion": "7", "RevisionId": "alias-before"}
+        current = {**original, "CodeSha256": digest, "RevisionId": "latest-after"}
+        candidate = {**current, "Version": "8"}
+        fake.get_alias.return_value = alias
+        fake.get_function_configuration.side_effect = [original, original, current, candidate, candidate]
+        fake.update_function_code.return_value = {"RevisionId": "latest-after"}
+        fake.publish_version.return_value = {"Version": "8"}
+        ns["deploy_lambda"](package)
+        fake.update_function_configuration.assert_not_called()
+        fake.create_function.assert_not_called()
+        fake.update_function_code.assert_called_once_with(
+            FunctionName="wecare-seo-tools", ZipFile=package, RevisionId="latest-before")
+        fake.publish_version.assert_called_once_with(
+            FunctionName="wecare-seo-tools", CodeSha256=digest, RevisionId="latest-after",
+            Description="SEO code release; rollback v7")
+        fake.update_alias.assert_called_once_with(
+            FunctionName="wecare-seo-tools", Name="live", FunctionVersion="8",
+            RevisionId="alias-before", Description="SEO code release; rollback v7")
+        fake.reset_mock()
+        fake.get_function_configuration.side_effect = [original, {**original, "Role": "different-role"}]
+        with self.assertRaises(RuntimeError):
+            ns["deploy_lambda"](package)
+        fake.update_function_code.assert_not_called()
+        fake.update_alias.assert_not_called()
+        fake.reset_mock()
+        fake.get_function_configuration.side_effect = [
+            original, original, {**current, "Role": "concurrent-role-change"}]
+        with self.assertRaises(RuntimeError):
+            ns["deploy_lambda"](package)
+        fake.publish_version.assert_not_called()
+        fake.update_alias.assert_not_called()
+
     def test_financial_cloudtrail_selector_is_exact_and_order_independent(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "scripts/provision_cloudtrail.py").read_text()
@@ -206,6 +296,28 @@ class RouteAuditContract(unittest.TestCase):
         self.assertEqual({v["Version"] for v in doomed}, {"4", "5", "6", "7", "8", "9"})
         _, missing, _ = ns["retention_plan"](versions, {"99"}, 3)
         self.assertEqual(missing, {"99"})
+
+    def test_retention_protects_previous_recent_and_rollback_described_versions(self):
+        import re
+        from datetime import datetime, timedelta, timezone
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/prune_lambda_versions.py").read_text()
+        wanted = ("previous_published", "recent_versions", "retention_plan", "description_rollbacks")
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name in wanted]
+        ns = {"re": re, "timedelta": timedelta, "datetime": datetime, "RECENT_DAYS": 7}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<retention-extras>", "exec"), ns)
+        self.assertEqual(ns["previous_published"]("20", ["5", "17", "19", "20", "21"]), {"19"})
+        self.assertEqual(ns["previous_published"]("5", ["5", "17"]), set())
+        now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+        rows = [{"Version": "1", "LastModified": "2026-12-01T00:00:00.000+0000"},
+                {"Version": "2", "LastModified": "2026-12-10T00:00:00.000+0000"},
+                {"Version": "3"}]
+        self.assertEqual(ns["recent_versions"](rows, now), {"2", "3"})
+        versions = [{"Version": str(n), "Description": ""} for n in range(1, 13)]
+        versions[4]["Description"] = "Pre-migration rollback target"
+        keep, _, doomed = ns["retention_plan"](versions, set(), 3)
+        self.assertIn("5", keep)
+        self.assertNotIn("5", {v["Version"] for v in doomed})
 
     def test_payment_reader_errors_do_not_disclose_internal_details(self):
         root = Path(__file__).resolve().parents[1]

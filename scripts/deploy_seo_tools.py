@@ -1,27 +1,26 @@
-"""Deploy the wecare-seo-tools Lambda + SeoToolsTable via boto3 (Docker-free).
+"""Deploy code to the existing, alias-pinned wecare-seo-tools Lambda (Docker-free).
 
 Mirrors amplify/seo-resources.ts but deploys directly — like scripts/deploy_all_lambdas.py —
 because CI builds frontend only and does NOT run `ampx pipeline-deploy`. The Gen2
 backend + 42+ Lambdas are all managed this way and already exist in AWS.
 
-Idempotent: safe to re-run. Creates on first run, updates code+config afterward.
+Existing deployment only. First-time provisioning and changes to role, environment,
+table, schedule or API routing require a separate reviewed infrastructure change.
+Verify the durable table and exact live alias routes before upload; preserve the
+current runtime configuration and use conditional code/version/alias writes.
 
-What it does:
-  1. Create DynamoDB `stack-wecare-digital-SeoToolsTable` (PK id, 2 GSIs, PAY_PER_REQUEST, PITR).
-  2. Package the Lambda (shim + operations/seo-tools + shared/lambda_utils) and
-     create/update `wecare-seo-tools` (python3.12, handler seo_tools_handler.handler).
-
-Usage:  python scripts/deploy_seo_tools.py
+Usage: python scripts/deploy_seo_tools.py [--with-schedule]
+The legacy --with-schedule flag now verifies the existing schedule; it does not
+rewrite its role or target.
 """
+import base64
+import hashlib
 import io
 import json
-import time
 import zipfile
 from pathlib import Path
-from typing import Dict
 
 import boto3
-from botocore.exceptions import ClientError
 
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
@@ -31,8 +30,6 @@ FUNCTIONS_DIR = ROOT / "amplify" / "functions"
 FUNCTION_NAME = "wecare-seo-tools"
 TABLE_NAME = "stack-wecare-digital-SeoToolsTable"
 DEDUP_TABLE = "stack-wecare-digital-WebhookDedup"
-ROLE_NAME = "wecare-digital-lambda-role"
-ROLE_ARN = f"arn:aws:iam::{ACCOUNT}:role/{ROLE_NAME}"
 FUNCTION_TIMEOUT = 120
 # Daily derived-SEO freshness schedule (opt-in via --with-schedule). Values match the live
 # EventBridge Scheduler schedule, which is ENABLED with cron(15 2 * * ? *).
@@ -56,169 +53,6 @@ ENV_VARS = {
     # owner's request; it returns no data until Google grants Basic API Access.
     "GBP_LOCALBUSINESS_ENABLED": "true",
 }
-
-
-def ensure_table() -> None:
-    """Create the SEO table when absent and reconcile durability when present.
-
-    The old implementation returned immediately for an existing table, so PITR was
-    only enabled during first creation. A restored/imported table or later drift could
-    therefore stay unprotected indefinitely while the repository declared PITR as
-    required. Reconcile that control on every run.
-    """
-    ddb = boto3.client("dynamodb", region_name=REGION)
-    try:
-        ddb.describe_table(TableName=TABLE_NAME)
-        print(f"[table] {TABLE_NAME} already exists — reconciling durability")
-    except ddb.exceptions.ResourceNotFoundException:
-        print(f"[table] creating {TABLE_NAME} ...")
-        ddb.create_table(
-            TableName=TABLE_NAME,
-            BillingMode="PAY_PER_REQUEST",
-            DeletionProtectionEnabled=True,
-            AttributeDefinitions=[
-                {"AttributeName": "id", "AttributeType": "S"},
-                {"AttributeName": "recordType", "AttributeType": "S"},
-                {"AttributeName": "createdAt", "AttributeType": "S"},
-                {"AttributeName": "slug", "AttributeType": "S"},
-            ],
-            KeySchema=[{"AttributeName": "id", "KeyType": "HASH"}],
-            GlobalSecondaryIndexes=[
-                {
-                    "IndexName": "recordType-createdAt-index",
-                    "KeySchema": [
-                        {"AttributeName": "recordType", "KeyType": "HASH"},
-                        {"AttributeName": "createdAt", "KeyType": "RANGE"},
-                    ],
-                    "Projection": {"ProjectionType": "ALL"},
-                },
-                {
-                    "IndexName": "slug-createdAt-index",
-                    "KeySchema": [
-                        {"AttributeName": "slug", "KeyType": "HASH"},
-                        {"AttributeName": "createdAt", "KeyType": "RANGE"},
-                    ],
-                    "Projection": {"ProjectionType": "ALL"},
-                }
-            ],
-        )
-        ddb.get_waiter("table_exists").wait(TableName=TABLE_NAME)
-
-    backups = ddb.describe_continuous_backups(TableName=TABLE_NAME)
-    pitr = (
-        backups.get("ContinuousBackupsDescription", {})
-        .get("PointInTimeRecoveryDescription", {})
-        .get("PointInTimeRecoveryStatus")
-    )
-    if pitr != "ENABLED":
-        ddb.update_continuous_backups(
-            TableName=TABLE_NAME,
-            PointInTimeRecoverySpecification={"PointInTimeRecoveryEnabled": True},
-        )
-        print(f"[table] {TABLE_NAME} PITR enabled")
-    else:
-        print(f"[table] {TABLE_NAME} PITR already enabled")
-
-
-def live_or_latest_arn(fn_arn: str) -> str:
-    """The `live` alias ARN when the alias exists, else the unqualified ARN ($LATEST)."""
-    lam = boto3.client("lambda", region_name=REGION)
-    try:
-        lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")
-        return f"{fn_arn}:live"
-    except lam.exceptions.ResourceNotFoundException:
-        return fn_arn
-
-
-def ensure_freshness_schedule() -> None:
-    """Create/update the daily freshness schedule and its narrowly-scoped role. Idempotent.
-
-    Provisions:
-      1. An execution role assumable ONLY by scheduler.amazonaws.com, whose single inline
-         policy allows lambda:InvokeFunction on THIS function alone.
-      2. An EventBridge Scheduler schedule invoking the function daily with
-         {"seoFreshness": true}, FLEXIBLE off (exact time), retries bounded.
-    """
-    iam = boto3.client("iam")
-    scheduler = boto3.client("scheduler", region_name=REGION)
-    fn_arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}"
-
-    trust = {
-        "Version": "2012-10-17",
-        "Statement": [{
-            "Effect": "Allow",
-            "Principal": {"Service": "scheduler.amazonaws.com"},
-            "Action": "sts:AssumeRole",
-            #: Confused-deputy guard: only THIS account's scheduler may assume the role.
-            "Condition": {"StringEquals": {"aws:SourceAccount": ACCOUNT}},
-        }],
-    }
-    try:
-        iam.create_role(
-            RoleName=SCHEDULE_ROLE_NAME,
-            AssumeRolePolicyDocument=json.dumps(trust),
-            Description="Invoke wecare-seo-tools for the daily derived-SEO freshness check.",
-        )
-        print(f"[schedule] created role {SCHEDULE_ROLE_NAME}")
-    except iam.exceptions.EntityAlreadyExistsException:
-        iam.update_assume_role_policy(
-            RoleName=SCHEDULE_ROLE_NAME, PolicyDocument=json.dumps(trust))
-        print(f"[schedule] role {SCHEDULE_ROLE_NAME} exists — trust refreshed")
-
-    iam.put_role_policy(
-        RoleName=SCHEDULE_ROLE_NAME,
-        PolicyName="invoke-seo-tools",
-        PolicyDocument=json.dumps({
-            "Version": "2012-10-17",
-            "Statement": [{
-                "Sid": "InvokeSeoTools",
-                "Effect": "Allow",
-                "Action": "lambda:InvokeFunction",
-                # Unqualified and the `live` alias: the target moves to the alias once it exists.
-                "Resource": [fn_arn, f"{fn_arn}:live"],
-            }],
-        }),
-    )
-    role_arn = f"arn:aws:iam::{ACCOUNT}:role/{SCHEDULE_ROLE_NAME}"
-    print(f"[schedule] scoped invoke policy on {SCHEDULE_ROLE_NAME} -> {FUNCTION_NAME} only")
-
-    target = {
-        "Arn": live_or_latest_arn(fn_arn),
-        "RoleArn": role_arn,
-        "Input": json.dumps({"seoFreshness": True}),
-        #: A daily maintenance sweep that fails should wait for tomorrow, not hammer retries.
-        "RetryPolicy": {"MaximumRetryAttempts": 2},
-    }
-    common = dict(
-        ScheduleExpression=SCHEDULE_EXPRESSION,
-        ScheduleExpressionTimezone="UTC",
-        FlexibleTimeWindow={"Mode": "OFF"},
-        State="ENABLED",
-        Description="Daily derived-SEO freshness check (sourceHash-gated, deterministic).",
-        Target=target,
-    )
-    #: IAM role creation is eventually consistent, and Scheduler VALIDATES the trust
-    #: relationship at create/update time - so a schedule created in the same breath as its role
-    #: fails with "must allow AWS EventBridge Scheduler to assume the role" until the role has
-    #: propagated. Retry that specific ValidationException with backoff; anything else raises.
-    def _put_schedule(op):
-        for attempt in range(6):
-            try:
-                op(Name=SCHEDULE_NAME, **common)
-                return
-            except scheduler.exceptions.ValidationException as exc:
-                if "assume the role" not in str(exc) or attempt == 5:
-                    raise
-                wait = 2 ** attempt
-                print(f"[schedule] role not yet propagated, retrying in {wait}s")
-                time.sleep(wait)
-
-    try:
-        _put_schedule(scheduler.create_schedule)
-        print(f"[schedule] created {SCHEDULE_NAME} ({SCHEDULE_EXPRESSION} UTC)")
-    except scheduler.exceptions.ConflictException:
-        _put_schedule(scheduler.update_schedule)
-        print(f"[schedule] updated {SCHEDULE_NAME} ({SCHEDULE_EXPRESSION} UTC)")
 
 
 # ── Monitoring ──────────────────────────────────────────────────────────────────
@@ -310,134 +144,144 @@ def package() -> bytes:
         raise SystemExit("package exceeds the 50MB direct-upload limit; use S3 instead")
     return data
 
-def publish_live_alias(lam) -> None:
-    """Publish $LATEST and move the `live` alias, which the API routes and the daily freshness
-    schedule invoke once it exists. Without the alias, $LATEST keeps serving (no change)."""
-    try:
-        alias = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")
-    except lam.exceptions.ResourceNotFoundException:
-        raise SystemExit(f"[lambda] {FUNCTION_NAME} has no live alias; routes and the schedule would serve "
-                         "$LATEST unpinned. Create the alias first.")
-    previous = alias["FunctionVersion"]
-    sha = lam.get_function_configuration(FunctionName=FUNCTION_NAME)["CodeSha256"]
-    version = lam.publish_version(FunctionName=FUNCTION_NAME, CodeSha256=sha)["Version"]
+# Deliberately compare configuration, not just code hash. An IAM or environment
+# migration published under a newer alias is not an opportunity to undo it.
+CONFIG_FIELDS = (
+    "Role", "Runtime", "Handler", "MemorySize", "Timeout", "Environment",
+    "Layers", "Architectures", "VpcConfig", "DeadLetterConfig", "TracingConfig",
+    "KMSKeyArn", "LoggingConfig", "EphemeralStorage", "FileSystemConfigs",
+    "PackageType",
+)
+
+
+def verify_existing_deployment(lam):
+    alias = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")
+    latest = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
+    live = lam.get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier=alias["FunctionVersion"])
+    if (not alias.get("RevisionId") or not latest.get("RevisionId")
+            or alias.get("RoutingConfig", {}).get("AdditionalVersionWeights")
+            or latest.get("State") != "Active" or latest.get("LastUpdateStatus") != "Successful"
+            or live.get("State") != "Active"
+            or latest.get("CodeSha256") != live.get("CodeSha256")
+            or any(latest.get(k) != live.get(k) for k in CONFIG_FIELDS)):
+        raise RuntimeError("Live/latest state differs or is unstable; review before deployment")
+    if (latest.get("Runtime") != "python3.15" or latest.get("Handler") != "seo_tools_handler.handler"
+            or latest.get("PackageType") != "Zip"):
+        raise RuntimeError("Unexpected SEO runtime configuration; review before deployment")
+    return alias, latest
+
+
+def publish_live_alias(lam, alias, current, expected_sha):
+    """Publish exactly the configuration and code observed after our upload."""
+    if current.get("CodeSha256") != expected_sha or not current.get("RevisionId"):
+        raise RuntimeError("Unverified code digest or configuration revision")
+    version = lam.publish_version(
+        FunctionName=FUNCTION_NAME, CodeSha256=expected_sha,
+        RevisionId=current["RevisionId"],
+        Description=f"SEO code release; rollback v{alias['FunctionVersion']}",
+    )["Version"]
     lam.get_waiter("published_version_active").wait(FunctionName=FUNCTION_NAME, Qualifier=version)
-    # RevisionId: refuse to overwrite an alias another run moved since it was read.
+    candidate = lam.get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier=version)
+    if (candidate.get("CodeSha256") != expected_sha or candidate.get("State") != "Active"
+            or any(candidate.get(k) != current.get(k) for k in CONFIG_FIELDS)):
+        raise RuntimeError("Candidate code or configuration differs; live alias untouched")
     lam.update_alias(FunctionName=FUNCTION_NAME, Name="live", FunctionVersion=version,
-                     RevisionId=alias["RevisionId"])
-    served = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")["FunctionVersion"]
-    if served != version:
-        raise SystemExit(f"[lambda] {FUNCTION_NAME}: live alias reads v{served}, expected v{version}")
-    print(f"[lambda] {FUNCTION_NAME}: live v{previous} -> v{version}; rollback: aws lambda update-alias "
-          f"--function-name {FUNCTION_NAME} --name live --function-version {previous}")
+                     RevisionId=alias["RevisionId"],
+                     Description=f"SEO code release; rollback v{alias['FunctionVersion']}")
+    served = lam.get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier="live")
+    if (served.get("Version") != version or served.get("CodeSha256") != expected_sha
+            or any(served.get(k) != current.get(k) for k in CONFIG_FIELDS)):
+        raise RuntimeError("Live readback differs; review concurrent deployment; no blind rollback")
+    print(f"[lambda] {FUNCTION_NAME}: live v{alias['FunctionVersion']} -> v{version}; "
+          f"previous version retained")
 
 
 def deploy_lambda(zip_bytes: bytes) -> None:
     lam = boto3.client("lambda", region_name=REGION)
-    config = dict(
-        Runtime="python3.15",
-        Role=ROLE_ARN,
-        Handler="seo_tools_handler.handler",
-        Timeout=FUNCTION_TIMEOUT,
-        MemorySize=512,
-        Environment={"Variables": ENV_VARS},
-    )
-    try:
-        lam.get_function(FunctionName=FUNCTION_NAME)
-        exists = True
-    except lam.exceptions.ResourceNotFoundException:
-        exists = False
-
-    if exists:
-        print(f"[lambda] {FUNCTION_NAME} exists — updating code + config")
-        current = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
-        current_env = (current.get("Environment") or {}).get("Variables") or {}
-        config["Environment"] = {"Variables": {**current_env, **ENV_VARS}}
-        lam.update_function_code(FunctionName=FUNCTION_NAME, ZipFile=zip_bytes)
-        lam.get_waiter("function_updated_v2").wait(FunctionName=FUNCTION_NAME)
-        lam.update_function_configuration(FunctionName=FUNCTION_NAME, **config)
-        lam.get_waiter("function_updated_v2").wait(FunctionName=FUNCTION_NAME)
-    else:
-        print(f"[lambda] creating {FUNCTION_NAME}")
-        lam.create_function(
-            FunctionName=FUNCTION_NAME,
-            Code={"ZipFile": zip_bytes},
-            Architectures=["x86_64"],
-            Publish=False,
-            **config,
-        )
-        lam.get_waiter("function_active_v2").wait(FunctionName=FUNCTION_NAME)
-
-    publish_live_alias(lam)
-    cfg = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
-    print(f"[lambda] {FUNCTION_NAME} {cfg['State']} / {cfg.get('LastUpdateStatus')} "
-          f"(runtime={cfg['Runtime']}, mem={cfg['MemorySize']}, timeout={cfg['Timeout']})")
+    alias, baseline = verify_existing_deployment(lam)
+    expected_sha = base64.b64encode(hashlib.sha256(zip_bytes).digest()).decode("ascii")
+    if baseline["CodeSha256"] == expected_sha:
+        print("[lambda] exact live package already deployed")
+        return
+    uploaded = lam.update_function_code(FunctionName=FUNCTION_NAME, ZipFile=zip_bytes,
+                                        RevisionId=baseline["RevisionId"])
+    lam.get_waiter("function_updated_v2").wait(FunctionName=FUNCTION_NAME)
+    current = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
+    if (current.get("CodeSha256") != expected_sha
+            or current.get("RevisionId") != uploaded.get("RevisionId")
+            or current.get("State") != "Active" or current.get("LastUpdateStatus") != "Successful"
+            or any(current.get(k) != baseline.get(k) for k in CONFIG_FIELDS)):
+        raise RuntimeError("Concurrent change or configuration drift after upload; live alias untouched")
+    publish_live_alias(lam, alias, current, expected_sha)
 
 
-def ensure_api_route() -> None:
-    """Wire https://wecare.digital/api/seo-tools/* -> wecare-seo-tools (idempotent)."""
+def verify_api_route() -> None:
+    """Require both existing SEO routes to use the same exact live alias.
+
+    The public blog is an independent function. Never create or repoint routes
+    or add invoke permissions from a code deployment.
+    """
     api = boto3.client("apigatewayv2", region_name=REGION)
     lam = boto3.client("lambda", region_name=REGION)
-    fn_arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}"
+    arn = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}:live"
+    routes = api.get_routes(ApiId=API_ID, MaxResults="1000")
+    integrations = api.get_integrations(ApiId=API_ID, MaxResults="500")
+    if routes.get("NextToken") or integrations.get("NextToken"):
+        raise RuntimeError("API inventory incomplete")
+    mapping = {x["IntegrationId"]: x for x in integrations["Items"]}
+    wanted = {"ANY /seo-tools", "ANY /seo-tools/{proxy+}"}
+    found = {x["RouteKey"]: x for x in routes["Items"] if x["RouteKey"] in wanted}
+    if set(found) != wanted:
+        raise RuntimeError("Required SEO routes absent")
+    for route in found.values():
+        target = mapping.get(route.get("Target", "").split("/")[-1], {})
+        if (target.get("IntegrationUri") != arn or target.get("IntegrationType") != "AWS_PROXY"
+                or target.get("PayloadFormatVersion") != "2.0"):
+            raise RuntimeError("SEO route not pinned to its reviewed live alias")
+    policy = json.loads(lam.get_policy(FunctionName=FUNCTION_NAME, Qualifier="live")["Policy"])
+    required = {f"arn:aws:execute-api:{REGION}:{ACCOUNT}:{API_ID}/*/*/seo-tools",
+                f"arn:aws:execute-api:{REGION}:{ACCOUNT}:{API_ID}/*/*/seo-tools/*"}
+    actual = set()
+    for row in policy.get("Statement", []):
+        condition = row.get("Condition", {})
+        if (row.get("Effect") == "Allow" and row.get("Resource") == arn
+                and row.get("Principal") == {"Service": "apigateway.amazonaws.com"}
+                and row.get("Action") == "lambda:InvokeFunction"
+                and condition.get("StringEquals", {}).get("AWS:SourceAccount") == ACCOUNT):
+            actual.add(condition.get("ArnLike", {}).get("AWS:SourceArn"))
+    if not required <= actual:
+        raise RuntimeError("Exact alias invoke permissions absent; review infrastructure")
+    print("[api] both SEO routes and alias permissions verified")
 
-    # 1) Integration (reuse if one already targets this function)
-    integ_id = None
-    for it in api.get_integrations(ApiId=API_ID, MaxResults="500").get("Items", []):
-        if FUNCTION_NAME in (it.get("IntegrationUri") or ""):
-            integ_id = it["IntegrationId"]
-            break
-    if integ_id:
-        print(f"[api] reusing integration {integ_id}")
-    else:
-        integ_id = api.create_integration(
-            ApiId=API_ID,
-            IntegrationType="AWS_PROXY",
-            IntegrationUri=fn_arn,
-            IntegrationMethod="POST",
-            PayloadFormatVersion="2.0",
-        )["IntegrationId"]
-        print(f"[api] created integration {integ_id}")
 
-    # 2) Routes (ANY covers GET/POST/PUT/DELETE/OPTIONS; handler does its own auth)
-    target = f"integrations/{integ_id}"
-    existing = {r["RouteKey"] for r in api.get_routes(ApiId=API_ID, MaxResults="1000").get("Items", [])}
-    for rk in ["ANY /seo-tools", "ANY /seo-tools/{proxy+}"]:
-        if rk in existing:
-            print(f"[api] route exists: {rk}")
-        else:
-            api.create_route(ApiId=API_ID, RouteKey=rk, Target=target, AuthorizationType="NONE")
-            print(f"[api] created route: {rk}")
-
-    # 3) Allow API Gateway to invoke the Lambda
-    for sid, res in [
-        ("apigw-seo-tools-base", "seo-tools"),
-        ("apigw-seo-tools-proxy", "seo-tools/*"),
-    ]:
-        try:
-            lam.add_permission(
-                FunctionName=FUNCTION_NAME,
-                StatementId=sid,
-                Action="lambda:InvokeFunction",
-                Principal="apigateway.amazonaws.com",
-                SourceArn=f"arn:aws:execute-api:{REGION}:{ACCOUNT}:{API_ID}/*/*/{res}",
-            )
-            print(f"[api] added invoke permission {sid}")
-        except lam.exceptions.ResourceConflictException:
-            print(f"[api] invoke permission {sid} already present")
-
+def verify_table_and_schedule(with_schedule: bool) -> None:
+    ddb = boto3.client("dynamodb", region_name=REGION)
+    table = ddb.describe_table(TableName=TABLE_NAME)["Table"]
+    backups = ddb.describe_continuous_backups(TableName=TABLE_NAME)
+    if (table.get("TableStatus") != "ACTIVE" or not table.get("DeletionProtectionEnabled")
+            or backups["ContinuousBackupsDescription"]["PointInTimeRecoveryDescription"]
+                   .get("PointInTimeRecoveryStatus") != "ENABLED"):
+        raise RuntimeError("SEO table protection incomplete; review infrastructure")
+    if with_schedule:
+        scheduler = boto3.client("scheduler", region_name=REGION)
+        schedule = scheduler.get_schedule(Name=SCHEDULE_NAME)
+        expected = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{FUNCTION_NAME}:live"
+        if (schedule.get("State") != "ENABLED" or schedule.get("ScheduleExpression") != SCHEDULE_EXPRESSION
+                or schedule.get("Target", {}).get("Arn") != expected
+                or schedule["Target"].get("RoleArn") != f"arn:aws:iam::{ACCOUNT}:role/{SCHEDULE_ROLE_NAME}"):
+            raise RuntimeError("SEO freshness schedule drift; review infrastructure")
 
 def main() -> None:
     import sys as _sys
     with_schedule = "--with-schedule" in _sys.argv[1:]
     print("=== deploy wecare-seo-tools ===")
-    ensure_table()
+    if boto3.client("sts", region_name=REGION).get_caller_identity()["Account"] != ACCOUNT:
+        raise RuntimeError("AWS account mismatch; no deployment performed")
+    verify_table_and_schedule(with_schedule)
+    verify_api_route()
     zip_bytes = package()
     deploy_lambda(zip_bytes)
-    ensure_api_route()
-    if with_schedule:
-        ensure_freshness_schedule()
-    else:
-        print("[schedule] skipped (pass --with-schedule to create the daily freshness schedule)")
+    verify_api_route()
     print("=== done ===")
     print("Endpoint: https://wecare.digital/api/seo-tools/  (stage prod, auto-deploy)")
 
