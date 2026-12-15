@@ -461,6 +461,7 @@ try {
         result.failures.push('Policy details reversed Checkout colour mismatch: '+JSON.stringify(result.policySurfaces));
       const reachedPath = new URL(page.url()).pathname;
       const policyForReachedPath = policyForPublicPath(reachedPath);
+      if (reachedPath === '/' && result.policySurfaces.length !== 0) result.failures.push('Home must not render Policy details');
       if (policyForReachedPath && !['/checkout','/orders','/orders/request'].includes(reachedPath.replace(/\/$/, ''))) {
         const details = page.locator('details.wc-policy');
         const count = await details.count();

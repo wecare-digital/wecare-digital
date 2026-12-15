@@ -277,6 +277,10 @@ const vaultPolicies = loadTypeScript('src/content/publicPolicyDetails.ts',
   name => { throw Error('Unexpected Vault policy import: ' + name); });
 assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/vault'),
   'Exact-file Vault must have a shared policy disclosure');
+assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/'), null,
+  'Home alone is exempt from the ordinary public Policy details tail');
+assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/auth'), 'Auth retains its policy disclosure');
+assert.ok(vaultPolicies.publicPolicyDetailsForRoute('/contact'), 'Contact retains its policy disclosure');
 assert.equal(vaultPolicies.publicPolicyDetailsForRoute('/404'), null,
   'Redirect-only 404 must remain free of public disclosures');
 const copy = {

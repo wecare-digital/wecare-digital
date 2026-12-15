@@ -49,7 +49,9 @@ for (const [slug, route] of Object.entries(shopPolicyRoutes)) {
 assert.deepEqual(policyForPublicPath('/shop/guided-resolution/'), policies['/shop/[slug]']);
 assert.deepEqual(policyForPublicPath('/blog/topic/example/'), policies['/blog/topic/[topic]']);
 assert.deepEqual(policyForPublicPath('/post/example/'), policies['/post/[slug]']);
-assert.deepEqual(policyForPublicPath('/'), policies['/']);
+assert.equal(policyForPublicPath('/'), undefined, 'Home has no rendered Policy details');
+assert.deepEqual(policyForPublicPath('/auth/'), policies['/auth']);
+assert.deepEqual(policyForPublicPath('/vault/'), policies['/vault']);
 assert.equal(policyForPublicPath('/404/'), undefined);
 console.log('Product data policy coverage: ' + routes.length + ' public route templates');
 

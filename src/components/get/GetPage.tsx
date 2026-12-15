@@ -519,7 +519,7 @@ function VaultFileContent ( { targetFileId }: FilesPageProps ) {
                 mobileFoundation
                 compact
             >
-                <div className="sf-card public-auth-task-container">
+                <div className="sf-card public-auth-task-container" data-public-task-size="compact">
                     <div className="sf-card-overview">
                         <span className="sf-vault-icon" aria-hidden="true">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
