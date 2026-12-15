@@ -33,7 +33,7 @@ Use this as the current shared-platform closure register. Refresh live state bef
 
 No restricted non-root access changes, credential/key rotations, Git history rewrite, or reopening owner-accepted administrator/MFA, password-policy, Sinch signing-secret and Security Hub decisions. Retain the active Lightsail voice bot. No unapproved charges, messages, customer-data deletion or recovery loss. Website and all 33 individual projects remain last.
 
-Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), [RELEASE-STATUS.md](RELEASE-STATUS.md), and the [next-session prompt](NEXT-SESSION-PROMPT.md). Update current records in place, not a new dated report for each pass.
+Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), and the [next-session prompt](NEXT-SESSION-PROMPT.md). Update current records in place, not a new dated report for each pass.
 
 ## Final production acceptance — 2026-12-15 03:38 UTC
 | Check | Status | Evidence |
@@ -49,3 +49,5 @@ Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), [RELEASE-STA
 - All 18 EventBridge rules enabled; all 12 Lambda rule targets exist and matching source-ARN invocation grants were inspected. Two Scheduler schedules enabled; their target-role permission review is separate. Bulk worker queue mapping enabled, connected-notification queue intentionally disabled.
 - Two obsolete workspace MCP metric alarms removed after verifying missing function, no metric datapoints since Dec 1, no composite/name-pattern references and exact live configurations. All other alarms retained. The old stack is intentionally left intact because wholesale update risks recreating removed resources; existing alarm definitions remain for rollback. Estimated savings only.
 - Bulk job control review found recipient queries by jobId while the live recipient table is keyed by id with no jobId index. Do not certify pause/resume/cancel/report behavior from permission tests alone; review a safe data model and report privacy contract first. No mutation performed.
+
+Release readback: Amplify #1502 succeeded; #1503 was running and #1504 queued at the final live readback. Exact-revision QA for #1501 remains the latest verified full pass. The #1499 timing is consistent with a deployment race, but its original AssertionError does not conclusively identify the cause. Preserve the consolidated register; do not recreate the removed RELEASE-STATUS.md.

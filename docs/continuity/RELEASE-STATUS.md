@@ -1,3 +1,0 @@
-# Release status — audit snapshot 2026-12-15
-
-Latest certified production job #1501 (revision `9ed432249725fde051b0dd91552bdbec854670c2`) succeeded, and standard Cloud QA `593d848e` passed all 12 checks for that exact revision. #1500 also passed 12/12; #1499 failed 8/12 and is not a pass. At the later snapshot #1502 was running and #1503 queued. Verify the newest stable release and matching QA before final closure. PR #3345's revised QA runner was deployed to the existing QA stack with verified digest; its first exact-release cloud execution remains a separate gate. No public revision marker or duplicate paid QA run.
