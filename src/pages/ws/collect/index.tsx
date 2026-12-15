@@ -50,11 +50,15 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
 
   const switchTab = ( next: Tab ) => { setTab( next ); setPreview( null ); setPreviewError( '' ); };
   const linkedView = router.query.view;
-  React.useEffect(() => {
+  // Apply a deep link once per (ready, view) change; adjusting state while rendering avoids an effect.
+  const linkKey = router.isReady ? String(linkedView) : '';
+  const [ appliedLink, setAppliedLink ] = React.useState( '' );
+  if (linkKey !== appliedLink) {
+    setAppliedLink(linkKey);
     if (router.isReady && (linkedView === 'vault' || linkedView === 'log')) {
       setTab(linkedView); setPreview(null); setPreviewError('');
     }
-  }, [router.isReady, linkedView]);
+  }
 
   return (
     <>

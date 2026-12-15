@@ -16,7 +16,6 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/wor
   const [page, setPage] = React.useState<api.RequestDropDocsIndexPage | null>(null);
   React.useEffect(() => {
     let live = true;
-    setPage(null); setState('loading');
     void (async () => {
       try {
         const answer = await api.listRequestDropDocsIndex(channel, cursor);
@@ -39,6 +38,7 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/wor
     })();
     return () => { live = false; };
   }, [channel, cursor, revision]);
+  const reload = () => { setPage(null); setState('loading'); refresh(n => n + 1); };
   const switchTo = (next: api.RequestDropDocsChannel) => {
     if (next === channel) return;
     setPage(null); setState('loading'); setCursor(undefined); setChannel(next);
@@ -50,10 +50,10 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/wor
     <nav aria-label="Upload channel">
       <Button variant={channel === 'website' ? 'primary' : 'secondary'} aria-pressed={channel === 'website'} onClick={() => switchTo('website')}>Website</Button>
       <Button variant={channel === 'whatsapp' ? 'primary' : 'secondary'} aria-pressed={channel === 'whatsapp'} onClick={() => switchTo('whatsapp')}>WhatsApp</Button>
-      <Button variant="secondary" onClick={() => refresh(n => n + 1)} disabled={state === 'loading'}>Refresh</Button>
+      <Button variant="secondary" onClick={reload} disabled={state === 'loading'}>Refresh</Button>
     </nav>
     {state === 'loading' && <p role="status">Checking document register…</p>}
-    {state === 'error' && <div role="alert">Cross-order document register unavailable. The order-specific tools below remain available. <Button variant="secondary" onClick={() => refresh(n => n + 1)}>Try again</Button>{cursor && <Button variant="secondary" onClick={() => go()}>First page</Button>}</div>}
+    {state === 'error' && <div role="alert">Cross-order document register unavailable. The order-specific tools below remain available. <Button variant="secondary" onClick={reload}>Try again</Button>{cursor && <Button variant="secondary" onClick={() => go()}>First page</Button>}</div>}
     {state === 'ready' && page && <>
       {page.unavailableCount > 0 && <p role="alert">{page.unavailableCount} candidate record(s) could not be linked safely and are omitted from this page.</p>}
       {page.documents.length > 0 && <Table ariaLabel="Customer files across orders table" keyField="documentId" data={page.documents}
