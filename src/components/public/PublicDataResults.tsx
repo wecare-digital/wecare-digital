@@ -12,8 +12,10 @@ export type PublishedResults =
   | {state:'unpublished'}
   | {state:'loading'}
   | {state:'empty'}
-  | {state:'error'|'unavailable';message:string}
-  | {state:'partial'|'stale';message:string;records:PublishedRecord[]}
+  | {state:'error';message:string}
+  | {state:'unavailable';message:string}
+  | {state:'partial';message:string;records:PublishedRecord[]}
+  | {state:'stale';message:string;records:PublishedRecord[]}
   | {state:'ready';records:PublishedRecord[]};
 
 /** Present authorized public values only. No provider requests or external actions. */
