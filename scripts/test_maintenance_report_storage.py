@@ -36,7 +36,7 @@ class MaintenanceUploadTest(unittest.TestCase):
         return self.objects[key].copy()
 
     def run_upload(self, fake=None):
-        with patch.object(report, "S3_BUCKET", "wecare-maintenance-reports-775261844268"):
+        with patch.object(report, "S3_BUCKET", "wecare-digital-get"):
             return report.upload_report_files(self.outdir, "20261212-120000Z", fake or self.fake_aws)
 
     def test_verified_versions(self):
@@ -105,7 +105,8 @@ class MaintenanceUploadTest(unittest.TestCase):
         self.assertFalse((self.outdir / "LATEST-maintenance-report.txt").exists())
 
     def test_unapproved_bucket(self):
-        with patch.object(report, "S3_BUCKET", "wecare-digital-get"):
+        # The retired dedicated bucket must also be refused after consolidation.
+        with patch.object(report, "S3_BUCKET", "wecare-maintenance-reports-775261844268"):
             with self.assertRaisesRegex(ValueError, "Unapproved"):
                 report.upload_report_files(self.outdir, "20261212-120000Z", self.fake_aws)
         self.assertEqual(self.calls, [])

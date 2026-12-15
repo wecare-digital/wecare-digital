@@ -44,35 +44,36 @@ from botocore.exceptions import ClientError
 
 ACCOUNT = "775261844268"
 REGION = "us-east-1"
-BUCKET = f"wecare-cloudtrail-{ACCOUNT}"
+#: Consolidated 2026-12-15 (owner decision: three permanent buckets). The trail
+#: writes into the shared `wecare-digital-get` bucket under a private prefix that
+#: CloudFront is denied (`DenyCloudFrontReadPrivateOperationalRoots` covers
+#: `secure/d/internal/*`). The former dedicated bucket `wecare-cloudtrail-{ACCOUNT}`
+#: was retired after its history was copied to the same prefix.
+BUCKET = "wecare-digital-get"
+KEY_PREFIX = "secure/d/internal/audit/cloudtrail"
 TRAIL = "wecare-management-events"
 TRAIL_ARN = f"arn:aws:cloudtrail:{REGION}:{ACCOUNT}:trail/{TRAIL}"
 
-#: No `S3KeyPrefix`. CloudTrail always writes under `AWSLogs/<account>/`, so setting
-#: a prefix of "AWSLogs" produces `AWSLogs/AWSLogs/<account>/` and the bucket policy
-#: resource no longer matches what the service writes -- which is exactly the
-#: `InsufficientS3BucketPolicyException` this script hit on its first run.
-OBJECT_PATH = f"AWSLogs/{ACCOUNT}/*"
+#: CloudTrail always appends `AWSLogs/<account>/` after `S3KeyPrefix`. Never set the
+#: prefix to "AWSLogs" (that produces `AWSLogs/AWSLogs/...` and the policy no longer
+#: matches -- the `InsufficientS3BucketPolicyException` this script hit on its first run).
+OBJECT_PATH = f"{KEY_PREFIX}/AWSLogs/{ACCOUNT}/*"
+#: Statements the shared bucket policy must carry. This script only checks them:
+#: the shared bucket's policy and lifecycle are owned by many features, so a
+#: put_bucket_policy / put_bucket_lifecycle_configuration here would wipe them.
+REQUIRED_POLICY_SIDS = ("CloudTrailAclCheck", "CloudTrailWrite", "AuditArchiveNoDeleteExceptRoot")
 
-#: Keep trail logs for 365 days (audit AWS-7, owner-approved 2026-11-28). This
-#: matches the live rule exactly: on 2026-11-28 the bucket's only rule,
-#: `expire-7-days`, was replaced by this one, keeping its noncurrent-version and
-#: multipart settings. Re-running --apply must not shorten or reshape it, so change
-#: retention here and live together. No storage-class transition is applied.
-LIFECYCLE = {
-    "Rules": [
-        {
-            "ID": "expire-365-days",
-            "Status": "Enabled",
-            "Filter": {"Prefix": ""},
-            "Expiration": {"Days": 365},
-            "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
-            "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 7},
-        }
-    ]
+#: Keep trail logs for 365 days (audit AWS-7, owner-approved 2026-11-28). In the
+#: shared bucket this is one prefix-scoped rule among many; it is the reference copy
+#: of the live rule and is NOT applied by this script (a put would replace every
+#: other rule on the bucket). Change retention here and live together.
+LIFECYCLE_RULE = {
+    "ID": "expire-cloudtrail-audit-365d",
+    "Status": "Enabled",
+    "Filter": {"Prefix": f"{KEY_PREFIX}/"},
+    "Expiration": {"Days": 365},
+    "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
 }
-
-
 #: Management events, both read and write, from every source (no readOnly or eventSource
 #: filter), which is what the original basic selector logged.
 MANAGEMENT_SELECTOR = {
@@ -146,12 +147,21 @@ def logs_all_management_events(response: dict) -> bool:
         for s in response.get("AdvancedEventSelectors") or [])
 
 
+def _missing_policy_sids(s3) -> list:
+    try:
+        doc = json.loads(s3.get_bucket_policy(Bucket=BUCKET)["Policy"])
+    except ClientError:
+        return list(REQUIRED_POLICY_SIDS)
+    present = {st.get("Sid") for st in doc.get("Statement", [])}
+    return [sid for sid in REQUIRED_POLICY_SIDS if sid not in present]
 def bucket_policy() -> dict:
+    """Reference copy of the CloudTrail statements in the shared bucket policy.
+    Not applied by this script; kept so the expected live statements are reviewable."""
     return {
         "Version": "2012-10-17",
         "Statement": [
             {
-                "Sid": "AWSCloudTrailAclCheck",
+                "Sid": "CloudTrailAclCheck",
                 "Effect": "Allow",
                 "Principal": {"Service": "cloudtrail.amazonaws.com"},
                 "Action": "s3:GetBucketAcl",
@@ -159,7 +169,7 @@ def bucket_policy() -> dict:
                 "Condition": {"StringEquals": {"aws:SourceArn": TRAIL_ARN}},
             },
             {
-                "Sid": "AWSCloudTrailWrite",
+                "Sid": "CloudTrailWrite",
                 "Effect": "Allow",
                 "Principal": {"Service": "cloudtrail.amazonaws.com"},
                 "Action": "s3:PutObject",
@@ -228,44 +238,15 @@ def plan() -> int:
 
 def apply() -> int:
     s3, ct = _s3(), _ct()
-
-    if not _bucket_exists(s3):
-        # us-east-1 must NOT be passed as a LocationConstraint.
-        s3.create_bucket(Bucket=BUCKET)
-        print(f"created bucket {BUCKET}")
-    else:
-        print(f"bucket {BUCKET} already present")
-
-    s3.put_public_access_block(
-        Bucket=BUCKET,
-        PublicAccessBlockConfiguration={
-            "BlockPublicAcls": True,
-            "IgnorePublicAcls": True,
-            "BlockPublicPolicy": False,   # the CloudTrail service policy is not "public"
-            "RestrictPublicBuckets": True,
-        },
-    )
-    s3.put_bucket_encryption(
-        Bucket=BUCKET,
-        ServerSideEncryptionConfiguration={
-            "Rules": [
-                {
-                    "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"},
-                    "BucketKeyEnabled": True,
-                }
-            ]
-        },
-    )
-    s3.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
-    s3.put_bucket_lifecycle_configuration(Bucket=BUCKET, LifecycleConfiguration=LIFECYCLE)
-    s3.put_bucket_policy(Bucket=BUCKET, Policy=json.dumps(bucket_policy()))
-    print("bucket hardened: public access blocked, AES256 + bucket keys, versioned, "
-          "lifecycle set, TLS-only policy")
-
+    # Shared bucket: verify, never create or reconfigure (see REQUIRED_POLICY_SIDS).
+    missing = _missing_policy_sids(s3)
+    if missing:
+        raise SystemExit(f"{BUCKET} policy lacks {missing}; add them additively first")
     if not _trail_exists(ct):
         ct.create_trail(
             Name=TRAIL,
             S3BucketName=BUCKET,
+            S3KeyPrefix=KEY_PREFIX,
             IncludeGlobalServiceEvents=True,
             IsMultiRegionTrail=True,
             EnableLogFileValidation=True,
@@ -275,6 +256,7 @@ def apply() -> int:
         ct.update_trail(
             Name=TRAIL,
             S3BucketName=BUCKET,
+            S3KeyPrefix=KEY_PREFIX,
             IncludeGlobalServiceEvents=True,
             IsMultiRegionTrail=True,
             EnableLogFileValidation=True,
@@ -326,7 +308,9 @@ def verify(*, require_dropdocs_delete_audit: bool = False) -> int:
         "IncludeGlobalServiceEvents": trail.get("IncludeGlobalServiceEvents") is True,
         "LogFileValidationEnabled": trail.get("LogFileValidationEnabled") is True,
         "S3BucketName": trail.get("S3BucketName") == BUCKET,
+        "S3KeyPrefix": trail.get("S3KeyPrefix") == KEY_PREFIX,
     }
+    checks["BucketPolicyStatements"] = not _missing_policy_sids(s3)
     status = ct.get_trail_status(Name=TRAIL)
     checks["IsLogging"] = status.get("IsLogging") is True
 

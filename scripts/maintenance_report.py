@@ -52,9 +52,11 @@ SNAPSHOT = Path.home() / ".local/share/kiro-maintenance-backup/20260919-063734"
 # bucket names are globally unique; the unsuffixed "wecare-maintenance-reports"
 # has never existed in this account, so every --s3 run failed with NoSuchBucket
 # while the report body simultaneously claimed the suffixed bucket was in use.
-S3_BUCKET = os.environ.get("MAINTENANCE_REPORT_BUCKET",
-                           "wecare-maintenance-reports-775261844268")
-S3_PREFIX = f"maintenance-reports/{PROJECT}"
+# Consolidated 2026-12-15 into the shared bucket's root-only staging prefix
+# (policy `MaintenanceArchiveRestrictedStaging`). The retired dedicated bucket's
+# remaining object is archived under .../maintenance-reports/retirement-archive/.
+S3_BUCKET = os.environ.get("MAINTENANCE_REPORT_BUCKET", "wecare-digital-get")
+S3_PREFIX = f"secure/d/internal/operations/maintenance-reports/{PROJECT}"
 
 
 def sh(cmd: str, cwd: Path | None = ROOT) -> str:
@@ -490,7 +492,7 @@ def render_txt(d: dict) -> str:
     add("Principal:        account ROOT (see IMPROVEMENT-008)")
     add("Secrets Manager:  7 secrets referenced by name; none read by this tooling")
     add("KMS:              not modified")
-    add("Backup S3:        wecare-maintenance-reports-775261844268 (private, SSE-KMS, versioned)")
+    add("Backup S3:        wecare-digital-get/secure/d/internal/operations/maintenance-reports/ (root-only, SSE-KMS, versioned)")
     add("SAM / CDK:        not installed - no project requirement")
     add("")
     add(bar); add("SECRETS STATUS"); add(bar); add("")
@@ -624,7 +626,7 @@ def _aws_json(args: list[str]) -> dict:
 def upload_report_files(outdir: Path, ts: str, aws_json=_aws_json) -> list[tuple[str, str]]:
     """Fail closed at the existing source until destination access is approved."""
     account = "775261844268"
-    if S3_BUCKET != "wecare-maintenance-reports-" + account:
+    if S3_BUCKET != "wecare-digital-get":
         raise ValueError("Unapproved maintenance report destination")
     if not re.fullmatch(r"\d{8}-\d{6}Z", ts):
         raise ValueError("Invalid report timestamp")

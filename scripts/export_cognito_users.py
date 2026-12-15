@@ -45,8 +45,10 @@ from botocore.exceptions import ClientError
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
 POOL_ID = "us-east-1_cSx0RHCIR"
-BUCKET = f"wecare-credential-backups-{ACCOUNT}"
-S3_KEY = "cognito-exports/current/user-attributes.json"
+#: Consolidated 2026-12-15: root-only prefix in the shared bucket (see secrets_backup.py).
+BUCKET = "wecare-digital-get"
+S3_KEY = "secure/d/internal/credential-backups/cognito-exports/current/user-attributes.json"
+KMS_KEY_ID = "arn:aws:kms:us-east-1:775261844268:key/00dda739-d302-4a73-872a-f71f9d28bc81"
 
 
 def idp():
@@ -140,7 +142,7 @@ def main() -> int:
     try:
         res = s3().put_object(
             Bucket=BUCKET, Key=S3_KEY, Body=body,
-            ServerSideEncryption="aws:kms",
+            ServerSideEncryption="aws:kms", SSEKMSKeyId=KMS_KEY_ID,
             ChecksumAlgorithm="SHA256",
             Metadata={"user_count": str(len(users)),
                       "format": "wecare-cognito-export/1"},
