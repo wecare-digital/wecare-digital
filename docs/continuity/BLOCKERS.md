@@ -10,11 +10,11 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 | Audit coverage | LIVE CONFIG FIX | Eight exact write-only table selectors, six metric filters and one alarm, cleanup logs 30d. Confirm actual delivered data events and notification path without fabricated financial activity. |
 | Bulk jobs | PARTIAL | Routing and #3390 deployed; controlled authenticated complete lifecycle, including no duplicate sends. Prior blocked production probe must not be bypassed. |
 | MatterCount | BLOCKED | Reviewed change set available; authorized operator execution, alias permission and JWT acceptance. |
-| IAM | PARTIAL | 54/72 off shared role; 18 pending. Previous blocked bulk-worker, bulk-job-create, docs-scraper stay blocked; signer trust coordination for service-api. Do not retire shared role while retained versions depend on it. |
+| IAM | PARTIAL | 57/72 off shared role; 15 pending (full inventory readback). Partner refresh and Plivo migrated; messages-read concurrently migrated. Previous blocked bulk-worker, bulk-job-create, docs-scraper stay blocked; signer trust coordination for service-api. Do not retire shared role while retained versions depend on it. |
 | Recovery | PARTIAL | GET backup completed with eight skipped restricted objects; protected isolated restore passed. Resolve coverage without weakening access; Bahrain outage owner decision. |
 | Auth/provider acceptance | BLOCKED | Approved staff/customer accounts and test recipients; no real customer charge/refund/send. |
 | Rollbacks | PARTIAL | 11 original historical versions absent, 11 replacements active, seven candidates passed 14 auth checks. Positive recovery tests/artifacts still needed; no pruning. |
-| Analytics/GCP | PARTIAL | Fresh operational exports; stale legacy Meta dataset needs consumer/retention review; actual Cloud Run deployment unverified. |
+| Analytics/GCP | PARTIAL | Four private operational exports fresh (12 hourly objects each on 15 Dec through 11:55 UTC); legacy Meta Glue table no longer present. Private-only write grant verified; former public-prefix versions 1–3 are not rollback candidates. BigQuery two datasets/three views confirmed; actual Cloud Run deployment unverified. |
 | FinOps | PARTIAL | Cost baseline verified; Support/Kiro and merge cadence decisions remain. No subscription changes or realized savings asserted. |
 | 33 projects | PARTIAL / DEFERRED | Shared exact-revision QA #46 passed; individual acceptance remains. See PRODUCT-STATUS.json and PROJECT-ACCEPTANCE-20261215.json. |
 | Owner-approved exceptions | DEFERRED | Maintain access, root/non-root, MFA and RCS signing exceptions and Lightsail as recorded. No credential rotation, history rewriting or removal without explicit authorization. |

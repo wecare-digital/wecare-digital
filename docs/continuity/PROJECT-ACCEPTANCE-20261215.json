@@ -9,7 +9,8 @@
     "anonymousBrowser": "38/38",
     "scope": "Exact shared release smoke and isolated fixture suite PASS 2026-12-15 11:59 UTC. Not individual project certification.",
     "backendRelease": 472,
-    "verifiedAt": "2026-12-15T11:59:12Z"
+    "verifiedAt": "2026-12-15T11:59:12Z",
+    "isolatedFixtures": 209
   },
   "projects": [
     {

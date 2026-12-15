@@ -24,6 +24,43 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_callback_role_policies_are_verify_only(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts/migrate_lambda_scoped_role.py").read_text()
+        names = ("partner_refresh_policy", "plivo_answer_policy", "callback_runtime_cases")
+        nodes = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name in names]
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012"}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<callback-scope>", "exec"), ns)
+        base = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/"
+        partner = ns["partner_refresh_policy"](base + "meta-system-user-token-AbCdEf")
+        plivo = ns["plivo_answer_policy"](base + "plivo-answer-AbCdEf", base + "plivo/api-AbCdEf",
+                                         "arn:aws:kms:us-east-1:123456789012:key/fixture")
+        for fn, policy, total, allowed in (("wecare-partner-token-refresh", partner, 17, 7),
+                                            ("wecare-plivo-answer", plivo, 21, 10)):
+            self.assertIn(f'"{fn}": {{"verify_only": True', source)
+            cases = ns["callback_runtime_cases"](fn, policy)
+            self.assertEqual(len(cases), total)
+            self.assertEqual(sum(row[2] for row in cases), allowed)
+        self.assertEqual(partner["Statement"][2]["Resource"], base + "partners/*")
+        self.assertEqual(plivo["Statement"][-1]["Condition"]["StringEquals"]["kms:EncryptionContext:SecretARN"],
+                         base + "plivo/api-AbCdEf")
+        with self.assertRaises(ValueError):
+            ns["partner_refresh_policy"](base + "meta-system-user-token-*")
+
+    def test_analytics_runtime_writes_private_only(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts/provision_whatsapp_operational_analytics.py").read_text()
+        names = {"REGION", "ACCOUNT", "FUNCTION", "BUCKET", "PREFIX", "GATED_PREFIX", "SOURCE_TABLES"}
+        nodes = [node for node in ast.parse(source).body
+                 if (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id in names for target in node.targets))
+                 or (isinstance(node, ast.FunctionDef) and node.name == "runtime_policy")]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<analytics-private-scope>", "exec"), ns)
+        writes = [row for row in ns["runtime_policy"]()["Statement"] if "s3:PutObject" in row["Action"]]
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(writes[0]["Resource"], ["arn:aws:s3:::wecare-digital-get/secure/d/analytics/whatsapp/operational/*"])
+        apply = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name == "apply")
+        self.assertFalse(any(isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ensure_role"
+                             for node in ast.walk(apply)))
+
     def test_seo_code_deploy_preserves_configuration_and_revision(self):
         from unittest.mock import Mock
         import base64
