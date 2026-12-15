@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Offline checks for the bulk-job data model (no AWS, no sends).
+
+Loads the real bulk-worker, bulk-job-control and bulk-job-create handlers and swaps
+their DynamoDB resource for an in-memory fake that pages queries, honours the
+condition expressions the handlers use, and rejects a base-table query on `jobId`
+the way DynamoDB does. Sends are replaced by a recorder.
+
+Asserts:
+- each chunk sends only its own recipients, and a redelivered chunk sends nothing;
+- every contact is sent exactly once across all chunks, and the job completes with
+  atomic counts;
+- a paused or cancelled job sends nothing; cancel moves only pending rows;
+- resume re-enqueues only pending rows, with row ids the worker can claim;
+- legacy uppercase PENDING rows are still claimable;
+- per-job reads use the jobId-index GSI and follow every page.
+
+Usage: python scripts/test_bulk_job_model.py
+"""
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+FUNCTIONS = ROOT / "amplify" / "functions"
+sys.path.insert(0, str(FUNCTIONS / "shared"))
+os.environ.setdefault("AWS_REGION", "us-east-1")
+os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
+os.environ.setdefault("AWS_ACCESS_KEY_ID", "offline")
+os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "offline")
+
+PAGE = 30  # small page size so pagination is exercised
+
+
+class ConditionalCheckFailedException(Exception):
+    pass
+
+
+class ValidationException(Exception):
+    pass
+
+
+def _resolve(token: str, names: dict, values: dict):
+    token = token.strip()
+    if token.startswith(":"):
+        return ("v", values[token])
+    return ("a", names.get(token, token))
+
+
+def _eval_condition(expr: str, item: dict, names: dict, values: dict) -> bool:
+    for clause in re.split(r"\s+AND\s+", expr.strip()):
+        m = re.fullmatch(r"(\S+)\s+IN\s+\((.*)\)", clause.strip())
+        if m:
+            attr = _resolve(m.group(1), names, values)[1]
+            options = [values[t.strip()] for t in m.group(2).split(",")]
+            if item.get(attr) not in options:
+                return False
+            continue
+        m = re.fullmatch(r"(\S+)\s*=\s*(\S+)", clause.strip())
+        if not m:
+            raise AssertionError(f"fake cannot evaluate condition {clause!r}")
+        attr = _resolve(m.group(1), names, values)[1]
+        if item.get(attr) != values[m.group(2)]:
+            return False
+    return True
+
+
+def _apply_update(expr: str, item: dict, names: dict, values: dict) -> None:
+    for part in re.split(r"\s+(?=SET\s|ADD\s|REMOVE\s)", expr.strip()):
+        verb, body = part.split(None, 1)
+        for assignment in body.split(","):
+            assignment = assignment.strip()
+            if verb == "SET":
+                left, right = [x.strip() for x in assignment.split("=")]
+                item[_resolve(left, names, values)[1]] = values[right]
+            elif verb == "ADD":
+                left, right = assignment.split()
+                attr = _resolve(left, names, values)[1]
+                item[attr] = item.get(attr, 0) + values[right]
+            else:
+                raise AssertionError(f"fake does not support {verb}")
+
+
+class FakeTable:
+    def __init__(self, name: str, gsis=()):
+        self.name, self.items, self.gsis = name, {}, set(gsis)
+        self.query_calls = []
+
+    def get_item(self, Key):
+        item = self.items.get(Key["id"])
+        return {"Item": copy.deepcopy(item)} if item else {}
+
+    def put_item(self, Item):
+        self.items[Item["id"]] = copy.deepcopy(Item)
+
+    def delete_item(self, Key):
+        self.items.pop(Key["id"], None)
+
+    def update_item(self, Key, UpdateExpression, ExpressionAttributeValues,
+                    ExpressionAttributeNames=None, ConditionExpression=None, ReturnValues=None):
+        names = ExpressionAttributeNames or {}
+        item = copy.deepcopy(self.items.get(Key["id"], {"id": Key["id"]}))
+        if ConditionExpression and not _eval_condition(ConditionExpression, item, names,
+                                                       ExpressionAttributeValues):
+            raise ConditionalCheckFailedException("The conditional request failed")
+        _apply_update(UpdateExpression, item, names, ExpressionAttributeValues)
+        self.items[Key["id"]] = item
+        return {"Attributes": copy.deepcopy(item)} if ReturnValues == "ALL_NEW" else {}
+
+    def query(self, KeyConditionExpression, IndexName=None, FilterExpression=None,
+              ExclusiveStartKey=None, **_):
+        if not isinstance(KeyConditionExpression, str):
+            attr, value = KeyConditionExpression.get_expression()["values"]
+            attr = attr.name
+        else:
+            attr, value = "jobId", None
+        if attr != "id" and IndexName not in self.gsis:
+            raise ValidationException("Query condition missed key schema element: id")
+        self.query_calls.append(IndexName)
+        rows = sorted((i for i in self.items.values() if i.get(attr) == value), key=lambda i: i["id"])
+        start = 0
+        if ExclusiveStartKey:
+            start = next(n for n, r in enumerate(rows) if r["id"] == ExclusiveStartKey["id"]) + 1
+        page = rows[start:start + PAGE]
+        if FilterExpression is not None:
+            f_attr, f_value = FilterExpression.get_expression()["values"]
+            page = [r for r in page if r.get(f_attr.name) == f_value]
+        out = {"Items": copy.deepcopy(page)}
+        if start + PAGE < len(rows):
+            out["LastEvaluatedKey"] = {"id": rows[start + PAGE - 1]["id"]}
+        return out
+
+    def scan(self, **_):
+        raise AssertionError("per-job reads must not scan")
+
+    def batch_writer(self):
+        table = self
+
+        class _Writer:
+            def __enter__(self):
+                return table
+
+            def __exit__(self, *exc):
+                return False
+        return _Writer()
+
+
+class FakeResource:
+    def __init__(self, tables):
+        self.tables = tables
+
+    def Table(self, name):
+        return self.tables[name]
+
+
+def load(name: str, folder: str):
+    spec = importlib.util.spec_from_file_location(name, FUNCTIONS / "operations" / folder / "handler.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+worker = load("bulk_worker_handler", "bulk-worker")
+control = load("bulk_control_handler", "bulk-job-control")
+create = load("bulk_create_handler", "bulk-job-create")
+from lambda_utils import bulk_jobs  # noqa: E402
+
+JOBS, RECIPIENTS, CONTACTS = (worker.BULK_JOBS_TABLE, worker.BULK_RECIPIENTS_TABLE,
+                              worker.CONTACTS_TABLE)
+
+
+def fresh(total: int, status: str = "in_progress", recipient_status: str = "pending", gsi: bool = True):
+    tables = {JOBS: FakeTable(JOBS), CONTACTS: FakeTable(CONTACTS),
+              RECIPIENTS: FakeTable(RECIPIENTS, gsis=["jobId-index"] if gsi else [])}
+    job_id = "job-1"
+    tables[JOBS].put_item({"id": job_id, "jobId": job_id, "status": status, "channel": "WHATSAPP",
+                           "totalRecipients": total, "sentCount": 0, "failedCount": 0,
+                           "templateName": "t", "phoneNumberId": "p"})
+    for idx in range(total):
+        tables[CONTACTS].put_item({"id": f"c{idx}", "phone": f"+91900000{idx:04d}"})
+        tables[RECIPIENTS].put_item({"id": bulk_jobs.recipient_id(job_id, idx), "jobId": job_id,
+                                     "recipientId": bulk_jobs.recipient_id(job_id, idx),
+                                     "contactId": f"c{idx}", "status": recipient_status})
+    resource = FakeResource(tables)
+    for module in (worker, control, create):
+        module.dynamodb = resource
+    sends = []
+    worker.SEND_MODE = "LIVE"
+    worker.check_rate_limit = lambda *a, **k: True
+    worker._send_whatsapp = lambda phone, *a, **k: sends.append(phone)
+    worker.time.sleep = lambda *_: None
+    return tables, job_id, sends
+
+
+def chunk_messages(job_id: str, total: int):
+    """The messages bulk-job-create enqueues: no ids, integer chunkIndex."""
+    size = bulk_jobs.CHUNK_SIZE
+    return [{"jobId": job_id, "chunkIndex": n,
+             "recipients": [{"contactId": f"c{i}"} for i in range(n * size, min(total, (n + 1) * size))]}
+            for n in range((total + size - 1) // size)]
+
+
+def run(body):
+    return worker._process_job(json.loads(json.dumps(body)), "test")
+
+
+def check(cond: bool, label: str):
+    if not cond:
+        raise AssertionError(label)
+    print(f"ok  {label}")
+
+
+def test_chunks_send_once():
+    tables, job_id, sends = fresh(250, status="pending")
+    msgs = chunk_messages(job_id, 250)
+    first = run(msgs[0])
+    check(first["sent"] == 100 and len(sends) == 100, "chunk 0 sends only its 100 recipients")
+    check(run(msgs[0])["sent"] == 0 and len(sends) == 100, "redelivered chunk 0 sends nothing")
+    run(msgs[2])
+    run(msgs[1])
+    check(len(sends) == 250 and len(set(sends)) == 250, "every contact sent exactly once")
+    job = tables[JOBS].items[job_id]
+    check(job["sentCount"] == 250 and job["status"] == "completed", "job completed with atomic counts")
+    check(all(r["status"] == "sent" for r in tables[RECIPIENTS].items.values()), "all rows sent")
+    check(set(tables[RECIPIENTS].query_calls) <= {"jobId-index"}, "no base-table jobId query")
+
+
+def test_paused_and_cancelled_send_nothing():
+    for state in ("paused", "cancelled", "PAUSED"):
+        tables, job_id, sends = fresh(5, status=state)
+        result = run(chunk_messages(job_id, 5)[0])
+        check(result["status"] == "skipped" and not sends, f"{state} job sends nothing")
+        check(all(r["status"] == "pending" for r in tables[RECIPIENTS].items.values()),
+              f"{state} job leaves rows pending")
+
+
+def test_cancel_then_report():
+    tables, job_id, sends = fresh(65)
+    tables[RECIPIENTS].items[f"{job_id}-0"]["status"] = "sent"
+    tables[RECIPIENTS].items[f"{job_id}-1"]["status"] = "sending"
+    puts = []
+    control.s3.put_object = lambda **kw: puts.append(kw)
+    result = control._cancel_job(job_id, tables[JOBS].items[job_id], "test")
+    statuses = [r["status"] for r in tables[RECIPIENTS].items.values()]
+    check(result["status"] == "cancelled", "cancel succeeds through the GSI")
+    check(statuses.count("cancelled") == 63 and statuses.count("sent") == 1
+          and statuses.count("sending") == 1, "cancel moves only pending rows (all pages)")
+    report = json.loads(puts[0]["Body"])
+    check(report["sentCount"] == 1 and report["cancelledCount"] == 63 and len(report["recipients"]) == 65,
+          "partial report counts every page")
+    run(chunk_messages(job_id, 65)[0])
+    check(not sends, "chunk after cancel sends nothing")
+
+
+def test_resume_only_pending():
+    tables, job_id, sends = fresh(40, status="paused")
+    for idx in range(10):
+        tables[RECIPIENTS].items[f"{job_id}-{idx}"]["status"] = "sent"
+    tables[JOBS].items[job_id]["sentCount"] = 10  # counted when they were sent
+    queued = []
+    control.BULK_QUEUE_URL = "https://sqs.invalid/q"
+    control.sqs.send_message = lambda **kw: queued.append(json.loads(kw["MessageBody"]))
+    result = control._resume_job(job_id, tables[JOBS].items[job_id], "test")
+    check(result["status"] == "pending" and len(queued) == 1 and len(queued[0]["recipients"]) == 30,
+          "resume re-enqueues only the 30 pending rows")
+    check(queued[0]["phoneNumberId"] == "p", "resume carries the job's sender")
+    run(queued[0])
+    check(len(sends) == 30, "resumed chunk sends the 30 pending recipients")
+    run(chunk_messages(job_id, 40)[0])
+    check(len(sends) == 30, "late original chunk after resume sends nothing more")
+    check(tables[JOBS].items[job_id]["status"] == "completed", "resumed job completes")
+
+
+def test_legacy_uppercase_rows():
+    tables, job_id, sends = fresh(3, recipient_status="PENDING")
+    run(chunk_messages(job_id, 3)[0])
+    check(len(sends) == 3, "legacy uppercase PENDING rows are claimed")
+
+
+def test_message_without_chunk_falls_back():
+    tables, job_id, sends = fresh(45)
+    tables[RECIPIENTS].items[f"{job_id}-3"]["status"] = "sent"
+    run({"jobId": job_id})
+    check(len(sends) == 44, "message without recipients sends the job's pending rows once")
+    run({"jobId": job_id})
+    check(len(sends) == 44, "repeat sends nothing")
+
+
+def test_missing_index_fails_closed():
+    tables, job_id, sends = fresh(5, gsi=False)
+    try:
+        run({"jobId": job_id})
+    except ValidationException:
+        pass
+    check(not sends, "without the GSI the fallback read fails and nothing is sent")
+
+
+def test_create_stats():
+    tables, job_id, _ = fresh(70)
+    tables[RECIPIENTS].items[f"{job_id}-0"]["status"] = "sent"
+    tables[RECIPIENTS].items[f"{job_id}-1"]["status"] = "FAILED"
+    stats = create._get_recipient_stats(job_id)
+    check(stats["pendingCount"] == 68 and stats["sentCount"] == 1 and stats["failedCount"] == 1,
+          "create stats read every page through the GSI")
+    check(create.CHUNK_SIZE == bulk_jobs.CHUNK_SIZE, "create and worker share the chunk size")
+
+
+def main() -> int:
+    for test in (test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
+                 test_resume_only_pending, test_legacy_uppercase_rows,
+                 test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats):
+        test()
+    print("bulk job model: all checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

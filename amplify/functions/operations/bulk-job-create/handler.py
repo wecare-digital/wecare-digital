@@ -18,6 +18,7 @@ from decimal import Decimal
 from lambda_utils.logging import get_logger
 from lambda_utils.response import cors_response, cors_headers, options_response, extract_origin
 from lambda_utils import contact_key, contact_store, direct_send, template_status
+from lambda_utils import bulk_jobs
 from lambda_utils.identity import consent
 from lambda_utils.meta_client import MetaGraphClient
 
@@ -31,7 +32,7 @@ sqs = boto3.client('sqs', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 BULK_JOBS_TABLE = os.environ.get('BULK_JOBS_TABLE', 'stack-wecare-digital-BulkJobsTable')
 BULK_RECIPIENTS_TABLE = os.environ.get('BULK_RECIPIENTS_TABLE', 'stack-wecare-digital-BulkRecipientsTable')
 BULK_QUEUE_URL = os.environ.get('BULK_QUEUE_URL', '')
-CHUNK_SIZE = 100  # Recipients per SQS message
+CHUNK_SIZE = bulk_jobs.CHUNK_SIZE  # recipients per SQS message; the worker derives row ids from it
 # Same default sender as bulk-worker.
 DEFAULT_PHONE_NUMBER_ID = os.environ.get('DEFAULT_PHONE_NUMBER_ID', 'phone-number-id-waba1-direct-1016149501586345')
 # bulk-worker sends every template with language code 'en'.
@@ -242,7 +243,16 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
     jobs_table.put_item(Item=job)
     
     # Store recipients
-    _store_recipients(job_id, recipients)
+    try:
+        _store_recipients(job_id, recipients)
+    except Exception:
+        jobs_table.update_item(
+            Key={'id': job_id},
+            UpdateExpression='SET #status = :status, updatedAt = :now',
+            ExpressionAttributeNames={'#status': 'status'},
+            ExpressionAttributeValues={':status': bulk_jobs.JOB_FAILED, ':now': Decimal(str(int(time.time())))},
+        )
+        return _response(500, {'error': 'Recipients could not be stored. Nothing was sent.', 'jobId': job_id})
     
     # Enqueue for processing (if not scheduled)
     if not scheduled_at and BULK_QUEUE_URL:
@@ -338,21 +348,24 @@ def _store_recipients(job_id: str, recipients: List[Dict]) -> None:
         with table.batch_writer() as batch:
             for idx, recipient in enumerate(recipients):
                 item = {
-                    'id': f"{job_id}-{idx}",
+                    'id': bulk_jobs.recipient_id(job_id, idx),
                     'jobId': job_id,
-                    'recipientId': f"{job_id}-{idx}",
+                    'recipientId': bulk_jobs.recipient_id(job_id, idx),
                     'contactId': recipient.get('contactId', ''),
                     'phone': recipient.get('phone', ''),
                     'email': recipient.get('email', ''),
                     'name': recipient.get('name', ''),
-                    'status': 'pending',
+                    'status': bulk_jobs.R_PENDING,
                     'createdAt': now,
                     'updatedAt': now,
                 }
                 batch.put_item(Item=item)
                 
     except Exception as e:
+        # Re-raised: the worker only sends rows that exist, so enqueueing after a failed
+        # store would leave the job in_progress with nothing to send.
         logger.error(f"Store recipients error: {str(e)}")
+        raise
 
 
 def _enqueue_job(job_id: str, channel: str, content: str, template_name: str,
@@ -406,48 +419,21 @@ def _enqueue_job(job_id: str, channel: str, content: str, template_name: str,
 
 
 def _get_recipient_stats(job_id: str) -> Dict[str, int]:
-    """Get recipient statistics for a job."""
+    """Recipient counts for a job, read through the `jobId-index` GSI (no table scan)."""
     try:
-        table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        from boto3.dynamodb.conditions import Attr
-        # Use scan with filter since jobId is not the PK (PK is 'id')
-        all_items = []
-        scan_kwargs = {
-            'FilterExpression': Attr('jobId').eq(job_id),
-            'ProjectionExpression': '#s',
-            'ExpressionAttributeNames': {'#s': 'status'},
-        }
-        while True:
-            response = table.scan(**scan_kwargs)
-            all_items.extend(response.get('Items', []))
-            if 'LastEvaluatedKey' not in response:
-                break
-            scan_kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
-        
-        recipients = all_items
-        
-        stats = {
-            'pendingCount': 0,
-            'sentCount': 0,
-            'failedCount': 0,
-            'deliveredCount': 0,
-        }
-        
-        for r in recipients:
-            status = r.get('status', 'pending')
-            if status == 'pending':
-                stats['pendingCount'] += 1
-            elif status == 'sent':
-                stats['sentCount'] += 1
-            elif status == 'failed':
-                stats['failedCount'] += 1
-            elif status == 'delivered':
-                stats['deliveredCount'] += 1
-        
-        return stats
-        
-    except Exception:
+        rows = bulk_jobs.query_job_recipients(dynamodb.Table(BULK_RECIPIENTS_TABLE), job_id)
+    except Exception as e:
+        logger.warning(f"Recipient stats unavailable for {job_id}: {e}")
         return {}
+    counts = bulk_jobs.counts_by_status(rows)
+    return {
+        'pendingCount': counts.get(bulk_jobs.R_PENDING, 0),
+        'sendingCount': counts.get(bulk_jobs.R_SENDING, 0),
+        'sentCount': counts.get(bulk_jobs.R_SENT, 0),
+        'failedCount': counts.get(bulk_jobs.R_FAILED, 0),
+        'cancelledCount': counts.get(bulk_jobs.R_CANCELLED, 0),
+        'deliveredCount': counts.get('delivered', 0),
+    }
 
 
 def _normalize_job(item: Dict) -> Dict:

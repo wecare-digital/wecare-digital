@@ -20,6 +20,7 @@ from lambda_utils.response import cors_response, cors_headers, options_response,
 # Configure logging
 from lambda_utils.logging import get_logger
 from lambda_utils import media_paths  # one bucket, two roots: o/ public, secure/ gated
+from lambda_utils import bulk_jobs
 
 logger = get_logger(__name__)
 
@@ -124,10 +125,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if not job:
             return _error_response(404, 'Job not found')
         
-        current_status = job.get('status')
+        current_status = bulk_jobs.norm(job.get('status'))
         
         # Validate state transitions
-        if action == 'pause' and current_status not in ['pending', 'in_progress']:
+        if action == 'pause' and current_status not in bulk_jobs.JOB_RUNNABLE:
             return _error_response(400, 'Can only pause pending or in-progress jobs')
         
         if action == 'resume' and current_status != 'paused':
@@ -225,7 +226,7 @@ def _resume_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
         
         if pending_recipients and BULK_QUEUE_URL:
             # Chunk and re-enqueue
-            chunk_size = 100
+            chunk_size = bulk_jobs.CHUNK_SIZE
             chunks = [pending_recipients[i:i+chunk_size] for i in range(0, len(pending_recipients), chunk_size)]
             
             for chunk_index, chunk in enumerate(chunks):
@@ -237,6 +238,7 @@ def _resume_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
                     'content': job.get('content', ''),
                     'templateName': job.get('templateName'),
                     'templateParams': job.get('templateParams', []),
+                    'phoneNumberId': job.get('phoneNumberId'),
                 }
                 
                 sqs.send_message(
@@ -285,71 +287,51 @@ def _cancel_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
 
 
 def _get_pending_recipients(job_id: str) -> list:
-    """Get list of pending recipients for a job."""
-    try:
-        recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            FilterExpression='#status = :pending',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':jid': job_id,
-                ':pending': 'pending'
-            }
-        )
-        
-        return [
-            {'contactId': r.get('contactId'), 'recipientId': r.get('recipientId')}
-            for r in response.get('Items', [])
-        ]
-    except Exception:
-        return []
+    """Pending recipients of a job, every page, via the `jobId-index` GSI."""
+    rows = bulk_jobs.query_job_recipients(dynamodb.Table(BULK_RECIPIENTS_TABLE), job_id)
+    return [
+        {'contactId': r.get('contactId'), 'recipientId': r.get('id')}
+        for r in rows if bulk_jobs.norm(r.get('status')) == bulk_jobs.R_PENDING
+    ]
 
 
-def _cancel_pending_recipients(job_id: str) -> None:
-    """Update all pending recipients to cancelled status."""
-    try:
-        recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            FilterExpression='#status = :pending',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':jid': job_id,
-                ':pending': 'pending'
-            }
-        )
-        
-        now = Decimal(str(int(time.time())))
-        
-        for item in response.get('Items', []):
+def _cancel_pending_recipients(job_id: str) -> int:
+    """Move every still-pending recipient to cancelled.
+
+    Conditional on the row still being pending, so a row a worker has just claimed
+    keeps its real outcome. Returns how many rows were cancelled.
+    """
+    recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
+    now = Decimal(str(int(time.time())))
+    cancelled = 0
+    for row in _get_pending_recipients(job_id):
+        try:
             recipients_table.update_item(
-                Key={'id': item.get('id', item.get('recipientId'))},
+                Key={'id': row['recipientId']},
                 UpdateExpression='SET #status = :status, updatedAt = :now',
+                ConditionExpression='#status IN (:pending, :legacy)',
                 ExpressionAttributeNames={'#status': 'status'},
                 ExpressionAttributeValues={
-                    ':status': 'cancelled',
-                    ':now': now
-                }
+                    ':status': bulk_jobs.R_CANCELLED, ':now': now,
+                    ':pending': bulk_jobs.R_PENDING, ':legacy': 'PENDING',
+                },
             )
-    except Exception as e:
-        logger.error(f"Cancel pending recipients error: {str(e)}")
+            cancelled += 1
+        except Exception as e:
+            if 'ConditionalCheckFailed' not in str(e) and 'ConditionalCheckFailed' not in type(e).__name__:
+                raise
+    return cancelled
 
 
 def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
     """Generate partial report for cancelled job."""
     try:
         # Get recipient details
-        recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            ExpressionAttributeValues={':jid': job_id}
-        )
-        
-        recipients = response.get('Items', [])
-        sent_count = sum(1 for r in recipients if r.get('status') == 'sent')
-        failed_count = sum(1 for r in recipients if r.get('status') == 'failed')
-        cancelled_count = sum(1 for r in recipients if r.get('status') == 'cancelled')
+        recipients = bulk_jobs.query_job_recipients(dynamodb.Table(BULK_RECIPIENTS_TABLE), job_id)
+        counts = bulk_jobs.counts_by_status(recipients)
+        sent_count = counts.get(bulk_jobs.R_SENT, 0)
+        failed_count = counts.get(bulk_jobs.R_FAILED, 0)
+        cancelled_count = counts.get(bulk_jobs.R_CANCELLED, 0)
         
         report = {
             'jobId': job_id,
@@ -365,7 +347,7 @@ def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
             'recipients': [
                 {
                     'contactId': r.get('contactId'),
-                    'status': r.get('status'),
+                    'status': bulk_jobs.norm(r.get('status')),
                     'error': r.get('errorDetails'),
                 }
                 for r in recipients
@@ -419,16 +401,10 @@ def _delete_job(job_id: str, request_id: str) -> Dict[str, Any]:
         # Delete recipients (optional - could be expensive for large jobs)
         try:
             recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-            response = recipients_table.query(
-                KeyConditionExpression='jobId = :jid',
-                ExpressionAttributeValues={':jid': job_id}
-            )
-            
+            rows = bulk_jobs.query_job_recipients(recipients_table, job_id)
             with recipients_table.batch_writer() as batch:
-                for item in response.get('Items', []):
-                    batch.delete_item(Key={
-                        'id': item.get('id', item.get('recipientId'))
-                    })
+                for item in rows:
+                    batch.delete_item(Key={'id': item['id']})
         except Exception as e:
             logger.warning(f"Failed to delete recipients: {str(e)}")
         
