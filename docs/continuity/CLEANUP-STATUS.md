@@ -46,3 +46,6 @@ Full 72-function inventory found 11 missing historical version references. The f
 | wecare-whatsapp-calling | 141 | 106 | 140 | 48c36a88-a87c-4639-b597-2077ce1d7995 |
 
 Catalog, marketing, product-image and SMS candidates have unchanged code but former role. The other seven have differing code and same role. Do not treat a prior successful deployment as fresh rollback acceptance. Preserve all listed candidates and historical exception evidence; no further retention deletion until recovery review. The old missing versions themselves are not recovered.
+
+## 2026-12-15 rollback candidate authorization evidence
+All eleven replacement candidates remain ACTIVE; original eleven historical versions remain missing. Candidate code digests now differ from latest live releases. 14/14 auth denials on seven: catalog100, marketing108, payments107, product-image180, push103, SMS107, WhatsApp-calling140. No traffic moved. Other four not invoked, positive acceptance not certified. Do not prune. Temporary payment evidence table `wecare-recovery-20261215-attempts-nov27` is deliberately retained with deletion protection for reconciliation; do not delete with cleanup until evidence is recorded and operator confirms recovery. No other recovery copy created.
