@@ -34,7 +34,14 @@ BULK_JOBS_TABLE = os.environ.get('BULK_JOBS_TABLE', 'stack-wecare-digital-BulkJo
 BULK_RECIPIENTS_TABLE = os.environ.get('BULK_RECIPIENTS_TABLE', 'stack-wecare-digital-BulkRecipientsTable')
 BULK_QUEUE_URL = os.environ.get('BULK_QUEUE_URL', '')
 REPORT_BUCKET = os.environ.get('REPORT_BUCKET', media_paths.BUCKET)
-REPORT_PREFIX = os.environ.get('REPORT_PREFIX', media_paths.PUBLIC_STREAM_MEDIA_REPORTS_PREFIX)
+# Partial reports list contact ids and error text. `o/` is served by CloudFront without
+# authentication; `secure/d/internal/*` is denied to CloudFront in the bucket policy. An
+# override that points anywhere else (including the old live `o/stream/media/reports/`) is
+# ignored rather than trusted.
+_PRIVATE_REPORT_PREFIX = 'secure/d/internal/operations/bulk-reports/'
+_env_report_prefix = os.environ.get('REPORT_PREFIX', '')
+REPORT_PREFIX = (_env_report_prefix if _env_report_prefix.startswith(_PRIVATE_REPORT_PREFIX)
+                 else _PRIVATE_REPORT_PREFIX)
 
 
 # Module-level origin for CORS (set per-invocation in handler)

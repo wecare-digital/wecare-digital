@@ -159,6 +159,9 @@ class FakeResource:
         return self.tables[name]
 
 
+os.environ["REPORT_PREFIX"] = "o/stream/media/reports/"  # the old public live value must be ignored
+
+
 def load(name: str, folder: str):
     spec = importlib.util.spec_from_file_location(name, FUNCTIONS / "operations" / folder / "handler.py")
     module = importlib.util.module_from_spec(spec)
@@ -254,6 +257,8 @@ def test_cancel_then_report():
     report = json.loads(puts[0]["Body"])
     check(report["sentCount"] == 1 and report["cancelledCount"] == 63 and len(report["recipients"]) == 65,
           "partial report counts every page")
+    check(puts[0]["Key"].startswith("secure/d/internal/operations/bulk-reports/"),
+          "partial report (contact ids, errors) is written under the CloudFront-denied private root")
     run(chunk_messages(job_id, 65)[0])
     check(not sends, "chunk after cancel sends nothing")
 
