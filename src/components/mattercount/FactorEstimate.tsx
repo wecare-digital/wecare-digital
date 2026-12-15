@@ -29,12 +29,12 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
   const f=blankEstimate();
   edit(()=>({...f,subject:'Worked example: '+selected.label,start:candidate.validFrom,end:candidate.validTo,boundary:candidate.boundary,rightsConfirmed:false,lines:[{...blankLine('L1'),...candidate,quantity:'1000',unit:candidate.factorUnit,geography:candidate.factorGeography==='GLOBAL'?'IN':candidate.factorGeography,evidence:'Illustrative activity quantity, not a measured record'}]}));
  };
- const useFactor=async(id:string,choice:string)=>{
+ const applyFactor=async(id:string,choice:string)=>{
   const c=PREVIEW_FACTORS.find(x=>x.id===choice);if(!c)return;const version=rev.current;
   if(!(await confirm('Replace the activity description and factor source details? Your quantity, geography and activity evidence will remain unchanged.'))||version!==rev.current)return;
   row(id,c.fields);
  };
- const match=async(l:EstimateLine)=>{const matches=compatiblePreviewFactors(l,form.start,form.end);if(matches.length!==1){setNotice(matches.length?'Multiple compatible sources; choose explicitly.':'No exact published match for activity, unit, geography and period. Enter an applicable source manually.');return;}await useFactor(l.id,matches[0].id);};
+ const match=async(l:EstimateLine)=>{const matches=compatiblePreviewFactors(l,form.start,form.end);if(matches.length!==1){setNotice(matches.length?'Multiple compatible sources; choose explicitly.':'No exact published match for activity, unit, geography and period. Enter an applicable source manually.');return;}await applyFactor(l.id,matches[0].id);};
  const matchAll=async()=>{const t=rev.current,lines=form.lines.map(l=>proposeExactFactor(l,form.start,form.end)),count=lines.filter((l,i)=>l!==form.lines[i]).length;if(!count){setNotice('No new exact matches. Existing sources are preserved; select a compatible source manually.');return;}if(await confirm('Fill '+count+' exact source match(es)? Confirm applicability and rights before calculation.')&&t===rev.current)edit(f=>({...f,lines,rightsConfirmed:false,coverageConfirmed:false}));};
  const read=async(e:React.ChangeEvent<HTMLInputElement>)=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;const version=++rev.current;try{
   if(file.size>1_000_000)throw Error('Choose JSON up to 1 MB.');const r=importEstimate(await file.text());if(version!==rev.current)return;
@@ -56,7 +56,7 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
  </fieldset>
  {form.lines.map((l,i)=><fieldset key={l.id} className="gl-fieldset"><legend>Activity {i+1}</legend>
  <div className="gl-grid">{product&&<Choice id={'mc-est-'+l.id+'-stage'} label="Lifecycle stage" value={l.stage} options={relevantStages(form.mode).map(s=>({value:s,label:STAGE_LABELS[s]}))} onChange={v=>row(l.id,{stage:v as Stage})}/>}
- <Choice id={'mc-est-'+l.id+'-candidate'} label="Published source (optional)" value="" options={[{value:'',label:'Enter your own source'},...PREVIEW_FACTORS.map(c=>({value:c.id,label:c.label}))]} onChange={v=>void useFactor(l.id,v)}/><div className="gl-field"><Button variant="secondary" onClick={()=>void match(l)}>Find matching factor</Button><p className="gl-hint">Matches exact activity, period, units and geography. Review the proposed factor before use.</p></div>
+ <Choice id={'mc-est-'+l.id+'-candidate'} label="Published source (optional)" value="" options={[{value:'',label:'Enter your own source'},...PREVIEW_FACTORS.map(c=>({value:c.id,label:c.label}))]} onChange={v=>void applyFactor(l.id,v)}/><div className="gl-field"><Button variant="secondary" onClick={()=>void match(l)}>Find matching factor</Button><p className="gl-hint">Matches exact activity, period, units and geography. Review the proposed factor before use.</p></div>
  <Choice id={'mc-est-'+l.id+'-unit'} label="Activity unit" value={l.unit} options={choices(UNITS)} onChange={v=>row(l.id,{unit:v as EstimateLine['unit']})}/>
  <Choice id={'mc-est-'+l.id+'-factor-unit'} label="Factor input unit" value={l.factorUnit} options={choices(UNITS)} onChange={v=>row(l.id,{factorUnit:v as EstimateLine['factorUnit']})}/>
  <Choice id={'mc-est-'+l.id+'-output'} label="Factor output unit" value={l.output} options={choices(OUTPUTS)} onChange={v=>row(l.id,{output:v as EstimateLine['output']})}/>

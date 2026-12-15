@@ -44,10 +44,10 @@ function boot(tab=new Map(),delay=false){
   };
   const sdk={getTokens:async()=>tab.has(prefix+'staff.refreshToken')?{accessToken:decodeJWT(encoded.accessToken),idToken:decodeJWT(encoded.idToken)}:null};
   const mods={'aws-amplify/auth':{decodeJWT,signOut:async()=>{tab.clear();}},'aws-amplify/auth/cognito':{cognitoUserPoolsTokenProvider:sdk},'aws-amplify/utils':{sessionStorage:session}};
-  const module={exports:{}};
-  vm.runInNewContext(code,{module,exports:module.exports,require:name=>mods[name],window:fakeWindow,fetch:req,AbortController,setTimeout,clearTimeout,crypto:require('node:crypto').webcrypto,Date,console});
-  module.exports.activateStaffPersistence();
-  return {api:module.exports,tab,calls,listeners,reloads:()=>reloads};
+  const sandboxModule={exports:{}};
+  vm.runInNewContext(code,{module:sandboxModule,exports:sandboxModule.exports,require:name=>mods[name],window:fakeWindow,fetch:req,AbortController,setTimeout,clearTimeout,crypto:require('node:crypto').webcrypto,Date,console});
+  sandboxModule.exports.activateStaffPersistence();
+  return {api:sandboxModule.exports,tab,calls,listeners,reloads:()=>reloads};
 }
 function fresh(tab){tab.set(prefix+'LastAuthUser','staff');tab.set(prefix+'staff.refreshToken','fixture-only-refresh');}
 (async()=>{
