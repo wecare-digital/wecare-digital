@@ -24,6 +24,59 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_seo_code_deploy_preserves_configuration_and_revision(self):
+        from unittest.mock import Mock
+        import base64
+        import hashlib
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/deploy_seo_tools.py").read_text()
+        nodes = [node for node in ast.parse(source).body
+                 if (isinstance(node, ast.Assign) and any(isinstance(target, ast.Name)
+                     and target.id in ("CONFIG_FIELDS", "FUNCTION_NAME", "REGION") for target in node.targets))
+                 or (isinstance(node, ast.FunctionDef) and node.name in
+                     ("verify_existing_deployment", "publish_live_alias", "deploy_lambda"))]
+        fake = Mock()
+        ns = {"boto3": Mock(client=Mock(return_value=fake)), "base64": base64, "hashlib": hashlib}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<seo-code-release>", "exec"), ns)
+        package = b"synthetic fixture"
+        digest = base64.b64encode(hashlib.sha256(package).digest()).decode()
+        original = {"Role": "arn:aws:iam::123456789012:role/seo-scoped-fixture",
+                    "Runtime": "python3.15", "Handler": "seo_tools_handler.handler",
+                    "PackageType": "Zip", "State": "Active", "LastUpdateStatus": "Successful",
+                    "RevisionId": "latest-before", "CodeSha256": "old-package",
+                    "Environment": {"Variables": {"COST_MODE": "FREE"}}}
+        alias = {"FunctionVersion": "7", "RevisionId": "alias-before"}
+        current = {**original, "CodeSha256": digest, "RevisionId": "latest-after"}
+        candidate = {**current, "Version": "8"}
+        fake.get_alias.return_value = alias
+        fake.get_function_configuration.side_effect = [original, original, current, candidate, candidate]
+        fake.update_function_code.return_value = {"RevisionId": "latest-after"}
+        fake.publish_version.return_value = {"Version": "8"}
+        ns["deploy_lambda"](package)
+        fake.update_function_configuration.assert_not_called()
+        fake.create_function.assert_not_called()
+        fake.update_function_code.assert_called_once_with(
+            FunctionName="wecare-seo-tools", ZipFile=package, RevisionId="latest-before")
+        fake.publish_version.assert_called_once_with(
+            FunctionName="wecare-seo-tools", CodeSha256=digest, RevisionId="latest-after",
+            Description="SEO code release; rollback v7")
+        fake.update_alias.assert_called_once_with(
+            FunctionName="wecare-seo-tools", Name="live", FunctionVersion="8",
+            RevisionId="alias-before", Description="SEO code release; rollback v7")
+        fake.reset_mock()
+        fake.get_function_configuration.side_effect = [original, {**original, "Role": "different-role"}]
+        with self.assertRaises(RuntimeError):
+            ns["deploy_lambda"](package)
+        fake.update_function_code.assert_not_called()
+        fake.update_alias.assert_not_called()
+        fake.reset_mock()
+        fake.get_function_configuration.side_effect = [
+            original, original, {**current, "Role": "concurrent-role-change"}]
+        with self.assertRaises(RuntimeError):
+            ns["deploy_lambda"](package)
+        fake.publish_version.assert_not_called()
+        fake.update_alias.assert_not_called()
+
     def test_financial_cloudtrail_selector_is_exact_and_order_independent(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "scripts/provision_cloudtrail.py").read_text()

@@ -1,14 +1,15 @@
 {
   "schemaVersion": 1,
   "commonReleaseEvidence": {
-    "revision": "e2f1fc93c428ee0181975b7512225914c5c59904",
-    "amplifyJob": 1533,
-    "cloudQaBuild": 45,
+    "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+    "amplifyJob": 1538,
+    "cloudQaBuild": 46,
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
-    "isolatedFixtures": 209,
-    "scope": "Common exact-release smoke and isolated fixtures only; not individual project certification."
+    "scope": "Exact shared release smoke and isolated fixture suite PASS 2026-12-15 11:59 UTC. Not individual project certification.",
+    "backendRelease": 472,
+    "verifiedAt": "2026-12-15T11:59:12Z"
   },
   "projects": [
     {
