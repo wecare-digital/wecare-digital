@@ -130,7 +130,9 @@ assert.ok(has(read('src/pages/auth.tsx'), "data-public-task-size={ review ? unde
 assert.ok(has(read('src/components/get/GetPage.tsx'), 'data-public-task-size="compact"'), 'Exact-file Vault shares compact geometry');
 assert.ok(has(read('src/styles/tokens.css'),'--public-single-field-task-measure: 400px;') && has(forms,'--public-task-measure: var(--public-single-field-task-measure)'), 'Single-field task measure uses shared token');
 assert.doesNotMatch(authPage,/placeholder="WhatsApp (?:number|code)"/,'Connected fields must not repeat their visible labels');
-assert.ok(has(read('src/components/ui/FieldFeedback.tsx'),'data-field-state={ state }') && has(read('src/styles/public-interactions.css'),'wc-connected-field-checking'), 'Shared real checking state has a lime perimeter');
+assert.ok(has(read('src/components/ui/FieldFeedback.tsx'),'data-field-state={ state }') && has(read('src/styles/public-interactions.css'),'field-glyph-spin'), 'Shared checking state retains its glyph');
+assert.doesNotMatch(read('src/styles/public-interactions.css').replace(/\/\*[\s\S]*?\*\//g,''),/\[data-field-state="checking"\]|wc-connected-field-checking/,'Checking must not paint a connected field perimeter');
+assert.ok(has(forms,'[data-public-integrated-field][data-public-integrated-field]:focus-within'), 'Normal connected-field focus must remain visible');
 const appointmentPage = read('src/pages/elsewhere/arogya-yatra.tsx');
 assert.match(appointmentPage, /grid-template-columns:minmax\(0,var\(--public-task-measure\)\) minmax\(0,340px\)/, 'Appointment parent cannot cap the shared task column at 560px');
 assert.match(appointmentPage, /\.ay-policies\{width:min\(100%,var\(--public-task-measure\)\)/);

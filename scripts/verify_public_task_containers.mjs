@@ -90,10 +90,14 @@ try {
         if(path==='/auth/'){
           const checking=container.locator('[data-field-state="checking"] > [data-public-integrated-field]');
           await checking.waitFor({state:'visible'});
-          const motion=await checking.evaluate(el=>{const s=getComputedStyle(el);return {outline:s.outlineColor,width:s.outlineWidth,animation:s.animationName};});
-          assert.equal(motion.outline,'rgb(209, 244, 112)','Actual startup shows lime checking perimeter');
-          assert.equal(motion.width,'2px');
-          assert.equal(motion.animation,width===1440?'wc-connected-field-checking':'none','Checking respects reduced motion');
+          const motion=await checking.evaluate(el=>{const s=getComputedStyle(el);return {focus:el.matches(':focus-within'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow,animation:s.animationName};});
+          assert.equal(motion.focus,false,'Startup does not focus the field');
+          assert.ok(motion.outline==='none'||motion.width==='0px','Checking must not paint an unfocused field outline');
+          assert.equal(motion.shadow,'none','Checking must not add a field glow');
+          assert.equal(motion.animation,'none','Checking must not animate the field');
+          const glyph=checking.locator('..').locator('[data-field-feedback-glyph="checking"] svg');
+          await glyph.waitFor({state:'visible'});
+          assert.equal(await glyph.evaluate(el=>getComputedStyle(el).animationName),width===1440?'field-glyph-spin':'none','Existing checking glyph respects reduced motion');
           if(output)await page.screenshot({path:join(output,'auth-checking-'+width+'-'+dir+'.png'),fullPage:true});
           releaseAuth();
           await checking.waitFor({state:'detached'});
@@ -137,6 +141,11 @@ try {
           assert.equal(skin.radius,'13px',label+' connected field radius');
           assert.notEqual(skin.background,'rgba(0, 0, 0, 0)',label+' connected field surface');
           assert.notEqual(skin.labelBackground,'rgba(0, 0, 0, 0)',label+' tonal label surface');
+          const input=field.locator('input[type="tel"]');
+          await input.focus();
+          const focus=await field.evaluate(el=>({focus:el.matches(':focus-within'),style:getComputedStyle(el).outlineStyle,width:getComputedStyle(el).outlineWidth}));
+          assert.deepEqual(focus,{focus:true,style:'solid',width:'2px'},label+' ordinary accessible field focus preserved');
+          await input.blur();
           assert.equal(await container.getByText('Privacy Policy',{exact:true}).count(),0,label+' no standalone privacy text');
           assert.equal(await container.locator('[data-legal-privacy-notice]').count(),0);
         }
