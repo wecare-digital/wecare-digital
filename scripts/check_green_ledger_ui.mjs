@@ -335,7 +335,7 @@ try {
     ? readFileSync(FIXTURE, 'utf8')
     : execFileSync('git', ['show', `5c27faa46^:${FIXTURE}`], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   const fixtures = JSON.parse(fixtureText).cases;
-  const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
+  const textOf = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   const render = (id) => {
     const input = structuredClone(fixtures.find((c) => c.id === id).input);
     const model = m.buildReport(input, { generatedAt: '2026-01-01T00:00:00.000Z', tariffSteps: ['-10', '0', '10'], hoursSteps: ['0', '10'] });

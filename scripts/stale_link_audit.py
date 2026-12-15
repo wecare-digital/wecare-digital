@@ -23,6 +23,7 @@ import concurrent.futures as cf
 import json
 import os
 import re
+from urllib.parse import urlsplit
 import sys
 import urllib.error
 import urllib.request
@@ -66,10 +67,12 @@ def internal_hrefs(html: str) -> set[str]:
         if low.startswith("//"):
             continue
         if low.startswith("http"):
-            if not (low.startswith(SITE) or low.startswith("http://wecare.digital")
-                    ):
+            # Compare the parsed host, not a string prefix: "https://wecare.digital.example"
+            # starts with SITE but is a different site.
+            parsed = urlsplit(h)
+            if parsed.scheme not in ("http", "https") or (parsed.hostname or "") != "wecare.digital":
                 continue
-            h = h.split("wecare.digital", 1)[1] or "/"
+            h = parsed.path or "/"
         if not h.startswith("/"):
             continue
         # drop query and fragment - they do not change whether the document exists

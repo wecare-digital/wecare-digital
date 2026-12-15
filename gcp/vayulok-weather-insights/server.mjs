@@ -293,7 +293,9 @@ async function statusPayload() {
     if (/Not found|404/i.test(message)) {
       return { ok: false, project: PROJECT, dataset: DATASET, location: LOCATION, reason: 'linked_dataset_missing' };
     }
-    return { ok: false, project: PROJECT, dataset: DATASET, location: LOCATION, reason: 'bigquery_unavailable', detail: DEBUG_SCHEMA ? message : undefined };
+    // Raw BigQuery messages can carry project and query internals; keep them in server logs only.
+    console.warn(JSON.stringify({ event: 'bigquery_source_unavailable', detail: DEBUG_SCHEMA ? message.slice(0, 300) : undefined }));
+    return { ok: false, project: PROJECT, dataset: DATASET, location: LOCATION, reason: 'bigquery_unavailable' };
   }
 }
 
@@ -378,7 +380,8 @@ async function handleInsights(req, res, url) {
     console.warn(JSON.stringify({event:'nano_climate_history_failure',range,costLimit:tooLarge}));
     const code = error?.code || (tooLarge ? 'query_cost_cap_exceeded' : 'weather_insights_query_failed');
     const status = tooLarge || code === 'query_cost_cap_exceeded' ? 422 : code === 'no_historical_weather_for_location' ? 404 : 503;
-    return json(res, status, { error: code, detail: DEBUG_SCHEMA ? message : undefined }, origin);
+    if (DEBUG_SCHEMA) console.warn(JSON.stringify({ event: 'nano_climate_history_failure_detail', detail: message.slice(0, 300) }));
+    return json(res, status, { error: code }, origin);
   } finally {
     if (inFlight.get(cacheKey) === pending) inFlight.delete(cacheKey);
   }
