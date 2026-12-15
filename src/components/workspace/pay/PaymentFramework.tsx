@@ -63,7 +63,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
   }, [section, refresh]);
 
   return (
-    <section className="pf" data-public-task-frame={ loading ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-labelledby="pf-title" aria-busy={loading}>
+    <section className="pf" data-public-task-frame={ loading ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy" aria-labelledby="pf-title" aria-busy={loading}>
       <header className="pf-head">
         <div>
           <p className="pf-kicker">{LABELS[section]} / FRAMEWORK</p>
@@ -147,7 +147,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
       </section>
       <footer>Source references: shared whatsapp_templates registry · invoice-engine · Razorpay webhook · paid_vault delivery · inbound WhatsApp handlers · workspace forms. This map covers Collect, Vault and Contribute.</footer>
       <style jsx>{`
-        .pf{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;max-width:1340px;min-width:0;padding:8px 0 32px;color:var(--text-primary)}
+        .pf{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;max-width:1340px;min-width:0;color:var(--text-primary)}
         .pf>section,.pf-head,.pf-head>div{min-width:0}
         .pf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}
         .pf-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;margin:0 0 6px;color:var(--text-muted)}

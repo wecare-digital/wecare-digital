@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const ts=require('typescript');
+const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
 const attrName='data-public-task-frame';
 const reviewed=[
@@ -54,7 +55,12 @@ function scan(source,file){
    if(nativeControls.has(tag))violations.push({file,line,reason:'Frame belongs to a task section, not '+tag});
    if(!attr.initializer||(ts.isStringLiteral(attr.initializer)&&!['idle','checking'].includes(attr.initializer.text)))violations.push({file,line,reason:'Invalid literal frame state'});
   }
-  if(tag==='form')forms.push({file,line,covered:Boolean(attr)||ancestorFrame});
+  if(tag==='form'){
+   const exempt=opening.attributes.properties.find(a=>ts.isJsxAttribute(a)&&a.name.getText(sf)==='data-public-task-frame-exempt');
+   const reason=exempt&&exempt.initializer&&ts.isStringLiteral(exempt.initializer)?exempt.initializer.text.trim():'';
+   if(exempt&&!reason)violations.push({file,line,reason:'Section exception requires an explicit literal rationale'});
+   forms.push({file,line,covered:Boolean(attr)||ancestorFrame,exemption:reason||undefined});
+  }
   // Children and inline expressions are traversed without visiting the opening tag twice.
   ts.forEachChild(node,child=>{if(child!==opening)visit(child,Boolean(attr)||ancestorFrame);});
   if(ts.isJsxElement(node))ts.forEachChild(opening.attributes,child=>visit(child,ancestorFrame));
@@ -63,7 +69,7 @@ function scan(source,file){
  return {forms,frames,violations};
 }
 function check(json=false){
- const sample=scan('<section data-public-task-frame="idle"><form><input/></form></section><form/><input data-public-task-frame="checking"/>','sample.tsx');
+ const sample=scan('const Sample=()=> <><section data-public-task-frame="idle"><form><input/></form></section><form/><input data-public-task-frame="checking"/></>;','sample.tsx');
  assert.equal(sample.forms.length,2);assert.equal(sample.forms[0].covered,true);assert.equal(sample.forms[1].covered,false);assert.equal(sample.violations.length,1);
  const files=walk(path.join(root,'src')),forms=[],frames=[],violations=[];
  for(const full of files){
@@ -74,10 +80,27 @@ function check(json=false){
  const frameFiles=new Set(frames.map(row=>row.file));
  for(const file of reviewed)assert.ok(frameFiles.has(file),file+': reviewed task frame is missing');
  assert.deepEqual(violations,[],'Task frames must be valid whole-section decoration');
- const candidates=forms.filter(row=>!row.covered);
- const result={scope:'TSX/JSX source, lexical ancestry only; component composition and runtime not expanded',files:files.length,formCount:forms.length,lexicallyCoveredForms:forms.length-candidates.length,frameRoots:frames.length,reviewedFiles:reviewed.length,candidates,forms,frames};
+ const candidates=forms.filter(row=>!row.covered&&!row.exemption);
+ // Existing PR workflow already verifies HEAD's first parent against BASE_SHA.
+ // Compare lexical misses per changed source, not a stale repository-wide count.
+ // A new inherited/specialist form may document its specific owning frame or exception.
+ const base=process.env.BASE_SHA;
+ if(process.env.GITHUB_EVENT_NAME==='pull_request'&&base){
+  assert.match(base,/^[a-f0-9]{40}$/,'Exact PR base SHA');
+  const git=(...args)=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});
+  const changed=new Set(git('diff','--name-only','--no-renames','-z',base,'HEAD','--','src').split('\0').filter(Boolean));
+  for(const file of new Set(candidates.map(row=>row.file))){
+   if(!changed.has(file))continue;
+   const previousPath=git('ls-tree','--name-only',base,'--',file).trim();
+   const previous=previousPath?scan(git('show',base+':'+file),file).forms.filter(row=>!row.covered&&!row.exemption).length:0;
+   const current=candidates.filter(row=>row.file===file);
+   assert.ok(current.length<=previous,file+': new unframed forms require the approved section or a documented inherited/specialist exception; lines '+current.map(row=>row.line).join(', '));
+  }
+ }
+ const result={scope:'TSX/JSX source, lexical ancestry only; component composition and runtime not expanded',files:files.length,formCount:forms.length,lexicallyCoveredForms:forms.filter(row=>row.covered).length,explicitExceptions:forms.filter(row=>!row.covered&&row.exemption).length,frameRoots:frames.length,reviewedFiles:reviewed.length,candidates,forms,frames};
  if(json)console.log(JSON.stringify(result,null,2));
- else console.log('Section inventory:',JSON.stringify({files:files.length,forms:forms.length,lexicallyCoveredForms:forms.length-candidates.length,frameRoots:frames.length,reviewCandidates:candidates.length,reviewedFiles:reviewed.length}));
+ else console.log('Section inventory:',JSON.stringify({files:files.length,forms:forms.length,lexicallyCoveredForms:result.lexicallyCoveredForms,explicitExceptions:result.explicitExceptions,frameRoots:frames.length,reviewCandidates:candidates.length,reviewedFiles:reviewed.length}));
+ if(!json&&candidates.length)console.log('Section review candidates:',candidates.map(row=>row.file+':'+row.line).join(', '));
  return result;
 }
 if(require.main===module)check(process.argv.includes('--json'));
