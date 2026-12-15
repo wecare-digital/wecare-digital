@@ -7,6 +7,8 @@ import ContextualFeedback from '../../ui/ContextualFeedback';
 import ActionFeedbackNotice from '../../ui/ActionFeedbackNotice';
 import Switch from '../../ui/Switch';
 import Radio from '../../ui/Radio';
+import StatusBadge from '../../ui/StatusBadge';
+import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 
 const ICON_ACTIONS = [
   { icon: 'refresh', label: 'Refresh' }, { icon: 'add', label: 'Add' }, { icon: 'copy', label: 'Copy' },
@@ -85,6 +87,16 @@ export default function ReferenceSpecimens() {
         </div>
       </div>
 
+      <h3>Shared data presentation and status (synthetic)</h3>
+      <div className="ref-row" data-reference="status-badges">
+        <StatusBadge tone="success">Confirmed</StatusBadge>
+        <StatusBadge tone="pending">Pending</StatusBadge>
+        <StatusBadge tone="info">Processing</StatusBadge>
+        <StatusBadge tone="failed">Failed</StatusBadge>
+        <StatusBadge>Unknown</StatusBadge>
+        <StatusBadge tone="critical">Critical</StatusBadge>
+      </div>
+      <WorkspaceMetricGrid ariaLabel="Synthetic data states" metrics={[{label:'Reported amount',value:'0'},{label:'Unavailable amount',value:'—'}]} />
       <h3>Reference artwork and concepts</h3>
       <dl className="ref-files">
         { REFERENCE_SAMPLE_FILES.map( item => <div key={ item.file }><dt>{ item.area }</dt><dd><code>{ item.file }</code></dd></div> ) }

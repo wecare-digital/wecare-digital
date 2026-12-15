@@ -7,6 +7,7 @@ export const shopPolicyRoutes = read('../src/content/shopProductDataPolicyRoutes
 // and generated catalogue/editorial pages, not the originally requested URL.
 export function policyForPublicPath(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/') return undefined; // Home retains its registry entry, but renders no disclosure.
   if (Object.hasOwn(productDataPolicies, path)) return productDataPolicies[path];
   const shop = path.match(/^\/shop\/([^/]+)$/);
   if (shop) return productDataPolicies[Object.hasOwn(shopPolicyRoutes, shop[1]) ? shopPolicyRoutes[shop[1]] : '/shop/[slug]'];

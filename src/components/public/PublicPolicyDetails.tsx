@@ -5,8 +5,8 @@ import { publicPolicyDetailsForRoute } from '../../content/publicPolicyDetails';
 
 /**
  * One shared tail disclosure for public pages that do not already render PolicyDetails
- * inside their own commerce block. Home has a compact applicable-policies notice.
- * The resolver also excludes the redirect-only 404 and routes with embedded policy details.
+ * inside their own commerce block. The resolver excludes Home, the redirect-only
+ * 404 and routes with embedded policy details.
  */
 const PublicPolicyDetails: React.FC = () => {
   const router = useRouter();

@@ -392,6 +392,15 @@
  * and expands in normal flow only when explicitly opened. */
 [data-field-feedback-frame]{display:grid;grid-template-columns:minmax(0,1fr);min-inline-size:0;align-self:start;position:relative}
 [data-field-feedback-frame][data-field-wide="true"]{grid-column:1/-1}
+/* Checking is real work, not success. The connected field receives a quiet lime perimeter;
+   retain the accessible announcement and spinner, with no movement in reduced motion. */
+@media(forced-colors:none){
+  [data-field-feedback-frame][data-field-state="checking"] > :is([data-public-integrated-field],[data-shared-field]){outline:2px solid var(--public-brand-lime);outline-offset:-2px;background:var(--public-form-active-surface);box-shadow:0 0 0 2px var(--public-action-primary-glyph-fill)}
+  @media(prefers-reduced-motion:no-preference){
+    [data-field-feedback-frame][data-field-state="checking"] > :is([data-public-integrated-field],[data-shared-field]){animation:wc-connected-field-checking 1.6s ease-in-out 3}
+    @keyframes wc-connected-field-checking{0%,100%{box-shadow:0 0 0 2px var(--public-action-primary-glyph-fill)}50%{box-shadow:0 0 0 4px var(--public-brand-lime)}}
+  }
+}
 [data-field-feedback-frame] > :first-child{grid-area:1/1;min-inline-size:0}
 [data-field-feedback-frame] > [data-field-feedback-icon]{grid-area:1/1;align-self:end;justify-self:end;margin:0 4px 5px;z-index:1}
 [data-field-feedback-icon]{display:inline-grid;place-items:center;box-sizing:border-box;inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--public-forest-ink);box-shadow:none!important}

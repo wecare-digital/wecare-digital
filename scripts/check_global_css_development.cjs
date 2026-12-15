@@ -104,11 +104,13 @@ test('public-lite also excludes explicitly staff-only authenticated surface root
   assert.match(result.css, /:not\(\.contacts-auth-modal\)/);
 });
 
-test('public policy tail stays dynamically split with SSR; Home has the approved compact notice', () => {
+test('public policy tail stays dynamically split with SSR; Home is excluded by the shared resolver', () => {
   const app=readFileSync(join(__dirname,'..','src/pages/_app.tsx'),'utf8');
   assert.match(app,/const PublicPolicyDetails = dynamic\( \(\) => import\( '\.\.\/components\/public\/PublicPolicyDetails' \) \);/);
   assert.match(app,/\{ !focusedCheckout && <>\s*<ErrorBoundary fallback=\{ null \}><PublicPolicyDetails \/><\/ErrorBoundary>/);
   assert.doesNotMatch(app,/\{ router\.pathname !== '\/' && <ErrorBoundary fallback=\{ null \}><PublicPolicyDetails/);
+  const resolver=readFileSync(join(__dirname,'..','src/content/publicPolicyDetails.ts'),'utf8');
+  assert.match(resolver,/if \( pathname === '\/' \|\| pathname === '\/404' \) return null;/);
   const policies=JSON.parse(readFileSync(join(__dirname,'..','src/content/productDataPolicies.json'),'utf8'));
   assert.equal(policies['/'].commerce,false);
   assert.deepEqual(policies['/'].rows.map(row=>row.label),['Applicable policies']);

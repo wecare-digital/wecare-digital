@@ -148,6 +148,20 @@ check(grouped.INR?.billed === 150 && grouped.INR?.collected === 150 &&
       grouped.INR?.tax === 27 && grouped.USD?.billed === 20 &&
       grouped.USD?.collected === 0 && grouped.USD?.tax === 2,
       'Invoice ledger must keep totals and paid amounts separate by currency');
+const incomplete = loadedLedger.exports.invoiceTotalsByCurrency([
+  {currency:'INR', total:0, tax:0, paymentStatus:'paid'},
+  {currency:'INR', total:null, tax:undefined, paymentStatus:'paid'},
+  {currency:'USD', total:0, tax:0, paymentStatus:'paid'},
+  {total:25, tax:5, paymentStatus:'paid'},
+]);
+check(incomplete.INR.billed === null && incomplete.INR.collected === null && incomplete.INR.tax === null,
+      'Missing stored amounts must not be treated as zero');
+check(incomplete.USD.billed === 0 && incomplete.USD.collected === 0 && incomplete.USD.tax === 0,
+      'A genuine zero stays zero');
+check(incomplete['Unknown currency'].billed === null, 'Missing currency must not be assumed INR');
+check(loadedLedger.exports.money(undefined,'INR') === '—' &&
+      loadedLedger.exports.money(0,'INR') !== '—' &&
+      loadedLedger.exports.money(25,undefined) === '—', 'Money distinguishes unavailable and zero');
 const emptyTotals = loadedLedger.exports.invoiceTotalsByCurrency([]);
 check(Object.keys(emptyTotals).length === 0, 'Empty ledger must not invent totals');
 const vault = read('src/components/workspace/pay/VaultWorkbench.tsx');

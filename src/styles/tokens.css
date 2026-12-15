@@ -178,6 +178,8 @@
   --public-task-measure: 720px; /* Terms/Privacy reading column and public customer task forms */
   --public-travel-measure: 940px; /* Existing specialist conversation layout */
   --public-copy-max: 560px;
+  --public-compact-task-measure: var(--public-copy-max); /* Exact-file Vault */
+  --public-single-field-task-measure: 400px; /* Phone/OTP and other single-field tasks */
   --public-section-gap: 96px;
   --public-page-gutter: 24px;
   /* Shared public shell geometry. Private Workspace retains its layout. */
