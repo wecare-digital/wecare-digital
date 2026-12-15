@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { workspaceResultIndex as step, workspaceSearchIsCurrent as current, workspacePopoverGeometry as geometry } from '../src/lib/workspaceControlContracts.ts';
+import { workspaceResultIndex as step, workspaceSearchIsCurrent as current, workspacePopoverGeometry as geometry, mergeWorkspaceMatches } from '../src/lib/workspaceControlContracts.ts';
 import { createRequire as __cr } from 'module';
 const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 for(const key of ['ArrowDown','ArrowUp']){
@@ -15,6 +15,11 @@ assert.equal(current(true,4,4),true);
 assert.equal(current(false,4,4),false);
 assert.equal(current(true,3,4),false);
 assert.equal(current(true,5,4),false);
+const local=[{type:'page',id:'nav',title:'Page'},{type:'contact',id:'contact-local-c1',title:'Local'}];
+const merged=mergeWorkspaceMatches(local,[{type:'contact',id:'contact-c1',title:'Canonical'},{type:'order',id:'order-o1',title:'Order'}]);
+assert.deepEqual(merged.map(x=>x.id),['nav','contact-c1','order-o1']);assert.equal(merged[1].title,'Canonical');
+assert.deepEqual(mergeWorkspaceMatches(merged,[{type:'contact',id:'contact-local-c1',title:'Old'},{type:'order',id:'order-o1',title:'Duplicate'}]),merged);
+assert.ok(!readFileSync('src/components/SearchModal.tsx','utf8').includes('Promise.allSettled'),'Slow sources must not block fast matches');
 for(const vw of [280,320,390,768,1440,3840]) for(const vh of [300,653,900]) for(const rtl of [false,true]) for(const match of [false,true]){
  const width=Math.min(200,vw-16),a={left:vw-width-8,right:vw-8,top:vh-55,bottom:vh-11,width};
  const measured=Math.min(vw-16,260),height=Math.min(vh-16,320);

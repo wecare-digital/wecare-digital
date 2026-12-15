@@ -61,6 +61,25 @@ class StaffSearchTests(unittest.TestCase):
         self.assertNotIn('formData', table.calls[0]['ExpressionAttributeNames'].values())
         self.assertNotIn('flowToken', table.calls[0]['ExpressionAttributeNames'].values())
 
+    def test_exact_lookup_never_scans(self):
+        class ExactTable:
+            def __init__(self): self.calls=[]
+            def get_item(self, **args):
+                self.calls.append(('get',args)); return {'Item':{'invoiceId':'INV-X','customerName':'Synthetic'}}
+            def query(self, **args):
+                self.calls.append(('query',args)); return {'Items':[{'submissionId':'S1','submissionNumber':'REQ-X'}]}
+        table=ExactTable()
+        first=search.search_page(table,'invoice',{'searchMode':search.MODE,'q':'INV-X','exact':'invoiceId'})
+        self.assertEqual(first['records'],[{'invoiceId':'INV-X','customerName':'Synthetic'}])
+        self.assertEqual(table.calls[0][1]['Key'],{'invoiceId':'INV-X'})
+        result=search.search_page(table,'submission',{'searchMode':search.MODE,'q':'REQ-X','exact':'submissionNumber'})
+        self.assertEqual(result['records'][0]['submissionId'],'S1')
+        self.assertEqual(table.calls[1][1]['IndexName'],'submissionNumber')
+        self.assertEqual(table.calls[1][1]['ExpressionAttributeValues'],{':value':'REQ-X'})
+        with self.assertRaises(ValueError):
+            search.search_page(table,'invoice',{'searchMode':search.MODE,'q':'INV-X','exact':'customerEmail'})
+        self.assertEqual([x[0] for x in table.calls],['get','query'])
+
     def test_invalid_scope_query_limit_cursor_never_reads(self):
         table = Table([], 'invoiceId')
         params = {'searchMode': search.MODE, 'q': 'test'}

@@ -13,7 +13,7 @@ import { PublicSearchLabel } from './PublicSearchControls';
 import { SearchResultCopy, SearchResultArrow } from './SearchResultPresentation';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
-import { workspaceResultIndex, workspaceSearchIsCurrent } from '../lib/workspaceControlContracts';
+import { workspaceResultIndex, workspaceSearchIsCurrent, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
 
 interface SearchResult {
   id: string;
@@ -181,7 +181,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         } );
       }
     } );
-    setResults( local.slice( 0, 10 ) );
+    setResults( mergeWorkspaceMatches([],local).slice(0,20) );
     setSelectedIndex( 0 );
     setSearching( true );
     setRetrieving( false );
@@ -191,48 +191,48 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     const linkAbort = new AbortController();
     const timer = window.setTimeout( () => {
       setRetrieving( true );
-      void ( async () => {
-        const [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ] = await Promise.allSettled( [
-          api.searchContactsResult( trimmed, 8 ).then(r => searchSourceData(r, Array.isArray)),
-          api.listOrdersResult( { search: trimmed, limit: 25 } ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))),
-          api.listInvoicesEngineResult( { limit: 500 } ).then(r => searchSourceData(r, d => Array.isArray(d?.invoices))),
-          api.listFlowSubmissionsResult( { limit: 250 } ).then(r => searchSourceData(r, d => Array.isArray(d?.submissions)).submissions),
-          fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
-            if (!response.ok) throw new Error('Link search unavailable');
-            const data = await response.json();
-            if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
-            return data;
-          }),
-        ] );
-        if ( cancelled || !workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current ) ) return;
-
-        const records: SearchResult[] = [];
-
-        if ( contactResult.status === 'fulfilled' )
-        {
-          contactResult.value.forEach( contact => records.push( {
+      // Publish each settled source independently. Keep established result order
+      // and canonical identities so a slow source cannot change the focused option.
+      let pending=5;
+      let failed=false;
+      const current=()=>!cancelled && workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current );
+      function collect<T>(request:Promise<T>, project:(data:T)=>SearchResult[]) {
+        void request.then(data=>{
+          if(!current())return;
+          const rows=project(data);
+          setResults(previous=>mergeWorkspaceMatches(previous,rows.slice(0,8)));
+        }).catch(()=>{
+          if(current()){failed=true;setPartial(true);}
+        }).finally(()=>{
+          if(!current())return;
+          if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed);}
+        });
+      }
+      collect(api.searchContactsResult( trimmed, 8 ).then(r => searchSourceData(r, Array.isArray)), data=>{
+        const records: SearchResult[]=[];
+        data.forEach( contact => records.push( {
             id: `contact-${contact.contactId}`, type: 'contact',
             title: contact.name || contact.phone || contact.customerUuid || 'Customer',
             subtitle: [ contact.customerUuid, contact.phone, contact.email ].filter( Boolean ).join( ' · ' ),
             icon: '◎',
             path: `/workspace/customers?contact=${encodeURIComponent( contact.contactId )}`,
           } ) );
-        }
-
-        if ( orderResult.status === 'fulfilled' )
-        {
-          ( orderResult.value.orders || [] ).slice( 0, 8 ).forEach( order => records.push( {
+        return records;
+      });
+      collect(api.listOrdersResult( { search: trimmed, limit: 25 } ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
+        const records: SearchResult[]=[];
+        ( data.orders || [] ).slice( 0, 8 ).forEach( order => records.push( {
             id: `order-${order.orderId}`, type: 'order',
             title: order.orderNumber || order.shortId || order.orderId,
             subtitle: [ order.customerName, order.customerPhone, order.paymentStatus, order.source ].filter( Boolean ).join( ' · ' ),
             icon: '□',
             path: `/workspace/commerce?view=orders&search=${encodeURIComponent( order.orderNumber || order.orderId )}`,
           } ) );
-        }
-
-        if ( invoiceResult.status === 'fulfilled' )
-        {
-          invoiceResult.value.invoices.filter( invoice =>
+        return records;
+      });
+      collect(api.listInvoicesEngineResult( { limit: 500 } ).then(r => searchSourceData(r, d => Array.isArray(d?.invoices))), data=>{
+        const records: SearchResult[]=[];
+        data.invoices.filter( invoice =>
             [ invoice.invoiceNumber, invoice.invoiceId, invoice.orderId, invoice.customerName,
               invoice.customerPhone, invoice.customerEmail, invoice.paymentId, invoice.referenceId ]
               .some( value => String( value || '' ).toLowerCase().includes( q ) )
@@ -243,11 +243,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             icon: '▤',
             path: `/workspace/payments?view=ledger&ledger=invoices&search=${encodeURIComponent( invoice.invoiceNumber || invoice.invoiceId )}`,
           } ) );
-        }
-
-        if ( serviceResult.status === 'fulfilled' )
-        {
-          serviceResult.value.filter( item =>
+        return records;
+      });
+      collect(api.listFlowSubmissionsResult( { limit: 250 } ).then(r => searchSourceData(r, d => Array.isArray(d?.submissions)).submissions), data=>{
+        const records: SearchResult[]=[];
+        data.filter( item =>
             [ item.submissionNumber, item.requestId, item.referenceId, item.orderId, item.orderNumber,
               item.invoiceId, item.customerUuid, item.senderName, item.customerName, item.phone, item.subject ]
               .some( value => String( value || '' ).toLowerCase().includes( q ) )
@@ -258,11 +258,16 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             icon: '◇',
             path: `/workspace/service?view=requests&search=${encodeURIComponent( item.submissionNumber || item.requestId || item.submissionId )}`,
           } ) );
-        }
-
-        if ( linkResult.status === 'fulfilled' )
-        {
-          const links = Array.isArray( linkResult.value?.links ) ? linkResult.value.links : [];
+        return records;
+      });
+      collect(fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
+            if (!response.ok) throw new Error('Link search unavailable');
+            const data = await response.json();
+            if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
+            return data;
+          }), data=>{
+        const records: SearchResult[]=[];
+        const links = Array.isArray( data?.links ) ? data.links : [];
           links.filter( ( link: any ) =>
             [ link.shortCode, link.shortUrl, link.originalUrl, link.title ]
               .some( value => String( value || '' ).toLowerCase().includes( q ) )
@@ -273,21 +278,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             icon: '↗',
             path: '/workspace/communications?view=manage&section=links',
           } ) );
-        }
+        return records;
+      });
 
-        const seen = new Set<string>();
-        const merged = [ ...navigation, ...records, ...local ].filter( item => {
-          const key = `${item.type}:${item.type === 'contact' ? item.id.replace(/^contact-(?:local-)?/, '') : item.id}`;
-          if ( seen.has( key ) ) return false;
-          seen.add( key );
-          return true;
-        } );
-        setResults( merged.slice( 0, 12 ) );
-        setSelectedIndex( 0 );
-        setSearching( false );
-        setRetrieving( false );
-        setPartial( [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ].some( item => item.status === 'rejected' ) );
-      } )();
     }, 250 );
 
     return () => {
@@ -356,7 +349,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
-                key={ `${result.type}:${result.id}:${index}` }
+                key={ `${result.type}:${result.type === "contact" ? result.id.replace(/^contact-(?:local-)?/, "") : result.id}` }
                 id={ resultId( index ) }
                 role="option"
                 aria-selected={ index === selectedIndex }
@@ -378,7 +371,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             ) ) }
         </div>
 
-        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Some record sources are bounded.</p> }
+        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; other records may exist.</p> }
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>

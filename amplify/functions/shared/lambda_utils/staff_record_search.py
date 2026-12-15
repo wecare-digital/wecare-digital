@@ -13,6 +13,10 @@ import re
 MODE = 'staff-record-v1'
 PAGE_SCAN_LIMIT = 100
 MAX_RESULTS = 20
+# Existing partition and GSI keys verified using DynamoDB DescribeTable.
+EXACT = {'invoice': {'invoiceId': None, 'referenceId': 'referenceId-index'},
+         'submission': {'submissionId': None, 'submissionNumber': 'submissionNumber',
+                        'orderId': 'orderId', 'phone': 'phone'}}
 FIELDS = {
     'invoice': (
         'invoiceId',
@@ -54,7 +58,7 @@ def _cursor(domain, query, key=None, raw=None):
 def search_page(table, domain, params):
     """Return only allowed display fields; never emit scanned non-matching records."""
     key_name, match_fields, display_fields = FIELDS[domain]
-    if set(params) - {'searchMode', 'q', 'cursor', 'limit'} or params.get('searchMode') != MODE:
+    if set(params) - {'searchMode', 'q', 'cursor', 'limit', 'exact'} or params.get('searchMode') != MODE:
         raise ValueError('Invalid search parameters')
     raw_query = params.get('q')
     if not isinstance(raw_query, str) or any(ord(c) < 32 for c in raw_query):
@@ -66,6 +70,8 @@ def search_page(table, domain, params):
     if not re.fullmatch(r'[0-9]{1,2}', limit_raw) or not 1 <= int(limit_raw) <= MAX_RESULTS:
         raise ValueError('Invalid search limit')
     limit = int(limit_raw)
+    if 'exact' in params:
+        return _exact_page(table, domain, params, raw_query.strip(), limit)
     fields = list(dict.fromkeys((key_name,) + match_fields + display_fields))
     names = {'#f' + str(i): field for i, field in enumerate(fields)}
     args = {'Limit': PAGE_SCAN_LIMIT,
@@ -95,3 +101,42 @@ def search_page(table, domain, params):
     return {'searchContract': MODE, 'records': matches, 'count': len(matches),
             'coverage': 'partial' if next_key else 'complete',
             'nextCursor': _cursor(domain, query, key=next_key) if next_key else None}
+
+
+def _exact_page(table, domain, params, query, limit):
+    """Explicit case-sensitive lookup on an approved key; never falls back to Scan."""
+    key_name, _, display_fields = FIELDS[domain]
+    field = params['exact']
+    if not isinstance(field, str) or field not in EXACT[domain] or not 2 <= len(query) <= 120:
+        raise ValueError('Unsupported exact lookup')
+    index = EXACT[domain][field]
+    names = {'#f' + str(i): name for i, name in enumerate(dict.fromkeys((key_name, field) + display_fields))}
+    args = {'ProjectionExpression': ', '.join(names), 'ExpressionAttributeNames': names}
+    next_key = None
+    cursor_domain = domain + ':exact:' + field
+    if index is None:
+        if params.get('cursor'):
+            raise ValueError('Primary key lookup has no continuation')
+        item = table.get_item(Key={key_name: query}, **args).get('Item')
+        items = [item] if item else []
+    else:
+        alias = next(a for a, name in names.items() if name == field)
+        args.update(IndexName=index, KeyConditionExpression=alias+' = :value',
+                    ExpressionAttributeValues={':value': query}, Limit=limit)
+        if params.get('cursor'):
+            args['ExclusiveStartKey'] = {key_name: _cursor(cursor_domain, query, raw=params['cursor']), field: query}
+        page = table.query(**args)
+        items = page.get('Items', [])
+        if page.get('LastEvaluatedKey'):
+            next_key = page['LastEvaluatedKey'].get(key_name)
+            if not isinstance(next_key, str) or not next_key:
+                raise RuntimeError('Unsupported continuation key')
+    records = []
+    for item in items:
+        if item.get(field) != query or not isinstance(item.get(key_name), str) or not item[key_name]:
+            raise RuntimeError('Unexpected exact search projection')
+        records.append({name: item[name] for name in display_fields
+                        if isinstance(item.get(name), str) and item[name]})
+    return {'searchContract': MODE, 'records': records, 'count': len(records),
+            'coverage': 'partial' if next_key else 'complete',
+            'nextCursor': _cursor(cursor_domain, query, key=next_key) if next_key else None}

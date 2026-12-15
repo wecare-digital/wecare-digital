@@ -209,3 +209,11 @@ assert.ok(has(optimizedHeaders, 'pattern: "/fonts/InterVariable-4.1.woff2"') && 
 assert.ok(has(forms, 'background-size:24px 2px;')&&has(forms, 'border-style:dashed;background-color:var(--public-form-active-surface)')&&has(forms, 'border-color:var(--public-brand-lime);border-style:solid;outline:0;')&&has(forms, 'box-shadow:inset 0 -3px 0 var(--public-control-focus)!important;'),'Stable focus and non-colour validation');
 assert.ok(has(theme, 'public-form-spin')&&has(theme, 'transform: scale(.98)')&&has(theme, 'background:var(--public-form-disabled-surface)'),'Motion and distinct disabled action state');
 assert.ok(has(read('src/pages/auth.tsx'), "'Verify' : 'Send code'")&&has(read('src/pages/auth.tsx'), 'loading={ busy }') && has(read('src/components/ui/Button.tsx'), 'aria-busy='),'Clear auth action and genuine busy indication');
+
+// All-project inventory completeness, not runtime certification.
+{
+ const registry=JSON.parse(read('docs/continuity/PRODUCT-STATUS.json'));
+ const ids=[...read('docs/design/foundation/route-compliance-inventory.md').matchAll(/^\| (WEC-\d\d) \|/gm)].map(m=>m[1]);
+ assert.equal(registry.projects.length,33);
+ assert.deepEqual(ids,registry.projects.map(p=>p.id),'Project acceptance inventory drift');
+}
