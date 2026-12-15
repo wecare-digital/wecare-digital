@@ -69,3 +69,6 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 
 ## 2026-12-15 Lambda-only migration evidence
 - PSTN softphone v87: exact policy 17/17 (8 allow, 9 deny); candidate and live missing/invalid-auth 401, 4/4; unchanged code; rollback v86 exists. No provider invocation or browser token creation. Product-image-gen v181 verified concurrently, rollback v180 exists (#3380). 24 shared-role functions remain.
+
+## 2026-12-15 06:57 UTC additional scoped runtime verification
+Six migrations: voice-aws 103, rcs-send 106, dlq-replay 104, outbound-sms 102, sms-aws 108, rcs-dlr 107. 142/142 action/resource allow/deny cases, 24/24 candidate/live safe probes; all code SHA unchanged and immediate rollback versions exist. RCS DLR GET 200 and unsigned empty POST 503 match old baseline; no provider data or delivery mutation. 18 shared-role functions remain.
