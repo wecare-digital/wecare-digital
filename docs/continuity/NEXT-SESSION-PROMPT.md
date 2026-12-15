@@ -7,7 +7,7 @@ Copy the block below into a new session. It reflects `PENDING-AUDIT-20261215.md`
 Continue WECARE.DIGITAL shared-platform closure. Repository: `~/wecare-aws/repo`, production branch `wecare.digital`. AWS account 775261844268, us-east-1, via the AWS MCP tools. Read `docs/continuity/PENDING-AUDIT-20261215.md` first. It is the current source of truth for open items. Another agent may be working in the same checkout and account, so check `git status`, open PRs and recent CloudTrail events before changing anything.
 
 Rules:
-- Do not rotate, revoke or create credentials, keys or secrets, and do not rewrite Git history. These are deferred by the owner.
+- Do not rotate, revoke or create credentials, keys or secrets, change non-root connector access, or rewrite Git history. These are deferred by the owner.
 - Do not start website redesign or work on the 33 registered projects.
 - Make small, reversible PRs. Run `scripts/check_release_contracts.py` before opening each PR. It needs `npm ci`, then `node scripts/guard_braces_depth.cjs && node scripts/guard_minimatch_preprocess.cjs`, and a venv with `requirements-ci.txt`.
 - Do not use mocked results as live acceptance. Record PASS, PARTIAL, FAIL, BLOCKED or DEFERRED with evidence in `docs/continuity/`.

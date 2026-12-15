@@ -18,7 +18,8 @@ are already at IAM's 10,240-byte aggregate limit (PutRolePolicy LimitExceeded, 2
 no existing document is modified. Rollback detaches and deletes the guard.
 
 The same managed policy may also contain a function-code-only network mutation
-Deny. It must not be overwritten or detached by this legacy secret-guard workflow.
+Deny and the exact audit-prefix isolation Deny. Verify the latter with
+--verify-audit-guard. It must not be overwritten or detached by this legacy secret-guard workflow.
 Use --verify-network-guard to check the current scoped function inventory and IAM
 simulation; updating that scope requires a separate reviewed change.
 
@@ -62,6 +63,41 @@ def guard_document() -> dict:
         "Action": ["secretsmanager:GetSecretValue", "secretsmanager:BatchGetSecretValue"],
         "Resource": [f"{SECRET_ARN}{name}-??????" for name in DENIED],
     }]}
+
+
+AUDIT_GUARD_SID = "DenySharedRuntimeAuditAccess"
+AUDIT_GUARD_RESOURCE = "arn:aws:s3:::wecare-digital-get/secure/d/internal/audit/cloudtrail/*"
+AUDIT_GUARD_ACTIONS = ("s3:GetObject*", "s3:PutObject*", "s3:DeleteObject*")
+
+
+def audit_guard_statement() -> dict:
+    return {"Sid": AUDIT_GUARD_SID, "Effect": "Deny",
+            "Action": list(AUDIT_GUARD_ACTIONS), "Resource": AUDIT_GUARD_RESOURCE}
+
+
+def audit_guard_ok(document: dict) -> bool:
+    return [s for s in document.get("Statement", []) if s.get("Sid") == AUDIT_GUARD_SID] == [audit_guard_statement()]
+
+
+def verify_audit_guard(iam, sts, *, out=print) -> int:
+    if sts.get_caller_identity().get("Account") != ACCOUNT:
+        return 2
+    version = iam.get_policy(PolicyArn=POLICY_ARN)["Policy"]["DefaultVersionId"]
+    doc = iam.get_policy_version(PolicyArn=POLICY_ARN, VersionId=version)["PolicyVersion"]["Document"]
+    if not audit_guard_ok(doc):
+        out("AUDIT GUARD DRIFT: review deployed managed policy")
+        return 1
+    actions = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject",
+               "s3:DeleteObject", "s3:DeleteObjectVersion"]
+    result = iam.simulate_principal_policy(
+        PolicySourceArn=f"arn:aws:iam::{ACCOUNT}:role/{ROLE}",
+        ActionNames=actions,
+        ResourceArns=[AUDIT_GUARD_RESOURCE[:-1] + "audit-fixture-not-real"])
+    decisions = {x["EvalActionName"]: x["EvalDecision"] for x in result.get("EvaluationResults", [])}
+    passed = not result.get("IsTruncated") and set(decisions) == set(actions) and all(
+        x == "explicitDeny" for x in decisions.values())
+    out(f"AUDIT GUARD {'PASS' if passed else 'FAIL'}: {len(decisions)} identity-policy decisions")
+    return 0 if passed else 1
 
 
 NETWORK_GUARD_SID = "DenyFunctionCodeNetworkInterfaceMutation"
@@ -268,8 +304,15 @@ def main(argv=None) -> int:
     parser.add_argument("--confirm")
     parser.add_argument("--verify-network-guard", action="store_true",
                         help="read-only check of the deployed function-code network guard")
+    parser.add_argument("--verify-audit-guard", action="store_true",
+                        help="read-only verification of shared-runtime audit-prefix isolation")
     args = parser.parse_args(argv)
     import boto3
+
+    if args.verify_audit_guard:
+        if args.apply or args.rollback or args.verify_network_guard:
+            parser.error("--verify-audit-guard is read-only and must be used alone")
+        return verify_audit_guard(boto3.client("iam"), boto3.client("sts"))
 
     if args.verify_network_guard:
         if args.apply or args.rollback:

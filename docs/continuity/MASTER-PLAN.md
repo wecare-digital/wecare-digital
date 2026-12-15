@@ -23,7 +23,7 @@ Updated 2026-12-15. The 33 registered projects and public-page identities remain
 - Synchronize test results, blocker tracker and decision records; keep sensitive findings and financial detail in private evidence. Record PASS, PARTIAL, FAIL, BLOCKED, DEFERRED or NOT APPLICABLE with evidence and actual/estimated savings separately.
 
 ## 4. Deferred scope
-- Credential/key rotations, revocation and credential-dependent history rewriting require separate owner authorization. Maintain existing access while preparing restricted access; no force-push.
+- Credential/key rotations, revocation and credential-dependent history rewriting require separate owner authorization. Non-root operational access is also explicitly deferred by the owner. Maintain existing access; no force-push.
 - Website redesign and individual development of all 33 projects come last, after shared-platform closure. The project register is not a certificate of project acceptance.
 
 ## Evidence
