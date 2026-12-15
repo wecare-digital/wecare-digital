@@ -22,7 +22,7 @@ const routes = [
   ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
   ['/elsewhere/activities/', '.eta-shell.public-unboxed-layout', 'travel'],
   ...['energy-calculator','cbam-supplier-pack','permit-tracker','scope-1-2-inventory'].map(name =>
-    ['/atmos/mattercount/'+name+'/', '.gl-form.public-unboxed-layout', 'wide']),
+    ['/atmos/mattercount/?tool='+name, '.gl-form.public-unboxed-layout', 'wide']),
 ];
 const cors={'access-control-allow-origin':snapshotOrigin.origin,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'authorization, content-type, x-customer-csrf','cache-control':'no-store'};
 const fixtureToken='synthetic-task-layout-only';
@@ -99,6 +99,12 @@ try {
         await container.waitFor({state:'visible'});
         const checkFrame=async(state)=>{
           assert.equal(await container.getAttribute('data-public-task-frame'),state);
+          // Chromium applies the pseudo-element perimeter on a later style pass (notably after a
+          // dir change), so wait, bounded, for the rendered value rather than reading once.
+          await container.evaluate(async(el,want)=>{
+            for(const end=performance.now()+2000;performance.now()<end;await new Promise(done=>requestAnimationFrame(done)))
+              if(getComputedStyle(el,'::before').borderTopWidth===want)return;
+          },state==='checking'?'2px':'1px');
           const frame=await container.evaluate(el=>{
             const r=el.getBoundingClientRect(),b=getComputedStyle(el,'::before'),a=getComputedStyle(el,'::after');
             return {width:b.borderTopWidth,style:b.borderTopStyle,color:b.borderTopColor,radius:b.borderRadius,
@@ -197,9 +203,12 @@ try {
         }
         if(!['single-field','vault'].includes(role)) await checkFrame('idle');
         if(role==='status'&&width===1440){
-          const nested=await container.evaluate(el=>{
+          const nested=await container.evaluate(async el=>{
             const child=document.createElement('div'); child.dataset.publicTaskFrame='checking'; el.appendChild(child);
-            try{return {outer:getComputedStyle(el,'::before').borderTopWidth,inner:getComputedStyle(child,'::before').content,accent:getComputedStyle(child,'::after').content,animation:getComputedStyle(el,'::after').animationName};}
+            try{
+              // :has() on a pseudo-element is re-evaluated on a later style pass; wait (bounded).
+              for(const end=performance.now()+2000;performance.now()<end&&getComputedStyle(el,'::before').borderTopWidth!=='2px';)await new Promise(done=>requestAnimationFrame(done));
+              return {outer:getComputedStyle(el,'::before').borderTopWidth,inner:getComputedStyle(child,'::before').content,accent:getComputedStyle(child,'::after').content,animation:getComputedStyle(el,'::after').animationName};}
             finally{child.remove();}
           });
           assert.deepEqual(nested,{outer:'2px',inner:'none',accent:'none',animation:'none'},'Nested pending work changes only the outer frame, with reduced motion');
