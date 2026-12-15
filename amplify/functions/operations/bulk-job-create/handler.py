@@ -409,20 +409,21 @@ def _get_recipient_stats(job_id: str) -> Dict[str, int]:
     """Get recipient statistics for a job."""
     try:
         table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        from boto3.dynamodb.conditions import Attr
-        # Use scan with filter since jobId is not the PK (PK is 'id')
+        from boto3.dynamodb.conditions import Key
+        # The base key is `id`; the jobId-index GSI lists one job without a table scan.
         all_items = []
-        scan_kwargs = {
-            'FilterExpression': Attr('jobId').eq(job_id),
+        query_kwargs = {
+            'IndexName': 'jobId-index',
+            'KeyConditionExpression': Key('jobId').eq(job_id),
             'ProjectionExpression': '#s',
             'ExpressionAttributeNames': {'#s': 'status'},
         }
         while True:
-            response = table.scan(**scan_kwargs)
+            response = table.query(**query_kwargs)
             all_items.extend(response.get('Items', []))
             if 'LastEvaluatedKey' not in response:
                 break
-            scan_kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
+            query_kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
         
         recipients = all_items
         
@@ -434,7 +435,7 @@ def _get_recipient_stats(job_id: str) -> Dict[str, int]:
         }
         
         for r in recipients:
-            status = r.get('status', 'pending')
+            status = str(r.get('status') or 'pending').lower()
             if status == 'pending':
                 stats['pendingCount'] += 1
             elif status == 'sent':

@@ -86,6 +86,44 @@ def handler(event, context):
     return {'statusCode': 200, 'body': json.dumps({'processed': len(results), 'results': results})}
 
 
+
+RECIPIENTS_JOB_INDEX = 'jobId-index'  # HASH jobId, RANGE recipientId; the base key is `id`
+
+
+def _status(value) -> str:
+    """Statuses were historically written in both cases; compare case-insensitively."""
+    return str(value or '').strip().lower()
+
+
+def _job_recipients(table, job_id: str) -> list:
+    """Every recipient row of one job, through the jobId index, all pages."""
+    kwargs = {'IndexName': RECIPIENTS_JOB_INDEX, 'KeyConditionExpression': Key('jobId').eq(job_id)}
+    items = []
+    while True:
+        page = table.query(**kwargs)
+        items.extend(page.get('Items', []))
+        if 'LastEvaluatedKey' not in page:
+            return items
+        kwargs['ExclusiveStartKey'] = page['LastEvaluatedKey']
+
+
+def _claim_recipient(table, recipient_id: str) -> bool:
+    """Atomically move one row pending -> sending. False if another worker or a cancel got it."""
+    try:
+        table.update_item(
+            Key={'id': recipient_id},
+            UpdateExpression='SET #s = :sending, claimedAt = :t',
+            ConditionExpression='#s IN (:p, :P)',
+            ExpressionAttributeNames={'#s': 'status'},
+            ExpressionAttributeValues={':sending': 'sending', ':t': int(time.time()),
+                                       ':p': 'pending', ':P': 'PENDING'},
+        )
+        return True
+    except Exception as exc:
+        if 'ConditionalCheckFailed' in type(exc).__name__ + str(exc):
+            return False
+        raise
+
 def _process_job(body: Dict, request_id: str) -> Dict:
     """Process a single bulk job."""
     job_id = body.get('jobId')
@@ -102,30 +140,21 @@ def _process_job(body: Dict, request_id: str) -> Dict:
         if not job:
             return {'error': f'Job {job_id} not found'}
 
-        if job.get('status') in ['CANCELLED', 'COMPLETED']:
-            return {'status': 'skipped', 'reason': f'Job is {job["status"]}'}
+        if _status(job.get('status')) in ('cancelled', 'completed', 'paused'):
+            return {'status': 'skipped', 'reason': f'Job is {_status(job.get("status"))}'}
 
         # Update job status to IN_PROGRESS
         jobs_table.update_item(
             Key={'id': job_id},
             UpdateExpression='SET #s = :s, updatedAt = :u',
             ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={':s': 'IN_PROGRESS', ':u': int(time.time())}
+            ExpressionAttributeValues={':s': 'in_progress', ':u': int(time.time())}
         )
 
         # Get pending recipients (with full pagination)
-        all_recipients = []
-        query_kwargs = {
-            'KeyConditionExpression': Key('jobId').eq(job_id),
-            'FilterExpression': Attr('status').eq('PENDING'),
-        }
-        while True:
-            response = recipients_table.query(**query_kwargs)
-            all_recipients.extend(response.get('Items', []))
-            if 'LastEvaluatedKey' not in response:
-                break
-            query_kwargs['ExclusiveStartKey'] = response['LastEvaluatedKey']
-        recipients = all_recipients
+        recipients = [r for r in _job_recipients(recipients_table, job_id)
+                      if _status(r.get('status')) == 'pending']
+        stopped = None
 
         channel = job.get('channel', 'WHATSAPP')
         template_name = body.get('templateName')
@@ -139,11 +168,16 @@ def _process_job(body: Dict, request_id: str) -> Dict:
         for recipient in recipients:
             # Check if job was cancelled
             current_job = jobs_table.get_item(Key={'id': job_id}).get('Item', {})
-            if current_job.get('status') == 'CANCELLED':
+            if _status(current_job.get('status')) in ('cancelled', 'paused'):
+                stopped = _status(current_job.get('status'))
                 break
 
             contact_id = recipient.get('contactId')
             recipient_id = recipient.get('recipientId')
+            # Claim before any send: chunk messages and SQS redelivery can run this job
+            # concurrently, and only the worker whose claim succeeds may send.
+            if not _claim_recipient(recipients_table, recipient_id):
+                continue
 
             try:
                 # Get contact phone
@@ -182,7 +216,7 @@ def _process_job(body: Dict, request_id: str) -> Dict:
                     Key={'id': recipient_id},
                     UpdateExpression='SET #s = :s, sentAt = :t',
                     ExpressionAttributeNames={'#s': 'status'},
-                    ExpressionAttributeValues={':s': 'SENT', ':t': int(time.time())}
+                    ExpressionAttributeValues={':s': 'sent', ':t': int(time.time())}
                 )
                 sent_count += 1
             except Exception as e:
@@ -191,24 +225,41 @@ def _process_job(body: Dict, request_id: str) -> Dict:
                     Key={'id': recipient_id},
                     UpdateExpression='SET #s = :s, errorDetails = :e',
                     ExpressionAttributeNames={'#s': 'status'},
-                    ExpressionAttributeValues={':s': 'FAILED', ':e': str(e)}
+                    ExpressionAttributeValues={':s': 'failed', ':e': str(e)[:500]}
                 )
                 failed_count += 1
 
             # Rate limiting
             time.sleep(1.0 / RATE_LIMIT_PER_SECOND)
 
-        # Update job final status
-        final_status = 'COMPLETED'
-        jobs_table.update_item(
-            Key={'id': job_id},
-            UpdateExpression='SET #s = :s, sentCount = :sc, failedCount = :fc, updatedAt = :u',
-            ExpressionAttributeNames={'#s': 'status'},
-            ExpressionAttributeValues={
-                ':s': final_status, ':sc': sent_count, ':fc': failed_count, ':u': int(time.time())
-            }
-        )
-
+        # Counts come from the rows, not this worker's tally: other chunk workers run too.
+        rows = _job_recipients(recipients_table, job_id)
+        sent_count = sum(1 for r in rows if _status(r.get('status')) == 'sent')
+        failed_count = sum(1 for r in rows if _status(r.get('status')) == 'failed')
+        open_rows = sum(1 for r in rows if _status(r.get('status')) in ('pending', 'sending'))
+        if stopped:
+            # Pause/cancel own the job status; only refresh the counts.
+            jobs_table.update_item(
+                Key={'id': job_id},
+                UpdateExpression='SET sentCount = :sc, failedCount = :fc, updatedAt = :u',
+                ExpressionAttributeValues={':sc': sent_count, ':fc': failed_count, ':u': int(time.time())}
+            )
+            return {'jobId': job_id, 'status': stopped, 'sent': sent_count, 'failed': failed_count}
+        final_status = 'in_progress' if open_rows else 'completed'
+        try:
+            jobs_table.update_item(
+                Key={'id': job_id},
+                UpdateExpression='SET #s = :s, sentCount = :sc, failedCount = :fc, updatedAt = :u',
+                # Never overwrite a pause or cancel that landed after the last per-row check.
+                ConditionExpression='NOT #s IN (:paused, :cancelled)',
+                ExpressionAttributeNames={'#s': 'status'},
+                ExpressionAttributeValues={':s': final_status, ':sc': sent_count, ':fc': failed_count,
+                                           ':u': int(time.time()), ':paused': 'paused',
+                                           ':cancelled': 'cancelled'}
+            )
+        except Exception as exc:
+            if 'ConditionalCheckFailed' not in type(exc).__name__ + str(exc):
+                raise
         return {'jobId': job_id, 'status': final_status, 'sent': sent_count, 'failed': failed_count}
 
     except Exception as e:

@@ -126,6 +126,8 @@ def main() -> int:
             )
     print("== test_primary_backup_verification.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_primary_backup_verification.py")], cwd=ROOT, check=True)
+    print("== test_bulk_recipient_index.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_bulk_recipient_index.py")], cwd=ROOT, check=True)
     print("== test_route_audit_contract.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_route_audit_contract.py")], cwd=ROOT, check=True)
     print("== test_shared_role_network_guard.py ==", flush=True)

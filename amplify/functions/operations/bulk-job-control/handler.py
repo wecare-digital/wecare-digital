@@ -33,7 +33,34 @@ BULK_JOBS_TABLE = os.environ.get('BULK_JOBS_TABLE', 'stack-wecare-digital-BulkJo
 BULK_RECIPIENTS_TABLE = os.environ.get('BULK_RECIPIENTS_TABLE', 'stack-wecare-digital-BulkRecipientsTable')
 BULK_QUEUE_URL = os.environ.get('BULK_QUEUE_URL', '')
 REPORT_BUCKET = os.environ.get('REPORT_BUCKET', media_paths.BUCKET)
-REPORT_PREFIX = os.environ.get('REPORT_PREFIX', media_paths.PUBLIC_STREAM_MEDIA_REPORTS_PREFIX)
+# Reports list contact ids and error text, so they must never sit under a CloudFront-served
+# root (`o/` is public). `secure/d/internal/*` is denied to CloudFront in the bucket policy;
+# an override pointing anywhere else is ignored rather than trusted.
+_PRIVATE_REPORT_PREFIX = 'secure/d/internal/operations/bulk-reports/'
+_env_prefix = os.environ.get('REPORT_PREFIX', '')
+REPORT_PREFIX = _env_prefix if _env_prefix.startswith(_PRIVATE_REPORT_PREFIX) else _PRIVATE_REPORT_PREFIX
+# Recipients are keyed by `id`. This GSI (HASH jobId, RANGE recipientId) is the only way to
+# list one job's recipients; a base-table Query by jobId is a ValidationException.
+RECIPIENTS_JOB_INDEX = 'jobId-index'
+
+
+def _status(value) -> str:
+    """Statuses were historically written in both cases; compare case-insensitively."""
+    return str(value or '').strip().lower()
+
+
+def _job_recipients(job_id: str) -> list:
+    """Every recipient row of one job, through the jobId index, all pages."""
+    from boto3.dynamodb.conditions import Key
+    table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
+    kwargs = {'IndexName': RECIPIENTS_JOB_INDEX, 'KeyConditionExpression': Key('jobId').eq(job_id)}
+    items = []
+    while True:
+        page = table.query(**kwargs)
+        items.extend(page.get('Items', []))
+        if 'LastEvaluatedKey' not in page:
+            return items
+        kwargs['ExclusiveStartKey'] = page['LastEvaluatedKey']
 
 
 # Module-level origin for CORS (set per-invocation in handler)
@@ -124,7 +151,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         if not job:
             return _error_response(404, 'Job not found')
         
-        current_status = job.get('status')
+        current_status = _status(job.get('status'))
         
         # Validate state transitions
         if action == 'pause' and current_status not in ['pending', 'in_progress']:
@@ -287,69 +314,47 @@ def _cancel_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
 def _get_pending_recipients(job_id: str) -> list:
     """Get list of pending recipients for a job."""
     try:
-        recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            FilterExpression='#status = :pending',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':jid': job_id,
-                ':pending': 'pending'
-            }
-        )
-        
         return [
             {'contactId': r.get('contactId'), 'recipientId': r.get('recipientId')}
-            for r in response.get('Items', [])
+            for r in _job_recipients(job_id) if _status(r.get('status')) == 'pending'
         ]
-    except Exception:
+    except Exception as e:
+        logger.error(f"Get pending recipients error: {type(e).__name__}")
         return []
 
 
 def _cancel_pending_recipients(job_id: str) -> None:
-    """Update all pending recipients to cancelled status."""
+    """Move every still-pending recipient to cancelled; rows a worker already claimed keep theirs."""
     try:
         recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            FilterExpression='#status = :pending',
-            ExpressionAttributeNames={'#status': 'status'},
-            ExpressionAttributeValues={
-                ':jid': job_id,
-                ':pending': 'pending'
-            }
-        )
-        
         now = Decimal(str(int(time.time())))
-        
-        for item in response.get('Items', []):
-            recipients_table.update_item(
-                Key={'id': item.get('id', item.get('recipientId'))},
-                UpdateExpression='SET #status = :status, updatedAt = :now',
-                ExpressionAttributeNames={'#status': 'status'},
-                ExpressionAttributeValues={
-                    ':status': 'cancelled',
-                    ':now': now
-                }
-            )
+        for item in _job_recipients(job_id):
+            if _status(item.get('status')) != 'pending':
+                continue
+            try:
+                recipients_table.update_item(
+                    Key={'id': item.get('id', item.get('recipientId'))},
+                    UpdateExpression='SET #status = :status, updatedAt = :now',
+                    ConditionExpression='#status IN (:p, :P)',
+                    ExpressionAttributeNames={'#status': 'status'},
+                    ExpressionAttributeValues={':status': 'cancelled', ':now': now,
+                                               ':p': 'pending', ':P': 'PENDING'},
+                )
+            except Exception as exc:
+                if 'ConditionalCheckFailed' not in type(exc).__name__ + str(exc):
+                    raise
     except Exception as e:
-        logger.error(f"Cancel pending recipients error: {str(e)}")
+        logger.error(f"Cancel pending recipients error: {type(e).__name__}")
 
 
 def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
     """Generate partial report for cancelled job."""
     try:
         # Get recipient details
-        recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-        response = recipients_table.query(
-            KeyConditionExpression='jobId = :jid',
-            ExpressionAttributeValues={':jid': job_id}
-        )
-        
-        recipients = response.get('Items', [])
-        sent_count = sum(1 for r in recipients if r.get('status') == 'sent')
-        failed_count = sum(1 for r in recipients if r.get('status') == 'failed')
-        cancelled_count = sum(1 for r in recipients if r.get('status') == 'cancelled')
+        recipients = _job_recipients(job_id)
+        sent_count = sum(1 for r in recipients if _status(r.get('status')) == 'sent')
+        failed_count = sum(1 for r in recipients if _status(r.get('status')) == 'failed')
+        cancelled_count = sum(1 for r in recipients if _status(r.get('status')) == 'cancelled')
         
         report = {
             'jobId': job_id,
@@ -419,13 +424,8 @@ def _delete_job(job_id: str, request_id: str) -> Dict[str, Any]:
         # Delete recipients (optional - could be expensive for large jobs)
         try:
             recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
-            response = recipients_table.query(
-                KeyConditionExpression='jobId = :jid',
-                ExpressionAttributeValues={':jid': job_id}
-            )
-            
             with recipients_table.batch_writer() as batch:
-                for item in response.get('Items', []):
+                for item in _job_recipients(job_id):
                     batch.delete_item(Key={
                         'id': item.get('id', item.get('recipientId'))
                     })
