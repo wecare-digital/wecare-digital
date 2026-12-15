@@ -1,5 +1,5 @@
 import DataCoverageNotice from '../ui/DataCoverageNotice';
-import {recordCoverageState} from '../../lib/recordPresentation';
+import { resolveDataState, dataStateCopy, isRestrictedFailure } from '../../lib/dataState';
 /**
  * Distinguish LOADING / ERROR / EMPTY for a Service Operations data surface.
  *
@@ -34,6 +34,10 @@ interface ServiceDataStateProps {
   /** Shown as a non-blocking banner above children when results are known to be partial. */
   partial?: boolean;
   partialLabel?: string;
+  /** The rows shown are from an earlier read and the refresh failed. */
+  stale?: boolean;
+  /** The caller is known not to be permitted to read this data. */
+  restricted?: boolean;
   onRetry?: () => void;
   children: React.ReactNode;
 }
@@ -63,36 +67,43 @@ const failureCopy = ( f: ApiFailure ): { message: string; detail: string } => {
 const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   loading, failure, empty, emptyLabel = 'No results', emptyIcon = 'search',
   partial, partialLabel = 'Showing a partial result — more rows exist than are loaded.',
-  onRetry, children,
+  stale, restricted, onRetry, children,
 } ) => {
-  if ( loading ) {
+  const state = resolveDataState( {
+    loading, failure, rowCount: empty ? 0 : 1, coverage: partial ? 'partial' : 'complete', stale, restricted,
+  } );
+  if ( state === 'loading' ) {
     return (
-      <div role="status" aria-live="polite" style={{ display: 'flex', justifyContent: 'center', padding: '48px 24px' }}>
+      <div role="status" aria-live="polite" data-data-state="loading" style={{ display: 'flex', justifyContent: 'center', padding: '48px 24px' }}>
         <Spinner label="Loading records" />
       </div>
     );
   }
-  // Error takes precedence over empty: a failed load must NEVER read as "0 results".
-  if ( failure ) {
+  // A refused or failed read must NEVER read as "0 results".
+  if ( state === 'access-restricted' ) {
+    const copy = failure && isRestrictedFailure( failure ) ? failureCopy( failure ) : { message: dataStateCopy( state ).title, detail: dataStateCopy( state ).description };
+    return <div role="alert" data-data-state={state}><ErrorState state="access-restricted" message={copy.message} detail={copy.detail} /></div>;
+  }
+  if ( state === 'unavailable' && failure ) {
     const { message, detail } = failureCopy( failure );
     return (
-      <div role="alert">
+      <div role="alert" data-data-state={state}>
         <ErrorState message={message} detail={detail} onRetry={failure.retryable ? onRetry : undefined} />
       </div>
     );
   }
-  // Zero returned rows with incomplete coverage are not a confirmed empty collection.
-  const coverage = recordCoverageState(!empty, partial ? 'partial' : 'complete');
-  if ( coverage === 'incomplete' ) {
-    return <EmptyState icon={emptyIcon as any} title="Incomplete results" description={partialLabel}
-      action={onRetry ? {label:'Try again',onClick:onRetry} : undefined}/>;
+  if ( state === 'unavailable' ) {
+    // Zero rows from a partial or stale read are not a confirmed empty collection.
+    return <div data-data-state={state}><EmptyState icon={emptyIcon as any} title={stale ? 'Last results unavailable' : 'Incomplete results'} description={partialLabel}
+      action={onRetry ? {label:'Try again',onClick:onRetry} : undefined}/></div>;
   }
-  if ( coverage === 'empty' ) {
-    return <EmptyState icon={emptyIcon as any} title={emptyLabel} />;
+  if ( state === 'empty' ) {
+    return <div data-data-state={state}><EmptyState icon={emptyIcon as any} title={emptyLabel} /></div>;
   }
   return (
     <>
-      {coverage === 'partial' && <DataCoverageNotice message={partialLabel}/>}
+      {state === 'partial' && <DataCoverageNotice label={failure ? 'Partial results' : undefined} message={failure ? `${failureCopy( failure ).message}. ${partialLabel}` : partialLabel}/>}
+      {state === 'stale' && <DataCoverageNotice label="Earlier results" message={dataStateCopy( 'stale' ).description}/>}
       {children}
     </>
   );

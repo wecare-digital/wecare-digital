@@ -8,6 +8,7 @@ import { isPrimaryMenuActivation, takeCustomerMenuAction } from '../lib/customer
 import { menuAuthHref, resolveMenuNavigation } from '../lib/customerMenuDestination';
 import { PUBLIC_NAV_COLUMNS as COLUMNS, type NavLink } from '../lib/publicNavigation';
 import { rankMenuNavigation, groupNavigationResults, NAV_DISCOVERY, contentSearchText } from '../lib/navigationSearch';
+import { localSearchState } from '../lib/searchCoordinator';
 import SearchMatchText from './SearchMatchText';
 import { orderRequestMenuHref, takeOrderRequest } from '../lib/orderRequestSelection';
 import {
@@ -532,7 +533,7 @@ const Header: React.FC = () => {
                       <SearchResultArrow className="nav-result-arrow" />
                     </a>
                   ); } ) }</div> ) }
-                  { !filtered.length && <div className="nav-empty"><p>No matching page.</p></div> }
+                  { !filtered.length && <div className="nav-empty" data-data-state={ localSearchState( filtered.length, term ) }><p>No matching page.</p></div> }
                   </div>
                   <p className="nav-search-status" data-public-search-result-status="" role="status" aria-live="polite" aria-atomic="true">{ filtered.length } { filtered.length === 1 ? 'result' : 'results' }</p>
                 </>

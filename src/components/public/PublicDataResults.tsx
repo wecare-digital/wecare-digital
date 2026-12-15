@@ -1,5 +1,6 @@
 import DataCoverageNotice from '../ui/DataCoverageNotice';
-import {recordCoverageState, loadedPageWindow, recordSurfaceStyle} from '../../lib/recordPresentation';
+import {loadedPageWindow, recordSurfaceStyle} from '../../lib/recordPresentation';
+import {dataStateCopy, resolveDataState} from '../../lib/dataState';
 import React, {useState} from 'react';
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
@@ -15,6 +16,7 @@ export type PublishedResults =
   | {state:'empty'}
   | {state:'error';message:string}
   | {state:'unavailable';message:string}
+  | {state:'access-restricted';message?:string}
   | {state:'partial';message:string;records:PublishedRecord[]}
   | {state:'stale';message:string;records:PublishedRecord[]}
   | {state:'ready';records:PublishedRecord[]};
@@ -27,13 +29,13 @@ function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
   const [position,setPosition]=useState<{scope:string;page:number}>({scope:'',page:1});
   if(data.state==='unpublished') return <EmptyState icon="search" compact announce={false} title="No published data yet" description="The result layout is ready. Information will appear here after an approved data source is connected and validated." />;
   if(data.state==='loading') return <DataLoading label="Loading published results…" panel />;
-  if(data.state==='error'||data.state==='unavailable') return <EmptyState compact tone="error" title="Results unavailable" description={data.message} />;
-  if(data.state==='empty') return <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
+  if(data.state==='access-restricted') return <div data-public-data-results="" data-result-state="access-restricted"><EmptyState compact tone="error" title={dataStateCopy('access-restricted').title} description={data.message||dataStateCopy('access-restricted').description} /></div>;
+  if(data.state==='error'||data.state==='unavailable') return <div data-public-data-results="" data-result-state="unavailable"><EmptyState compact tone="error" title="Results unavailable" description={data.message} /></div>;
+  if(data.state==='empty') return <div data-public-data-results="" data-result-state="empty"><EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." /></div>;
   // A partial/stale response with zero rows cannot establish an empty dataset.
   const incomplete=data.state==='partial'||data.state==='stale';
-  if(!data.records.length) return recordCoverageState(false, data.state==='partial'?'partial':data.state==='stale'?'stale':'complete')==='incomplete'
-    ? <EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={'message' in data?data.message:''}/>
-    : <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
+  const resolved=resolveDataState({rowCount:data.records.length,coverage:data.state==='partial'?'partial':'complete',stale:data.state==='stale'});
+  if(resolved==='unavailable') return <div data-public-data-results="" data-result-state="unavailable"><EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={'message' in data?data.message:''}/></div>;
   const scope=JSON.stringify([title,...data.records.map(record=>record.id)]);
   const {pages,page:current,first,last}=loadedPageWindow(data.records.length,10,position.scope===scope?position.page:1);
   return <section aria-label={title+' results'} data-public-data-results="" data-result-state={data.state}>

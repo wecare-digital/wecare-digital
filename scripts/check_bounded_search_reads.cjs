@@ -36,7 +36,7 @@ const api=load('src/api/core.ts',reqs,async(url,init)=>{
   assert.equal(calls,count+1,'Write must not be silently cancelled or retried');assert.equal(r.failure.outcomeUnknown,true);assert.equal(r.failure.retryable,false);
   const src=read('src/components/workspace/messaging/Search.tsx');
   assert.ok(!src.includes('api.listMessages(')&&!src.includes('api.listContacts('),'No bulk client snapshots');
-  assert.ok(src.includes('listInboxMessagePage({channel:\'ALL\',limit:100')&&src.includes('api.searchContactsResult(query,30,run.controller.signal)'));
-  assert.ok(src.includes('History coverage is incomplete.')&&src.includes('run.controller.abort()'));
+  assert.ok(src.includes("listInboxMessagePage({channel:'ALL',limit:100")&&src.includes('api.searchContactsResult(query,30,signal)'));
+  assert.ok(src.includes('History coverage is incomplete.')&&src.includes('coordinator.cancel()'));
   console.log('Bounded search parser, safe read cancellation, timeout and uncertain write fixtures passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

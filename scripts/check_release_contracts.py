@@ -18,6 +18,7 @@ CHECKS = (
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
     "check_bounded_search_reads.cjs",
+    "check_unified_search_data_states.cjs",
     "check_workspace_data_presentation.mjs",
     "check_workspace_dialogs.mjs",
     "check_public_progress_contract.cjs",
