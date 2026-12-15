@@ -34,3 +34,5 @@ Blocked until the owner provides input:
 ---
 
 Lambda-only latest readback: 24 shared role functions remain at 06:28 UTC. Product-image-gen v181 and PSTN softphone v87 verified; preserve v180/v86. Production batch execution for bulk-job-create/docs-scraper was blocked; do not bypass. See pending audit.
+
+Latest Lambda-only readback 06:57 UTC: 54/72 functions off shared role, 18 pending. Six additional migrations verified (voice-aws, rcs-send, dlq-replay, outbound-sms, sms-aws, rcs-dlr); exact scopes and rollbacks recorded in pending audit. Bulk-worker production gate blocked; docs-scraper/bulk-job-create prior block unchanged. Service-api signer trust explicitly names the old role. Do not bypass execution restrictions or remove old role while needed for runtime or rollback.

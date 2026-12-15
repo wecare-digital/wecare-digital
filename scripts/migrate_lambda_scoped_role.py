@@ -157,6 +157,13 @@ MANIFEST: dict[str, dict] = {
     "wecare-push-notifications": {"verify_only": True, "probe": api_probe("/push/devices")},
     # Runtime-only role verified 15 Dec; no token mint or provider operation.
     "wecare-pstn-softphone": {"verify_only": True, "probe": api_probe("/pstn/session")},
+    # Already migrated; read-only verification only. Never exercise provider sends or replay.
+    "wecare-voice-aws": {"verify_only": True, "probe": api_probe("/voice-aws/calls")},
+    "wecare-rcs-send": {"verify_only": True, "probe": api_probe("/rcs/send")},
+    "wecare-dlq-replay": {"verify_only": True, "probe": api_probe("/dlq")},
+    "wecare-outbound-sms": {"verify_only": True, "probe": api_probe("/sms/send")},
+    "wecare-sms-aws": {"verify_only": True, "probe": api_probe("/sms-aws/templates")},
+    "wecare-rcs-dlr": {"verify_only": True, "probe": api_probe("/webhook/sinch-rcs")},
     # Verified runtime-only migrations on 15 Dec 2026. Never invoke scheduled cleanup,
     # provider writes or bulk control operations as probes. Positive acceptance is separate.
     "wecare-media-cleanup": {"verify_only": True, "probe": api_probe("/media/cleanup")},
@@ -352,7 +359,121 @@ def pstn_softphone_cases(policy: dict) -> list:
     return cases
 
 
+def communications_runtime_policy(fn: str, rcs_secret_arn: str = "") -> dict:
+    """Exact policies deployed 15 Dec 2026; no provider calls or writes for verification."""
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    queue = f"arn:aws:sqs:{REGION}:{ACCOUNT}:"
+    function = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
+    us_origin = f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"
+    india_origin = f"arn:aws:sms-voice:ap-south-1:{ACCOUNT}:sender-id/WCDIGI/IN"
+    if fn in ("wecare-rcs-send", "wecare-rcs-dlr"):
+        prefix = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-"
+        if not rcs_secret_arn.startswith(prefix) or any(ch in rcs_secret_arn for ch in "*?"):
+            raise ValueError("Exact RCS credential ARN required")
+    staff = ("StaffPoolAuthorisation", ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"], STAFF_POOL)
+    own_logs = ("OwnLogGroupOnly", ["logs:CreateLogStream", "logs:PutLogEvents"],
+                f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}:*")
+    xray = ("XRayWrite", ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "*")
+    failure = ("ExistingFailureDestination", ["sqs:SendMessage"], queue + "wecare-async-failure-destinations-dlq")
+    read_contact = ("ReadContact", ["dynamodb:GetItem"], table + "ContactsTable")
+    sms = [read_contact, ("ExistingUSOrigin", ["sms-voice:SendTextMessage"], us_origin),
+           ("ExistingIndiaSender", ["sms-voice:SendTextMessage"], india_origin)]
+    grants = {
+        "wecare-voice-aws": [
+            ("VoiceRecords", ["dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"], table + "VoiceAwsTable"),
+            read_contact, ("WriteTimelineBreadcrumb", ["dynamodb:PutItem"], table + "MessagesTable"),
+            ("ExistingOriginationOnly", ["sms-voice:SendVoiceMessage"], us_origin), staff, own_logs,
+            ("TraceWrite", ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "*")],
+        "wecare-rcs-send": [
+            ("RCSProviderCredential", ["secretsmanager:GetSecretValue"], rcs_secret_arn),
+            ("ContactPhoneLookup", ["dynamodb:Query"], table + "ContactsTable/index/phone-index"),
+            ("ChannelRead", ["dynamodb:Query"], table + "MessagesTable/index/channel-index"),
+            ("MessageRecord", ["dynamodb:PutItem"], table + "MessagesTable"),
+            failure, staff, own_logs, xray],
+        "wecare-dlq-replay": [
+            ("ReplayTrackingRows", ["dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"], table + "DLQMessagesTable"),
+            ("ProveInboxRecord", ["dynamodb:GetItem"], table + "MessagesTable"),
+            ("FindInboxRecord", ["dynamodb:Query"], table + "MessagesTable/index/whatsappMessageId-index"),
+            ("ExistingInboundDLQ", ["sqs:ReceiveMessage", "sqs:DeleteMessage"], queue + "stack-wecare-digital-inbound-dlq"),
+            ("ExistingBulkDLQ", ["sqs:ReceiveMessage", "sqs:DeleteMessage"], queue + "stack-wecare-digital-bulk-dlq"),
+            ("ExistingInboundReplayTarget", ["lambda:InvokeFunction"], function + "wecare-inbound-whatsapp:live"),
+            ("ExistingBulkReplayTarget", ["lambda:InvokeFunction"], function + "wecare-bulk-worker:live"),
+            staff, own_logs, xray],
+        "wecare-outbound-sms": sms + [
+            ("ReadRegisteredTemplate", ["dynamodb:Scan"], table + "DLTTemplates"),
+            ("CanonicalMessageWrite", ["dynamodb:PutItem"], table + "MessagesTable"),
+            own_logs, staff, xray],
+        "wecare-sms-aws": sms + [
+            ("ManageRegisteredTemplates", ["dynamodb:Scan", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"], table + "DLTTemplates"),
+            ("CanonicalMessageRecords", ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"], table + "MessagesTable"),
+            ("MessageChannelIndex", ["dynamodb:Query"], table + "MessagesTable/index/channel-index"),
+            failure, own_logs, staff, xray],
+        "wecare-rcs-dlr": [
+            ("ReadCallbackCredential", ["secretsmanager:GetSecretValue"], rcs_secret_arn),
+            ("ReceiptAndInboundRecords", ["dynamodb:UpdateItem", "dynamodb:PutItem"], table + "MessagesTable"),
+            ("ContactPhoneLookup", ["dynamodb:Query"], table + "ContactsTable/index/phone-index"),
+            ("ExistingAlertWorker", ["lambda:InvokeFunction"], function + "wecare-notification-worker:live"),
+            own_logs, xray],
+    }[fn]
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": sid, "Effect": "Allow", "Action": actions, "Resource": resource}
+        for sid, actions, resource in grants]}
+
+
+def communications_runtime_cases(fn: str, policy: dict) -> list:
+    """Exact allow/deny pairs; no live messages, DLQ replay or provider mutation."""
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    queue = f"arn:aws:sqs:{REGION}:{ACCOUNT}:"
+    function = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
+    us_origin = f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"
+    other_origin = f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-synthetic-fixture"
+    secret = next((x["Resource"] for x in policy["Statement"] if x["Sid"] in ("ReadCallbackCredential", "RCSProviderCredential")), "")
+    meta = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-Probe0"
+    unrelated = [("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/u/synthetic"),
+                 ("dynamodb:DeleteTable", table + "ContactsTable"),
+                 ("secretsmanager:GetSecretValue", meta)]
+    deny_sms = [("dynamodb:PutItem", table + "ContactsTable"), ("dynamodb:Scan", table + "ContactsTable"),
+                ("sms-voice:SendVoiceMessage", us_origin), ("sms-voice:SendTextMessage", other_origin),
+                ("lambda:InvokeFunction", function + "wecare-outbound-whatsapp:live")]
+    deny = {
+        "wecare-voice-aws": [
+            ("dynamodb:PutItem", table + "ContactsTable"), ("dynamodb:DeleteItem", table + "MessagesTable"),
+            ("dynamodb:DeleteTable", table + "VoiceAwsTable"), ("dynamodb:Scan", table + "ContactsTable"),
+            ("sms-voice:SendTextMessage", us_origin), ("sms-voice:SendVoiceMessage", other_origin),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/u/synthetic"),
+            ("secretsmanager:GetSecretValue", meta), ("lambda:InvokeFunction", function + "wecare-outbound-whatsapp:live")],
+        "wecare-rcs-send": unrelated + [
+            ("dynamodb:Scan", table + "MessagesTable"), ("dynamodb:DeleteItem", table + "MessagesTable"),
+            ("dynamodb:GetItem", table + "ContactsTable"), ("secretsmanager:PutSecretValue", secret),
+            ("sqs:ReceiveMessage", queue + "wecare-async-failure-destinations-dlq"),
+            ("lambda:InvokeFunction", function + "wecare-outbound-whatsapp:live")],
+        "wecare-dlq-replay": unrelated + [
+            ("sqs:ReceiveMessage", queue + "stack-wecare-digital-bulk-queue"),
+            ("sqs:PurgeQueue", queue + "stack-wecare-digital-inbound-dlq"),
+            ("sqs:SendMessage", queue + "stack-wecare-digital-inbound-dlq"),
+            ("dynamodb:DeleteItem", table + "MessagesTable"), ("dynamodb:Scan", table + "MessagesTable"),
+            ("lambda:InvokeFunction", function + "wecare-bulk-worker"),
+            ("lambda:InvokeFunction", function + "wecare-outbound-whatsapp:live")],
+        "wecare-outbound-sms": unrelated + deny_sms + [
+            ("dynamodb:DeleteItem", table + "MessagesTable"), ("dynamodb:PutItem", table + "DLTTemplates")],
+        "wecare-sms-aws": unrelated + deny_sms + [
+            ("dynamodb:Scan", table + "MessagesTable"), ("sqs:ReceiveMessage", queue + "wecare-async-failure-destinations-dlq"),
+            ("mobiletargeting:CreateSmsTemplate", f"arn:aws:mobiletargeting:ap-south-1:{ACCOUNT}:templates/synthetic/SMS")],
+        "wecare-rcs-dlr": unrelated + [
+            ("dynamodb:DeleteItem", table + "MessagesTable"), ("dynamodb:Scan", table + "MessagesTable"),
+            ("dynamodb:PutItem", table + "ContactsTable"), ("secretsmanager:PutSecretValue", secret),
+            ("lambda:InvokeFunction", function + "wecare-notification-worker"),
+            ("lambda:InvokeFunction", function + "wecare-outbound-whatsapp:live")],
+    }[fn]
+    allowed = [(action, row["Resource"].replace(":*", ":log-stream:probe"), True)
+               for row in policy["Statement"] for action in row["Action"]]
+    return allowed + [(action, resource, False) for action, resource in deny]
+
+
 def policy_for(fn: str) -> dict:
+    if fn in ("wecare-voice-aws", "wecare-rcs-send", "wecare-dlq-replay", "wecare-outbound-sms", "wecare-sms-aws", "wecare-rcs-dlr"):
+        secret_arn = session.client("secretsmanager").describe_secret(SecretId="wecare/sinch/rcs")["ARN"] if fn in ("wecare-rcs-send", "wecare-rcs-dlr") else ""
+        return communications_runtime_policy(fn, secret_arn)
     if fn == "wecare-pstn-softphone":
         metadata = session.client("secretsmanager").describe_secret(SecretId="wecare/plivo/api")
         return pstn_softphone_policy(metadata["ARN"], metadata["KmsKeyId"])
@@ -446,6 +567,18 @@ def verify_deployed(fn: str) -> bool:
     doc = iam.get_role_policy(RoleName=name, PolicyName=expected_name)["PolicyDocument"]
     if doc != policy_for(fn):
         return False
+    if fn in ("wecare-voice-aws", "wecare-rcs-send", "wecare-dlq-replay", "wecare-outbound-sms", "wecare-sms-aws", "wecare-rcs-dlr"):
+        for action, resource, allowed in communications_runtime_cases(fn, doc):
+            response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                      ResourceArns=[resource])
+            decisions = response.get("EvaluationResults", [])
+            if (response.get("IsTruncated") or len(decisions) != 1
+                    or decisions[0].get("EvalActionName") != action
+                    or decisions[0].get("EvalResourceName") != resource
+                    or decisions[0].get("MissingContextValues")
+                    or decisions[0].get("EvalDecision") not in (("allowed",) if allowed else ("implicitDeny", "explicitDeny"))):
+                return False
+        return cfg.get("CodeSha256") == current.get("CodeSha256")
     if fn == "wecare-pstn-softphone":
         for action, resource, allowed, context in pstn_softphone_cases(doc):
             response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
