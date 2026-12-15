@@ -223,7 +223,7 @@ export default function PublicDesignReference() {
 
         <section className="reference-section" aria-labelledby="ref-brand-eyebrow-title">
           <h3 id="ref-brand-eyebrow-title">Unified eyebrow and hero identity</h3>
-          <p>Existing BrandMark, dual-tone publisher attribution, finite entrance and Home's four-slot rotation.</p>
+          <p>Existing BrandMark, dual-tone publisher attribution, finite entrance and Home&apos;s four-slot rotation.</p>
           <div><BrandBadge label="Geography by WECARE.DIGITAL" publisher /></div>
           <div><BrandBadge label="Jan Suvidha by WECARE.DIGITAL" publisher /></div>
           <div><BrandBadge label="Customer account" publisher /></div>
