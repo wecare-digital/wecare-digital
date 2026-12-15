@@ -84,11 +84,17 @@ The structural source census runs with the existing public-experience checks and
 
 ## Interaction and data closure continuation
 
-The #3381 exact CI census reported 385 TSX/JSX files, 22 native forms, 20 with lexical frame coverage, 51 frame occurrences, and two candidates. Resolve the two candidates with explicit narrow navigation/search exceptions: the V14 rail retains its compact horizontal geometry and the native article search keeps its search-field skin; actual article matching results use the shared perimeter during archive retrieval. Re-run the structural census on the exact change, and distinguish lexical coverage and exceptions from runtime composition.
+The #3381 exact CI census reported 385 TSX/JSX files, 22 native forms, 20 with lexical frame coverage, 51 frame occurrences, and two candidates. Resolve the two candidates with explicit narrow navigation/search exceptions: the V14 rail retains its compact horizontal geometry and the native article search keeps its search-field skin; article matching results use ordinary shared search rows and announce archive retrieval without a perimeter. Re-run the structural census on the exact change, and distinguish lexical coverage and exceptions from runtime composition.
 
 The existing async mutation wrapper now claims its operation before calling it, rejects overlapping submissions, keeps processing through an attempted reset, and permits explicit retry only after failure. This is a local single-flight guard, not backend idempotency or confirmation of provider outcomes. Latest-request presentation semantics for other hooks remain intact. Service zero-row partial responses are incomplete, not confirmed empty; public published records show page ranges and essential supplied provenance outside disclosures. The WS customer directory uses the shared metric grid and discards superseded directory reads; loaded counts are not global totals. Orders explicitly label loaded-scope search when a cursor remains. Invoice display uses each stored currency's standard precision, without changing stored amounts or payment logic. Shared popover Escape consumes the key before subsequent window listeners.
 
 Still open: authoritative owner-scoped server search and cursor/coverage contracts, validation and idempotency per mutating service, live provider and ownership acceptance, V15 charts/maps/export rights, broader composite migration, overlay stack parity across legacy surfaces, exact deployment QA and manual device/accessibility. No new design palette, motion or infrastructure.
+
+## Owner correction: scope the section perimeter to real tasks
+
+The animated outer perimeter belongs to Auth/OTP, customer details and registration, request/application/appointment forms, owner-verified Vault file actions, checkout/payment/recovery and actual staff input or submission tasks. Do not frame articles, navigation, search results, directories, read-only reporting or reference panels simply for compliance. The V14 rail and native blog/article searches are explicit nontransactional form exceptions. Their focus indicators and loading/status announcements remain. The previous broad perimeter rollout is superseded by this narrower rule; existing ordinary card borders are not prohibited.
+
+Header, Workspace search, article matching results and V14 local results now share semantic title, detail, row and status roles, based on the existing responsive menu typography tokens (19px desktop title, 14px description; responsive variants are inherited). Use literal match emphasis, natural wrapping, pale-lime hover/selection and the existing keyboard/forced-colour focus rules. No changes to result ranking, source permissions or search coverage.
 
 ## Regenerate visual QA on demand
 

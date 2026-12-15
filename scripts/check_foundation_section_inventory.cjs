@@ -17,18 +17,9 @@ const reviewed=[
 'src/components/orders/SubmitRequestForm.tsx',
 'src/components/orders/RequestApplication.tsx',
 'src/components/public/AppointmentPlanner.tsx',
-'src/components/SearchModal.tsx',
-'src/components/BlogSearch.tsx',
-'src/pages/post/[slug].tsx',
-'src/components/ws/customers/CustomerList.tsx',
-'src/components/public/PublicControlShelf.tsx',
 'src/components/ElsewhereTravelAssistant.tsx',
-'src/components/public/PublicDataResults.tsx',
-'src/components/service/ServiceDataState.tsx',
 'src/components/workspace/service/RequestWorkspace.tsx',
 'src/components/workspace/service/WebsiteDropDocsOrders.tsx',
-'src/components/workspace/service/RequestDropDocsIndex.tsx',
-'src/components/workspace/service/CustomerDropDocs.tsx',
 'src/components/workspace/whatsapp/subscribe-settings.tsx',
 'src/components/workspace/pay/VaultWorkbench.tsx',
 'src/components/ws/customers/CustomerEditor.tsx',
@@ -83,7 +74,9 @@ function check(json=false){
  for(const file of reviewed)assert.ok(frameFiles.has(file),file+': reviewed task frame is missing');
  assert.deepEqual(violations,[],'Task frames must be valid whole-section decoration');
  const candidates=forms.filter(row=>!row.covered&&!row.exemption);
- const reviewedSearchExceptions=new Set(['src/components/public/PublicControlShelf.tsx','src/pages/post/[slug].tsx']);
+ const unframedSurfaces=new Set(["src/components/SearchModal.tsx","src/components/BlogSearch.tsx","src/pages/post/[slug].tsx","src/components/ws/customers/CustomerList.tsx","src/components/public/PublicControlShelf.tsx","src/components/public/PublicDataResults.tsx","src/components/service/ServiceDataState.tsx","src/components/workspace/service/RequestDropDocsIndex.tsx","src/components/workspace/service/CustomerDropDocs.tsx","src/components/workspace/pay/PaymentFramework.tsx"]);
+ for(const file of unframedSurfaces)assert.ok(!frameFiles.has(file),file+': read-only and search surfaces must not acquire transactional frames');
+ const reviewedSearchExceptions=new Set(['src/components/public/PublicControlShelf.tsx','src/pages/post/[slug].tsx','src/components/BlogSearch.tsx']);
  for(const file of reviewedSearchExceptions)assert.ok(forms.some(row=>row.file===file&&!row.covered&&row.exemption),file+': compact search exception must be documented');
  // Existing PR workflow already verifies HEAD's first parent against BASE_SHA.
  // Compare lexical misses per changed source, not a stale repository-wide count.

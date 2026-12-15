@@ -60,10 +60,11 @@ The CTA role applies to actions with visible text. When measuring the first acti
 | Appointment | Planner, parent grid, policy content | 720px where available; planner perimeter only, knowledge rail stays separate |
 | Legal acceptance | Existing checkout/request acceptance step | 720px available; perimeter suppressed inside a framed task |
 | Specialist | Elsewhere Travel Assistant; four Green Ledger input tools | Shared perimeter; existing 940px travel and full-content tool measures; synchronous tools do not animate |
-| Staff and data | Customer editors, Vault workbench and WS Vault, payment framework, inbox composer, workspace search, public result and service data sections | Shared inside-edge perimeter where space is tight; preserve functional controls and authorization |
+| Staff tasks | Customer editors, Vault workbench and WS Vault, inbox composer | Shared perimeter for actual task/input surfaces; preserve authorization |
+| Search and read-only data | Workspace search, public results, service data states, payment framework reference, customer directory | Ordinary shared typography, rows, cards and status feedback; no animated task perimeter |
 | Functional exceptions | Orders history, Vault payment options, maps, policy contents, product/result cards, native/provider controls, menus, unreviewed Workspace dashboards | Preserve approved role-specific surfaces and widths |
 
-| Additional staff and search | Request Workspace, document register and review, Subscribe settings, Blog/Shop search, V14 local results | Existing panel/field roles, shared inside-edge perimeter, genuine retrieval only |
+| Additional staff tasks and discovery | Request response and lookup forms, Drop Docs review, Subscribe settings; Blog/Shop and V14 search | Perimeter on actionable forms only; unframed discovery and record lists |
 
 Approved spacing: 24px desktop, 16px mobile/coarse-pointer/fold, 12px below 360px, within the established maximum task measure. No duplicate nested padding or animated input outlines. The current structural source census is available through `node scripts/check_foundation_section_inventory.cjs --json`.
 
