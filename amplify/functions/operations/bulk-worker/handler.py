@@ -73,17 +73,20 @@ def handler(event, context):
         body = event if isinstance(event, dict) else json.loads(event)
         return _process_job(body, request_id)
 
+    # The live mapping does not enable ReportBatchItemFailures. Raise on a failed
+    # record so SQS retries/redrives the batch; an HTTP-shaped error would ACK it.
+    # Recipient claims make successful chunks safe to replay. Never re-send rows
+    # in the uncertain 'sending' state automatically.
     results = []
     for record in records:
-        try:
-            body = json.loads(record.get('body', '{}'))
-            result = _process_job(body, request_id)
-            results.append(result)
-        except Exception as e:
-            logger.error(f'[{request_id}] Error processing record: {e}')
-            results.append({'error': str(e)})
-
-    return {'statusCode': 200, 'body': json.dumps({'processed': len(results), 'results': results})}
+        body = json.loads(record.get('body', '{}'))
+        if not isinstance(body, dict) or not body.get('jobId'):
+            raise ValueError('Invalid bulk queue record')
+        result = _process_job(body, request_id)
+        if result.get('error'):
+            raise RuntimeError('Bulk queue record could not be processed')
+        results.append(result)
+    return {'processed': len(results), 'results': results}
 
 
 def _process_job(body: Dict, request_id: str) -> Dict:
@@ -102,7 +105,7 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     recipients_table = dynamodb.Table(BULK_RECIPIENTS_TABLE)
     contacts_table = dynamodb.Table(CONTACTS_TABLE)
 
-    job = jobs_table.get_item(Key={'id': job_id}).get('Item')
+    job = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item')
     if not job:
         return {'error': f'Job {job_id} not found'}
     status = bulk_jobs.norm(job.get('status'))
@@ -127,7 +130,7 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     halted = ''
     latest = job
     for rid in ids:
-        current = bulk_jobs.norm(jobs_table.get_item(Key={'id': job_id}).get('Item', {}).get('status'))
+        current = bulk_jobs.norm(jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {}).get('status'))
         if current not in bulk_jobs.JOB_RUNNABLE:
             halted = current
             break
