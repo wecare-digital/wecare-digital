@@ -40,7 +40,7 @@ qa_read_jobs() {
 # site under test. Wait up to 20 minutes for PENDING/PROVISIONING/RUNNING jobs, then pin the
 # newest successful job. The identity preflight below still fails closed on any mismatch.
 for qa_wait in $(seq 1 60); do
-  qa_busy="$(aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 10 --query "length(jobSummaries[?status=='PENDING' || status=='PROVISIONING' || status=='RUNNING'])" --output text)"
+  qa_busy="$(aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-results 10 --no-paginate --query "length(jobSummaries[?status=='PENDING' || status=='PROVISIONING' || status=='RUNNING'] || \`[]\`)" --output text)"
   [[ "$qa_busy" == 0 ]] && break
   printf 'QA_WAIT deploy_in_progress=%s attempt=%s\n' "$qa_busy" "$qa_wait"
   sleep 20
