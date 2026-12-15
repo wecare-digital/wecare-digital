@@ -334,7 +334,7 @@ export default function SubscribeSettings () {
       <p>{ status ? ( keywordText || 'No saved keywords' ) : 'Launch status unavailable.' }</p>
     </section>
 
-    <form onSubmit={ saveMessages } style={ card } aria-label="Subscribe messages">
+    <form onSubmit={ saveMessages } style={ {...card,border:0,padding:undefined} } data-public-task-frame={messagesSaving?'checking':'idle'} data-public-task-frame-spacing="roomy" aria-label="Subscribe messages">
       <strong>What the customer sees</strong>
       <p style={ { fontSize: 13 } }>
         Opening message and button (the customer is “Returning” when a saved address exists), then the screens Subscribe → Address → Review → Subscribed.
@@ -365,7 +365,7 @@ export default function SubscribeSettings () {
     <div style={ card } aria-label="Customer consent lookup">
       <strong>Customer consent lookup</strong>
       <p style={ { fontSize: 13 } }>Controlled QA and support. Operator or Admin only.</p>
-      <form onSubmit={ searchCustomers }>
+      <form onSubmit={ searchCustomers } data-public-task-frame={searchingCustomers?'checking':'idle'} data-public-task-frame-spacing="roomy">
         <WorkspaceSearchField label="Find customer" value={ customerQuery } style={ { marginBottom: 8 } }
           onChange={ query => { setCustomerQuery( query ); setSelectedContact( null ); setCustomerMatches( [] ); setCustomerSearchMessage( '' ); } } />
         <Button variant="secondary" size="sm" type="submit" disabled={ searchingCustomers || !customerQuery.trim() }>{ searchingCustomers ? 'Searching…' : 'Search customers' }</Button>

@@ -115,7 +115,7 @@ export default function CustomerDropDocs() {
         <Button variant="secondary" size="sm" icon="refresh" onClick={() => { void refresh(); }} disabled={loading}>Refresh submissions</Button>
       </header>
 
-      <section className="cdd-panel" aria-label="Live Drop Docs price and payable amount">
+      <section className="cdd-panel" data-public-task-frame={priceLoading?'checking':'idle'} aria-label="Live Drop Docs price and payable amount">
         <h2>Live customer amount</h2>
         <div className="cdd-prices">
           <div><small>Catalog price (one service)</small><strong>{priceLoading ? 'Loading…' : live ? money(price.paise) : 'Unavailable'}</strong></div>

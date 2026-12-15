@@ -44,7 +44,7 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/wor
     setPage(null); setState('loading'); setCursor(undefined); setChannel(next);
   };
   const go = (next?: string) => { setPage(null); setState('loading'); setCursor(next); };
-  return <section className="request-dd-index" aria-label="Cross-order Drop Docs register">
+  return <section className="request-dd-index" data-public-task-frame={state === 'loading'?'checking':'idle'} data-public-task-frame-spacing="roomy" aria-label="Cross-order Drop Docs register">
     <h2>Customer files across orders</h2>
     <p>Browse recorded paid customer uploads by channel. This register lists metadata only. Use the existing order-specific review below to verify and access a file. The index is paginated, not date-sorted.</p>
     <nav aria-label="Upload channel">
@@ -73,7 +73,7 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/wor
       </nav>
     </>}
     <style jsx>{`
-      .request-dd-index{min-width:0;display:grid;gap:12px;padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+      .request-dd-index{min-width:0;display:grid;gap:var(--space-4);background:var(--surface)}
       .request-dd-index h2,.request-dd-index p{margin:0}
       .request-dd-index nav{display:flex;flex-wrap:wrap;gap:8px}
       small{display:block;color:var(--text-muted);margin-top:4px}

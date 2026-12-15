@@ -16,6 +16,7 @@ export default function WebsiteDropDocsOrders () {
   const [page, setPage] = React.useState<api.DropDocsOrderPage | null>( null );
   const [loading, setLoading] = React.useState( false );
   const [saving, setSaving] = React.useState( false );
+  const [downloading, setDownloading] = React.useState( false );
   const [error, setError] = React.useState( '' );
   const [reply, setReply] = React.useState( '' );
   const replyKey = React.useRef<{ text: string; id: string } | null>( null );
@@ -39,10 +40,14 @@ export default function WebsiteDropDocsOrders () {
 
   async function download ( id: string ) {
     if ( saving || loading ) return;
-    const result = await api.getWebsiteDropDocsDownload( id );
-    if ( result.ok && result.data.contract === api.WEBSITE_DROP_DOCS_CONTRACT && result.data.url )
-      void openExternal( result.data.url );
-    else toast.error( 'Private document download unavailable' );
+    if ( downloading ) return;
+    setDownloading( true );
+    try {
+      const result = await api.getWebsiteDropDocsDownload( id );
+      if ( result.ok && result.data.contract === api.WEBSITE_DROP_DOCS_CONTRACT && result.data.url )
+        void openExternal( result.data.url );
+      else toast.error( 'Private document download unavailable' );
+    } finally { setDownloading( false ); }
   }
 
   async function review ( id: string, status: 'approved' | 'rejected' ) {
@@ -74,7 +79,7 @@ export default function WebsiteDropDocsOrders () {
     } finally { setSaving( false ); }
   }
 
-  return <section className="website-dd" aria-label="Website Drop Docs by order">
+  return <section className="website-dd" data-public-task-frame={ loading || saving || downloading ? 'checking' : 'idle' } data-public-task-frame-spacing="roomy" aria-label="Website Drop Docs by order">
     <h2>Website Drop Docs</h2>
     { feedback }
     <p>Search by the existing order number. Only verified paid website files and published customer responses are shown.</p>
@@ -116,11 +121,11 @@ export default function WebsiteDropDocsOrders () {
       </form> }
     </> }
     <style jsx>{`
-      .website-dd{display:grid;gap:12px;padding:18px;background:var(--surface);border-radius:12px}
+      .website-dd{display:grid;gap:var(--space-4);min-width:0;background:var(--surface)}
       .website-dd h2,.website-dd h3,.website-dd p{margin:0}
-      .website-dd form,.website-dd label,.website-dd article{display:grid;gap:8px;min-width:0}
-      .website-dd input,.website-dd textarea{border:0;border-radius:6px;background:var(--bg-secondary);color:var(--text);padding:12px;font:inherit;width:100%;box-sizing:border-box}
-      .website-dd input:focus-visible,.website-dd textarea:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      .website-dd form,.website-dd article{display:grid;gap:var(--space-3);min-width:0}
+      .website-dd form{margin-block:var(--space-2)}
+      .website-dd :is(input,textarea){min-width:0;width:100%;box-sizing:border-box}
       .website-dd article{padding:12px;background:var(--bg-secondary);border-radius:6px;overflow-wrap:anywhere}
       .website-dd small{color:var(--text-muted)}
       .website-dd .actions{display:flex;flex-wrap:wrap;gap:8px}
