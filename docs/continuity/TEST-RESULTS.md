@@ -54,3 +54,9 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 ## Scheduled messages scoped runtime and QA gate
 - Production alias v105 to v106: unchanged code, exact function-owned role, 20 IAM simulation groups passed and six candidate plus six live probes passed. Internal status-index read returned an empty synthetic result; anonymous and invalid-token API-shaped requests denied. Both existing failure queues retained, no live send or customer mutation.
 - PR #3345: exact Home build-identity classification, source/template digest parity, shell syntax and full release regression passed. Live QA stack update completed with only the QA project BuildSpec changed (no replacement, no IAM changes). #1500 and #1501 exact-revision Cloud QA each 12/12 using the previous runner. New runner cloud acceptance still needs its first stable exact-release run.
+
+## Push role and deployed Cloud QA runner — 2026-12-15
+- Push v103: 19/19 allow/deny simulations; 3/3 candidate and 3/3 live denial probes; unchanged code, preserved DLQ, rollback v102. Authenticated acceptance remains open.
+- #3354: nine deployment-selection fixtures passed; required CI and CodeQL analyses succeeded. CloudFormation UPDATE_COMPLETE and live BuildSpec digest matched. Full end-to-end QA for this runner on a stable new revision remains pending.
+- #1504 Cloud QA 12/12, 39/39 public HTTP, 38/38 browser; newer deployments are not covered.
+- SEO and QA Scheduler target and unrelated-resource simulations passed (2 allows, 2 denies).
