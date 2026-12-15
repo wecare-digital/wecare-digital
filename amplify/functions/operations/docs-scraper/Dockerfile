@@ -7,9 +7,10 @@
 # The generic Playwright image includes unused browser engines and multimedia
 # packages. Use a smaller supported Debian/Python base and install only
 # Chromium's headless shell and its required native dependencies.
-# Debian 13 (trixie): Debian 12 (bookworm) carried 12 HIGH OS findings in the ECR scan
-# (krb5, sqlite3, libfontenc) with no bookworm fix (15 Dec 2026).
-FROM python:3.12-slim-trixie
+# Stays on Debian 12 (bookworm). Debian 13 (trixie) was tried on 15 Dec 2026: it removes the
+# krb5/glib findings but adds util-linux, cups and sqlite HIGH CVEs, and the ECR scan rated it
+# 17 HIGH against bookworm's 12, so the release scan gate refused it (build b35).
+FROM python:3.12-slim-bookworm
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PYTHONDONTWRITEBYTECODE=1 \
