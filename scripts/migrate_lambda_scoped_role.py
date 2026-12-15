@@ -127,6 +127,21 @@ MANIFEST: dict[str, dict] = {
         {"Sid": "InvoicesByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
         STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils middleware/response/logging/privacy/
+    # message_store. require_auth on API events; ContactsTable get_item; SES send_email from
+    # noreply@wecare.digital (domain identity, default configuration set wecare-digital);
+    # put_message writes the canonical MessagesTable. No S3, secrets, SQS, Lambda invoke, DLQ,
+    # async destination or event-source mapping.
+    "wecare-outbound-email": {"statements": [
+        {"Sid": "ContactRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
+        {"Sid": "MessageWrite", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "SesSendDomainIdentity", "Effect": "Allow", "Action": ["ses:SendEmail"],
+         "Resource": f"arn:aws:ses:{REGION}:{ACCOUNT}:identity/wecare.digital"},
+        {"Sid": "SesSendConfigurationSet", "Effect": "Allow", "Action": ["ses:SendEmail"],
+         "Resource": f"arn:aws:ses:{REGION}:{ACCOUNT}:configuration-set/wecare-digital"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/email/send")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
