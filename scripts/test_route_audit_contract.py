@@ -24,6 +24,33 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_pstn_softphone_policy_is_exact_and_conditioned(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                   and n.name in ("pstn_softphone_policy", "pstn_softphone_cases")]
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-fixture"}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<pstn-scoped-policy>", "exec"), ns)
+        secret = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/plivo/api-AbCdEf"
+        key = "arn:aws:kms:us-east-1:123456789012:key/fixture"
+        policy = ns["pstn_softphone_policy"](secret, key)
+        st = {x["Sid"]: x for x in policy["Statement"]}
+        self.assertEqual(set(st), {"SoftphoneSessions", "PlivoSecretRead", "PlivoSecretDecrypt", "StaffAuth", "OwnLogs"})
+        self.assertEqual(st["PlivoSecretRead"]["Resource"], secret)
+        self.assertEqual(st["PlivoSecretRead"]["Action"], ["secretsmanager:GetSecretValue"])
+        self.assertEqual(st["PlivoSecretRead"]["Condition"], {"Bool": {"aws:SecureTransport": "true"}})
+        self.assertEqual(st["PlivoSecretDecrypt"]["Action"], ["kms:Decrypt"])
+        self.assertEqual(st["PlivoSecretDecrypt"]["Resource"], key)
+        self.assertEqual(st["PlivoSecretDecrypt"]["Condition"]["StringEquals"]["kms:EncryptionContext:SecretARN"], secret)
+        self.assertEqual(st["SoftphoneSessions"]["Action"], ["dynamodb:GetItem", "dynamodb:PutItem"])
+        cases = ns["pstn_softphone_cases"](policy)
+        self.assertEqual(len(cases), 17)
+        self.assertEqual(sum(row[2] for row in cases), 8)
+        self.assertTrue(all(len(row[3]) == 4 for row in cases))
+        self.assertIn('"wecare-pstn-softphone": {"verify_only": True', source)
+        with self.assertRaises(ValueError):
+            ns["pstn_softphone_policy"](secret + "*", key)
+
     def test_retention_preserves_documented_rollback_chain(self):
         import re
         root = Path(__file__).resolve().parents[1]

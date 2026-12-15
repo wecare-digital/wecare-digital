@@ -66,3 +66,6 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 - Razorpay provider read-only verified 5/5 captured, INR 353.44, no refunds or corresponding internal payment/attempt binding; resolution and sandbox callbacks remain open.
 - Version retention is a preliminary non-deleting inventory; 72/72 reads completed in separate bounded batches.
 - #3360 deployed digest readback passed; current exact-revision Cloud QA and fresh GET backup/restore remain open.
+
+## 2026-12-15 Lambda-only migration evidence
+- PSTN softphone v87: exact policy 17/17 (8 allow, 9 deny); candidate and live missing/invalid-auth 401, 4/4; unchanged code; rollback v86 exists. No provider invocation or browser token creation. Product-image-gen v181 verified concurrently, rollback v180 exists (#3380). 24 shared-role functions remain.

@@ -155,6 +155,8 @@ MANIFEST: dict[str, dict] = {
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
     # Push provider is not configured; do not activate token writes or SNS publishing.
     "wecare-push-notifications": {"verify_only": True, "probe": api_probe("/push/devices")},
+    # Runtime-only role verified 15 Dec; no token mint or provider operation.
+    "wecare-pstn-softphone": {"verify_only": True, "probe": api_probe("/pstn/session")},
     # Verified runtime-only migrations on 15 Dec 2026. Never invoke scheduled cleanup,
     # provider writes or bulk control operations as probes. Positive acceptance is separate.
     "wecare-media-cleanup": {"verify_only": True, "probe": api_probe("/media/cleanup")},
@@ -300,7 +302,60 @@ def reviewed_runtime_policy(fn: str, meta_secret_arn: str = "") -> dict:
     return {"Version": "2012-10-17", "Statement": grants}
 
 
+def pstn_softphone_policy(secret_arn: str, kms_arn: str) -> dict:
+    """Reviewed live policy. Secret metadata only; no secret-value reads for verification."""
+    prefix = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/plivo/api-"
+    key_prefix = f"arn:aws:kms:{REGION}:{ACCOUNT}:key/"
+    if (not secret_arn.startswith(prefix) or not kms_arn.startswith(key_prefix)
+            or any(ch in secret_arn + kms_arn for ch in "*?")):
+        raise ValueError("Exact Plivo secret and key ARNs required")
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "SoftphoneSessions", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PstnSoftphoneSessions"},
+        {"Sid": "PlivoSecretRead", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": secret_arn, "Condition": {"Bool": {"aws:SecureTransport": "true"}}},
+        {"Sid": "PlivoSecretDecrypt", "Effect": "Allow", "Action": ["kms:Decrypt"], "Resource": kms_arn,
+         "Condition": {"StringEquals": {"kms:ViaService": f"secretsmanager.{REGION}.amazonaws.com",
+                                        "kms:CallerAccount": ACCOUNT, "kms:EncryptionContext:SecretARN": secret_arn}}},
+        {"Sid": "StaffAuth", "Effect": "Allow", "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"],
+         "Resource": STAFF_POOL},
+        {"Sid": "OwnLogs", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+         "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-pstn-softphone:*"},
+    ]}
+
+
+def pstn_softphone_cases(policy: dict) -> list:
+    """Supply all condition context; vary one condition at a time for deny cases."""
+    st = {row["Sid"]: row for row in policy["Statement"]}
+    secret = st["PlivoSecretRead"]["Resource"]
+    key = st["PlivoSecretDecrypt"]["Resource"]
+    table = st["SoftphoneSessions"]["Resource"]
+    other_secret = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-Probe0"
+    def context(service=f"secretsmanager.{REGION}.amazonaws.com", secret_arn=secret, transport="true"):
+        return [{"ContextKeyName": k, "ContextKeyValues": [v], "ContextKeyType": t}
+                for k, v, t in (("aws:SecureTransport", transport, "boolean"), ("kms:ViaService", service, "string"),
+                               ("kms:CallerAccount", ACCOUNT, "string"), ("kms:EncryptionContext:SecretARN", secret_arn, "string"))]
+    default = context()
+    cases = [(action, row["Resource"].replace(":*", ":log-stream:probe"), True, default)
+             for row in st.values() for action in row["Action"]]
+    cases += [
+        ("secretsmanager:PutSecretValue", secret, False, default),
+        ("secretsmanager:GetSecretValue", other_secret, False, default),
+        ("kms:Decrypt", key, False, context(secret_arn=other_secret)),
+        ("kms:Decrypt", key, False, context(service=f"s3.{REGION}.amazonaws.com")),
+        ("secretsmanager:GetSecretValue", secret, False, context(transport="false")),
+        ("dynamodb:DeleteItem", table, False, default),
+        ("dynamodb:Scan", table, False, default),
+        ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/u/synthetic", False, default),
+        ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live", False, default),
+    ]
+    return cases
+
+
 def policy_for(fn: str) -> dict:
+    if fn == "wecare-pstn-softphone":
+        metadata = session.client("secretsmanager").describe_secret(SecretId="wecare/plivo/api")
+        return pstn_softphone_policy(metadata["ARN"], metadata["KmsKeyId"])
     if fn in REVIEWED_RUNTIME_SCOPES:
         arn = "" if fn == "wecare-bulk-job-control" else session.client("secretsmanager").describe_secret(
             SecretId="wecare/meta-system-user-token")["ARN"]
@@ -391,6 +446,19 @@ def verify_deployed(fn: str) -> bool:
     doc = iam.get_role_policy(RoleName=name, PolicyName=expected_name)["PolicyDocument"]
     if doc != policy_for(fn):
         return False
+    if fn == "wecare-pstn-softphone":
+        for action, resource, allowed, context in pstn_softphone_cases(doc):
+            response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                      ResourceArns=[resource], ContextEntries=context)
+            decisions = response.get("EvaluationResults", [])
+            if (response.get("IsTruncated") or len(decisions) != 1
+                    or decisions[0].get("EvalActionName") != action
+                    or decisions[0].get("EvalResourceName") != resource
+                    or decisions[0].get("MissingContextValues")
+                    or decisions[0].get("EvalDecision") not in (("allowed",) if allowed else ("implicitDeny", "explicitDeny"))):
+                return False
+        return (cfg.get("CodeSha256") == current.get("CodeSha256")
+                and cfg.get("Environment", {}).get("Variables", {}).get("PSTN_BROWSER_ROUTING_ENABLED", "false").lower() == "false")
     for statement in doc["Statement"]:
         actions = statement["Action"]
         actions = actions if isinstance(actions, list) else [actions]
