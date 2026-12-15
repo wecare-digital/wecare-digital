@@ -136,6 +136,10 @@ const loadedMoney={exports:{}};
 vm.runInNewContext(esbuild.transformSync(read('src/lib/money.ts'),{loader:'ts',format:'cjs',target:'es2022'}).code,{module:loadedMoney,exports:loadedMoney.exports,Intl,Number},{timeout:4000});
 check(loadedMoney.exports.formatPaiseINR(0,'INR')==='₹0.00' && loadedMoney.exports.formatPaiseINR(Number.MAX_SAFE_INTEGER+1,'INR')==='' && loadedMoney.exports.formatPaiseINR(100,'USD')==='', 'Safe integer paise and explicit INR required');
 const loadedLedger = {exports: {}};
+for(const [value,currency] of [[123.456,'KWD'],[123,'JPY'],[123.45,'INR']]){
+ const expected=new Intl.NumberFormat('en-IN',{style:'currency',currency}).format(value);
+ check(loadedMoney.exports.formatStoredMajorCurrency(value,currency)===expected,'Stored major amount preserves currency-specific precision: '+currency);
+}
 const compiledLedger = esbuild.transformSync(ledgerSource, {
   loader: 'tsx', format: 'cjs', target: 'es2022',
 }).code;

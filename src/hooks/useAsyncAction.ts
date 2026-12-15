@@ -52,7 +52,8 @@ export function useAsyncAction<T>(task: () => Promise<T>, { resetMs, onError }: 
   const run = useCallback(() => invoke(taskRef.current), [invoke]);
   const retry = useCallback((): Promise<T | undefined> => attemptedTask.current ? invoke(attemptedTask.current) : Promise.resolve(undefined), [invoke]);
   const reset = useCallback(() => {
-    // Clearing presentation does not cancel an in-flight mutation or unlock it.
+    // A reset is not cancellation. Keep real processing visible and locked.
+    if (inFlight.current) return;
     revision.current += 1; attemptedTask.current = null; resetStatus();
   }, [resetStatus]);
   const buttonProps = {

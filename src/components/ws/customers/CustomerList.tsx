@@ -1,4 +1,5 @@
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
+import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Select from '../../ui/Select';
 /**
  * /ws/customers — a responsive customer directory using the shared /ws design system.
@@ -229,12 +230,15 @@ const CustomerList: React.FC = () => {
   const [erasureReviewOpen, setErasureReviewOpen] = React.useState(false);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const openedDeepLink = React.useRef<string | null>(null);
+  const loadRevision = React.useRef(0);
 
   const load = React.useCallback(async () => {
+    const request = ++loadRevision.current;
     setLoading(true);
     setLoadError('');
     try {
       const response = await api.listContactsResult();
+      if (request !== loadRevision.current) return;
       if (response.ok) {
         setContacts(response.data);
         // A successful save returns a server snapshot; refresh the open detail panel with
@@ -244,12 +248,12 @@ const CustomerList: React.FC = () => {
           : null);
       } else setLoadError(response.failure.message || 'The customer directory could not be loaded.');
     } catch {
-      setLoadError('The customer directory could not be loaded. Check your connection.');
+      if (request === loadRevision.current) setLoadError('The customer directory could not be loaded. Check your connection.');
     } finally {
-      setLoading(false);
+      if (request === loadRevision.current) setLoading(false);
     }
   }, []);
-  React.useEffect(() => { void load(); }, [load]);
+  React.useEffect(() => { void load(); return () => { loadRevision.current += 1; }; }, [load]);
 
   // Existing search links from inbox/command palette open the requested identity.
   React.useEffect(() => {
@@ -496,17 +500,20 @@ const CustomerList: React.FC = () => {
       {feedback}
 
       {!loadError && (
-        <div className={styles.stats} aria-label="Customer directory summary">
-          <div className={styles.statCard}><span>All contacts</span><strong>{loading ? '—' : total}</strong><small>Active customer records</small></div>
-          <div className={styles.statCard}><span>With address</span><strong>{loading ? '—' : withAddress}</strong><small>Delivery details saved</small></div>
-          <Button variant="bare" className={styles.statAction} onClick={reviewUnnamed}
+        <div className={styles.stats}>
+          <WorkspaceMetricGrid ariaLabel="Loaded customer directory summary" metrics={[
+            {label:'Loaded contacts',value:loading?'—':total,detail:'Customer records returned by the directory'},
+            {label:'With address',value:loading?'—':withAddress,detail:'Delivery details saved'},
+            {label:'Unnamed customers',value:loading?'—':unnamed,detail:'Review and clean up'},
+          ]}/>
+          <Button variant="secondary" size="sm" onClick={reviewUnnamed}
             disabled={loading || bulkBusy} aria-label={'Review ' + unnamed + ' unnamed customer records'}>
-            <span>Unnamed customers</span><strong>{loading ? '—' : unnamed}</strong><small>Review and clean up</small>
+            Review unnamed customers
           </Button>
         </div>
       )}
 
-      <div className={styles.directory}>
+      <div className={styles.directory} data-public-task-frame={loading||bulkBusy?'checking':'idle'} data-public-task-frame-inset="inside">
         <div className={styles.toolbar}>
           <WorkspaceSearchField label="Search customers" value={search} onChange={setSearch} disabled={bulkBusy} inputRef={searchRef} autoComplete="off" style={{flex:"1 1 200px"}} /><kbd aria-hidden="true">/</kbd>
           <div className={styles.utilityButtons}>

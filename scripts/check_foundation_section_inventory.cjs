@@ -19,6 +19,8 @@ const reviewed=[
 'src/components/public/AppointmentPlanner.tsx',
 'src/components/SearchModal.tsx',
 'src/components/BlogSearch.tsx',
+'src/pages/post/[slug].tsx',
+'src/components/ws/customers/CustomerList.tsx',
 'src/components/public/PublicControlShelf.tsx',
 'src/components/ElsewhereTravelAssistant.tsx',
 'src/components/public/PublicDataResults.tsx',
@@ -81,6 +83,8 @@ function check(json=false){
  for(const file of reviewed)assert.ok(frameFiles.has(file),file+': reviewed task frame is missing');
  assert.deepEqual(violations,[],'Task frames must be valid whole-section decoration');
  const candidates=forms.filter(row=>!row.covered&&!row.exemption);
+ const reviewedSearchExceptions=new Set(['src/components/public/PublicControlShelf.tsx','src/pages/post/[slug].tsx']);
+ for(const file of reviewedSearchExceptions)assert.ok(forms.some(row=>row.file===file&&!row.covered&&row.exemption),file+': compact search exception must be documented');
  // Existing PR workflow already verifies HEAD's first parent against BASE_SHA.
  // Compare lexical misses per changed source, not a stale repository-wide count.
  // A new inherited/specialist form may document its specific owning frame or exception.

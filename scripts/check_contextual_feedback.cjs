@@ -158,6 +158,23 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     assert.equal(seen.length, 3);
   }
 
+  // Shared mutation wrapper claims synchronously; a reset is not cancellation.
+  {
+    const rt=createRuntime(),clock=createClock();
+    const action=load('src/hooks/useActionStatus.ts',rt,clock);
+    const {useAsyncAction}=load('src/hooks/useAsyncAction.ts',rt,clock,{'./useActionStatus':action});
+    const gate=deferred();let calls=0;
+    const h=rt.mount(()=>useAsyncAction(async()=>{calls++;await gate.promise;return {ok:true};}));
+    const first=h.current.run();
+    assert.equal(h.current.status,'processing');
+    assert.equal(await h.current.run(),undefined);
+    h.current.reset();assert.equal(h.current.status,'processing');
+    assert.equal(await h.current.retry(),undefined);assert.equal(calls,1);
+    gate.resolve();await first;
+    assert.equal(h.current.status,'done');await h.current.retry();assert.equal(calls,1,'Confirmed success cannot be retried');
+    h.current.reset();await h.current.run();assert.equal(calls,2,'A deliberate new submission is still allowed');
+  }
+
   // useActionCopy: success and failure are scoped to the copied value and revert
   {
     const rt = createRuntime(); const clock = createClock();
