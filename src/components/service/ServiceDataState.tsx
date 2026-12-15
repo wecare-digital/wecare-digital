@@ -96,7 +96,7 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
 };
 
 const ServiceDataState: React.FC<ServiceDataStateProps> = props => (
-  <div data-public-task-frame={props.loading?'checking':'idle'} data-public-task-frame-inset="inside">
+  <div data-public-task-frame={props.loading?'checking':'idle'} data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
     <ServiceDataContent {...props}/>
   </div>
 );

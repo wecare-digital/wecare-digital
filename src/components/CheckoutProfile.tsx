@@ -268,7 +268,7 @@ const CheckoutProfile: React.FC<Props> = ( {
       </div>
   );
   return (
-    <section ref={ sectionRef } className="checkout-profile" data-public-task-frame={ saving ? 'checking' : 'idle' } data-checkout-required={ requireAllDetails ? '' : undefined } aria-label={ regionLabel } aria-busy={ saving }>
+    <section ref={ sectionRef } className="checkout-profile" data-public-task-frame={ saving ? 'checking' : 'idle' } data-public-task-frame-spacing="roomy" data-checkout-required={ requireAllDetails ? '' : undefined } aria-label={ regionLabel } aria-busy={ saving }>
 
       { showProfile && (
         <div className="checkout-profile-grid">

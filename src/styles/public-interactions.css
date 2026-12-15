@@ -387,25 +387,31 @@
 @media(forced-colors:active){[data-public-result-check][data-selected="true"]{background:Highlight;color:HighlightText;border:1px solid HighlightText;forced-color-adjust:none}}
 @media(forced-colors:active){:is([data-public-search-field],[data-public-picker-search]) > :is(button.public-search-clear,button.voice-search-mic){background:ButtonFace!important;color:ButtonText!important;border:1px solid ButtonText!important}}
 
-/* Opt-in whole-task perimeter. It uses the existing palette and spacing and
-   does not resize controls, intercept clicks or create a new stacking context.
-   A quiet border stays visible at rest. Only genuine pending work gets a moving
-   accent; after two passes it remains a steady border until the work settles. */
+/* Opt-in whole-task perimeter. Reserve breathing room inside the section
+   rather than extending the line into the page gutter. The decorative layer
+   never intercepts clicks or resizes between operation states. */
 @property --wc-task-frame-angle {
   syntax:"<angle>";
   inherits:false;
   initial-value:0deg;
 }
-[data-public-task-frame]{position:relative;--wc-task-frame-inset:calc(-1 * var(--space-2))}
+[data-public-task-frame]{position:relative;--wc-task-frame-inset:0px}
 [data-public-task-frame][data-public-task-frame-inset="inside"]{--wc-task-frame-inset:0px}
+[data-public-task-frame][data-public-task-frame-spacing="roomy"]{
+  box-sizing:border-box;min-width:0;padding:var(--public-task-frame-padding);
+}
+[data-public-task-frame] [data-public-task-frame][data-public-task-frame-spacing="roomy"]{padding:0}
 [data-public-task-frame]::before{
   content:"";position:absolute;inset:var(--wc-task-frame-inset);
   border:1px solid var(--public-field-label-surface);
   border-radius:var(--public-card-radius);box-sizing:border-box;
   pointer-events:none;
 }
-:is([data-public-task-frame="checking"],[data-public-task-frame]:has([data-public-task-frame="checking"]))::before{
-  border:2px solid var(--public-brand-lime);
+/* Standalone static pending rule is intentionally independent of :has(),
+   including in older WebViews. Nested aggregation is progressive enhancement. */
+[data-public-task-frame="checking"]::before{border:2px solid var(--public-brand-lime)}
+@supports selector(:has(*)){
+  [data-public-task-frame]:has([data-public-task-frame="checking"])::before{border:2px solid var(--public-brand-lime)}
 }
 @media(forced-colors:none) and (prefers-reduced-motion:no-preference){
   @supports (mask-composite:exclude) and (background:conic-gradient(from 0deg,transparent,white)){
@@ -426,7 +432,10 @@
 }
 @media(forced-colors:active){
   [data-public-task-frame]::before{border-color:CanvasText}
-  :is([data-public-task-frame="checking"],[data-public-task-frame]:has([data-public-task-frame="checking"]))::before{border-color:Highlight}
+  [data-public-task-frame="checking"]::before{border-color:Highlight}
+  @supports selector(:has(*)){
+    [data-public-task-frame]:has([data-public-task-frame="checking"])::before{border-color:Highlight}
+  }
 }
 
 /* Nested tasks report pending work to the outer section without drawing another perimeter. */
@@ -502,7 +511,7 @@ button[data-field-feedback-icon]{cursor:pointer}
 [data-public-control-shelf] .pcs-place-panel{position:absolute;inset-inline-start:0;inset-block-start:calc(100% - var(--space-2));inline-size:min(420px,100%);z-index:var(--public-picker-z,40)}
 [data-public-control-shelf] .pcs-place-panel:empty{display:none}
 [data-public-control-shelf] .pcs-progress{min-inline-size:0}
-[data-public-control-shelf] .pcs-results{margin-block:var(--space-2);color:var(--public-forest-ink)}
+[data-public-control-shelf] .pcs-results{margin-block:var(--space-4);color:var(--public-forest-ink)}
 [data-public-control-shelf] .pcs-results p{margin:0 0 var(--space-2);font-size:var(--public-supporting-size)}
 [data-public-control-shelf] .pcs-results ul{display:grid;gap:var(--space-2);list-style:none;margin:0;padding:0}
 [data-public-control-shelf] .pcs-result{inline-size:100%;text-align:start}
