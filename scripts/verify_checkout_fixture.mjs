@@ -979,34 +979,28 @@ async function verifyPaidRequestJourney(amendment = false) {
       const fields = [form.getByRole('textbox', { name: noteLabel })];
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing request' }));
       for (const field of fields) {
-        // Match Checkout: forest outlined field, stronger focus stroke.
-        const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
+        // V4+ integrated label/value field: the wrapper owns focus, not the
+        // borderless input. Preserve the strict visible focus and geometry check.
+        const wrapper=field.locator('..');
+        assert.notEqual(await wrapper.getAttribute('data-public-integrated-field'),null,service+' field must use shared integrated wrapper');
+        assert.equal(await wrapper.locator('label').getAttribute('for'),await field.getAttribute('id'));
+        const before=await field.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,wrapperWidth:p.width,wrapperHeight:p.height};});
         await field.focus();
-        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgb(209, 244, 112)', await field.elementHandle());
-        const style = await field.evaluate(el => {
-          const s = getComputedStyle(el), r = el.getBoundingClientRect();
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, outlineWidth:s.outlineWidth, outlineColor:s.outlineColor, outlineOffset:s.outlineOffset, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height };
-        });
-        assert.deepEqual(style.widths, ['2px','2px','2px','2px']);
-        assert.equal(style.font, '18px','Request fields use the approved 390px form scale');
-        assert.equal(style.shadow, 'none');
-        assert.equal(style.outline, 'solid');assert.equal(style.outlineWidth,'2px');assert.equal(style.outlineColor,'rgb(26, 58, 42)');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).borderBottomColor),'rgb(209, 244, 112)');
-        assert.equal(style.bg, 'rgb(235, 245, 210)');
-        assert.match(style.image,/linear-gradient/);
-        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle());
-        assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
+        await page.waitForFunction(el=>{const s=getComputedStyle(el.parentElement),l=getComputedStyle(el.parentElement.querySelector('label'));return document.activeElement===el&&s.outlineStyle==='solid'&&s.outlineWidth==='2px'&&s.outlineColor==='rgb(209, 244, 112)'&&s.backgroundColor==='rgb(235, 245, 210)'&&l.backgroundColor==='rgb(209, 244, 112)';},await field.elementHandle(),{timeout:5000})
+          .catch(error=>{throw new Error(service+' integrated field focus: '+error.message);});
+        const focused=await field.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],font:s.fontSize,bg:s.backgroundColor,shadow:s.boxShadow,outline:s.outlineStyle,image:s.backgroundImage,width:r.width,height:r.height,wrapperWidth:p.width,wrapperHeight:p.height};});
+        assert.deepEqual(focused.widths,['0px','0px','0px','0px'],'No duplicate input border');
+        assert.equal(focused.font,'18px','Request fields use the approved 390px form scale');
+        assert.equal(focused.bg,'rgba(0, 0, 0, 0)');
+        assert.equal(focused.shadow,'none');assert.equal(focused.outline,'none');assert.match(focused.image,/linear-gradient/);
+        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle(),{timeout:5000})
+          .catch(error=>{throw new Error(service+' integrated field underline: '+error.message);});
+        for(const key of ['width','height','wrapperWidth','wrapperHeight'])assert.ok(Math.abs(focused[key]-before[key])<=1,'Focus must not change '+key);
         await field.blur();
-        await page.waitForFunction(el => getComputedStyle(el).borderBottomColor === 'rgb(82, 99, 90)', await field.elementHandle());
-        const resting = await field.evaluate(el => {
-          const s = getComputedStyle(el);
-          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], bg:s.backgroundColor, shadow:s.boxShadow, image:s.backgroundImage, outline:s.outlineStyle };
-        });
-        assert.equal(resting.outline, 'none', 'Normal focus border clears on blur');
-        assert.deepEqual(resting.widths, ['2px','2px','2px','2px']);
-        assert.equal(resting.bg, 'rgb(243, 249, 224)');
-        assert.equal(resting.shadow, 'none');
-        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await field.elementHandle());
+        await page.waitForFunction(el=>{const s=getComputedStyle(el.parentElement),l=getComputedStyle(el.parentElement.querySelector('label'));return document.activeElement!==el&&s.outlineStyle==='none'&&s.backgroundColor==='rgb(243, 249, 224)'&&l.backgroundColor==='rgb(227, 239, 198)';},await field.elementHandle(),{timeout:5000})
+          .catch(error=>{throw new Error(service+' integrated field rest: '+error.message);});
+        const resting=await field.evaluate(el=>{const s=getComputedStyle(el);return {widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,shadow:s.boxShadow,outline:s.outlineStyle};});
+        assert.deepEqual(resting.widths,['0px','0px','0px','0px']);assert.equal(resting.bg,'rgba(0, 0, 0, 0)');assert.equal(resting.shadow,'none');assert.equal(resting.outline,'none');
       }
       const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items li,.receipt-charges > div:not(.receipt-total),.sr-action').evaluateAll(els => els.map(el => {
         const s = getComputedStyle(el);

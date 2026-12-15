@@ -49,7 +49,11 @@ export async function searchContactsResult(q){
  return {ok:true,data:[]};
 }
 export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
-export async function searchStaffRecordPage(domain,q){return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:q==='partial-fixture'?'partial':'complete',nextCursor:q==='partial-fixture'?'fixture':null}};}
+export async function searchStaffRecordPage(domain,q,options={}){
+ const partial=q==='partial-fixture'&&!options.cursor;
+ const records=q==='partial-fixture'&&options.cursor&&domain==='invoice'?[{invoiceId:'fixture-page-2',invoiceNumber:'Continuation synthetic invoice'}]:[];
+ return {ok:true,data:{searchContract:'staff-record-v1',records,count:records.length,coverage:partial?'partial':'complete',nextCursor:partial?'fixture':null}};
+}
 `}));
     }
   }]})).outputFiles[0].text;
@@ -104,6 +108,10 @@ export async function searchStaffRecordPage(domain,q){return {ok:true,data:{sear
       assert.equal(await search.getAttribute('aria-activedescendant'),selectedBefore,'Slow source must not move selection');
       await search.fill('partial-fixture');
       await dialog.getByRole('status').filter({hasText:'No matches in this search page. More records may exist.'}).waitFor();
+      await dialog.getByRole('button',{name:'Search more invoices',exact:true}).click();
+      await dialog.getByRole('option',{name:/Continuation synthetic invoice/}).waitFor();
+      await dialog.getByRole('status').filter({hasText:'Invoices: Search complete'}).waitFor();
+      assert.equal(await dialog.getByRole('option',{name:/Continuation synthetic invoice/}).count(),1);
       await search.fill('offline-fixture');
       await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
       assert.equal(await search.getAttribute('aria-expanded'),'false');

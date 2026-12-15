@@ -2,7 +2,7 @@ import { API_BASE } from '../../config/constants';
 import '../../lib/amplifyConfig';
 import { apiCall, apiCallResult, authFetch, WA_BIZ_BASE } from '../core';
 import type { ApiResult } from '../core';
-import {parseStaffRecordPage,type StaffSearchDomain,type StaffRecordPage} from '../../lib/staffRecordSearchContract';
+import {parseStaffRecordPage,STAFF_EXACT_KEYS,type StaffExactKey,type StaffSearchDomain,type StaffRecordPage} from '../../lib/staffRecordSearchContract';
 
 // ============================================================================
 // INVOICE API (Unified Invoice System)
@@ -1552,10 +1552,14 @@ export async function getTrackingData ( orderId: string ): Promise<TrackingData 
 
 /** Staff-only bounded search on the existing authorized GET routes.
  * Explicit v1 contract, no broad legacy fallback; release requires live alias and role acceptance. */
-export async function searchStaffRecordPage(domain:StaffSearchDomain,query:string,options:{cursor?:string;signal?:AbortSignal;limit?:number}={}):Promise<ApiResult<StaffRecordPage>>{
+export async function searchStaffRecordPage(domain:StaffSearchDomain,query:string,options:{cursor?:string;signal?:AbortSignal;limit?:number;exact?:StaffExactKey}={}):Promise<ApiResult<StaffRecordPage>>{
   const q=query.trim();
   if(q.length<2||q.length>120||/[\u0000-\u001f]/.test(q))return {ok:false,failure:{kind:'http',status:null,message:'Invalid search query',url:'',retryable:false,at:Date.now()}};
   const qs=new URLSearchParams({searchMode:'staff-record-v1',q,limit:String(Math.min(20,Math.max(1,options.limit??8)))});
+  if(options.exact){
+    if(!(STAFF_EXACT_KEYS[domain] as readonly string[]).includes(options.exact))return {ok:false,failure:{kind:'http',status:null,message:'Unsupported exact search key',url:'',retryable:false,at:Date.now()}};
+    qs.set('exact',options.exact);
+  }
   if(options.cursor)qs.set('cursor',options.cursor);
   const endpoint=domain==='invoice'?INVOICE_BASE:WA_BIZ_BASE+'/flow-submissions';
   const result=await apiCallResult<unknown>(endpoint+'?'+qs.toString(),{signal:options.signal},0,8000,false);

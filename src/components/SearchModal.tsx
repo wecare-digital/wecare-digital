@@ -13,6 +13,8 @@ import { PublicSearchLabel } from './PublicSearchControls';
 import { SearchResultCopy, SearchResultArrow, searchResultPaint } from './SearchResultPresentation';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
+import Button from './ui/Button';
+import {staffExactLookup,staffNextPage,type StaffSearchDomain,type StaffRecordPage} from '../lib/staffRecordSearchContract';
 import { workspaceResultIndex, workspaceSearchIsCurrent, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
 
 interface SearchResult {
@@ -24,6 +26,11 @@ interface SearchResult {
   path?: string;
   action?: () => void;
 }
+
+type StaffPageState='idle'|'loading'|'partial'|'complete'|'limited'|'unavailable';
+type StaffPageStatus={state:StaffPageState;retryable?:boolean};
+const staffDomains=['invoice','submission'] as const;
+const initialStaffPages:Record<StaffSearchDomain,StaffPageStatus>={invoice:{state:'idle'},submission:{state:'idle'}};
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -102,7 +109,10 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   // The search status includes debounce; motion must reflect actual retrieval only.
   const [ retrieving, setRetrieving ] = useState( false );
   const [ partial, setPartial ] = useState( false );
-  const [coverageLimited,setCoverageLimited]=useState(false);
+  const [staffPages,setStaffPages]=useState(initialStaffPages);
+  const staffActions=useRef<Partial<Record<StaffSearchDomain,()=>void>>>({});
+  const coverageLimited=staffDomains.some(domain=>['partial','limited','unavailable'].includes(staffPages[domain].state));
+  const staffLoading=staffDomains.some(domain=>staffPages[domain].state==='loading');
   const requestEpoch = useRef( 0 );
   const closingRef = useRef( false );
   const changeQuery = ( next: string ) => {
@@ -112,7 +122,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setSearching( Boolean( next.trim() ) );
     setRetrieving( false );
     setPartial( false );
-    setCoverageLimited(false);
+    setStaffPages(initialStaffPages);staffActions.current={};
     setQuery( next.slice(0,120) );
   };
   const dismiss = useCallback( () => {
@@ -130,7 +140,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setRetrieving( false );
     setPartial( false );
     setQuery( '' );
-    setCoverageLimited(false);
+    setStaffPages(initialStaffPages);staffActions.current={};
     setSelectedIndex( 0 );
     setResults( DEFAULT_RESULTS );
     const timer = window.setTimeout( () => inputRef.current?.focus(), 100 );
@@ -157,6 +167,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       return;
     }
 
+    const exact=staffExactLookup(trimmed);
+    const requestedDomains=exact?[exact.domain]:staffDomains;
     const q = trimmed.toLowerCase();
     const navigation = NAVIGATION_ITEMS.filter( item =>
       item.title.toLowerCase().includes( q ) || item.subtitle?.toLowerCase().includes( q )
@@ -185,7 +197,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       }
     } );
     setResults( mergeWorkspaceMatches([],local).slice(0,20) );
-    setCoverageLimited(false);
+    setStaffPages(initialStaffPages);staffActions.current={};
     setSelectedIndex( 0 );
     if(trimmed.length<2){setSearching(false);setRetrieving(false);setPartial(false);return;}
     setSearching( true );
@@ -198,22 +210,20 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       setRetrieving( true );
       // Publish each settled source independently. Keep established result order
       // and canonical identities so a slow source cannot change the focused option.
-      let pending=5;
-      let failed=false;
+      let pending=3+requestedDomains.length;
+      const failed=new Set<string>();
       const current=()=>!cancelled && workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current );
-      function collect<T>(request:Promise<T>, project:(data:T)=>SearchResult[]) {
+      function finishInitial(){if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed.size>0);}}
+      function collect<T>(source:string,request:Promise<T>, project:(data:T)=>SearchResult[]) {
         void request.then(data=>{
           if(!current())return;
           const rows=project(data);
           setResults(previous=>mergeWorkspaceMatches(previous,rows.slice(0,8)));
         }).catch(()=>{
-          if(current()){failed=true;setPartial(true);}
-        }).finally(()=>{
-          if(!current())return;
-          if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed);}
-        });
+          if(current()){failed.add(source);setPartial(true);}
+        }).finally(()=>{if(current())finishInitial();});
       }
-      collect(api.searchContactsResult( trimmed, 8, linkAbort.signal ).then(r => searchSourceData(r, Array.isArray)), data=>{
+      collect('contacts',api.searchContactsResult( trimmed, 8, linkAbort.signal ).then(r => searchSourceData(r, Array.isArray)), data=>{
         const records: SearchResult[]=[];
         data.forEach( contact => records.push( {
             id: `contact-${contact.contactId}`, type: 'contact',
@@ -224,7 +234,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           } ) );
         return records;
       });
-      collect(api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
+      collect('orders',api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
         const records: SearchResult[]=[];
         ( data.orders || [] ).slice( 0, 8 ).forEach( order => records.push( {
             id: `order-${order.orderId}`, type: 'order',
@@ -235,23 +245,44 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           } ) );
         return records;
       });
-      collect(api.searchStaffRecordPage('invoice',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
-        if(data.coverage==='partial')setCoverageLimited(true);
-        return data.records.map(invoice=>({
+      const publishStaffRows=(domain:StaffSearchDomain,data:StaffRecordPage):SearchResult[]=>domain==='invoice'
+        ? data.records.map(invoice=>({
           id:`invoice-${invoice.invoiceId}`,type:'invoice' as const,title:invoice.invoiceNumber||invoice.invoiceId,
           subtitle:[invoice.customerName,invoice.paymentStatus,invoice.orderId].filter(Boolean).join(' · '),
           icon:'▤',path:`/workspace/payments?view=ledger&ledger=invoices&search=${encodeURIComponent(invoice.invoiceNumber||invoice.invoiceId)}`,
-        }));
-      });
-      collect(api.searchStaffRecordPage('submission',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
-        if(data.coverage==='partial')setCoverageLimited(true);
-        return data.records.map(item=>({
+        }))
+        : data.records.map(item=>({
           id:`service-${item.submissionId}`,type:'service' as const,title:item.submissionNumber||item.requestId||item.referenceId||item.submissionId,
           subtitle:[item.subject,item.customerName||item.senderName,item.status].filter(Boolean).join(' · '),
           icon:'◇',path:`/workspace/service?view=requests&search=${encodeURIComponent(item.submissionNumber||item.requestId||item.submissionId)}`,
         }));
-      });
-      collect(fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
+      for(const domain of requestedDomains){
+        let cursor:string|null=null,busy=false,terminal=false,pages=0;
+        const seen=new Set<string>();
+        const update=(status:StaffPageStatus)=>{if(current())setStaffPages(previous=>({...previous,[domain]:status}));};
+        const load=async(initial=false)=>{
+          if(!current()||busy||terminal)return;
+          busy=true;update({state:'loading'});
+          try{
+            const result=await api.searchStaffRecordPage(domain,exact?.query??trimmed,{limit:8,signal:linkAbort.signal,...(cursor?{cursor}:{}),...(exact?{exact:exact.field}:{})});
+            if(!current())return;
+            if(!result.ok){failed.add(domain);setPartial(true);terminal=!result.failure.retryable;update({state:'unavailable',retryable:!terminal});return;}
+            const data=result.data;
+            const next=staffNextPage(data,seen,++pages);
+            const rows=publishStaffRows(domain,data);
+            setResults(previous=>mergeWorkspaceMatches(previous,rows.slice(0,8)));
+            cursor=next.cursor;if(cursor)seen.add(cursor);
+            terminal=next.state!=='partial';
+            if(next.state==='unavailable')failed.add(domain);else failed.delete(domain);
+            setPartial(failed.size>0);update({state:next.state});
+          }catch{
+            if(current()){failed.add(domain);setPartial(true);update({state:'unavailable',retryable:true});}
+          }finally{busy=false;if(current()&&initial)finishInitial();}
+        };
+        staffActions.current[domain]=()=>{void load();};
+        void load(true);
+      }
+      collect('links',fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
             if (!response.ok) throw new Error('Link search unavailable');
             const data = await response.json();
             if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
@@ -277,6 +308,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     return () => {
       cancelled = true;
       linkAbort.abort();
+      staffActions.current={};
       window.clearTimeout( timer );
     };
   }, [ isOpen, query, contacts, messages ] );
@@ -338,7 +370,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
         </div>
 
         { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : query.trim().length<2 ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' }</p> }
-        <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
+        <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving || staffLoading } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
                 key={ `${result.type}:${result.type === "contact" ? result.id.replace(/^contact-(?:local-)?/, "") : result.id}` }
@@ -360,7 +392,18 @@ const SearchModal: React.FC<SearchModalProps> = ( {
             ) ) }
         </div>
 
-        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; {coverageLimited?'more records remain to be searched.':'other records may exist.'}</p> }
+        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} {results.length === 1 ? 'match' : 'matches'}. {coverageLimited?'Some sources have incomplete coverage.':'Other records may exist.'} <span className="search-key-hint">Exact lookup: invoiceId:…, submissionNumber:…</span></p> }
+        {query.trim().length>=2&&!searching&&staffDomains.some(domain=>staffPages[domain].state!=='idle')&&<div className="search-page-actions" aria-label="Record search coverage">
+          {staffDomains.map(domain=>{
+            const status=staffPages[domain];if(status.state==='idle')return null;
+            const label=domain==='invoice'?'Invoices':'Requests';
+            const actionable=status.state==='partial'||(status.state==='unavailable'&&status.retryable);
+            return <div key={domain} className="search-page-source">
+              <span data-public-search-result-status="" role="status">{label}: {status.state==='loading'?'Searching':status.state==='partial'?'More pages':status.state==='limited'?'Page budget reached':status.state==='unavailable'?'Unavailable or incomplete':'Search complete'}</span>
+              {actionable||status.state==='loading'?<Button size="sm" variant="secondary" glyph={false} loading={status.state==='loading'} onClick={()=>staffActions.current[domain]?.()}>{status.state==='unavailable'?'Retry '+label.toLowerCase():'Search more '+label.toLowerCase()}</Button>:null}
+            </div>;
+          })}
+        </div>}
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>
@@ -436,6 +479,9 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-modal .search-status{display:flex;align-items:center;gap:8px}
         .search-modal .search-coverage{margin:0;padding:var(--space-2);overflow-wrap:anywhere}
+        .search-modal .search-key-hint{display:block;font-size:var(--public-meta-size)}
+        .search-modal .search-page-actions{display:grid;gap:var(--space-1);padding:var(--space-2);max-block-size:32%;overflow:auto}
+        .search-modal .search-page-source{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);min-inline-size:0}
 
         @media(forced-colors:active){
           .search-modal,

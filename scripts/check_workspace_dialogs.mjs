@@ -43,3 +43,11 @@ assert.ok(has(modal, 'aria-labelledby={titleId}'));
 assert.ok(has(modal, 'data-public-overlay-panel={publicAppearance ? "dialog" : undefined}'));
 assert.ok(has(read('src/components/ui/KeyboardShortcuts.tsx'), 'if (!isOpen) return;\n    lockScroll();'));
 console.log('Workspace dialogs: explicit approval shortcut, native cancel, exact constraints, stable focus lifecycle and nested scroll lock contracts passed.');
+
+const {createPopoverOwnership}=await import('../src/lib/popoverOwnership.ts');
+const layers=createPopoverOwnership(),outer={},inner={};
+const releaseOuter=layers.claim(outer),releaseInner=layers.claim(inner);
+assert.equal(layers.isTop(inner),true);assert.equal(layers.isTop(outer),false);
+releaseInner();assert.equal(layers.top(),outer);
+const newer=layers.claim(outer);releaseOuter();assert.equal(layers.isTop(outer),true);newer();assert.equal(layers.top(),undefined);
+assert.ok(modal.includes('popoverBelongsTo(panel)'));

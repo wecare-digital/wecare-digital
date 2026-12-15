@@ -19,3 +19,28 @@ export function parseStaffRecordPage(value:unknown,domain:StaffSearchDomain):Sta
   });
   return {searchContract:'staff-record-v1',records,count:records.length,coverage:r.coverage,nextCursor:r.nextCursor as string|null};
 }
+
+/** Exact search is explicit, not inferred from a customer name or a partial ID. */
+export const STAFF_EXACT_KEYS={
+  invoice:['invoiceId','referenceId'],
+  submission:['submissionId','submissionNumber','orderId','phone'],
+} as const;
+export type StaffExactKey=typeof STAFF_EXACT_KEYS[keyof typeof STAFF_EXACT_KEYS][number];
+export function staffExactLookup(raw:string):{domain:StaffSearchDomain;field:StaffExactKey;query:string}|null {
+  const split=raw.indexOf(':');
+  if(split<0)return null;
+  const key=raw.slice(0,split).trim().toLowerCase();
+  for(const domain of ['invoice','submission'] as const){
+    const field=STAFF_EXACT_KEYS[domain].find(value=>value.toLowerCase()===key);
+    if(field)return {domain,field,query:raw.slice(split+1).trim()};
+  }
+  return null;
+}
+export const STAFF_SEARCH_PAGE_BUDGET=10;
+export function staffNextPage(page:StaffRecordPage,seen:ReadonlySet<string>,completedPages:number):
+  {state:'complete'|'partial'|'limited'|'unavailable';cursor:string|null}{
+  if(page.coverage==='complete')return {state:'complete',cursor:null};
+  if(!page.nextCursor||seen.has(page.nextCursor))return {state:'unavailable',cursor:null};
+  if(completedPages>=STAFF_SEARCH_PAGE_BUDGET)return {state:'limited',cursor:null};
+  return {state:'partial',cursor:page.nextCursor};
+}

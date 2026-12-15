@@ -46,6 +46,7 @@ import Router from 'next/router';
 
 import { zIndex } from '../../lib/design-tokens';
 import { workspacePopoverGeometry } from '../../lib/workspaceControlContracts';
+import {popoverOwnership} from '../../lib/popoverOwnership';
 
 export type PopoverLayer = 'default' | 'overlay';
 
@@ -97,8 +98,15 @@ const Popover: React.FC<PopoverProps> = ( {
     const [ mounted, setMounted ] = useState( false );
     const [ pos, setPos ] = useState<Position>( { top: 0, left: 0, width: 0, placement: 'bottom' } );
     const panelRef = useRef<HTMLDivElement>( null );
+    const ownership=useRef<{panel:HTMLElement;anchor:HTMLElement|null}|null>(null);
 
     useEffect( () => setMounted( true ), [] );
+    useBrowserLayoutEffect(()=>{
+        if(!open||!mounted||!panelRef.current)return;
+        const layer={panel:panelRef.current,anchor:anchorRef.current};ownership.current=layer;
+        const release=popoverOwnership.claim(layer);
+        return ()=>{release();if(ownership.current===layer)ownership.current=null;};
+    },[open,mounted,anchorRef]);
 
     const reposition = useCallback( () => {
         const anchor = anchorRef.current;
@@ -205,6 +213,7 @@ const Popover: React.FC<PopoverProps> = ( {
         const onScroll = () => reposition();
         const onResize = () => reposition();
         const onKeyDown = ( e: KeyboardEvent ) => {
+            if(!ownership.current||!popoverOwnership.isTop(ownership.current)||e.defaultPrevented||e.isComposing)return;
             if ( e.key === 'Escape' ) {
                 if ( e.defaultPrevented || e.isComposing ) return;
                 // The open picker consumes Escape before other window handlers.
@@ -228,6 +237,7 @@ const Popover: React.FC<PopoverProps> = ( {
             if ( e.key === 'Tab' ) onDismiss( 'tab' );
         };
         const onPointerDown = ( e: Event ) => {
+            if(!ownership.current||!popoverOwnership.isTop(ownership.current))return;
             const target = e.target as Node | null;
             if ( !target ) return;
             if ( panelRef.current?.contains( target ) ) return;
@@ -279,7 +289,7 @@ const Popover: React.FC<PopoverProps> = ( {
             data-placement={ pos.placement }
             className={ [ 'ui-popover', className ].filter( Boolean ).join( ' ' ) }
             onKeyDown={ event => {
-                if ( event.key !== 'Escape' || event.nativeEvent.isComposing ) return;
+                if ( event.key !== 'Escape' || event.nativeEvent.isComposing || !ownership.current || !popoverOwnership.isTop(ownership.current) ) return;
                 // A picker owns Escape before outer document/window shortcuts. A child
                 // that already handled it must not cause a second dismissal or focus move.
                 event.stopPropagation();

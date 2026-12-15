@@ -40,7 +40,7 @@ assert.ok(has(search, 'aria-controls={ listId }'));
 assert.ok(has(search, 'id={ resultId( index ) }'));
 assert.ok(has(search, '<SearchClearButton'));
 assert.ok(has(search, 'Some search sources are unavailable.'));
-for(const call of ['api.searchContactsResult( trimmed, 8, linkAbort.signal )','api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal )',"api.searchStaffRecordPage('invoice',trimmed,{limit:8,signal:linkAbort.signal})","api.searchStaffRecordPage('submission',trimmed,{limit:8,signal:linkAbort.signal})"]) assert.ok(has(search, call));
+for(const call of ['api.searchContactsResult( trimmed, 8, linkAbort.signal )','api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal )',"api.searchStaffRecordPage(domain,exact?.query??trimmed,{limit:8,signal:linkAbort.signal"]) assert.ok(has(search, call));
 assert.ok(!search.includes('listInvoicesEngineResult')&&!search.includes('listFlowSubmissionsResult'),'No broad list fallback in quick search');
 assert.ok(has(search,'if (!result.ok || !valid(result.data)) throw new Error')&&has(search,'linkAbort.abort()'),'Source errors must remain incomplete and obsolete link fetches are aborted');
 assert.ok(has(portal, 'data-workspace-popover={ pos.workspace }'));
@@ -84,3 +84,5 @@ assert.ok(has(read("src/components/workspace/whatsapp/subscribe-settings.tsx"), 
 assert.ok(has(read("src/components/workspace/platform/CorsSettings.tsx"), "originError"),"originError");
 assert.ok(has(read("src/components/public/PublicNotice.tsx"), "wc-notice-badge"),"wc-notice-badge");
 assert.ok(has(read("scripts/verify_home_motion_replay.mjs"), "await verifySharedV4Fields(browser)"),"await verifySharedV4Fields(browser)");
+
+assert.ok(search.includes('staffNextPage(data,seen,++pages)')&&search.includes('staffActions.current[domain]'),'Explicit bounded continuation; no automatic page fan-out');

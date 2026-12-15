@@ -78,7 +78,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
   useEffect( () => {
     if ( !profileOpen ) return undefined;
     const onKeyDown = ( event: KeyboardEvent ) => {
-      if ( event.key === 'Escape' ) { setProfileOpen( false ); profileTrigger.current?.focus(); }
+      if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+      if(document.querySelector('[aria-modal="true"],[data-ui-popover]'))return;
+      event.preventDefault();setProfileOpen(false);profileTrigger.current?.focus();
     };
     document.addEventListener( 'keydown', onKeyDown );
     return () => document.removeEventListener( 'keydown', onKeyDown );

@@ -8,6 +8,7 @@ import { lockScroll, unlockScroll } from '../../lib/scrollLock';
 import IconButton from './IconButton';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import { dialogTabStops, trapDialogTab } from '../../lib/dialogKeyboard';
+import {popoverBelongsTo} from '../../lib/popoverOwnership';
 
 // Open dialogs own focus in stack order; closing a child must not unlock its parent.
 const openModals: HTMLDivElement[] = [];
@@ -70,7 +71,7 @@ const Modal: React.FC<ModalProps> = ({
       if (dialog && dialog !== panel) return false;
       // Portal-backed pickers own their dismissal. Their anchor may retain DOM focus.
       if (target?.closest('[data-ui-popover]')) return false;
-      if (event.key === 'Escape' && target?.closest('[aria-expanded="true"]') && document.querySelector('[data-ui-popover]')) return false;
+      if (event.key === 'Escape' && popoverBelongsTo(panel)) return false;
       return true;
     };
     const handleKeyDown = (event: KeyboardEvent) => {
