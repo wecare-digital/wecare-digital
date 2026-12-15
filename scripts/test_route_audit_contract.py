@@ -68,6 +68,30 @@ class RouteAuditContract(unittest.TestCase):
             actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
             self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:")) or a == "*" for a in actions))
 
+    def test_conversation_meta_policy_exact_scope(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "conversation_meta_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<conversation-meta-policy>", "exec"), ns)
+        doc = ns["conversation_meta_policy"]()
+        st = {x["Sid"]: x for x in doc["Statement"]}
+        self.assertEqual(set(st), {"ConversationMeta", "AuditAppend", "StaffRoleLookup", "OwnLogGroup", "XRayWrite"})
+        self.assertEqual(st["ConversationMeta"]["Action"], ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem"])
+        self.assertTrue(st["ConversationMeta"]["Resource"].endswith(":table/stack-wecare-digital-ConversationMetaTable"))
+        self.assertEqual(st["AuditAppend"]["Action"], "dynamodb:PutItem")
+        self.assertTrue(st["AuditAppend"]["Resource"].endswith(":table/stack-wecare-digital-AuditLogsTable"))
+        self.assertEqual(st["StaffRoleLookup"]["Resource"], "staff-pool-fixture")
+        self.assertEqual(st["StaffRoleLookup"]["Action"], "cognito-idp:AdminListGroupsForUser")
+        self.assertTrue(st["OwnLogGroup"]["Resource"].endswith(":/aws/lambda/wecare-conversation-meta:*"))
+        self.assertEqual(st["OwnLogGroup"]["Action"], ["logs:CreateLogStream", "logs:PutLogEvents"])
+        self.assertEqual(st["XRayWrite"]["Action"], ["xray:PutTraceSegments", "xray:PutTelemetryRecords"])
+        for statement in st.values():
+            self.assertEqual(statement["Effect"], "Allow")
+            actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
+            self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:")) or a == "*" for a in actions))
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"

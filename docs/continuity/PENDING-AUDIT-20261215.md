@@ -66,9 +66,15 @@ Owner decision (15 Dec): accept and stop tracking `wecare-user` admin/MFA (I-2),
 |---|---|---|
 | C-1 | DONE | Deleted 5 IAM roles from the removed CodeBuild projects after confirming no remaining project uses them (last used 2026-11-25 to 2026-12-06; inline policies removed first; no instance profiles). |
 | S-4 | PASS | Source reviewed: `docs-scraper` requires Admin after OPTIONS; `blog-public` is GET-only and published posts only; `catalog-media` is GET-only for a validated file name; `seo-tools` serves only its public blog GET without auth and requires Admin for everything else. |
-| CQ-2 | PASS (pending merge) | A wider CodeQL scan raised 12 new alerts. #470 (substring host check) and #471/#472 (double unescape) fixed in #3336. #467/#468 (TLS check off only for the fixed loopback snapshot) and #469, #473–#478 dismissed with reasons. #426, #432, #466 confirmed closed after #3330. |
+| CQ-2 | FIXES MERGED; final scan gate | A wider CodeQL scan raised 12 new alerts. #470 (substring host check) and #471/#472 (double unescape) fixed in merged #3335; conflicting duplicate #3336 closed without merge. #467/#468 (TLS check off only for the fixed loopback snapshot) and #469, #473–#478 dismissed with reasons. #426, #432, #466 confirmed closed after #3330. |
 | COST | NO CHANGE NEEDED | All 98 log groups have retention (3–30 days; 469 MB stored). Every secret was accessed recently. ECR has lifecycle rules. 5 customer KMS keys are in use (DNSSEC signing and token custody). |
 | SH-1 | DECLINED | Security Hub CSPM needs AWS Config recording, a new recurring cost; GuardDuty (0 open medium+ findings) and IAM Access Analyzer stay on. Revisit if compliance reporting is required. |
 | I-1 | IN PROGRESS (other session) | 40 functions remain on the shared role; `wecare-payments-read` has moved. |
 | Support plan, Kiro | OWNER ACTION | Not changeable via API. Business Support+ is about USD 26 per half month; downgrading to Basic is done in the AWS Support Center console. Kiro capacity is managed in the Kiro account. |
 | P1.8–P1.10, P1.13 | BLOCKED | Need test staff and customer accounts, a Razorpay sandbox event and approved message recipients; not fabricated. |
+
+## Current execution readback
+- Conversation metadata `live` v96 uses a dedicated scoped role with unchanged code; previous v95 retained. All 12 permission simulation groups, five candidate and five live fixtures passed. Real authenticated staff write acceptance remains separate. The read-only policy verification and offline regression are maintained in existing scripts.
+- All 57 qualified API targets resolve to active served versions. 364 routes total; 214 use the shared role at their served target; 39 functions remain on the shared role at $LATEST. Seven unqualified integrations are confined to docs-scraper, seo-tools and MatterCount. Do not equate route counts or marker presence with authorization certification.
+- Bahrain is enabled but fresh digest delivery remains unavailable. The prior 33-region integrity samples are not a full chain certification. Bucket policy compaction has overlapping Sid-managed controls; keep live policy unchanged until source writers and exact-equivalence tests are reconciled.
+- Complete final-revision QA after concurrent releases stabilize. Do not rerun already-passed release suites unnecessarily.

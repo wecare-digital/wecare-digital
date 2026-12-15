@@ -62,6 +62,7 @@ MANIFEST: dict[str, dict] = {
                            "probe": api_probe("/faq")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
+    "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},
 }
 
 # Actions the shared role grants that a migrated function must no longer have.
@@ -95,9 +96,24 @@ def payment_reader_policy() -> dict:
     ]}
 
 
+def conversation_meta_policy() -> dict:
+    meta = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ConversationMetaTable"
+    audit = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"
+    logs = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-conversation-meta"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "ConversationMeta", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem"], "Resource": meta},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": "dynamodb:PutItem", "Resource": audit},
+        {"Sid": "StaffRoleLookup", "Effect": "Allow", "Action": "cognito-idp:AdminListGroupsForUser", "Resource": STAFF_POOL},
+        {"Sid": "OwnLogGroup", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": logs + ":*"},
+        {"Sid": "XRayWrite", "Effect": "Allow", "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"},
+    ]}
+
+
 def policy_for(fn: str) -> dict:
     if fn == "wecare-payments-read":
         return payment_reader_policy()
+    if fn == "wecare-conversation-meta":
+        return conversation_meta_policy()
     group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}"
     logs = {"Sid": "OwnLogGroupOnly", "Effect": "Allow",
             "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": f"{group}:*"}
@@ -159,7 +175,7 @@ def verify_deployed(fn: str) -> bool:
         return False
     expected_trust = ({"Version": "2012-10-17", "Statement": [
         {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]}
-        if fn == "wecare-payments-read" else trust())
+        if fn in ("wecare-payments-read", "wecare-conversation-meta") else trust())
     if role.get("AssumeRolePolicyDocument") != expected_trust:
         return False
     inline = iam.list_role_policies(RoleName=name)
@@ -186,6 +202,11 @@ def verify_deployed(fn: str) -> bool:
     if fn == "wecare-payments-read":
         table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"
         denies += [(action, table) for action in ("dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:DeleteTable")]
+    if fn == "wecare-conversation-meta":
+        meta = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ConversationMetaTable"
+        audit = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"
+        denies += [(action, meta) for action in ("dynamodb:DeleteItem", "dynamodb:DeleteTable", "dynamodb:UpdateTable")]
+        denies += [(action, audit) for action in ("dynamodb:GetItem", "dynamodb:Scan", "dynamodb:UpdateItem", "dynamodb:DeleteItem")]
     for action, resource in denies:
         response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
                                                   ResourceArns=[resource])
@@ -244,7 +265,7 @@ def main() -> int:
     if unknown:
         sys.exit(f"Not in MANIFEST (review the code first): {', '.join(unknown)}")
     if args.step in ("simulate", "apply") and any(MANIFEST[fn].get("verify_only") for fn in args.functions):
-        sys.exit("Already migrated payment reader is verify-only; use the reviewed migration gate for changes")
+        sys.exit("Already migrated functions are verify-only; use the reviewed migration gate for changes")
     rc = 0
     for fn in args.functions:
         cfg = live(fn)
