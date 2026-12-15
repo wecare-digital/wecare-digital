@@ -79,3 +79,8 @@ Six migrations: voice-aws 103, rcs-send 106, dlq-replay 104, outbound-sms 102, s
 - 78/78 DynamoDB active/PITR/deletion protection/backup records; 3/3 permanent buckets versioning, encryption and public-access blocks; GET completed-with-warning recovery point and prior checksum restore evidence. No root/runtime boundary change.
 - Razorpay 5/5 captured and orders paid, INR 353.44; exact internal reference/attempt/payment/claim/audit lookups 0/5. No financial mutations.
 - SES healthy and registered SMS/voice origins verified; all 10 queues empty. Four operational datasets fresh; BigQuery metadata accessible. No delivery certification from metadata alone. Cloud QA #44 succeeded before newer fix; exact-release acceptance still required.
+
+## 2026-12-15 functional pass
+- #3390 required Public release regression and three Analyze checks PASS, merged 816e8012a21b8b3fbbf930bccc20d583539e5404. Atomic runnable claim, scheduled job rejection, duplicate contact and report counts regression. Amplify #1531 SUCCEEDED. Production Lambda deploy acceptance not yet verified; release #466 running in last readback. No real send or job creation. Cloud QA #44 pins older 83d489b3...; do not reuse as current revision certificate.
+- Retained rollback candidate versions 7/7 passed 14/14 missing/invalid auth probes. Full functional rollback not certified.
+- Isolated payment PITR recovery PASS for exact November 27 attempt, historical PAYMENT_PAID / ORDER_FINALIZED, original live order/attempt/claim missing. No financial mutations. Temporary evidence table retained and deletion-protected. Further recovery copy call blocked.
