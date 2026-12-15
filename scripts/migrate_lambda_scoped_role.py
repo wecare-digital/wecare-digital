@@ -91,6 +91,25 @@ MANIFEST: dict[str, dict] = {
          "Action": ["health:DescribeEvents", "support:DescribeTrustedAdvisorChecks",
                     "support:DescribeTrustedAdvisorCheckSummaries"], "Resource": "*"},
         STAFF_AUTH, XRAY], "probe": api_probe("/billing")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils crm/{keys,states,entities,service,store},
+    # contact_key, payment_status, middleware/response/logging. Five Crm* tables (get/put/update/
+    # query on their GSIs; no delete or batch call exists in crm/store.py), ContactsTable get_item,
+    # PaymentsTable get_item, InvoicesTable query on contactId-index. No S3, secrets, SQS, Lambda
+    # invoke, DLQ, async destination, event-source mapping or CMK-encrypted table.
+    "wecare-crm": {"statements": [
+        *[{"Sid": f"{t}Rw", "Effect": "Allow",
+           "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+           "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-{t}"}
+          for t in ("CrmPipelines", "CrmStages", "CrmLeads", "CrmOpportunities", "CrmActivities")],
+        *[{"Sid": f"{t}Index", "Effect": "Allow", "Action": ["dynamodb:Query"],
+           "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-{t}/index/*"}
+          for t in ("CrmPipelines", "CrmStages", "CrmLeads", "CrmOpportunities", "CrmActivities")],
+        *[{"Sid": f"{t}Get", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+           "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-{t}"}
+          for t in ("ContactsTable", "PaymentsTable")],
+        {"Sid": "InvoiceByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-conversation-meta": {"verify_only": True, "probe": api_probe("/inbox/meta")},

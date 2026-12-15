@@ -34,3 +34,11 @@ Use this as the current shared-platform closure register. Refresh live state bef
 No restricted non-root access changes, credential/key rotations, Git history rewrite, or reopening owner-accepted administrator/MFA, password-policy, Sinch signing-secret and Security Hub decisions. Retain the active Lightsail voice bot. No unapproved charges, messages, customer-data deletion or recovery loss. Website and all 33 individual projects remain last.
 
 Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), [RELEASE-STATUS.md](RELEASE-STATUS.md), and the [next-session prompt](NEXT-SESSION-PROMPT.md). Update current records in place, not a new dated report for each pass.
+
+## Final production acceptance — 2026-12-15 03:38 UTC
+| Check | Status | Evidence |
+|---|---|---|
+| Latest Amplify deployment | PASS | Job 1501, commit 9ed432249725fde051b0dd91552bdbec854670c2, SUCCEED 03:34:49. |
+| Served Lambda versions | PASS | Release automation for job 1501: 51 non-payment and 9 payment functions unchanged against the commit, 0 behind; 03:30 daily drift run also clean. |
+| Cloud QA, exact revision | PASS | Build 593d848e (03:34:59–03:38:30, no deploy in flight): `QA_EVIDENCE job=0000001501 revision=9ed43224…`, 12/12 checks PASS. Isolated and mocked business regressions are not live customer or provider acceptance. |
+| QA race (finding) | OPEN | Build 156f19b3 (03:26) pinned job 1499 but Amplify job 1500 went live at 03:28:37 during its first production check, so the revision check failed and 7 dependent checks cascaded. This also explains the unexplained 2026-12-14 03:30 failure. Fix: in `tools/cloud-qa/run.sh`, wait while an Amplify job is RUNNING/PENDING before pinning, and re-pin (or report "superseded" rather than FAILED) when a newer job succeeds mid-run. The script is embedded in the `wecare-cloud-qa` stack, so the change needs a stack update. |
