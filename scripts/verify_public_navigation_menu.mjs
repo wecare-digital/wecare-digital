@@ -182,9 +182,18 @@ try{
         const visaResult=best.locator('a[href="/elsewhere/visa/"]');
         await visaResult.waitFor({state:'visible'});
         await page.mouse.move(0,0);
-        assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use a circular arrow');
-        assert.deepEqual(await visaResult.evaluate(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.backgroundColor]}),['16px','600','rgb(235, 245, 210)'],'Exact result receives the V5 soft lime highlight');
-        assert.equal(await visaResult.locator('.nav-result-family').evaluate(el=>getComputedStyle(el).textAlign),'end','Aligned result family');
+        assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use a shared plain arrow');
+        const resultPaint=await visaResult.evaluate(el=>{
+          const s=getComputedStyle(el),title=getComputedStyle(el.querySelector('[data-public-search-result-title]')),detail=getComputedStyle(el.querySelector('[data-public-search-result-detail]')),root=getComputedStyle(document.documentElement);
+          return {row:s.backgroundColor,titleSize:title.fontSize,titleWeight:title.fontWeight,detailSize:detail.fontSize,font:title.fontFamily,body:root.getPropertyValue('--public-body-size').trim(),weight:root.getPropertyValue('--public-card-weight').trim(),support:root.getPropertyValue('--public-supporting-size').trim()};
+        });
+        assert.equal(resultPaint.row,'rgb(255, 255, 255)','Best match is an ordinary white discovery row until interaction');
+        assert.equal(resultPaint.titleSize,resultPaint.body);assert.equal(resultPaint.titleWeight,resultPaint.weight);assert.equal(resultPaint.detailSize,resultPaint.support);assert.match(resultPaint.font,/Inter/);
+        assert.notEqual(resultPaint.row,await field.evaluate(el=>getComputedStyle(el).backgroundColor),'Result and field must remain visually distinct');
+        const stacked=await visaResult.evaluate(el=>{const title=el.querySelector('[data-public-search-result-title]').getBoundingClientRect(),detail=el.querySelector('.nav-result-family').getBoundingClientRect();return detail.top>=title.bottom-1;});
+        assert.ok(stacked,'Result category follows the title vertically');
+        await visaResult.hover();assert.equal(await visaResult.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(227, 239, 198)','Interaction uses the distinct soft-lime surface');
+        await page.mouse.move(0,0);
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
         await search.fill('Drafting');
         const compactResults=nav.locator('.nav-results[data-compact="true"]');
@@ -282,7 +291,7 @@ try{
         await search.fill('Privacy');
         const privacy=nav.locator('.nav-results .nav-item').filter({hasText:'Privacy'}).first();
         await privacy.waitFor({state:'visible'});
-        assert.equal(await privacy.evaluate(el=>getComputedStyle(el).fontSize),'18px','Search result has a compact independent type scale');
+        assert.equal(await privacy.locator('[data-public-search-result-title]').evaluate(el=>getComputedStyle(el).fontSize),await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--public-body-size').trim()),'Search result follows Home body scale');
         await search.fill('');
         if(output)await page.screenshot({path:join(output,'unified-menu-'+width+(route==='/'?'-home':route.replace(/\//g,'-'))+'.png')});
         await search.focus();

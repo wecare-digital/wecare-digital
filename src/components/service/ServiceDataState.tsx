@@ -71,7 +71,7 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   if ( loading ) {
     return (
       <div role="status" aria-live="polite" style={{ display: 'flex', justifyContent: 'center', padding: '48px 24px' }}>
-        <Spinner />
+        <Spinner label="Loading records" />
       </div>
     );
   }
@@ -84,6 +84,11 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
       </div>
     );
   }
+  // Zero returned rows with incomplete coverage are not a confirmed empty collection.
+  if ( empty && partial ) {
+    return <EmptyState icon={emptyIcon as any} title="Incomplete results" description={partialLabel}
+      action={onRetry ? {label:'Try again',onClick:onRetry} : undefined}/>;
+  }
   if ( empty ) {
     return <EmptyState icon={emptyIcon as any} title={emptyLabel} />;
   }
@@ -95,9 +100,5 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   );
 };
 
-const ServiceDataState: React.FC<ServiceDataStateProps> = props => (
-  <div data-public-task-frame={props.loading?'checking':'idle'} data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy">
-    <ServiceDataContent {...props}/>
-  </div>
-);
+const ServiceDataState: React.FC<ServiceDataStateProps> = ServiceDataContent;
 export default ServiceDataState;

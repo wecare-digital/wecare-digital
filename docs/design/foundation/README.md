@@ -82,6 +82,20 @@ Additional source adoption: Request Workspace directory, order lookup, response/
 
 The structural source census runs with the existing public-experience checks and can be exported with `node scripts/check_foundation_section_inventory.cjs --json`. It reports native forms, explicit lexical frame ancestry, uncovered form candidates, and frame roots. It rejects per-input decoration, invalid literal frame states, and missing frames on the reviewed paths. In existing PR CI it also compares lexical misses per changed file with the exact base revision and rejects an increase unless the form has a documented inherited/specialist exception. Exceptions require a literal rationale and remain visible in the census; this ratchet does not establish runtime ancestry. Component composition and conditional rendering require separate runtime evidence; an unframed lexical form is a review candidate, not necessarily a defect. Do not describe this census as full production or device acceptance. The original native-control census and exception register remain intact.
 
+## Interaction and data closure continuation
+
+The #3381 exact CI census reported 385 TSX/JSX files, 22 native forms, 20 with lexical frame coverage, 51 frame occurrences, and two candidates. Resolve the two candidates with explicit narrow navigation/search exceptions: the V14 rail retains its compact horizontal geometry and the native article search keeps its search-field skin; article matching results use ordinary shared search rows and announce archive retrieval without a perimeter. Re-run the structural census on the exact change, and distinguish lexical coverage and exceptions from runtime composition.
+
+The existing async mutation wrapper now claims its operation before calling it, rejects overlapping submissions, keeps processing through an attempted reset, and permits explicit retry only after failure. This is a local single-flight guard, not backend idempotency or confirmation of provider outcomes. Latest-request presentation semantics for other hooks remain intact. Service zero-row partial responses are incomplete, not confirmed empty; public published records show page ranges and essential supplied provenance outside disclosures. The WS customer directory uses the shared metric grid and discards superseded directory reads; loaded counts are not global totals. Orders retains its existing loaded-scope behavior without adding wording previously rejected by the owner. Invoice display uses each stored currency's standard precision, without changing stored amounts or payment logic. Shared popover Escape consumes the key before subsequent window listeners.
+
+Still open: authoritative owner-scoped server search and cursor/coverage contracts, validation and idempotency per mutating service, live provider and ownership acceptance, V15 charts/maps/export rights, broader composite migration, overlay stack parity across legacy surfaces, exact deployment QA and manual device/accessibility. No new design palette, motion or infrastructure.
+
+## Owner correction: scope the section perimeter to real tasks
+
+The animated outer perimeter belongs to Auth/OTP, customer details and registration, request/application/appointment forms, owner-verified Vault file actions, checkout/payment/recovery and actual staff input or submission tasks. Do not frame articles, navigation, search results, directories, read-only reporting or reference panels simply for compliance. The V14 rail and native blog/article searches are explicit nontransactional form exceptions. Their focus indicators and loading/status announcements remain. The previous broad perimeter rollout is superseded by this narrower rule; existing ordinary card borders are not prohibited.
+
+Header, Workspace search, article matching results and V14 local results now share semantic title, detail, row and status roles, based on Home's existing responsive body size and card weight (20px desktop title, 22px enlarged mobile), supporting text (16px), Inter, body tracking and line height. Search inputs retain their original pale lime and focus tint; ordinary result rows are white, selected/hovered and best-match rows use the distinct existing #E3EFC6 tone, and neutral card hairlines separate rows. Literal match emphasis uses an underline instead of another input-coloured fill. Natural wrapping and keyboard/forced-colour focus remain. No changes to result ranking, source permissions or search coverage.
+
 ## Regenerate visual QA on demand
 
 Generated QA screenshots are disposable. Generate fresh evidence from the exact revision when needed.
@@ -92,3 +106,9 @@ Generated QA screenshots are disposable. Generate fresh evidence from the exact 
 - Record revision, browser, viewport and test results. Never commit generated captures, customer information or temporary unauthenticated pages.
 
 Preserve [original design references](samples/originals/) and [component inventory](component-inventory.md). Create a fresh explicit comparison baseline only when required.
+
+## Consolidated closure — search reading layout and staff CSS ownership
+
+Discovery results use shared `SearchResultCopy` and `SearchResultArrow` with stacked title/category/detail, Home typography, neutral separation, 16px row padding and a white resting surface. Best-match ranking is a group label, not a permanent selection tint; active/focused/hovered results retain the existing soft lime. V14 tool selection keeps its check indicator. No discovery perimeter, no provider-picker or transaction redesign. Workspace quick search deduplicates local/remote contact identifiers and discloses bounded retrieval; it is not complete server search.
+
+`WorkspaceMetricGrid` owns its staff metric layout within the component, so both authenticated shells share it without placing `/ws` rules in the removable Workspace-only sheet. Keep the CSS scope gate intact and prove geometry with the existing fixture. The 33-project closure matrix remains in the route inventory; no project is certified by this source pass.

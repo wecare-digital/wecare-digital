@@ -77,7 +77,7 @@ function Documents({ compact }: { compact: boolean }) {
     }
   };
   return (
-    <section data-public-task-frame={message === 'Loading…' ? 'checking' : 'idle'} data-public-task-frame-spacing="roomy">
+    <section aria-busy={message === 'Loading…'}>
       <h2>Drop Docs</h2>
       <RequestDropDocsIndex requestPath={compact ? '/ws/request' : '/workspace/request'} />
       <p>
@@ -157,7 +157,7 @@ function RequestDirectory({open}: {open:(row:DirectoryRow)=>void}) {
     }catch{setStatus('Request history unavailable. Try again.');}
     finally{flight.current=false;setBusy(false);}
   };
-  return <section data-public-task-frame={busy?'checking':'idle'} data-public-task-frame-spacing="roomy"><h2>All Requests</h2>
+  return <section aria-busy={busy}><h2>All Requests</h2>
     <p>Order-linked website request history, including completed cases. Drop Docs and linked receipt records are available in their existing sections.</p>
     <WorkspaceSearchField label="Filter loaded requests" value={filter} onChange={setFilter} placeholder="Filter loaded requests" />
     <Button type="button" disabled={busy||cursor===null} onClick={()=>void load()}>{busy?'Loading…':cursor===''?'Load request history':'Load next page'}</Button>

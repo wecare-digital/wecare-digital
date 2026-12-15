@@ -236,7 +236,7 @@ export default function PublicDesignReference() {
         </section>
         <section className="reference-section" aria-labelledby="ref-progress-title">
           <h3 id="ref-progress-title">Progress and sliders</h3>
-          <p>Whole-task perimeter (synthetic examples). The thin border remains at rest; only pending work gets a moving accent. Field focus stays independent.</p>
+          <p>Transactional form perimeter (synthetic examples). The thin border remains at rest; only pending work gets a moving accent. Field focus stays independent. Articles, search, navigation and read-only content do not use this frame.</p>
           <div className="reference-task-frames">
             <div data-public-task-frame="idle"><strong>Ready</strong><p className="reference-meta">Section ready for input.</p></div>
             <div data-public-task-frame="checking"><strong>Checking</strong><p className="reference-meta">Pending sample operation; no provider request.</p></div>

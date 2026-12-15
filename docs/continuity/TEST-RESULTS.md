@@ -69,3 +69,13 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 
 ## 2026-12-15 Lambda-only migration evidence
 - PSTN softphone v87: exact policy 17/17 (8 allow, 9 deny); candidate and live missing/invalid-auth 401, 4/4; unchanged code; rollback v86 exists. No provider invocation or browser token creation. Product-image-gen v181 verified concurrently, rollback v180 exists (#3380). 24 shared-role functions remain.
+
+## 2026-12-15 06:57 UTC additional scoped runtime verification
+Six migrations: voice-aws 103, rcs-send 106, dlq-replay 104, outbound-sms 102, sms-aws 108, rcs-dlr 107. 142/142 action/resource allow/deny cases, 24/24 candidate/live safe probes; all code SHA unchanged and immediate rollback versions exist. RCS DLR GET 200 and unsigned empty POST 503 match old baseline; no provider data or delivery mutation. 18 shared-role functions remain.
+
+## Six-workstream readback — 2026-12-15
+- Bulk PUT/DELETE production integration readback matched control alias; prod deployment kuilxy DEPLOYED; 5 direct unauthorized invocations 401. No authenticated/real-send acceptance. #3387 required CI passed and merged; exact post-merge deployment pending at readback (live 102/107/102).
+- Eleven stale alias rollback references repaired with previous-live CloudTrail evidence; unchanged live target, all description readbacks matched; actual recovery tests pending.
+- 78/78 DynamoDB active/PITR/deletion protection/backup records; 3/3 permanent buckets versioning, encryption and public-access blocks; GET completed-with-warning recovery point and prior checksum restore evidence. No root/runtime boundary change.
+- Razorpay 5/5 captured and orders paid, INR 353.44; exact internal reference/attempt/payment/claim/audit lookups 0/5. No financial mutations.
+- SES healthy and registered SMS/voice origins verified; all 10 queues empty. Four operational datasets fresh; BigQuery metadata accessible. No delivery certification from metadata alone. Cloud QA #44 succeeded before newer fix; exact-release acceptance still required.

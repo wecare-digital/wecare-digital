@@ -7,12 +7,13 @@
  *   const save = useAsyncAction( () => api.save( draft ) );
  *   <Button { ...save.buttonProps } statusLabels={ { processing, done, failed } }>{ label }</Button>
  *
- * An explicit retry repeats the attempted callback, not the latest render's callback.
+ * Only a failed attempt may be retried. An explicit retry repeats its callback, not the latest render's callback.
  * Callers should capture immutable inputs; explicit new submissions use run().
  * Thrown errors are reported through onError, explicit failure results via status.
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { useActionStatus, type ActionStatus } from './useActionStatus';
+import { actionResultFailed } from '../lib/actionOutcome';
 
 export interface AsyncActionOptions {
   resetMs?: number;
@@ -23,19 +24,38 @@ export function useAsyncAction<T>(task: () => Promise<T>, { resetMs, onError }: 
   const { status, execute, reset: resetStatus } = useActionStatus(resetMs);
   const taskRef = useRef(task);
   const attemptedTask = useRef<(() => Promise<T>) | null>(null);
+  const inFlight = useRef(false);
+  const revision = useRef(0);
   useEffect(() => { taskRef.current = task; });
+  useEffect(() => () => { revision.current += 1; attemptedTask.current = null; }, []);
   const invoke = useCallback(async (submitted: () => Promise<T>): Promise<T | undefined> => {
-    attemptedTask.current = submitted;
+    // Claim before awaiting or rendering: double clicks and direct run() calls
+    // must not submit a second operation. This is not server-side idempotency.
+    if (inFlight.current) return undefined;
+    inFlight.current = true;
+    const id = ++revision.current;
+    attemptedTask.current = null;
     try {
-      return await execute(submitted);
+      const result = await execute(submitted);
+      if (id === revision.current && actionResultFailed(result)) attemptedTask.current = submitted;
+      return result;
     } catch (error) {
-      onError?.(error);
+      if (id === revision.current) {
+        attemptedTask.current = submitted;
+        onError?.(error);
+      }
       return undefined;
+    } finally {
+      inFlight.current = false;
     }
   }, [execute, onError]);
   const run = useCallback(() => invoke(taskRef.current), [invoke]);
   const retry = useCallback((): Promise<T | undefined> => attemptedTask.current ? invoke(attemptedTask.current) : Promise.resolve(undefined), [invoke]);
-  const reset = useCallback(() => { attemptedTask.current = null; resetStatus(); }, [resetStatus]);
+  const reset = useCallback(() => {
+    // A reset is not cancellation. Keep real processing visible and locked.
+    if (inFlight.current) return;
+    revision.current += 1; attemptedTask.current = null; resetStatus();
+  }, [resetStatus]);
   const buttonProps = {
     status: status as ActionStatus,
     onClick: () => { void run(); },

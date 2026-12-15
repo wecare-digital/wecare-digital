@@ -24,6 +24,37 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_communications_runtime_scopes_are_exact_and_verify_only(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                   and n.name in ("communications_runtime_policy", "communications_runtime_cases")]
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-fixture"}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<communications-scoped-policies>", "exec"), ns)
+        secret = "arn:aws:secretsmanager:us-east-1:123456789012:secret:wecare/sinch/rcs-AbCdEf"
+        expected = {"wecare-voice-aws": 23, "wecare-rcs-send": 20, "wecare-dlq-replay": 29,
+                    "wecare-outbound-sms": 21, "wecare-sms-aws": 31, "wecare-rcs-dlr": 18}
+        for fn, count in expected.items():
+            policy = ns["communications_runtime_policy"](fn, secret)
+            cases = ns["communications_runtime_cases"](fn, policy)
+            self.assertEqual(len(cases), count, fn)
+            self.assertEqual(len({(action, resource) for action, resource, _ in cases}), count, fn)
+            self.assertIn(f'"{fn}": {{"verify_only": True', source)
+            for statement in policy["Statement"]:
+                self.assertEqual(statement["Effect"], "Allow")
+                self.assertNotIn("*", statement["Action"])
+                if statement["Resource"] == "*":
+                    self.assertEqual(statement["Action"], ["xray:PutTraceSegments", "xray:PutTelemetryRecords"])
+                if "lambda:InvokeFunction" in statement["Action"]:
+                    self.assertTrue(statement["Resource"].endswith(":live"))
+        voice = ns["communications_runtime_policy"]("wecare-voice-aws")
+        self.assertEqual([s["Resource"] for s in voice["Statement"] if "sms-voice:SendVoiceMessage" in s["Action"]],
+                         ["arn:aws:sms-voice:us-east-1:123456789012:phone-number/phone-8b753d69919447bf93e21e35e2363d09"])
+        rcs = ns["communications_runtime_policy"]("wecare-rcs-dlr", secret)
+        self.assertFalse(any(a.startswith("cognito-idp:") for s in rcs["Statement"] for a in s["Action"]))
+        with self.assertRaises(ValueError):
+            ns["communications_runtime_policy"]("wecare-rcs-send", secret + "*")
+
     def test_pstn_softphone_policy_is_exact_and_conditioned(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
