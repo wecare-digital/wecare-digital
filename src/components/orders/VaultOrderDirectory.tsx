@@ -25,7 +25,7 @@ export default function VaultOrderDirectory ( { token, orderNumber, selectionRef
   useEffect( () => { expired.current = onExpired; }, [ onExpired ] );
   useEffect( () => {
     const controller = new AbortController();
-    setState('loading'); setFiles([]); setSelected([]); setMessage('');
+    queueMicrotask(()=>{ if(!controller.signal.aborted){setState('loading'); setFiles([]); setSelected([]); setMessage('');} });
     const load = async () => {
       try {
         const response = await fetch( URL, { method: 'GET', cache: 'no-store', signal: controller.signal,

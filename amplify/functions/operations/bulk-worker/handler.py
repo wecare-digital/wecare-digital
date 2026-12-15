@@ -36,10 +36,7 @@ DEFAULT_PHONE_NUMBER_ID = os.environ.get('DEFAULT_PHONE_NUMBER_ID', 'phone-numbe
 RATE_LIMIT_PER_SECOND = int(os.environ.get('RATE_LIMIT_PER_SECOND', '80'))
 
 # Direct API phone ID to Meta phone ID mapping
-DIRECT_API_META_PHONE_MAP = {
-    'phone-number-id-waba1-direct-1016149501586345': '1016149501586345',
-    'phone-number-id-waba-t-direct-1055232054343117': '1055232054343117',
-}
+DIRECT_API_META_PHONE_MAP = bulk_jobs.SENDER_META_PHONE
 from lambda_utils.meta_version import META_API_VERSION  # one source; validated at import
 _direct_api_cache = {}
 
