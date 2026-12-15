@@ -1978,7 +1978,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         mobileFoundation
         compact
       >
-        <section className="cart-in unified-checkout-container public-auth-task-container" aria-label="Checkout" aria-busy={ !ready || undefined }>
+        <section className="cart-in unified-checkout-container public-auth-task-container" data-public-task-frame={ !ready || busy || quoteLoading || checkingSavedDetails || basketClaimBusy ? 'checking' : 'idle' } aria-label="Checkout" aria-busy={ !ready || undefined }>
           { cartUnavailable && <PublicNotice mode="inline" tone="error" message="Your browser is blocking cart storage. Allow site storage and reload to continue." /> }
           { contributionSelectionError && <PublicNotice mode="inline" tone="error" message={ contributionSelectionError } /> }
 
