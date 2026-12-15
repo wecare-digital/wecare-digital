@@ -85,7 +85,9 @@ export async function listFlowSubmissionsResult(){return {ok:true,data:{submissi
         return {bg:getComputedStyle(el).backgroundColor,size:title.fontSize,weight:title.fontWeight,body:root.getPropertyValue('--public-body-size').trim(),cardWeight:root.getPropertyValue('--public-card-weight').trim(),font:title.fontFamily};
       });
       assert.equal(resultStyle.size,resultStyle.body);assert.equal(resultStyle.weight,resultStyle.cardWeight);assert.match(resultStyle.font,/Inter/);
-      assert.equal(resultStyle.bg,'rgb(227, 239, 198)','Selected workspace result differs from search input');
+      assert.equal(resultStyle.bg,'rgb(254, 243, 199)','Selected workspace result uses first Shop tint');
+      const compact=await newOption.evaluate(el=>{const arrow=el.querySelector('[data-public-search-result-arrow]'),line=getComputedStyle(el.querySelector('[data-public-search-result-title]'),'::after');return {arrow:arrow.getBoundingClientRect().width,accent:line.backgroundColor,stroke:line.height,detail:el.querySelectorAll('[data-public-search-result-detail]').length,animation:line.animationName};});
+      assert.deepEqual(compact,{arrow:44,accent:'rgb(248, 212, 119)',stroke:'3px',detail:1,animation:'none'});
       await page.evaluate(()=>window.__fixture.releaseOld());
       await page.waitForFunction(()=>document.querySelector('[aria-activedescendant]')?.getAttribute('aria-activedescendant')===document.querySelector('.search-result-item[aria-selected=true]')?.id);
       assert.equal(await dialog.getByRole('option',{name:/Old synthetic result/}).count(),0);

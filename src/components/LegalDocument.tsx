@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import SearchMatchText from './SearchMatchText';
+import {SearchResultCopy,SearchResultArrow,searchResultPaint} from './SearchResultPresentation';
 import IconButton from './ui/IconButton';
 import type { LegalSection } from '../content/legal/types';
 import { normalizeNavigationText, rankNavigation, contentSearchText } from '../lib/navigationSearch';
@@ -288,15 +289,10 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         </div>
         <div className="lgd-contents">
           <p className={ `lgd-toc-status${searchTerm ? '' : ' lgd-sr-only'}` } role="status" aria-live="polite" aria-atomic="true">{ searchTerm ? `${matches.length} ${matches.length === 1 ? 'result' : 'results'} found` : '' }</p>
-          { searchTerm ? <ol className="lgd-toc-list" aria-label="Search results">
-            { matches.map( section => <li key={ section.id } style={ indexAccent( section ) }><a className="lgd-toc-link" href={ `#${section.id}` } aria-current={ activeId === section.id ? 'location' : undefined } onClick={ event => selectSection( event, section.id ) }>
-              { section.number.includes( '.' ) ? <>
-                <svg className="lgd-sub-icon" viewBox={ SUBNAV_ICON_VIEW_BOX } aria-hidden="true" focusable="false"><path d={ SUBNAV_ICON_PATH } /><path className="lgd-sub-dots" d={ SUBNAV_DOT_PATH } /></svg>
-                <span className="lgd-toc-label"><span className="lgd-toc-num">{ section.number }</span>{ ' ' }<SearchMatchText text={ section.heading } query={ sectionQuery } /></span>
-              </> : <>
-                <span className="lgd-toc-num">{ section.number }</span><span className="lgd-toc-label"><SearchMatchText text={ section.heading } query={ sectionQuery } /></span>
-              </> }
-            </a></li> ) }
+          { searchTerm ? <ol className="lgd-toc-list" data-public-search-results="" aria-label="Search results">
+            { matches.map((section,index) => <li key={section.id}><a className="lgd-toc-link" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)} href={`#${section.id}`} aria-current={activeId===section.id?'location':undefined} onClick={event=>selectSection(event,section.id)}>
+              <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={section.heading} query={sectionQuery}/></span><span data-public-search-result-detail="">Section {section.number}</span></SearchResultCopy><SearchResultArrow />
+            </a></li>) }
             { !matches.length && <li className="lgd-toc-empty">No results. Try another word or a section number.</li> }
           </ol> : <ol className="lgd-toc-list" aria-label="Contents">
             { topLevel.map( section => {
@@ -526,7 +522,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
           }
         }
         .lgd-toc-list li{margin:0 0 2px;min-width:0}
-        .lgd-toc-list > li + li{border-block-start:1px solid var(--public-hairline);padding-block-start:2px}
+        .lgd-toc-list:not([data-public-search-results]) > li + li{border-block-start:1px solid var(--public-hairline);padding-block-start:2px}
         /* White reading rows, forest ink and a small stable accent under each
            number. Preserve the active reading position with weight and a
            quiet lime surface, never five full-colour legal cards. */

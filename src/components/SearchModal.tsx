@@ -10,7 +10,7 @@ import * as api from '../api/client';
 import SearchClearButton from './SearchClearButton';
 import SearchMatchText from './SearchMatchText';
 import { PublicSearchLabel } from './PublicSearchControls';
-import { SearchResultCopy, SearchResultArrow } from './SearchResultPresentation';
+import { SearchResultCopy, SearchResultArrow, searchResultPaint } from './SearchResultPresentation';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
 import { workspaceResultIndex, workspaceSearchIsCurrent, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
@@ -354,17 +354,14 @@ const SearchModal: React.FC<SearchModalProps> = ( {
                 role="option"
                 aria-selected={ index === selectedIndex }
                 className={ `search-result-item ${index === selectedIndex ? 'selected' : ''}` }
-                data-public-search-result-row="" data-public-search-result-layout="stacked"
+                data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}
                 onClick={ () => activate( result ) }
                 onMouseEnter={ () => setSelectedIndex( index ) }
               >
                 
                 <SearchResultCopy>
                   <span className="search-result-title" data-public-search-result-title=""><SearchMatchText text={ result.title } query={ query } /></span>
-                  <span className="search-result-type" data-public-search-result-detail="">{ result.type }</span>
-                  { result.subtitle && (
-                    <span className="search-result-subtitle" data-public-search-result-detail="">{ result.subtitle }</span>
-                  ) }
+                  <span className="search-result-subtitle" data-public-search-result-detail="">{ result.type.charAt(0).toUpperCase()+result.type.slice(1) }{result.subtitle?' · '+result.subtitle:''}</span>
                 </SearchResultCopy>
                 <SearchResultArrow />
               </div>
@@ -410,31 +407,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           background:var(--public-search-result-surface);
         }
 
-        .search-modal .search-result-item{
-          min-height:var(--public-picker-option-height);
-          padding:var(--space-4);
-          display:grid;
-          grid-template-columns:minmax(0,1fr) 24px;
-          align-items:center;
-          gap:var(--space-3);
-          border:1px solid transparent;
-          border-block-end-color:var(--public-search-result-divider);
-          background:var(--public-search-result-surface);
-          border-radius:var(--public-picker-option-radius);
-          cursor:pointer;
-          color:var(--public-brand-green);
-        }
-
-        .search-modal .search-result-item:hover,
-        .search-modal .search-result-item.selected{
-          background:var(--public-search-result-active-surface);
-        }
-
-        .search-modal .search-result-type{
-          padding:0;
-          text-transform:capitalize;
-          white-space:normal;
-        }
+        .search-modal .search-result-item{cursor:pointer;color:var(--public-brand-green)}
 
         .search-modal .search-empty{
           min-height:180px;
@@ -469,7 +442,6 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           }
         }
 
-        .search-modal .search-result-type{white-space:normal;overflow-wrap:anywhere;background:transparent;text-align:start}
         .search-modal .search-status{display:flex;align-items:center;gap:8px}
         .search-modal .search-coverage{margin:0;padding:var(--space-2);overflow-wrap:anywhere}
 

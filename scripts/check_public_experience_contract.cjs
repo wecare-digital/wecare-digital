@@ -217,3 +217,13 @@ assert.ok(has(read('src/pages/auth.tsx'), "'Verify' : 'Send code'")&&has(read('s
  assert.equal(registry.projects.length,33);
  assert.deepEqual(ids,registry.projects.map(p=>p.id),'Project acceptance inventory drift');
 }
+
+// V15 compact discovery surfaces use a single palette and motion owner.
+for(const file of ['src/components/Header.tsx','src/components/SearchModal.tsx','src/components/public/PublicControlShelf.tsx','src/pages/post/[slug].tsx','src/components/workspace/messaging/Search.tsx','src/components/LegalDocument.tsx']){
+ const source=read(file);
+ for(const marker of ['searchResultPaint','SearchResultCopy','SearchResultArrow','data-public-search-result-layout="stacked"'])assert.ok(source.includes(marker),file+': missing V15 '+marker);
+}
+const v15=read('src/components/SearchResultPresentation.tsx');
+assert.ok(v15.includes('PUBLIC_SHELF_CARD_PALETTE')&&v15.includes('Math.min(Math.max(index,0),4)*30'),'Reuse Shop palette; bounded delay');
+for(const marker of ['grid-template-columns:minmax(0,1fr) 44px','inline-size:36px','block-size:3px','inline-size:44px;block-size:44px','translateX(-3px) scaleX(-1)','wc-search-accent-reveal 220ms','prefers-reduced-motion:reduce','forced-colors:active'])assert.ok(has(frameCss,marker),'V15 shared geometry and motion: '+marker);
+assert.ok(!v15.includes('setInterval')&&!v15.includes('setTimeout'),'No animated result timers');
