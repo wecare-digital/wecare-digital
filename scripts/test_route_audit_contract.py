@@ -24,6 +24,26 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_retention_preserves_documented_rollback_chain(self):
+        import re
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/prune_lambda_versions.py").read_text()
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                   and n.name in ("description_rollbacks", "retention_plan")]
+        ns = {"re": re}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<retention-plan>", "exec"), ns)
+        extract = ns["description_rollbacks"]
+        self.assertEqual(extract("Verified release; rollback v66. Rollback: v7. Rollback to version 8"), {"66", "7", "8"})
+        versions = [{"Version": str(n), "Description": ""} for n in range(1, 13)]
+        versions[-1]["Description"] = "rollback v2"
+        versions[1]["Description"] = "rollback v1"
+        keep, missing, doomed = ns["retention_plan"](versions, {"3"}, 3)
+        self.assertEqual(keep, {"1", "2", "3", "10", "11", "12"})
+        self.assertEqual(missing, set())
+        self.assertEqual({v["Version"] for v in doomed}, {"4", "5", "6", "7", "8", "9"})
+        _, missing, _ = ns["retention_plan"](versions, {"99"}, 3)
+        self.assertEqual(missing, {"99"})
+
     def test_payment_reader_errors_do_not_disclose_internal_details(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "amplify/functions/payments/payments-read/handler.py").read_text()
