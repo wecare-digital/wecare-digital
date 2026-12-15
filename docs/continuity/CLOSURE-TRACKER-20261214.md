@@ -101,3 +101,42 @@ Not yet certified. The shared-platform checks above are incomplete (see "Not per
 | Q-2 | The 06:19 manual run failed only the browser smoke and accessibility checks; all other checks passed. | resolved by later passes, cause not isolated |
 | C-8 | Deleted 5 unreferenced one-off CodeBuild projects (secure-files, wa-template-registry, request-audit, payflow-source-gate, inbox-delete). No schedules, no policy references, no builds in progress. Their IAM roles remain (some can update Lambdas); delete them as a follow-up. Summary stored privately outside the repo. Cost impact is small (idle projects cost nothing); the gain is less standing deploy permission and clutter. | DONE |
 | C-9 | Remaining 7 projects: cloud-qa, cloud-qa-validation, release-automation, docs-scraper-image-build (all CloudFormation-managed), plus mattercount-release, f003-release-acceptance, f003-parser-build (referenced in `amplify/infra/*` docs; kept). | — |
+
+## Update: API handler authorization, effective IAM and S3 (2026-12-15)
+
+### API handler authorization (live, unauthenticated, status codes only)
+Method: 91 GET routes and 52 POST routes without a gateway authorizer were called with no credentials and an empty body. No sends, deletes, cleanups, checkouts, login/OTP flows or provider calls were probed (excluded by name; DELETE/PUT/PATCH not probed). Response bodies were not retained.
+
+| Result | GET (91) | POST (52) |
+|---|---|---|
+| 401 | 86 | 48 |
+| 403 | 1 | 1 |
+| 200 | 5: `/seo-tools/blog-public`, `/ecommerce/service-prices`, `/site-language/languages`, `/esg/v1/health`, `/webhook/sinch-rcs` (verification GET). All public by design. | 0 |
+| Other | 0 | `/partners/embedded-signup` 400 (documented public onboarding endpoint; server-side OAuth code exchange); `/wa-business/flow-data` 432 (Meta's signature-failure code, correct); `/webhook/sinch-rcs` 503 (see S-3) |
+
+Static scan of 59 Lambdas behind the API: every function with unauthenticated routes has an auth or signature marker in its source, except `wecare-docs-scraper`, `wecare-blog-public`, `wecare-catalog-media`, `wecare-seo-tools` (no source mapping in `deploy_all_lambdas.py`; not individually reviewed). Mutating routes that were excluded from probing (send, cleanup, delete, checkout, calling, flows/publish, etc.: 59 POST paths) are covered by source review only for `system-cleanup` and `messages-delete`.
+
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| S-2 | Medium | GET and a safe subset of POST routes verified live. DELETE/PUT/PATCH and side-effect routes not probed. | PARTIAL |
+| S-3 | Medium | Sinch RCS delivery webhook (`wecare-rcs-dlr`): no `webhook_secret` in secret `wecare/sinch/rcs`. Without it, signatures cannot be checked and `MESSAGE_DELIVERY` events are accepted unverified (by design in source). A forged request could alter delivery statuses. Fix needs the signing secret configured at Sinch and in Secrets Manager. | OPEN, needs owner (secret change; not done) |
+| S-4 | Low | `wecare-docs-scraper`, `wecare-blog-public`, `wecare-catalog-media`, `wecare-seo-tools` not mapped to source in the deploy script, so handler auth was not reviewed. | OPEN |
+
+### Effective IAM
+| ID | Severity | Finding | Status |
+|---|---|---|---|
+| I-1 | Medium | `wecare-digital-lambda-role` is shared by 42 of 72 functions (31 distinct roles overall). It has 18 inline and 10 attached policies, 92 distinct inline actions, `dynamodb:Scan`/`DeleteItem`, Secrets Manager read (guarded by `wecare-shared-role-secret-guard`) and SMS/voice/WhatsApp actions on `Resource: *`. No `*:*` or service-wildcard actions on any of the 31 Lambda roles. Splitting by function group is the fix; large change, not made. | OPEN |
+| I-2 | High | IAM user `wecare-user`: AdministratorAccess, console password last used 2026-09-25, no MFA, no access keys. | OPEN, needs owner decision |
+| I-3 | Medium | IAM user `wecare-admin`: AdministratorAccess, MFA on, access key 88 days old and last used 2026-10-08. Unused key is a rotation/disable item; credential changes are deferred by owner. | DEFERRED |
+| I-4 | Low | `wecare-xacct-reader`: no permissions, no keys, never used. | Candidate for removal, needs owner OK |
+| I-5 | Medium | No account password policy. | OPEN |
+| I-6 | Info | `asterisk-ivr-service`: key 61 days old, used today by Lambda; policy is scoped (one S3 prefix, one function invoke) except Polly, Transcribe and PutMetricData on `*`. | OK |
+| I-7 | Info | Root: MFA on, one root access key present (excluded from change by owner). | DEFERRED |
+| I-8 | Pass | 7 GitHub OIDC deploy roles trust only `repo:…wecare-digital…:ref:refs/heads/wecare.digital` with `aud=sts.amazonaws.com`. | PASS |
+| I-9 | Pass | Lambda resource policies: only wildcard principal is `wecare-arogya-booking` (function URL, with conditions). 13 Access Analyzer findings, all expected (Cognito identity roles, SSO roles, 7 OIDC roles, the Arogya function URL). | PASS, Arogya URL is a public endpoint by design; confirm |
+| I-10 | Info | GuardDuty on; Access Analyzer active; account-level S3 public access block on; Security Hub not enabled; EBS default encryption off (no EBS volumes found). | — |
+
+### S3 deletion decision (corrects the earlier recommendation)
+`wecare-home-fallback-logbucket-zl8wltb0on7s` was earlier proposed as deletable. Retracted: the `wecare-home-fallback` stack template (`amplify/infra/home-fallback.json`) lists it as `ExistingLogBucketDomain` and states "legacy log bucket retained for archive". Deleting it needs an owner decision and a stack parameter change. It has no Object Lock, no policy, no replication, no backups, no multipart uploads, no versioning, and nothing logs into it; at least 1,000 objects (listing capped), at least 17.9 MB, 2026-11-14 to 2026-11-17.
+
+No bucket is deleted. None of the other 7 buckets is deletable (active use; see earlier table). `wecare-dr-item-probe-775261844268-20261215` appeared and was removed by its creator during the session.
