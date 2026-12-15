@@ -119,6 +119,7 @@
                   "Effect": "Allow",
                   "Action": [
                     "ecr:DescribeImages",
+                    "ecr:DescribeImageScanFindings",
                     "ecr:BatchGetImage",
                     "ecr:GetDownloadUrlForLayer"
                   ],
