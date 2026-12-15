@@ -1,7 +1,7 @@
 /**
  * Integer paise -> a rupee string, by STRING SLICING rather than by dividing.
  *
- * Slicing the decimal string is exact for every value DynamoDB can hold in a Number, because
+ * Slicing the decimal string is exact for non-negative safe JavaScript integers, because
  * there is no division to be inexact. Only the WHOLE-rupee part is handed to Intl, and grouping
  * an integer cannot introduce a fractional artefact. Indian grouping (lakh/crore) is `en-IN`, so
  * 10000000 paise formats as ₹1,00,000.00 and not ₹100,000.00.
@@ -25,7 +25,7 @@
  *                                 helper" finds first.
  */
 export function formatPaiseINR ( paise: number | null, currency: string ): string {
-  if ( paise === null || !Number.isInteger( paise ) || paise < 0 ) return '';
+  if ( paise === null || !Number.isSafeInteger( paise ) || paise < 0 ) return '';
   if ( currency !== 'INR' ) return '';
   const digits = String( paise );
   const whole = digits.length > 2 ? digits.slice( 0, -2 ) : '0';
@@ -33,4 +33,21 @@ export function formatPaiseINR ( paise: number | null, currency: string ): strin
   return `₹${ Number( whole ).toLocaleString( 'en-IN' ) }.${ frac }`;
 }
 
+/** Major-unit values stored on invoices are a different contract from integer paise.
+ * Refuse missing, blank, non-finite and non-decimal values; never infer a currency. */
+export function storedMajorAmount(value:unknown):number|null {
+  if(typeof value!=='number'&&(typeof value!=='string'||!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim()))) return null;
+  const amount=Number(value);
+  return Number.isFinite(amount)?amount:null;
+}
+export function storedCurrencyKey(value:unknown):string {
+  const code=typeof value==='string'?value.trim().toUpperCase():'';
+  return /^[A-Z]{3}$/.test(code)?code:'Unknown currency';
+}
+export function formatStoredMajorCurrency(amount:unknown,currency:unknown):string {
+  const value=storedMajorAmount(amount),code=storedCurrencyKey(currency);
+  if(value===null||code==='Unknown currency') return '—';
+  try{return new Intl.NumberFormat('en-IN',{style:'currency',currency:code,maximumFractionDigits:2}).format(value)}
+  catch{return `${code} ${value.toFixed(2)}`}
+}
 export default formatPaiseINR;

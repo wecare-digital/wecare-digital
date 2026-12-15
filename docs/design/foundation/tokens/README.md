@@ -60,6 +60,8 @@ The UI uses no red. Failure is charcoal, success is forest green, and warning is
 
 Public scale roles: hero `clamp(36px, 4.3vw, 60px)`, section `clamp(28px, 3.2vw, 40px)`, body 20px, card 22px, supporting 16px, data 17px, meta 14px. Phone deltas: hero 40px, section 32px, card 24px, CTA 18px. Enlarged-text roles: body 22px, form 18px, CTA 18px (the value Home renders; V6 actions and the public token agree).
 
+Connected values consume `--public-form-value-size`: desktop 20px, approved phone/coarse-pointer/foldable role 18px. Tonal labels retain 15px. CSS base sizes, weights, line heights, families, spacing and radii are checked against the TypeScript mirror; mobile overrides are deliberate.
+
 ## Spacing, radius, shadow
 
 | Scale | Values |

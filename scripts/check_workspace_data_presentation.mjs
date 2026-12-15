@@ -20,8 +20,8 @@ for (const n of [NaN,Infinity,-1,0,4,1.5]){
 assert.equal(model(1,NaN).pages,1);
 assert.equal(model(1,2.9).pages,2);
 const require=createRequire(import.meta.url);
-function component(name){
- const code=buildSync({entryPoints:['src/components/ui/'+name+'.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
+function component(name,folder='ui'){
+ const code=buildSync({entryPoints:['src/components/'+folder+'/'+name+'.tsx'],bundle:true,write:false,platform:'node',format:'cjs',packages:'external',jsx:'automatic'}).outputFiles[0].text;
  const loaded={exports:{}};new Function('require','module','exports',code)(require,loaded,loaded.exports);return loaded.exports.default;
 }
 const Table=component('Table'), Pagination=component('Pagination'), Grid=component('WorkspaceMetricGrid');
@@ -70,6 +70,32 @@ for(const marker of ['data-workspace-metric-grid','data-workspace-table-frame','
  assert.ok(!publicCss.includes(marker),'Workspace marker leaked into public CSS: '+marker);
  assert.ok(has(staffCss, marker),'Missing staff stylesheet marker: '+marker);
 }
+// Check actual JSX structure (not comments/string snippets) in the reviewed shared primitives.
+const ts=require('typescript');
+function jsxTags(path){
+ const source=ts.createSourceFile(path,read(path),ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ const tags=[];
+ function visit(node){
+   if(ts.isJsxOpeningElement(node)||ts.isJsxSelfClosingElement(node)) tags.push(node.tagName.getText(source));
+   ts.forEachChild(node,visit);
+ }
+ visit(source);return tags;
+}
+const tableTags=jsxTags('src/components/ui/Table.tsx');
+assert.ok(tableTags.includes('Checkbox')&&!tableTags.includes('input'),'Table selection must use shared Checkbox');
+const archTags=jsxTags('src/components/workspace/platform/SystemArchitecture.tsx');
+assert.ok(archTags.includes('WorkspaceMetricGrid'),'Reference inventory metrics use the shared grid');
+const Results=component('PublicDataResults','public');
+const record={id:'fixture',title:'Synthetic record',fields:[{label:'Amount',value:'0'}],provenance:[]};
+for(const state of ['partial','stale']){
+ const empty=render(Results,{title:'Fixture',data:{state,records:[],message:'Coverage unknown'}});
+ assert.match(empty,/Coverage unknown/);assert.doesNotMatch(empty,/No matching results/);
+ const incomplete=render(Results,{title:'Fixture',data:{state,records:[record],message:'Coverage unknown'}});
+ assert.match(incomplete,new RegExp('data-result-state="'+state+'"'));
+ assert.match(incomplete,/1 record shown/);assert.match(incomplete,/Source information is unavailable/);
+}
+assert.match(render(Results,{title:'Fixture',data:{state:'unavailable',message:'Publisher unavailable'}}),/Publisher unavailable/);
+assert.match(render(Results,{title:'Fixture',data:{state:'empty'}}),/No matching results/);
 const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
 for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(has(invoices, exact),exact);
 assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');

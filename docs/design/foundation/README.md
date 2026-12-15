@@ -64,6 +64,14 @@ Source changes: single-field Auth uses a 400px maximum, the existing connected t
 
 Not a claim of complete platform migration: V15 data provenance and result families, remaining card/status consumers, server-wide search, complete journey contracts, overlay reconciliation and native/assistive technology acceptance remain open. Preserve source rights, owner checks, explicit provider acknowledgement and the closure gates in docs/continuity/BLOCKERS.md. Exact-release Cloud QA is required separately.
 
+## Shared typography and truthful data continuation
+
+One responsive form-value role now governs ordinary public fields, connected inputs, phone calling code and shared pickers. Keep the existing 20px desktop and 18px approved phone/coarse-pointer values, 15px tonal labels, 400px Auth measure, and separate dense staff scale. Base CSS/TS type, spacing and radius parity is checked without confusing responsive overrides with the base definitions. Auth geometry QA also asserts rendered value and label typography.
+
+V15 supports explicit partial, stale and unavailable results in the existing result surface: partial/stale zero rows cannot claim a complete empty result, and missing provenance is visibly unavailable. No provider, publication right or new data is assumed. Static architecture reference counts are labelled as documentation, not live AWS counts; the existing metric grid presents them. Shared major-unit invoice formatting is separated from exact safe-integer INR paise.
+
+Remaining: actual data rights and chart/map/export contracts, all remaining card and badge consumers, complete server-side owner-scoped search, full operation-result and idempotency contracts, legacy overlay bands, native/assistive acceptance and exact-revision deployment QA. The structural JSX checks are scoped to the reviewed shared consumers, not a replacement for the legacy ratchet. No live identities, OTPs, payment actions, IAM or audit policy changes are part of this source batch.
+
 ## Regenerate visual QA on demand
 
 Generated QA screenshots are disposable. Generate fresh evidence from the exact revision when needed.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import generator from './generate-global-css.cjs';
-import { colors, status } from '../src/lib/design-tokens.ts';
+import { colors, status, font, fontSize, fontWeight, lineHeight, space, radius } from '../src/lib/design-tokens.ts';
 
 // This is a palette contract, not a claim about rendered component focus.
 // Resolve the actual declarations, including compatibility aliases.
@@ -44,6 +44,24 @@ test('Shared TypeScript delivery status palette agrees with CSS', () => {
     assert.equal(role.bg,resolve('--status-'+name+'-bg'),name+' background');
     assert.equal(role.solid,resolve('--status-'+name),name+' solid');
   }
+});
+test('Canonical base typography, spacing and radius mirrors agree; responsive overrides remain separate', () => {
+  const base = new Map();
+  for(const match of css.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)\s*(?:;|})/g)) {
+    if(!base.has(match[1])) base.set(match[1],match[2].trim());
+  }
+  const equal = (key, expected) => assert.equal(base.get(key),String(expected),key);
+  equal('--font-sans',font.sans);equal('--font-mono',font.mono);
+  for(const [key,value] of Object.entries(fontSize)) equal(/^h[1-4]$/.test(key)?'--'+key:'--text-'+key,value+'px');
+  for(const [key,value] of Object.entries(fontWeight)) equal('--font-'+key,value);
+  for(const [key,value] of Object.entries(lineHeight)) equal('--leading-'+key,value);
+  for(const [key,value] of Object.entries(space)) equal('--space-'+key,value+'px');
+  for(const [key,value] of Object.entries(radius)) equal('--radius-'+key,value+'px');
+  equal('--public-form-value-size','var(--public-body-size)');
+  assert.equal(resolve('--public-form-value-size'),'18px');
+  const forms=readFileSync('src/styles/public-commerce-foundation.css','utf8');
+  assert.match(forms,/\.phone-control > input\{[^}]*font:var\(--public-body-weight\) var\(--public-form-value-size\)/);
+  assert.match(forms,/\.phone-control \.country-trigger\{[^}]*font-size:var\(--public-form-value-size\)/);
 });
 test('Both global variants use the same forest/lime role definitions', () => {
   const variants = generator.assembleGlobalStyles(process.cwd());

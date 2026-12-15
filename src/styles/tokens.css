@@ -161,6 +161,8 @@
   --public-body-weight: 400;
   --public-body-leading: 1.4;
   --public-body-tracking: -0.125px;
+  /* Connected form values and ordinary public task fields share one responsive role. */
+  --public-form-value-size: var(--public-body-size);
 
   --public-card-size: 22px;
   --public-card-weight: 700;
@@ -886,6 +888,7 @@ textarea:focus {
     --public-mobile-card-size: var(--public-enlarged-feature-size);
     --public-feature-heading-size: var(--public-enlarged-feature-size);
     --public-mobile-form-font-size: var(--public-enlarged-form-size);
+    --public-form-value-size: var(--public-mobile-form-font-size);
     --public-mobile-cta-font-size: var(--public-enlarged-cta-size);
     --public-responsive-cta-size: var(--public-enlarged-cta-size);
   }
