@@ -32,12 +32,12 @@ function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
   // A partial/stale response with zero rows cannot establish an empty dataset.
   const incomplete=data.state==='partial'||data.state==='stale';
   if(!data.records.length) return recordCoverageState(false, data.state==='partial'?'partial':data.state==='stale'?'stale':'complete')==='incomplete'
-    ? <EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={data.message}/>
+    ? <EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={'message' in data?data.message:''}/>
     : <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
   const scope=JSON.stringify([title,...data.records.map(record=>record.id)]);
   const {pages,page:current,first,last}=loadedPageWindow(data.records.length,10,position.scope===scope?position.page:1);
   return <section aria-label={title+' results'} data-public-data-results="" data-result-state={data.state}>
-    {incomplete&&<DataCoverageNotice label={data.state==='partial'?'Partial results':'Stale results'} message={data.message}/> }
+    {incomplete&&<DataCoverageNotice label={data.state==='partial'?'Partial results':'Stale results'} message={'message' in data?data.message:''}/> }
     <p className="pdr-count" role="status">{pages>1
       ? `Showing ${first}–${last} of ${data.records.length} loaded records`
       : `${data.records.length} ${data.records.length===1?'record':'records'}${incomplete?' shown':''}`}</p>
