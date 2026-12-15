@@ -1,6 +1,6 @@
 # Design tokens
 
-Sources of truth: [src/styles/tokens.css](../../../../src/styles/tokens.css) (CSS custom properties) and [src/lib/design-tokens.ts](../../../../src/lib/design-tokens.ts) (TypeScript mirror for inline styles). The values below were copied from those files. If they differ, the files win; update this page.
+Canonical source: [src/styles/tokens.css](../../../../src/styles/tokens.css) (CSS custom properties). The TypeScript view in [src/lib/design-tokens.ts](../../../../src/lib/design-tokens.ts) is generated from it into `src/lib/design-tokens.generated.ts` by `node scripts/generate_design_tokens.mjs`; `scripts/check_design_token_source.mjs` fails CI when the generated file is stale. Change a value in `tokens.css`, regenerate, commit both. Overlay layers (`--z-menu`, `--z-menu-scrim`, `--z-overlay-popover`), safe-area insets (`--safe-*`) and motion (`--motion-duration-*`, `--transition-*`, which collapse under `prefers-reduced-motion`) live there too. The values below were copied from those files; if they differ, the files win and this page needs updating.
 
 Use `var(--token)` in CSS and the TS exports only where a CSS variable is impractical. Do not add hex values to components.
 
