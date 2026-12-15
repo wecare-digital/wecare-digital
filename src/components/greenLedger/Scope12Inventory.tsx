@@ -168,7 +168,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
 
       <div className="gl-sr" role="status" aria-live="polite">{ announce }</div>
 
-      <form className="gl-form gl-no-print public-unboxed-layout" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-s12">
+      <form className="gl-form gl-no-print public-unboxed-layout" data-public-task-frame="idle" onSubmit={ onSubmit } noValidate aria-labelledby="gl-form-heading-s12">
         <h2 id="gl-form-heading-s12" tabIndex={ -1 } ref={ formHeadingRef }>Your activity data</h2>
         <p className="gl-hint">Every field is optional. A blank field is listed as UNKNOWN. Use plain digits and a point for decimals, for example 100 or 0.5. Dates are written YYYY-MM-DD.</p>
 

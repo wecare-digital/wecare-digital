@@ -76,7 +76,7 @@ export default function CheckoutActive (): React.ReactElement {
   }, [ revision ] );
   return <><Head><title>Checkout | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero ariaLabel="Payment recovery" badgeLabel="Payment status" frame="Payment status" decorativeRotation words={ PUBLIC_TASK_HERO_WORDS.paymentRecovery } compact mobileFoundation>
-      <section className="co-card unified-checkout-container public-auth-task-container" aria-label="Existing payment">
+      <section className="co-card unified-checkout-container public-auth-task-container" data-public-task-frame={ state === 'loading' ? 'checking' : 'idle' } aria-label="Existing payment">
       <p role="status">{ state === 'loading' ? 'Checking your existing payment…'
         : state === 'signed-out' ? 'Opening sign in…'
         : 'Your earlier payment could not be confirmed yet. Please check again before paying.' }</p>

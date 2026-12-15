@@ -3,8 +3,8 @@ import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, SECTION_ICON_PA
 
 /** The same brand, width, linked-order card and action treatment as Submit Request.
  * No checkout or request writes occur in this presentation shell. */
-export default function OrderServiceFrame ( { title, heading, description, orderNumber, iconLabel = title, children }: {
-  title: string; heading: string; description?: string; orderNumber?: string; iconLabel?: string; children: React.ReactNode;
+export default function OrderServiceFrame ( { title, heading, description, orderNumber, iconLabel = title, checking = false, children }: {
+  title: string; heading: string; description?: string; orderNumber?: string; iconLabel?: string; checking?: boolean; children: React.ReactNode;
 } ): React.ReactElement {
   const id = useId();
   const focus = useRef<HTMLHeadingElement>( null );
@@ -18,7 +18,7 @@ export default function OrderServiceFrame ( { title, heading, description, order
   const path = subnav ? SUBNAV_ICON_PATH : hasNavIcon ? NAV_ICON_PATHS[ iconLabel ] : SECTION_ICON_PATHS[ sectionIcon ];
   const viewBox = subnav ? SUBNAV_ICON_VIEW_BOX : hasNavIcon ? navIconViewBox( iconLabel ) : sectionIconViewBox( sectionIcon );
   const filled = !subnav && ( hasNavIcon ? FILLED_NAV_ICON_LABELS.has( iconLabel ) : true );
-  return <section className="osf-frame unified-checkout-container public-auth-task-container" aria-labelledby={ id }>
+  return <section className="osf-frame unified-checkout-container public-auth-task-container" data-public-task-frame={ checking ? 'checking' : 'idle' } aria-labelledby={ id }>
     <div className="osf-mark" aria-hidden="true">
       <svg className={ filled ? 'osf-icon osf-icon-fill' : 'osf-icon' } viewBox={ viewBox } focusable="false">
         <path d={ path } />

@@ -59,7 +59,7 @@ export default function AuthCustomerProfileReview ( { destination, skipComplete 
     void load();
     return () => { controller.abort(); window.removeEventListener( 'storage', accountChanged ); setState( { kind: 'loading' } ); };
   }, [ destination, revision, skipComplete ] );
-  if ( state.kind === 'loading' ) return <DataLoading label="Loading customer details…" />;
+  if ( state.kind === 'loading' ) return <div data-public-task-frame="checking"><DataLoading label="Loading customer details…" /></div>;
   if ( state.kind === 'expired' ) return <>
     <PublicNotice mode="inline" tone="error" message="Your sign-in has expired. Sign in again to continue." />
     <div className="auth-actions"><Button variant="primary" className="auth-action auth-primary" onClick={ () => { clearSession(); window.location.reload(); } }>Sign in again</Button></div>

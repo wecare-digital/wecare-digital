@@ -352,7 +352,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     () => checkPayment(),
   );
 
-  if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields">
+  if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields" data-public-task-frame={ busy || gatewayBusy || (!automaticReadExpired && !windowExpired && (paymentUncertain || payment?.state === 'pending' || payment?.state === 'saving')) ? 'checking' : 'idle' }>
     <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : windowExpired ? 'Payment window expired' : 'Confirming payment' }</h3>
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
     <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : windowExpired && payment?.state !== 'saving' ? 'Payment failed. Documents are not published until payment is verified.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
@@ -368,7 +368,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   // A successful/conditional PUT is not a security verification. Only the
   // server's verified flag drives the second meter and payment readiness.
   const submittedCount = Math.min( rows.length, Math.max( sentCount, verifiedCount ) );
-  return <div className="osf-fields">
+  return <div className="osf-fields" data-public-task-frame={ busy || gatewayBusy ? 'checking' : 'idle' }>
     <fieldset className="osf-fields" disabled={ locked || busy }>
       <label className="osf-field" data-public-integrated-field=""><span>Note</span><textarea rows={ 4 } placeholder="Note" data-public-neutral-placeholder="" required maxLength={ 300 } value={ note } onChange={ e => setNote( e.target.value ) } /><small>{ note.length } / 300</small></label>
       <h3>Documents</h3>

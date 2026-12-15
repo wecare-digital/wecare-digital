@@ -396,20 +396,21 @@
   inherits:false;
   initial-value:0deg;
 }
-[data-public-task-frame]{position:relative}
+[data-public-task-frame]{position:relative;--wc-task-frame-inset:calc(-1 * var(--space-2))}
+[data-public-task-frame][data-public-task-frame-inset="inside"]{--wc-task-frame-inset:0px}
 [data-public-task-frame]::before{
-  content:"";position:absolute;inset:calc(-1 * var(--space-2));
+  content:"";position:absolute;inset:var(--wc-task-frame-inset);
   border:1px solid var(--public-field-label-surface);
   border-radius:var(--public-card-radius);box-sizing:border-box;
   pointer-events:none;
 }
-[data-public-task-frame="checking"]::before{
+:is([data-public-task-frame="checking"],[data-public-task-frame]:has([data-public-task-frame="checking"]))::before{
   border:2px solid var(--public-brand-lime);
 }
 @media(forced-colors:none) and (prefers-reduced-motion:no-preference){
   @supports (mask-composite:exclude) and (background:conic-gradient(from 0deg,transparent,white)){
-    [data-public-task-frame="checking"]::after{
-      content:"";position:absolute;inset:calc(-1 * var(--space-2));
+    :is([data-public-task-frame="checking"],[data-public-task-frame]:has([data-public-task-frame="checking"]))::after{
+      content:"";position:absolute;inset:var(--wc-task-frame-inset);
       border-radius:var(--public-card-radius);padding:2px;box-sizing:border-box;
       background:conic-gradient(from var(--wc-task-frame-angle),transparent 0deg 230deg,var(--public-action-primary-glyph-fill) 270deg,var(--public-action-progress-track) 315deg,var(--public-brand-lime) 345deg,transparent 360deg);
       mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
@@ -425,8 +426,13 @@
 }
 @media(forced-colors:active){
   [data-public-task-frame]::before{border-color:CanvasText}
-  [data-public-task-frame="checking"]::before{border-color:Highlight}
+  :is([data-public-task-frame="checking"],[data-public-task-frame]:has([data-public-task-frame="checking"]))::before{border-color:Highlight}
 }
+
+/* Nested tasks report pending work to the outer section without drawing another perimeter. */
+[data-public-task-frame] [data-public-task-frame]::before,
+[data-public-task-frame] [data-public-task-frame]::after{content:none;animation:none}
+@media print{[data-public-task-frame]::before,[data-public-task-frame]::after{content:none!important;animation:none!important}}
 
 /* Shared icon-first field feedback. The icon's hit area is 44px; the glyph is 32px.
  * The disclosure lives outside the label, retains the real accessible description,

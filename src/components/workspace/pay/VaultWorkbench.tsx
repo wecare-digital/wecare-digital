@@ -294,7 +294,7 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
   };
 
   return (
-    <section className="vault-workbench" aria-label="Exact-file Vault workbench">
+    <section className="vault-workbench" data-public-task-frame={ loading || uploading || !!actionFile ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-label="Exact-file Vault workbench">
       <header className="vault-intro" style={unified?{display:'none'}:undefined}>
         <div>
           <p className="eyebrow">PAY &amp; FLOW / VAULT</p>

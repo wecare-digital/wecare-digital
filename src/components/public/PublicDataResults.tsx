@@ -19,7 +19,12 @@ export type PublishedResults =
   | {state:'ready';records:PublishedRecord[]};
 
 /** Present authorized public values only. No provider requests or external actions. */
-export default function PublicDataResults({data,title}:{data:PublishedResults;title:string}) {
+export default function PublicDataResults(props:{data:PublishedResults;title:string}) {
+  return <div data-public-task-frame={props.data.state==='loading'?'checking':'idle'} data-public-task-frame-inset="inside">
+    <PublicDataContent {...props}/>
+  </div>;
+}
+function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
   const [page,setPage]=useState(1);
   if(data.state==='unpublished') return <EmptyState icon="search" compact announce={false} title="No published data yet" description="The result layout is ready. Information will appear here after an approved data source is connected and validated." />;
   if(data.state==='loading') return <DataLoading label="Loading published results…" panel />;

@@ -300,7 +300,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
   ].filter( Boolean ).join( ' · ' );
 
   return (
-    <section className="eta-shell public-unboxed-layout" aria-label="Elsewhere travel assistant">
+    <section className="eta-shell public-unboxed-layout" data-public-task-frame={ status === 'loading' ? 'checking' : 'idle' } aria-label="Elsewhere travel assistant">
       <h2 className="eta-sr-only">Plan travel with Elsewhere</h2>
 
       <PublicControlShelf items={travelTabs} activeTab={mode} onChange={selectMode} searchLabel="Search travel services" placeholder="Find a service" ariaLabel="Travel services" />

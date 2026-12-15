@@ -307,7 +307,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
   return (
     <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
-      <div ref={ modalRef } className="search-modal">
+      <div ref={ modalRef } className="search-modal" data-public-task-frame={ searching ? 'checking' : 'idle' } data-public-task-frame-inset="inside">
         <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
 

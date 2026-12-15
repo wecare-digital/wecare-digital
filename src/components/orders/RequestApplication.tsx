@@ -147,7 +147,7 @@ export default function Application({
   };
   if (payment)
     return (
-      <div>
+      <div data-public-task-frame={busy?'checking':'idle'}>
         <strong>{form.title}</strong>
         <p role="status">{message}</p>
         {payment !== 'received' && (
@@ -166,7 +166,7 @@ export default function Application({
     );
   if (!answers.length)
     return (
-      <div>
+      <div data-public-task-frame={busy?'checking':'idle'}>
         <Button type="button" disabled={busy} onClick={() => run('load')}>
           Submit Application · {form.title}
         </Button>
@@ -175,6 +175,7 @@ export default function Application({
     );
   return (
     <form
+      data-public-task-frame={busy?'checking':'idle'}
       onSubmit={(e) => {
         e.preventDefault();
         void run('quote');

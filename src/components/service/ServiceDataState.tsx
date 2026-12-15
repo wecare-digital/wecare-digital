@@ -63,7 +63,7 @@ const bannerStyle: React.CSSProperties = {
   background: 'var(--warning-bg)', color: 'var(--warning)', border: '1px solid var(--border-dark)',
 };
 
-const ServiceDataState: React.FC<ServiceDataStateProps> = ( {
+const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   loading, failure, empty, emptyLabel = 'No results', emptyIcon = 'search',
   partial, partialLabel = 'Showing a partial result — more rows exist than are loaded.',
   onRetry, children,
@@ -95,4 +95,9 @@ const ServiceDataState: React.FC<ServiceDataStateProps> = ( {
   );
 };
 
+const ServiceDataState: React.FC<ServiceDataStateProps> = props => (
+  <div data-public-task-frame={props.loading?'checking':'idle'} data-public-task-frame-inset="inside">
+    <ServiceDataContent {...props}/>
+  </div>
+);
 export default ServiceDataState;

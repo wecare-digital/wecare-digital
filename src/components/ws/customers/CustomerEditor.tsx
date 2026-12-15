@@ -273,7 +273,7 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
     <div className={styles.overlay} role="presentation" onClick={event => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
-      <section className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="cde-title">
+      <section className={styles.panel} role="dialog" data-public-task-frame={ saving ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-modal="true" aria-labelledby="cde-title">
         <header className={styles.header}>
           <div>
             <p className={styles.eyebrow}>WECARE.DIGITAL / Customers</p>

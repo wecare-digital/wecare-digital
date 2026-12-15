@@ -116,7 +116,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
       }
     }
   }
-  return <section className="oic public-auth-task-container" aria-labelledby={ id } aria-busy={ bulkBusy }>
+  return <section className="oic public-auth-task-container" data-public-task-frame={ bulkBusy || linkedState === 'loading' ? 'checking' : 'idle' } aria-labelledby={ id } aria-busy={ bulkBusy }>
     <h2 ref={ title } id={ id } tabIndex={ -1 }>Choose receipts</h2>
     <p>Linked to <strong data-wc-no-translate>{ orderNumber }</strong></p>
     <fieldset disabled={ bulkBusy }>

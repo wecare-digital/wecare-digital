@@ -301,7 +301,7 @@ export default function CheckoutStatus (): React.ReactElement {
         mobileFoundation
         compact
       >
-        <section className="co-card unified-checkout-container public-auth-task-container" aria-label="Checkout">
+        <section className="co-card unified-checkout-container public-auth-task-container" data-public-task-frame={ invoiceBusy || resumeBusy || (!stalled && !windowExpired && (view === 'confirming' || view === 'finalizing')) ? 'checking' : 'idle' } aria-label="Checkout">
           <ContextualFeedback kind={ view === 'paid' ? 'saved' : view === 'failed' || view === 'unavailable' ? 'retry' : 'processing' }
             title={ copy.title } subtitle={ copy.note } />
 
