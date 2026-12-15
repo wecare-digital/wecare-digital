@@ -278,7 +278,7 @@ def _resume_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
 def _cancel_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
     """Cancellation is retryable, but cannot overwrite completed work."""
     allowed = bulk_jobs.JOB_RUNNABLE | {bulk_jobs.JOB_PAUSED, bulk_jobs.JOB_FAILED,
-                                        bulk_jobs.JOB_CANCELLED}
+                                        bulk_jobs.JOB_CANCELLED, bulk_jobs.JOB_SCHEDULED}
     if not _transition(job_id, bulk_jobs.JOB_CANCELLED, allowed, 'cancelledAt'):
         return {'status': 'conflict', 'message': 'Job state changed; reload'}
     _cancel_pending_recipients(job_id)
@@ -340,6 +340,8 @@ def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
             'sentCount': sent_count,
             'failedCount': failed_count,
             'cancelledCount': cancelled_count,
+            'pendingCount': counts.get(bulk_jobs.R_PENDING, 0),
+            'sendingCount': counts.get(bulk_jobs.R_SENDING, 0),
             'status': 'cancelled',
             'createdAt': str(job.get('createdAt')),
             'cancelledAt': int(time.time()),

@@ -167,12 +167,19 @@ class FakeTransactionClient:
         from boto3.dynamodb.types import TypeDeserializer
         de = TypeDeserializer()
         staging = copy.deepcopy(self.tables)
-        for item in TransactItems:
+        for idx, item in enumerate(TransactItems):
             update = copy.deepcopy(item["Update"])
             table = staging[update.pop("TableName")]
             for field in ("Key", "ExpressionAttributeValues"):
                 update[field] = {key: de.deserialize(value) for key, value in update[field].items()}
-            table.update_item(**update)
+            try:
+                table.update_item(**update)
+            except ConditionalCheckFailedException:
+                from botocore.exceptions import ClientError
+                reasons = [{"Code": "None"} for _ in TransactItems]
+                reasons[idx] = {"Code": "ConditionalCheckFailed"}
+                raise ClientError({"Error": {"Code": "TransactionCanceledException", "Message": "fixture"},
+                                   "CancellationReasons": reasons}, "TransactWriteItems") from None
         for name, table in staging.items():
             self.tables[name].items = table.items
 
@@ -220,6 +227,7 @@ def fresh(total: int, status: str = "in_progress", recipient_status: str = "pend
     for module in (worker, control, create):
         module.dynamodb = resource
     worker.outcome_client = FakeTransactionClient(tables)
+    worker.claim_client = FakeTransactionClient(tables)
     sends = []
     worker.SEND_MODE = "LIVE"
     worker.check_rate_limit = lambda *a, **k: True
@@ -488,13 +496,64 @@ def test_bulk_create_queue_failure():
     check(response["statusCode"] == 503 and len(tables[JOBS].items) == before, "missing queue rejects before creation")
 
 
+def test_pause_during_rate_limit_prevents_claim():
+    for stop in ("paused", "cancelled"):
+        tables, job_id, sends = fresh(1)
+        def stop_during_limit(*a, **kw):
+            tables[JOBS].items[job_id]["status"] = stop
+            return True
+        worker.check_rate_limit = stop_during_limit
+        result = run(chunk_messages(job_id, 1)[0])
+        check(result["status"] == stop and not sends, "halt during limiter cannot start a new send")
+        check(tables[RECIPIENTS].items[job_id + "-0"]["status"] == "pending",
+              "halt and claim transaction is atomic")
+
+    tables, job_id, sends = fresh(1)
+    class BrokenClaim:
+        def transact_write_items(self, **_):
+            raise RuntimeError("synthetic uncertain claim")
+    worker.claim_client = BrokenClaim()
+    try:
+        run(chunk_messages(job_id, 1)[0])
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("uncertain claim incorrectly acknowledged")
+    check(not sends, "unknown claim outcome cannot send")
+
+
+def test_bulk_scheduling_and_duplicate_recipient_guard():
+    tables, job_id, sends = fresh(1)
+    before = len(tables[JOBS].items)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("invalid job touched provider or recipient lookup")
+    create._approved_template = forbidden
+    response = create._create_job({"recipients": [{"contactId": "c0"}],
+                                   "templateName": "approved", "scheduledAt": 1234567890}, "test", "fixture")
+    check(response["statusCode"] == 400 and len(tables[JOBS].items) == before,
+          "unsupported scheduled bulk job rejected before provider or persistence")
+    response = create._create_job({"recipients": [{"contactId": "c0"}],
+                                   "templateName": "approved", "templateParams": {"bad": "shape"}}, "test", "fixture")
+    check(response["statusCode"] == 400 and len(tables[JOBS].items) == before,
+          "invalid template parameters rejected before provider or persistence")
+    rows, dropped = create._eligible_recipients(
+        [{"contactId": "c0"}, {"contactId": "c0"}, {"contactId": "missing"}], "WHATSAPP", "UTILITY")
+    check(len(rows) == 1 and dropped["droppedDuplicateContacts"] == 1
+          and dropped["droppedUnknownContacts"] == 1, "canonical contact duplicates removed")
+    tables, job_id, sends = fresh(1, status="scheduled")
+    control.s3.put_object = lambda **kw: None
+    result = control._cancel_job(job_id, tables[JOBS].items[job_id], "test")
+    check(result["status"] == "cancelled" and not sends, "legacy stranded scheduled job is cancellable")
+
+
 def main() -> int:
     for test in (test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
                  test_resume_only_pending, test_legacy_uppercase_rows,
                  test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats,
                  test_race_and_retry_fail_closed, test_report_failure_and_terminal_delete,
                  test_sqs_failure_is_not_acknowledged, test_bulk_worker_uses_job_and_fails_closed,
-                 test_bulk_outcome_transaction_and_uncertain_delivery, test_bulk_create_queue_failure):
+                 test_bulk_outcome_transaction_and_uncertain_delivery, test_pause_during_rate_limit_prevents_claim,
+                 test_bulk_scheduling_and_duplicate_recipient_guard, test_bulk_create_queue_failure):
         test()
     print("bulk job model: all checks passed")
     return 0
