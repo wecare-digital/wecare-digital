@@ -195,7 +195,7 @@ const ElsewhereTravelAssistant: React.FC = () => {
   const [ status, setStatus ] = useState<'idle' | 'loading' | 'ready' | 'error'>( 'idle' );
   const [ continuationNote, setContinuationNote ] = useState( '' );
   const abortRef = useRef<AbortController | null>( null );
-  const travelTabs = useMemo(createTravelTabs, []);
+  const travelTabs = useMemo(() => createTravelTabs(), []);
   const config = MODES[ mode ];
   const canSubmit = query.trim().length > 0 || preferences.length > 0;
 
