@@ -9,8 +9,8 @@ What it does, in order:
    when nothing changed.
 2. Payment functions (owner decision 2026-12-02): when any is behind, the
    short-commerce preflight runs, then all nine deploy together. If the deploy
-   fails, checkout/commerce differ, or any new :live version logs a Lambda error
-   in the next 5 minutes, every moved alias is rolled back automatically.
+   fails, checkout/commerce differ, the watch is unavailable, or a runtime or
+   integrity failure is reported, observed aliases roll back with revision preconditions.
 3. wecare-docs-scraper (container image): rebuilt with the existing
    `wecare-docs-scraper-image-build` project when its source or lambda_utils
    changed since the live image's commit, then the function is pointed at the
@@ -55,7 +55,10 @@ DOCS_REPO = "wecare-docs-scraper"
 DOCS_PATHS = ("amplify/functions/operations/docs-scraper", "amplify/functions/shared/lambda_utils")
 AROGYA_STACK = "wecare-arogya-booking"
 AROGYA_FUNCTION = "wecare-arogya-booking"
-WATCH_SECONDS = 300  # error watch after a payment release
+WATCH_SECONDS = 300  # runtime and integrity watch after a payment release
+PAYMENT_INTEGRITY_METRICS = (
+    "PaymentPaidStateIncomplete", "PaymentOrderCompletedBlocked", "PaymentOrderStatusUncertain",
+)
 
 session = boto3.session.Session(region_name=REGION)
 lam = session.client("lambda")
@@ -138,6 +141,46 @@ def lambda_errors(names: list[str], since: float) -> dict[str, float]:
     return out
 
 
+def payment_integrity_failures(since: float) -> dict[str, float]:
+    """Account-wide sparse counters: positive is a conservative stop signal.
+    Silence does not prove a checkout succeeded, nor does a positive count
+    prove that the new version caused the incident.
+    """
+    import datetime as dt
+    cw = session.client("cloudwatch")
+    start = dt.datetime.fromtimestamp(since, dt.timezone.utc).replace(second=0, microsecond=0)
+    end = dt.datetime.now(dt.timezone.utc)
+    result = {}
+    for metric in PAYMENT_INTEGRITY_METRICS:
+        points = cw.get_metric_statistics(Namespace="WECARE.DIGITAL", MetricName=metric,
+                                          StartTime=start, EndTime=end, Period=60,
+                                          Statistics=["Sum"])["Datapoints"]
+        value = sum(point["Sum"] for point in points)
+        if value > 0:
+            result[metric] = value
+    return result
+
+
+def rollback_observed_payment_aliases(previous: dict, observed: dict, changed: list[str]) -> list[str]:
+    """Refuse to overwrite an alias changed after deployment readback."""
+    restored = []
+    for name in changed:
+        expected = observed[name]
+        try:
+            current = lam.get_alias(FunctionName=name, Name="live")
+            if (not expected.get("RevisionId") or current.get("RevisionId") != expected["RevisionId"]
+                    or current.get("FunctionVersion") != expected["FunctionVersion"]):
+                failures.append(f"PAYMENT ROLLBACK CONFLICT {name}: alias changed; manual review required")
+                continue
+            lam.update_alias(FunctionName=name, Name="live",
+                             FunctionVersion=previous[name]["FunctionVersion"],
+                             RevisionId=expected["RevisionId"])
+            restored.append(name)
+        except Exception as exc:
+            failures.append(f"PAYMENT ROLLBACK FAILED {name}: {type(exc).__name__}; manual review required")
+    return restored
+
+
 def release_payment(dry_run: bool) -> None:
     """Deploy all payment functions together, watch :live errors, roll back on any."""
     proc = deploy_script(["--dry-run", *PAYMENT_FUNCTIONS])
@@ -154,12 +197,17 @@ def release_payment(dry_run: bool) -> None:
     if pre.returncode != 0:
         failures.append("payment preflight failed; nothing deployed: " + (pre.stdout + pre.stderr)[-400:])
         return
-    previous = {n: lam.get_alias(FunctionName=n, Name="live")["FunctionVersion"] for n in PAYMENT_FUNCTIONS}
+    previous = {n: lam.get_alias(FunctionName=n, Name="live") for n in PAYMENT_FUNCTIONS}
+    if any(not alias.get("RevisionId") or alias.get("RoutingConfig", {}).get("AdditionalVersionWeights")
+           for alias in previous.values()):
+        failures.append("payment preflight refused missing alias revision or weighted routing")
+        return
     started = time.time()
     # All nine together so checkout/commerce/invoice-engine never run different code.
     proc = deploy_script(list(PAYMENT_FUNCTIONS))
-    moved = {n: lam.get_alias(FunctionName=n, Name="live")["FunctionVersion"] for n in PAYMENT_FUNCTIONS}
-    changed = [n for n in PAYMENT_FUNCTIONS if moved[n] != previous[n]]
+    observed = {n: lam.get_alias(FunctionName=n, Name="live") for n in PAYMENT_FUNCTIONS}
+    changed = [n for n in PAYMENT_FUNCTIONS
+               if observed[n]["FunctionVersion"] != previous[n]["FunctionVersion"]]
     shas = {n: lam.get_function_configuration(FunctionName=f"{n}:live")["CodeSha256"]
             for n in ("wecare-checkout", "wecare-commerce")}
     problem = None
@@ -169,14 +217,19 @@ def release_payment(dry_run: bool) -> None:
         problem = "checkout and commerce live code differ"
     elif changed:
         time.sleep(WATCH_SECONDS)
-        errors = {n: v for n, v in lambda_errors(changed, started).items() if v > 0}
-        if errors:
-            problem = f"Lambda errors on new versions within {WATCH_SECONDS // 60} min: {errors}"
+        try:
+            errors = {n: v for n, v in lambda_errors(changed, started).items() if v > 0}
+            integrity = payment_integrity_failures(started)
+            if errors or integrity:
+                problem = f"Payment release watch failed: runtime={errors}, integrity={integrity}"
+        except Exception as exc:
+            problem = f"Payment release watch unavailable: {type(exc).__name__}"
     if problem:
-        for n in changed:
-            lam.update_alias(FunctionName=n, Name="live", FunctionVersion=previous[n])
-        failures.append(f"PAYMENT RELEASE ROLLED BACK ({problem}). Restored: "
-                        + ", ".join(f"{n} v{moved[n]}->v{previous[n]}" for n in changed))
+        restored = rollback_observed_payment_aliases(previous, observed, changed)
+        failures.append(f"PAYMENT RELEASE FAILED ({problem}). Restored: "
+                        + ", ".join(f"{n} v{observed[n]['FunctionVersion']}->v{previous[n]['FunctionVersion']}" for n in restored)
+                        + (f"; {len(changed) - len(restored)} moved aliases require manual review"
+                           if len(restored) != len(changed) else ""))
         return
     if not changed:
         # A concurrent reconciler may have caught up after the dry-run check.
@@ -184,8 +237,8 @@ def release_payment(dry_run: bool) -> None:
         # check above are still mandatory. Do not pay for an empty watch.
         log("Payment aliases unchanged; no new version to watch.")
         return
-    report.append("Payment functions deployed (no errors in watch window): "
-                  + ", ".join(f"{n} v{previous[n]}->v{moved[n]}" for n in changed)
+    report.append("Payment functions deployed (no reported runtime/integrity failures in watch window; authenticated acceptance separate): "
+                  + ", ".join(f"{n} v{previous[n]['FunctionVersion']}->v{observed[n]['FunctionVersion']}" for n in changed)
                   + "\n  rollback: aws lambda update-alias --function-name <fn> --name live --function-version <old>")
 
 
