@@ -19,7 +19,8 @@ export function exportedRoutes(files){
   return routes;
 }
 function htmlAttr(value){
-  return value.replace(/&amp;/gi,'&').replace(/&#38;|&#x26;/gi,'&').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'");
+  // Decode the ampersand last so '&amp;quot;' stays the literal text '&quot;'.
+  return value.replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&#38;|&#x26;/gi,'&').replace(/&amp;/gi,'&');
 }
 export function extractExportLinks(html){
   const links=[];
