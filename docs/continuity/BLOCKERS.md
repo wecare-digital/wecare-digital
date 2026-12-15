@@ -2,7 +2,7 @@
 
 | Priority | Gate | Required closure |
 |---|---|---|
-| P0 | Effective IAM and API authorization | Classify public, handler-authorized and provider-signed routes; ownership and denial tests; verify scoped roles on served Lambda versions (translation, payment reader and conversation metadata migrated; remaining functions require individual review). |
+| P0 | Effective IAM and API authorization | Classify public, handler-authorized and provider-signed routes; ownership and denial tests; verify scoped roles on served Lambda versions (translation, payment reader, conversation metadata and URL shortener migrated; remaining functions require individual review). |
 | P0 | Audit and recovery controls | Verify fresh CloudTrail integrity chain, private-prefix isolation, retention and deployed backup protection. |
 | P0 | Exact-revision production QA | Match latest successful Amplify revision to standard Cloud QA. |
 | P1 | Cognito, Vault and native catalogue | Approved real sessions, OTP/MFA policy, owner and cross-owner acceptance. |

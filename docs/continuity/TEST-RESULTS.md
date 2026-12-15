@@ -46,3 +46,7 @@ Version 106 was verified live with unchanged code, exact scoped role and three s
 ## Conversation metadata least-privilege migration
 - Production alias v95 to v96: unchanged code, dedicated role, twelve allow/deny simulation groups passed. IAM-authorized read of a unique nonexistent conversation returned the expected unsaved default; missing or invalid token GET and anonymous PUT/POST returned 401. Five candidate and five live probes passed. No customer record writes. Real staff acceptance is separate.
 - All 57 qualified API integration targets independently read back as active served versions; 214 of 364 routes still use the shared runtime role. Seven unqualified routes require individual deployment-contract review.
+
+## URL shortener least-privilege migration and storage policy
+- Version 99 to 100: code and configuration preserved except the role; 12 permission simulation groups passed; six candidate and six post-switch fixtures passed. Missing-link lookup and public fallback, anonymous management denial, and invalid-token rejection verified. No link/click records created. Positive authenticated write acceptance remains separate.
+- GET policy: two identical-condition CloudFront deny statements combined. Exact resource-expanded permission equivalence verified, all unrelated statements retained, no new Access Analyzer findings and live readback matched. No backup, audit retention, credential or customer objects changed.
