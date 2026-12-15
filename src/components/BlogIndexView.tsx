@@ -1,5 +1,6 @@
 import { blogCrumbs } from '../lib/breadcrumbs';
 import { loadBlogCardIndex } from '../lib/blog-card-index';
+import { resolveDataState } from '../lib/dataState';
 import { rankBlogContent } from '../lib/navigationSearch';
 import SearchMatchText from './SearchMatchText';
 import {SearchResultCopy,SearchResultArrow,searchResultPaint} from './SearchResultPresentation';
@@ -149,7 +150,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
               <div className="blog-search-status">
                 { indexState === 'loading'
                   ? <ContextualFeedback kind="processing" title="Searching available posts while the archive loads…" />
-                  : <><ContextualFeedback kind="retry" title="The full archive is unavailable. You can still browse the available posts." />
+                  : <><ContextualFeedback kind="retry" title={ searching ? 'The full archive is unavailable. These matches come only from the posts already loaded, so other matching posts may exist.' : 'The full archive is unavailable. You can still browse the available posts.' } />
                     <Button variant="secondary" icon="refresh" onClick={ () => { requested.current = false; setAttempt( n => n + 1 ); } }>Try again</Button></> }
               </div> }
             { searching && indexState === 'ready' && <p className="blog-search-status" role="status">{ visiblePosts.length } { visiblePosts.length === 1 ? 'result' : 'results' } across all blog categories</p> }
@@ -181,8 +182,8 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 </div> }
               </div>
             ) : (
-              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : searching && indexState === 'failed' ? 'error' : 'empty' }>
-                { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : indexState==='failed'?'No matches in available posts. The full archive is unavailable.':'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
+              <div className="empty" data-public-state={ searching ? resolveDataState( { loading: indexState === 'loading', failure: indexState === 'failed' ? { kind: 'unavailable', retryable: true } : null, rowCount: 0 } ) : 'empty' } role={ searching && indexState === 'failed' ? 'alert' : undefined }>
+                { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : indexState==='failed'?'Search is unavailable because the full archive could not be loaded. This does not mean no posts match. Try again.':'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
           </>

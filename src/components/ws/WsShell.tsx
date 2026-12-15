@@ -20,6 +20,7 @@ import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import Link from 'next/link';
 import BrandLockup from '../BrandLockup';
 import WsNotionTheme from './WsNotionTheme';
+import { localSearchState } from '../../lib/searchCoordinator';
 import SearchClearButton from '../SearchClearButton';
 import SearchMatchText from '../SearchMatchText';
 import {SearchResultCopy,SearchResultArrow,searchResultPaint} from '../SearchResultPresentation';
@@ -227,7 +228,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             );
           } ) }
           { visibleNavItems.length === 0 && (
-            <p className="ws-search-empty" role="status">No matching sections</p>
+            <p className="ws-search-empty" role="status" data-data-state={ localSearchState( visibleNavItems.length, query ) }>No matching sections</p>
           ) }
         </nav>
 

@@ -5,19 +5,23 @@
 import React from 'react';
 
 import Button from './ui/Button';
+import type { DataState } from '../lib/dataState';
 import { glyphs } from '../lib/iconGlyphs';
 interface ErrorStateProps {
   message?: string;
   detail?: string;
   onRetry?: () => void;
+  /** Which unified data state this error represents. A failure is never 'empty'. */
+  state?: Extract<DataState, 'unavailable' | 'access-restricted'>;
 }
 
 const ErrorState: React.FC<ErrorStateProps> = ({
   message = 'Something went wrong',
   detail,
   onRetry,
+  state = 'unavailable',
 }) => (
-  <div style={{
+  <div data-data-state={state} style={{
     textAlign: 'center',
     padding: '48px 24px',
     maxWidth: 400,

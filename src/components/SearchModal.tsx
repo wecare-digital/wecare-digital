@@ -3,7 +3,7 @@
  * Universal workspace search across operational records and navigation
  */
 
-import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useId, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { getAllNavItems } from '../config/navigation';
 import * as api from '../api/client';
@@ -13,7 +13,12 @@ import { PublicSearchLabel } from './PublicSearchControls';
 import { SearchResultCopy, SearchResultArrow, searchResultPaint } from './SearchResultPresentation';
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
-import { workspaceResultIndex, workspaceSearchIsCurrent, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
+import Button from './ui/Button';
+import { workspaceResultIndex, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
+import { useSearchCoordinator } from '../hooks/useSearchCoordinator';
+import { SearchSourceError, selectionIndex, type SearchSource } from '../lib/searchCoordinator';
+import { staffQuickSearchPage, type StaffContinuation } from '../lib/staffQuickSearch';
+import { recordKey, recordPath } from '../lib/recordIdentity';
 
 interface SearchResult {
   id: string;
@@ -65,222 +70,157 @@ const DEFAULT_RESULTS: SearchResult[] = DEFAULT_PATHS
   .filter( ( i ): i is SearchResult => !!i );
 
 /**
- * Stable empty defaults, and they are load-bearing rather than tidiness.
- *
- * These were inline `contacts = []` / `messages = []` default parameters, which
- * construct a NEW array on every render. Both appear in the search effect's
- * dependency list, so the deps compared unequal every render: type one character,
- * the effect runs, calls setResults with a fresh array, that re-renders, the
- * defaults are new arrays again, the effect runs again - an unbounded render loop
- * the moment anyone typed in the palette.
- *
- * It stayed hidden because the effect returns early while the query is empty, so
- * merely OPENING the palette is fine; only typing trips it. Found by a test that
- * typed into it, which hung.
+ * Stable empty defaults, and they are load-bearing rather than tidiness: inline `= []`
+ * defaults build a new array every render and made the search effect loop while typing.
  */
 // Preserve source refusals instead of translating them to a successful empty search.
 function searchSourceData<T>(result: api.ApiResult<T>, valid: (data: T) => boolean): T {
-  if (!result.ok || !valid(result.data)) throw new Error('Search source unavailable');
+  if (!result.ok) throw new SearchSourceError(result.failure.kind, result.failure.retryable !== false);
+  if (!valid(result.data)) throw new SearchSourceError('unavailable');
   return result.data;
 }
+const REMOTE_LIMIT = 8;
+const staffPath = ( type: 'order' | 'invoice' | 'service', id: string, hint?: string ) => recordPath( type, id, 'staff', hint ) || undefined;
+/**
+ * Remote sources. Module-level so the shared coordinator owns their lifecycle: each can fail,
+ * be refused, retry and continue independently, and each request is one bounded page.
+ */
+const SEARCH_SOURCES: SearchSource<SearchResult, StaffContinuation>[] = [
+  { id: 'contacts', label: 'Customers', run: async ( { query, signal } ) => {
+    const data = searchSourceData( await api.searchContactsResult( query, REMOTE_LIMIT, signal ), Array.isArray );
+    return { rows: data.slice( 0, REMOTE_LIMIT ).map( contact => ( {
+      id: `contact-${contact.contactId}`, type: 'contact' as const,
+      title: contact.name || contact.phone || contact.customerUuid || 'Customer',
+      subtitle: [ contact.customerUuid, contact.phone, contact.email ].filter( Boolean ).join( ' · ' ),
+      icon: '◎', path: recordPath( 'contact', contact.contactId, 'staff' ) || undefined,
+    } ) ), coverage: data.length >= REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+  } },
+  { id: 'orders', label: 'Orders', run: async ( { query, signal } ) => {
+    const data = searchSourceData( await api.listOrdersResult( { search: query, limit: 25 }, signal ), d => Array.isArray( d?.orders ) );
+    const orders = data.orders || [];
+    return { rows: orders.slice( 0, REMOTE_LIMIT ).map( order => ( {
+      id: `order-${order.orderId}`, type: 'order' as const,
+      title: order.orderNumber || order.shortId || order.orderId,
+      subtitle: [ order.customerName, order.customerPhone, order.paymentStatus, order.source ].filter( Boolean ).join( ' · ' ),
+      icon: '□', path: staffPath( 'order', order.orderId, order.orderNumber || order.orderId ),
+    } ) ), coverage: orders.length > REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+  } },
+  { id: 'invoices', label: 'Invoices', run: async ( { query, continuation, signal } ) => {
+    const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'invoice', query, continuation, signal, REMOTE_LIMIT );
+    return { ...page, rows: page.rows.map( invoice => ( {
+      id: `invoice-${invoice.invoiceId}`, type: 'invoice' as const, title: invoice.invoiceNumber || invoice.invoiceId,
+      subtitle: [ invoice.customerName, invoice.paymentStatus, invoice.orderId ].filter( Boolean ).join( ' · ' ),
+      icon: '▤', path: staffPath( 'invoice', invoice.invoiceId, invoice.invoiceNumber || invoice.invoiceId ),
+    } ) ) };
+  } },
+  { id: 'submissions', label: 'Service requests', run: async ( { query, continuation, signal } ) => {
+    const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'submission', query, continuation, signal, REMOTE_LIMIT );
+    return { ...page, rows: page.rows.map( item => ( {
+      id: `service-${item.submissionId}`, type: 'service' as const,
+      title: item.submissionNumber || item.requestId || item.referenceId || item.submissionId,
+      subtitle: [ item.subject, item.customerName || item.senderName, item.status ].filter( Boolean ).join( ' · ' ),
+      icon: '◇', path: staffPath( 'service', item.submissionId, item.submissionNumber || item.requestId || item.submissionId ),
+    } ) ) };
+  } },
+  { id: 'links', label: 'Links', run: async ( { query, signal } ) => {
+    const response = await fetch( '/api/links', { signal } );
+    if ( !response.ok ) throw new SearchSourceError( response.status === 403 ? 'forbidden' : response.status === 401 ? 'unauthenticated' : 'unavailable' );
+    const data = await response.json();
+    if ( !Array.isArray( data?.links ) ) throw new SearchSourceError( 'unavailable' );
+    const q = query.toLowerCase();
+    const matches = data.links.filter( ( link: any ) =>
+      [ link.shortCode, link.shortUrl, link.originalUrl, link.title ].some( value => String( value || '' ).toLowerCase().includes( q ) ) );
+    return { rows: matches.slice( 0, REMOTE_LIMIT ).map( ( link: any ) => ( {
+      id: `link-${link.shortCode}`, type: 'link' as const, title: `/r/${link.shortCode}`, subtitle: link.title || link.originalUrl,
+      icon: '↗', path: recordPath( 'link', link.shortCode, 'staff' ) || undefined,
+    } ) ), coverage: matches.length > REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+  } },
+];
+const resultKey = ( result: SearchResult ) => recordKey( result.type, result.id );
 const NO_CONTACTS: NonNullable<SearchModalProps[ 'contacts' ]> = [];
 const NO_MESSAGES: NonNullable<SearchModalProps[ 'messages' ]> = [];
-
 const SearchModal: React.FC<SearchModalProps> = ( {
   isOpen, onClose, contacts = NO_CONTACTS, messages = NO_MESSAGES,
 } ) => {
   const router = useRouter();
   const [ query, setQuery ] = useState( '' );
-  const [ results, setResults ] = useState<SearchResult[]>( DEFAULT_RESULTS );
-  const [ selectedIndex, setSelectedIndex ] = useState( 0 );
+  // Selection follows the record key, so results arriving late never move the highlighted row.
+  const [ selectedKey, setSelectedKey ] = useState<string | null>( null );
+  const [ debouncing, setDebouncing ] = useState( false );
   const inputRef = useRef<HTMLInputElement>( null );
   const modalRef = useRef<HTMLDivElement>( null );
   const searchId = useId();
   const listId = searchId + '-results';
   const resultId = ( index: number ) => listId + '-' + index;
-  const [ searching, setSearching ] = useState( false );
-  // The search status includes debounce; motion must reflect actual retrieval only.
-  const [ retrieving, setRetrieving ] = useState( false );
-  const [ partial, setPartial ] = useState( false );
-  const [coverageLimited,setCoverageLimited]=useState(false);
-  const requestEpoch = useRef( 0 );
   const closingRef = useRef( false );
+  const { coordinator, snapshot } = useSearchCoordinator<SearchResult, StaffContinuation>( SEARCH_SOURCES, resultKey );
+  const trimmed = query.trim();
+  const active = trimmed.length >= 2;
   const changeQuery = ( next: string ) => {
-    requestEpoch.current += 1;
-    setResults( next.trim() ? [] : DEFAULT_RESULTS );
-    setSelectedIndex( 0 );
-    setSearching( Boolean( next.trim() ) );
-    setRetrieving( false );
-    setPartial( false );
-    setCoverageLimited(false);
-    setQuery( next.slice(0,120) );
+    coordinator.cancel();
+    setSelectedKey( null );
+    setDebouncing( next.trim().length >= 2 );
+    setQuery( next.slice( 0, 120 ) );
   };
   const dismiss = useCallback( () => {
     closingRef.current = true;
-    requestEpoch.current += 1;
+    coordinator.cancel();
     onClose();
-  }, [ onClose ] );
-
+  }, [ onClose, coordinator ] );
   // Focus the input while the palette is open. Scroll lock, Escape, Tab trapping and focus
   // return are owned by the shared Modal.
   useEffect( () => {
     if ( !isOpen ) return undefined;
     closingRef.current = false;
-    setSearching( false );
-    setRetrieving( false );
-    setPartial( false );
+    setDebouncing( false );
     setQuery( '' );
-    setCoverageLimited(false);
-    setSelectedIndex( 0 );
-    setResults( DEFAULT_RESULTS );
+    setSelectedKey( null );
     const timer = window.setTimeout( () => inputRef.current?.focus(), 100 );
     return () => {
       window.clearTimeout( timer );
       closingRef.current = true;
-      requestEpoch.current += 1;
+      coordinator.cancel();
     };
-  }, [ isOpen ] );
-
-  // Universal record search. Navigation matches are immediate; operational records are
-  // loaded after a short debounce so Ctrl+K does not turn every keystroke into six API calls.
-  useEffect( () => {
-    if ( !isOpen || closingRef.current ) return;
-    const epoch = requestEpoch.current;
-    const trimmed = query.trim();
-    if ( !trimmed )
-    {
-      setResults( DEFAULT_RESULTS );
-      setSelectedIndex( 0 );
-      setSearching( false );
-      setRetrieving( false );
-      setPartial( false );
-      return;
-    }
-
+  }, [ isOpen, coordinator ] );
+  // Navigation and the optional contacts/messages props answer immediately, in render.
+  const local = useMemo( () => {
+    if ( !trimmed ) return DEFAULT_RESULTS;
     const q = trimmed.toLowerCase();
-    const navigation = NAVIGATION_ITEMS.filter( item =>
-      item.title.toLowerCase().includes( q ) || item.subtitle?.toLowerCase().includes( q )
-    );
-    const local: SearchResult[] = [ ...navigation ];
-
+    const rows: SearchResult[] = NAVIGATION_ITEMS.filter( item =>
+      item.title.toLowerCase().includes( q ) || item.subtitle?.toLowerCase().includes( q ) );
     contacts.forEach( contact => {
-      if ( contact.name?.toLowerCase().includes( q ) || contact.phone?.includes( trimmed ) )
-      {
-        local.push( {
-          id: `contact-local-${contact.id}`, type: 'contact',
-          title: contact.name || contact.phone, subtitle: contact.phone, icon: '◎',
-          path: `/workspace/customers?contact=${encodeURIComponent( contact.id )}`,
+      if ( contact.name?.toLowerCase().includes( q ) || contact.phone?.includes( trimmed ) ) {
+        rows.push( {
+          id: `contact-local-${contact.id}`, type: 'contact', title: contact.name || contact.phone, subtitle: contact.phone, icon: '◎',
+          path: recordPath( 'contact', contact.id, 'staff' ) || undefined,
         } );
       }
     } );
     messages.slice( 0, 100 ).forEach( msg => {
-      if ( msg.content?.toLowerCase().includes( q ) )
-      {
-        local.push( {
-          id: `msg-${msg.id}`, type: 'message',
-          title: msg.content.substring( 0, 50 ) + ( msg.content.length > 50 ? '…' : '' ),
-          subtitle: 'Message', icon: '◇',
-          path: `/workspace/communications?view=inbox&contact=${encodeURIComponent( msg.contactId )}`,
+      if ( msg.content?.toLowerCase().includes( q ) ) {
+        rows.push( {
+          id: `msg-${msg.id}`, type: 'message', title: msg.content.substring( 0, 50 ) + ( msg.content.length > 50 ? '…' : '' ),
+          subtitle: 'Message', icon: '◇', path: recordPath( 'message', msg.contactId, 'staff' ) || undefined,
         } );
       }
     } );
-    setResults( mergeWorkspaceMatches([],local).slice(0,20) );
-    setCoverageLimited(false);
-    setSelectedIndex( 0 );
-    if(trimmed.length<2){setSearching(false);setRetrieving(false);setPartial(false);return;}
-    setSearching( true );
-    setRetrieving( false );
-    setPartial( false );
-
-    let cancelled = false;
-    const linkAbort = new AbortController();
-    const timer = window.setTimeout( () => {
-      setRetrieving( true );
-      // Publish each settled source independently. Keep established result order
-      // and canonical identities so a slow source cannot change the focused option.
-      let pending=5;
-      let failed=false;
-      const current=()=>!cancelled && workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current );
-      function collect<T>(request:Promise<T>, project:(data:T)=>SearchResult[]) {
-        void request.then(data=>{
-          if(!current())return;
-          const rows=project(data);
-          setResults(previous=>mergeWorkspaceMatches(previous,rows.slice(0,8)));
-        }).catch(()=>{
-          if(current()){failed=true;setPartial(true);}
-        }).finally(()=>{
-          if(!current())return;
-          if(--pending===0){setSearching(false);setRetrieving(false);setPartial(failed);}
-        });
-      }
-      collect(api.searchContactsResult( trimmed, 8, linkAbort.signal ).then(r => searchSourceData(r, Array.isArray)), data=>{
-        const records: SearchResult[]=[];
-        data.forEach( contact => records.push( {
-            id: `contact-${contact.contactId}`, type: 'contact',
-            title: contact.name || contact.phone || contact.customerUuid || 'Customer',
-            subtitle: [ contact.customerUuid, contact.phone, contact.email ].filter( Boolean ).join( ' · ' ),
-            icon: '◎',
-            path: `/workspace/customers?contact=${encodeURIComponent( contact.contactId )}`,
-          } ) );
-        return records;
-      });
-      collect(api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))), data=>{
-        const records: SearchResult[]=[];
-        ( data.orders || [] ).slice( 0, 8 ).forEach( order => records.push( {
-            id: `order-${order.orderId}`, type: 'order',
-            title: order.orderNumber || order.shortId || order.orderId,
-            subtitle: [ order.customerName, order.customerPhone, order.paymentStatus, order.source ].filter( Boolean ).join( ' · ' ),
-            icon: '□',
-            path: `/workspace/commerce?view=orders&search=${encodeURIComponent( order.orderNumber || order.orderId )}`,
-          } ) );
-        return records;
-      });
-      collect(api.searchStaffRecordPage('invoice',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
-        if(data.coverage==='partial')setCoverageLimited(true);
-        return data.records.map(invoice=>({
-          id:`invoice-${invoice.invoiceId}`,type:'invoice' as const,title:invoice.invoiceNumber||invoice.invoiceId,
-          subtitle:[invoice.customerName,invoice.paymentStatus,invoice.orderId].filter(Boolean).join(' · '),
-          icon:'▤',path:`/workspace/payments?view=ledger&ledger=invoices&search=${encodeURIComponent(invoice.invoiceNumber||invoice.invoiceId)}`,
-        }));
-      });
-      collect(api.searchStaffRecordPage('submission',trimmed,{limit:8,signal:linkAbort.signal}).then(r=>searchSourceData(r,d=>Array.isArray(d?.records))),data=>{
-        if(data.coverage==='partial')setCoverageLimited(true);
-        return data.records.map(item=>({
-          id:`service-${item.submissionId}`,type:'service' as const,title:item.submissionNumber||item.requestId||item.referenceId||item.submissionId,
-          subtitle:[item.subject,item.customerName||item.senderName,item.status].filter(Boolean).join(' · '),
-          icon:'◇',path:`/workspace/service?view=requests&search=${encodeURIComponent(item.submissionNumber||item.requestId||item.submissionId)}`,
-        }));
-      });
-      collect(fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
-            if (!response.ok) throw new Error('Link search unavailable');
-            const data = await response.json();
-            if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
-            return data;
-          }), data=>{
-        const records: SearchResult[]=[];
-        const links = Array.isArray( data?.links ) ? data.links : [];
-          links.filter( ( link: any ) =>
-            [ link.shortCode, link.shortUrl, link.originalUrl, link.title ]
-              .some( value => String( value || '' ).toLowerCase().includes( q ) )
-          ).slice( 0, 8 ).forEach( ( link: any ) => records.push( {
-            id: `link-${link.shortCode}`, type: 'link',
-            title: `/r/${link.shortCode}`,
-            subtitle: link.title || link.originalUrl,
-            icon: '↗',
-            path: '/workspace/communications?view=manage&section=links',
-          } ) );
-        return records;
-      });
-
-    }, 250 );
-
-    return () => {
-      cancelled = true;
-      linkAbort.abort();
-      window.clearTimeout( timer );
-    };
-  }, [ isOpen, query, contacts, messages ] );
-
+    return rows;
+  }, [ trimmed, contacts, messages ] );
+  // Remote sources start after a short debounce so Ctrl+K does not fire five API calls per keystroke.
+  useEffect( () => {
+    if ( !isOpen || closingRef.current || !active ) { setDebouncing( false ); return undefined; }
+    const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
+    return () => window.clearTimeout( timer );
+  }, [ isOpen, active, trimmed, coordinator ] );
+  const results = useMemo( () => mergeWorkspaceMatches( local, active ? snapshot.rows : [] ).slice( 0, active ? 40 : 20 ), [ local, snapshot.rows, active ] );
+  const keys = useMemo( () => results.map( resultKey ), [ results ] );
+  const selectedIndex = selectionIndex( keys, selectedKey, 0 );
+  const searching = active && ( debouncing || snapshot.searching );
+  const retrieving = active && snapshot.searching;
+  const partial = active && !searching && snapshot.incomplete;
+  const coverageLimited = snapshot.sources.some( source => source.coverage === 'partial' && source.status === 'ready' );
+  const canSearchMore = active && !searching && snapshot.continuableSourceIds.length > 0;
+  const problemSources = snapshot.sources.filter( source => source.status === 'failed' || source.status === 'restricted' );
   const activate = useCallback( ( result: SearchResult ) => {
     if ( closingRef.current ) return;
     if ( result.path ) {
@@ -291,31 +231,27 @@ const SearchModal: React.FC<SearchModalProps> = ( {
       dismiss();
     }
   }, [ router, dismiss ] );
-
   const handleKeyDown = ( event: React.KeyboardEvent<HTMLInputElement> ) => {
     if ( event.nativeEvent.isComposing ) return;
     const next = workspaceResultIndex( event.key, selectedIndex, results.length );
     if ( next !== null ) {
       event.preventDefault();
-      setSelectedIndex( next );
+      setSelectedKey( next >= 0 ? keys[ next ] : null );
     } else if ( event.key === 'Enter' ) {
       event.preventDefault();
       if ( results[ selectedIndex ] ) activate( results[ selectedIndex ] );
     }
   };
-
   useEffect( () => {
     if ( isOpen && selectedIndex >= 0 && results[ selectedIndex ] ) {
       modalRef.current?.querySelectorAll<HTMLElement>( '[role="option"]' )[ selectedIndex ]?.scrollIntoView?.( { block: 'nearest' } );
     }
   }, [ isOpen, selectedIndex, results ] );
-
   return (
     <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
       <div ref={ modalRef } className="search-modal">
         <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
-
           {/* Universal search is backed by the operational APIs below; the optional
               contacts/messages props are only an immediate local fast-path. */}
           <input
@@ -336,21 +272,25 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           />
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
         </div>
-
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : query.trim().length<2 ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' }</p> }
+        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" data-data-state={ searching ? 'loading' : partial ? ( results.length ? 'partial' : 'unavailable' ) : coverageLimited ? 'partial' : 'empty' } role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : !active ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' }</p> }
+        { partial && problemSources.length > 0 && <ul className="search-source-issues" aria-label="Unavailable search sources">
+          { problemSources.map( source => <li key={ source.id } data-data-state={ source.state }>
+            <span>{ source.label }{ source.status === 'restricted' ? ': access restricted.' : ' unavailable.' }</span>
+            { source.status === 'failed' && source.failure?.retryable && <Button variant="secondary" size="sm" onClick={ () => coordinator.retry( source.id ) }>Retry { source.label.toLowerCase() }</Button> }
+          </li> ) }
+        </ul> }
         <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
           { results.map( ( result, index ) => (
               <div
-                key={ `${result.type}:${result.type === "contact" ? result.id.replace(/^contact-(?:local-)?/, "") : result.id}` }
+                key={ keys[ index ] }
                 id={ resultId( index ) }
                 role="option"
                 aria-selected={ index === selectedIndex }
                 className={ `search-result-item ${index === selectedIndex ? 'selected' : ''}` }
                 data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}
                 onClick={ () => activate( result ) }
-                onMouseEnter={ () => setSelectedIndex( index ) }
+                onMouseEnter={ () => setSelectedKey( keys[ index ] ) }
               >
-                
                 <SearchResultCopy>
                   <span className="search-result-title" data-public-search-result-title=""><SearchMatchText text={ result.title } query={ query } /></span>
                   <span className="search-result-subtitle" data-public-search-result-detail="">{ result.type.charAt(0).toUpperCase()+result.type.slice(1) }{result.subtitle?' · '+result.subtitle:''}</span>
@@ -359,15 +299,13 @@ const SearchModal: React.FC<SearchModalProps> = ( {
               </div>
             ) ) }
         </div>
-
-        { query.trim() && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; {coverageLimited?'more records remain to be searched.':'other records may exist.'}</p> }
+        { active && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; {canSearchMore?'more records remain to be searched.':'other records may exist.'}{ canSearchMore && <> <Button variant="secondary" size="sm" onClick={ () => coordinator.more() }>Search more records</Button></> }</p> }
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>
           <span>ESC Close</span>
         </div>
       </div>
-
       {/*
         Global on purpose. The modal's descendants are all in this component, but the
         production screenshot showed the entire palette as normal document flow because
@@ -436,6 +374,8 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
         .search-modal .search-status{display:flex;align-items:center;gap:8px}
         .search-modal .search-coverage{margin:0;padding:var(--space-2);overflow-wrap:anywhere}
+        .search-modal .search-source-issues{list-style:none;margin:0;padding:0 var(--space-2) var(--space-2);display:flex;flex-direction:column;gap:var(--space-1)}
+        .search-modal .search-source-issues li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);overflow-wrap:anywhere}
 
         @media(forced-colors:active){
           .search-modal,

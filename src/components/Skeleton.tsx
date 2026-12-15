@@ -20,6 +20,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
 }) => (
   <div 
     className={`skeleton ${className}`}
+    aria-hidden="true"
     style={{ 
       width: typeof width === 'number' ? `${width}px` : width,
       height: typeof height === 'number' ? `${height}px` : height,
@@ -97,6 +98,13 @@ export const SkeletonStat: React.FC = () => (
   </div>
 );
 
+/** Placeholder rows are decorative; this wrapper is the one announced loading state. */
+export const SkeletonRegion: React.FC<{ label?: string; children: React.ReactNode }> = ({ label = 'Loading…', children }) => (
+  <div role="status" aria-busy="true" data-data-state="loading">
+    <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>{label}</span>
+    {children}
+  </div>
+);
 // CSS styles (add to your global CSS or use styled-jsx)
 
 export default Skeleton;
