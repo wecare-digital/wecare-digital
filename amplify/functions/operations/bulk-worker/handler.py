@@ -1,7 +1,7 @@
 """
 Bulk Worker Lambda Function
 Purpose: Process bulk messaging jobs from SQS queue
-Reads recipients from BulkRecipientsTable and sends messages via WhatsApp/SMS/Email
+Reads recipients from BulkRecipientsTable and sends approved WhatsApp templates
 """
 import os
 import json
@@ -23,6 +23,7 @@ logger = get_logger(__name__)
 
 dynamodb = boto3.resource('dynamodb', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 outcome_client = boto3.client('dynamodb', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
+claim_client = outcome_client
 sqs = boto3.client('sqs', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 secrets_client = boto3.client('secretsmanager', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 
@@ -146,8 +147,14 @@ def _process_job(body: Dict, request_id: str) -> Dict:
             time.sleep(0.5)
         else:
             raise RuntimeError("Bulk rate limit unavailable or exhausted")
-        row = bulk_jobs.claim_recipient(recipients_table, job_id, rid, int(time.time()))
+        row = bulk_jobs.claim_recipient(claim_client, BULK_JOBS_TABLE, recipients_table,
+                                        job_id, rid, int(time.time()))
         if row is None:
+            latest = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
+            current = bulk_jobs.norm(latest.get('status'))
+            if current not in bulk_jobs.JOB_RUNNABLE:
+                halted = current
+                break
             skipped += 1  # already sent, failed, cancelled or claimed by another delivery
             continue
         contact_id = row.get('contactId')

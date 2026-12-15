@@ -2,7 +2,7 @@
 Bulk Job Create Lambda Function
 
 Purpose: Create and manage bulk messaging jobs
-Supports: WhatsApp, SMS, Email bulk campaigns
+Supports: immediate approved WhatsApp template jobs
 """
 
 import os
@@ -176,12 +176,17 @@ def _get_job(job_id: str, request_id: str) -> Dict[str, Any]:
 
 def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
     """Create a new bulk job. `created_by` comes from the verified token, never the body."""
+    if not isinstance(body, dict):
+        return _response(400, {'error': 'JSON object required'})
+    # ScheduledMessagesTable has a dispatcher; BulkJobsTable does not. Never create
+    # an apparently successful bulk job that will remain scheduled forever.
+    if body.get('scheduledAt') is not None:
+        return _response(400, {'error': 'Scheduled bulk jobs are not supported. Use the scheduled message feature.'})
     channel = str(body.get('channel', 'WHATSAPP')).upper()
     recipients = body.get('recipients', [])
     content = body.get('content', '')
     template_name = str(body.get('templateName') or '').strip()
     template_params = body.get('templateParams', [])
-    scheduled_at = body.get('scheduledAt')
     phone_number_id = body.get('phoneNumberId') or DEFAULT_PHONE_NUMBER_ID
     
     if not recipients or not isinstance(recipients, list):
@@ -193,6 +198,8 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
 
     if content or not template_name:
         return _response(400, {'error': 'templateName is required; free-text content is not accepted'})
+    if not isinstance(template_params, list) or any(not isinstance(value, str) for value in template_params):
+        return _response(400, {'error': 'templateParams must be an array of strings'})
     
     waba_id = _sender_waba(phone_number_id)
     if not waba_id:
@@ -210,7 +217,7 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
     if not recipients:
         return _response(400, {'error': 'No eligible recipients', **dropped})
     
-    if not scheduled_at and not BULK_QUEUE_URL:
+    if not BULK_QUEUE_URL:
         return _response(503, {'error': 'Bulk queue is not configured. Nothing was created.'})
 
     # Generate job ID
@@ -237,10 +244,6 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
         'updatedAt': Decimal(str(now)),
     }
     
-    if scheduled_at:
-        job['scheduledAt'] = Decimal(str(scheduled_at))
-        job['status'] = 'scheduled'
-    
     # Store job
     jobs_table = dynamodb.Table(BULK_JOBS_TABLE)
     jobs_table.put_item(Item=job)
@@ -258,19 +261,18 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
         return _response(500, {'error': 'Recipients could not be stored. Nothing was sent.', 'jobId': job_id})
     
     # Queue failures must preserve the original job as the recovery handle.
-    if not scheduled_at:
-        try:
-            _enqueue_job(job_id, channel, content, template_name, template_params,
-                         phone_number_id, recipients)
-        except Exception:
-            logger.exception("Bulk create enqueue incomplete")
-            bulk_jobs.mark_job(jobs_table, job_id, bulk_jobs.JOB_PAUSED, int(time.time()),
-                               bulk_jobs.JOB_RUNNABLE)
-            state = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
-            return _response(503, {'error': 'Queueing incomplete. Reload the existing job; resume if paused.',
-                                   'jobId': job_id, 'status': state.get('status', 'unknown')})
+    try:
+        _enqueue_job(job_id, channel, content, template_name, template_params,
+                     phone_number_id, recipients)
+    except Exception:
+        logger.exception("Bulk create enqueue incomplete")
+        bulk_jobs.mark_job(jobs_table, job_id, bulk_jobs.JOB_PAUSED, int(time.time()),
+                           bulk_jobs.JOB_RUNNABLE)
         state = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
-        job['status'] = state.get('status', 'unknown')
+        return _response(503, {'error': 'Queueing incomplete. Reload the existing job; resume if paused.',
+                               'jobId': job_id, 'status': state.get('status', 'unknown')})
+    state = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
+    job['status'] = state.get('status', 'unknown')
 
     logger.info(json.dumps({
         'event': 'bulk_job_created',
@@ -278,7 +280,7 @@ def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
         'channel': channel,
         'totalRecipients': len(recipients),
         **dropped,
-        'scheduled': bool(scheduled_at),
+        'scheduled': False,
         'createdBy': created_by,
         'requestId': request_id
     }))
@@ -340,7 +342,8 @@ def _eligible_recipients(recipients: List[Any], channel: str, purpose: str):
     """
     table = dynamodb.Table(contact_store.table_name())
     kept: List[Dict] = []
-    opted_out = unknown = 0
+    opted_out = unknown = duplicate = 0
+    seen = set()
     for recipient in recipients:
         contact_id = str(recipient.get('contactId') or '').strip() if isinstance(recipient, dict) else ''
         contact = contact_store.lookup(table, contact_id=contact_id) if contact_id else None
@@ -348,8 +351,17 @@ def _eligible_recipients(recipients: List[Any], channel: str, purpose: str):
             unknown += 1
             continue
         # Opt-in/opt-out removed (owner, 1 Dec 2026): every number is opted in. Opted-out contacts are no longer dropped.
-        kept.append({**recipient, 'contactId': contact_key.resolve(contact)})
-    return kept, {'droppedOptedOut': opted_out, 'droppedUnknownContacts': unknown}
+        canonical_id = contact_key.resolve(contact)
+        if not canonical_id:
+            unknown += 1
+            continue
+        if canonical_id in seen:
+            duplicate += 1
+            continue
+        seen.add(canonical_id)
+        kept.append({**recipient, 'contactId': canonical_id})
+    return kept, {'droppedOptedOut': opted_out, 'droppedUnknownContacts': unknown,
+                  'droppedDuplicateContacts': duplicate}
 
 
 def _store_recipients(job_id: str, recipients: List[Dict]) -> None:

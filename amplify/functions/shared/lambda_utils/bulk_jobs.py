@@ -25,11 +25,13 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from boto3.dynamodb.conditions import Attr, Key
 from boto3.dynamodb.types import TypeSerializer
+from botocore.exceptions import ClientError
 
 RECIPIENTS_JOB_INDEX = "jobId-index"
 CHUNK_SIZE = 100  # recipients per SQS message; bulk-job-create uses the same value
 
 # Job statuses
+JOB_SCHEDULED = "scheduled"  # legacy only: no bulk dispatcher
 JOB_PENDING = "pending"
 JOB_IN_PROGRESS = "in_progress"
 JOB_PAUSED = "paused"
@@ -99,25 +101,50 @@ def chunk_recipient_ids(job_id: str, body: Dict[str, Any]) -> Optional[List[str]
     return ids
 
 
-def claim_recipient(table, job_id: str, rid: str, now: int) -> Optional[Dict[str, Any]]:
-    """Move one row pending -> sending. Returns the row, or None if another worker has it."""
+def claim_recipient(client, jobs_table: str, recipients_table, job_id: str,
+                    rid: str, now: int) -> Optional[Dict[str, Any]]:
+    """Atomically claim only while the parent job is runnable.
+
+    Updating the parent's timestamp and claiming the child in one transaction
+    linearizes the claim with pause/cancel. Both operations use the existing
+    UpdateItem grants; no additional IAM privileges are required. A claim that
+    committed before pause/cancel may still finish, but no new claim can commit
+    afterward. An uncertain transaction response must never trigger a send.
+    """
+    serializer = TypeSerializer()
+
+    def values(data):
+        return {key: serializer.serialize(value) for key, value in data.items()}
+
+    states = sorted(JOB_RUNNABLE | {state.upper() for state in JOB_RUNNABLE})
+    placeholders = {f":j{i}": state for i, state in enumerate(states)}
     try:
-        resp = table.update_item(
-            Key={"id": rid},
-            UpdateExpression="SET #s = :sending, claimedAt = :now, updatedAt = :now",
-            ConditionExpression="jobId = :job AND #s IN (:pending, :legacy)",
-            ExpressionAttributeNames={"#s": "status"},
-            ExpressionAttributeValues={
-                ":sending": R_SENDING, ":pending": R_PENDING, ":legacy": "PENDING",
-                ":job": job_id, ":now": now,
-            },
-            ReturnValues="ALL_NEW",
-        )
-    except Exception as exc:  # ConditionalCheckFailedException from any client flavour
-        if "ConditionalCheckFailed" in type(exc).__name__ or "ConditionalCheckFailed" in str(exc):
+        client.transact_write_items(TransactItems=[
+            {"Update": {"TableName": jobs_table, "Key": values({"id": job_id}),
+                        "UpdateExpression": "SET updatedAt = :now",
+                        "ConditionExpression": f"#s IN ({', '.join(placeholders)})",
+                        "ExpressionAttributeNames": {"#s": "status"},
+                        "ExpressionAttributeValues": values({":now": now, **placeholders})}},
+            {"Update": {"TableName": recipients_table.name, "Key": values({"id": rid}),
+                        "UpdateExpression": "SET #s = :sending, claimedAt = :now, updatedAt = :now",
+                        "ConditionExpression": "jobId = :job AND #s IN (:pending, :legacy)",
+                        "ExpressionAttributeNames": {"#s": "status"},
+                        "ExpressionAttributeValues": values({
+                            ":sending": R_SENDING, ":pending": R_PENDING, ":legacy": "PENDING",
+                            ":job": job_id, ":now": now,
+                        })}},
+        ])
+    except ClientError as exc:
+        reasons = [reason.get("Code") for reason in exc.response.get("CancellationReasons", [])]
+        if (exc.response.get("Error", {}).get("Code") == "TransactionCanceledException"
+                and len(reasons) == 2 and "ConditionalCheckFailed" in reasons
+                and all(reason in ("None", "ConditionalCheckFailed") for reason in reasons)):
             return None
         raise
-    return resp.get("Attributes") or {}
+    row = recipients_table.get_item(Key={"id": rid}, ConsistentRead=True).get("Item")
+    if not row or row.get("jobId") != job_id or norm(row.get("status")) != R_SENDING:
+        raise RuntimeError("Claim readback could not confirm recipient")
+    return row
 
 
 def record_outcome(client, jobs_table: str, recipients_table: str, job_id: str,
