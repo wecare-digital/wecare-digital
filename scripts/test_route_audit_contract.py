@@ -112,6 +112,37 @@ class RouteAuditContract(unittest.TestCase):
             self.assertEqual(statement["Effect"], "Allow")
             self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:", "dynamodb:Delete")) or a == "*" for a in statement["Action"]))
 
+    def test_scheduled_messages_policy_scopes_dispatch_and_failure_delivery(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "scheduled_messages_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<scheduled-policy>", "exec"), ns)
+        st = {x["Sid"]: x for x in ns["scheduled_messages_policy"]()["Statement"]}
+        self.assertEqual(set(st), {"ScheduledRows", "DueAndStatusIndex", "ContactLookup", "DispatchOnly",
+                                  "FailureDeliveryOnly", "StaffLookup", "OwnLogGroup", "XRayWrite"})
+        self.assertEqual(st["ScheduledRows"]["Action"], ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"])
+        self.assertTrue(st["ScheduledRows"]["Resource"].endswith(":table/stack-wecare-digital-ScheduledMessagesTable"))
+        self.assertEqual(st["DueAndStatusIndex"]["Action"], ["dynamodb:Query"])
+        self.assertEqual(st["DueAndStatusIndex"]["Resource"], st["ScheduledRows"]["Resource"] + "/index/status-scheduledAt-index")
+        self.assertEqual(st["ContactLookup"]["Action"], ["dynamodb:GetItem"])
+        self.assertTrue(st["ContactLookup"]["Resource"].endswith(":table/stack-wecare-digital-ContactsTable"))
+        self.assertEqual(st["DispatchOnly"]["Action"], ["lambda:InvokeFunction"])
+        self.assertEqual(st["DispatchOnly"]["Resource"], [
+            "arn:aws:lambda:us-east-1:123456789012:function:wecare-outbound-whatsapp:live",
+            "arn:aws:lambda:us-east-1:123456789012:function:wecare-secure-files:live"])
+        self.assertEqual(st["FailureDeliveryOnly"]["Action"], ["sqs:SendMessage"])
+        self.assertEqual(st["FailureDeliveryOnly"]["Resource"], [
+            "arn:aws:sqs:us-east-1:123456789012:wecare-lambda-async-dlq",
+            "arn:aws:sqs:us-east-1:123456789012:wecare-async-failure-destinations-dlq"])
+        self.assertEqual(st["StaffLookup"]["Resource"], "staff-pool-fixture")
+        self.assertTrue(st["OwnLogGroup"]["Resource"].endswith(":/aws/lambda/wecare-scheduled-messages:*"))
+        for statement in st.values():
+            self.assertEqual(statement["Effect"], "Allow")
+            self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "dynamodb:Delete", "sqs:Receive", "sqs:Purge"))
+                                 or a == "*" for a in statement["Action"]))
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"
