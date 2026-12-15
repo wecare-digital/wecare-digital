@@ -61,7 +61,7 @@
         },
         "TimeToLiveSpecification": {
           "AttributeName": "absoluteExpiresAt",
-          "Enabled": false
+          "Enabled": true
         },
         "PointInTimeRecoverySpecification": {
           "PointInTimeRecoveryEnabled": true
