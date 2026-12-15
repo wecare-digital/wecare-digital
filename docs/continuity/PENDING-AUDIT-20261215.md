@@ -109,3 +109,4 @@ Release readback: Amplify #1502 succeeded; #1503 was running and #1504 queued at
 - Analytics: four operational Glue tables fresh (latest objects 05:55 UTC); Athena on `whatsapp_delivery_lifecycle` shows 24/24 hourly snapshots on 13 and 14 Dec and no duplicate records within a snapshot (179 KB scanned). `whatsapp_meta_events` stale since 2026-11-05 (38 objects) under `secure/d/public/…`; CloudFront does not serve it (302 to Home or 404 on all tested paths). Decide whether to retire that table. BigQuery: no GCP access here.
 - Shared role: 19
 7 functions remain (the parallel session continues the migrations).
+- Supersedes the earlier same-day readback that listed Cloud QA as pending and the GET backup at 0 %: QA PASS on job 1517 and restore PASS are recorded above. Newer jobs (1519 `543e4930…` succeeded, 1520 running) need their own scheduled QA run.
