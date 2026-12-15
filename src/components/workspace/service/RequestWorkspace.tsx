@@ -357,11 +357,15 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
   const [epoch, setEpoch] = useState(0);
   const generation = React.useRef(0);
   const currentOrder = router.query.order;
-  React.useEffect(() => {
-    if (!router.isReady || typeof currentOrder !== 'string' || !isOrderNumber(currentOrder)) return;
-    generation.current++;
-    setOrder(currentOrder); setRecord(undefined); setSelectedReference(''); setStatus('');
-  }, [router.isReady, currentOrder]);
+  const linkedOrder = router.isReady && typeof currentOrder === 'string' && isOrderNumber(currentOrder) ? currentOrder : '';
+  const [appliedOrder, setAppliedOrder] = useState('');
+  if (linkedOrder && linkedOrder !== appliedOrder) {
+    // Adjust state while rendering; the effect below invalidates any in-flight load.
+    setAppliedOrder(linkedOrder);
+    setOrder(linkedOrder); setRecord(undefined); setSelectedReference(''); setStatus('');
+  }
+  if (!linkedOrder && appliedOrder) setAppliedOrder('');
+  React.useEffect(() => { if (linkedOrder) generation.current++; }, [linkedOrder]);
   React.useEffect(() => () => { generation.current++; }, []);
   const load = async (targetOrder=order, targetReference=selectedReference) => {
     if (!isOrderNumber(targetOrder.trim().toUpperCase())) { setStatus('Enter a valid order number.'); return; }

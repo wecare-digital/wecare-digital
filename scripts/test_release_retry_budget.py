@@ -107,6 +107,17 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.aws.retries, [])
         self.assertEqual(len(self.aws.alerts), 1)
 
+    def test_release_project_serializes_and_timeout_fails_closed(self):
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        props = template["Resources"]["ReleaseProject"]["Properties"]
+        self.assertEqual(props["ConcurrentBuildLimit"], 1)
+        spec = props["Source"]["BuildSpec"]
+        self.assertIn("release_slot_acquired=0", spec)
+        self.assertIn('if [ -z "$older" ]; then release_slot_acquired=1; break; fi', spec)
+        self.assertIn('if [ "$release_slot_acquired" != 1 ]; then', spec)
+        self.assertLess(spec.index("RELEASE_LOCK_TIMEOUT"), spec.index("scripts/auto_release.py"))
+        self.assertIn("exit 75", spec)
+
     def test_embedded_source_matches(self):
         template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
         self.assertEqual(template["Resources"]["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())

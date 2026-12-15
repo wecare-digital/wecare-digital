@@ -7,7 +7,7 @@ can never disagree about what is protected.
 What is protected (never deleted)
 ---------------------------------
 1. Paid records: OrderTable rows whose payment is paid/captured, paid InvoicesTable rows,
-   captured PaymentsTable rows, and any CAPTUREQUARANTINE row (captured money that has no
+   captured PaymentsTable rows, paid/verified PaymentAttemptsTable rows, and any CAPTUREQUARANTINE row (captured money that has no
    order yet).
 2. Everything linked to them: the identifiers on those rows (payment reference, invoice id
    and number, order ids, gateway order and payment ids, payment attempt ids, Vault file
@@ -20,7 +20,8 @@ What is protected (never deleted)
    invoice-engine `_get_next_invoice_number`).
 5. S3 objects whose key carries a protected identifier, or that a protected row references.
 
-Everything else in `TARGET_TABLES` and under `MEDIA_PREFIXES` is deleted. Configuration
+Other records are preview candidates only; destructive execution is suspended.
+All financial evidence tables remain protected regardless of current joins. Configuration
 (products, templates, flows, system config, the invoice counter, SEO data, rate limits,
 webhook de-duplication, audit logs) is not in `TARGET_TABLES` and is never touched. The
 invoice counter is never changed here: renumbering is a separate, manual decision.
@@ -37,9 +38,19 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Set, Tuple
 
 TABLE_PREFIX = "stack-wecare-digital-"
+
+# Temporary containment, not a user-controlled feature flag. An online scan is
+# not a transactional snapshot of payment/order/customer state. Never apply
+# this cleanup while financial recovery is open and there is no maintenance
+# fence shared by every writer. Re-enable only through a reviewed code change.
+FRESH_START_BLOCK_REASON = (
+    "Fresh start is preview-only while financial records are being reconciled. "
+    "No records or files can be deleted by this operation."
+)
 
 #: Money and invoice tables. Paid rows are found here and the protected set is grown here.
 COMMERCE_TABLES = (
@@ -59,6 +70,20 @@ CUSTOMER_TABLES = (
 
 TARGET_TABLES = COMMERCE_TABLES + CUSTOMER_TABLES
 
+# The absence of a required source of payment or ownership evidence is not
+# evidence that a customer never paid. Legacy optional tables can be absent.
+REQUIRED_PROTECTION_TABLES = frozenset({
+    "OrderTable", "InvoicesTable", "PaymentsTable", "PaymentAttemptsTable",
+    "CommerceKeys", "RazorpayWebhookLogTable", "ContactsTable",
+})
+# Preserve the ledger and identity claims even if their current join is broken.
+# This includes unbound/uncertain records that may be needed for reconciliation.
+FINANCIAL_EVIDENCE_TABLES = frozenset({
+    "OrderTable", "InvoicesTable", "InvoiceItemsTable", "InvoiceAssetsTable",
+    "InvoiceDeliveryLogTable", "PaymentsTable", "PaymentAttemptsTable",
+    "RazorpayWebhookLogTable", "CommerceKeys",
+})
+
 MEDIA_BUCKET = "wecare-digital-get"
 MEDIA_PREFIXES = (
     "secure/d/public/whatsapp/incoming/",
@@ -74,7 +99,8 @@ PAID_STATES = {"payment_paid", "paid", "captured", "settled", "refunded", "parti
 ID_FIELDS = (
     "referenceId", "reference", "invoiceId", "invoiceNumber", "orderNumber", "orderId",
     "internalOrderId", "paymentAttemptId", "providerPaymentId", "razorpayPaymentId",
-    "razorpayOrderId", "gatewayOrderId", "paymentId", "fileId", "contactId", "customerId",
+    "razorpayOrderId", "gatewayOrderId", "providerOrderId", "verifiedProviderPaymentId",
+    "paymentId", "fileId", "contactId", "customerId",
     "checkoutCustomerId", "customerUuid", "requestId", "sourceGrantId",
 )
 PHONE_FIELDS = ("customerPhone", "phone", "waId", "phoneNumber")
@@ -184,11 +210,28 @@ def _is_paid(table: str, row: Dict[str, Any], raw: str) -> bool:
     if table == "InvoicesTable":
         return bool(states & PAID_STATES)
     if table == "PaymentsTable":
-        return "captured" in states or "refunded" in states
+        return bool(states & PAID_STATES)
+    if table == "PaymentAttemptsTable":
+        if states & PAID_STATES:
+            return True
+        if str(_plain(row.get("verifiedProviderPaymentId")) or "").strip():
+            return True
+        # A capture amount is independently authoritative enough to keep a row,
+        # even if a webhook failed before updating its state. Unparseable
+        # evidence is retained rather than treated as proof of no payment.
+        captured = _plain(row.get("verifiedCapturedPaise"))
+        if captured is not None:
+            try:
+                amount = Decimal(str(captured))
+                return not amount.is_finite() or amount > 0
+            except (InvalidOperation, ValueError):
+                return True
     return False
 
 
 def _always_keep(table: str, row: Dict[str, Any], raw: str) -> bool:
+    if table in FINANCIAL_EVIDENCE_TABLES:
+        return True
     if _QUARANTINE in raw:
         return True
     if str(_plain(row.get("kind")) or "") in _ALWAYS_KEEP_KINDS:
@@ -219,6 +262,8 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
             rows[short] = store.scan(table_prefix + short)
         except Exception as exc:  # noqa: BLE001 - any read failure must stop the run
             if type(exc).__name__ == "ResourceNotFoundException" or "ResourceNotFoundException" in str(exc):
+                if short in REQUIRED_PROTECTION_TABLES:
+                    raise PlanIncomplete(f"required protection table missing: {short}") from exc
                 absent.append(short)
                 rows[short] = []
                 continue
@@ -240,11 +285,12 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
                     paid_refs.add(str(ref))
 
     # 2+3. Grow over commerce and contact rows until nothing new appears.
-    for _ in range(8):
+    # Monotonic finite closure: do not stop at an arbitrary depth.
+    while True:
         before = len(tokens)
         for table in COMMERCE_TABLES:
             for i, row in enumerate(rows[table]):
-                if i in protected[table] or _always_keep(table, row, raws[table][i]):
+                if i in protected[table]:
                     continue
                 if tokens and _mentions(raws[table][i], tokens):
                     protected[table].add(i)
@@ -276,8 +322,10 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
                 kept += 1
                 referenced_keys.update(_S3_KEY_RE.findall(raw))
             else:
+                if not key_attrs or any(a not in row for a in key_attrs):
+                    raise PlanIncomplete(f"missing primary key attributes in {table}")
                 delete_rows.setdefault(table, []).append(row)
-                delete_items.setdefault(table, []).append({a: row[a] for a in key_attrs if a in row})
+                delete_items.setdefault(table, []).append({a: row[a] for a in key_attrs})
         keep_counts[table] = kept
 
     keep_objects: Dict[str, int] = {}
@@ -322,34 +370,14 @@ class ApplyResult:
 def apply_plan(store: Store, plan: Plan, *, table_prefix: str = TABLE_PREFIX,
                time_left: Optional[Callable[[], float]] = None,
                min_seconds_left: float = 20.0) -> ApplyResult:
-    """Delete what `plan` marked. Each delete is idempotent, so a cut-short run can be
-    re-planned and re-applied. Stops early (complete=False) when `time_left()` runs low."""
-    deleted_rows: Dict[str, int] = {}
-    deleted_objects: Dict[str, int] = {}
-    errors: List[str] = []
+    """Fail closed: planning is supported but destructive execution is suspended.
 
-    def out_of_time() -> bool:
-        return time_left is not None and time_left() < min_seconds_left
-
-    for table, keys in plan.delete_items.items():
-        for key in keys:
-            if out_of_time():
-                return ApplyResult(deleted_rows, deleted_objects, errors, False)
-            try:
-                store.delete_item(table_prefix + table, key)
-                deleted_rows[table] = deleted_rows.get(table, 0) + 1
-            except Exception as exc:  # noqa: BLE001
-                errors.append(f"{table}: {type(exc).__name__}")
-    for prefix, keys in plan.delete_objects.items():
-        for key in keys:
-            if out_of_time():
-                return ApplyResult(deleted_rows, deleted_objects, errors, False)
-            try:
-                store.delete_object(key)
-                deleted_objects[prefix] = deleted_objects.get(prefix, 0) + 1
-            except Exception as exc:  # noqa: BLE001
-                errors.append(f"{prefix}: {type(exc).__name__}")
-    return ApplyResult(deleted_rows, deleted_objects, errors, not errors)
+    A future reviewed implementation must fence concurrent payment/order and
+    customer writes, validate a complete immutable plan, and prove recovery
+    before allowing any deletion. Neither the API nor the operator script can
+    override this containment by supplying a confirmation token.
+    """
+    return ApplyResult({}, {}, [FRESH_START_BLOCK_REASON], False)
 
 
 class Boto3Store:

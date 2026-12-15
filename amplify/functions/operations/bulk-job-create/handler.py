@@ -150,7 +150,7 @@ def _list_jobs(params: Dict, request_id: str) -> Dict[str, Any]:
         
     except Exception as e:
         logger.error(f"List jobs error: {str(e)}")
-        return _response(500, {'error': str(e)})
+        return _response(500, {'error': 'Internal server error'})
 
 
 def _get_job(job_id: str, request_id: str) -> Dict[str, Any]:
@@ -171,7 +171,7 @@ def _get_job(job_id: str, request_id: str) -> Dict[str, Any]:
         
     except Exception as e:
         logger.error(f"Get job error: {str(e)}")
-        return _response(500, {'error': str(e)})
+        return _response(500, {'error': 'Internal server error'})
 
 
 def _create_job(body: Dict, request_id: str, created_by: str) -> Dict[str, Any]:
