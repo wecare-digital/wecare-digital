@@ -292,7 +292,15 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
 
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
-    resolved = lam.get_function(FunctionName=DOCS_FUNCTION)["Code"]["ResolvedImageUri"]
+    # Baseline is what `live` serves, not $LATEST: after a run that updated code but failed to
+    # publish, $LATEST is ahead of production and reading it would skip the redeploy forever.
+    try:
+        alias_cfg = lam.get_alias(FunctionName=DOCS_FUNCTION, Name="live")
+        live_version, alias_revision = alias_cfg["FunctionVersion"], alias_cfg["RevisionId"]
+    except lam.exceptions.ResourceNotFoundException:
+        live_version, alias_revision = None, None
+    resolved = lam.get_function(FunctionName=DOCS_FUNCTION,
+                                **({"Qualifier": live_version} if live_version else {}))["Code"]["ResolvedImageUri"]
     digest = resolved.split("@", 1)[1]
     tags = ecr.describe_images(repositoryName=DOCS_REPO,
                                imageIds=[{"imageDigest": digest}])["imageDetails"][0].get("imageTags", [])
@@ -340,16 +348,22 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
         return
     # API routes and the daily rule invoke the `live` alias once it exists; publish the exact
     # image and move the alias so they serve it. Without the alias, $LATEST serves.
-    try:
-        previous = lam.get_alias(FunctionName=DOCS_FUNCTION, Name="live")["FunctionVersion"]
-    except lam.exceptions.ResourceNotFoundException:
+    if live_version is None:
         report.append(f"docs-scraper: deployed {tag} ({new[:19]}) on $LATEST; rollback digest {digest}")
+        failures.append("docs-scraper: no `live` alias; routes and the daily rule are not pinned to a version")
         return
+    previous = live_version
     sha = lam.get_function_configuration(FunctionName=DOCS_FUNCTION)["CodeSha256"]
-    version = lam.publish_version(FunctionName=DOCS_FUNCTION, CodeSha256=sha, Description=tag[:256])["Version"]
-    lam.get_waiter("published_version_active").wait(FunctionName=DOCS_FUNCTION, Qualifier=version)
-    lam.update_alias(FunctionName=DOCS_FUNCTION, Name="live", FunctionVersion=version)
-    served = lam.get_function(FunctionName=DOCS_FUNCTION, Qualifier="live")["Code"]["ResolvedImageUri"]
+    try:
+        version = lam.publish_version(FunctionName=DOCS_FUNCTION, CodeSha256=sha, Description=tag[:256])["Version"]
+        lam.get_waiter("published_version_active").wait(FunctionName=DOCS_FUNCTION, Qualifier=version)
+        # RevisionId: leave the alias alone if another run moved it since it was read above.
+        lam.update_alias(FunctionName=DOCS_FUNCTION, Name="live", FunctionVersion=version,
+                         RevisionId=alias_revision)
+        served = lam.get_function(FunctionName=DOCS_FUNCTION, Qualifier="live")["Code"]["ResolvedImageUri"]
+    except Exception as exc:  # publish/alias failure must not leave an unreported $LATEST-ahead state
+        failures.append(f"docs-scraper: $LATEST updated but live alias not moved (still v{previous}): {exc}")
+        return
     if not served.endswith(new):
         lam.update_alias(FunctionName=DOCS_FUNCTION, Name="live", FunctionVersion=previous)
         failures.append(f"docs-scraper: live alias v{version} did not serve {new[:19]}; restored v{previous}")

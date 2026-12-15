@@ -314,14 +314,20 @@ def publish_live_alias(lam) -> None:
     """Publish $LATEST and move the `live` alias, which the API routes and the daily freshness
     schedule invoke once it exists. Without the alias, $LATEST keeps serving (no change)."""
     try:
-        previous = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")["FunctionVersion"]
+        alias = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")
     except lam.exceptions.ResourceNotFoundException:
-        print(f"[lambda] {FUNCTION_NAME} has no live alias; $LATEST serves")
-        return
+        raise SystemExit(f"[lambda] {FUNCTION_NAME} has no live alias; routes and the schedule would serve "
+                         "$LATEST unpinned. Create the alias first.")
+    previous = alias["FunctionVersion"]
     sha = lam.get_function_configuration(FunctionName=FUNCTION_NAME)["CodeSha256"]
     version = lam.publish_version(FunctionName=FUNCTION_NAME, CodeSha256=sha)["Version"]
     lam.get_waiter("published_version_active").wait(FunctionName=FUNCTION_NAME, Qualifier=version)
-    lam.update_alias(FunctionName=FUNCTION_NAME, Name="live", FunctionVersion=version)
+    # RevisionId: refuse to overwrite an alias another run moved since it was read.
+    lam.update_alias(FunctionName=FUNCTION_NAME, Name="live", FunctionVersion=version,
+                     RevisionId=alias["RevisionId"])
+    served = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")["FunctionVersion"]
+    if served != version:
+        raise SystemExit(f"[lambda] {FUNCTION_NAME}: live alias reads v{served}, expected v{version}")
     print(f"[lambda] {FUNCTION_NAME}: live v{previous} -> v{version}; rollback: aws lambda update-alias "
           f"--function-name {FUNCTION_NAME} --name live --function-version {previous}")
 
