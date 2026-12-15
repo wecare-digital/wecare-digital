@@ -44,6 +44,26 @@ class AmplifyRevisionTests(unittest.TestCase):
             self.assertIn(f'$BUILD_FAILURE_DIAGNOSTICS/{name}-failure.log', spec)
 
 
+    def test_cloud_qa_waits_for_stable_deployment(self):
+        shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
+        selector = shell.split("<<'QA_JOB_PY'\n", 1)[1].split("\nQA_JOB_PY\n", 1)[0]
+        definitions = selector.split('if __name__ == "__main__":', 1)[0]
+        fixtures = "a={\"jobId\":\"1504\",\"status\":\"SUCCEED\",\"commitId\":\"a\"*40}\nb={\"jobId\":\"1505\",\"status\":\"SUCCEED\",\"commitId\":\"b\"*40}\nassert select_ready_job([a,b])==\"0000001505 \"+\"b\"*40\nfor s in [\"CREATED\",\"PENDING\",\"PROVISIONING\",\"RUNNING\",\"CANCELLING\"]:\n    assert select_ready_job([a,dict(b,status=s)]) is None\nassert select_ready_job([a,dict(b,status=\"FAILED\")])==\"0000001504 \"+\"a\"*40\nfor bad in [dict(b,status=\"UNKNOWN\"),dict(b,commitId=\"HEAD\")]:\n    try:\n        select_ready_job([bad])\n    except AssertionError:\n        pass\n    else:\n        raise AssertionError(\"invalid job accepted\")\n"
+        run = subprocess.run([sys.executable, "-c", definitions + "\n" + fixtures],
+                             capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertLess(shell.index("qa_recheck=$(python3"), shell.index("unset AWS_ACCESS_KEY_ID"))
+        self.assertIn("QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT", shell)
+
+    def test_cloud_qa_high_or_critical_findings_fail(self):
+        shell = (ROOT / "tools/cloud-qa/run.sh").read_text()
+        gate = shell.split("console.log('QA_DEPENDENCY_FINDINGS '+JSON.stringify(counts));", 1)[1].split("return {revision,scope:", 1)[0]
+        self.assertIn("assert.equal(counts.HIGH+counts.CRITICAL,0", gate)
+        for high, critical in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            script = "import assert from 'node:assert/strict'; const counts = " + json.dumps({"HIGH": high, "CRITICAL": critical}) + ";" + gate
+            run = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
+            self.assertEqual(run.returncode == 0, high == 0 and critical == 0)
+
     def test_cloud_qa_identity_gate_and_embedded_runner(self):
         source = (ROOT / "tools/cloud-qa/run.sh").read_bytes()
         template = json.loads((ROOT / "tools/cloud-qa/cloudformation.json").read_text())
