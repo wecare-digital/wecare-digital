@@ -70,7 +70,7 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   stale, restricted, onRetry, children,
 } ) => {
   const state = resolveDataState( {
-    loading, failure, rowCount: empty ? 0 : 1, coverage: partial ? 'partial' : 'complete', stale, restricted,
+    loading, failure, rowCount: loading || empty ? 0 : 1, coverage: partial ? 'partial' : 'complete', stale, restricted,
   } );
   if ( state === 'loading' ) {
     return (
@@ -102,7 +102,9 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   }
   return (
     <>
-      {state === 'partial' && <DataCoverageNotice label={failure ? 'Partial results' : undefined} message={failure ? `${failureCopy( failure ).message}. ${partialLabel}` : partialLabel}/>}
+      {state === 'partial' && ( failure
+        ? <DataCoverageNotice label="Partial results" message={`${failureCopy( failure ).message}. ${partialLabel}`}/>
+        : <DataCoverageNotice message={partialLabel}/> )}
       {state === 'stale' && <DataCoverageNotice label="Earlier results" message={dataStateCopy( 'stale' ).description}/>}
       {children}
     </>
