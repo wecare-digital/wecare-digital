@@ -36,7 +36,16 @@ if __name__ == "__main__":
     print(ready)
 QA_JOB_PY
 qa_read_jobs() {
-  aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
+  # Do not pin a revision while a deploy is in flight: a job that finishes mid-run replaces the
+# site under test. Wait up to 20 minutes for PENDING/PROVISIONING/RUNNING jobs, then pin the
+# newest successful job. The identity preflight below still fails closed on any mismatch.
+for qa_wait in $(seq 1 60); do
+  qa_busy="$(aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 10 --query "length(jobSummaries[?status=='PENDING' || status=='PROVISIONING' || status=='RUNNING'])" --output text)"
+  [[ "$qa_busy" == 0 ]] && break
+  printf 'QA_WAIT deploy_in_progress=%s attempt=%s\n' "$qa_busy" "$qa_wait"
+  sleep 20
+done
+aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
 }
 for qa_attempt in 1 2 3 4 5 6 7 8; do
   qa_read_jobs
@@ -511,4 +520,22 @@ await provider.shutdown();
 console.log('QA_SUMMARY '+JSON.stringify({revision,results,tracePass,scope:'cloud QA only; no production runtime instrumentation or writes'}));
 if(!tracePass||results.some(r=>r.status==='FAILED')) process.exitCode=1;
 JS
-node run.mjs
+qa_rc=0
+node run.mjs || qa_rc=$?
+if [[ "$qa_rc" -ne 0 ]]; then
+  # A failed run is reported as superseded only when the live Home build identity no longer
+  # matches the pinned one, i.e. a newer deployment replaced the site during the run. The
+  # run still exits non-zero: superseded results are evidence for neither revision.
+  if QA_WORK="$work" node --input-type=module <<'SUPERSEDED_JS'
+const {classifyHomeIdentity}=await import(process.env.QA_WORK+'/qa-home-identity.mjs');
+const evidence=JSON.parse(process.env.PUBLIC_QA_EVIDENCE_JSON||'null');
+try{
+  const r=await fetch('https://wecare.digital/',{redirect:'error',signal:AbortSignal.timeout(12000)});
+  process.exitCode=(r.status===200&&classifyHomeIdentity(await r.text(),evidence.buildId)==='HOME_BUILD_ID_MISMATCH')?0:1;
+}catch{process.exitCode=1;}
+SUPERSEDED_JS
+  then
+    echo 'QA_SUPERSEDED {"reason":"HOME_BUILD_ID_MISMATCH","note":"a newer deployment replaced the pinned revision during this run; rerun QA for the new revision"}'
+  fi
+fi
+exit "$qa_rc"
