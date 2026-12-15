@@ -33,7 +33,7 @@ Use this as the current shared-platform closure register. Refresh live state bef
 
 No restricted non-root access changes, credential/key rotations, Git history rewrite, or reopening owner-accepted administrator/MFA, password-policy, Sinch signing-secret and Security Hub decisions. Retain the active Lightsail voice bot. No unapproved charges, messages, customer-data deletion or recovery loss. Website and all 33 individual projects remain last.
 
-Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), [RELEASE-STATUS.md](RELEASE-STATUS.md), and the [next-session prompt](NEXT-SESSION-PROMPT.md). Update current records in place, not a new dated report for each pass.
+Use [BLOCKERS.md](BLOCKERS.md), [TEST-RESULTS.md](TEST-RESULTS.md), and the [next-session prompt](NEXT-SESSION-PROMPT.md). Update current records in place, not a new dated report for each pass.
 
 ## Final production acceptance — 2026-12-15 03:38 UTC
 | Check | Status | Evidence |
