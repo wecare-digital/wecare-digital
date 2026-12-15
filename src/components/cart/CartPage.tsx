@@ -606,6 +606,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuote( null );
       setQuoteFor( '' );
       setQuoteLoading( false );
+      setCheckingSavedDetails( false );
       setQuoteNotice( 'Checkout is temporarily unavailable. Please try again later. Nothing has been charged.' );
       return () => { live = false; };
     }
@@ -614,6 +615,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuoteFor( '' );
       setQuoteNotice( '' );
       setQuoteLoading( false );
+      setCheckingSavedDetails( false );
       return () => { live = false; };
     }
     if ( !isSingleCartItem( items ) ) {
@@ -631,6 +633,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuoteFor( '' );
       setQuoteNotice( 'Choose a current option for each item to review the total.' );
       setQuoteLoading( false );
+      setCheckingSavedDetails( false );
       return () => { live = false; };
     }
 
@@ -641,6 +644,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       setQuoteFor( '' );
       setQuoteNotice( 'Check cart items and quantities.' );
       setQuoteLoading( false );
+      setCheckingSavedDetails( false );
       return () => { live = false; };
     }
     const fingerprint = basketFingerprint( lines );
