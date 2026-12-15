@@ -22,8 +22,8 @@ from lambda_utils.logging import get_logger
 logger = get_logger(__name__)
 
 dynamodb = boto3.resource('dynamodb', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
+outcome_client = boto3.client('dynamodb', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 sqs = boto3.client('sqs', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
-lambda_client = boto3.client('lambda', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 secrets_client = boto3.client('secretsmanager', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
 
 BULK_JOBS_TABLE = os.environ.get('BULK_JOBS_TABLE', 'stack-wecare-digital-BulkJobsTable')
@@ -111,20 +111,24 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     status = bulk_jobs.norm(job.get('status'))
     if status not in bulk_jobs.JOB_RUNNABLE:
         return {'jobId': job_id, 'status': 'skipped', 'reason': f'job is {status or "unknown"}'}
+    # Queue messages select rows, not content, channel, sender or template.
+    channel = str(job.get('channel') or '').upper()
+    template_name = str(job.get('templateName') or '').strip()
+    template_params = job.get('templateParams') or []
+    content = job.get('content') or ''
+    phone_number_id = job.get('phoneNumberId') or DEFAULT_PHONE_NUMBER_ID
+    if channel != 'WHATSAPP' or not template_name or content or not isinstance(template_params, list):
+        return {'error': 'Bulk job is not an approved-template job'}
+    if SEND_MODE != 'LIVE':
+        return {'error': 'Bulk delivery disabled; no recipients claimed'}
+    ids = bulk_jobs.chunk_recipient_ids(job_id, body)
     if status == bulk_jobs.JOB_PENDING and not bulk_jobs.mark_job(
             jobs_table, job_id, bulk_jobs.JOB_IN_PROGRESS, int(time.time()), bulk_jobs.JOB_RUNNABLE):
         return {'jobId': job_id, 'status': 'skipped', 'reason': 'job left the runnable state'}
 
-    ids = bulk_jobs.chunk_recipient_ids(job_id, body)
     if ids is None:
         ids = [r['id'] for r in bulk_jobs.query_job_recipients(recipients_table, job_id)
                if bulk_jobs.norm(r.get('status')) == bulk_jobs.R_PENDING]
-
-    channel = (job.get('channel') or 'WHATSAPP').upper()
-    template_name = body.get('templateName') or job.get('templateName')
-    template_params = body.get('templateParams') or job.get('templateParams') or []
-    content = body.get('content') or job.get('content') or ''
-    phone_number_id = body.get('phoneNumberId') or job.get('phoneNumberId') or DEFAULT_PHONE_NUMBER_ID
 
     sent = failed = skipped = 0
     halted = ''
@@ -134,6 +138,14 @@ def _process_job(body: Dict, request_id: str) -> Dict:
         if current not in bulk_jobs.JOB_RUNNABLE:
             halted = current
             break
+        # A denied/unavailable limiter must not strand a recipient claim.
+        for _retry in range(3):
+            if check_rate_limit('whatsapp', phone_number_id, max_per_second=RATE_LIMIT_PER_SECOND,
+                                fail_closed=True):
+                break
+            time.sleep(0.5)
+        else:
+            raise RuntimeError("Bulk rate limit unavailable or exhausted")
         row = bulk_jobs.claim_recipient(recipients_table, job_id, rid, int(time.time()))
         if row is None:
             skipped += 1  # already sent, failed, cancelled or claimed by another delivery
@@ -144,36 +156,18 @@ def _process_job(body: Dict, request_id: str) -> Dict:
             phone = contact.get('phone', '')
             if not phone:
                 raise ValueError('No phone number')
-            if SEND_MODE == 'LIVE':
-                if channel == 'WHATSAPP':
-                    # Check DynamoDB-backed rate limit before sending
-                    for _retry in range(3):
-                        if check_rate_limit('whatsapp', phone_number_id, max_per_second=RATE_LIMIT_PER_SECOND):
-                            break
-                        logger.warning(f'[{request_id}] Rate limit exceeded for {phone_number_id}, throttling')
-                        time.sleep(0.5)
-                    _send_whatsapp(phone, phone_number_id, template_name, template_params, content, contact_id, request_id)
-                elif channel == 'SMS':
-                    # The `live` alias: the unqualified name would run $LATEST.
-                    _send_via_lambda('wecare-outbound-sms:live', {
-                        'contactId': contact_id, 'phoneNumber': phone, 'content': content,
-                    }, request_id)
-                elif channel == 'EMAIL':
-                    if not contact.get('email', ''):
-                        raise ValueError('No email address')
-                    _send_via_lambda('wecare-outbound-email:live', {
-                        'contactId': contact_id, 'subject': body.get('subject', 'Message from WECARE.DIGITAL'),
-                        'content': content,
-                    }, request_id)
-                else:
-                    raise ValueError(f'Unsupported channel: {channel}')
+            _send_whatsapp(phone, phone_number_id, template_name, template_params, content, contact_id, request_id)
             ok, error = True, ''
+        except DeliveryUncertain:
+            logger.error("Bulk delivery uncertain; recipient requires reconciliation")
+            raise
         except Exception as e:
-            logger.error(f'[{request_id}] Failed to send to {contact_id}: {e}')
+            logger.error("Bulk delivery failed: %s", type(e).__name__)
             ok, error = False, str(e)
         now = int(time.time())
-        bulk_jobs.finish_recipient(recipients_table, rid, ok, now, error)
-        latest = bulk_jobs.add_job_outcome(jobs_table, job_id, ok, now)
+        bulk_jobs.record_outcome(outcome_client, BULK_JOBS_TABLE, BULK_RECIPIENTS_TABLE,
+                                 job_id, rid, ok, now, error)
+        latest = jobs_table.get_item(Key={'id': job_id}, ConsistentRead=True).get('Item', {})
         sent, failed = sent + ok, failed + (not ok)
         time.sleep(1.0 / RATE_LIMIT_PER_SECOND)
 
@@ -186,6 +180,10 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     return result
 
 
+class DeliveryUncertain(RuntimeError):
+    """Provider acceptance is unknown; never retry the send automatically."""
+
+
 def _send_whatsapp(phone: str, phone_number_id: str, template_name: str,
                    template_params: list, content: str, contact_id: str, request_id: str):
     """Send WhatsApp message via Direct Meta API."""
@@ -195,17 +193,14 @@ def _send_whatsapp(phone: str, phone_number_id: str, template_name: str,
     if not formatted_phone.startswith('91') and len(formatted_phone) == 10:
         formatted_phone = '91' + formatted_phone
 
-    if template_name:
-        message_payload = {
-            'type': 'template',
-            'template': {
-                'name': template_name,
-                'language': {'code': 'en'},
-                'components': [{'type': 'body', 'parameters': [{'type': 'text', 'text': p} for p in template_params]}] if template_params else []
-            }
-        }
-    else:
-        message_payload = {'type': 'text', 'text': {'body': content}}
+    if not template_name or content:
+        raise ValueError("Approved WhatsApp template required")
+    message_payload = {
+        'type': 'template',
+        'template': {'name': template_name, 'language': {'code': 'en'},
+                     'components': [{'type': 'body', 'parameters': [{'type': 'text', 'text': p}
+                                     for p in template_params]}] if template_params else []}
+    }
 
     meta_payload = json.dumps({
         'messaging_product': 'whatsapp',
@@ -213,16 +208,24 @@ def _send_whatsapp(phone: str, phone_number_id: str, template_name: str,
         **message_payload
     })
 
-    meta_phone_id = DIRECT_API_META_PHONE_MAP.get(phone_number_id, '1016149501586345')
+    meta_phone_id = DIRECT_API_META_PHONE_MAP.get(phone_number_id) or (
+        phone_number_id if phone_number_id in DIRECT_API_META_PHONE_MAP.values() else '')
+    if not meta_phone_id:
+        raise ValueError("Unknown WhatsApp sender")
 
     if 'token' not in _direct_api_cache:
         resp = secrets_client.get_secret_value(SecretId='wecare/meta-system-user-token')
         data = json.loads(resp['SecretString'])
         _direct_api_cache['token'] = (data.get('access_token') or '').strip()
         _direct_api_cache['app_secret'] = (data.get('app_secret') or '').strip()
+        _direct_api_cache['token2'] = (data.get('access_token_waba2') or data.get('access_token') or '').strip()
+        _direct_api_cache['app_secret2'] = (data.get('app_secret_waba2') or data.get('app_secret') or '').strip()
 
-    token = _direct_api_cache['token']
-    app_secret = _direct_api_cache['app_secret']
+    waba2 = meta_phone_id == DIRECT_API_META_PHONE_MAP['phone-number-id-waba-t-direct-1055232054343117']
+    token = _direct_api_cache['token2'] if waba2 else _direct_api_cache['token']
+    app_secret = _direct_api_cache['app_secret2'] if waba2 else _direct_api_cache['app_secret']
+    if not token:
+        raise ValueError("No configured token for the approved sender")
 
     url = f"https://graph.facebook.com/{META_API_VERSION}/{meta_phone_id}/messages"
     if app_secret:
@@ -233,33 +236,21 @@ def _send_whatsapp(phone: str, phone_number_id: str, template_name: str,
         'Authorization': f'Bearer {token}',
         'Content-Type': 'application/json'
     }, method='POST')
-    with urllib.request.urlopen(req, timeout=15) as r:
-        result = json.loads(r.read().decode())
-    msg_id = result.get('messages', [{}])[0].get('id', '')
-    logger.info(f'[{request_id}] Sent to {mask_phone(formatted_phone or "")}: {msg_id}')
-
-
-def _send_via_lambda(function_name: str, payload: Dict, request_id: str):
-    """Invoke another Lambda function for SMS/Email sending."""
     try:
-        response = lambda_client.invoke(
-            FunctionName=function_name,
-            InvocationType='RequestResponse',
-            Payload=json.dumps({
-                'body': json.dumps(payload),
-                'requestContext': {'http': {'method': 'POST'}},
-                'headers': {},
-            }).encode('utf-8'),
-        )
-        resp_payload = json.loads(response['Payload'].read())
-        status = resp_payload.get('statusCode', 500)
-        if status >= 400:
-            body = json.loads(resp_payload.get('body', '{}'))
-            raise ValueError(body.get('error', f'{function_name} returned {status}'))
-        logger.info(f'[{request_id}] {function_name} invoked successfully')
-    except Exception as e:
-        logger.error(f'[{request_id}] {function_name} invoke error: {e}')
-        raise
+        with urllib.request.urlopen(req, timeout=15) as r:
+            result = json.loads(r.read().decode())
+        messages = result.get('messages') if isinstance(result, dict) else None
+        msg_id = (messages[0].get('id') if isinstance(messages, list) and messages
+                  and isinstance(messages[0], dict) else '')
+        if not msg_id:
+            raise DeliveryUncertain("Provider did not return a message id")
+    except urllib.error.HTTPError as exc:
+        if exc.code >= 500 or exc.code == 408:
+            raise DeliveryUncertain("Provider response did not prove non-delivery") from None
+        raise ValueError(f"Provider rejected request ({exc.code})") from None
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, UnicodeError):
+        raise DeliveryUncertain("Provider request outcome unknown") from None
+    logger.info(f'[{request_id}] Sent to {mask_phone(formatted_phone or "")}: {msg_id}')
 
 
 def _response(status_code: int, body: Dict, resp_origin: str = '') -> Dict[str, Any]:
