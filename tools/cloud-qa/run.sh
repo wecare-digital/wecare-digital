@@ -12,17 +12,48 @@ qa_branch=wecare.digital
 qa_account="$(aws sts get-caller-identity --query Account --output text)"
 [[ "$qa_account" =~ ^[0-9]{12}$ ]]
 qa_bucket="cdk-hnb659fds-assets-$qa_account-$qa_region"
-aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
-read -r qa_job qa_revision < <(python3 - "$work/qa-jobs.json" <<'EVIDENCE_PY'
+# Wait for a stable release before pinning. Bound the wait to avoid QA spin.
+cat > "$work/select-qa-job.py" <<'QA_JOB_PY'
 import json, re, sys
-jobs = json.load(open(sys.argv[1]))["jobSummaries"]
-successful = [j for j in jobs if j.get("status") == "SUCCEED"]
-assert successful, "No successful Amplify deployment found"
-job = max(successful, key=lambda j: int(j["jobId"]))
-assert re.fullmatch(r"[0-9a-f]{40}", job["commitId"]), "Invalid deployed commit"
-print(f'{int(job["jobId"]):010d}', job["commitId"])
-EVIDENCE_PY
-)
+ACTIVE = {"CREATED", "PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
+TERMINAL = {"SUCCEED", "FAILED", "CANCELLED"}
+
+def select_ready_job(jobs):
+    assert isinstance(jobs, list) and jobs, "No Amplify job summaries"
+    assert all(j.get("status") in ACTIVE | TERMINAL for j in jobs), "Unknown deployment status"
+    if any(j["status"] in ACTIVE for j in jobs):
+        return None
+    successful = [j for j in jobs if j["status"] == "SUCCEED"]
+    assert successful, "No successful Amplify deployment found"
+    job = max(successful, key=lambda j: int(j["jobId"]))
+    assert re.fullmatch(r"[0-9a-f]{40}", job["commitId"]), "Invalid deployed commit"
+    return f'{int(job["jobId"]):010d} {job["commitId"]}'
+
+if __name__ == "__main__":
+    ready = select_ready_job(json.load(open(sys.argv[1]))["jobSummaries"])
+    if ready is None:
+        sys.exit(75)
+    print(ready)
+QA_JOB_PY
+qa_read_jobs() {
+  aws amplify list-jobs --region "$qa_region" --app-id d22dm4b0jn71jw --branch-name "$qa_branch" --max-items 50 --output json > "$work/qa-jobs.json"
+}
+for qa_attempt in 1 2 3 4 5 6 7 8; do
+  qa_read_jobs
+  if qa_selection=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+    read -r qa_job qa_revision <<< "$qa_selection"
+    break
+  else
+    qa_rc=$?
+    [[ "$qa_rc" -eq 75 ]] || exit "$qa_rc"
+    printf 'QA_DEPLOYMENT_ACTIVE attempt=%s\n' "$qa_attempt"
+    if [[ "$qa_attempt" -eq 8 ]]; then
+      echo 'QA_NOT_CERTIFIED reason=DEPLOYMENT_STILL_ACTIVE'
+      exit 75
+    fi
+    sleep 15
+  fi
+done
 qa_key="customer-commerce/validation/$qa_branch/public-performance/$qa_revision/$qa_job/build-evidence.json"
 aws s3api get-object --region "$qa_region" --bucket "$qa_bucket" --key "$qa_key" "$work/private-build-evidence.json" > /dev/null
 PUBLIC_QA_EVIDENCE_JSON="$(python3 - "$work/private-build-evidence.json" "$qa_revision" <<'EVIDENCE_PY'
@@ -36,6 +67,18 @@ assert re.fullmatch(r"[A-Za-z0-9_-]{1,128}", e.get("buildId", "")), "Invalid pri
 print(json.dumps({"revision": e["revision"], "buildId": e["buildId"]}))
 EVIDENCE_PY
 )"
+# Recheck after reading evidence, before credentials are stripped.
+qa_read_jobs
+if qa_recheck=$(python3 "$work/select-qa-job.py" "$work/qa-jobs.json"); then
+  if [[ "$qa_recheck" != "$qa_selection" ]]; then
+    echo 'QA_NOT_CERTIFIED reason=REVISION_SUPERSEDED_BEFORE_PREFLIGHT'
+    exit 75
+  fi
+else
+  qa_rc=$?
+  if [[ "$qa_rc" -eq 75 ]]; then echo 'QA_NOT_CERTIFIED reason=DEPLOYMENT_STARTED_BEFORE_PREFLIGHT'; fi
+  exit "$qa_rc"
+fi
 export PUBLIC_QA_EVIDENCE_JSON
 printf 'QA_EVIDENCE job=%s revision=%s\n' "$qa_job" "$qa_revision"
 rm -f "$work/qa-jobs.json" "$work/private-build-evidence.json"
@@ -446,7 +489,9 @@ await check('trivy-public-dependency-scan',async()=>{
   const report=JSON.parse(await readFile('trivy.json','utf8'));
   const counts={HIGH:0,CRITICAL:0};
   for(const r of report.Results||[])for(const v of r.Vulnerabilities||[])if(v.Severity in counts)counts[v.Severity]++;
-  return {revision,scope:'public root npm, CI Python and docs-scraper Python manifests only',findings:counts,clean:counts.HIGH===0&&counts.CRITICAL===0};
+  console.log('QA_DEPENDENCY_FINDINGS '+JSON.stringify(counts));
+  assert.equal(counts.HIGH+counts.CRITICAL,0,'High or critical scoped dependency findings');
+  return {revision,scope:'public root npm, CI Python and docs-scraper Python manifests only',findings:counts,clean:true};
 });
 await check('isolated-authenticated-business-regressions',async()=>{
   assert.match(revision||'',/^[a-f0-9]{40}$/);
