@@ -13,7 +13,6 @@
   "src/components/VayuLokLive.tsx": {"<unattributed>":2,"@next/next/no-img-element":2,"react-hooks/exhaustive-deps":1,"react-hooks/set-state-in-effect":11},
   "src/components/VayuLokWeatherInsights.tsx": {"react-hooks/set-state-in-effect":1},
   "src/components/VoiceSearchMic.tsx": {"react-hooks/set-state-in-effect":1},
-  "src/components/WorkspaceShell.tsx": {"react-hooks/set-state-in-effect":1},
   "src/components/cart/CartPage.tsx": {"@next/next/no-location-assign-relative-destination":4,"react-hooks/set-state-in-effect":2},
   "src/components/get/GetPage.tsx": {"@next/next/no-location-assign-relative-destination":1},
   "src/components/orders/OrdersPage.tsx": {"react-hooks/exhaustive-deps":2},
