@@ -182,7 +182,10 @@ try{
         const visaResult=best.locator('a[href="/elsewhere/visa/"]');
         await visaResult.waitFor({state:'visible'});
         await page.mouse.move(0,0);
-        assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use a shared plain arrow');
+        assert.equal(await visaResult.locator('.nav-result-arrow svg').count(),1,'Navigation results use the shared arrow');
+        assert.equal(await visaResult.locator('.nav-result-arrow').evaluate(el=>el.getBoundingClientRect().width),44,'V15 arrow geometry');
+        assert.equal(await visaResult.locator('[data-public-search-result-title]').evaluate(el=>getComputedStyle(el,'::after').height),'3px','V15 title accent');
+        assert.equal(await visaResult.locator('[data-public-search-result-detail]').count(),1,'One short context line');
         const resultPaint=await visaResult.evaluate(el=>{
           const s=getComputedStyle(el),title=getComputedStyle(el.querySelector('[data-public-search-result-title]')),detail=getComputedStyle(el.querySelector('[data-public-search-result-detail]')),root=getComputedStyle(document.documentElement);
           return {row:s.backgroundColor,titleSize:title.fontSize,titleWeight:title.fontWeight,detailSize:detail.fontSize,font:title.fontFamily,body:root.getPropertyValue('--public-body-size').trim(),weight:root.getPropertyValue('--public-card-weight').trim(),support:root.getPropertyValue('--public-supporting-size').trim()};
@@ -192,7 +195,11 @@ try{
         assert.notEqual(resultPaint.row,await field.evaluate(el=>getComputedStyle(el).backgroundColor),'Result and field must remain visually distinct');
         const stacked=await visaResult.evaluate(el=>{const title=el.querySelector('[data-public-search-result-title]').getBoundingClientRect(),detail=el.querySelector('.nav-result-family').getBoundingClientRect();return detail.top>=title.bottom-1;});
         assert.ok(stacked,'Result category follows the title vertically');
-        await visaResult.hover();assert.equal(await visaResult.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(227, 239, 198)','Interaction uses the distinct soft-lime surface');
+        await visaResult.hover();
+        if(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches)){
+          const expected=await visaResult.evaluate(el=>{const probe=document.createElement('span');probe.style.backgroundColor='var(--search-result-fill)';el.append(probe);const colour=getComputedStyle(probe).backgroundColor;probe.remove();return colour;});
+          await page.waitForFunction(expected=>getComputedStyle(document.querySelector('.nav-results a[href="/elsewhere/visa/"]')).backgroundColor===expected,expected);
+        }
         await page.mouse.move(0,0);
         assert.ok((await visaResult.boundingBox()).height>=44,'Search result keeps a full touch target');
         await search.fill('Drafting');

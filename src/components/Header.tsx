@@ -16,7 +16,7 @@ import {
   SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX,
 } from '../lib/publicNavigationIcons';
 import Button from './ui/Button';
-import { SearchResultCopy, SearchResultArrow } from './SearchResultPresentation';
+import { SearchResultCopy, SearchResultArrow, searchResultPaint } from './SearchResultPresentation';
 
 /**
  * No props.
@@ -517,7 +517,7 @@ const Header: React.FC = () => {
                       key={ link.label + link.href }
                       href={ orderRequestMenuHref( link.label, link.href ) }
                       data-nav-search-key={ menuSearchKey( link ) }
-                      data-public-search-result-row="" data-public-search-result-layout="stacked"
+                      data-public-search-result-row="" data-public-search-result-layout="stacked" style={ searchResultPaint(Math.max(0,filtered.indexOf(link))) }
                       className={ `nav-item ${isActive( link ) ? 'active' : ''} ${group.key === 'best' ? 'nav-result-best' : ''}`.trim() }
                       aria-current={ isActive( link ) ? 'page' : undefined }
                       aria-labelledby={ resultId + '-title' }
@@ -527,7 +527,7 @@ const Header: React.FC = () => {
                       <SearchResultCopy>
                       <span className="nav-result-title" data-public-search-result-title="" id={ resultId + '-title' }><SearchMatchText text={ link.label } query={ query } /></span>
                       <span className="nav-result-family" data-public-search-result-detail="" id={ resultId + '-family' }>{ link.group }</span>
-                      { hasMetadata && <span className="nav-result-description" data-public-search-result-detail="" id={ resultId + '-metadata' }>{ link.description }</span> }
+                      { hasMetadata && <span hidden id={ resultId + '-metadata' }>{ link.description }</span> }
                       </SearchResultCopy>
                       <SearchResultArrow className="nav-result-arrow" />
                     </a>
@@ -961,20 +961,15 @@ const Header: React.FC = () => {
         .nav-result-group{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
         .nav-result-group-heading{margin:4px 10px;font:var(--public-body-weight) var(--public-supporting-size)/var(--public-body-leading) var(--font-sans);color:var(--public-muted);overflow-wrap:anywhere}
         .nav-results[data-compact='true'] .nav-result-group-heading{display:none}
-        .nav-results .nav-item{box-sizing:border-box;min-height:var(--public-picker-option-height);padding:var(--space-4);border-radius:var(--public-picker-option-radius);border-block-end:1px solid var(--public-search-result-divider);background:var(--public-search-result-surface)} .nav-results :global([data-wcs="components-header"].nav-item){box-sizing:border-box;min-height:var(--public-picker-option-height);padding:var(--space-4);border-radius:var(--public-picker-option-radius);border-block-end:1px solid var(--public-search-result-divider);background:var(--public-search-result-surface)}
-        .nav-results .nav-item:not(.active){background:var(--public-search-result-surface)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active)){background:var(--public-search-result-surface)}
-        .nav-results .nav-item:not(.active):is(:hover,:focus-visible){background:var(--public-search-result-active-surface)} .nav-results :global([data-wcs="components-header"].nav-item:not(.active):is(:hover,:focus-visible)){background:var(--public-search-result-active-surface)}
-        .nav-results .nav-item.active{background:var(--public-search-result-active-surface);font-weight:var(--public-card-weight)} .nav-results :global([data-wcs="components-header"].nav-item.active){background:var(--public-search-result-active-surface);font-weight:var(--public-card-weight)}
-        .nav-results .nav-item{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:var(--space-3);height:auto;max-height:none} .nav-results :global([data-wcs="components-header"].nav-item){display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:var(--space-3);height:auto;max-height:none}
+        .nav-results .nav-item,.nav-results :global([data-wcs="components-header"].nav-item){height:auto;max-height:none;min-height:var(--public-picker-option-height)}
         .nav-result-title,.nav-result-family{min-width:0;white-space:normal;overflow-wrap:anywhere}
         .nav-result-family{text-align:start}
         .nav-results .nav-item::before,.nav-results .nav-item::after{display:none} .nav-results :global([data-wcs="components-header"].nav-item)::before, .nav-results :global([data-wcs="components-header"].nav-item)::after{display:none}
         @media(forced-colors:none){
           .nav-results :global(.public-search-match){background:transparent;font-weight:inherit}
-          .nav-search-field > .nav-search:focus-visible,.nav-results .nav-item:focus-visible{box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat} .nav-results :global([data-wcs="components-header"].nav-item:focus-visible){box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
-          :global([dir='rtl']) .nav-search-field > .nav-search:focus-visible,:global([dir='rtl']) .nav-results .nav-item:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)} :global([dir='rtl']) .nav-results :global([data-wcs="components-header"].nav-item:focus-visible){background-position:calc(100% - 10px) calc(100% - 3px)}
+          .nav-search-field > .nav-search:focus-visible{box-shadow:none!important;outline:0 none!important;background-image:linear-gradient(var(--public-brand-green),var(--public-brand-green));background-size:24px 2px;background-position:10px calc(100% - 3px);background-repeat:no-repeat}
+          :global([dir='rtl']) .nav-search-field > .nav-search:focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)}
         }
-        @media(forced-colors:active){.nav-results .nav-item.active{background:Highlight;color:HighlightText;forced-color-adjust:none}}
 
         /* 12px/500 muted, matching the language panel's group label. A heading over
            menu items must read as a category and not as a disabled item, which is why

@@ -15,7 +15,7 @@ import { getPublicBlogPost, listPublicBlogPosts, PublicBlogPost, type BlogCard }
 import { loadBlogCardIndex } from '../../lib/blog-card-index';
 import { rankBlogContent } from '../../lib/navigationSearch';
 import SearchMatchText from '../../components/SearchMatchText';
-import { SearchResultCopy, SearchResultArrow } from '../../components/SearchResultPresentation';
+import { SearchResultCopy, SearchResultArrow, searchResultPaint } from '../../components/SearchResultPresentation';
 import { postContext, type PostLink } from '../../lib/post-neighbours';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import BlogTags from '../../components/BlogTags';
@@ -354,8 +354,8 @@ export default function BlogPostPage ( {
                 </p>
                 { postSearchState === 'failed' && <Button variant="secondary" icon="refresh" onClick={ () => setPostSearchAttempt( value => value + 1 ) }>Try again</Button> }
                 { postSearchResults.length > 0 && <ul>
-                  { postSearchResults.slice( 0, 8 ).map( card => (
-                    <li key={ card.slug }><Link href={ '/post/' + card.slug + '/' } prefetch={ false } onClick={ clearPostSearch } data-public-search-result-row="" data-public-search-result-layout="stacked">
+                  { postSearchResults.slice( 0, 8 ).map( (card,index) => (
+                    <li key={ card.slug }><Link href={ '/post/' + card.slug + '/' } prefetch={ false } onClick={ clearPostSearch } data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
                       <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={ card.title } query={ trimmedPostQuery } /></span>{ card.category && <small data-public-search-result-detail="">{ card.category }</small> }</SearchResultCopy><SearchResultArrow />
                     </Link></li>
                   ) ) }
@@ -468,8 +468,7 @@ export default function BlogPostPage ( {
         .post-search-results p{margin:var(--space-2) 0}
         .post-search-results ul{list-style:none;padding:0;margin:0;max-height:360px;overflow:auto}
         .post-search-results li{margin:0;padding:0}
-        .post-search-results :global(a){display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;min-height:var(--tap-min);box-sizing:border-box;border-radius:var(--public-picker-option-radius);padding:var(--space-4);text-decoration:none;color:var(--public-brand-green);overflow-wrap:anywhere;gap:var(--space-3)}
-        .post-search-results :global(a:hover){background:var(--public-search-result-active-surface)}
+        .post-search-results :global(a:not([data-public-search-result-row])){text-decoration:none;color:var(--public-brand-green);overflow-wrap:anywhere}
         .post-search-results :global(a:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .post-search-results :global(small){color:var(--public-muted);font-size:var(--public-supporting-size)}
 
