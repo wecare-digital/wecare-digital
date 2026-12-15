@@ -1,3 +1,5 @@
+import DataCoverageNotice from '../ui/DataCoverageNotice';
+import {recordCoverageState} from '../../lib/recordPresentation';
 /**
  * Distinguish LOADING / ERROR / EMPTY for a Service Operations data surface.
  *
@@ -58,11 +60,6 @@ const failureCopy = ( f: ApiFailure ): { message: string; detail: string } => {
   }
 };
 
-const bannerStyle: React.CSSProperties = {
-  padding: '8px 12px', margin: '0 0 12px', borderRadius: 8, fontSize: 13,
-  background: 'var(--warning-bg)', color: 'var(--warning)', border: '1px solid var(--border-dark)',
-};
-
 const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   loading, failure, empty, emptyLabel = 'No results', emptyIcon = 'search',
   partial, partialLabel = 'Showing a partial result — more rows exist than are loaded.',
@@ -85,16 +82,17 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
     );
   }
   // Zero returned rows with incomplete coverage are not a confirmed empty collection.
-  if ( empty && partial ) {
+  const coverage = recordCoverageState(!empty, partial ? 'partial' : 'complete');
+  if ( coverage === 'incomplete' ) {
     return <EmptyState icon={emptyIcon as any} title="Incomplete results" description={partialLabel}
       action={onRetry ? {label:'Try again',onClick:onRetry} : undefined}/>;
   }
-  if ( empty ) {
+  if ( coverage === 'empty' ) {
     return <EmptyState icon={emptyIcon as any} title={emptyLabel} />;
   }
   return (
     <>
-      {partial && <div role="status" style={bannerStyle}>{partialLabel}</div>}
+      {coverage === 'partial' && <DataCoverageNotice message={partialLabel}/>}
       {children}
     </>
   );

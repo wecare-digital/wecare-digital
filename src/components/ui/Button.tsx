@@ -111,12 +111,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   // A busy action stays focusable (aria-disabled + aria-busy) so keyboard and
   // screen-reader users keep their place; clicks and form submits are swallowed.
   const isDisabled = disabled;
-  const busyBlocked = loading && !disabled;
+  const busyBlocked = (loading || status === 'unknown') && !disabled;
   const handleClick: React.MouseEventHandler<HTMLButtonElement> = event => {
     if (busyBlocked) { event.preventDefault(); return; }
     onClick?.(event);
   };
-  const statusLabel = status === 'idle' ? undefined : statusLabels?.[status];
+  const statusLabel = status === 'idle' ? undefined : status === 'unknown' ? (statusLabels?.unknown ?? 'Result unconfirmed') : statusLabels?.[status];
   
   // Icon sizes based on button size
   const iconSizes: Record<ButtonSize, number> = {
@@ -159,9 +159,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       {...props}
     >
       {bare ? children : <>
-      {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? (status === 'failed' ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
-      {(bare || !glyph) && !iconOnly && status === 'idle' && !loading ? null : status === 'done' || status === 'failed'
-        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : 'invalid'} /></span>
+      {!iconOnly && (statusLabel || children) && <span aria-live={statusLabel ? ((status === 'failed' || status === 'unknown') ? 'assertive' : 'polite') : undefined}>{statusLabel || children}</span>}
+      {(bare || !glyph) && !iconOnly && status === 'idle' && !loading ? null : status === 'done' || status === 'failed' || status === 'unknown'
+        ? <span data-wc-action-glyph="" aria-hidden="true"><FieldGlyph state={status === 'done' ? 'valid' : status === 'unknown' ? 'unavailable' : 'invalid'} /></span>
         : <ActionGlyph busy={loading}>{IconComponent && <IconComponent size={iconSize} />}</ActionGlyph>}
       </>}
     </button>

@@ -15,5 +15,13 @@ export function actionResultCanRetry(result: unknown): boolean {
   const record = result as Record<string, unknown>;
   const failure = typeof record.failure === 'object' && record.failure !== null
     ? record.failure as Record<string, unknown> : record;
-  return failure.outcomeUnknown !== true && failure.retryable !== false;
+  return !actionResultUnknown(result) && failure.retryable !== false;
+}
+
+/** Explicit uncertain write outcomes must be reconciled before another submission. */
+export function actionResultUnknown(result: unknown): boolean {
+  if (typeof result !== 'object' || result === null) return false;
+  const r = result as Record<string, unknown>;
+  const failure = r.failure;
+  return r.outcomeUnknown === true || (typeof failure === 'object' && failure !== null && (failure as Record<string, unknown>).outcomeUnknown === true);
 }

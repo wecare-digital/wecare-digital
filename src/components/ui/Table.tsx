@@ -1,3 +1,4 @@
+import {tableRowShortcut} from '../../lib/recordPresentation';
 /**
  * Reusable Table Component
  */
@@ -129,7 +130,7 @@ function Table<T extends Record<string, any>>({
                 const expanded = renderExpandedRow?.(item);
                 return (
                 <React.Fragment key={String(item[keyField])}>
-                <tr className={rowClassName?.(item)} onClick={onRowClick ? () => onRowClick(item) : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid var(--border)', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
+                <tr className={rowClassName?.(item)} onClick={onRowClick ? event => { if (tableRowShortcut(event)) onRowClick(item); } : undefined} style={publicAppearance ? undefined : { borderBottom: '1px solid var(--border)', ...(onRowClick ? { cursor: 'pointer' } : {}) }}>
                   {selectable && (
                     <td style={publicAppearance ? undefined : tdStyle} onClick={onRowClick ? e => e.stopPropagation() : undefined}>
                       <Checkbox aria-label={"Select row " + String(item[keyField])} checked={selectedIds.has(String(item[keyField]))} disabled={!onSelect || undefined} onChange={() => onSelect?.(String(item[keyField]))} />

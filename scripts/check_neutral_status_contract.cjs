@@ -45,10 +45,10 @@ const required = [
   ],
   [
     "src/components/service/ServiceDataState.tsx",
-    "background: 'var(--warning-bg)'"
+    "<DataCoverageNotice message={partialLabel}/>"
   ],
   [
-    "src/components/service/ServiceDataState.tsx",
+    "src/components/ui/DataCoverageNotice.tsx",
     "role=\"status\""
   ],
   [

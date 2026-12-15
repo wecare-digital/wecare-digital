@@ -1,10 +1,11 @@
+import DataCoverageNotice from '../ui/DataCoverageNotice';
+import {recordCoverageState, loadedPageWindow, recordSurfaceStyle} from '../../lib/recordPresentation';
 import React, {useState} from 'react';
 import Table from '../ui/Table';
 import Pagination from '../ui/Pagination';
 import ActionDisclosure from '../ui/ActionDisclosure';
 import EmptyState from '../ui/EmptyState';
 import DataLoading from '../ui/DataLoading';
-import StatusBadge from '../ui/StatusBadge';
 
 export interface PublishedField {label:string;value:string}
 export interface PublishedRecord {id:string;title:string;summary?:string;fields:PublishedField[];provenance:PublishedField[]}
@@ -23,25 +24,24 @@ export default function PublicDataResults(props:{data:PublishedResults;title:str
   return <PublicDataContent {...props}/>;
 }
 function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
-  const [page,setPage]=useState(1);
+  const [position,setPosition]=useState<{scope:string;page:number}>({scope:'',page:1});
   if(data.state==='unpublished') return <EmptyState icon="search" compact announce={false} title="No published data yet" description="The result layout is ready. Information will appear here after an approved data source is connected and validated." />;
   if(data.state==='loading') return <DataLoading label="Loading published results…" panel />;
   if(data.state==='error'||data.state==='unavailable') return <EmptyState compact tone="error" title="Results unavailable" description={data.message} />;
   if(data.state==='empty') return <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
   // A partial/stale response with zero rows cannot establish an empty dataset.
   const incomplete=data.state==='partial'||data.state==='stale';
-  if(!data.records.length) return incomplete
-    ? <EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={data.message}/>
+  if(!data.records.length) return recordCoverageState(false, data.state==='partial'?'partial':data.state==='stale'?'stale':'complete')==='incomplete'
+    ? <EmptyState compact title={data.state==='partial'?'Incomplete results':'Last published results unavailable'} description={'message' in data?data.message:''}/>
     : <EmptyState compact icon="search" title="No matching results" description="Try a different search or topic." />;
-  const pages=Math.max(1,Math.ceil(data.records.length/10));
-  const current=Math.min(page,pages);
-  const first=(current-1)*10+1,last=Math.min(current*10,data.records.length);
+  const scope=JSON.stringify([title,...data.records.map(record=>record.id)]);
+  const {pages,page:current,first,last}=loadedPageWindow(data.records.length,10,position.scope===scope?position.page:1);
   return <section aria-label={title+' results'} data-public-data-results="" data-result-state={data.state}>
-    {incomplete&&<div role="status" className="pdr-coverage"><StatusBadge tone="pending">{data.state==='partial'?'Partial results':'Stale results'}</StatusBadge><p>{data.message}</p></div>}
+    {incomplete&&<DataCoverageNotice label={data.state==='partial'?'Partial results':'Stale results'} message={'message' in data?data.message:''}/> }
     <p className="pdr-count" role="status">{pages>1
       ? `Showing ${first}–${last} of ${data.records.length} loaded records`
       : `${data.records.length} ${data.records.length===1?'record':'records'}${incomplete?' shown':''}`}</p>
-    <ul className="pdr-list">{data.records.slice((current-1)*10,current*10).map(record=><li key={record.id}>
+    <ul className="pdr-list">{data.records.slice((current-1)*10,current*10).map(record=><li key={record.id} data-record-surface="record" style={recordSurfaceStyle("record")}>
       <h3>{record.title}</h3>
       {record.summary&&<p>{record.summary}</p>}
       <FieldTable label={record.title+' details'} fields={record.fields}/>
@@ -54,7 +54,7 @@ function PublicDataContent({data,title}:{data:PublishedResults;title:string}) {
         </ActionDisclosure>
       </> : <p className="pdr-source">Source information is unavailable.</p>}
     </li>)}</ul>
-    {pages>1&&<Pagination currentPage={current} totalPages={pages} onPageChange={setPage} ariaLabel="Published result pages"/>}
+    {pages>1&&<Pagination currentPage={current} totalPages={pages} onPageChange={page=>setPosition({scope,page})} ariaLabel="Published result pages"/>}
     <style jsx>{`
       .pdr-count,.pdr-source{font-size:var(--public-supporting-size);color:var(--public-muted)}
       .pdr-source{display:grid;gap:var(--space-2);margin:var(--space-3) 0;overflow-wrap:anywhere}
