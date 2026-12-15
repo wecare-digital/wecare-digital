@@ -25,3 +25,15 @@ export function actionResultUnknown(result: unknown): boolean {
   const failure = r.failure;
   return r.outcomeUnknown === true || (typeof failure === 'object' && failure !== null && (failure as Record<string, unknown>).outcomeUnknown === true);
 }
+
+/** The one outcome model shared by useActionStatus and useContextualFeedback. */
+export type ActionOutcome = 'done' | 'failed' | 'unknown';
+/** Interpret a returned result: uncertain writes are 'unknown', never silently 'failed' or 'done'. */
+export function classifyActionResult(result: unknown): ActionOutcome {
+  if (actionResultUnknown(result)) return 'unknown';
+  return actionResultFailed(result) ? 'failed' : 'done';
+}
+/** Interpret a thrown error: only an explicit uncertain outcome is 'unknown'. */
+export function classifyActionError(error: unknown): Exclude<ActionOutcome, 'done'> {
+  return actionResultUnknown(error) ? 'unknown' : 'failed';
+}

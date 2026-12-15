@@ -413,7 +413,7 @@ export async function uploadFileViaPresignedPost ( url: string, fields: Record<s
     return res.ok;  // S3 returns 204 No Content on success
   } catch ( err )
   {
-    console.error( 'S3 POST upload error:', err );
+    console.error( 'S3 POST upload error:', err instanceof Error ? err.name : 'Error' );
     return false;
   }
 }
@@ -430,7 +430,7 @@ export async function uploadFileToS3 ( uploadUrl: string, file: File | Blob, con
     return res.ok;
   } catch ( err )
   {
-    console.error( 'S3 upload error:', err );
+    console.error( 'S3 upload error:', err instanceof Error ? err.name : 'Error' );
     return false;
   }
 }

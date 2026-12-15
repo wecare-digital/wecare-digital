@@ -390,7 +390,7 @@ export async function hardDeleteContact ( contactId: string ): Promise<HardDelet
     } );
   } catch ( error )
   {
-    console.error( 'Hard delete request failed:', error );
+    console.error( 'Hard delete request failed:', error instanceof Error ? error.name : 'Error' );
     return { ok: false, code: 'ERROR', archiveInstead: false };
   }
 
@@ -453,7 +453,7 @@ export async function deleteContactMessages ( contactId: string ): Promise<boole
     return deleted > 0 || messages.length === 0;
   } catch ( error )
   {
-    console.error( 'Delete contact messages error:', error );
+    console.error( 'Delete contact messages error:', error instanceof Error ? error.name : 'Error' );
     return false;
   }
 }
