@@ -49,3 +49,22 @@ assert not r["connected"] and r["verificationPending"] and len(g.writes) == 1
 assert "error" in m.collection(lambda *a, **k: {}, "x", "id")
 assert "error" in m.collection(lambda *a, **k: {"data": [{"id":"1"}], "paging": {"next":"yes", "cursors":{"after":"same"}}}, "x", "id")
 print("WABA1 catalogue connection: owned identity, no replacement, idempotent readback, malformed inputs passed.")
+
+# Verify each real dispatch arm refuses HTTP-shaped events before importing a flow.
+# Extract only these branches: do not import the production handler or contact Meta.
+import ast
+source = (root / "amplify/functions/messaging/whatsapp-business-api/handler.py").read_text()
+handler = next(node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name == "handler")
+for action in ("catalogLifecycle", "customerCommand", "catalogService"):
+    matches = [node for node in handler.body if isinstance(node, ast.If)
+               and isinstance(node.test, ast.Compare) and len(node.test.comparators) == 1
+               and isinstance(node.test.comparators[0], ast.Constant) and node.test.comparators[0].value == action]
+    assert len(matches) == 1, action
+    probe = ast.parse("def probe(event):\n    pass\n")
+    probe.body[0].body = [matches[0]]
+    namespace = {"_resp": lambda status, body: {"statusCode": status, "body": body}}
+    exec(compile(ast.fix_missing_locations(probe), "<dispatch-guard>", "exec"), namespace)
+    for field in ("requestContext", "rawPath", "path", "httpMethod"):
+        for value in ({}, "fixture"):
+            assert namespace["probe"]({"internalAction": action, field: value})["statusCode"] == 403, (action, field)
+print("Three internal dispatch arms reject HTTP-shaped events (24 fixtures).")

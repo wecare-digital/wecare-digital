@@ -19,7 +19,7 @@ Rollback: aws lambda update-alias --function-name <fn> --name live --function-ve
 (and update-function-configuration --role <shared role ARN> to restore $LATEST).
 
 Usage:
-  python scripts/migrate_lambda_scoped_role.py plan|simulate|apply <function> [...]
+  python scripts/migrate_lambda_scoped_role.py plan|simulate|apply|verify <function> [...]
 """
 from __future__ import annotations
 
@@ -60,6 +60,8 @@ MANIFEST: dict[str, dict] = {
                                "probe": api_probe("/auth/verify")},
     "wecare-faq-handler": {"statements": [STAFF_AUTH, XRAY],
                            "probe": api_probe("/faq")},
+    # Already migrated with candidate and live read-only fixture checks.
+    "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
 }
 
 # Actions the shared role grants that a migrated function must no longer have.
@@ -80,7 +82,22 @@ def role_name(fn: str) -> str:
     return f"{fn}-scoped-role"
 
 
+def payment_reader_policy() -> dict:
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"
+    group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-payments-read"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan"], "Resource": table},
+        {"Effect": "Allow", "Action": "dynamodb:Query", "Resource": table + "/index/paymentId-index"},
+        {"Effect": "Allow", "Action": "cognito-idp:AdminListGroupsForUser", "Resource": STAFF_POOL},
+        {"Effect": "Allow", "Action": "logs:CreateLogGroup", "Resource": group},
+        {"Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": group + ":*"},
+        {"Effect": "Allow", "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"},
+    ]}
+
+
 def policy_for(fn: str) -> dict:
+    if fn == "wecare-payments-read":
+        return payment_reader_policy()
     group = f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/{fn}"
     logs = {"Sid": "OwnLogGroupOnly", "Effect": "Allow",
             "Action": ["logs:CreateLogStream", "logs:PutLogEvents"], "Resource": f"{group}:*"}
@@ -131,6 +148,53 @@ def simulate(fn: str, arn: str) -> list[str]:
     return problems
 
 
+def verify_deployed(fn: str) -> bool:
+    """Read only. Verify served role, exact grants and critical deny cases."""
+    name = role_name(fn)
+    cfg = live(fn)
+    current = lam.get_function_configuration(FunctionName=fn)
+    role = iam.get_role(RoleName=name)["Role"]
+    arn = role["Arn"]
+    if cfg.get("Role") != arn or current.get("Role") != arn or role.get("PermissionsBoundary"):
+        return False
+    expected_trust = ({"Version": "2012-10-17", "Statement": [
+        {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]}
+        if fn == "wecare-payments-read" else trust())
+    if role.get("AssumeRolePolicyDocument") != expected_trust:
+        return False
+    inline = iam.list_role_policies(RoleName=name)
+    attached = iam.list_attached_role_policies(RoleName=name)
+    expected_name = "wecare-payments-read" if fn == "wecare-payments-read" else POLICY_NAME
+    if inline.get("IsTruncated") or attached.get("IsTruncated") or attached.get("AttachedPolicies"):
+        return False
+    if set(inline.get("PolicyNames", [])) != {expected_name}:
+        return False
+    doc = iam.get_role_policy(RoleName=name, PolicyName=expected_name)["PolicyDocument"]
+    if doc != policy_for(fn):
+        return False
+    for statement in doc["Statement"]:
+        actions = statement["Action"]
+        actions = actions if isinstance(actions, list) else [actions]
+        resource = statement["Resource"].replace(":*", ":log-stream:probe")
+        response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=actions,
+                                                  ResourceArns=[resource])
+        decisions = response.get("EvaluationResults", [])
+        if response.get("IsTruncated") or set(row["EvalActionName"] for row in decisions) != set(actions) or any(
+                row["EvalDecision"] != "allowed" for row in decisions):
+            return False
+    denies = list(MUST_DENY)
+    if fn == "wecare-payments-read":
+        table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"
+        denies += [(action, table) for action in ("dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:DeleteTable")]
+    for action, resource in denies:
+        response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                  ResourceArns=[resource])
+        decisions = response.get("EvaluationResults", [])
+        if response.get("IsTruncated") or len(decisions) != 1 or decisions[0]["EvalActionName"] != action or decisions[0]["EvalDecision"] not in ("implicitDeny", "explicitDeny"):
+            return False
+    return True
+
+
 def wait_role_usable(fn: str, arn: str) -> None:
     # New roles take a few seconds to become assumable by Lambda.
     for attempt in range(12):
@@ -173,18 +237,25 @@ def apply(fn: str, arn: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["plan", "simulate", "apply"])
+    ap.add_argument("step", choices=["plan", "simulate", "apply", "verify"])
     ap.add_argument("functions", nargs="+")
     args = ap.parse_args()
     unknown = [f for f in args.functions if f not in MANIFEST]
     if unknown:
         sys.exit(f"Not in MANIFEST (review the code first): {', '.join(unknown)}")
+    if args.step in ("simulate", "apply") and any(MANIFEST[fn].get("verify_only") for fn in args.functions):
+        sys.exit("Already migrated payment reader is verify-only; use the reviewed migration gate for changes")
     rc = 0
     for fn in args.functions:
         cfg = live(fn)
         print(f"== {fn}  live v{cfg['Version']}  role {cfg['Role'].split('/')[-1]}")
         if args.step == "plan":
             print(json.dumps(policy_for(fn), indent=1))
+            continue
+        if args.step == "verify":
+            passed = verify_deployed(fn)
+            print(f"  deployed verification: {'PASS' if passed else 'FAIL'}")
+            rc = max(rc, 0 if passed else 1)
             continue
         arn = ensure_role(fn)
         problems = simulate(fn, arn)

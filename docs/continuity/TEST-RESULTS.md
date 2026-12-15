@@ -39,3 +39,6 @@ Added release gates: synthetic media error outcomes; read-only catalogue alias r
 - Fresh CloudTrail digest signature/hash validation: 33/34 enabled regions; 86/86 referenced log hashes matched in the verified samples, one region without a fresh digest. Do not infer full historical-chain validation.
 - Two deployed CloudFormation protection templates and their live table PITR/deletion protection rechecked aligned.
 - Read-only handler denial probes: 12/12 returned 401; positive authenticated and provider acceptance still open.
+
+## Payment reader least-privilege migration
+Version 106 was verified live with unchanged code, exact scoped role and three successful candidate plus three post-switch checks. The direct IAM-authorized missing-record read returned 404, and API-shaped missing/invalid token requests returned 401. No real account login, financial mutation or payment callback occurred. The source follow-up adds offline error-redaction, exact-role and internal-dispatch regressions; CI verification is required.
