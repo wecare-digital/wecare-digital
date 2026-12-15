@@ -23,7 +23,23 @@ Owner decision (15 Dec 2026): keep three permanent buckets and consolidate opera
 - CloudTrail `wecare-management-events`: `S3BucketName` → `wecare-digital-get`, `S3KeyPrefix` → `secure/d/internal/audit/cloudtrail`. Logging on, multi-region, log-file validation on. First delivery at 2026-12-15T00:12:36Z, no delivery error.
 - Credential backups: 6 objects copied (4 archived versions plus 2 current). Size, SHA-256, KMS key and metadata match for all 6.
 - Home fallback stack: change set `retire-legacy-log-bucket-param-20261215` removed the unused `ExistingLogBucketDomain` parameter and output, with 0 resource changes; `UPDATE_COMPLETE`.
-- History copies via S3 Batch Operations (temporary role `wecare-s3-consolidation-batch-20261215`, deleted after use). The first run added an extra `/` after the prefix (`…/cloudtrail//AWSLogs/…`), so the copies were redone with the corrected prefix and the double-slash copies expire through a prefix-exact lifecycle rule.
+- History copies via S3 Batch Operations (temporary role `wecare-s3-consolidation-batch-20261215`, deleted after use). Batch Operations appends its own `/` to `TargetKeyPrefix`, so the first run wrote `…/cloudtrail//AWSLogs/…` and `…/legacy//cloudfront/…`. The copies were redone without the trailing slash (jobs `cd2dc40d…`, `6d127102…`). The double-slash copies expire through four prefix-exact lifecycle rules (`expire-misprefixed-*-20261215`); these rules can be removed after the `//` prefixes are empty.
+
+## Verification (per object, before any source deletion)
+| Source | Objects | Missing in target | Size/ETag mismatch | Bytes |
+|---|---|---|---|---|
+| CloudTrail, 33 regions × logs and digests | 77,240 | 0 | 0 | 629,086,951 |
+| Home fallback legacy logs | 8,261 | 0 | 0 | 99,949,955 |
+| Credential backups (4 versions → 6 objects) | 4 | 0 | 0 (SHA-256, KMS key, metadata) | 138,584 |
+| Maintenance reports | 1 | 0 | 0 (ETag) | 1,211 |
+
+## Retirement
+| Bucket | Status |
+|---|---|
+| `wecare-credential-backups-775261844268` | Deleted 2026-12-15 (4 versions removed) |
+| `wecare-maintenance-reports-775261844268` | Deleted 2026-12-15 (1 version removed) |
+| `wecare-cloudtrail-775261844268` | Lifecycle `retire-expire-all-20261215` set; bucket delete after it is empty (1–3 days). Remove that rule to cancel. |
+| `wecare-home-fallback-logbucket-zl8wltb0on7s` | Same as above |
 
 ## Known consequence
 CloudTrail digest files record the original bucket and key of each log file. `aws cloudtrail validate-logs` therefore cannot validate the copied history (before 2026-12-15T00:11Z) at its new location. The copies are byte-identical (ETag and size verified per object). Validation works for logs delivered after the switch.
