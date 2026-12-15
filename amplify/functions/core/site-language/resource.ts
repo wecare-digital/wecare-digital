@@ -5,20 +5,20 @@
  * Python Lambda deployment model.
  *
  * Lambda: wecare-site-language
- * Runtime: Python 3.12
+ * Runtime: Python 3.15
  * Region: us-east-1
  *
  * API routes served through https://wecare.digital/api:
  *   GET  /site-language/languages  - dynamic Amazon Translate language list
  *   POST /site-language/translate  - cached translation; source defaults to auto
- *   GET  /site-language/voices     - dynamic Amazon Polly voice list
- *   POST /site-language/tts        - short/medium MP3 speech synthesis
  *
+ * Dedicated execution role: wecare-site-language-scoped-role
  * Required IAM:
  *   translate:ListLanguages
  *   translate:TranslateText
- *   polly:DescribeVoices
- *   polly:SynthesizeSpeech
+ *   comprehend:DetectDominantLanguage
+ *   secretsmanager:GetSecretValue (translation secret only)
+ *   kms:Decrypt (translation secret key via Secrets Manager only)
  *   dynamodb:GetItem
  *   dynamodb:PutItem
  *

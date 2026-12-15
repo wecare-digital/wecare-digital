@@ -168,6 +168,8 @@ EXPECTED_PUBLIC_METHODS = {
 }
 
 EXPECTED_PUBLIC_ROUTES = {
+    "GET /site-language/languages": "public language catalogue; no caller identity required",
+    "POST /site-language/translate": "public website translation; handler applies origin and request-size controls, not user authentication",
     # Dedicated GET-only Lambda: published posts and approved FAQ projections only.
     # Its execution role cannot write the native store. See test_blog_public_reader.py.
     "GET /seo-tools/blog-public": "anonymous published-blog list; fixed public field allowlist and read-only dedicated Lambda",
@@ -200,6 +202,8 @@ EXPECTED_PUBLIC_ROUTES = {
 # Route keys are reused across APIs, and a reason written for one handler says nothing about
 # another. A key listed here is allowlisted only when its route targets one of these functions.
 PUBLIC_ROUTE_TARGETS: dict[str, set[str]] = {
+    "GET /site-language/languages": {"wecare-site-language"},
+    "POST /site-language/translate": {"wecare-site-language"},
     "GET /seo-tools/blog-public": {"wecare-blog-public"},
     "GET /seo-tools/blog-public/{proxy+}": {"wecare-blog-public"},
     "GET /r/{code}": {"stack-wecare-url-shortener"},

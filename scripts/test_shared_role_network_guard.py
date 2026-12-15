@@ -2,6 +2,7 @@
 """Provider-free verification of exact shared-role network-guard scope."""
 import copy
 import unittest
+from deploy_site_language import role_policy, ROLE_NAME, ROLE_ARN, GOOGLE_SECRET_NAME
 from shared_role_secret_guard import (
     ACCOUNT, REGION, guard_document, network_guard_statement, network_guard_ok,
     NETWORK_MUTATION_ACTIONS,
@@ -9,6 +10,31 @@ from shared_role_secret_guard import (
 
 
 class NetworkGuardContract(unittest.TestCase):
+    def test_site_language_isolated_role_policy(self):
+        secret = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{GOOGLE_SECRET_NAME}-fixture"
+        key = f"arn:aws:kms:{REGION}:{ACCOUNT}:key/fixture"
+        self.assertEqual(ROLE_NAME, "wecare-site-language-scoped-role")
+        self.assertTrue(ROLE_ARN.endswith("/" + ROLE_NAME))
+        statements = role_policy(secret, key)["Statement"]
+        actions = set()
+        for statement in statements:
+            entries = statement["Action"]
+            actions.update(entries if isinstance(entries, list) else [entries])
+            if statement["Resource"] == "*":
+                self.assertTrue(all(x.startswith(("translate:", "comprehend:")) for x in entries))
+        self.assertEqual(actions, {"translate:ListLanguages", "translate:TranslateText",
+                                  "comprehend:DetectDominantLanguage", "dynamodb:GetItem",
+                                  "dynamodb:PutItem", "secretsmanager:GetSecretValue",
+                                  "kms:Decrypt", "logs:CreateLogGroup", "logs:CreateLogStream",
+                                  "logs:PutLogEvents"})
+        self.assertEqual(next(s for s in statements if s["Action"] == "secretsmanager:GetSecretValue")["Resource"], secret)
+        decrypt = next(s for s in statements if s["Action"] == "kms:Decrypt")
+        self.assertEqual(decrypt["Resource"], key)
+        self.assertEqual(decrypt["Condition"]["StringEquals"]["kms:EncryptionContext:SecretARN"], secret)
+        self.assertEqual(decrypt["Condition"]["StringEquals"]["kms:ViaService"], f"secretsmanager.{REGION}.amazonaws.com")
+        with self.assertRaises(ValueError):
+            role_policy(secret + "*", key)
+
     def test_scope_and_secret_guard_preserved(self):
         a = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:fixture-a"
         b = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:fixture-b"
