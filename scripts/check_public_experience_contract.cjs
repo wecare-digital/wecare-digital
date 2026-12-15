@@ -133,6 +133,10 @@ assert.doesNotMatch(authPage,/placeholder="WhatsApp (?:number|code)"/,'Connected
 assert.ok(has(read('src/components/ui/FieldFeedback.tsx'),'data-field-state={ state }') && has(read('src/styles/public-interactions.css'),'field-glyph-spin'), 'Shared checking state retains its glyph');
 assert.doesNotMatch(read('src/styles/public-interactions.css').replace(/\/\*[\s\S]*?\*\//g,''),/\[data-field-state="checking"\]|wc-connected-field-checking/,'Checking must not paint a connected field perimeter');
 assert.ok(has(forms,'[data-public-integrated-field][data-public-integrated-field]:focus-within'), 'Normal connected-field focus must remain visible');
+const frameCss=read('src/styles/public-interactions.css');
+assert.ok(has(authPage,'data-public-task-frame={ !review && ( busy || ( !step && !startupError ) )') && has(read('src/components/get/GetPage.tsx'),"data-public-task-frame={ taskChecking ? 'checking' : 'idle' }"),'Auth and owner-verified Vault opt into the same task frame');
+assert.ok(has(frameCss,'[data-public-task-frame]::before')&&has(frameCss,'[data-public-task-frame="checking"]::after')&&has(frameCss,'animation:wc-task-frame-trace 2.4s linear 2 both')&&has(frameCss,'prefers-reduced-motion:no-preference'),'Shared resting frame and bounded pending accent');
+assert.ok(has(read('src/components/get/GetPage.tsx'),"if ( stage === 'loading' && !error ) return null;"),'Vault initial identity restore remains silent');
 const appointmentPage = read('src/pages/elsewhere/arogya-yatra.tsx');
 assert.match(appointmentPage, /grid-template-columns:minmax\(0,var\(--public-task-measure\)\) minmax\(0,340px\)/, 'Appointment parent cannot cap the shared task column at 560px');
 assert.match(appointmentPage, /\.ay-policies\{width:min\(100%,var\(--public-task-measure\)\)/);

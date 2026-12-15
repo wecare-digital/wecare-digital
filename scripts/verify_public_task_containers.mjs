@@ -30,11 +30,12 @@ const browser = await chromium.launch({headless:true});
 try {
   for (const [width,dir] of [[1440,'ltr'],[768,'ltr'],[390,'ltr'],[390,'rtl'],[280,'ltr']]) {
     for (const [path,selector,role] of routes) {
-      const context = await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:role==='single-field'&&width===1440?'no-preference':'reduce',serviceWorkers:'block'});
-      let releaseAuth=()=>{};
+      const context = await browser.newContext({viewport:{width,height:900},hasTouch:width<768,ignoreHTTPSErrors:true,reducedMotion:(role==='single-field'||role==='vault')&&width===1440?'no-preference':'reduce',serviceWorkers:'block'});
+      let releaseAuth=()=>{},releaseVault=()=>{};
       const authGate=new Promise(resolve=>{releaseAuth=resolve;});
+      const vaultGate=new Promise(resolve=>{releaseVault=resolve;});
       try {
-        let statusReads=0, vaultReads=0;
+        let statusReads=0, vaultReads=0, vaultDownloads=0;
         if(typeof context.routeWebSocket==='function') await context.routeWebSocket('**/*',socket=>socket.close());
         if(role==='status'||role==='vault') await context.addInitScript(initFocusedSessionHint,false);
         await context.route('**/*', route => {
@@ -55,8 +56,17 @@ try {
               assert.equal(request.headers().authorization,'Bearer '+fixtureToken);
               assert.equal(url.searchParams.get('file'),'fixture-private-doc');
               vaultReads++;
-              return json({count:1,files:[{fileId:'fixture-private-doc',displayName:'Synthetic-long-filename-'+ 'x'.repeat(120)+'.pdf',status:'active',accessState:'READY',sizeBytes:1024,contentType:'application/pdf',downloadCount:0}]});
+              return json({count:1,files:[{fileId:'fixture-private-doc',displayName:'Synthetic-long-filename-'+ 'x'.repeat(120)+'.pdf',status:'active',accessState:'READY',paidEntitlementId:'synthetic-layout-grant',sizeBytes:1024,contentType:'application/pdf',downloadCount:0}]});
             }
+          }
+          if(role==='vault'&&(url.origin===snapshotOrigin.origin||url.origin===canonicalOrigin.origin)
+            &&url.pathname==='/api/secure-files/fixture-private-doc/download'){
+            if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+            if(method!=='GET')return route.abort();
+            assert.equal(request.headers().authorization,'Bearer '+fixtureToken);
+            assert.equal(url.searchParams.get('grant'),'synthetic-layout-grant');
+            vaultDownloads++;
+            return vaultGate.then(()=>route.fulfill({status:409,headers:cors,json:{code:'ACCESS_NOT_AUTHORIZED',message:'Synthetic layout-only refusal'}}));
           }
           if(role==='status'&&(url.origin===snapshotOrigin.origin||url.origin===canonicalOrigin.origin)
             && ['/api/ecommerce/customer-session','/api/ecommerce/checkout/status'].includes(url.pathname)){
@@ -87,9 +97,27 @@ try {
           assert.ok(vaultReads>0,'Vault must resolve from synthetic exact-file read');
         }
         await container.waitFor({state:'visible'});
+        const checkFrame=async(state)=>{
+          assert.equal(await container.getAttribute('data-public-task-frame'),state);
+          const frame=await container.evaluate(el=>{
+            const r=el.getBoundingClientRect(),b=getComputedStyle(el,'::before'),a=getComputedStyle(el,'::after');
+            return {width:b.borderTopWidth,style:b.borderTopStyle,color:b.borderTopColor,radius:b.borderRadius,
+              offset:parseFloat(b.left),events:b.pointerEvents,accent:a.animationName,accentEvents:a.pointerEvents,
+              left:r.left,right:r.right,viewport:document.documentElement.clientWidth};
+          });
+          assert.equal(frame.width,state==='checking'?'2px':'1px','Section perimeter thickness');
+          assert.equal(frame.style,'solid');
+          assert.equal(frame.radius,'16px');
+          assert.equal(frame.events,'none','Section perimeter must not intercept controls');
+          assert.equal(frame.color,state==='checking'?'rgb(209, 244, 112)':'rgb(227, 239, 198)');
+          assert.equal(frame.accent,state==='checking'&&width===1440?'wc-task-frame-trace':'none','Only pending section animates; reduced motion is static');
+          if(frame.accent!=='none')assert.equal(frame.accentEvents,'none');
+          assert.ok(frame.left+frame.offset>=-1&&frame.right-frame.offset<=frame.viewport+1,'Section perimeter remains inside viewport');
+        };
         if(path==='/auth/'){
           const checking=container.locator('[data-field-state="checking"] > [data-public-integrated-field]');
           await checking.waitFor({state:'visible'});
+          await checkFrame('checking');
           const motion=await checking.evaluate(el=>{const s=getComputedStyle(el);return {focus:el.matches(':focus-within'),outline:s.outlineStyle,width:s.outlineWidth,shadow:s.boxShadow,animation:s.animationName};});
           assert.equal(motion.focus,false,'Startup does not focus the field');
           assert.ok(motion.outline==='none'||motion.width==='0px','Checking must not paint an unfocused field outline');
@@ -102,6 +130,7 @@ try {
           releaseAuth();
           await checking.waitFor({state:'detached'});
           await container.locator('.phone-control').waitFor({state:'visible'});
+          await checkFrame('idle');
         }
         await page.evaluate(direction=>{document.documentElement.dir=direction;},dir);
         await page.evaluate(async()=>{await document.fonts.ready;});
@@ -153,6 +182,16 @@ try {
           const fits=await container.locator('.sf-file-name').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
           assert.ok(fits,label+' long filename wraps');
           assert.equal(await page.locator('details.wc-policy').count(),1,label+' Vault policy preserved');
+          await checkFrame('idle');
+          const download=container.locator('.sf-download-button');
+          await download.click();
+          await page.locator(selector+'[data-public-task-frame="checking"]').waitFor({state:'visible'});
+          await checkFrame('checking');
+          if(output)await page.screenshot({path:join(output,'vault-checking-'+width+'-'+dir+'.png'),fullPage:true});
+          releaseVault();
+          await page.locator(selector+'[data-public-task-frame="idle"]').waitFor({state:'visible'});
+          assert.equal(vaultDownloads,1,'Only the synthetic download request was made');
+          await checkFrame('idle');
         }
         const actions = await container.locator('button[data-wc-action]:not([data-wc-action="icon"]):visible').evaluateAll(nodes=>nodes.map(el=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect();
@@ -164,7 +203,7 @@ try {
         }
         if(output)await page.screenshot({path:join(output,'task-'+width+'-'+dir+'-'+path.replace(/[^a-z0-9]+/gi,'-')+'.png'),fullPage:true});
         console.log('PASS',label,Math.round(result.width)+'px');
-      } finally { releaseAuth(); await context.close(); }
+      } finally { releaseAuth(); releaseVault(); await context.close(); }
     }
   }
 } finally { await browser.close(); }

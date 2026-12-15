@@ -362,7 +362,7 @@ const AuthPage: React.FC = () => {
         mobileFoundation
         compact
       >
-        <section className="auth-card public-auth-task-container" data-public-task-size={ review ? undefined : 'single-field' } aria-label={ review ? 'Review customer details' : 'Sign in' }>
+        <section className="auth-card public-auth-task-container" data-public-task-size={ review ? undefined : 'single-field' } data-public-task-frame={ !review && ( busy || ( !step && !startupError ) ) ? 'checking' : 'idle' } aria-label={ review ? 'Review customer details' : 'Sign in' }>
           { review ? <AuthCustomerProfileReview { ...review } /> : <form noValidate onSubmit={ onSubmit } aria-busy={ busy || ( !step && !startupError ) }>
             { ( !step || step.phase === 'phone' ) && (
               <FieldFeedbackFrame state={ busy || ( !step && !startupError ) ? 'checking' : fieldError ? 'invalid' : undefined } message={ fieldError ? error : undefined } id="auth-error">
