@@ -22,6 +22,7 @@ import styles from './CustomerList.module.css';
 import Checkbox from '../../ui/Checkbox';
 import Button from '../../ui/Button';
 import IconButton from '../../ui/IconButton';
+import { formatDate } from '../../../lib/formatting';
 
 type ViewFilter = 'all' | 'address' | 'incomplete' | 'unnamed' | 'unverified';
 const MAX_BULK = 100; // Bound each deliberately confirmed operation; never fire unbounded writes.
@@ -84,11 +85,11 @@ function formatUpdated(value?: string | number): string {
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   if (days < 7) return days + ' days ago';
-  return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  return formatDate(date);
 }
 function formatFullDate(value?: string | number): string {
   const date = timestamp(value);
-  return date ? new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  return formatDate(date || null);
 }
 function needsName(contact: Contact): boolean {
   return !contact.name?.trim();

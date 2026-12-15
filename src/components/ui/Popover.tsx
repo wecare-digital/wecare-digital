@@ -42,7 +42,7 @@
  */
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import Router from 'next/router';
+import useOverlay from '../../hooks/useOverlay';
 
 import { zIndex } from '../../lib/design-tokens';
 import { workspacePopoverGeometry } from '../../lib/workspaceControlContracts';
@@ -204,29 +204,6 @@ const Popover: React.FC<PopoverProps> = ( {
 
         const onScroll = () => reposition();
         const onResize = () => reposition();
-        const onKeyDown = ( e: KeyboardEvent ) => {
-            if ( e.key === 'Escape' ) {
-                if ( e.defaultPrevented || e.isComposing ) return;
-                // The open picker consumes Escape before other window handlers.
-                e.preventDefault();
-                onDismiss( 'escape' );
-                // Focus returns to the anchor. Nothing else can hold it: DOM focus never
-                // enters the panel, so without this the operator is dropped on <body>.
-                anchorRef.current?.focus();
-                return;
-            }
-            // Tab closes and does NOT preventDefault here, so focus moves on - which is what a
-            // native select does, and Select is the consumer that pattern is right for.
-            //
-            // IT IS NOT RIGHT FOR A CONSUMER THAT PUTS DOM FOCUS INSIDE THE PANEL. For those,
-            // the default move would be computed from a node the unmount has already removed,
-            // so the operator lands on <body>. That cannot be fixed here - this handler cannot
-            // know where focus is meant to return to, and cancelling the default for every
-            // consumer would break Select - so the 'tab' reason is reported and the consumer
-            // decides. See DateField's and ColorField's `onDismiss` and `onGridKeyDown`, which
-            // cancel it themselves and refocus their trigger. The same applies to 'outside'.
-            if ( e.key === 'Tab' ) onDismiss( 'tab' );
-        };
         const onPointerDown = ( e: Event ) => {
             const target = e.target as Node | null;
             if ( !target ) return;
@@ -238,37 +215,37 @@ const Popover: React.FC<PopoverProps> = ( {
 
         window.addEventListener( 'scroll', onScroll, true );
         window.addEventListener( 'resize', onResize );
-        window.addEventListener( 'keydown', onKeyDown );
         document.addEventListener( 'pointerdown', onPointerDown );
         return () => {
             window.removeEventListener( 'scroll', onScroll, true );
             window.removeEventListener( 'resize', onResize );
-            window.removeEventListener( 'keydown', onKeyDown );
             document.removeEventListener( 'pointerdown', onPointerDown );
         };
     }, [ open, reposition, onDismiss, anchorRef ] );
 
     /**
-     * Route change. On `routeChangeStart`, not Complete, for the reason SupportWidget.tsx:358
-     * records: at Start the old tree is still attached, so the menu is gone before the next
-     * page paints instead of hanging over it for a frame.
+     * Escape, Tab, focus return and route dismissal come from the shared overlay stack
+     * (src/lib/overlayStack.ts, bound by src/hooks/useOverlay.ts). The stack dispatches Escape to
+     * the TOP layer only, so a picker inside a Modal closes first and the Modal stays open. The
+     * previous per-popover window listener, panel onKeyDown and Router subscription are gone.
      *
-     * THE SINGLETON'S `events`, NOT `useRouter().events`, and that is a correction rather than
-     * a preference. `useRouter()` THROWS "NextRouter was not mounted" when no RouterContext is
-     * present - it does not return null - so a component that calls it cannot be unit-tested
-     * on its own, and this primitive will be mounted by dozens of suites that provide no
-     * router. `Router.events` is a module-level emitter that exists with or without a mounted
-     * router, which makes the listener both safe here and drivable from a test.
+     * Tab closes and does NOT preventDefault, so focus moves on, as a native select does. A
+     * consumer that puts DOM focus inside the panel cancels the default itself and refocuses its
+     * trigger (see DateField's and ColorField's `onDismiss` and `onGridKeyDown`).
+     *
+     * Route changes dismiss on ANY route event, shallow included, as this primitive always did.
+     * The hook subscribes to the router's module-level emitter, not useRouter(), because
+     * useRouter() throws when no RouterContext is mounted and this primitive is mounted by suites
+     * that provide none.
      */
-    useEffect( () => {
-        if ( !open ) return;
-        const events = Router.events;
-        if ( !events ) return;
-        const close = () => onDismiss( 'route' );
-        events.on( 'routeChangeStart', close );
-        return () => { events.off( 'routeChangeStart', close ); };
-    }, [ open, onDismiss ] );
-
+    useOverlay( mounted && open, {
+        kind: 'popover',
+        element: () => panelRef.current,
+        onDismiss: reason => onDismiss( reason === 'route' ? 'route' : 'escape' ),
+        restoreFocusTo: () => anchorRef.current,
+        onTab: () => onDismiss( 'tab' ),
+        routeScope: 'any',
+    } );
     if ( !mounted || !open ) return null;
 
     return createPortal(
@@ -278,16 +255,6 @@ const Popover: React.FC<PopoverProps> = ( {
             data-workspace-popover={ pos.workspace }
             data-placement={ pos.placement }
             className={ [ 'ui-popover', className ].filter( Boolean ).join( ' ' ) }
-            onKeyDown={ event => {
-                if ( event.key !== 'Escape' || event.nativeEvent.isComposing ) return;
-                // A picker owns Escape before outer document/window shortcuts. A child
-                // that already handled it must not cause a second dismissal or focus move.
-                event.stopPropagation();
-                if ( event.defaultPrevented ) return;
-                event.preventDefault();
-                onDismiss( 'escape' );
-                anchorRef.current?.focus();
-            } }
             style={ {
                 top: pos.top,
                 left: pos.left,

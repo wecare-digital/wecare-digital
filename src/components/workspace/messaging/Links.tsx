@@ -20,6 +20,7 @@ import { useActionCopy } from '../../../hooks/useActionCopy';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Checkbox from '../../ui/Checkbox';
 
+import { glyphs } from '../../../lib/iconGlyphs';
 // The link CRUD API. wecare.digital/api is now the ONLY way to reach HTTP API
 // zllr9lrg7j through the canonical apex rewrite; the API is reached through the
 // Amplify /api/<*> rewrite. This constant was already pointed at the apex before the
@@ -91,9 +92,7 @@ interface ShortLink {
 
 /* ── Icons ── */
 const LinkIcon = ( { size = 18 }: { size?: number } ) => (
-  <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-  </svg>
+  <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{glyphs.link}</svg>
 );
 const CopyIcon = ( { size = 14 }: { size?: number } ) => (
   <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -106,9 +105,7 @@ const BarChartIcon = ( { size = 14 }: { size?: number } ) => (
   </svg>
 );
 const PlusIcon = ( { size = 14 }: { size?: number } ) => (
-  <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-  </svg>
+  <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{glyphs.plus}</svg>
 );
 const EditIcon = ( { size = 14 }: { size?: number } ) => (
   <svg width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
