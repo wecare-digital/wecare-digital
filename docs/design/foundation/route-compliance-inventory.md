@@ -53,7 +53,7 @@ The CTA role applies to actions with visible text. When measuring the first acti
 | Role | Existing consumers | Measure and skin |
 | --- | --- | --- |
 | Reading reference | Terms, Privacy | 720px document column; independent contents rail |
-| Customer identity | Auth phone and OTP; registration, customer details, address | Phone/OTP: 400px single-field task with connected tonal label and checking perimeter; profile/address review: 720px; shared unboxed surface |
+| Customer identity | Auth phone and OTP; registration, customer details, address | Phone/OTP: 400px single-field task with connected tonal label and shared checking glyph (no checking-specific perimeter); profile/address review: 720px; shared unboxed surface |
 | Vault | Owner-verified exact-file access, error/retry, download and checkout selection | 560px compact task, unboxed outer layout; functional payment option retained |
 | Checkout | Cart, pending route, recovery, status, invoice, request | 720px, unboxed |
 | Requests | OrderServiceFrame, invoice chooser, Submit Request/Amendment/Pickup, request loading, nonpayment forms | 720px, unboxed; inherited forms retain semantics |
