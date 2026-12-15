@@ -288,4 +288,4 @@ Remaining harness lines in After (14 groups, all pre-existing and explained abov
 - Needs accounts: signed-in Workspace and WS screens, Vault, checkout payment with a real order, legal acceptance live.
 - Needs devices or engines: WebKit/Safari (cannot launch here: missing `libgstreamer`, `libgtk-4`, `cairo-gobject`), physical iOS and Android, foldables, VoiceOver, TalkBack, NVDA.
 - Owner decisions, unchanged: `nav-trigger` and `hdr-cart` 10 px radius, Workspace 999 px button rules, Blog/pill simplification, 2 px vs 3 px focus ring, restoring CI gates, dock focus bar exception.
-- Screenshots: `docs/design/foundation/screenshots/current/` (13 files, 704 KB), see the README in that folder.
+- Earlier run: 13 generated screenshots (704 KB); images are no longer tracked. See [regeneration instructions](../design/foundation/screenshots/README.md).

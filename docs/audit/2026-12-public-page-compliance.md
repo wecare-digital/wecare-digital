@@ -145,12 +145,12 @@ Not measured as separate rows: `/shop/vayulok/` returns 404 in dev (the slug is 
 | V12 Accessibility | Not verified with screen readers or devices. |
 | V13 Legal acceptance | Not verified live. |
 | V14 Public typography | CTA token reconciled to 18 px; policy 22 px. |
-| Reference images | Five originals archived in #3121; screenshots in `docs/design/foundation/screenshots/public/`. |
+| Reference images | Five originals archived in #3121; generated screenshots are no longer tracked and can be regenerated. |
 | SEO | Source contracts pass. Live robots and sitemap respond. Search Console not checked. |
 
 ## Responsive renders
 
-Ten routes at 280, 390, 768 and 1280 px, left-to-right and right-to-left (`dir=rtl` set on the root), 80 screenshots in `docs/design/foundation/screenshots/public/` named `<page>-<width>-<dir>.png`. No horizontal overflow in any of them (`scrollWidth <= innerWidth`). RTL here switches direction only; translated copy was not rendered. Vault and Orders screenshots show the signed-out redirect or loading state.
+Ten routes at 280, 390, 768 and 1280 px, left-to-right and right-to-left (`dir=rtl` set on the root), 80 generated screenshots named `<page>-<width>-<dir>.png` (historical captures retired; regenerate when needed). No horizontal overflow in any of them (`scrollWidth <= innerWidth`). RTL here switches direction only; translated copy was not rendered. Vault and Orders screenshots show the signed-out redirect or loading state.
 
 ## Checks
 

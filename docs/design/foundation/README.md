@@ -7,7 +7,7 @@
 | [tokens/README.md](tokens/README.md) | Colour, type, spacing, radius, shadow, motion, layer and layout values from tokens.css and design-tokens.ts |
 | [component-inventory.md](component-inventory.md) | Version status (V6 to V13), PR tracking, remaining legacy components, gallery consolidation plan |
 | [samples/README.md](samples/README.md) | Original PNGs and SVG archive with provenance |
-| [screenshots/README.md](screenshots/README.md) | Placeholder; screenshots must come from verified renders |
+| [screenshots/README.md](screenshots/README.md) | Regenerate temporary QA captures from verified renders |
 | [acceptance/visual.md](acceptance/visual.md) | Visual checklist |
 | [acceptance/accessibility.md](acceptance/accessibility.md) | Desktop, mobile, foldable, RTL, keyboard and screen reader checklist |
 | [acceptance/seo.md](acceptance/seo.md) | Search Console, Core Web Vitals, canonical, sitemap, robots |
@@ -18,7 +18,7 @@ Owner direction, 9 December 2026: public browsing without sign-in, unified V6 ac
 
 ## Sample archive
 
-Keep editable SVGs and screenshots in [samples/](samples/). Original assets must be identified; reconstructed concepts and real screenshots must not be confused. Never include private customer information.
+Keep original design inputs and editable SVGs in [samples/](samples/). Generate browser QA screenshots outside the tracked tree on demand. Original assets must be identified; reconstructed concepts and real screenshots must not be confused. Never include private customer information.
 
 | Reference | Provenance |
 | --- | --- |

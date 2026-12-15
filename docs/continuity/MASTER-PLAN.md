@@ -28,3 +28,6 @@ Updated 2026-12-15. The 33 registered projects and public-page identities remain
 
 ## Evidence
 See TEST-RESULTS.md and BLOCKERS.md. The prior plan remains available in Git history.
+
+## Lean repository policy
+Keep one current plan, blocker list and test record with small compatibility pointers; preserve required operational scripts, security checks, source, manifests and original design references. Do not accumulate generated screenshots. Use the existing script-reference audit on a complete checkout and confirm dynamic/manual consumers before deleting scripts. No force-push, history rewrite or new paid infrastructure for housekeeping.

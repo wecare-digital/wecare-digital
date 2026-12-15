@@ -222,3 +222,6 @@ public/vendor/pdfjs/
 
 # Generated pinned local OCR runtime assets.
 public/vendor/mattercount-ocr/
+
+# Disposable rendered QA screenshots; original design inputs remain tracked.
+/docs/design/foundation/screenshots/**/*.png
