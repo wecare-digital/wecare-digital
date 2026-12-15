@@ -33,7 +33,7 @@ export default function OrderInvoiceChooser ( { orderNumber, originalRef, origin
   useEffect(()=>{expireRef.current=onExpired;},[onExpired]);
   useEffect(()=>{
     const controller = new AbortController();
-    setLinkedReceipts([]); setLinkedState('loading');
+    queueMicrotask(()=>{ if(!controller.signal.aborted){setLinkedReceipts([]); setLinkedState('loading');} });
     void fetchLinkedReceipts(summariesEndpoint,token,orderNumber,controller.signal).then(result=>{
       if(controller.signal.aborted) return;
       if(result.kind==='expired'){expireRef.current();return;}

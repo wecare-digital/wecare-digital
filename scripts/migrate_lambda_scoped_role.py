@@ -157,6 +157,9 @@ MANIFEST: dict[str, dict] = {
     "wecare-push-notifications": {"verify_only": True, "probe": api_probe("/push/devices")},
     # Runtime-only role verified 15 Dec; no token mint or provider operation.
     "wecare-pstn-softphone": {"verify_only": True, "probe": api_probe("/pstn/session")},
+    # Never invoke refresh or provider callbacks in this verifier.
+    "wecare-partner-token-refresh": {"verify_only": True, "unqualified": True},
+    "wecare-plivo-answer": {"verify_only": True},
     # Already migrated; read-only verification only. Never exercise provider sends or replay.
     "wecare-voice-aws": {"verify_only": True, "probe": api_probe("/voice-aws/calls")},
     "wecare-rcs-send": {"verify_only": True, "probe": api_probe("/rcs/send")},
@@ -470,7 +473,104 @@ def communications_runtime_cases(fn: str, policy: dict) -> list:
     return allowed + [(action, resource, False) for action, resource in deny]
 
 
+
+def partner_refresh_policy(meta_arn: str) -> dict:
+    prefix = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/"
+    if not meta_arn.startswith(prefix + "meta-system-user-token-") or "*" in meta_arn or "?" in meta_arn:
+        raise ValueError("Expected exact existing application secret ARN")
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "TenantRegistryReadOnly", "Effect": "Allow", "Action": ["dynamodb:Scan"], "Resource": table},
+        {"Sid": "ExistingApplicationSecretReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"], "Resource": meta_arn},
+        {"Sid": "ExistingTenantCredentialNamespace", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue"],
+         "Resource": prefix + "partners/*"},
+        {"Sid": "ExistingAsyncFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
+        {"Sid": "OwnLogs", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+         "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-partner-token-refresh:*"},
+    ]}
+
+
+def plivo_answer_policy(answer_arn: str, api_arn: str, kms_arn: str) -> dict:
+    prefix = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/"
+    if (not answer_arn.startswith(prefix + "plivo-answer-") or not api_arn.startswith(prefix + "plivo/api-")
+            or not kms_arn.startswith(f"arn:aws:kms:{REGION}:{ACCOUNT}:key/")
+            or any(ch in value for value in (answer_arn, api_arn, kms_arn) for ch in ("*", "?"))):
+        raise ValueError("Expected exact existing provider secret and KMS ARNs")
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    return {"Version": "2012-10-17", "Statement": [
+        {"Sid": "VoiceLifecycle", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"], "Resource": table + "VoiceCDRTable"},
+        {"Sid": "CallbackClaimAndSuppression", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:GetItem"], "Resource": table + "WebhookDedup"},
+        {"Sid": "TimelineBreadcrumb", "Effect": "Allow", "Action": ["dynamodb:PutItem"], "Resource": table + "MessagesTable"},
+        {"Sid": "ExistingProviderSecrets", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"], "Resource": [answer_arn, api_arn]},
+        {"Sid": "ExistingAlertWorker", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-notification-worker:live"},
+        {"Sid": "OwnLogs", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+         "Resource": f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-plivo-answer:*"},
+        {"Sid": "ExistingProviderSecretDecrypt", "Effect": "Allow", "Action": ["kms:Decrypt"], "Resource": kms_arn,
+         "Condition": {"StringEquals": {"kms:ViaService": f"secretsmanager.{REGION}.amazonaws.com",
+                                         "kms:CallerAccount": ACCOUNT, "kms:EncryptionContext:SecretARN": api_arn}}},
+    ]}
+
+
+def callback_runtime_cases(fn: str, policy: dict) -> list:
+    table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    secret = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/"
+    function = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
+    queue = f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"
+    st = {row["Sid"]: row for row in policy["Statement"]}
+    context = []
+    if fn == "wecare-plivo-answer":
+        context = [{"ContextKeyName": k, "ContextKeyValues": [v], "ContextKeyType": "string"}
+                   for k, v in st["ExistingProviderSecretDecrypt"]["Condition"]["StringEquals"].items()]
+    cases = []
+    for row in policy["Statement"]:
+        resources = row["Resource"] if isinstance(row["Resource"], list) else [row["Resource"]]
+        for resource in resources:
+            resource = resource.replace(":*", ":log-stream:probe")
+            if resource.endswith("/*"):
+                resource = resource[:-1] + "synthetic-123456-AbCdEf"
+            cases += [(action, resource, True, context) for action in row["Action"]]
+    if fn == "wecare-partner-token-refresh":
+        meta = st["ExistingApplicationSecretReadOnly"]["Resource"]
+        fixture = secret + "partners/synthetic-123456-AbCdEf"
+        deny = [("dynamodb:UpdateItem", table + "SystemConfigTable"),
+                ("dynamodb:Scan", table + "ContactsTable"),
+                ("secretsmanager:PutSecretValue", meta),
+                ("secretsmanager:CreateSecret", fixture), ("secretsmanager:DeleteSecret", fixture),
+                ("secretsmanager:GetSecretValue", secret + "plivo/api-AbCdEf"),
+                ("secretsmanager:ListSecrets", "*"), ("sqs:ReceiveMessage", queue),
+                ("kms:Decrypt", f"arn:aws:kms:{REGION}:{ACCOUNT}:key/00000000-0000-0000-0000-000000000000"),
+                ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/u/fixture")]
+    else:
+        answer, api = st["ExistingProviderSecrets"]["Resource"]
+        key = st["ExistingProviderSecretDecrypt"]["Resource"]
+        deny = [("dynamodb:DeleteItem", table + "VoiceCDRTable"), ("dynamodb:Scan", table + "MessagesTable"),
+                ("dynamodb:PutItem", table + "NotificationOutbox"), ("secretsmanager:PutSecretValue", api),
+                ("secretsmanager:GetSecretValue", secret + "meta-system-user-token-AbCdEf"),
+                ("lambda:InvokeFunction", function + "wecare-notification-worker"),
+                ("lambda:InvokeFunction", function + "wecare-outbound-sms:live"),
+                ("sms-voice:SendTextMessage", "*"), ("kms:GenerateDataKey", key),
+                ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/u/fixture")]
+        wrong = [{**row, "ContextKeyValues": [answer]} if row["ContextKeyName"] == "kms:EncryptionContext:SecretARN"
+                 else row for row in context]
+        cases.append(("kms:Decrypt", key, False, wrong))
+    return cases + [(action, resource, False, context) for action, resource in deny]
+
+
 def policy_for(fn: str) -> dict:
+    if fn == "wecare-partner-token-refresh":
+        metadata = session.client("secretsmanager").describe_secret(SecretId="wecare/meta-system-user-token")
+        if metadata.get("KmsKeyId"):
+            raise ValueError("Application secret CMK changed; review before verification")
+        return partner_refresh_policy(metadata["ARN"])
+    if fn == "wecare-plivo-answer":
+        sm = session.client("secretsmanager")
+        answer = sm.describe_secret(SecretId="wecare/plivo-answer")
+        api = sm.describe_secret(SecretId="wecare/plivo/api")
+        if answer.get("KmsKeyId") or not api.get("KmsKeyId"):
+            raise ValueError("Provider encryption configuration changed; review before verification")
+        return plivo_answer_policy(answer["ARN"], api["ARN"], api["KmsKeyId"])
     if fn in ("wecare-voice-aws", "wecare-rcs-send", "wecare-dlq-replay", "wecare-outbound-sms", "wecare-sms-aws", "wecare-rcs-dlr"):
         secret_arn = session.client("secretsmanager").describe_secret(SecretId="wecare/sinch/rcs")["ARN"] if fn in ("wecare-rcs-send", "wecare-rcs-dlr") else ""
         return communications_runtime_policy(fn, secret_arn)
@@ -504,6 +604,8 @@ def trust() -> dict:
 
 
 def live(fn: str) -> dict:
+    if MANIFEST[fn].get("unqualified"):
+        return lam.get_function_configuration(FunctionName=fn)
     return lam.get_function_configuration(FunctionName=fn, Qualifier="live")
 
 
@@ -567,6 +669,24 @@ def verify_deployed(fn: str) -> bool:
     doc = iam.get_role_policy(RoleName=name, PolicyName=expected_name)["PolicyDocument"]
     if doc != policy_for(fn):
         return False
+    if fn in ("wecare-partner-token-refresh", "wecare-plivo-answer"):
+        if fn == "wecare-partner-token-refresh":
+            aliases = lam.list_aliases(FunctionName=fn)
+            if aliases.get("NextMarker") or aliases.get("Aliases"):
+                return False
+        elif cfg.get("Environment", {}).get("Variables", {}).get("PSTN_CONNECTED_NOTIFICATIONS_ENABLED", "").strip().lower() == "true":
+            return False
+        for action, resource, allowed, context in callback_runtime_cases(fn, doc):
+            response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                     ResourceArns=[resource], ContextEntries=context)
+            decisions = response.get("EvaluationResults", [])
+            if (response.get("IsTruncated") or len(decisions) != 1
+                    or decisions[0].get("EvalActionName") != action
+                    or decisions[0].get("EvalResourceName") != resource
+                    or decisions[0].get("MissingContextValues")
+                    or decisions[0].get("EvalDecision") not in (("allowed",) if allowed else ("implicitDeny", "explicitDeny"))):
+                return False
+        return cfg.get("CodeSha256") == current.get("CodeSha256")
     if fn in ("wecare-voice-aws", "wecare-rcs-send", "wecare-dlq-replay", "wecare-outbound-sms", "wecare-sms-aws", "wecare-rcs-dlr"):
         for action, resource, allowed in communications_runtime_cases(fn, doc):
             response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
