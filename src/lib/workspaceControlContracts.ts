@@ -30,3 +30,16 @@ export function workspacePopoverGeometry(anchor: AnchorRect, viewportWidth: numb
     placement: flip ? 'top' as const : 'bottom' as const,
   };
 }
+
+/** Append newly settled sources without moving the keyboard selection. Prefer the
+ * canonical remote contact in its existing local slot. */
+export function mergeWorkspaceMatches<T extends {type:string;id:string}>(previous:readonly T[], incoming:readonly T[]):T[] {
+  const next:T[]=[]; const positions=new Map<string,number>();
+  for(const item of [...previous,...incoming]) {
+    const key=item.type+':'+(item.type==='contact'?item.id.replace(/^contact-(?:local-)?/,''):item.id);
+    const i=positions.get(key);
+    if(i===undefined){positions.set(key,next.length);next.push(item);}
+    else if(item.type==='contact'&&next[i].id.startsWith('contact-local-')&&!item.id.startsWith('contact-local-'))next[i]=item;
+  }
+  return next;
+}

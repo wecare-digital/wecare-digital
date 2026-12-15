@@ -158,6 +158,17 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     assert.equal(seen.length, 3);
   }
 
+  // Structured uncertain and non-retryable outcomes never repeat the callback.
+  for (const failure of [{outcomeUnknown:true,retryable:true},{retryable:false}]) {
+    const rt=createRuntime(),clock=createClock();
+    const action=load('src/hooks/useActionStatus.ts',rt,clock);
+    const {useAsyncAction}=load('src/hooks/useAsyncAction.ts',rt,clock,{'./useActionStatus':action});
+    let calls=0;
+    const h=rt.mount(()=>useAsyncAction(async()=>{calls++;return {ok:false,failure};}));
+    await h.current.run();assert.equal(h.current.status,'failed');
+    await h.current.retry();assert.equal(calls,1,'Refused or uncertain action is not retried');
+  }
+
   // Shared mutation wrapper claims synchronously; a reset is not cancellation.
   {
     const rt=createRuntime(),clock=createClock();

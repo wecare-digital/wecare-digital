@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { useActionStatus, type ActionStatus } from './useActionStatus';
-import { actionResultFailed } from '../lib/actionOutcome';
+import { actionResultFailed, actionResultCanRetry } from '../lib/actionOutcome';
 
 export interface AsyncActionOptions {
   resetMs?: number;
@@ -37,11 +37,11 @@ export function useAsyncAction<T>(task: () => Promise<T>, { resetMs, onError }: 
     attemptedTask.current = null;
     try {
       const result = await execute(submitted);
-      if (id === revision.current && actionResultFailed(result)) attemptedTask.current = submitted;
+      if (id === revision.current && actionResultFailed(result) && actionResultCanRetry(result)) attemptedTask.current = submitted;
       return result;
     } catch (error) {
       if (id === revision.current) {
-        attemptedTask.current = submitted;
+        if (actionResultCanRetry(error)) attemptedTask.current = submitted;
         onError?.(error);
       }
       return undefined;

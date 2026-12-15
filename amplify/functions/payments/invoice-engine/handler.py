@@ -2469,6 +2469,16 @@ def get_invoice(invoice_id: str, request_id: str) -> Dict:
 def list_invoices(params: Dict, request_id: str) -> Dict:
     """List invoices with optional filters. Full pagination to avoid DynamoDB Limit bug."""
     table = dynamodb.Table(INVOICES_TABLE)
+    if 'searchMode' in params:
+        # Existing handler has already enforced Viewer-or-higher for this read.
+        from lambda_utils.staff_record_search import search_page
+        try:
+            return _resp(200, search_page(table, 'invoice', params))
+        except ValueError:
+            return _resp(400, {'error': 'Invalid staff search parameters'})
+        except Exception:
+            logger.warning('Staff invoice search unavailable')
+            return _resp(503, {'error': 'Search unavailable'})
     scan_kwargs = {}
 
     filters = []

@@ -6,3 +6,14 @@ export function actionResultFailed(result: unknown): boolean {
     typeof result === 'object' && result !== null && 'ok' in result && result.ok === false
   );
 }
+
+/** Refusals or uncertain write outcomes with explicit server metadata must not
+ * re-execute the attempted callback. Legacy boolean/throwing callers still own
+ * their domain-specific recovery and should adopt structured outcomes. */
+export function actionResultCanRetry(result: unknown): boolean {
+  if (typeof result !== 'object' || result === null) return true;
+  const record = result as Record<string, unknown>;
+  const failure = typeof record.failure === 'object' && record.failure !== null
+    ? record.failure as Record<string, unknown> : record;
+  return failure.outcomeUnknown !== true && failure.retryable !== false;
+}

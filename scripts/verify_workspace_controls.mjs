@@ -17,7 +17,7 @@ import Select from './src/components/ui/Select';
 import DateField from './src/components/ui/DateField';
 import TimeField from './src/components/ui/TimeField';
 import DateTimeField from './src/components/ui/DateTimeField';
-window.__fixture={queries:[],paths:[],releaseOld:null};
+window.__fixture={queries:[],paths:[],releaseOld:null,releaseSlow:null};
 window.fetch=async (url)=>{ if(url!=='/api/links')throw Error('Unexpected fixture fetch'); return {ok:true,json:async()=>({links:[]})}; };
 function Fixture(){
  const [open,setOpen]=useState(false),[choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[scheduled,setScheduled]=useState('2026-12-05T10:07');
@@ -40,16 +40,17 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
       build.onResolve({filter:/^\.\.\/api\/client$/},args=>args.importer.endsWith('/SearchModal.tsx')?({path:'api',namespace:'fixture'}):undefined);
       build.onLoad({filter:/^router$/,namespace:'fixture'},()=>({contents:'const router={push:async(path)=>{window.__fixture.paths.push(path);return true;},events:{on(){},off(){}}};export default router;export const useRouter=()=>router;'}));
       build.onLoad({filter:/^api$/,namespace:'fixture'},()=>({contents:`
-export async function searchContacts(q){
+export async function searchContactsResult(q){
  window.__fixture.queries.push(q);
- if(q==='older-fixture')return new Promise(resolve=>{window.__fixture.releaseOld=()=>resolve([{contactId:'old',name:'Old synthetic result'}]);});
- if(q==='newer-fixture')return [{contactId:'new',name:'New synthetic result'}];
- if(q==='offline-fixture')throw Error('Fixture source unavailable');
- return [];
+ if(q==='older-fixture')return new Promise(resolve=>{window.__fixture.releaseOld=()=>resolve({ok:true,data:[{contactId:'old',name:'Old synthetic result'}]});});
+ if(q==='newer-fixture')return {ok:true,data:[{contactId:'new',name:'New synthetic result'}]};
+ if(q==='offline-fixture')return {ok:false,failure:{kind:'forbidden',status:403}};
+ if(q==='progressive-fixture')return {ok:true,data:[{contactId:'early',name:'Early progressive fixture'}]};
+ return {ok:true,data:[]};
 }
-export async function listOrders(){return {orders:[]};}
-export async function listInvoicesEngine(){return {invoices:[]};}
-export async function listFlowSubmissions(){return [];}
+export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
+export async function listInvoicesEngineResult(){return {ok:true,data:{invoices:[]}};}
+export async function listFlowSubmissionsResult(){return {ok:true,data:{submissions:[]}};}
 `}));
     }
   }]})).outputFiles[0].text;
@@ -93,6 +94,13 @@ export async function listFlowSubmissions(){return [];}
       await focused(opener);
       assert.deepEqual(await page.evaluate(()=>window.__fixture.paths),['/workspace/customers?contact=new']);
       await opener.click();await search.waitFor();
+      await search.fill('progressive-fixture');
+      await dialog.getByRole('option',{name:/Early progressive fixture/}).waitFor();
+      assert.equal(await dialog.getByRole('listbox').getAttribute('aria-busy'),'true');
+      const selectedBefore=await search.getAttribute('aria-activedescendant');
+      await page.evaluate(()=>window.__fixture.releaseSlow());
+      await dialog.getByRole('option',{name:/Later progressive fixture/}).waitFor();
+      assert.equal(await search.getAttribute('aria-activedescendant'),selectedBefore,'Slow source must not move selection');
       await search.fill('offline-fixture');
       await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
       assert.equal(await search.getAttribute('aria-expanded'),'false');

@@ -4544,6 +4544,16 @@ def _drain(table, method: str, **kwargs):
 
 def _list_flow_submissions(params: Dict) -> Dict:
     """List flow submissions with filtering."""
+    if 'searchMode' in params:
+        # Existing router enforces Operator for every /flow-submissions arm.
+        from lambda_utils.staff_record_search import search_page
+        try:
+            return _resp(200, search_page(dynamodb.Table(FLOW_SUBMISSIONS_TABLE), 'submission', params))
+        except ValueError:
+            return _resp(400, {'error': 'Invalid staff search parameters'})
+        except Exception:
+            logger.warning('Staff submission search unavailable')
+            return _resp(503, {'error': 'Search unavailable'})
     try:
         table = dynamodb.Table(FLOW_SUBMISSIONS_TABLE)
         limit = min(int(params.get('limit', '100')), 500)
