@@ -40,16 +40,16 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
       build.onResolve({filter:/^\.\.\/api\/client$/},args=>args.importer.endsWith('/SearchModal.tsx')?({path:'api',namespace:'fixture'}):undefined);
       build.onLoad({filter:/^router$/,namespace:'fixture'},()=>({contents:'const router={push:async(path)=>{window.__fixture.paths.push(path);return true;},events:{on(){},off(){}}};export default router;export const useRouter=()=>router;'}));
       build.onLoad({filter:/^api$/,namespace:'fixture'},()=>({contents:`
-export async function searchContacts(q){
+export async function searchContactsResult(q){
  window.__fixture.queries.push(q);
- if(q==='older-fixture')return new Promise(resolve=>{window.__fixture.releaseOld=()=>resolve([{contactId:'old',name:'Old synthetic result'}]);});
- if(q==='newer-fixture')return [{contactId:'new',name:'New synthetic result'}];
- if(q==='offline-fixture')throw Error('Fixture source unavailable');
- return [];
+ if(q==='older-fixture')return new Promise(resolve=>{window.__fixture.releaseOld=()=>resolve({ok:true,data:[{contactId:'old',name:'Old synthetic result'}]});});
+ if(q==='newer-fixture')return {ok:true,data:[{contactId:'new',name:'New synthetic result'}]};
+ if(q==='offline-fixture')return {ok:false,failure:{kind:'forbidden',status:403}};
+ return {ok:true,data:[]};
 }
-export async function listOrders(){return {orders:[]};}
-export async function listInvoicesEngine(){return {invoices:[]};}
-export async function listFlowSubmissions(){return [];}
+export async function listOrdersResult(){return {ok:true,data:{orders:[]}};}
+export async function listInvoicesEngineResult(){return {ok:true,data:{invoices:[]}};}
+export async function listFlowSubmissionsResult(){return {ok:true,data:{submissions:[]}};}
 `}));
     }
   }]})).outputFiles[0].text;

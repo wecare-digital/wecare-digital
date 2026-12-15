@@ -78,6 +78,11 @@ const DEFAULT_RESULTS: SearchResult[] = DEFAULT_PATHS
  * merely OPENING the palette is fine; only typing trips it. Found by a test that
  * typed into it, which hung.
  */
+// Preserve source refusals instead of translating them to a successful empty search.
+function searchSourceData<T>(result: api.ApiResult<T>, valid: (data: T) => boolean): T {
+  if (!result.ok || !valid(result.data)) throw new Error('Search source unavailable');
+  return result.data;
+}
 const NO_CONTACTS: NonNullable<SearchModalProps[ 'contacts' ]> = [];
 const NO_MESSAGES: NonNullable<SearchModalProps[ 'messages' ]> = [];
 
@@ -183,15 +188,21 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     setPartial( false );
 
     let cancelled = false;
+    const linkAbort = new AbortController();
     const timer = window.setTimeout( () => {
       setRetrieving( true );
       void ( async () => {
         const [ contactResult, orderResult, invoiceResult, serviceResult, linkResult ] = await Promise.allSettled( [
-          api.searchContacts( trimmed, 8 ),
-          api.listOrders( { search: trimmed, limit: 25 } ),
-          api.listInvoicesEngine( { limit: 500 } ),
-          api.listFlowSubmissions( { limit: 250 } ),
-          fetch( '/api/links' ).then( response => { if ( !response.ok ) throw new Error( 'Link search unavailable' ); return response.json(); } ),
+          api.searchContactsResult( trimmed, 8 ).then(r => searchSourceData(r, Array.isArray)),
+          api.listOrdersResult( { search: trimmed, limit: 25 } ).then(r => searchSourceData(r, d => Array.isArray(d?.orders))),
+          api.listInvoicesEngineResult( { limit: 500 } ).then(r => searchSourceData(r, d => Array.isArray(d?.invoices))),
+          api.listFlowSubmissionsResult( { limit: 250 } ).then(r => searchSourceData(r, d => Array.isArray(d?.submissions)).submissions),
+          fetch( '/api/links', {signal: linkAbort.signal} ).then(async response => {
+            if (!response.ok) throw new Error('Link search unavailable');
+            const data = await response.json();
+            if (!Array.isArray(data?.links)) throw new Error('Link search response unavailable');
+            return data;
+          }),
         ] );
         if ( cancelled || !workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current ) ) return;
 
@@ -281,6 +292,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
     return () => {
       cancelled = true;
+      linkAbort.abort();
       window.clearTimeout( timer );
     };
   }, [ isOpen, query, contacts, messages ] );

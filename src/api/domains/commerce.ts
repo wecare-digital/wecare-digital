@@ -356,7 +356,8 @@ export async function createInvoiceEngineResult (
 // Create invoice from Razorpay payment ID
 
 // List invoices with optional filters
-export async function listInvoicesEngine ( params?: { status?: string; contactId?: string; paymentId?: string; serviceKind?: string; limit?: number } ): Promise<{ invoices: Invoice[]; count: number }> {
+type InvoiceListParams = { status?: string; contactId?: string; paymentId?: string; serviceKind?: string; limit?: number };
+export async function listInvoicesEngineResult ( params?: InvoiceListParams ): Promise<ApiResult<{ invoices: Invoice[]; count: number }>> {
   const query = new URLSearchParams();
   if ( params?.status ) query.set( 'status', params.status );
   if ( params?.contactId ) query.set( 'contactId', params.contactId );
@@ -364,7 +365,11 @@ export async function listInvoicesEngine ( params?: { status?: string; contactId
   if ( params?.serviceKind ) query.set( 'serviceKind', params.serviceKind );
   if ( params?.limit ) query.set( 'limit', String( params.limit ) );
   const qs = query.toString();
-  const data = await apiCall<any>( `${INVOICE_BASE}${qs ? '?' + qs : ''}` );
+  return apiCallResult<{ invoices: Invoice[]; count: number }>( `${INVOICE_BASE}${qs ? '?' + qs : ''}` );
+}
+export async function listInvoicesEngine ( params?: InvoiceListParams ): Promise<{ invoices: Invoice[]; count: number }> {
+  const result = await listInvoicesEngineResult( params );
+  const data = result.ok ? result.data : null;
   return { invoices: data?.invoices || [], count: data?.count || 0 };
 }
 
@@ -905,9 +910,10 @@ export async function upsertFlowRegistry ( item: Partial<FlowRegistryItem> ): Pr
   } );
 }
 
-export async function listFlowSubmissions ( params?: {
+type FlowSubmissionListParams = {
   flowCode?: string; paymentStatus?: string; status?: string; phone?: string; limit?: number;
-} ): Promise<FlowSubmissionItem[]> {
+};
+export async function listFlowSubmissionsResult ( params?: FlowSubmissionListParams ): Promise<ApiResult<{submissions: FlowSubmissionItem[]}>> {
   const qs = new URLSearchParams();
   if ( params?.flowCode ) qs.set( 'flowCode', params.flowCode );
   if ( params?.paymentStatus ) qs.set( 'paymentStatus', params.paymentStatus );
@@ -915,8 +921,11 @@ export async function listFlowSubmissions ( params?: {
   if ( params?.phone ) qs.set( 'phone', params.phone );
   if ( params?.limit ) qs.set( 'limit', String( params.limit ) );
   const query = qs.toString();
-  const data = await apiCall<any>( `${WA_BIZ_BASE}/flow-submissions${query ? '?' + query : ''}` );
-  return data?.submissions || [];
+  return apiCallResult<{submissions: FlowSubmissionItem[]}>( `${WA_BIZ_BASE}/flow-submissions${query ? '?' + query : ''}` );
+}
+export async function listFlowSubmissions ( params?: FlowSubmissionListParams ): Promise<FlowSubmissionItem[]> {
+  const result = await listFlowSubmissionsResult( params );
+  return result.ok ? result.data?.submissions || [] : [];
 }
 
 /** Stats for one flow code, keeping a refused or failed read distinguishable from zero rows. */
@@ -1151,14 +1160,15 @@ interface OrderItem {
 
 const ORDERS_BASE = `${WA_BIZ_BASE}/orders`;
 
-export async function listOrders ( params?: {
+type OrderListParams = {
   status?: string;
   source?: string;
   channel?: 'website' | 'whatsapp';
   phone?: string;
   search?: string;
   limit?: number;
-} ): Promise<{ orders: Order[]; count: number }> {
+};
+export async function listOrdersResult ( params?: OrderListParams ): Promise<ApiResult<{ orders: Order[]; count: number }>> {
   const qs = new URLSearchParams();
   if ( params?.status ) qs.set( 'status', params.status );
   if ( params?.source ) qs.set( 'source', params.source );
@@ -1167,8 +1177,11 @@ export async function listOrders ( params?: {
   if ( params?.search ) qs.set( 'search', params.search );
   if ( params?.limit ) qs.set( 'limit', String( params.limit ) );
   const query = qs.toString();
-  const data = await apiCall<any>( `${ORDERS_BASE}${query ? '?' + query : ''}` );
-  return data || { orders: [], count: 0 };
+  return apiCallResult<{ orders: Order[]; count: number }>( `${ORDERS_BASE}${query ? '?' + query : ''}` );
+}
+export async function listOrders ( params?: OrderListParams ): Promise<{ orders: Order[]; count: number }> {
+  const result = await listOrdersResult( params );
+  return (result.ok && result.data) || { orders: [], count: 0 };
 }
 
 export async function getOrder ( orderId: string ): Promise<Order | null> {
