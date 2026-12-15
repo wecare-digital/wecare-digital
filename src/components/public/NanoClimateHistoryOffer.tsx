@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useState, useSyncExternalStore} from 'react';
 import DateField from '../ui/DateField';
 import catalogue from '../../content/cataloguePricing20261207.json';
 import ActionLink from '../ui/ActionLink';
@@ -6,14 +6,17 @@ import ActionDisclosure from '../ui/ActionDisclosure';
 import Table from '../ui/Table';
 
 const price = catalogue.find(item=>item.slug==='vayulok')!;
+const subscribeNever=()=>()=>{};
+const serverLastCompleteDay=()=>'';
+const clientLastCompleteDay=()=>new Date(Date.now()-86400000).toISOString().slice(0,10);
 const rupees = (paise:number)=>'₹'+(paise/100).toFixed(2);
 
 /** Existing Nano Climate SKU, with a customer-selected historical period. Payment remains disabled until fulfilment and the coordinated pricing release are verified. */
 export default function NanoClimateHistoryOffer({placeName}:{placeName:string}) {
   const [from,setFrom]=useState('');
   const [to,setTo]=useState('');
-  const [lastCompleteDay,setLastCompleteDay]=useState('');
-  useEffect(()=>{setLastCompleteDay(new Date(Date.now()-86400000).toISOString().slice(0,10));},[]);
+  // Empty on the server and during hydration, the client's date afterwards.
+  const lastCompleteDay=useSyncExternalStore(subscribeNever,clientLastCompleteDay,serverLastCompleteDay);
   const days=from&&to&&from<=to?Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000)+1:0;
   return <section className="nc-history-offer" aria-labelledby="nc-historical-title">
     <p className="nc-history-kicker">Nano Climate</p>
