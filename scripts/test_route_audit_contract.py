@@ -260,6 +260,28 @@ class RouteAuditContract(unittest.TestCase):
         _, missing, _ = ns["retention_plan"](versions, {"99"}, 3)
         self.assertEqual(missing, {"99"})
 
+    def test_retention_protects_previous_recent_and_rollback_described_versions(self):
+        import re
+        from datetime import datetime, timedelta, timezone
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/prune_lambda_versions.py").read_text()
+        wanted = ("previous_published", "recent_versions", "retention_plan", "description_rollbacks")
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name in wanted]
+        ns = {"re": re, "timedelta": timedelta, "datetime": datetime, "RECENT_DAYS": 7}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<retention-extras>", "exec"), ns)
+        self.assertEqual(ns["previous_published"]("20", ["5", "17", "19", "20", "21"]), {"19"})
+        self.assertEqual(ns["previous_published"]("5", ["5", "17"]), set())
+        now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+        rows = [{"Version": "1", "LastModified": "2026-12-01T00:00:00.000+0000"},
+                {"Version": "2", "LastModified": "2026-12-10T00:00:00.000+0000"},
+                {"Version": "3"}]
+        self.assertEqual(ns["recent_versions"](rows, now), {"2", "3"})
+        versions = [{"Version": str(n), "Description": ""} for n in range(1, 13)]
+        versions[4]["Description"] = "Pre-migration rollback target"
+        keep, _, doomed = ns["retention_plan"](versions, set(), 3)
+        self.assertIn("5", keep)
+        self.assertNotIn("5", {v["Version"] for v in doomed})
+
     def test_payment_reader_errors_do_not_disclose_internal_details(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "amplify/functions/payments/payments-read/handler.py").read_text()
