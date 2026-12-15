@@ -26,3 +26,9 @@ Added release gates: synthetic media error outcomes; read-only catalogue alias r
 - The scoped public-root npm, CI Python and docs-scraper Python scan returned zero high/critical findings. This does not certify all manifests, Lambda layers, container images or mobile dependencies.
 - Isolated authenticated business regressions passed with mocked AWS/provider operations. Real staff/customer login, OTP, MFA, authenticated file ownership, payment callback and message delivery acceptance remain separate.
 - Recovery job completion alone is not file-integrity evidence. Keep private restore verification evidence and open any outstanding checks.
+
+## Current audit snapshot — 2026-12-15
+
+- Fresh AWS inventory confirmed 78/78 DynamoDB backup coverage, exactly three permanent S3 buckets and no missing function target among 364 inspected routes. Earlier isolated S3 restore matched size and checksum; one selected object was tested, not the whole bucket.
+- Latest observed successful Amplify release #1486; newer #1487 was running. Standard Cloud QA was last recorded for #1479. Do not certify a newer deployment from that result.
+- Generated screenshot cleanup does not alter test assertions or original references. Rerun required CI and regenerate browser evidence only as needed. This review does not claim those tests have executed.

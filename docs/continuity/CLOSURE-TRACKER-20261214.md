@@ -143,3 +143,6 @@ No bucket is deleted. None of the other 7 buckets is deletable (active use; see 
 
 ## Update: S3 three-bucket consolidation (2026-12-15)
 Owner decision: three permanent buckets (`cdk-hnb659fds-assets-…`, `wecare-digital-get`, `wecare-digital-mta-sts`). CloudTrail now delivers to `wecare-digital-get/secure/d/internal/audit/cloudtrail/`. All four retired buckets copied and verified per object (85,506 objects, 0 missing, 0 mismatches). Credential-backups and maintenance-reports buckets deleted; CloudTrail and home-fallback log buckets expiring, delete pending once empty. Full record: `docs/execution/s3-three-bucket-consolidation-20261215.md`. S3-1 is closed, apart from the pending final deletion of the two emptying buckets.
+
+## Update: S3 retirement complete and CloudTrail history reset (2026-12-15)
+Three buckets remain: `cdk-hnb659fds-assets-…`, `wecare-digital-get`, `wecare-digital-mta-sts`. All four retired buckets are deleted. Copied CloudTrail history was permanently deleted at the owner's request, and the validation chain was restarted at about 01:25 UTC. Pre-switch history now exists only in the 90-day CloudTrail Event history. Temporary lifecycle rules removed. S3-1 CLOSED.
