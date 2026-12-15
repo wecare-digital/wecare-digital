@@ -216,6 +216,27 @@ def start_docs_build_with_retry(cb, spec: str, commit: str, *,
             sleep(min(interval, remaining))
 
 
+def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
+    """Severity counts of the ECR scan-on-push result for one exact digest, or None.
+
+    The release gate: a docs image is deployed only after its own digest was scanned,
+    and only if it adds no CRITICAL or HIGH finding compared with the live image."""
+    deadline = time.time() + wait_seconds
+    while True:
+        try:
+            r = ecr.describe_image_scan_findings(repositoryName=DOCS_REPO, imageId={"imageDigest": digest})
+            status = r["imageScanStatus"]["status"]
+            if status in ("COMPLETE", "ACTIVE"):
+                return dict(r.get("imageScanFindings", {}).get("findingSeverityCounts", {}))
+            if status not in ("IN_PROGRESS", "PENDING"):
+                return None
+        except ecr.exceptions.ScanNotFoundException:
+            pass
+        if time.time() > deadline:
+            return None
+        time.sleep(15)
+
+
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
     resolved = lam.get_function(FunctionName=DOCS_FUNCTION)["Code"]["ResolvedImageUri"]
@@ -249,6 +270,14 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
         return
     tag = f"sha-{commit}-b{build['buildNumber']}"
     new = ecr.describe_images(repositoryName=DOCS_REPO, imageIds=[{"imageTag": tag}])["imageDetails"][0]["imageDigest"]
+    candidate, current = docs_scan_counts(ecr, new), docs_scan_counts(ecr, digest)
+    if candidate is None:
+        failures.append(f"docs-scraper: no completed ECR scan for candidate {new[:19]}; not deployed")
+        return
+    report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate}; live {digest[:19]} {current}")
+    if current is not None and any(candidate.get(s, 0) > current.get(s, 0) for s in ("CRITICAL", "HIGH")):
+        failures.append("docs-scraper: candidate has more CRITICAL/HIGH findings than the live image; not deployed")
+        return
     repo_uri = resolved.split("@", 1)[0]
     lam.update_function_code(FunctionName=DOCS_FUNCTION, ImageUri=f"{repo_uri}@{new}")
     lam.get_waiter("function_updated_v2").wait(FunctionName=DOCS_FUNCTION)

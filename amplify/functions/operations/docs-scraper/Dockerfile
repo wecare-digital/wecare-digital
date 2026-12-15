@@ -7,7 +7,9 @@
 # The generic Playwright image includes unused browser engines and multimedia
 # packages. Use a smaller supported Debian/Python base and install only
 # Chromium's headless shell and its required native dependencies.
-FROM python:3.12-slim-bookworm
+# Debian 13 (trixie): Debian 12 (bookworm) carried 12 HIGH OS findings in the ECR scan
+# (krb5, sqlite3, libfontenc) with no bookworm fix (15 Dec 2026).
+FROM python:3.12-slim-trixie
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -43,13 +45,16 @@ RUN pip install --no-cache-dir --only-binary=awslambdaric -r requirements.txt aw
     && pip check
 
 # Only install the headless Chromium variant used by the handler. The exact
-# Playwright pin selects its matching browser. Apply available OS security
+# Playwright pin selects its matching browser. `--with-deps` also pulls in the Xvfb
+# X server, which headless shell never starts; it is purged afterwards because it
+# carried most of the remaining OS findings (xserver CVEs). Apply available OS security
 # updates and remove apt caches; no runtime package downloads are required.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends libatomic1 \
     && python -m playwright install --with-deps --only-shell chromium \
     && chmod -R a+rX /ms-playwright \
+    && apt-get purge -y --auto-remove xvfb xserver-common \
     && rm -rf /var/lib/apt/lists/*
 
 COPY amplify/functions/operations/docs-scraper/handler.py ./handler.py
