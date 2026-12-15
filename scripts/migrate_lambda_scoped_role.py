@@ -110,6 +110,23 @@ MANIFEST: dict[str, dict] = {
         {"Sid": "InvoiceByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
         STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
+    # Reviewed 15 Dec 2026. handler.py + lambda_utils crm/{store,service,keys,states,entities},
+    # contact_key, payment_status, identity.provenance, middleware, response, logging. CRM store:
+    # Put/Get/Update and index Query on the five Crm* tables (no Scan, Delete, batch or
+    # transaction). Handler: Contacts GetItem, Invoices Query on contactId-index, Payments GetItem.
+    "wecare-crm": {"statements": [
+        {"Sid": "CrmTables", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Query"],
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-Crm{t}"
+                      for t in ("Pipelines", "Stages", "Leads", "Opportunities", "Activities")]
+                     + [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-Crm{t}/index/*"
+                        for t in ("Pipelines", "Stages", "Leads", "Opportunities", "Activities")]},
+        {"Sid": "CustomerContextRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable",
+                      f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"]},
+        {"Sid": "InvoicesByContact", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable/index/contactId-index"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/crm/pipelines")},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
@@ -254,11 +271,13 @@ def ensure_role(fn: str) -> str:
 def simulate(fn: str, arn: str) -> list[str]:
     problems = []
     for st in policy_for(fn)["Statement"]:
-        res = st["Resource"].replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogGroupOnly" else st["Resource"]
-        for action in st["Action"]:
-            r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
-            if r["EvaluationResults"][0]["EvalDecision"] != "allowed":
-                problems.append(f"expected ALLOW {action} on {res}")
+        raw = st["Resource"] if isinstance(st["Resource"], list) else [st["Resource"]]
+        for res in raw:
+            res = res.replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogGroupOnly" else res
+            for action in st["Action"]:
+                r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
+                if r["EvaluationResults"][0]["EvalDecision"] != "allowed":
+                    problems.append(f"expected ALLOW {action} on {res}")
     for action, res in MUST_DENY:
         r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
         if r["EvaluationResults"][0]["EvalDecision"] == "allowed":
