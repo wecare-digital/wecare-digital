@@ -48,8 +48,16 @@ REGION = "us-east-1"
 ACCOUNT = "775261844268"
 OUT_DIR = Path.home() / ".secure-backups"
 OUT_FILE = OUT_DIR / "wecare-secrets-backup.txt.enc"
-BUCKET = os.environ.get("CREDENTIAL_BACKUP_BUCKET", f"wecare-credential-backups-{ACCOUNT}")
-S3_KEY = "credential-backups/current/wecare-secrets-backup.txt.enc"
+#: Consolidated 2026-12-15 into the shared bucket under a root-only prefix
+#: (bucket policy `CredentialBackupsRootOnly`; CloudFront denied on secure/d/internal/*).
+#: The shared bucket defaults to SSE-S3, so every write names the same KMS key the
+#: retired dedicated bucket used. Earlier versions are kept as separate objects under
+#: secure/d/internal/credential-backups/archive/<original-version-id>/ because the shared bucket expires noncurrent
+#: versions after 90 days.
+BUCKET = os.environ.get("CREDENTIAL_BACKUP_BUCKET", "wecare-digital-get")
+S3_KEY = "secure/d/internal/credential-backups/credential-backups/current/wecare-secrets-backup.txt.enc"
+KMS_KEY_ID = "arn:aws:kms:us-east-1:775261844268:key/00dda739-d302-4a73-872a-f71f9d28bc81"
+REQUIRED_POLICY_SID = "CredentialBackupsRootOnly"
 
 MAGIC = b"WECARE-SECRETS-BACKUP-V1"
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 1 << 17, 8, 1
@@ -201,45 +209,15 @@ def gather() -> tuple[dict, list[str]]:
 
 
 def ensure_bucket() -> None:
+    """Verify the shared bucket and its root-only prefix guard. Never creates or
+    reconfigures it: its policy and lifecycle belong to many features."""
     s3 = boto3.client("s3", region_name=REGION)
-    try:
-        s3.head_bucket(Bucket=BUCKET)
-        print(f"  bucket exists: {BUCKET}")
-        return
-    except ClientError:
-        pass
-    s3.create_bucket(Bucket=BUCKET)
-    s3.put_public_access_block(
-        Bucket=BUCKET,
-        PublicAccessBlockConfiguration={
-            "BlockPublicAcls": True, "IgnorePublicAcls": True,
-            "BlockPublicPolicy": True, "RestrictPublicBuckets": True},
-    )
-    s3.put_bucket_ownership_controls(
-        Bucket=BUCKET,
-        OwnershipControls={"Rules": [{"ObjectOwnership": "BucketOwnerEnforced"}]},
-    )
-    s3.put_bucket_versioning(Bucket=BUCKET,
-                             VersioningConfiguration={"Status": "Enabled"})
-    s3.put_bucket_encryption(
-        Bucket=BUCKET,
-        ServerSideEncryptionConfiguration={"Rules": [{
-            "ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"},
-            "BucketKeyEnabled": True}]},
-    )
-    # TLS-only.
-    s3.put_bucket_policy(Bucket=BUCKET, Policy=json.dumps({
-        "Version": "2012-10-17",
-        "Statement": [{
-            "Sid": "DenyNonTLS", "Effect": "Deny", "Principal": "*",
-            "Action": "s3:*",
-            "Resource": [f"arn:aws:s3:::{BUCKET}", f"arn:aws:s3:::{BUCKET}/*"],
-            "Condition": {"Bool": {"aws:SecureTransport": "false"}},
-        }],
-    }))
-    print(f"  created {BUCKET}: public access blocked, versioned, SSE-KMS, TLS-only")
-
-
+    s3.head_bucket(Bucket=BUCKET, ExpectedBucketOwner=ACCOUNT)
+    sids = {st.get("Sid") for st in
+            json.loads(s3.get_bucket_policy(Bucket=BUCKET)["Policy"]).get("Statement", [])}
+    if REQUIRED_POLICY_SID not in sids:
+        raise SystemExit(f"{BUCKET} policy lacks {REQUIRED_POLICY_SID}; refusing to upload")
+    print(f"  bucket verified: {BUCKET} (prefix guard {REQUIRED_POLICY_SID})")
 PASSPHRASE_SECRET = "wecare/backup/recovery-passphrase"
 
 
@@ -344,7 +322,7 @@ def cmd_create() -> int:
     ensure_bucket()
     s3 = boto3.client("s3", region_name=REGION)
     res = s3.put_object(Bucket=BUCKET, Key=S3_KEY, Body=blob,
-                        ServerSideEncryption="aws:kms",
+                        ServerSideEncryption="aws:kms", SSEKMSKeyId=KMS_KEY_ID,
                         ChecksumAlgorithm="SHA256",
                         Metadata={"sha256": sha, "format": "WECARE-SECRETS-BACKUP-V1"})
     print(f"  s3://{BUCKET}/{S3_KEY}")
@@ -422,7 +400,7 @@ def cmd_upload() -> int:
         print("  no object at that key yet")
 
     res = s3.put_object(Bucket=BUCKET, Key=S3_KEY, Body=blob,
-                        ServerSideEncryption="aws:kms",
+                        ServerSideEncryption="aws:kms", SSEKMSKeyId=KMS_KEY_ID,
                         ChecksumAlgorithm="SHA256",
                         Metadata={"sha256": sha, "format": MAGIC.decode()})
     print(f"  s3://{BUCKET}/{S3_KEY}")

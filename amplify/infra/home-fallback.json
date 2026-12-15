@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "WWW home fallback (owner decision 14 Dec 2026: www goes to Home; old wildcard subdomains removed). Shared certificate and standard logging v2 remain externally managed; legacy log bucket retained for archive.",
+  "Description": "WWW home fallback (owner decision 14 Dec 2026: www goes to Home; old wildcard subdomains removed). Shared certificate and standard logging v2 remain externally managed. Legacy log bucket retired 15 Dec 2026; its archive is in wecare-digital-get/secure/d/internal/logs/cloudfront/home-fallback/legacy/.",
   "Parameters": {
     "HostedZoneId": {
       "Type": "AWS::Route53::HostedZone::Id",
@@ -10,11 +10,6 @@
       "Type": "String",
       "Description": "Existing us-east-1 ACM certificate covering wecare.digital and *.wecare.digital. This stack does not create or delete it.",
       "AllowedPattern": "^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[0-9a-f-]+$"
-    },
-    "ExistingLogBucketDomain": {
-      "Type": "String",
-      "Description": "DomainName of the retained CloudFront log bucket, with existing ACLs and lifecycle unchanged.",
-      "AllowedPattern": "^[a-z0-9][a-z0-9.-]*[.]s3[.]amazonaws[.]com$"
     }
   },
   "Resources": {
@@ -152,12 +147,6 @@
       "Description": "Shared certificate retained outside this stack",
       "Value": {
         "Ref": "CertificateArn"
-      }
-    },
-    "ExistingLogBucketDomain": {
-      "Description": "Existing log bucket retained outside this stack",
-      "Value": {
-        "Ref": "ExistingLogBucketDomain"
       }
     }
   },

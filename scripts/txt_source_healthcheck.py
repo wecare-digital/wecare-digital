@@ -28,8 +28,8 @@ from botocore.exceptions import ClientError
 
 TXT = Path.home() / "aws-new-keys-SAVE-THEN-DELETE.txt"
 ENC = Path.home() / ".secure-backups" / "wecare-secrets-backup.txt.enc"
-BUCKET = "wecare-credential-backups-775261844268"
-S3_KEY = "credential-backups/current/wecare-secrets-backup.txt.enc"
+BUCKET = "wecare-digital-get"  # consolidated 2026-12-15
+S3_KEY = "secure/d/internal/credential-backups/credential-backups/current/wecare-secrets-backup.txt.enc"
 REGION = "us-east-1"
 
 # Provider detectors, assembled so this file does not trip the inline-secret hook.
