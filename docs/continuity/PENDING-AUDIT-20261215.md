@@ -37,3 +37,11 @@ Credential and key rotation (root key, `wecare-admin` key unused since 2026-10-0
 
 ## Repository state
 1 remote branch, 0 open PRs at audit time. Repository has 1,793 tracked files after cleanup.
+
+## Remediation readback — 2026-12-15
+- Owner explicitly deferred non-root operational access. Keep it outside active closure; credentials remain unchanged.
+- Translation execution-role migration verified on the served version, with successful catalogue probes before and after alias movement. Previous version retained for rollback. Other shared-role migrations remain separate.
+- Fresh CloudTrail digest signature and referenced log hashes verified across 33 of 34 enumerated regions; one region had no fresh digest at the time of the check. Existing shared-role audit-prefix isolation was added through the managed guard and verified by identity-policy simulation, preserving prior controls.
+- Both booking/retry-ledger deployed stack templates and live table recovery/deletion protections rechecked aligned after concurrent infrastructure remediation. Customer session TTL source reconciliation is distinct.
+- Twelve no-token/invalid-token read-only handler fixtures rejected access. This does not certify all routes or authenticated ownership.
+- Bounded provider/payment reconciliation returned unresolved exceptions; retain private evidence and do not fabricate transaction records. Live staff/customer/recipient acceptance and exact latest-release Cloud QA remain independent gates.

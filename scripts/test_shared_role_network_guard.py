@@ -5,11 +5,26 @@ import unittest
 from deploy_site_language import role_policy, ROLE_NAME, ROLE_ARN, GOOGLE_SECRET_NAME
 from shared_role_secret_guard import (
     ACCOUNT, REGION, guard_document, network_guard_statement, network_guard_ok,
-    NETWORK_MUTATION_ACTIONS,
+    NETWORK_MUTATION_ACTIONS, audit_guard_statement, audit_guard_ok,
 )
 
 
 class NetworkGuardContract(unittest.TestCase):
+    def test_audit_prefix_guard_preserves_exact_scope(self):
+        statement = audit_guard_statement()
+        self.assertEqual(statement["Effect"], "Deny")
+        self.assertEqual(statement["Resource"],
+                         "arn:aws:s3:::wecare-digital-get/secure/d/internal/audit/cloudtrail/*")
+        self.assertEqual(set(statement["Action"]),
+                         {"s3:GetObject*", "s3:PutObject*", "s3:DeleteObject*"})
+        document = guard_document()
+        self.assertFalse(audit_guard_ok(document))
+        document["Statement"].append(statement)
+        self.assertTrue(audit_guard_ok(document))
+        wrong = copy.deepcopy(document)
+        wrong["Statement"][-1]["Resource"] = "arn:aws:s3:::wecare-digital-get/*"
+        self.assertFalse(audit_guard_ok(wrong))
+
     def test_site_language_isolated_role_policy(self):
         secret = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:{GOOGLE_SECRET_NAME}-fixture"
         key = f"arn:aws:kms:{REGION}:{ACCOUNT}:key/fixture"

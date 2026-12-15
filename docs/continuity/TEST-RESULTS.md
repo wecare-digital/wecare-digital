@@ -32,3 +32,10 @@ Added release gates: synthetic media error outcomes; read-only catalogue alias r
 - Fresh AWS inventory confirmed 78/78 DynamoDB backup coverage, exactly three permanent S3 buckets and no missing function target among 364 inspected routes. Earlier isolated S3 restore matched size and checksum; one selected object was tested, not the whole bucket.
 - Latest observed successful Amplify release #1486; newer #1487 was running. Standard Cloud QA was last recorded for #1479. Do not certify a newer deployment from that result.
 - Generated screenshot cleanup does not alter test assertions or original references. Rerun required CI and regenerate browser evidence only as needed. This review does not claim those tests have executed.
+
+## Shared-platform security readback — 2026-12-15
+- Translation live alias migration: pre/post catalogue smoke passed, unchanged code and retained rollback version.
+- Shared runtime audit-prefix guard: five simulated actions explicitly denied; unrelated storage, secret and previous network statements preserved.
+- Fresh CloudTrail digest signature/hash validation: 33/34 enabled regions; 86/86 referenced log hashes matched in the verified samples, one region without a fresh digest. Do not infer full historical-chain validation.
+- Two deployed CloudFormation protection templates and their live table PITR/deletion protection rechecked aligned.
+- Read-only handler denial probes: 12/12 returned 401; positive authenticated and provider acceptance still open.
