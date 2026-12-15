@@ -16,7 +16,7 @@ await verifyQaRevision(snapshotOrigin, revision);
 const output = process.env.PUBLIC_QA_OUTPUT;
 if (output) await mkdir(output,{recursive:true});
 const routes = [
-  ['/auth/', '.auth-card.public-auth-task-container', 'compact'],
+  ['/auth/', '.auth-card.public-auth-task-container', 'single-field'],
   ['/vault/?file=fixture-private-doc', '.sf-card.public-auth-task-container', 'vault'],
   ['/checkout/status/?a=qa-task-layout', '.co-card.public-auth-task-container', 'status'],
   ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
@@ -91,7 +91,7 @@ try {
         const result=await container.evaluate((el,role)=>{
           const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement,ps=getComputedStyle(p);
           const available=p.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight);
-          const max=role==='travel'?940:role==='wide'?Infinity:['compact','vault'].includes(role)?560:720;
+          const max=role==='travel'?940:role==='wide'?Infinity:role==='single-field'?400:['compact','vault'].includes(role)?560:720;
           const grid=el.closest('.ay-layout');
           const gridWidth=grid?.clientWidth;
           const documentWidth=document.documentElement.clientWidth;
@@ -111,7 +111,14 @@ try {
         assert.ok(result.scroll<=result.documentWidth+2,label+' page reflow');
         if(path==='/auth/') {
           const phone=await container.locator('.phone-control').evaluate(el=>{const r=el.getBoundingClientRect(),input=el.querySelector('input[type="tel"]').getBoundingClientRect(),country=el.querySelector('.country-trigger').getBoundingClientRect();return {width:r.width,height:r.height,inside:input.left>=r.left-1&&input.right<=r.right+1&&country.left>=r.left-1&&country.right<=r.right+1,input:input.width,trigger:country.width};});
-          assert.ok(phone.inside&&phone.width<=result.width+1&&phone.input>0&&phone.trigger>=44&&phone.height<100,label+' phone and calling-code control containment '+JSON.stringify(phone));
+          assert.ok(phone.inside&&phone.width<=result.width+1&&phone.input>0&&phone.trigger>=44&&phone.height<60,label+' compact phone and calling-code control containment '+JSON.stringify(phone));
+          const field=container.locator('[data-public-integrated-field]').first();
+          assert.equal(await field.locator('label').innerText(),'WhatsApp number');
+          assert.equal(await field.locator('input[type="tel"]').getAttribute('placeholder'),null,'No duplicate visible label');
+          const skin=await field.evaluate(el=>({background:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderTopLeftRadius,labelBackground:getComputedStyle(el.querySelector('label')).backgroundColor}));
+          assert.equal(skin.radius,'13px',label+' connected field radius');
+          assert.notEqual(skin.background,'rgba(0, 0, 0, 0)',label+' connected field surface');
+          assert.notEqual(skin.labelBackground,'rgba(0, 0, 0, 0)',label+' tonal label surface');
           assert.equal(await container.getByText('Privacy Policy',{exact:true}).count(),0,label+' no standalone privacy text');
           assert.equal(await container.locator('[data-legal-privacy-notice]').count(),0);
         }

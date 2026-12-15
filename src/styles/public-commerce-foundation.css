@@ -262,6 +262,9 @@
 .public-auth-task-container[data-public-task-size="compact"] {
   --public-task-measure: var(--public-compact-task-measure);
 }
+.public-auth-task-container[data-public-task-size="single-field"] {
+  --public-task-measure: var(--public-single-field-task-measure);
+}
 :is(.public-auth-task-container,.public-unboxed-layout),
 :root:has([data-public-auth-button-theme="active"]) :is(.public-auth-task-container,.public-unboxed-layout) {
   padding:0;
@@ -849,7 +852,9 @@
   [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):not([data-public-code-field]){font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)!important;letter-spacing:var(--public-body-tracking)!important}
   [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):is(textarea){min-block-size:var(--public-form-textarea-height)!important;padding-block:10px!important;resize:vertical}
   [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):is(select){padding-inline-end:var(--control-arrow-pad)!important}
-  [data-public-integrated-field][data-public-integrated-field] > .phone-control{border-color:transparent!important;border-style:solid!important;background-color:transparent!important;box-shadow:none!important}
+  [data-public-integrated-field][data-public-integrated-field] > .phone-control{box-sizing:border-box;min-block-size:var(--public-field-accessory-target)!important;min-height:var(--public-field-accessory-target)!important;padding:0 4px!important;border:0!important;background-color:transparent!important;box-shadow:none!important}
+  [data-public-integrated-field][data-public-integrated-field] > .phone-control > input{min-block-size:var(--public-field-accessory-target)!important;min-height:var(--public-field-accessory-target)!important;flex:1 1 0;inline-size:0;min-inline-size:0;font:var(--public-body-weight) var(--public-body-size)/var(--public-body-leading) var(--font-sans)!important}
+  [data-public-integrated-field][data-public-integrated-field] > .phone-control .country-trigger{min-block-size:var(--public-field-accessory-target)!important;min-height:var(--public-field-accessory-target)!important;font-size:var(--public-outlined-label-size)!important}
   [data-public-integrated-field][data-public-integrated-field] > :is(input,textarea):focus-visible{background-image:linear-gradient(var(--public-forest-ink),var(--public-forest-ink))!important;background-size:var(--public-search-focus-length) 2px!important;background-position:10px calc(100% - 3px)!important;background-repeat:no-repeat!important}
   [data-public-integrated-field][data-public-integrated-field]:dir(rtl) > :is(input,textarea):focus-visible{background-position:calc(100% - 10px) calc(100% - 3px)!important}
   [data-public-integrated-field][data-public-integrated-field] > :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),textarea,select):is(select):focus-visible{box-shadow:inset 0 -2px 0 var(--public-forest-ink)!important}

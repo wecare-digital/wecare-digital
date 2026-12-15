@@ -35,7 +35,7 @@ export function FieldFeedback( { state, message, id, label }: { state: FieldFeed
 export default function FieldFeedbackFrame( { children, state, message, id, label, wide = false }: {
   children: React.ReactNode; state?: FieldFeedbackState; message?: string; id?: string; label?: string; wide?: boolean;
 } ) {
-  return <div data-field-feedback-frame="" data-field-wide={ wide ? 'true' : undefined }>
+  return <div data-field-feedback-frame="" data-field-state={ state } data-field-wide={ wide ? 'true' : undefined }>
     { children }
     { state && <FieldFeedback state={ state } message={ message } id={ id } label={ label } /> }
   </div>;
