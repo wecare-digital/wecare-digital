@@ -1,7 +1,11 @@
 /**
- * Design Tokens — WECARE.DIGITAL (single source of truth for TS/TSX)
+ * Design Tokens — WECARE.DIGITAL (TypeScript view of the canonical token source)
  *
- * These values MIRROR src/styles/tokens.css (the CSS custom properties).
+ * src/styles/tokens.css is the ONE canonical source. Every value that exists there (colours,
+ * type, space, radius, shadow, motion, z-index, layout) is generated into
+ * ./design-tokens.generated.ts by scripts/generate_design_tokens.mjs, and this file re-exports
+ * it. Do not type a value here that exists in tokens.css; scripts/check_design_token_source.mjs
+ * fails CI on a stale generated file or a hand-copied value.
  * Use these in inline styles / JS where CSS variables are awkward, instead of
  * hardcoding hex values per file. For CSS, prefer the var(--token) equivalents.
  *
@@ -9,51 +13,11 @@
  * contrast, professional. WCAG 2.1 AA targeted.
  */
 
+import {
+    colorsTokens, fontSizeTokens, spaceTokens, radiusTokens, shadowTokens, motionTokens, zIndexTokens, layoutTokens,
+} from './design-tokens.generated.ts';
 /* ── Color palette ─────────────────────────────────────────────────────── */
-export const colors = {
-    // Brand
-    primary: '#1a3a2a',
-    primaryHover: '#1a3a2a',
-    lime: '#d1f470',
-    limeHover: '#c5e866',
-
-    // Surfaces / backgrounds
-    white: '#ffffff',
-    bg: '#ffffff',
-    bgSecondary: '#ffffff',
-    bgHover: '#f2f9de',
-    bgActive: '#d1f470',
-    surface: '#ffffff',
-
-    // Text
-    text: '#1a3a2a',
-    textSecondary: '#52635a',
-    textMuted: '#52635a',
-    textLight: '#9ca3af',
-
-    // Borders
-    border: '#e5e7eb',
-    borderDark: '#d1d5db',
-    borderLight: '#f0f0f0',
-
-    // Destructive
-    danger: '#374151',
-    dangerHover: '#1f2937',
-    dangerLight: '#f5f5f5',
-
-    // Greyscale ramp
-    grey50: '#fafafa',
-    grey100: '#f5f5f5',
-    grey200: '#e5e7eb',
-    grey300: '#d1d5db',
-    grey400: '#9ca3af',
-    grey500: '#6b7280',
-    grey600: 'rgba(0, 0, 0, 0.54)',
-    grey700: '#374151',
-    grey800: '#1f2937',
-    grey900: 'rgba(0, 0, 0, 0.95)',
-} as const;
-
+export const colors = colorsTokens;
 /**
  * Status colors for message/delivery/job states. Distinct hues so users can
  * tell states apart at a glance (the brand greens alone can't convey this).
@@ -74,93 +38,52 @@ export const font = {
     mono: "'SF Mono', Monaco, Consolas, monospace",
 } as const;
 
-export const fontSize = {
-    xs: 12, sm: 13, md: 14, base: 16, lg: 16, xl: 18, '2xl': 21, '3xl': 24,
-    h1: 32, h2: 26, h3: 21, h4: 18,
-} as const;
-
+export const fontSize = fontSizeTokens;
 export const fontWeight = { normal: 400, medium: 500, semibold: 600, bold: 700 } as const;
 
 export const lineHeight = { tight: 1.15, normal: 1.5, relaxed: 1.6 } as const;
 
 /* ── Spacing (4px base scale) ──────────────────────────────────────────── */
-export const space = {
-    1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48,
-} as const;
-
+export const space = spaceTokens;
 /* ── Radius ────────────────────────────────────────────────────────────── */
-export const radius = {
-    sm: 6, md: 8, lg: 12, xl: 14, '2xl': 16, btn: 13, full: 9999,
-} as const;
-
+export const radius = radiusTokens;
 /* ── Elevation / shadows ───────────────────────────────────────────────── */
-export const shadow = {
-    sm: '0 1px 2px rgba(0,0,0,0.04)',
-    md: '0 2px 8px rgba(0,0,0,0.06)',
-    lg: '0 4px 12px rgba(0,0,0,0.08)',
-    xl: '0 8px 24px rgba(0,0,0,0.12)',
-    // Focus ring (lime glow) — matches input/button focus in tokens.css
-    focus: '0 0 0 3px rgba(209,244,112,0.45)',
-} as const;
-
+export const shadow = shadowTokens;
 /* ── Motion ────────────────────────────────────────────────────────────── */
-export const motion = {
-    fast: '0.1s ease',
-    normal: '0.15s ease',
-    slow: '0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-    easeOut: 'cubic-bezier(0.16, 1, 0.3, 1)',
-    easeInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
-} as const;
-
+export const motion = motionTokens;
 /* ── Z-index scale ─────────────────────────────────────────────────────── */
-export const zIndex = {
-    base: 0,
-    dropdown: 1000,
-    sticky: 1100,
-    header: 1200,
-    drawer: 1300,
-    modalBackdrop: 1400,
-    modal: 1410,
-    popover: 1500,
-    toast: 1600,
-    tooltip: 1700,
-    /**
-     * A Popover rendered INSIDE the Confirm dialog, and the only entry in this scale whose
-     * number comes from the app rather than from the scale.
-     *
-     * BRACKETED BY TWO MEASURED NUMBERS. Below it: ConfirmContext's backdrop, inline
-     * `zIndex: 10000` (design 5.1 cites ConfirmContext.tsx:89; measured on this tree it is
-     * ConfirmContext.tsx:215), whose dialog card is a non-positioned child - so 10001 paints
-     * above the card. Above it: the toast band at 10002 (Layout.css:1718, inner-ux.css:776),
-     * which correctly still wins, because a toast must be readable over an open menu.
-     *
-     * `popover: 1500` cannot serve this case and `dropdown: 1000` cannot serve the ordinary
-     * one: 1000 TIES with the mobile sidebar (Layout.css `.sidebar` at <=768px) and would
-     * resolve on DOM order. The rest of this scale is aspirational - the app's real overlay
-     * band is 9998-10002 - and reconciling it is a separate task, not a prerequisite for a
-     * dropdown.
-     *
-     * TWO CALL SITES PASS IT, and both are controls that did not work without it: the Brand
-     * Select in pay/flow's invoice-edit modal and the expiry DateField in link's create/edit
-     * modal. Both modals are `position: fixed; inset: 0` overlays at `z-index: 9999`
-     * (inner-ux.css `.pf-modal-overlay`, the former Links modal overlay) with no
-     * stacking context between them and the root, so a Popover portalled to document.body at
-     * 1500 painted UNDER the veil - clickable-through in the first case, invisible in the
-     * second. src/test/OverlayPopoverLayer.test.ts resolves every layered control against
-     * this scale and fails any that needs this entry without passing it.
-     */
-    overlayPopover: 10001,
-} as const;
-
+/**
+ * `base` is a TS-only anchor. Everything else is generated from the --z-* tokens.
+ * overlayPopover (--z-overlay-popover) is the one entry whose number comes from the app rather than
+ * the 1000-1700 scale. Its derivation:
+ *
+ * A Popover rendered INSIDE the Confirm dialog, and the only entry in this scale whose
+ * number comes from the app rather than from the scale.
+ *
+ * BRACKETED BY TWO MEASURED NUMBERS. Below it: ConfirmContext's backdrop, inline
+ * `zIndex: 10000` (design 5.1 cites ConfirmContext.tsx:89; measured on this tree it is
+ * ConfirmContext.tsx:215), whose dialog card is a non-positioned child - so 10001 paints
+ * above the card. Above it: the toast band at 10002 (Layout.css:1718, inner-ux.css:776),
+ * which correctly still wins, because a toast must be readable over an open menu.
+ *
+ * `popover: 1500` cannot serve this case and `dropdown: 1000` cannot serve the ordinary
+ * one: 1000 TIES with the mobile sidebar (Layout.css `.sidebar` at <=768px) and would
+ * resolve on DOM order. The rest of this scale is aspirational - the app's real overlay
+ * band is 9998-10002 - and reconciling it is a separate task, not a prerequisite for a
+ * dropdown.
+ *
+ * TWO CALL SITES PASS IT, and both are controls that did not work without it: the Brand
+ * Select in pay/flow's invoice-edit modal and the expiry DateField in link's create/edit
+ * modal. Both modals are `position: fixed; inset: 0` overlays at `z-index: 9999`
+ * (inner-ux.css `.pf-modal-overlay`, the former Links modal overlay) with no
+ * stacking context between them and the root, so a Popover portalled to document.body at
+ * 1500 painted UNDER the veil - clickable-through in the first case, invisible in the
+ * second. src/test/OverlayPopoverLayer.test.ts resolves every layered control against
+ * this scale and fails any that needs this entry without passing it.
+ */
+export const zIndex = { base: 0, ...zIndexTokens } as const;
 /* ── Layout ────────────────────────────────────────────────────────────── */
-export const layout = {
-    maxWidth: 1300,
-    maxWidthWide: 1400,
-    sidebarWidth: 240,
-    headerHeight: 60,
-    tapTarget: 44, // min touch target (px) — accessibility / mobile
-} as const;
-
+export const layout = layoutTokens;
 /* ── Breakpoints (px) ──────────────────────────────────────────────────── */
 export const breakpoints = { sm: 480, md: 768, lg: 1024, xl: 1280 } as const;
 const mq = {

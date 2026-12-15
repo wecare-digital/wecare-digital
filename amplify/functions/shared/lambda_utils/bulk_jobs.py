@@ -29,6 +29,12 @@ from botocore.exceptions import ClientError
 
 RECIPIENTS_JOB_INDEX = "jobId-index"
 CHUNK_SIZE = 100  # recipients per SQS message; bulk-job-create uses the same value
+# Senders the worker can dispatch from. bulk-job-create admits only these, so it can never
+# create a job whose every recipient the worker would then fail as "Unknown WhatsApp sender".
+SENDER_META_PHONE = {
+    'phone-number-id-waba1-direct-1016149501586345': '1016149501586345',
+    'phone-number-id-waba-t-direct-1055232054343117': '1055232054343117',
+}
 
 # Job statuses
 JOB_SCHEDULED = "scheduled"  # legacy only: no bulk dispatcher

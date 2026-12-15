@@ -20,16 +20,8 @@
   --card-radius-sm: 12px;
   --btn-radius: 13px;
   
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
-  
-  /* Transitions */
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.2s ease;
-  --transition-page: 0.25s ease-out;
-  
+  /* Shadows and transitions: tokens.css is canonical (--shadow-*, --transition-*, --transition-page).
+   * The copies that lived here were overridden by tokens.css, which loads after this file. */
   /* Colors - Clean Lime + Dark Green Theme (black text) */
   --color-primary: var(--accent);
   --color-secondary: var(--accent-hover);

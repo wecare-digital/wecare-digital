@@ -18,6 +18,7 @@ import * as api from '../../../api/client';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Checkbox from '../../ui/Checkbox';
 import Button from '../../ui/Button';
+import { formatMoneyPaise } from '../../../lib/formatting';
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -81,9 +82,7 @@ const rowStyle: React.CSSProperties = {
 };
 
 function formatINR(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency', currency: 'INR',
-  }).format(paise / 100);
+  return formatMoneyPaise(paise);
 }
 
 function parsePaise(input: string): number {

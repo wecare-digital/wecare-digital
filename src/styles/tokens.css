@@ -425,13 +425,18 @@
   --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(209, 244, 112, 0.45);
 
   /* ========================================
    * TRANSITIONS
    * ======================================== */
-  --transition-fast: 0.1s ease;
-  --transition-normal: 0.15s ease;
-  --transition-slow: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  --motion-duration-fast: 0.1s;
+  --motion-duration-normal: 0.15s;
+  --motion-duration-slow: 0.25s;
+  --transition-fast: var(--motion-duration-fast) ease;
+  --transition-normal: var(--motion-duration-normal) ease;
+  --transition-slow: var(--motion-duration-slow) cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-page: 0.25s ease-out;
 
   /* ========================================
    * LAYOUT
@@ -525,6 +530,12 @@
   --z-popover: 1500;
   --z-toast: 1600;
   --z-tooltip: 1700;
+  /* Layers whose number is not part of the 1000-1700 scale. The Workspace Profile menu sits at
+   * header level with its scrim one step below; a Popover inside a legacy 9999/10000 overlay
+   * (pay/flow modals, Confirm) needs 10001, which still sits under the 10002 toast band. */
+  --z-menu-scrim: 1190;
+  --z-menu: var(--z-header);
+  --z-overlay-popover: 10001;
 
   /* ========================================
    * LAYOUT EXTRAS
@@ -1119,6 +1130,14 @@ body {
  * REDUCED MOTION — respect user preference
  * ======================================== */
 @media (prefers-reduced-motion: reduce) {
+  /* Shared motion tokens collapse here once, so a surface that reads --motion-duration-* (or the
+   * --transition-* built from them) is reduced without its own media query. */
+  :root {
+    --motion-duration-fast: 0.01ms;
+    --motion-duration-normal: 0.01ms;
+    --motion-duration-slow: 0.01ms;
+    --transition-page: 0.01ms ease-out;
+  }
 
   *,
   *::before,

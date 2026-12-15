@@ -26,6 +26,10 @@ export { default as Pagination } from './Pagination';
 
 export { default as Table } from './Table';
 
+export { default as FilterToolbar } from './FilterToolbar';
+export type { FilterToolbarProps } from './FilterToolbar';
+export { default as QueryTable } from './QueryTable';
+export type { QueryTableProps, QueryColumn, QueryTableExport } from './QueryTable';
 export { default as PolicyTable } from './PolicyTable';
 export type { PolicyTableProps, PolicyTableRow } from './PolicyTable';
 
