@@ -71,7 +71,7 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
   if ( loading ) {
     return (
       <div role="status" aria-live="polite" style={{ display: 'flex', justifyContent: 'center', padding: '48px 24px' }}>
-        <Spinner />
+        <Spinner label="Loading records" />
       </div>
     );
   }
@@ -83,6 +83,11 @@ const ServiceDataContent: React.FC<ServiceDataStateProps> = ( {
         <ErrorState message={message} detail={detail} onRetry={failure.retryable ? onRetry : undefined} />
       </div>
     );
+  }
+  // Zero returned rows with incomplete coverage are not a confirmed empty collection.
+  if ( empty && partial ) {
+    return <EmptyState icon={emptyIcon as any} title="Incomplete results" description={partialLabel}
+      action={onRetry ? {label:'Try again',onClick:onRetry} : undefined}/>;
   }
   if ( empty ) {
     return <EmptyState icon={emptyIcon as any} title={emptyLabel} />;

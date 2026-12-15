@@ -118,7 +118,7 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
 
   return <div data-public-control-shelf="" className="pcs">
     <div ref={shelfRef} className="pcs-track" onScroll={measureShelf}>
-      <form className="pcs-search" role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (placeSearch) placeSearch.onSubmit?.(); else if (matches[0]) selectResult(matches[0].id); }}>
+      <form className="pcs-search" data-public-task-frame-exempt="V14 compact search/navigation rail; result sections own the perimeter." role="search" aria-label={searchLabel} onSubmit={event => { event.preventDefault(); if (placeSearch) placeSearch.onSubmit?.(); else if (matches[0]) selectResult(matches[0].id); }}>
         <div data-public-search-field="standard" className="pcs-search-field">
           <PublicSearchLabel>{searchLabel}</PublicSearchLabel>
           {placeSearch

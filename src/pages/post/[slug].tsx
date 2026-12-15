@@ -336,7 +336,7 @@ export default function BlogPostPage ( {
           <Breadcrumbs items={ crumbs.map( ( { name, href } ) => ( { label: name, href } ) ) } />
           {/* The shared search responds to typing and voice on the article itself.
               The GET action also preserves the native Enter-to-search fallback. */}
-          <form className="post-search" data-public-search-field="standard" role="search" action="/blog/" method="get">
+          <form className="post-search" data-public-search-field="standard" data-public-task-frame-exempt="Inline native article search; the matching-results section owns the perimeter." role="search" action="/blog/" method="get">
             <label className="post-search-sr" htmlFor="post-q">Search the blog</label>
             <PublicSearchLabel>{ 'Search posts' }</PublicSearchLabel>
             <input id="post-q" name="q" type="search" maxLength={ 120 } autoComplete="off" placeholder="Search posts" value={ postSearchQuery }
@@ -345,7 +345,7 @@ export default function BlogPostPage ( {
               onKeyDown={ e => { if ( e.nativeEvent.isComposing ) return; if ( e.key === 'Escape' && postSearchQuery ) { e.preventDefault(); clearPostSearch(); } } } />
             <PublicSearchAccessories query={ postSearchQuery } onClear={ clearPostSearch } onTranscript={ applyPostSearchQuery } />
             { trimmedPostQuery && (
-              <section className="post-search-results" data-public-search-results="" aria-label="Matching posts">
+              <section className="post-search-results" data-public-search-results="" data-public-task-frame={ postSearchState === 'loading' ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-label="Matching posts">
                 <p role="status" aria-live="polite">
                   { postSearchState === 'ready'
                     ? ( postSearchResults.length ? postSearchResults.length + ( postSearchResults.length === 1 ? ' matching post' : ' matching posts' ) : 'No matching posts.' )
@@ -463,7 +463,7 @@ export default function BlogPostPage ( {
         .post-search input::-ms-clear{display:none}
         .post-search input::placeholder{color:var(--public-muted)}
         .post-search input:focus-visible{border-bottom-color:var(--public-search-underline);box-shadow:var(--public-search-focus-shadow)}
-        .post-search-results{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;padding:4px 8px 8px;color:var(--public-brand-green);border-radius:var(--public-search-field-radius);background:var(--public-bg)}
+        .post-search-results{flex:0 0 100%;width:100%;min-width:0;box-sizing:border-box;padding:var(--public-task-frame-padding);color:var(--public-brand-green);border-radius:var(--public-card-radius);background:var(--public-bg)}
         .post-search-results p{font:500 var(--public-supporting-size)/1.4 var(--font-sans);margin:8px 0;color:var(--public-muted)}
         .post-search-results ul{list-style:none;padding:0;margin:0;max-height:360px;overflow:auto}
         .post-search-results li{margin:0;padding:0}
