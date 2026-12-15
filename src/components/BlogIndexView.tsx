@@ -181,7 +181,7 @@ const BlogIndexView: React.FC<BlogIndexViewProps> = ( {
                 </div> }
               </div>
             ) : (
-              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : searching && indexState === 'failed' ? 'unavailable' : 'empty' }>
+              <div className="empty" data-public-state={ searching && indexState === 'loading' ? 'loading' : searching && indexState === 'failed' ? 'error' : 'empty' }>
                 { searching ? ( indexState === 'loading' ? <DataLoading label="Loading all posts…" /> : indexState==='failed'?'No matches in available posts. The full archive is unavailable.':'No matching posts. Try a related word or topic.' ) : 'No posts have been published yet.' }
               </div>
             ) }
