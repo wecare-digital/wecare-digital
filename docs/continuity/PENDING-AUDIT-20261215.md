@@ -96,3 +96,11 @@ Owner decision (15 Dec): accept and stop tracking `wecare-user` admin/MFA (I-2),
 | Cognito, Vault, Razorpay sandbox, messaging acceptance | BLOCKED | No approved test identities, sandbox event or recipients available. Not simulated. |
 | Lambda versions | FOLLOW-UP | 5,770 published versions (5.4 GB code, no storage charge; account limit 75 GB). Recommend a keep-newest-N plus alias-targets retention step in the release path. |
 | GitHub storage | NO ACTION | 134 workflow artifacts (339 MB) and 233 caches (2.1 GB), within free limits and auto-expiring. 1 other remote branch belongs to active work. |
+## Remediation pass — roles, cleanup, KMS (2026-12-15 about 03:40 UTC)
+| Area | Status | Evidence |
+|---|---|---|
+| Shared-role migrations | 4 more PASS | #3342: `wecare-voice-cdr-read` v101→v102, `wecare-template-analytics` v99→v100, `wecare-automation-rules` v95→v96, `wecare-billing` v100→v101. Per function: IAM simulation PASS, code SHA unchanged, unauthenticated probe 401, internal read-only GET 200 under the new role, `verify` PASS. Rollback = `update-alias live` to the previous version. 34 functions remain on the shared role. |
+| Next migration candidates | PENDING | `wecare-messages-read` (6 tables + S3) and `wecare-crm` (4 tables + crm helpers) need individual review; senders, payment and voice paths last. Rarely invoked functions surface a missing grant late; add them only with an internal data-path check like the one above. |
+| One-off CodeBuild projects | REMOVED | `wecare-f003-release-acceptance-20261201` and `wecare-f003-parser-build-20261130`, their two service roles and two empty log groups. No repo references, triggers or runs since 2 Dec; the parser-probe Lambda they served no longer exists. `wecare-mattercount-release-20261211` kept (documented MatterCount rebuild path). 5 projects remain. |
+| KMS key `761820db…` | KEEP | `alias/wecaredigital`, SIGN_VERIFY, Route 53 DNSSEC signing key (signing events today). All 5 customer keys are in use. |
+| Old layer versions | NO ACTION | python3.12/3.14 layer versions attached to no function; kept because `deploy_all_lambdas.py` compatibility code references them and they cost nothing. |
