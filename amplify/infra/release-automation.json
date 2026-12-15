@@ -491,7 +491,13 @@
         ],
         "SSESpecification": {
           "SSEEnabled": true
-        }
+        },
+        "Tags": [
+          {
+            "Key": "backup",
+            "Value": "daily"
+          }
+        ]
       }
     }
   }
