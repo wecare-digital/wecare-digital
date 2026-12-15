@@ -96,6 +96,10 @@
         "DeletionProtectionEnabled": true,
         "Tags": [
           {
+            "Key": "backup",
+            "Value": "daily"
+          },
+          {
             "Key": "service",
             "Value": "arogya-yatra"
           },
@@ -390,8 +394,8 @@
             "POST"
           ],
           "AllowHeaders": [
-            "Authorization",
-            "Content-Type"
+            "authorization",
+            "content-type"
           ],
           "MaxAge": 300
         }
