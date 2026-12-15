@@ -6,7 +6,7 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 |---|---|---|
 | Financial recovery | BLOCKED / PARTIAL | Five captured payments, INR 353.44. One historical finalized attempt recovered; original live attempt/order/claim absent. Preserve isolated evidence; further restore batch blocked. Authoritative order/ledger/key recovery and duplicate-safe reconciliation by authorized operator. |
 | Destructive cleanup | CONTAINED IN SOURCE | #3394 preview-only; verify live deploy. No destructive apply/legacy unconditional restore until reviewed write fence and recovery. Ordinary allowlisted cleanup unchanged. |
-| Release reliability | LIVE CONFIG FIX | #3395 merged; stack UPDATE_COMPLETE, concurrency 1, abort guard present. Verify actual newest release/QA, payment metric delivery and revision-safe rollback. |
+| Release reliability | LIVE CONFIG FIX | #3395 merged; stack UPDATE_COMPLETE, concurrency 1, abort guard present. Exact revision 913d3d42 / Amplify 1538 / backend #472 / Cloud QA #46 passed 12/12; payment metric delivery and authenticated rollback acceptance still separate. |
 | Audit coverage | LIVE CONFIG FIX | Eight exact write-only table selectors, six metric filters and one alarm, cleanup logs 30d. Confirm actual delivered data events and notification path without fabricated financial activity. |
 | Bulk jobs | PARTIAL | Routing and #3390 deployed; controlled authenticated complete lifecycle, including no duplicate sends. Prior blocked production probe must not be bypassed. |
 | MatterCount | BLOCKED | Reviewed change set available; authorized operator execution, alias permission and JWT acceptance. |
@@ -16,7 +16,7 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 | Rollbacks | PARTIAL | 11 original historical versions absent, 11 replacements active, seven candidates passed 14 auth checks. Positive recovery tests/artifacts still needed; no pruning. |
 | Analytics/GCP | PARTIAL | Fresh operational exports; stale legacy Meta dataset needs consumer/retention review; actual Cloud Run deployment unverified. |
 | FinOps | PARTIAL | Cost baseline verified; Support/Kiro and merge cadence decisions remain. No subscription changes or realized savings asserted. |
-| 33 projects | PARTIAL / DEFERRED | Individual acceptance and final exact-revision QA. See PRODUCT-STATUS.json. |
+| 33 projects | PARTIAL / DEFERRED | Shared exact-revision QA #46 passed; individual acceptance remains. See PRODUCT-STATUS.json and PROJECT-ACCEPTANCE-20261215.json. |
 | Owner-approved exceptions | DEFERRED | Maintain access, root/non-root, MFA and RCS signing exceptions and Lightsail as recorded. No credential rotation, history rewriting or removal without explicit authorization. |
 
 Do not restart completed IAM/QA/cleanup work simply because historical notes contain older counts. See [NEXT-SESSION-PROMPT.md](NEXT-SESSION-PROMPT.md) and [PENDING-AUDIT-20261215.md](PENDING-AUDIT-20261215.md).
