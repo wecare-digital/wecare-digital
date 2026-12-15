@@ -683,7 +683,8 @@ try{
         assert.equal(geometry.surface[0],'rgba(0, 0, 0, 0)','Task layout has no outer background');
         assert.equal(geometry.surface[2],'0px','Task panel has no perimeter border');
         assert.equal(geometry.surface[3],'0px','Task layout has no decorative corner');
-        assert.deepEqual(geometry.padding,['0px','0px','0px','0px'],'No outer card padding');
+        const expectedPadding=await panel.evaluate(()=>window.innerWidth<360?'12px':(matchMedia('(max-width:767px), (max-width:1024px) and (any-pointer:coarse), (horizontal-viewport-segments:2)').matches?'16px':'24px'));
+        assert.deepEqual(geometry.padding,Array(4).fill(expectedPadding),'Shared frame reserves breathing room inside the task measure');
         assert.ok(Math.abs(geometry.width-Math.min(720,geometry.available))<2&&geometry.left>=geometry.parentLeft-1&&geometry.right<=geometry.parentRight+1,'Task fills available reading width');
         assert.ok(geometry.scroll<=geometry.viewport+1,'No horizontal page overflow');
         assert.ok(geometry.controlsFit,'Visible controls stay within the task panel');

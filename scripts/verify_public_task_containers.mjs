@@ -109,6 +109,7 @@ try {
           assert.equal(frame.style,'solid');
           assert.equal(frame.radius,'16px');
           assert.equal(frame.events,'none','Section perimeter must not intercept controls');
+          assert.equal(frame.offset,0,'Perimeter must not extend into adjacent content or the page gutter');
           assert.equal(frame.color,state==='checking'?'rgb(209, 244, 112)':'rgb(227, 239, 198)');
           assert.equal(frame.accent,state==='checking'&&width===1440?'wc-task-frame-trace':'none','Only pending section animates; reduced motion is static');
           if(frame.accent!=='none')assert.equal(frame.accentEvents,'none');
@@ -148,7 +149,8 @@ try {
             left:r.left,right:r.right,documentWidth,scroll:document.documentElement.scrollWidth};
         },role);
         const label=width+' '+dir+' '+path;
-        assert.deepEqual(result.padding,['0px','0px','0px','0px'],label+' outer padding');
+        const expectedPadding=width<360?'12px':width<768?'16px':'24px';
+        assert.deepEqual(result.padding,Array(4).fill(expectedPadding),label+' reserved section breathing room');
         assert.deepEqual(result.borders,['0px','0px','0px','0px'],label+' outer borders');
         assert.deepEqual([result.background,result.radius,result.shadow],['rgba(0, 0, 0, 0)','0px','none'],label+' outer surface');
         assert.ok(Math.abs(result.width-result.expected)<2,label+' available width '+JSON.stringify(result));

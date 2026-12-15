@@ -63,4 +63,8 @@ The CTA role applies to actions with visible text. When measuring the first acti
 | Staff and data | Customer editors, Vault workbench and WS Vault, payment framework, inbox composer, workspace search, public result and service data sections | Shared inside-edge perimeter where space is tight; preserve functional controls and authorization |
 | Functional exceptions | Orders history, Vault payment options, maps, policy contents, product/result cards, native/provider controls, menus, unreviewed Workspace dashboards | Preserve approved role-specific surfaces and widths |
 
+| Additional staff and search | Request Workspace, document register and review, Subscribe settings, Blog/Shop search, V14 local results | Existing panel/field roles, shared inside-edge perimeter, genuine retrieval only |
+
+Approved spacing: 24px desktop, 16px mobile/coarse-pointer/fold, 12px below 360px, within the established maximum task measure. No duplicate nested padding or animated input outlines. The current structural source census is available through `node scripts/check_foundation_section_inventory.cjs --json`.
+
 Current source coverage is not a substitute for a rendered consumer census. The loopback export test checks the public task surface, width, reflow and no standalone privacy text; authenticated states and device acceptance still require their own tests.

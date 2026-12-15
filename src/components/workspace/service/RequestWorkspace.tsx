@@ -506,6 +506,9 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
         }
         .request-workspace form {display:grid;gap:var(--space-4)}
         .request-workspace fieldset {display:grid;gap:var(--space-3)}
+        .request-workspace form > fieldset {border:0;padding:0;margin:0}
+        .request-workspace fieldset fieldset {border:0;border-block-start:1px solid var(--border);border-radius:0;padding:var(--space-4) 0 0;margin:var(--space-2) 0}
+        .request-workspace fieldset > div {display:grid;gap:var(--space-3);min-width:0}
         .request-workspace :is(input,textarea,select) {min-width:0;max-width:100%;box-sizing:border-box}
         .request-workspace textarea {width:100%;min-height:var(--public-form-textarea-height)}
         /* Shared fields, buttons and tables retain their own semantic tokens. */

@@ -74,6 +74,14 @@ V15 supports explicit partial, stale and unavailable results in the existing res
 
 Remaining: actual data rights and chart/map/export contracts, all remaining card and badge consumers, complete server-side owner-scoped search, full operation-result and idempotency contracts, legacy overlay bands, native/assistive acceptance and exact-revision deployment QA. The structural JSX checks are scoped to the reviewed shared consumers, not a replacement for the legacy ratchet. No live identities, OTPs, payment actions, IAM or audit policy changes are part of this source batch.
 
+## Section-frame coverage and spacing closure
+
+The approved Auth/Vault perimeter remains one decorative layer: 1px pale lime at rest, 2px lime while genuine work is pending, with the existing two 2.4-second passes. It now lies inside the section bounds, rather than protruding into the gutter. Reserve 24px desktop, 16px mobile/coarse-pointer/fold, and 12px below 360px through the shared task-padding token. Existing 400/560/720px maximum measures, transparent surfaces and ordinary field/action geometry remain. Nested frames do not add another border or another shared padding layer. Existing staff panels with intentional padding retain their layout.
+
+Additional source adoption: Request Workspace directory, order lookup, response/application composer and document register; Website Drop Docs review/download and response; Subscribe configuration/customer search; Shop/blog search and V14 local result sections. The public shelf rail and local filters remain synchronous and never simulate loading. Workspace search retains its query/debounce status but animates only actual retrieval. Elsewhere remains tied to its real loading state. Direct static pending styling is independent of :has; nested aggregation and travelling accents progressively enhance capable engines. Native controls, actual provider widgets, permissions, money and existing security gates are unchanged.
+
+The structural source census runs with the existing public-experience checks and can be exported with `node scripts/check_foundation_section_inventory.cjs --json`. It reports native forms, explicit lexical frame ancestry, uncovered form candidates, and frame roots. It rejects per-input decoration, invalid literal frame states, and missing frames on the reviewed paths. Component composition and conditional rendering require separate runtime evidence; an unframed lexical form is a review candidate, not necessarily a defect. Do not describe this census as full production or device acceptance. The original native-control census and exception register remain intact.
+
 ## Regenerate visual QA on demand
 
 Generated QA screenshots are disposable. Generate fresh evidence from the exact revision when needed.

@@ -47,7 +47,8 @@ export default function WebsiteDropDocsOrders () {
       if ( result.ok && result.data.contract === api.WEBSITE_DROP_DOCS_CONTRACT && result.data.url )
         void openExternal( result.data.url );
       else toast.error( 'Private document download unavailable' );
-    } finally { setDownloading( false ); }
+    } catch { toast.error( 'Private document download unavailable' ); }
+    finally { setDownloading( false ); }
   }
 
   async function review ( id: string, status: 'approved' | 'rejected' ) {
