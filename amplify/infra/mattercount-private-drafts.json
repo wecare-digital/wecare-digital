@@ -238,14 +238,21 @@
         "ApiId": "zllr9lrg7j",
         "IntegrationType": "AWS_PROXY",
         "IntegrationUri": {
-          "Fn::GetAtt": [
-            "Function",
-            "Arn"
-          ]
+          "Ref": "LiveAlias"
         },
         "IntegrationMethod": "POST",
         "PayloadFormatVersion": "2.0",
         "TimeoutInMillis": 25000
+      },
+      "DependsOn": "CustomerAliasInvokePermission",
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Invoke the immutable live version through the existing HTTP API.",
+          "must": [
+            "Retain JWT authorization, existing API ID, payload format and timeout."
+          ],
+          "mutable": "change-with-constraints"
+        }
       }
     },
     "CustomerInvokePermission": {
@@ -285,6 +292,73 @@
           ]
         }
       }
+    },
+    "LiveVersion": {
+      "Type": "AWS::Lambda::Version",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "FunctionName": {
+          "Ref": "Function"
+        },
+        "CodeSha256": "0UqPimDqm+uGbmyZZU3CM5Es6GKS1ve5IFuW0eDKe1Y=",
+        "Description": "Pinned initial live release; existing deployed code unchanged"
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Freeze the reviewed Lambda artifact rather than invoke mutable $LATEST.",
+          "must": [
+            "Update CodeSha256 to match the new immutable ZIP on every code release; for configuration-only changes replace this version with a new logical ID or description.",
+            "Keep previous versions for rollback."
+          ],
+          "mutable": "change-with-constraints"
+        }
+      }
+    },
+    "LiveAlias": {
+      "Type": "AWS::Lambda::Alias",
+      "Properties": {
+        "Name": "live",
+        "FunctionName": {
+          "Ref": "Function"
+        },
+        "FunctionVersion": {
+          "Fn::GetAtt": [
+            "LiveVersion",
+            "Version"
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Stable API integration target.",
+          "must": [
+            "Only point to a verified published version."
+          ],
+          "mutable": "change-with-constraints"
+        }
+      }
+    },
+    "CustomerAliasInvokePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Ref": "LiveAlias"
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": "arn:aws:execute-api:us-east-1:775261844268:zllr9lrg7j/prod/POST/mattercount/v1",
+        "SourceAccount": "775261844268"
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Grant the same exact customer route permission on the qualified alias.",
+          "must": [
+            "Preserve existing exact API stage, method, path and account; do not widen the source."
+          ],
+          "mutable": "change-with-constraints"
+        }
+      }
     }
   },
   "Outputs": {
@@ -314,6 +388,19 @@
     "CustomerRouteId": {
       "Value": {
         "Ref": "CustomerRoute"
+      }
+    },
+    "LiveAliasArn": {
+      "Value": {
+        "Ref": "LiveAlias"
+      }
+    },
+    "LiveVersion": {
+      "Value": {
+        "Fn::GetAtt": [
+          "LiveVersion",
+          "Version"
+        ]
       }
     }
   },
