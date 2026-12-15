@@ -26,3 +26,23 @@ Full regional fleet preliminary version inventory: 5,238 published, 618 retained
 
 ## Version retention follow-up — 15 December 2026
 The concurrent retention execution reduced regional Lambda code storage to 645,596,728 bytes. Immediate rollback versions of the four recent scoped migrations remain (media 100, catalog 100, marketing 108, bulk control 105). However, the live alias descriptions for six inspected functions still cite missing historical rollback versions: catalog-management 66, marketing-ads 74, sms-aws 7, notification-worker 73, whatsapp-calling 106, product-image-gen 144. Treat this as a recovery-evidence gap; do not pretend those versions can be restored by alias movement. Identify versioned release artifacts or tested equivalent rollback targets and correct the evidence. The retention tool now preserves documented rollback chains and refuses apply on missing references or incomplete manual inventory. No additional deletion was performed in this pass. The three permanent S3 buckets remain; temporary item-restore bucket is absent.
+
+## Historical rollback reference repair — 2026-12-15
+
+Full 72-function inventory found 11 missing historical version references. The following retained previous-live versions were confirmed by exact CloudTrail UpdateAlias event IDs; GetFunctionConfiguration confirmed active successful candidate configuration and existing execution role. Only live alias descriptions were updated with the replacement reference and explicit historical-missing/recovery-test-pending wording, using unchanged live FunctionVersion and revision precondition. Readbacks matched. No traffic moved, no versions pruned.
+
+| Function | Live | Missing | Previous live retained | CloudTrail event ID |
+|---|---:|---:|---:|---|
+| stack-wecare-url-shortener | 101 | 68 | 100 | 89c66413-1af2-46f6-a20c-cf36b516de86 |
+| wecare-catalog-management | 101 | 66 | 100 | f63e7c09-41f2-4473-b4e6-974dc8dd4a49 |
+| wecare-inbound-whatsapp | 268 | 231 | 267 | e838bac7-4820-4b1a-8ea0-f0524e151149 |
+| wecare-marketing-ads | 109 | 74 | 108 | 33e39ef4-4dd6-4e05-bf10-3ef3c44d77b9 |
+| wecare-notification-worker | 110 | 73 | 109 | f015c00e-c85b-435d-9010-17bddec9bf81 |
+| wecare-payments-read | 108 | 73 | 107 | 4468ec48-5304-43ca-a83b-9d63ebce4df6 |
+| wecare-product-image-gen | 181 | 144 | 180 | 4c740620-de00-418f-96f6-c13d075fc4f0 |
+| wecare-push-notifications | 104 | 69 | 103 | 6399aae7-dcc2-4717-be23-08b23a6c3928 |
+| wecare-sms-aws | 108 | 7 | 107 | 2565835f-4087-4895-aad4-5580225e4930 |
+| wecare-whatsapp-business-api | 483 | 444 | 482 | 2b290655-7ff1-468b-a3d5-61b0f06dc284 |
+| wecare-whatsapp-calling | 141 | 106 | 140 | 48c36a88-a87c-4639-b597-2077ce1d7995 |
+
+Catalog, marketing, product-image and SMS candidates have unchanged code but former role. The other seven have differing code and same role. Do not treat a prior successful deployment as fresh rollback acceptance. Preserve all listed candidates and historical exception evidence; no further retention deletion until recovery review. The old missing versions themselves are not recovered.
