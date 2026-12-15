@@ -32,3 +32,5 @@ Blocked until the owner provides input:
 - Business Support+ to Basic (about USD 55/month), a lower Kiro tier, and whether to batch merges (about USD 25–45/month).
 
 ---
+
+Lambda-only latest readback: 24 shared role functions remain at 06:28 UTC. Product-image-gen v181 and PSTN softphone v87 verified; preserve v180/v86. Production batch execution for bulk-job-create/docs-scraper was blocked; do not bypass. See pending audit.
