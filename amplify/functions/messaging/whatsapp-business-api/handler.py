@@ -7142,14 +7142,20 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return {'outcome': 'REVIEW_INCLUDED_IN_INVOICE_TEMPLATE'}
 
     if event.get('internalAction') == 'catalogLifecycle':
+        if any(key in event for key in ('requestContext', 'rawPath', 'path', 'httpMethod')):
+            return _resp(403, {'error': 'Internal invocation required'})
         from flows.catalog_lifecycle import handle
         return handle(event, _graph_api)
 
     if event.get('internalAction') == 'customerCommand':
+        if any(key in event for key in ('requestContext', 'rawPath', 'path', 'httpMethod')):
+            return _resp(403, {'error': 'Internal invocation required'})
         from flows.customer_commands import handle
         return handle(event, lambda_client)
 
     if event.get('internalAction') == 'catalogService':
+        if any(key in event for key in ('requestContext', 'rawPath', 'path', 'httpMethod')):
+            return _resp(403, {'error': 'Internal invocation required'})
         from flows.catalog_services import handle
         return handle(event, lambda_client)
 

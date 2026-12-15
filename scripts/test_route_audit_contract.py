@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Provider-free route classifier regression contracts."""
 import unittest
+import ast
+from pathlib import Path
+from typing import Dict, Any
 from audit_route_auth import (
     classify, audit_exit_code, EXPECTED_PUBLIC_ROUTES, PUBLIC_ROUTE_TARGETS,
     STRONG_MARKERS,
@@ -21,6 +24,50 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_payment_reader_errors_do_not_disclose_internal_details(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "amplify/functions/payments/payments-read/handler.py").read_text()
+        methods = [n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                   and n.name in ("_list_payments", "_get_payment")]
+        self.assertEqual(len(methods), 2)
+        class FailingDatabase:
+            def Table(self, name):
+                raise RuntimeError("private-audit-fixture")
+        class Logger:
+            def __init__(self):
+                self.entries = []
+            def error(self, fmt, *args):
+                self.entries.append(fmt % args if args else fmt)
+        logger = Logger()
+        ns = {"Dict": Dict, "Any": Any, "dynamodb": FailingDatabase(), "PAYMENTS_TABLE": "fixture",
+              "logger": logger, "_response": lambda status, body: {"statusCode": status, "body": body}}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<payment-reader>", "exec"), ns)
+        for method, arg in (("_list_payments", {}), ("_get_payment", "missing-fixture")):
+            response = ns[method](arg, "request-fixture")
+            self.assertEqual(response, {"statusCode": 500, "body": {"error": "Internal server error"}})
+        self.assertNotIn("private-audit-fixture", str(logger.entries))
+        self.assertEqual(len(logger.entries), 2)
+
+    def test_payment_reader_policy_matches_reviewed_read_only_scope(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
+        function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                        and n.name == "payment_reader_policy")
+        ns = {"REGION": "us-east-1", "ACCOUNT": "123456789012", "STAFF_POOL": "staff-pool-fixture"}
+        exec(compile(ast.Module(body=[function], type_ignores=[]), "<payment-reader-policy>", "exec"), ns)
+        statements = ns["payment_reader_policy"]()["Statement"]
+        ddb = [s for s in statements if any(a.startswith("dynamodb:") for a in
+               (s["Action"] if isinstance(s["Action"], list) else [s["Action"]]))]
+        self.assertEqual(len(ddb), 2)
+        self.assertEqual(ddb[0]["Action"], ["dynamodb:GetItem", "dynamodb:Scan"])
+        self.assertEqual(ddb[1]["Action"], "dynamodb:Query")
+        self.assertTrue(ddb[0]["Resource"].endswith(":table/stack-wecare-digital-PaymentsTable"))
+        self.assertEqual(ddb[1]["Resource"], ddb[0]["Resource"] + "/index/paymentId-index")
+        for statement in statements:
+            self.assertEqual(statement["Effect"], "Allow")
+            actions = statement["Action"] if isinstance(statement["Action"], list) else [statement["Action"]]
+            self.assertFalse(any(a.startswith(("s3:", "secretsmanager:", "lambda:")) or a == "*" for a in actions))
+
     def test_public_allowlist_bound_to_handler(self):
         self.assertEqual(set(EXPECTED_PUBLIC_ROUTES), set(PUBLIC_ROUTE_TARGETS))
         key = "GET /seo-tools/blog-public"

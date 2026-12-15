@@ -68,7 +68,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     except Exception as e:
         logger.error(json.dumps({
             'event': 'payments_error',
-            'error': str(e),
+            'errorType': type(e).__name__,
             'requestId': request_id
         }))
         return _response(500, {'error': 'Internal server error'})
@@ -129,8 +129,8 @@ def _list_payments(params: Dict, request_id: str, show_contacts: bool = False) -
         })
         
     except Exception as e:
-        logger.error(f"List payments error: {str(e)}")
-        return _response(500, {'error': str(e)})
+        logger.error("List payments failed: %s", type(e).__name__)
+        return _response(500, {'error': 'Internal server error'})
 
 
 def _get_payment(payment_id: str, request_id: str, show_contacts: bool = False) -> Dict[str, Any]:
@@ -157,8 +157,8 @@ def _get_payment(payment_id: str, request_id: str, show_contacts: bool = False) 
         return _response(404, {'error': 'Payment not found'})
         
     except Exception as e:
-        logger.error(f"Get payment error: {str(e)}")
-        return _response(500, {'error': str(e)})
+        logger.error("Get payment failed: %s", type(e).__name__)
+        return _response(500, {'error': 'Internal server error'})
 
 
 def _normalize_payment(item: Dict, show_contacts: bool = False) -> Dict:
