@@ -6,6 +6,10 @@ import {buildEstimate} from './factorEstimate.ts';
 import type {EstimateForm,EstimateReport} from './factorEstimate.ts';
 import {buildWorkbook} from './workbookExport.ts';
 
+function isEmberSource(url:string):boolean{
+  try{const h=new URL(url).hostname.toLowerCase();return h==='ember-energy.org'||h.endsWith('.ember-energy.org');}
+  catch{return false;}
+}
 export const PROGRAMME_SCHEMA='mattercount-environmental-programme/1';
 export const MAX_PROGRAMME_ITEMS=100;
 export const BASIS=['scope1','scope2_location','scope2_market','scope3','lifecycle'] as const;
@@ -85,7 +89,7 @@ export function buildProgramme(raw:unknown){
   if(!s.facility||!s.basis||!s.mappingNote)return fail('Specify facility, accounting basis and mapping evidence.');
   if(s.basis==='scope3'&&!s.category||s.basis!=='scope3'&&s.category)return fail('Set a category only for Scope 3.');
   if((counts.get(s.inputsHash)??0)>1||(seen.get(sig(s))??0)>1)return fail('Duplicate activity estimate; reconcile before aggregating.');
-  if(s.basis!=='lifecycle'&&(l.sourceUrl.includes('ember-energy.org')||/electricity generation lifecycle|not a cea grid factor/i.test(l.boundary)))return fail('This lifecycle electricity source cannot be allocated to a corporate scope basis.');
+  if(s.basis!=='lifecycle'&&(isEmberSource(l.sourceUrl)||/electricity generation lifecycle|not a cea grid factor/i.test(l.boundary)))return fail('This lifecycle electricity source cannot be allocated to a corporate scope basis.');
   if(s.basis==='scope2_market'&&(!s.instrument||(instrumentCounts.get(s.instrument.toLowerCase())??0)>1))return fail('Record a unique instrument and its matching coverage evidence; market-based estimates are separate.');
   if(r.totalKg===null||!r.outputUnit)return fail(r.issues.join(' ')||'Unknown activity estimate.');
   return {id:s.id,facility:s.facility,basis:s.basis,category:s.category,month,value:r.totalKg,unit:r.outputUnit,gwp:l.gwp,reason:'Selected activity estimate; factor boundary mapping is a user declaration.'};

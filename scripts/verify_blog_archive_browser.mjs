@@ -14,7 +14,7 @@ import {verifyQaRevision,snapshotOrigin,canonicalOrigin} from './public_qa_origi
 
 async function readSitemap(origin){
   return new Promise((resolve,reject)=>{
-    const req=get(new URL('/sitemap.xml',origin),{rejectUnauthorized:false,timeout:15000},response=>{
+    const req=get(new URL('/sitemap.xml',origin),{rejectUnauthorized:origin.href!==snapshotOrigin.href,timeout:15000},response=>{
       if(response.statusCode!==200){response.resume();reject(new Error('Sitemap HTTP '+response.statusCode));return;}
       let xml='';
       response.setEncoding('utf8');
