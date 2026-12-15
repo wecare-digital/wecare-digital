@@ -159,3 +159,18 @@ assert.match(detailSource,/canReply && staffWebsiteRequestKind\( sub \)/);
 assert.doesNotMatch(ordersSource.slice(0,ordersSource.indexOf('const OrderDetailPanel:')), /useUserRole\(\)/, 'Do not put role hook inside mapped order rows');
 assert.ok(has(hub, 'staffWebsiteRequestDetail( s )'));
 console.log('Native paid and free website request details and posting controls validated.');
+
+// Shared record presentation and truthful individual acceptance ledger.
+const {recordCoverageState,loadedPageWindow,tableRowShortcut}=await import('../src/lib/recordPresentation.ts');
+assert.equal(recordCoverageState(false,'partial'),'incomplete');
+assert.equal(recordCoverageState(false,'stale'),'incomplete');
+assert.equal(recordCoverageState(false,'complete'),'empty');
+assert.equal(recordCoverageState(true,'complete'),'ready');
+assert.deepEqual(loadedPageWindow(0,10,9),{pages:1,page:1,first:0,last:0});
+assert.deepEqual(loadedPageWindow(21,10,99),{pages:3,page:3,first:21,last:21});
+const target={closest:()=>null};const control={};const row={contains:n=>n===target||n===control,ownerDocument:{getSelection:()=>null}};
+const click={defaultPrevented:false,button:0,altKey:false,ctrlKey:false,metaKey:false,shiftKey:false,target,currentTarget:row};
+assert.equal(tableRowShortcut(click),true);target.closest=()=>control;assert.equal(tableRowShortcut(click),false);assert.equal(tableRowShortcut({...click,defaultPrevented:true}),false);
+const ledger=JSON.parse(read('docs/continuity/PROJECT-ACCEPTANCE-20261215.json'));const productRegistry=JSON.parse(read('docs/continuity/PRODUCT-STATUS.json'));const projectRows=Array.isArray(productRegistry)?productRegistry:productRegistry.projects;
+assert.equal(ledger.projects.length,33);assert.deepEqual(ledger.projects.map(p=>p.id),projectRows.map(p=>p.id));
+for(const project of ledger.projects){assert.ok(project.requiredEvidence.length);if(project.certified)assert.ok(project.requiredEvidence.every(gate=>project.individualEvidence.some(e=>e.gate===gate&&e.result==='PASS'&&e.revision&&e.reference)));}

@@ -5,9 +5,9 @@
  * inline error message or the shared notification for them.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { actionResultFailed } from '../lib/actionOutcome';
+import { actionResultFailed, actionResultUnknown } from '../lib/actionOutcome';
 
-export type ActionStatus = 'idle' | 'processing' | 'done' | 'failed';
+export type ActionStatus = 'idle' | 'processing' | 'done' | 'failed' | 'unknown';
 
 export function useActionStatus(resetMs = 2500) {
   const [status, setStatus] = useState<ActionStatus>('idle');
@@ -22,7 +22,8 @@ export function useActionStatus(resetMs = 2500) {
     try {
       const result = await task();
       if (id === run.current) {
-        if (actionResultFailed(result)) setStatus('failed');
+        if (actionResultUnknown(result)) setStatus('unknown');
+        else if (actionResultFailed(result)) setStatus('failed');
         else {
           setStatus('done');
           timer.current = setTimeout(() => {
@@ -33,7 +34,7 @@ export function useActionStatus(resetMs = 2500) {
       return result;
     } catch (error) {
       // A failed state is not auto-cleared: the user must still see it.
-      if (id === run.current) setStatus('failed');
+      if (id === run.current) setStatus(actionResultUnknown(error) ? 'unknown' : 'failed');
       throw error;
     }
   }, [resetMs]);

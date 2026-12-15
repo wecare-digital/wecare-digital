@@ -165,8 +165,16 @@ const deferred = () => { let resolve; const promise = new Promise((r) => { resol
     const {useAsyncAction}=load('src/hooks/useAsyncAction.ts',rt,clock,{'./useActionStatus':action});
     let calls=0;
     const h=rt.mount(()=>useAsyncAction(async()=>{calls++;return {ok:false,failure};}));
-    await h.current.run();assert.equal(h.current.status,'failed');
+    await h.current.run();assert.equal(h.current.status,failure.outcomeUnknown?'unknown':'failed');
     await h.current.retry();assert.equal(calls,1,'Refused or uncertain action is not retried');
+    if (failure.outcomeUnknown) {
+      h.current.reset();await h.current.run();assert.equal(calls,1);assert.equal(h.current.status,'unknown');
+      assert.equal(await h.current.reconcile(async()=> 'unknown'),false);
+      assert.equal(await h.current.reconcile(async()=> {throw Error('unavailable');}),false);
+      assert.equal(h.current.reconciliationRequired,true);
+      assert.equal(await h.current.reconcile(async()=> 'not-applied'),true);
+      assert.equal(calls,1,'Reconciliation never replays a write');assert.equal(h.current.status,'idle');
+    }
   }
 
   // Shared mutation wrapper claims synchronously; a reset is not cancellation.

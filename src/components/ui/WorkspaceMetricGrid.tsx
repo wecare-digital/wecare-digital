@@ -1,4 +1,5 @@
 import React from 'react';
+import {recordSurfaceStyle} from '../../lib/recordPresentation';
 
 interface Metric { label: string; value: React.ReactNode; detail?: React.ReactNode; }
 
@@ -8,7 +9,7 @@ export default function WorkspaceMetricGrid({ ariaLabel, metrics }: { ariaLabel:
     <>
     <dl data-workspace-metric-grid="" aria-label={ariaLabel}>
       {metrics.map(({ label, value, detail }) => (
-        <div data-workspace-metric-card="" key={label}>
+        <div data-workspace-metric-card="" data-record-surface="metric" style={recordSurfaceStyle("metric")} key={label}>
           <dt data-workspace-metric-label="">{label}</dt>
           <dd data-workspace-metric-value="">{value}</dd>
           {detail !== undefined && <dd data-workspace-metric-detail="">{detail}</dd>}

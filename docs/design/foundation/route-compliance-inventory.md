@@ -109,3 +109,7 @@ Mapped from `docs/continuity/PRODUCT-STATUS.json` (as of 2026-12-14). The prior 
 | WEC-30 | Internal CRM mobile app | deferred | Native staff authorization, privacy and device acceptance |
 | WEC-31 | WebMCP and agent integrations | unverified | Tool permissions, data isolation, citations and cancellation |
 | WEC-32 | Final QA and release verification | pending | Exact revision, build/QA match and all unresolved gate evidence |
+
+### Exact release and individual project acceptance — 2026-12-15
+
+Amplify build #1533 deployed revision `e2f1fc93c428ee0181975b7512225914c5c59904`. Cloud QA #45 verified that exact job and revision: 12/12 checks, 39/39 public HTTP routes, 38/38 anonymous browser routes, and 209 isolated authentication/business regression fixtures. These checks do not certify individual projects, physical devices, authorized production sessions, live provider operations, or financial recovery. See [project acceptance ledger](../../continuity/PROJECT-ACCEPTANCE-20261215.json) for required evidence by project. Individual certifications remain false until their gates have evidence. The new operation/data primitives are staged separately and require regression and live acceptance.

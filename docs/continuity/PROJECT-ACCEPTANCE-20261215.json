@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "commonReleaseEvidence": {
+    "revision": "e2f1fc93c428ee0181975b7512225914c5c59904",
+    "amplifyJob": 1533,
+    "cloudQaBuild": 45,
+    "checks": "12/12",
+    "publicHttp": "39/39",
+    "anonymousBrowser": "38/38",
+    "isolatedFixtures": 209,
+    "scope": "Common exact-release smoke and isolated fixtures only; not individual project certification."
+  },
+  "projects": [
+    {
+      "id": "WEC-00",
+      "registryStatus": "partial",
+      "scope": "architecture",
+      "requiredEvidence": [
+        "source",
+        "exact-release",
+        "recovery"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-01",
+      "registryStatus": "pending",
+      "scope": "public-ui",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-02",
+      "registryStatus": "pending",
+      "scope": "authentication",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-03",
+      "registryStatus": "partial",
+      "scope": "routing",
+      "requiredEvidence": [
+        "source",
+        "http",
+        "browser"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-04",
+      "registryStatus": "deferred",
+      "scope": "workspace-navigation",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-05",
+      "registryStatus": "partial",
+      "scope": "security",
+      "requiredEvidence": [
+        "source",
+        "iam",
+        "denial",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-06",
+      "registryStatus": "partial",
+      "scope": "catalogue",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized-data"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-07",
+      "registryStatus": "pending",
+      "scope": "payments",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized",
+        "sandbox",
+        "reconciliation"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-08",
+      "registryStatus": "pending",
+      "scope": "requests",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-09",
+      "registryStatus": "pending",
+      "scope": "vault",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized",
+        "cross-owner",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-10",
+      "registryStatus": "partial",
+      "scope": "aastha",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "locale"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-11",
+      "registryStatus": "pending",
+      "scope": "mattercount",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized",
+        "provenance",
+        "units"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-12",
+      "registryStatus": "pending",
+      "scope": "nano-climate",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "provider",
+        "provenance",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-13",
+      "registryStatus": "pending",
+      "scope": "bharat-search",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized-data",
+        "provenance",
+        "export"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-14",
+      "registryStatus": "pending",
+      "scope": "dastavez",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized",
+        "recovery"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-15",
+      "registryStatus": "pending",
+      "scope": "elsewhere",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "provider",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-16",
+      "registryStatus": "pending",
+      "scope": "arogya-yatra",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized",
+        "sandbox"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-17",
+      "registryStatus": "pending",
+      "scope": "hunar",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-18",
+      "registryStatus": "pending",
+      "scope": "niji-setu",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized",
+        "privacy"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-19",
+      "registryStatus": "pending",
+      "scope": "anew",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-20",
+      "registryStatus": "pending",
+      "scope": "udyam-bids",
+      "requiredEvidence": [
+        "source",
+        "publication",
+        "authorized-data",
+        "provenance"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-21",
+      "registryStatus": "pending",
+      "scope": "get-kosh",
+      "requiredEvidence": [
+        "source",
+        "publication",
+        "authorized",
+        "sandbox"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-22",
+      "registryStatus": "pending",
+      "scope": "relay-os",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "provider",
+        "authorized"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-23",
+      "registryStatus": "pending",
+      "scope": "expo-week",
+      "requiredEvidence": [
+        "source",
+        "browser",
+        "provenance"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-24",
+      "registryStatus": "deferred",
+      "scope": "crm",
+      "requiredEvidence": [
+        "source",
+        "authorized",
+        "cross-owner",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-25",
+      "registryStatus": "partial",
+      "scope": "communications",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized",
+        "approved-recipient"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-26",
+      "registryStatus": "deferred",
+      "scope": "automation",
+      "requiredEvidence": [
+        "source",
+        "synthetic",
+        "authorized",
+        "recovery"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-27",
+      "registryStatus": "deferred",
+      "scope": "workspace-access",
+      "requiredEvidence": [
+        "source",
+        "iam",
+        "authorized",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-28",
+      "registryStatus": "partial",
+      "scope": "blog",
+      "requiredEvidence": [
+        "source",
+        "http",
+        "browser"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-29",
+      "registryStatus": "pending",
+      "scope": "public-mobile",
+      "requiredEvidence": [
+        "source",
+        "device",
+        "screen-reader",
+        "offline"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-30",
+      "registryStatus": "deferred",
+      "scope": "staff-mobile",
+      "requiredEvidence": [
+        "source",
+        "authorized",
+        "device",
+        "privacy"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-31",
+      "registryStatus": "unverified",
+      "scope": "agent-integrations",
+      "requiredEvidence": [
+        "source",
+        "authorized",
+        "isolation",
+        "tool-cancellation"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    },
+    {
+      "id": "WEC-32",
+      "registryStatus": "pending",
+      "scope": "release",
+      "requiredEvidence": [
+        "source",
+        "exact-release",
+        "authorized",
+        "device"
+      ],
+      "certified": false,
+      "individualEvidence": []
+    }
+  ]
+}
