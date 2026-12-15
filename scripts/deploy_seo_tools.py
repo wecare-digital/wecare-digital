@@ -120,6 +120,16 @@ def ensure_table() -> None:
         print(f"[table] {TABLE_NAME} PITR already enabled")
 
 
+def live_or_latest_arn(fn_arn: str) -> str:
+    """The `live` alias ARN when the alias exists, else the unqualified ARN ($LATEST)."""
+    lam = boto3.client("lambda", region_name=REGION)
+    try:
+        lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")
+        return f"{fn_arn}:live"
+    except lam.exceptions.ResourceNotFoundException:
+        return fn_arn
+
+
 def ensure_freshness_schedule() -> None:
     """Create/update the daily freshness schedule and its narrowly-scoped role. Idempotent.
 
@@ -164,7 +174,8 @@ def ensure_freshness_schedule() -> None:
                 "Sid": "InvokeSeoTools",
                 "Effect": "Allow",
                 "Action": "lambda:InvokeFunction",
-                "Resource": fn_arn,
+                # Unqualified and the `live` alias: the target moves to the alias once it exists.
+                "Resource": [fn_arn, f"{fn_arn}:live"],
             }],
         }),
     )
@@ -172,7 +183,7 @@ def ensure_freshness_schedule() -> None:
     print(f"[schedule] scoped invoke policy on {SCHEDULE_ROLE_NAME} -> {FUNCTION_NAME} only")
 
     target = {
-        "Arn": fn_arn,
+        "Arn": live_or_latest_arn(fn_arn),
         "RoleArn": role_arn,
         "Input": json.dumps({"seoFreshness": True}),
         #: A daily maintenance sweep that fails should wait for tomorrow, not hammer retries.
@@ -299,6 +310,22 @@ def package() -> bytes:
         raise SystemExit("package exceeds the 50MB direct-upload limit; use S3 instead")
     return data
 
+def publish_live_alias(lam) -> None:
+    """Publish $LATEST and move the `live` alias, which the API routes and the daily freshness
+    schedule invoke once it exists. Without the alias, $LATEST keeps serving (no change)."""
+    try:
+        previous = lam.get_alias(FunctionName=FUNCTION_NAME, Name="live")["FunctionVersion"]
+    except lam.exceptions.ResourceNotFoundException:
+        print(f"[lambda] {FUNCTION_NAME} has no live alias; $LATEST serves")
+        return
+    sha = lam.get_function_configuration(FunctionName=FUNCTION_NAME)["CodeSha256"]
+    version = lam.publish_version(FunctionName=FUNCTION_NAME, CodeSha256=sha)["Version"]
+    lam.get_waiter("published_version_active").wait(FunctionName=FUNCTION_NAME, Qualifier=version)
+    lam.update_alias(FunctionName=FUNCTION_NAME, Name="live", FunctionVersion=version)
+    print(f"[lambda] {FUNCTION_NAME}: live v{previous} -> v{version}; rollback: aws lambda update-alias "
+          f"--function-name {FUNCTION_NAME} --name live --function-version {previous}")
+
+
 def deploy_lambda(zip_bytes: bytes) -> None:
     lam = boto3.client("lambda", region_name=REGION)
     config = dict(
@@ -335,6 +362,7 @@ def deploy_lambda(zip_bytes: bytes) -> None:
         )
         lam.get_waiter("function_active_v2").wait(FunctionName=FUNCTION_NAME)
 
+    publish_live_alias(lam)
     cfg = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
     print(f"[lambda] {FUNCTION_NAME} {cfg['State']} / {cfg.get('LastUpdateStatus')} "
           f"(runtime={cfg['Runtime']}, mem={cfg['MemorySize']}, timeout={cfg['Timeout']})")
