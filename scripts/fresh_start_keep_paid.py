@@ -6,10 +6,8 @@ Dry run by default: prints what would be kept and deleted, and changes nothing.
     AWS_PROFILE=wecare-prod python scripts/fresh_start_keep_paid.py
     AWS_PROFILE=wecare-prod python scripts/fresh_start_keep_paid.py --apply
 
-`--apply` first writes every row and S3 object it is about to delete to a local backup
-directory (default `~/wecare-ops/fresh-start-<epoch>/`), then deletes. Rows can be put back
-with `--restore <dir>`; S3 objects are also recoverable from bucket versioning, and every
-target table has point-in-time recovery.
+Destructive apply and the legacy unconditional restore path are suspended while financial
+records are being reconciled. This command is preview-only. Reviewed recovery is separate.
 
 `--keep-phone +91XXXXXXXXXX` (repeatable) also keeps an unpaid customer, for example the QA
 number.
@@ -21,10 +19,8 @@ too. The invoice counter is never changed.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,34 +52,21 @@ def _print_summary(summary: dict) -> None:
     print(f"\nTotal: delete {summary['deleteRowTotal']} rows and {summary['deleteObjectTotal']} files")
 
 
-def _restore(directory: Path) -> int:
-    session = _session()
-    ddb, s3 = session.client("dynamodb"), session.client("s3")
-    rows = json.loads((directory / "rows.json").read_text())
-    put = 0
-    for table, items in rows.items():
-        for item in items:
-            ddb.put_item(TableName=fresh_start.TABLE_PREFIX + table, Item=item)
-            put += 1
-    files = 0
-    for path in sorted((directory / "s3").glob("*")):
-        key = path.name.replace("__", "/")
-        s3.put_object(Bucket=fresh_start.MEDIA_BUCKET, Key=key, Body=path.read_bytes())
-        files += 1
-    print(f"Restored {put} rows and {files} files from {directory}")
-    return 0
-
-
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--apply", action="store_true", help="delete (default is a dry run)")
+    parser.add_argument("--apply", action="store_true", help="suspended: preview-only during financial recovery")
     parser.add_argument("--keep-phone", action="append", default=[], help="also keep this customer")
-    parser.add_argument("--backup-dir", default="", help="where --apply saves deleted data")
-    parser.add_argument("--restore", default="", help="put back rows and files from a backup dir")
+    parser.add_argument("--backup-dir", default="", help="legacy option; apply suspended")
+    parser.add_argument("--restore", default="", help="legacy restore suspended; use reviewed recovery")
     args = parser.parse_args(argv)
 
+    if args.apply:
+        print(f"REFUSED: {fresh_start.FRESH_START_BLOCK_REASON}", file=sys.stderr)
+        return 2
     if args.restore:
-        return _restore(Path(args.restore).expanduser())
+        print("REFUSED: historical restores require reviewed conditional recovery; "
+              "this legacy unconditional overwrite path is suspended.", file=sys.stderr)
+        return 2
 
     session = _session()
     store = fresh_start.Boto3Store(session.client("dynamodb"), session.client("s3"))
@@ -95,26 +78,7 @@ def main(argv=None) -> int:
     summary = plan.summary()
     _print_summary(summary)
 
-    if not args.apply:
-        print("\nDRY RUN: nothing was deleted. Re-run with --apply to delete.")
-        return 0
-
-    backup = Path(args.backup_dir or f"~/wecare-ops/fresh-start-{int(time.time())}").expanduser()
-    (backup / "s3").mkdir(parents=True, exist_ok=False)
-    (backup / "rows.json").write_text(json.dumps(plan.delete_rows))
-    (backup / "summary.json").write_text(json.dumps(summary, indent=2))
-    for keys in plan.delete_objects.values():
-        for key in keys:
-            (backup / "s3" / key.replace("/", "__")).write_bytes(store.get_object_bytes(key))
-    print(f"\nBackup written to {backup}")
-
-    result = fresh_start.apply_plan(store, plan)
-    print(f"Deleted rows: {result.deleted_rows}")
-    print(f"Deleted files: {result.deleted_objects}")
-    if result.errors:
-        print(f"Errors ({len(result.errors)}): {result.errors[:20]}", file=sys.stderr)
-        return 1
-    print(f"Done. Undo with: python scripts/fresh_start_keep_paid.py --restore {backup}")
+    print("\nDRY RUN: nothing was deleted. " + fresh_start.FRESH_START_BLOCK_REASON)
     return 0
 
 

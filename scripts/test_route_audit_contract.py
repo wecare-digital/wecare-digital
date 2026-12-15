@@ -24,6 +24,69 @@ def audit(key, fn, auth="NONE", live=None, source=""):
 
 
 class RouteAuditContract(unittest.TestCase):
+    def test_financial_recovery_preview_protects_attempts_and_refuses_apply(self):
+        import importlib.util
+        import sys
+        from unittest.mock import Mock
+        root = Path(__file__).resolve().parents[1]
+        source = root / "amplify/functions/shared/lambda_utils/fresh_start.py"
+        spec = importlib.util.spec_from_file_location("fresh_start_safety_fixture", source)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        try:
+            spec.loader.exec_module(mod)
+            paid = {"paymentAttemptId": {"S": "attempt-fixture"}, "status": {"S": "PAYMENT_PAID"},
+                    "verifiedProviderPaymentId": {"S": "payment-fixture"}, "contactId": {"S": "contact-fixture"}}
+            store = Mock()
+            store.scan.side_effect = lambda table: (
+                [paid] if table.endswith("PaymentAttemptsTable") else
+                [{"id": {"S": "contact-fixture"}}] if table.endswith("ContactsTable") else
+                [{"orderId": {"S": "orphan-claim-fixture"}}] if table.endswith("CommerceKeys") else [])
+            store.key_attrs.side_effect = lambda table: (
+                ["paymentAttemptId"] if table.endswith("PaymentAttemptsTable") else
+                ["orderId"] if table.endswith("CommerceKeys") else ["id"])
+            store.list_keys.return_value = []
+            plan = mod.build_plan(store)
+            self.assertEqual(plan.keep_counts["PaymentAttemptsTable"], 1)
+            self.assertEqual(plan.keep_counts["CommerceKeys"], 1)
+            self.assertEqual(plan.keep_counts["ContactsTable"], 1)
+            self.assertIn("payment-fixture", plan.tokens)
+            self.assertEqual(plan.summary()["protectedCustomerCount"], 1)
+            self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "100"}}, ""))
+            self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "bad"}}, ""))
+            self.assertTrue(mod._is_paid("PaymentsTable", {"status": {"S": "PARTIALLY_REFUNDED"}}, ""))
+            result = mod.apply_plan(store, plan)
+            self.assertFalse(result.complete)
+            self.assertTrue(result.errors)
+            store.delete_item.assert_not_called()
+            store.delete_object.assert_not_called()
+            store.scan.side_effect = lambda table: (_ for _ in ()).throw(
+                RuntimeError("ResourceNotFoundException")) if table.endswith("PaymentAttemptsTable") else []
+            with self.assertRaises(mod.PlanIncomplete):
+                mod.build_plan(store)
+        finally:
+            sys.modules.pop(spec.name, None)
+
+    def test_capture_acknowledgement_is_not_resolution(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "scripts/reconcile_captures.py").read_text()
+        methods = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)
+                   and node.name in ("capture_status", "capture_counts")]
+        ns = {}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), "<capture-status>", "exec"), ns)
+        counts = ns["capture_counts"]([{}, {"status": "ACKNOWLEDGED"}, {"acknowledged": True},
+                                        {"status": "RESOLVED", "acknowledged": True},
+                                        {"status": "unknown"}])
+        self.assertEqual(counts, {"UNRESOLVED": 2, "ACKNOWLEDGED": 2, "RESOLVED": 1})
+        self.assertIn('open_count = counts["UNRESOLVED"] + counts["ACKNOWLEDGED"]', source)
+        handler = (root / "amplify/functions/operations/system-cleanup/handler.py").read_text()
+        methods = {node.name: node for node in ast.parse(handler).body if isinstance(node, ast.FunctionDef)}
+        preview = ast.get_source_segment(handler, methods["_fresh_start_preview"])
+        apply = ast.get_source_segment(handler, methods["_fresh_start_apply"])
+        self.assertNotIn("destructive_confirm.mint(", preview)
+        self.assertNotIn("apply_plan(", apply)
+        self.assertIn("cors_response(409", apply)
+
     def test_communications_runtime_scopes_are_exact_and_verify_only(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "scripts/migrate_lambda_scoped_role.py").read_text()
