@@ -2,7 +2,7 @@
 /* Optional layout check (not part of the required CI job): renders pages in Chromium at several widths in LTR and RTL
  * and fails when the document scrolls horizontally or when an element is clipped by a non-scrolling ancestor.
  *
- *   node scripts/check_layout_overflow.cjs --base http://localhost:3000 [--routes /a,/b] [--shots docs/design/foundation/screenshots --prefix reference-specimens] [--selector "[data-reference-specimens]"]
+ *   node scripts/check_layout_overflow.cjs --base http://localhost:3000 [--routes /a,/b] [--shots /tmp/wecare-layout-shots --prefix reference-specimens] [--selector "[data-reference-specimens]"]
  *
  * Needs the `playwright` package (set PLAYWRIGHT_MODULE to its path if it is not installed locally, CHROMIUM_PATH for a specific browser binary) and a running server,
  * for example `npx next dev --webpack`. Scroll regions (overflow auto/scroll) are allowed to scroll on purpose. */

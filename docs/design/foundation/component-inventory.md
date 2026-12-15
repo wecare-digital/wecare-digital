@@ -76,7 +76,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 ### Render check
 
-Screenshots in `docs/design/foundation/screenshots/` (`v10-v9-desktop`, `-mobile`, `-rtl-mobile`, `v9-modal-desktop`, `v9-modal-rtl-mobile`) were rendered with Chromium from a temporary fixture page using the migrated primitives (the fixture was removed). Workspace pages need sign-in, so real screens were not captured.
+Earlier Chromium screenshots were rendered from a temporary fixture page using the migrated primitives (the fixture was removed). Generated captures are no longer tracked; regenerate visual evidence on demand using [the QA instructions](screenshots/README.md). Workspace pages need sign-in, so real screens were not captured.
 
 ### Kept raw buttons by file (15)
 
