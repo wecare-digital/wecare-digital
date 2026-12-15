@@ -9,3 +9,6 @@
 - Release-artifact retirement needs exact dependency, rollback and retention proof. Maintenance report source targets the consolidated bucket; do not recreate retired buckets. No credential rotation, history rewrite or customer/recovery deletion.
 
 Active gates: [BLOCKERS.md](BLOCKERS.md).
+
+## 2026-12-15 repository pass 2
+Removed 5 unreferenced files after a reference scan and a passing release-contract run: `architecture/app-router-migration-evaluation-2026-11-02.md` (dated evaluate-only decision), `tools/audit/{buildcheck,indexcheck,navcheck}.js` (unused audits), `scripts/plan_f003_upload_security.py` (planner for the retired F003 acceptance stack). Kept: continuity records, green-ledger stage-b docs (read by `check_green_ledger_ui.mjs`), design-foundation inputs, runbooks, operational scripts, tests. Tracked tree: 1,956 files / 65.2 MB at the start of 2026-12-14 → 1,790 files after this pass.

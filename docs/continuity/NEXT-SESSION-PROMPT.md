@@ -1,14 +1,30 @@
-# Final pending-only execution prompt
+# Next-session prompt — WECARE.DIGITAL pending shared-platform items
 
-Refresh the protected production branch, open PRs, live AWS inventory and exact release before acting. Read [current pending audit](PENDING-AUDIT-20261215.md), [blockers](BLOCKERS.md), [FinOps baseline](FINOPS-20261215.md) and [test results](TEST-RESULTS.md). Concurrent work may already have closed items; do not repeat it.
+Copy the block below into a new session. Current state: `docs/continuity/PENDING-AUDIT-20261215.md` and `docs/continuity/FINOPS-20261215.md`.
 
-1. Complete remaining shared-role migrations with source and deployed-package dependency review, resource-specific permission simulation, internal and external tests, numbered candidates, rollback aliases and exact live readback. Audit all API Gateway routes, authorizers, integration/alias permissions, internal invokes, URL configs, scheduled/event sources and ownership. Enable only missing required scoped grants/routes after dependency verification; never bypass authorization. Coordinate the three unqualified function release paths before qualifying their seven routes.
-2. Verify fresh CloudTrail signatures, log hashes and regional chain coverage including Bahrain. Keep the three permanent buckets, protected audit and credential prefixes, 78 protected DynamoDB tables, retention and recovery. Verify post-consolidation GET backup.
-3. Remediate docs-scraper image OS findings with a tested base image, exact digest scan, release gate and rollback. Verify CodeQL, remaining dependency coverage and normal Cloud Run deployment of the merged weather fix.
-4. Use approved synthetic staff/customer sessions for OTP/MFA, logout, expiry, Vault/cross-owner access, catalogue, CRM and mobile API acceptance. Verify provider-signed payment and communications callbacks, replay/idempotency and delivery only using approved sandbox events and recipients. Investigate unmatched captures with exact provider and internal attribution; do not fabricate financial records.
-5. Verify analytics freshness/completeness and AI/WebMCP tool authorization/usage controls; preserve existing shared-platform functionality.
-6. Keep the repository lean. Audit tracked scripts and Markdown with the existing script-reference audit and full checkout, including dynamic/manual consumers. Remove only confirmed obsolete folders/files/merged branches; retain tests, guards, manifests, original design assets, source and recovery/deployment utilities. Generated screenshots outside the tracked tree. Clean obsolete release artifacts, Lambda versions and ECR images only with version-level retention, active references and rollback proof.
-7. Reduce gross AWS spend: Kiro and Business Support+ require owner decisions; review build batching, compute and deduplication. Preserve security alarms, active voice, DNS and recovery. No savings claim without billing evidence.
-8. Batch reviewed changes; run existing mandatory CI and exact final stable production Cloud QA once, matching revision. Record completed/partial/blocked/deferred evidence in existing continuity files. Distinguish live business acceptance from mocked tests and estimates from actual savings.
+---
 
-Exclusions: no credential/key rotation or revocation, no restricted non-root access changes, no history rewrite, no reopening accepted administrator/MFA, password-policy, Sinch or Security Hub exceptions, no unauthorized messages or transactions, no customer/recovery data deletion, no unnecessary paid infrastructure. Website redesign and all 33 projects remain the final phase.
+Continue WECARE.DIGITAL shared-platform closure. Repository: `~/wecare-aws/repo`, production branch `wecare.digital`. AWS account 775261844268, us-east-1, via the AWS MCP tools; do not use local AWS credentials. Another agent may be working in the same checkout and account. Before changing anything, check `git status`, open PRs and the last 3 hours of CloudTrail write events (CreateRole, PutRolePolicy, UpdateFunctionConfiguration, UpdateAlias), and skip any item that is in progress elsewhere.
+
+Already done; do not repeat: API authorization probes (GET, safe POST, PUT/PATCH/DELETE, ANY all 401 or public by design), CodeQL (0 open), npm/pip/layer/mobile dependency scans, S3 consolidation to 3 buckets, CloudTrail move and digest-chain restart, DynamoDB PITR and deletion protection, restore tests, exact-revision Cloud QA (job 1501 PASS), repository cleanup.
+
+Accepted exceptions; do not reopen: `wecare-user` admin without MFA, no account password policy, Sinch RCS signing secret, Security Hub off, Lightsail voice bot, no credential rotation, no Git history rewrite, restricted non-root access unchanged.
+
+Rules: small reversible PRs; run `scripts/check_release_contracts.py` first (needs `npm ci`, then `node scripts/guard_braces_depth.cjs && node scripts/guard_minimatch_preprocess.cjs`, and a venv with `requirements-ci.txt`). No payments, refunds or messages to real customers. Do not use mocked results as live acceptance. Record PASS, PARTIAL, FAIL, BLOCKED or DEFERRED in `PENDING-AUDIT-20261215.md` (or a dated successor).
+
+Work in this order:
+1. **Cloud QA race:** make `tools/cloud-qa/run.sh` wait while any Amplify job on `wecare.digital` is PENDING or RUNNING before pinning the revision, and report "superseded" instead of FAILED when a newer job succeeds mid-run. The script is embedded (gzip and SHA-256) in the `wecare-cloud-qa` CloudFormation stack: update the template with a change set and verify one run.
+2. **Shared Lambda role:** if no other session is migrating, move the remaining functions off `wecare-digital-lambda-role` (39 at last count) one at a time. For each, review the code it reaches and add a reviewed `MANIFEST` entry to `scripts/migrate_lambda_scoped_role.py`. Then create the scoped role, simulate the allowed and must-deny actions, publish a version with the same CodeSha256, probe it unauthenticated (expect 401/403) and move `live`. Record the rollback version.
+3. **Docs-scraper image:** test-build the image on a newer Debian base (for example `python:3.12-slim-trixie`) with the existing Playwright `--with-deps` install. If it builds and the function's Admin-only smoke passes, release it through the normal release automation and confirm the ECR scan no longer shows the 12 HIGH krb5, sqlite3 and libfontenc CVEs.
+4. **Lambda version retention:** add a step to the release path that deletes published versions older than the newest 10, never touching alias targets, routing-config versions or versions referenced by EventBridge targets or event-source mappings (5,770 versions at last count). Dry-run first and print counts.
+5. **Leftovers needing evidence:** recheck that the `wecare-workspace-mcp` stack is still a shell (function and APIs deleted 2026-11-29 by #2569). Report what deleting it would remove (KMS key `95369e23…`, DynamoDB table, Cognito client, 2 alarms) and stop for an owner yes before deleting. Check whether anything runs in me-south-1 (Bahrain), which has no CloudTrail logs; report and stop for an owner yes before any region opt-out.
+6. Update `PENDING-AUDIT-20261215.md`, `SESSION-HANDOFF.md` and `CLEANUP-STATUS.md`.
+
+Blocked until the owner provides input:
+- Cognito OTP, MFA and session acceptance, and Vault upload/download and cross-owner denial: approved test staff and customer accounts.
+- Razorpay: attribution of the 5 parked captures (INR 353.44 total, `CAPTUREQUARANTINE#…` rows in CommerceKeys) from the Razorpay dashboard, plus a sandbox event for signature and replay tests.
+- WhatsApp, Flows, RCS, email and voice delivery acceptance: approved recipients.
+- Cloud Run weather fix from #3330: deploy through GCP (no GCP access in the agent environment).
+- Business Support+ to Basic (about USD 55/month), a lower Kiro tier, and whether to batch merges (about USD 25–45/month).
+
+---
