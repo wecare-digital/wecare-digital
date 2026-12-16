@@ -1054,8 +1054,8 @@ def _update_document(doc_id: str, body: Dict) -> Dict:
                 'remarks': str(body.get('notes') or ''),
                 'createdAt': now,
             })
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning('document history write failed for %s: %s', doc_id, type(exc).__name__)
         return _resp(200, {'updated': True, 'archived': archived, 'documentId': doc_id})
 
     if str(body.get('_action') or '').strip().lower() == 'revalidate_reference':
@@ -1094,8 +1094,8 @@ def _update_document(doc_id: str, body: Dict) -> Dict:
                 'remarks': f'{old_ref} -> {new_ref}' if old_ref else new_ref,
                 'createdAt': now,
             })
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning('document history write failed for %s: %s', doc_id, type(exc).__name__)
         return _resp(200, {
             'updated': True,
             'documentId': doc_id,
@@ -1141,8 +1141,8 @@ def _update_document(doc_id: str, body: Dict) -> Dict:
             'remarks': body.get('notes', body.get('remarks', '')),
             'createdAt': now,
         })
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning('document history write failed for %s: %s', doc_id, type(exc).__name__)
 
     return _resp(200, {'updated': True})
 
@@ -1500,8 +1500,8 @@ def _confirm_document_reupload(doc_id: str) -> Dict:
             'remarks': original_name,
             'createdAt': now,
         })
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning('document history write failed for %s: %s', doc_id, type(exc).__name__)
 
     item.update({
         'storageKey': storage_key, 'fileName': new_name, 'originalFileName': original_name,
