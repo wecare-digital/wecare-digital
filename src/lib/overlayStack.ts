@@ -169,14 +169,15 @@ export function overlayDepth(): number {
   return stack.length;
 }
 
-const pathOf = (url: string) => url.split(/[?#]/)[0];
+const pathOf = (url: string | undefined) => typeof url === 'string' && url ? url.split(/[?#]/)[0] : null;
 
 /**
  * Route change. `from` and `to` are paths or URLs; a modal survives query-only updates such as a
  * wizard step kept in the URL, a popover closes on any route event as it always did.
  */
-export function dismissOverlaysForRoute(to: string, from: string): void {
-  const samePath = pathOf(to) === pathOf(from);
+export function dismissOverlaysForRoute(to: string | undefined, from: string | undefined): void {
+  const destination = pathOf(to);
+  const samePath = destination !== null && destination === pathOf(from);
   for (const entry of stack.slice().reverse()) {
     if (entry.routeScope === 'never') continue;
     if (entry.routeScope === 'path' && samePath) continue;
