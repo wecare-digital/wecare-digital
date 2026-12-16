@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "commonReleaseEvidence": {
-    "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
-    "amplifyJob": 1560,
-    "cloudQaBuild": 51,
+    "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+    "amplifyJob": 1563,
+    "cloudQaBuild": 54,
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
     "isolatedFixtures": 209,
-    "scope": "12 standard checks passed on exact production #1560; anonymous route smoke, public snapshot and isolated provider-free fixtures only.",
-    "backendRelease": 493,
-    "verifiedAt": "2026-12-16T08:48:06Z",
-    "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
+    "scope": "12 standard checks passed on exact production #1563. Anonymous route smoke, public snapshot and isolated provider-free fixtures only.",
+    "backendRelease": 496,
+    "verifiedAt": "2026-12-16T23:22:26.064Z",
+    "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
     "scopedManifestFindings": {
       "high": 0,
       "critical": 0
     },
-    "completedAt": "2026-12-16T08:48:06.649Z"
+    "completedAt": "2026-12-16T23:22:26.064Z"
   },
   "projects": [
     {
@@ -50,6 +50,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
           "scope": "12/12 shared QA checks; recovery or authorized/device gates separate."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
+          "scope": "Production #1563, backend #496 and QA #54 passed. Recovery and authorized journeys remain separate."
         }
       ],
       "nextAction": "Verify recovery against the retained release artifact"
@@ -91,6 +98,20 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /; GET/HEAD only."
+        },
+        {
+          "gate": "performance-lab",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa-validation:78e549a8-794a-4341-bc3b-ef47d82c7304",
+          "scope": "Home 324/536 ms median desktop/mobile LCP across three anonymous loads per profile. Sample collection only. No field or device certification."
         }
       ],
       "nextAction": "Test Home keyboard navigation and zoom on physical devices"
@@ -233,6 +254,20 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /shop/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /shop/; GET/HEAD only."
+        },
+        {
+          "gate": "performance-lab",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa-validation:78e549a8-794a-4341-bc3b-ef47d82c7304",
+          "scope": "Shop 304/532 ms median desktop/mobile LCP across three anonymous loads per profile. Sample collection only. No field or device certification."
         }
       ],
       "nextAction": "Verify product cards against authorized catalogue records"
@@ -355,6 +390,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /aastha/panchang/, /aastha/vidhi/, /aastha/samagri/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /aastha/panchang/, /aastha/vidhi/, /aastha/samagri/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify localized dates and content in each supported locale"
@@ -390,6 +432,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /atmos/mattercount/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /atmos/mattercount/; GET/HEAD only."
         }
       ],
@@ -427,6 +476,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /atmos/nano-climate/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /atmos/nano-climate/; GET/HEAD only."
         }
       ],
       "nextAction": "Test provider outage and stale reading labels on device"
@@ -463,6 +519,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /bharat-search/indices/, /bharat-search/economy/, /bharat-search/jan-suvidha/, /bharat-search/registry/, /bharat-search/yojana/, /bharat-search/ip/, /bharat-search/geography/, /bharat-search/statistics/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /bharat-search/indices/, /bharat-search/economy/, /bharat-search/jan-suvidha/, /bharat-search/registry/, /bharat-search/yojana/, /bharat-search/ip/, /bharat-search/geography/, /bharat-search/statistics/; GET/HEAD only."
         }
       ],
       "nextAction": "Compare filtered exports with authorized source records"
@@ -497,6 +560,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /dastavez/drafting/, /dastavez/registration/, /dastavez/legal-reference/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /dastavez/drafting/, /dastavez/registration/, /dastavez/legal-reference/; GET/HEAD only."
         }
       ],
@@ -533,6 +603,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /elsewhere/visa/, /elsewhere/trip/, /elsewhere/air/, /elsewhere/activities/, /elsewhere/rail/, /elsewhere/cruise/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /elsewhere/visa/, /elsewhere/trip/, /elsewhere/air/, /elsewhere/activities/, /elsewhere/rail/, /elsewhere/cruise/; GET/HEAD only."
         }
       ],
       "nextAction": "Test authorized provider failures without booking"
@@ -568,6 +645,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /elsewhere/arogya-yatra/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /elsewhere/arogya-yatra/; GET/HEAD only."
         }
       ],
       "nextAction": "Validate sandbox journey without initiating a real booking"
@@ -601,6 +685,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /hunar/kaushal/, /hunar/prastuti/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /hunar/kaushal/, /hunar/prastuti/; GET/HEAD only."
         }
       ],
@@ -637,6 +728,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /niji-setu/parichay/, /niji-setu/khata/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /niji-setu/parichay/, /niji-setu/khata/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify private ledger ownership boundaries"
@@ -670,6 +768,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /anew/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /anew/; GET/HEAD only."
         }
       ],
@@ -706,6 +811,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /udyam-bids/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /udyam-bids/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify publication provenance and freshness"
@@ -740,6 +852,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /get-kosh/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /get-kosh/; GET/HEAD only."
         }
       ],
@@ -776,6 +895,20 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /relay-os/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /relay-os/; GET/HEAD only."
+        },
+        {
+          "gate": "performance-lab",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa-validation:78e549a8-794a-4341-bc3b-ef47d82c7304",
+          "scope": "Relay OS 320/592 ms median desktop/mobile LCP across three anonymous loads per profile. Sample collection only. No field or device certification."
         }
       ],
       "nextAction": "Check provider failure recovery with approved account"
@@ -809,6 +942,13 @@
           "result": "PASS",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /expo-week/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /expo-week/; GET/HEAD only."
         }
       ],
@@ -939,6 +1079,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
           "scope": "HTTP 200 at 390 px on /blog/; GET/HEAD only."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20 PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /blog/; GET/HEAD only."
         }
       ],
       "nextAction": "Check individual article rendering and search keyboard navigation"
@@ -1041,6 +1188,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
           "scope": "12/12 shared QA checks; recovery or authorized/device gates separate."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
+          "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
+          "scope": "Production #1563, backend #496 and QA #54 passed. Recovery and authorized journeys remain separate."
         }
       ],
       "nextAction": "Complete authorized journeys and physical device acceptance"
