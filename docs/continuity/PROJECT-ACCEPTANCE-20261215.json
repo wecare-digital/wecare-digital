@@ -7,10 +7,16 @@
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
+    "isolatedFixtures": 209,
     "scope": "Exact shared release smoke and isolated fixtures passed. Browser smoke used anonymous GET/HEAD at 390px. No individual certification.",
     "backendRelease": 485,
     "verifiedAt": "2026-12-16T04:17:13Z",
-    "isolatedFixtures": 209
+    "reference": "wecare-cloud-qa:2b2561db-282c-460a-b680-8cf601fd7b28",
+    "scopedManifestFindings": {
+      "high": 0,
+      "critical": 0
+    },
+    "completedAt": "2026-12-16T04:17:13.853Z"
   },
   "projects": [
     {
@@ -23,7 +29,15 @@
         "recovery"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "scope": "Common release identity and standard checks matched #1538. Recovery remains separate.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Verify recovery against the retained release artifact"
     },
     {
@@ -37,6 +51,13 @@
       ],
       "certified": false,
       "individualEvidence": [
+        {
+          "gate": "browser",
+          "result": "PARTIAL",
+          "scope": "Anonymous public browser smoke plus Home/Shop accessibility checks; device and interactive acceptance remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
         {
           "gate": "anonymous-route-smoke",
           "result": "PASS",
@@ -57,7 +78,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Nine isolated website-auth checks; approved real-session/OTP/device acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Verify staff and customer OTP recovery with approved accounts"
     },
     {
@@ -70,7 +99,15 @@
         "browser"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "http",
+          "result": "PARTIAL",
+          "scope": "39 registered public HTTP routes passed; complete redirect and canonical matrix not individually certified.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Check redirect chains and canonical URLs across domains"
     },
     {
@@ -133,7 +170,15 @@
         "reconciliation"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined ownership/legal/checkout/payment/request fixtures passed; F004/F005 separate browser validation and reconciliation remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Reconcile five captured payments before sandbox replay"
     },
     {
@@ -146,7 +191,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined request/payment fixtures passed; separate browser and authorized real-session acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Verify authorized submission and recovery after timeout"
     },
     {
@@ -161,7 +214,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined ownership/legal fixtures passed; live cross-owner/device acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Test cross-owner document denial and device recovery"
     },
     {
@@ -525,6 +586,13 @@
       "certified": false,
       "individualEvidence": [
         {
+          "gate": "http",
+          "result": "PARTIAL",
+          "scope": "Registered public routes passed; individual articles explicitly excluded.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
           "gate": "anonymous-route-smoke",
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
@@ -586,7 +654,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "scope": "Cloud QA #46 matched #1538, 12/12 checks; device/authenticated gates remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ],
       "nextAction": "Complete authorized journeys and physical device acceptance"
     }
   ]
