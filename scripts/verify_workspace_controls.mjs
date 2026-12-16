@@ -50,14 +50,24 @@ export async function searchContactsResult(q){
 }
 export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
 export async function searchStaffRecordPage(domain,q,options){
+ const envelope=(records,coverage='complete',nextCursor=null)=>({ok:true,data:{searchContract:'staff-record-v1',records,count:records.length,coverage,nextCursor}});
  if(q==='partial-fixture' && !options?.exact){
    if(options?.cursor==='fixture'){
-     const records=domain==='invoice'?[{invoiceId:'invoice-fixture',invoiceNumber:'Continued invoice fixture'}]:[{submissionId:'service-fixture',submissionNumber:'Continued service fixture'}];
-     return {ok:true,data:{searchContract:'staff-record-v1',records,count:records.length,coverage:'complete',nextCursor:null}};
+     const records={invoice:[{invoiceId:'invoice-fixture',invoiceNumber:'Continued invoice fixture'}],submission:[{submissionId:'service-fixture',submissionNumber:'Continued service fixture'}],contact:[{id:'contact-fixture',name:'Continued contact fixture'}],order:[{orderId:'order-fixture',orderNumber:'Continued order fixture'}],link:[{shortCode:'link-fixture',title:'Continued link fixture'}]}[domain];
+     return envelope(records);
    }
-   return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:'partial',nextCursor:'fixture'}};
+   return envelope([],'partial','fixture');
  }
- return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:'complete',nextCursor:null}};
+ if(domain==='contact'){
+   const result=await searchContactsResult(q);
+   if(!result.ok)return result;
+   return envelope(result.data.map(({contactId,...row})=>({id:contactId,...row})));
+ }
+ if(domain==='order'&&!options?.exact){
+   const result=await listOrdersResult({search:q});
+   return result.ok?envelope(result.data.orders):result;
+ }
+ return envelope([]);
 }
 `}));
     }
@@ -118,6 +128,9 @@ export async function searchStaffRecordPage(domain,q,options){
       await more.click();
       await dialog.getByRole('option',{name:/Continued invoice fixture/}).waitFor();
       await dialog.getByRole('option',{name:/Continued service fixture/}).waitFor();
+      await dialog.getByRole('option',{name:/Continued contact fixture/}).waitFor();
+      await dialog.getByRole('option',{name:/Continued order fixture/}).waitFor();
+      await dialog.getByRole('option',{name:/Continued link fixture/}).waitFor();
       await more.waitFor({state:'hidden'});
       assert.equal(await dialog.getByRole('list',{name:'Unavailable search sources'}).count(),0,'Continuation must preserve successful coverage');
       await search.fill('offline-fixture');

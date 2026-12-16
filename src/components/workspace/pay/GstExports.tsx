@@ -4,6 +4,7 @@ import Select from '../../ui/Select';
 import Checkbox from '../../ui/Checkbox';
 import { authFetch } from '../../../api/core';
 import { API_BASE } from '../../../config/constants';
+import { formatMoneyMajor } from '../../../lib/formatting';
 
 type Draft = {
   payload: { gstin: string; fp: string; b2cs?: unknown[]; doc_issue?: unknown };
@@ -16,7 +17,7 @@ function currentQuarter() {
   const date = new Date(Date.now() + 19800000);
   return String(Math.ceil((date.getUTCMonth() + 1) / 3) * 3).padStart(2, '0') + date.getUTCFullYear();
 }
-const formatMoney = (value: number) => new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR'}).format(value);
+const formatMoney = (value: number) => formatMoneyMajor(value, 'INR');
 
 export default function GstExports() {
   const [period, setPeriod] = React.useState(currentQuarter);

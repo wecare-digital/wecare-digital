@@ -11,6 +11,9 @@ const page={searchContract:'staff-record-v1',records:[{invoiceId:'synthetic',inv
 assert.deepEqual(parse(page,'invoice'),page);
 for(const bad of [{invoices:[]},{...page,count:2},{...page,nextCursor:null},{...page,coverage:'complete'},{...page,records:[{invoiceId:'synthetic',billingAddress:'private'}]},{...page,records:[page.records[0],page.records[0]],count:2}])assert.throws(()=>parse(bad,'invoice'));
 assert.throws(()=>parse(page,'submission'));
+assert.throws(()=>parse(page,'contact'));
+assert.throws(()=>parse({...page,records:[{id:'contact',shippingAddress:'private'}]},'contact'));
+assert.deepEqual(parse({...page,records:[{id:'contact',name:'Synthetic'}]},'contact').records,[{id:'contact',name:'Synthetic'}]);
 assert.deepEqual(parse({...page,records:[],count:0},'invoice').coverage,'partial');
 let calls=0,auth=0,mode='abort',start;
 const reqs={'../config/constants':{API_BASE:'https://fixture.invalid/api',RETRY_CONFIG:{maxRetries:2,baseDelayMs:1,maxDelayMs:2}},'../lib/amplifyConfig':{},'../lib/scopedReadCache':load('src/lib/scopedReadCache.ts',{},()=>{}),'aws-amplify/auth':{fetchAuthSession:async()=>{auth++;return {tokens:{accessToken:{toString:()=> 'fixture'}}};}}};
@@ -36,7 +39,7 @@ const api=load('src/api/core.ts',reqs,async(url,init)=>{
   assert.equal(calls,count+1,'Write must not be silently cancelled or retried');assert.equal(r.failure.outcomeUnknown,true);assert.equal(r.failure.retryable,false);
   const src=read('src/components/workspace/messaging/Search.tsx');
   assert.ok(!src.includes('api.listMessages(')&&!src.includes('api.listContacts('),'No bulk client snapshots');
-  assert.ok(src.includes("listInboxMessagePage({channel:'ALL',limit:100")&&src.includes('api.searchContactsResult(query,30,signal)'));
+  assert.ok(src.includes("listInboxMessagePage({channel:'ALL',limit:100")&&src.includes("api.searchStaffRecordPage('contact',query"));
   assert.ok(src.includes('History coverage is incomplete.')&&src.includes('coordinator.cancel()'));
   console.log('Bounded search parser, safe read cancellation, timeout and uncertain write fixtures passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});

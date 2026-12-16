@@ -157,6 +157,21 @@ def _list_orders(params: Dict) -> Dict:
     website orders carry the session's E.164 phone and older rows carry what staff typed.
     """
     table = dynamodb.Table(ORDERS_TABLE)
+    if 'searchMode' in params:
+        from lambda_utils.staff_record_search import search_page
+        try:
+            page = search_page(table, 'order', params)
+            # Preserve the established order-number and payment-status vocabulary.
+            for row in page['records']:
+                row['orderNumber'] = order_record.order_number(row)
+                row['shortId'] = row.get('shortId') or order_record.short_id(row['orderNumber'])
+                row['paymentStatus'] = order_record.payment_status(row)
+            return _resp(200, page)
+        except ValueError:
+            return _resp(400, {'error': 'Invalid search parameters'})
+        except Exception as exc:
+            logger.warning('Order search unavailable: %s', type(exc).__name__)
+            return _resp(503, {'error': 'Search unavailable'})
     status = params.get('status')
     source = params.get('source')
     phone = params.get('phone')

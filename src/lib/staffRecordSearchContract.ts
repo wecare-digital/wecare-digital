@@ -1,7 +1,7 @@
 /** Strict, projection-only server search envelope. No legacy list fallback. */
-export type StaffSearchDomain='invoice'|'submission';
+export type StaffSearchDomain='invoice'|'submission'|'contact'|'order'|'link';
 export type StaffRecordPage={searchContract:'staff-record-v1';records:Record<string,string>[];count:number;coverage:'partial'|'complete';nextCursor:string|null};
-const fields={invoice:['invoiceId','invoiceNumber','orderId','customerName','paymentStatus'],submission:['submissionId','submissionNumber','requestId','referenceId','subject','customerName','senderName','status']} as const;
+const fields={order:['orderId','orderNumber','shortId','customerName','customerPhone','paymentStatus','source'],link:['shortCode','shortUrl','originalUrl','title'],contact:['id','name','phone','email','customerUuid'],invoice:['invoiceId','invoiceNumber','orderId','customerName','paymentStatus'],submission:['submissionId','submissionNumber','requestId','referenceId','subject','customerName','senderName','status']} as const;
 export function parseStaffRecordPage(value:unknown,domain:StaffSearchDomain):StaffRecordPage {
   if(!value||typeof value!=='object')throw new Error('Search contract unavailable');
   const r=value as Record<string,unknown>;

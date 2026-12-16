@@ -1565,7 +1565,7 @@ export async function searchStaffRecordPage(domain:StaffSearchDomain,query:strin
     qs.set('exact',options.exact);
   }
   if(options.cursor)qs.set('cursor',options.cursor);
-  const endpoint=domain==='invoice'?INVOICE_BASE:WA_BIZ_BASE+'/flow-submissions';
+  const endpoint=domain==='invoice'?INVOICE_BASE:domain==='contact'?API_BASE+'/contacts/search':domain==='order'?ORDERS_BASE:domain==='link'?API_BASE+'/links':WA_BIZ_BASE+'/flow-submissions';
   const result=await apiCallResult<unknown>(endpoint+'?'+qs.toString(),{signal:options.signal},0,8000,false);
   if(!result.ok)return result;
   try{return {ok:true,data:parseStaffRecordPage(result.data,domain)};}catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable',url:'',retryable:true,at:Date.now()}};}

@@ -11,6 +11,9 @@
 import type { StaffRecordPage, StaffSearchDomain } from './staffRecordSearchContract';
 import { SearchSourceError, type SourcePage } from './searchCoordinator';
 export const EXACT_FIELDS = {
+  contact: [], // canonical phone lookup is handled by the contact route itself
+  order: ['orderId', 'shortId', 'customerPhone'],
+  link: ['shortCode'],
   invoice: ['invoiceId', 'referenceId'],
   submission: ['submissionId', 'submissionNumber', 'orderId', 'phone'],
 } as const;
@@ -29,13 +32,14 @@ export function exactLookups(domain: StaffSearchDomain, rawQuery: string): { fie
   if (query.length < 2 || query.length > 120) return [];
   const out: { field: ExactField; value: string }[] = [];
   const compact = query.replace(/[\s()-]/g, '');
-  if (domain === 'submission' && PHONE_LIKE.test(compact)) {
+  if (domain === 'link') return /^[A-Za-z0-9_-]{2,64}$/.test(query) ? [{ field: 'shortCode', value: query }] : [];
+  if ((domain === 'submission' || domain === 'order') && PHONE_LIKE.test(compact)) {
     const digits = compact.replace(/^\+/, '');
     // A bare number is a phone, not a key: at most two indexed phone lookups.
-    for (const value of compact.startsWith('+') ? [compact] : [digits, '+' + digits]) out.push({ field: 'phone', value });
+    for (const value of compact.startsWith('+') ? [compact] : [digits, '+' + digits]) out.push({ field: domain === 'order' ? 'customerPhone' : 'phone', value });
     return out;
   }
-  if (KEY_LIKE.test(query)) for (const field of EXACT_FIELDS[domain]) if (field !== 'phone') out.push({ field, value: query });
+  if (KEY_LIKE.test(query)) for (const field of EXACT_FIELDS[domain]) if (field !== 'phone' && field !== 'customerPhone') out.push({ field, value: query });
   return out;
 }
 const restrictedKind = (failure: Failure) => failure.kind === 'forbidden' || failure.kind === 'unauthenticated';
@@ -44,7 +48,7 @@ export async function staffQuickSearchPage(
   fetchPage: StaffPageFetcher, domain: StaffSearchDomain, query: string,
   continuation: StaffContinuation | null, signal: AbortSignal, limit = 8,
 ): Promise<SourcePage<Record<string, string>, StaffContinuation>> {
-  const key = domain === 'invoice' ? 'invoiceId' : 'submissionId';
+  const key = domain === 'invoice' ? 'invoiceId' : domain === 'contact' ? 'id' : domain === 'order' ? 'orderId' : domain === 'link' ? 'shortCode' : 'submissionId';
   const scan = async (cursor: string | null) => {
     const result = await fetchPage(domain, query, { limit, signal, ...(cursor ? { cursor } : {}) });
     if (!result.ok) throw new SearchSourceError(result.failure.kind, result.failure.retryable !== false);

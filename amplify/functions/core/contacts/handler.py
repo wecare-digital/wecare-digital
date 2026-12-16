@@ -1097,9 +1097,18 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
     existing phone-index resolver first. Name/email/tag search keeps the broader bounded result
     contract and the frontend still ignores stale requests.
     """
+    bounded = 'searchMode' in params
+    if bounded:
+        from lambda_utils import staff_record_search
+        try:
+            _, limit, cursor = staff_record_search.contact_search_parameters(params)
+        except ValueError:
+            return cors_response(400, {'error': 'Invalid contact search parameters'}, origin)
+    else:
+        limit = min(int(params.get('limit', DEFAULT_SEARCH_LIMIT)), MAX_SEARCH_LIMIT)
+        cursor = None
     query_raw = (params.get('q') or '').strip()
     query = query_raw.lower()
-    limit = min(int(params.get('limit', DEFAULT_SEARCH_LIMIT)), MAX_SEARCH_LIMIT)
     table = dynamodb.Table(CONTACTS_TABLE)
 
     # Search-only phone detection. We never infer a country code here; a caller can paste the
@@ -1108,7 +1117,7 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
     # to the wrong customer merely because a national number happened to be 10 digits.
     digits_only = re.sub(r'\D+', '', query_raw)
     phone_shaped = bool(query_raw) and bool(re.fullmatch(r'[+0-9() .-]+', query_raw))
-    if phone_shaped and 7 <= len(digits_only) <= 15:
+    if cursor is None and phone_shaped and 7 <= len(digits_only) <= 15:
         try:
             exact = contact_store.find_by_phone(table, query_raw)
         except contact_store.IdentityConflict:
@@ -1117,6 +1126,8 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
                 'errorCode': 'CONTACT_IDENTITY_CONFLICT',
             }, origin)
         if exact:
+            if bounded:
+                return cors_response(200, staff_record_search.contact_exact_result(exact), origin)
             contact = _from_dynamo(exact)
             log_event(logger, 'contacts_search', query='phone_exact', count=1,
                       requestId=request_id)
@@ -1128,6 +1139,8 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
         # A country-coded full number that has no exact owner is a definitive miss. Do not
         # fall through to a full-table substring scan.
         if query_raw.startswith('+') or query_raw.startswith('00') or len(digits_only) >= 11:
+            if bounded:
+                return cors_response(200, staff_record_search.contact_exact_result(), origin)
             log_event(logger, 'contacts_search', query='phone_exact', count=0,
                       requestId=request_id)
             return cors_response(200, {
@@ -1135,6 +1148,9 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
                 'count': 0,
                 'matchMode': 'phone_exact',
             }, origin)
+
+    if bounded:
+        return cors_response(200, staff_record_search.contact_text_page(table, params, _active_contact_filter(), _matches), origin)
 
     filt = _active_contact_filter()
     scan_kwargs: Dict[str, Any] = {'FilterExpression': filt}

@@ -173,6 +173,8 @@ assert.doesNotMatch(toolbar, /<button[\s>]/, 'FilterToolbar uses the shared Butt
 const queryTable = read('src/components/ui/QueryTable.tsx');
 assert.ok(has(queryTable, 'describeCoverage(') && has(queryTable, 'buildCsvExport(') && has(queryTable, 'exportDenied('));
 assert.ok(has(queryTable, "role={exportNote.kind === 'alert' ? 'alert' : 'status'}"));
+assert.ok(has(queryTable, 'const selectedCount = selectedRows.length;'), 'selection exports count only matching loaded rows');
+assert.ok(has(queryTable, "summary.complete ? 'No records' : 'No records in the loaded data'"), 'partial empty data has explicit scope');
 assert.ok(has(queryTable, 'onExported?.(built.manifest)'), 'the manifest, not row data, goes to the audit callback');
 assert.doesNotMatch(queryTable, /<button[\s>]/);
 const index = read('src/components/ui/index.ts');
