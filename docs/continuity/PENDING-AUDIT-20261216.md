@@ -84,3 +84,10 @@ Only 9 per-project evidence records exist: 2 PASS (WEC-00 and WEC-32, both exact
 | #3416 | **open** | Preserve search continuation and handle unconfirmed invoice writes safely (`qa/foundation-recovery-1551`) |
 
 No open PR for accessibility or overlays exists; the overlay work (#3411) is merged, and Cloud QA does not exercise it (section 1).
+
+
+## Subsequent exact source-to-live IAM verification — 16 Dec 2026
+
+Reviewed the overlapping #3431/#3432 manifest changes against the current main revision and read the five deployed scoped-role inline policies. All five complete policy documents exactly match the corrected manifest: notification-worker (15 statements), outbound-whatsapp (18), partner-onboarding (14), whatsapp-voice (14) and whatsapp-calling (16). The source correction removes `sqs:ChangeMessageVisibility` from notification-worker and Transcribe/Translate/transcription-prefix grants from whatsapp-voice, which were already removed from live policies; it does not enable dormant transcribe or alter IAM. Retain the current F003 signer-trust blocker and existing rollback principals. No invocation or permission mutation performed.
+
+Preview review: 50 Amplify branches, exactly one production and 49 DEVELOPMENT. 43 previews have auto-build disabled; six previews have it enabled (docs/validation-evidence-step, fix/inbox-header-contact-phone, fix/v18-bounded-continuation-and-fixture, fix/v18-search-coverage-acceptance, qa/foundation-recovery-1551, security/scoped-roles-data-tools). These are retention-review candidates, not proved deletable; no preview deletion or release-gate change. Prefer one reviewed integration release at a time, pin exact candidate QA and exact deployed QA, and avoid overlapping production releases, redundant builds and destructive cleanup.

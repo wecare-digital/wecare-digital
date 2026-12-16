@@ -744,7 +744,7 @@ MANIFEST: dict[str, dict] = {
                       f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-rcs-send:live",
                       f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-sms-aws:live"]},
         {"Sid": "NotificationQueueConsume", "Effect": "Allow",
-         "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ChangeMessageVisibility"],
+         "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"],
          "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-notification-queue"},
         {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
          "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
@@ -919,15 +919,14 @@ MANIFEST: dict[str, dict] = {
     # WhatsAppOutboundTable GetItem/PutItem/UpdateItem (audio send record, transcription writeback);
     # WhatsAppInboundTable GetItem/UpdateItem (transcription lookup/writeback); MessagesTable UpdateItem
     # (transcription on the unified row); SystemConfigTable GetItem/PutItem (language-config); ContactsTable
-    # GetItem. Meta token secret read (default key). Polly SynthesizeSpeech, Transcribe Start/GetTranscriptionJob
-    # and Translate TranslateText support no resource-level permission. Transcribe reads the input object
-    # and writes its JSON result with THIS role's S3 permissions (no DataAccessRoleArn is passed), so the
-    # role needs GetObject on the whatsapp tree and PutObject on whatsapp/transcriptions/. S3 wecare-digital-get:
-    # PutObject voice/ (TTS mp3, base64 recording) and transcriptions/; GetObject whatsapp/* (send existing
-    # audio, transcription input and result); DeleteObject transcriptions/ only (result cleanup). The legacy
-    # o/stack/whatsapp-media/incoming/ tree holds no objects. Async OnFailure -> existing failure queue.
-    # No SQS consume, SNS, SES, Lambda invoke, VPC, mapping. Transcribe has never run in this account
-    # (empty job history), so its S3 path is covered by simulation only.
+    # GetItem. Meta token secret read (default key). Polly SynthesizeSpeech has no resource-level permission.
+    # S3 wecare-digital-get: PutObject voice/ (TTS mp3, base64 recording); GetObject whatsapp/* (send existing
+    # audio). The legacy o/stack/whatsapp-media/incoming/ tree holds no objects. Async OnFailure -> existing
+    # failure queue. The POST /transcribe route calls Transcribe and Translate, which the shared role never
+    # granted (Transcribe job history is empty), so that route fails today. It is deliberately NOT granted
+    # here: a migration must not switch on a dormant capability. Enabling it needs transcribe:Start/Get,
+    # translate:TranslateText and PutObject/GetObject/DeleteObject on whatsapp/transcriptions/, as a reviewed change.
+    # No SQS consume, SNS, SES, Lambda invoke, VPC, mapping.
     # Probe: unauthenticated API-shaped GET -> 401. Smoke: internal GET (method read from requestContext.http) /whatsapp-voice/logs?limit=1
     # (VoiceTable Scan, read-only) and GET /whatsapp-voice/voices (static list).
     "wecare-whatsapp-voice": {"statements": [
@@ -947,16 +946,11 @@ MANIFEST: dict[str, dict] = {
          "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
         {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
          "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
-        {"Sid": "SpeechAndLanguageServices", "Effect": "Allow",
-         "Action": ["polly:SynthesizeSpeech", "transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob",
-                    "translate:TranslateText"], "Resource": "*"},
-        {"Sid": "VoiceAndTranscriptWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
-         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/*",
-                      "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"]},
+        {"Sid": "SpeechSynthesis", "Effect": "Allow", "Action": ["polly:SynthesizeSpeech"], "Resource": "*"},
+        {"Sid": "VoiceWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/*"},
         {"Sid": "WhatsappMediaRead", "Effect": "Allow", "Action": ["s3:GetObject"],
          "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/*"},
-        {"Sid": "TranscriptCleanup", "Effect": "Allow", "Action": ["s3:DeleteObject"],
-         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"},
         {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
          "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
         STAFF_AUTH, XRAY], "probe": api_probe("/whatsapp-voice/logs"),
@@ -976,6 +970,8 @@ MANIFEST: dict[str, dict] = {
             ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
             ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
             ("sms-voice:SendVoiceMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
+            ("transcribe:StartTranscriptionJob", "*"), ("translate:TranslateText", "*"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/probe.json"),
             ("bedrock:InvokeModel", f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0"),
             ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
     # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 BK/KCIeo...). handler.py + lambda_utils
