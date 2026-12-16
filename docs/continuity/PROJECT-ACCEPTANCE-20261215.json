@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "commonReleaseEvidence": {
-    "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
-    "amplifyJob": 1538,
-    "cloudQaBuild": 46,
+    "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+    "amplifyJob": 1551,
+    "cloudQaBuild": 49,
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
     "isolatedFixtures": 209,
-    "scope": "Exact shared release smoke and isolated fixture suite PASS 2026-12-15 11:59 UTC. Not individual project certification.",
-    "backendRelease": 472,
-    "verifiedAt": "2026-12-15T11:59:12Z",
-    "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3",
+    "scope": "Exact shared release smoke and isolated fixtures passed. Browser smoke used anonymous GET/HEAD at 390px. No individual certification.",
+    "backendRelease": 485,
+    "verifiedAt": "2026-12-16T04:17:13Z",
+    "reference": "wecare-cloud-qa:2b2561db-282c-460a-b680-8cf601fd7b28",
     "scopedManifestFindings": {
       "high": 0,
       "critical": 0
     },
-    "completedAt": "2026-12-15T11:59:12.875Z"
+    "completedAt": "2026-12-16T04:17:13.853Z"
   },
   "projects": [
     {
@@ -37,7 +37,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Verify recovery against the retained release artifact"
     },
     {
       "id": "WEC-01",
@@ -56,8 +57,15 @@
           "scope": "Anonymous public browser smoke plus Home/Shop accessibility checks; device and interactive acceptance remain.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE / HTTP 200 at 390px"
         }
-      ]
+      ],
+      "nextAction": "Test Home keyboard navigation and zoom on physical devices"
     },
     {
       "id": "WEC-02",
@@ -78,7 +86,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Verify staff and customer OTP recovery with approved accounts"
     },
     {
       "id": "WEC-03",
@@ -98,7 +107,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Check redirect chains and canonical URLs across domains"
     },
     {
       "id": "WEC-04",
@@ -111,7 +121,8 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Keep deferred. Verify nested overlay focus return when resumed"
     },
     {
       "id": "WEC-05",
@@ -124,7 +135,8 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Verify ownership denials and isolate six remaining execution roles"
     },
     {
       "id": "WEC-06",
@@ -136,7 +148,15 @@
         "authorized-data"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /shop/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify product cards against authorized catalogue records"
     },
     {
       "id": "WEC-07",
@@ -158,7 +178,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Reconcile five captured payments before sandbox replay"
     },
     {
       "id": "WEC-08",
@@ -178,7 +199,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Verify authorized submission and recovery after timeout"
     },
     {
       "id": "WEC-09",
@@ -200,7 +222,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
+      ],
+      "nextAction": "Test cross-owner document denial and device recovery"
     },
     {
       "id": "WEC-10",
@@ -212,7 +235,15 @@
         "locale"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /aastha/panchang/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify localized dates and content in each supported locale"
     },
     {
       "id": "WEC-11",
@@ -226,7 +257,15 @@
         "units"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /atmos/mattercount/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify JWT access, units and source timestamps"
     },
     {
       "id": "WEC-12",
@@ -240,7 +279,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /atmos/nano-climate/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Test provider outage and stale reading labels on device"
     },
     {
       "id": "WEC-13",
@@ -254,7 +301,15 @@
         "export"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /bharat-search/indices/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Compare filtered exports with authorized source records"
     },
     {
       "id": "WEC-14",
@@ -267,7 +322,15 @@
         "recovery"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /dastavez/drafting/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify interrupted drafting recovery"
     },
     {
       "id": "WEC-15",
@@ -280,7 +343,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /elsewhere/visa/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Test authorized provider failures without booking"
     },
     {
       "id": "WEC-16",
@@ -293,7 +364,15 @@
         "sandbox"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /elsewhere/arogya-yatra/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Validate sandbox journey without initiating a real booking"
     },
     {
       "id": "WEC-17",
@@ -305,7 +384,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /hunar/kaushal/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify protected record access and empty states"
     },
     {
       "id": "WEC-18",
@@ -318,7 +405,15 @@
         "privacy"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /niji-setu/parichay/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify private ledger ownership boundaries"
     },
     {
       "id": "WEC-19",
@@ -330,7 +425,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /anew/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify authorized record workflow and validation"
     },
     {
       "id": "WEC-20",
@@ -343,7 +446,15 @@
         "provenance"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /udyam-bids/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify publication provenance and freshness"
     },
     {
       "id": "WEC-21",
@@ -356,7 +467,15 @@
         "sandbox"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /get-kosh/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Verify sandbox access and publication state"
     },
     {
       "id": "WEC-22",
@@ -369,7 +488,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /relay-os/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Check provider failure recovery with approved account"
     },
     {
       "id": "WEC-23",
@@ -381,7 +508,15 @@
         "provenance"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /expo-week/ HTTP 200 at 390px"
+        }
+      ],
+      "nextAction": "Validate event provenance and timestamps"
     },
     {
       "id": "WEC-24",
@@ -394,7 +529,8 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Keep deferred. Verify CRM record isolation when resumed"
     },
     {
       "id": "WEC-25",
@@ -407,7 +543,8 @@
         "approved-recipient"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Verify lifecycle only with approved recipient and test provider"
     },
     {
       "id": "WEC-26",
@@ -420,7 +557,8 @@
         "recovery"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Keep deferred. Verify interrupted task recovery when resumed"
     },
     {
       "id": "WEC-27",
@@ -433,7 +571,8 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Keep deferred. Verify staff permissions and mobile focus when resumed"
     },
     {
       "id": "WEC-28",
@@ -452,8 +591,15 @@
           "scope": "Registered public routes passed; individual articles explicitly excluded.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "c8cfdbd78342563075434ba2636732e4908070db",
+          "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /blog/ HTTP 200 at 390px"
         }
-      ]
+      ],
+      "nextAction": "Check individual article rendering and search keyboard navigation"
     },
     {
       "id": "WEC-29",
@@ -466,7 +612,8 @@
         "offline"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Test offline recovery and screen reader on physical device"
     },
     {
       "id": "WEC-30",
@@ -479,7 +626,8 @@
         "privacy"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Keep deferred. Verify mobile CRM privacy when resumed"
     },
     {
       "id": "WEC-31",
@@ -492,7 +640,8 @@
         "tool-cancellation"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [],
+      "nextAction": "Verify tool isolation and cancellation with approved credentials"
     },
     {
       "id": "WEC-32",
@@ -513,19 +662,8 @@
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
         }
-      ]
-    }
-  ],
-  "commonReleaseEvidenceHistory": [
-    {
-      "revision": "e2f1fc93c428ee0181975b7512225914c5c59904",
-      "amplifyJob": 1533,
-      "cloudQaBuild": 45,
-      "checks": "12/12",
-      "publicHttp": "39/39",
-      "anonymousBrowser": "38/38",
-      "isolatedFixtures": 209,
-      "scope": "Common exact-release smoke and isolated fixtures only; not individual project certification."
+      ],
+      "nextAction": "Complete authorized journeys and physical device acceptance"
     }
   ]
 }

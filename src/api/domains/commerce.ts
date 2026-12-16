@@ -313,7 +313,7 @@ export async function createInvoiceEngine ( request: CreateInvoiceEngineRequest 
 export type CreateInvoiceEngineResult =
   | { ok: true; invoice: CreateInvoiceEngineResponse }
   // `message` is the server's own sentence; '' when the body carried none.
-  | { ok: false; status: number | null; errorCode: string; retryable: boolean; message: string };
+  | { ok: false; status: number | null; errorCode: string; retryable: boolean; outcomeUnknown?: boolean; message: string };
 
 export async function createInvoiceEngineResult (
   request: CreateInvoiceEngineRequest,
@@ -328,7 +328,7 @@ export async function createInvoiceEngineResult (
   } catch ( error )
   {
     console.error( 'Invoice create request failed:', error instanceof Error ? error.name : 'Error' );
-    return { ok: false, status: null, errorCode: 'REQUEST_FAILED', retryable: true, message: '' };
+    return { ok: false, status: null, errorCode: 'REQUEST_FAILED', retryable: false, outcomeUnknown: true, message: '' };
   }
 
   let data: any = null;
@@ -345,12 +345,14 @@ export async function createInvoiceEngineResult (
   const error = text( data?.error ), detail = text( data?.detail );
   const message = ( error && detail ? `${ error.replace( /\.$/, '' ) }. ${ detail }` : error || detail )
     || text( data?.message );
+  const outcomeUnknown = response.status < 400 || response.status === 408 || ( response.status >= 500 && data?.retryable !== true );
 
   return {
     ok: false,
     status: response.status,
+    outcomeUnknown,
     errorCode: typeof data?.errorCode === 'string' && data.errorCode ? data.errorCode : 'CREATE_FAILED',
-    retryable: data?.retryable === true,
+    retryable: !outcomeUnknown && data?.retryable === true,
     message,
   };
 }
