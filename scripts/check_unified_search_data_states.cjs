@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { createRequire } = require('node:module');
 const esbuild = require('esbuild');
+const { has } = require('./lib/source_match.cjs');
 const req = createRequire(process.cwd() + '/package.json');
 const read = p => fs.readFileSync(p, 'utf8');
 function loadTs(path, mocks = {}) {
@@ -196,5 +197,65 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   assert.ok(read('src/components/Header.tsx').includes('localSearchState') && read('src/components/ws/WsShell.tsx').includes('localSearchState'));
   // The server mode itself is unchanged and stays fail-closed on the strict envelope.
   assert.ok(read('src/lib/staffRecordSearchContract.ts').includes("'staff-record-v1'"));
+  // 7. Staff server-search contract pins (role gate, query-bound cursor, projection, coverage, cancellation, writes).
+  {
+    const contract = loadTs('src/lib/staffRecordSearchContract.ts');
+    const inv = read('amplify/functions/payments/invoice-engine/handler.py');
+    const wa = read('amplify/functions/messaging/whatsapp-business-api/handler.py');
+    const srv = read('amplify/functions/shared/lambda_utils/staff_record_search.py');
+    const core = read('src/api/core.ts'), commerce = read('src/api/domains/commerce.ts');
+    const at = (src, needle) => { assert.ok(has(src, needle), 'missing: ' + needle); return src.indexOf(needle); };
+    // Role checks stay in front of the search branch; the helper itself performs no authentication.
+    assert.ok(at(inv, "required_role = 'Admin' if method in ('POST', 'PUT', 'DELETE') else 'Viewer'") < at(inv, 'return list_invoices(params, request_id)'), 'invoice role gate precedes search');
+    assert.ok(has(inv, "from lambda_utils.staff_record_search import search_page") && inv.split('staff_record_search import').length === 2, 'invoice search entered only from list_invoices');
+    assert.ok(has(wa, "OPERATOR_PATH_FRAGMENTS = ('/documents', '/flow-submissions'"), 'service-request search stays Operator-only');
+    assert.ok(at(wa, 'operator_denied = _require_operator(event, path)') < at(wa, 'return _list_flow_submissions(params)'), 'operator gate precedes submission search');
+    assert.ok(has(wa, "floor_role = 'Viewer' if str(method or '').upper() == 'GET' else 'Operator'") && wa.split('staff_record_search import').length === 2);
+    assert.ok(has(srv, 'Handlers MUST enforce their existing staff roles before calling this helper.'));
+    // Continuation is bound to domain + normalised query (and to the exact field), never a bare key.
+    for (const needle of ["hashlib.sha256((domain + '\\n' + query).encode())", "payload['q'] != fingerprint", "cursor_domain = domain + ':exact:' + field", "re.fullmatch(r'[A-Za-z0-9_-]+', raw)", 'len(raw) > 2048'])
+      assert.ok(has(srv, needle), 'cursor binding: ' + needle);
+    assert.ok(has(read('scripts/test_staff_record_search.py'), 'test_invalid_scope_query_limit_cursor_never_reads'));
+    // Display projection is an allow-list on both sides: server emits only these fields, client rejects any other.
+    for (const needle of ["('invoiceId', 'invoiceNumber', 'orderId', 'customerName', 'paymentStatus')", "('submissionId', 'submissionNumber', 'requestId', 'referenceId', 'subject',\n         'customerName', 'senderName', 'status')", 'for field in display_fields', 'for name in display_fields'])
+      assert.ok(has(srv, needle), 'projection: ' + needle);
+    assert.ok(!/records\.append\(item\)|matches\.append\(item\)/.test(srv), 'never emit the whole scanned item');
+    const ok = (extra = {}) => ({ searchContract: 'staff-record-v1', records: [], count: 0, coverage: 'complete', nextCursor: null, ...extra });
+    for (const field of ['customerPhone', 'customerEmail', 'paymentId', 'referenceId'])
+      assert.throws(() => contract.parseStaffRecordPage(ok({ records: [{ invoiceId: 'I', [field]: 'x' }], count: 1 }), 'invoice'), /Invalid search record/, 'invoice ' + field);
+    for (const field of ['phone', 'orderId', 'invoiceId', 'customerUuid', 'formData'])
+      assert.throws(() => contract.parseStaffRecordPage(ok({ records: [{ submissionId: 'S', [field]: 'x' }], count: 1 }), 'submission'), /Invalid search record/, 'submission ' + field);
+    // Coverage is explicit and consistent; a partial page without rows or a cursor is refused, never "complete".
+    for (const bad of [ok({ coverage: 'partial' }), ok({ coverage: 'partial', nextCursor: 'bad cursor' }), ok({ nextCursor: 'abc' }), ok({ coverage: undefined }), ok({ coverage: 'unknown' }), ok({ searchContract: 'v0' }), ok({ records: new Array(21).fill({ invoiceId: 'x' }), count: 21 })])
+      assert.throws(() => contract.parseStaffRecordPage(bad, 'invoice'), /Search contract unavailable/);
+    assert.equal(contract.parseStaffRecordPage(ok({ coverage: 'partial', nextCursor: 'abc_-9' }), 'invoice').coverage, 'partial');
+    // Never "no results" unless complete and successful: zero rows + partial/failed/refused/cancelled-by-failure are not empty.
+    const probe = async (run) => { const c = new SearchCoordinator([{ id: 'p', label: 'P', run }], x => x.id); c.start('qq'); await tick(5); return c.snapshot(); };
+    assert.equal((await probe(async () => ({ rows: [], coverage: 'complete', continuation: null }))).sources[0].state, 'empty');
+    const partialZero = await probe(async () => ({ rows: [], coverage: 'partial', continuation: { cursor: 'c' } }));
+    assert.notEqual(partialZero.sources[0].state, 'empty'); assert.equal(partialZero.sources[0].state, 'unavailable'); assert.equal(partialZero.sources[0].canContinue, true);
+    const failedProbe = await probe(async () => { throw new Error('boom'); });
+    assert.equal(failedProbe.sources[0].state, 'unavailable'); assert.equal(failedProbe.incomplete, true); assert.deepEqual(failedProbe.failedSourceIds, ['p']);
+    const modalSrc = read('src/components/SearchModal.tsx');
+    assert.ok(has(modalSrc, "coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records'"), 'partial coverage never renders as no results');
+    assert.ok(has(modalSrc, "partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' )"), 'failed source never renders as no results');
+    // A malformed or failed server answer is a failure kind, not an empty page.
+    assert.ok(has(commerce, "catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable'"));
+    assert.ok(has(srv, "'coverage': 'partial' if next_key else 'complete'"));
+    assert.ok(has(inv, "return _resp(503, {'error': 'Search unavailable'})") && has(wa, "return _resp(503, {'error': 'Search unavailable'})"), 'handler failure is 503, not an empty page');
+    // Cancellation: abort during exact lookups ends the search without the follow-up scan; the signal reaches fetch.
+    const ctl = new AbortController(), seen = [];
+    const abortingFetch = async (d, q, o) => { seen.push(o); if (o.exact) ctl.abort(); return page([]); };
+    await assert.rejects(quick.staffQuickSearchPage(abortingFetch, 'invoice', 'INV-001', null, ctl.signal), e => e.kind === 'cancelled' && e.retryable === false);
+    assert.ok(seen.length > 0 && seen.every(o => o.exact), 'no scan after cancellation');
+    assert.ok(seen.every(o => o.signal === ctl.signal), 'abort signal is forwarded to every request');
+    assert.ok(has(commerce, "apiCallResult<unknown>(endpoint+'?'+qs.toString(),{signal:options.signal},0,8000,false)"), 'search read: signal forwarded, no automatic retry');
+    // Unknown write outcome is surfaced once and never replayed automatically (no retry, no 401 resend, not marked retryable).
+    assert.ok(has(core, "const RETRY_SAFE_METHODS: ReadonlySet<string> = new Set( [ 'GET', 'HEAD' ] );"));
+    assert.ok(has(core, 'const outcomeUnknown = write && UNCERTAIN_WRITE_KINDS.has( kind );') && has(core, 'retryable: RETRYABLE_KINDS.has( kind ) && !outcomeUnknown,'));
+    assert.ok(has(core, "response.status === 401 && token && !isWriteMethod( request ) && !request.signal?.aborted"), 'writes are not resent after 401');
+    const coord = read('src/lib/searchCoordinator.ts');
+    assert.ok(has(coord, "if (!slot || slot.status !== 'failed' || !slot.failure?.retryable) return;"), 'only retryable failed reads are re-run');
+  }
   console.log('Unified search coordinator, exact-key quick search, record identity and data-state fixtures passed.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
