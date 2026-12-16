@@ -699,6 +699,354 @@ MANIFEST: dict[str, dict] = {
             ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
             ("secretsmanager:GetSecretValue",
              f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 tUy8bAGU...), not only the repo. handler.py +
+    # lambda_utils notifications/{worker,store,alerts,service,service_alert_transport,service_alerts,
+    # sinch_sms,...}, comms/notify, sinch_rcs, contact_store, message_store. No API/Cognito path (handler
+    # never calls require_auth), so no staff-pool grant. Shapes: SQS batch (mapping on :live is DISABLED and
+    # stays so; Lambda polls with this role, hence the queue consume grant), scheduled sweep, direct
+    # {"jobId"}, and async {"action":"alert"} (OnFailure -> wecare-async-failure-destinations-dlq, 2 retries).
+    # Worker job path: Deliveries GetItem+UpdateItem, Outbox UpdateItem + Query on status-availableAt-index,
+    # Attempts PutItem. The claim transaction (Events/Deliveries/Outbox PutItem) is only reached from
+    # service.process(), which handler.py never calls, so those Puts are NOT granted. Alert path: WebhookDedup
+    # Put/Update/Get/Delete (AlertStore), SSM /wecare/config/sms-dlt-india, secret wecare/sinch/sms, MessagesTable
+    # PutItem (message_store.put_message), ContactsTable GetItem + phone/bsuid index Query (service-alert RCS
+    # consent lookup). Sends go through other Lambdas: wecare-outbound-whatsapp:live, wecare-rcs-send:live,
+    # wecare-sms-aws:live. sinch_rcs also has a direct-API fallback that reads wecare/sinch/rcs. Both Sinch
+    # secrets use the default aws/secretsmanager key (no KMS grant). No S3, SNS, SES, pinpoint-sms-voice, DLQ-read.
+    # Probe: {"jobId": <nonexistent>} -> one Deliveries GetItem -> orphan_job 200, nothing sent or written.
+    # Smokes: {"action":"status"} (config only, 200) and an unrecognised event (400, no AWS call).
+    "wecare-notification-worker": {"statements": [
+        {"Sid": "DeliveryRecords", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationDeliveries"},
+        {"Sid": "OutboxLeaseAndRelease", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationOutbox"},
+        {"Sid": "OutboxSweepIndex", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationOutbox/index/status-availableAt-index"},
+        {"Sid": "AttemptAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationAttempts"},
+        {"Sid": "AlertClaims", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WebhookDedup"},
+        {"Sid": "SmsMessageRecord", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "ContactLookup", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
+        {"Sid": "ContactLookupIndexes", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": [f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable/index/phone-index",
+                      f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable/index/bsuid-index"]},
+        {"Sid": "SmsTemplateConfig", "Effect": "Allow", "Action": ["ssm:GetParameter"],
+         "Resource": f"arn:aws:ssm:{REGION}:{ACCOUNT}:parameter/wecare/config/sms-dlt-india"},
+        {"Sid": "SinchCredentialsReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": [f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/sms-H7xm3S",
+                      f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"]},
+        {"Sid": "ExistingSenderFunctions", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": [f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live",
+                      f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-rcs-send:live",
+                      f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-sms-aws:live"]},
+        {"Sid": "NotificationQueueConsume", "Effect": "Allow",
+         "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ChangeMessageVisibility"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-notification-queue"},
+        {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
+        XRAY],
+        "probe": {"jobId": "iam-probe-nonexistent-job"}, "probe_expect": (200,),
+        "smoke": [{"event": {"action": "status"}, "status": 200},
+                  {"event": {"iam_probe": True}, "status": 400}],
+        "must_deny": [
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationOutbox"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationDeliveries"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-NotificationDeliveries"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("sms-voice:SendTextMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-notification-queue"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 mqaJWj5Z...). handler.py (4,726 lines) + lambda_utils
+    # middleware/message_store/contact_store/identity_claims/live_smoke/direct_send/payment_readiness/
+    # notifications.alerts (producer only)/ecommerce helpers. The ecommerce modules (order_keys,
+    # wa_payment_request, business_identity, checkout_pricing, default_coupon, wa_order_status) are imported
+    # for pure helpers only: the handler passes them no table, so no Orders/Payments/Invoices/PaymentAttempts
+    # grant exists. Tables: WhatsAppOutboundTable GetItem/PutItem/UpdateItem (send claim, final row);
+    # MessagesTable PutItem (put_message); ContactsTable GetItem, Scan (contactId fallback), PutItem
+    # (conditional create), UpdateItem, Query on phone-index only (find_by_phone; bsuid lookup is never
+    # called); IdentityClaimsTable GetItem/UpdateItem/DeleteItem (aws/dynamodb key, no KMS grant);
+    # RateLimitTable Get/Put/Update; SystemConfigTable GetItem (whatsapp_auto_thumb); WhatsAppInboundTable
+    # GetItem + Query on senderPhone-status-index (typing-indicator wamid). Meta token secret read (default
+    # key). S3 wecare-digital-get: GetObject (head_object/get_object of a caller-named key) under the
+    # whatsapp tree and customer invoice images (same read scope as messages-read; those are the only
+    # callers' prefixes: staff uploads, wa-tpl assets, invoice-engine PNG/PDF); PutObject only under
+    # whatsapp/outgoing/ (base64 upload and presigned PUT) and whatsapp/wa-tpl/ (presigned POST for reusable
+    # assets). Lambda invoke: wecare-whatsapp-business-api:live (payment readiness reads) and
+    # wecare-notification-worker:live (async alert producer). cloudwatch:PutMetricData restricted to
+    # namespace WECARE.DIGITAL. Async OnFailure -> wecare-async-failure-destinations-dlq. Staff-pool auth
+    # (ADMIN_MFA_REQUIRED=true). No SES/SNS/SQS-consume/Cognito-write/Bedrock/Textract; the checkout
+    # payment-template path calls Meta over HTTPS only.
+    # Probe: unauthenticated API-shaped POST -> 401 from require_auth before any lookup or send.
+    # Smoke: an internal {"action":"getUploadUrl"} request (skips auth by design) returns a presigned
+    # PUT for a never-used key under outgoing/: signs with the role credentials, no S3 call, no send, no write.
+    "wecare-outbound-whatsapp": {"statements": [
+        {"Sid": "OutboundMessageRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"},
+        {"Sid": "UnifiedMessageWrite", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "ContactRecords", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
+        {"Sid": "ContactPhoneIndex", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable/index/phone-index"},
+        {"Sid": "IdentityClaims", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-IdentityClaimsTable"},
+        {"Sid": "SendRateLimit", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
+        {"Sid": "AutoThumbConfigRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "InboundWindowRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppInboundTable"},
+        {"Sid": "InboundSenderIndex", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppInboundTable/index/senderPhone-status-index"},
+        {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
+        {"Sid": "MediaRead", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/*",
+                      "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/*"]},
+        {"Sid": "OutgoingAndTemplateAssetWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/*",
+                      "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/wa-tpl/*"]},
+        {"Sid": "ExistingInvokeTargets", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": [f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-whatsapp-business-api:live",
+                      f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-notification-worker:live"]},
+        {"Sid": "DeliveryMetrics", "Effect": "Allow", "Action": ["cloudwatch:PutMetricData"], "Resource": "*",
+         "Condition": {"StringEquals": {"cloudwatch:namespace": "WECARE.DIGITAL"}}},
+        {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/whatsapp/send"),
+        "smoke": {"event": {"body": json.dumps({"action": "getUploadUrl", "mediaType": "image/png",
+                                                 "filename": "iam-probe.png"})}, "status": 200},
+        "must_deny": [
+            ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-InvoicesTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppInboundTable"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/probe"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/drop-docs/probe"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-rcs-send:live"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
+            ("ses:SendEmail", f"arn:aws:ses:{REGION}:{ACCOUNT}:identity/wecare.digital"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 U4bcIgi0...). handler.py + lambda_utils
+    # partner_billing/partner_tokens/audit/rate_limit/middleware/ecommerce.order_keys (top-up intent only).
+    # No Lambda invoke, S3, SQS, SES, DLQ, async destination, event-source mapping or VPC. Tables:
+    # SystemConfigTable GetItem/PutItem (conditional tenant create, disconnect rewrite) + Scan (tenant
+    # list; partner_tokens.list_tenants); PartnerWallet Get/Put/Update + Scan (wallet suspend, top-up,
+    # settings, list); PartnerLedger Put + Query (no index); AuditLogsTable PutItem; RateLimitTable
+    # UpdateItem (public signup throttle); CommerceKeys Put/Get/Update (allocate_payment_reference +
+    # reserve_topup_intent claim rows, bind_topup_payment_link update; no delete); MessagesTable Query on
+    # partnerWabaId-index only (the bounded-Scan fallback runs only if that index is missing, and the index
+    # is ACTIVE, so no Scan grant). SNS Publish to the one alert topic (default key, no KMS grant). Secrets:
+    # Meta token (app secret for appsecret_proof), wecare/razorpay/api (payment-link creation), and the
+    # wecare/partners/* namespace (GetSecretValue for partner_tokens, CreateSecret for create-only token
+    # storage; the refresh job owns PutSecretValue, so it is not granted here). All three use the default
+    # key. Staff pool: AdminGetUser/AdminListGroupsForUser (middleware, partner-login check) and
+    # AdminDisableUser (disconnect, guarded in code to a Partner-only login bound to that WABA).
+    # Probe: unauthenticated API-shaped GET /partners/me -> 401 from require_auth. Smoke: internal
+    # GET /partners/tenants (no requestContext skips auth) runs one SystemConfigTable Scan and filters to
+    # the caller's own (absent) WABA, so it returns an empty list: read-only, nothing sent or written.
+    # Not exercised (provider/payment side effects): embedded-signup, top-up, send, disconnect, charge.
+    "wecare-partner-onboarding": {"statements": [
+        {"Sid": "SystemConfigRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "PartnerWallet", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerWallet"},
+        {"Sid": "PartnerLedger", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"},
+        {"Sid": "SignupRateLimit", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
+        {"Sid": "TopupIntentRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-CommerceKeys"},
+        {"Sid": "PartnerMessagesIndex", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable/index/partnerWabaId-index"},
+        {"Sid": "WalletAlertTopic", "Effect": "Allow", "Action": ["sns:Publish"],
+         "Resource": f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital"},
+        {"Sid": "ApplicationSecretsReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": [f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3",
+                      f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay/api-vaHEaM"]},
+        {"Sid": "TenantCredentialNamespace", "Effect": "Allow",
+         "Action": ["secretsmanager:GetSecretValue", "secretsmanager:CreateSecret"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/*"},
+        {"Sid": "PartnerLoginDisable", "Effect": "Allow", "Action": ["cognito-idp:AdminDisableUser"],
+         "Resource": STAFF_POOL},
+        STAFF_AUTH, XRAY], "probe": api_probe("/partners/me"),
+        "smoke": {"event": {"httpMethod": "GET", "path": "/partners/tenants"}, "status": 200},
+        "must_deny": [
+            ("secretsmanager:PutSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/probe-AbCdEf"),
+            ("secretsmanager:DeleteSecret", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/probe-AbCdEf"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay-webhook-AbCdEf"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-CommerceKeys"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerWallet"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("cognito-idp:AdminDisableUser", "arn:aws:cognito-idp:us-east-1:775261844268:userpool/us-east-1_46ULYuukt"),
+            ("cognito-idp:AdminCreateUser", STAFF_POOL),
+            ("cognito-idp:AdminDeleteUser", STAFF_POOL),
+            ("cognito-idp:AdminAddUserToGroup", STAFF_POOL),
+            ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 uiGthkhm...). handler.py + lambda_utils
+    # media_paths/middleware/response/validation/privacy/logging (rate_limit is imported by the package
+    # __init__ but never called). Every route needs auth (Admin for POST/PUT/DELETE); internal invokes skip
+    # it as everywhere else. Tables: WhatsAppVoiceTable Scan/PutItem/BatchWriteItem (call logs, clear-logs);
+    # WhatsAppOutboundTable GetItem/PutItem/UpdateItem (audio send record, transcription writeback);
+    # WhatsAppInboundTable GetItem/UpdateItem (transcription lookup/writeback); MessagesTable UpdateItem
+    # (transcription on the unified row); SystemConfigTable GetItem/PutItem (language-config); ContactsTable
+    # GetItem. Meta token secret read (default key). Polly SynthesizeSpeech, Transcribe Start/GetTranscriptionJob
+    # and Translate TranslateText support no resource-level permission. Transcribe reads the input object
+    # and writes its JSON result with THIS role's S3 permissions (no DataAccessRoleArn is passed), so the
+    # role needs GetObject on the whatsapp tree and PutObject on whatsapp/transcriptions/. S3 wecare-digital-get:
+    # PutObject voice/ (TTS mp3, base64 recording) and transcriptions/; GetObject whatsapp/* (send existing
+    # audio, transcription input and result); DeleteObject transcriptions/ only (result cleanup). The legacy
+    # o/stack/whatsapp-media/incoming/ tree holds no objects. Async OnFailure -> existing failure queue.
+    # No SQS consume, SNS, SES, Lambda invoke, VPC, mapping. Transcribe has never run in this account
+    # (empty job history), so its S3 path is covered by simulation only.
+    # Probe: unauthenticated API-shaped GET -> 401. Smoke: internal GET (method read from requestContext.http) /whatsapp-voice/logs?limit=1
+    # (VoiceTable Scan, read-only) and GET /whatsapp-voice/voices (static list).
+    "wecare-whatsapp-voice": {"statements": [
+        {"Sid": "VoiceLogRows", "Effect": "Allow",
+         "Action": ["dynamodb:Scan", "dynamodb:PutItem", "dynamodb:BatchWriteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppVoiceTable"},
+        {"Sid": "OutboundMessageRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"},
+        {"Sid": "InboundTranscriptionRows", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppInboundTable"},
+        {"Sid": "UnifiedTranscriptionWriteback", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "VoiceLanguageConfig", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "ContactRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
+        {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
+        {"Sid": "SpeechAndLanguageServices", "Effect": "Allow",
+         "Action": ["polly:SynthesizeSpeech", "transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob",
+                    "translate:TranslateText"], "Resource": "*"},
+        {"Sid": "VoiceAndTranscriptWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/*",
+                      "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"]},
+        {"Sid": "WhatsappMediaRead", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/*"},
+        {"Sid": "TranscriptCleanup", "Effect": "Allow", "Action": ["s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"},
+        {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/whatsapp-voice/logs"),
+        "smoke": [{"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/logs",
+                             "queryStringParameters": {"limit": "1"}}, "status": 200},
+                  {"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/voices"},
+                   "status": 200}],
+        "must_deny": [
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppVoiceTable"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/probe.ogg"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/probe.mp3"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("sms-voice:SendVoiceMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
+            ("bedrock:InvokeModel", f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 BK/KCIeo...). handler.py + lambda_utils
+    # audit/message_store/webhook_dedup/wa_internal_event/media_paths/middleware/notifications.alerts
+    # (producer only). Shapes: public Meta webhook (GET verify, signed POST), Admin routes (config, logs,
+    # active, reject/hangup, outbound, clear-logs), and internal {"action": post_call_sip|cert_check} from the
+    # Asterisk box. Tables: WhatsAppCallingTable Put/Update/Scan/BatchWrite + Query on callId-index;
+    # SystemConfigTable GetItem/PutItem; ContactsTable Query on phone-index (contact lookup); WebhookDedup
+    # PutItem (webhook_dedup.claim_event only); MessagesTable PutItem (put_call_breadcrumb); AuditLogsTable
+    # PutItem. Meta token secret (tokens, app secrets and webhook verify token live in it; default key).
+    # Lambda invoke: wecare-inbound-whatsapp:live (async forward of non-call webhooks) and
+    # wecare-notification-worker:live (async alert producer). SQS SendMessage to the inbound DLQ (parking a
+    # webhook that could not be forwarded; no consume). Polly SynthesizeSpeech (no resource-level permission)
+    # + S3 PutObject under whatsapp/whatsapp-calling/ for the IVR greeting mp3. cloudwatch:PutMetricData
+    # restricted to namespace Wecare/SIP (cert expiry). No Transcribe/Bedrock/SNS/SES, DLQ, async
+    # destination or event-source mapping. No S3 read (the IVR URL is served through the CDN).
+    # Probe: Meta verify with an invalid token (public route) -> 403, and it only reaches 403 after the
+    # Meta secret is read, so it proves GetSecretValue. Smoke: unauthenticated Admin route -> 401.
+    # Not exercised: signed webhook POST, outbound, reject/hangup, post_call_sip, cert_check, clear-logs.
+    "wecare-whatsapp-calling": {"statements": [
+        {"Sid": "CallLogRows", "Effect": "Allow",
+         "Action": ["dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan", "dynamodb:BatchWriteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable"},
+        {"Sid": "CallLogByCallId", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable/index/callId-index"},
+        {"Sid": "CallingConfig", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "ContactPhoneLookup", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable/index/phone-index"},
+        {"Sid": "WebhookClaims", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WebhookDedup"},
+        {"Sid": "CallBreadcrumb", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"},
+        {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
+        {"Sid": "ExistingInvokeTargets", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": [f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-inbound-whatsapp:live",
+                      f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-notification-worker:live"]},
+        {"Sid": "ParkFailedForward", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"},
+        {"Sid": "IvrSpeech", "Effect": "Allow", "Action": ["polly:SynthesizeSpeech"], "Resource": "*"},
+        {"Sid": "IvrGreetingWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/whatsapp-calling/*"},
+        {"Sid": "SipCertMetric", "Effect": "Allow", "Action": ["cloudwatch:PutMetricData"], "Resource": "*",
+         "Condition": {"StringEquals": {"cloudwatch:namespace": "Wecare/SIP"}}},
+        STAFF_AUTH, XRAY],
+        "probe": {"httpMethod": "GET", "path": "/whatsapp", "headers": {},
+                  "queryStringParameters": {"hub.mode": "subscribe", "hub.verify_token": "iam-probe-invalid",
+                                            "hub.challenge": "iam-probe"},
+                  "requestContext": {"apiId": "zllr9lrg7j", "domainName": "probe.invalid",
+                                     "http": {"method": "GET", "sourceIp": "192.0.2.1", "path": "/whatsapp"}}},
+        "smoke": {"event": api_probe("/whatsapp/config"), "status": 401},
+        "must_deny": [
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable"),
+            ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WebhookDedup"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/probe"),
+            ("sqs:ReceiveMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"),
+            ("sqs:DeleteMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-rcs-send:live"),
+            ("transcribe:StartTranscriptionJob", "*"),
+            ("cloudwatch:PutMetricData", "*", [{"ContextKeyName": "cloudwatch:namespace",
+                                                "ContextKeyValues": ["Other/Namespace"], "ContextKeyType": "string"}]),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
+            ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital")]},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
@@ -1367,6 +1715,11 @@ def apply(fn: str, arn: str) -> None:
     latest = lam.get_function_configuration(FunctionName=fn)
     if latest["CodeSha256"] != before["CodeSha256"]:
         raise RuntimeError(f"{fn}: $LATEST code differs from :live; release it first")
+    # Conditional precondition: remember the alias revision and refuse to move it if anything else
+    # (another session, a deploy) changed `live` while the candidate was being built and probed.
+    alias_before = lam.get_alias(FunctionName=fn, Name="live")
+    if alias_before["FunctionVersion"] != before["Version"]:
+        raise RuntimeError(f"{fn}: alias moved during preparation; refusing")
     wait_role_usable(fn, arn)
     published = lam.publish_version(FunctionName=fn, CodeSha256=before["CodeSha256"],
                                     Description=f"Scoped role {role_name(fn)}; code unchanged")
@@ -1396,7 +1749,8 @@ def apply(fn: str, arn: str) -> None:
                 or b"AccessDenied" in out_raw or b"not authorized" in out_raw):
             raise RuntimeError(f"{fn} v{version} smoke failed: {out.get('FunctionError')} {str(out_body)[:120]}")
         print(f"  smoke ok: status {out_body.get('statusCode')}")
-    lam.update_alias(FunctionName=fn, Name="live", FunctionVersion=version)
+    lam.update_alias(FunctionName=fn, Name="live", FunctionVersion=version,
+                     RevisionId=alias_before["RevisionId"])
     after = live(fn)
     assert after["Version"] == version and after["Role"] == arn and after["CodeSha256"] == before["CodeSha256"]
     print(f"  {fn}: live v{before['Version']} -> v{version}, role {role_name(fn)}, "
