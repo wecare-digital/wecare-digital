@@ -218,7 +218,7 @@ const CREATE_NOT_CONFIRMED = 'Check Invoices before creating another.';
 const describeCreateFailure = ( result: Extract<CreateInvoiceEngineResult, { ok: false }> ): string => {
   const { status, message, retryable } = result;
   if ( status === null ) return `Creation was not confirmed. ${ CREATE_NOT_CONFIRMED }`;
-  if ( status < 400 || ( status >= 500 && !retryable ) ) {
+  if ( result.outcomeUnknown || status < 400 || ( status >= 500 && !retryable ) ) {
     return `Creation was not confirmed (status ${ status }). ${ CREATE_NOT_CONFIRMED }`;
   }
   const said = message ? `: ${ message.replace( /\.$/, '' ) }` : '';
