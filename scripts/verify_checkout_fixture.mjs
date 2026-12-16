@@ -967,7 +967,7 @@ async function verifyPaidRequestJourney(amendment = false) {
       assert.equal(formStyle.bodySize, '22px','Request panel uses the approved 390px narrative scale');
       assert.ok(Math.abs(parseFloat(formStyle.sectionSize)-31.2)<0.06,'Request section uses the approved 390px section scale: '+formStyle.sectionSize);
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).borderRadius), '13px');
-      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '20px','Request CTA uses the approved 390px action scale');
+      assert.equal(await payButton.evaluate(el => getComputedStyle(el).fontSize), '18px','Request CTA uses the approved 390px action scale (--public-enlarged-cta-size)');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(209, 244, 112)');
       assert.equal(await payButton.evaluate(el => getComputedStyle(el).color), 'rgb(26, 58, 42)');
       assert.ok(await payButton.evaluate(el => el.getBoundingClientRect().height >= 54));
@@ -979,28 +979,44 @@ async function verifyPaidRequestJourney(amendment = false) {
       const fields = [form.getByRole('textbox', { name: noteLabel })];
       if (amendment) fields.push(form.getByRole('textbox', { name: 'Existing request' }));
       for (const field of fields) {
-        // V4+ integrated label/value field: the wrapper owns focus, not the
-        // borderless input. Preserve the strict visible focus and geometry check.
-        const wrapper=field.locator('..');
-        assert.notEqual(await wrapper.getAttribute('data-public-integrated-field'),null,service+' field must use shared integrated wrapper');
-        assert.equal(await wrapper.locator('label').getAttribute('for'),await field.getAttribute('id'));
-        const before=await field.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {width:r.width,height:r.height,wrapperWidth:p.width,wrapperHeight:p.height};});
+        // Shared V4 integrated field (see verify_public_design_reference.mjs): the
+        // [data-public-integrated-field] frame owns fill and focus ring; the native
+        // control is transparent, has no inner perimeter and shows the growing underline.
+        assert.equal(await field.evaluate(el => el.parentElement.matches('.public-outlined-field[data-public-integrated-field]')), true, 'Request field sits in the shared integrated frame');
+        const frameStyle = el => {
+          const w = el.closest('[data-public-integrated-field]'), s = getComputedStyle(el), f = getComputedStyle(w), l = getComputedStyle(w.querySelector('label')), r = el.getBoundingClientRect();
+          return { widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth], font:s.fontSize, bg:s.backgroundColor, shadow:s.boxShadow, outline:s.outlineStyle, image:s.backgroundImage, size:s.backgroundSize, width:r.width, height:r.height,
+            frameWidths:[f.borderTopWidth,f.borderRightWidth,f.borderBottomWidth,f.borderLeftWidth], frameBg:f.backgroundColor, frameRadius:f.borderTopLeftRadius, frameShadow:f.boxShadow, frameOutline:f.outlineStyle, frameOutlineWidth:f.outlineWidth, frameOutlineColor:f.outlineColor, labelBg:l.backgroundColor };
+        };
+        const geometry = await field.evaluate(el => ({ width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height }));
         await field.focus();
-        await page.waitForFunction(el=>{const s=getComputedStyle(el.parentElement),l=getComputedStyle(el.parentElement.querySelector('label'));return document.activeElement===el&&s.outlineStyle==='solid'&&s.outlineWidth==='2px'&&s.outlineColor==='rgb(209, 244, 112)'&&s.backgroundColor==='rgb(235, 245, 210)'&&l.backgroundColor==='rgb(209, 244, 112)';},await field.elementHandle(),{timeout:5000})
-          .catch(error=>{throw new Error(service+' integrated field focus: '+error.message);});
-        const focused=await field.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return {widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],font:s.fontSize,bg:s.backgroundColor,shadow:s.boxShadow,outline:s.outlineStyle,image:s.backgroundImage,width:r.width,height:r.height,wrapperWidth:p.width,wrapperHeight:p.height};});
-        assert.deepEqual(focused.widths,['0px','0px','0px','0px'],'No duplicate input border');
-        assert.equal(focused.font,'18px','Request fields use the approved 390px form scale');
-        assert.equal(focused.bg,'rgba(0, 0, 0, 0)');
-        assert.equal(focused.shadow,'none');assert.equal(focused.outline,'none');assert.match(focused.image,/linear-gradient/);
-        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle(),{timeout:5000})
-          .catch(error=>{throw new Error(service+' integrated field underline: '+error.message);});
-        for(const key of ['width','height','wrapperWidth','wrapperHeight'])assert.ok(Math.abs(focused[key]-before[key])<=1,'Focus must not change '+key);
+        await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(235, 245, 210)', await field.elementHandle());
+        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='24px 2px',await field.elementHandle());
+        const style = await field.evaluate(frameStyle);
+        assert.deepEqual(style.widths, ['0px','0px','0px','0px'], 'Integrated field has no duplicate inner perimeter');
+        assert.equal(style.font, '18px','Request fields use the approved 390px form scale');
+        assert.equal(style.shadow, 'none');
+        assert.equal(style.outline, 'none');
+        assert.equal(style.bg, 'rgba(0, 0, 0, 0)', 'Native control shares its integrated frame');
+        assert.match(style.image,/linear-gradient/);
+        assert.equal(style.frameBg, 'rgb(235, 245, 210)');
+        assert.equal(style.frameRadius, '13px');
+        assert.deepEqual(style.frameWidths, ['0px','0px','0px','0px'], 'Integrated frame uses its focus ring, not a border');
+        assert.equal(style.frameShadow, 'none');
+        assert.equal(style.frameOutline, 'solid');assert.equal(style.frameOutlineWidth,'2px');assert.equal(style.frameOutlineColor,'rgb(209, 244, 112)');
+        assert.equal(style.labelBg, 'rgb(209, 244, 112)', 'Connected label shares the focus state');
+        assert.ok(Math.abs(style.width-geometry.width)<=1 && Math.abs(style.height-geometry.height)<=1,'Focus must not change field geometry');
         await field.blur();
-        await page.waitForFunction(el=>{const s=getComputedStyle(el.parentElement),l=getComputedStyle(el.parentElement.querySelector('label'));return document.activeElement!==el&&s.outlineStyle==='none'&&s.backgroundColor==='rgb(243, 249, 224)'&&l.backgroundColor==='rgb(227, 239, 198)';},await field.elementHandle(),{timeout:5000})
-          .catch(error=>{throw new Error(service+' integrated field rest: '+error.message);});
-        const resting=await field.evaluate(el=>{const s=getComputedStyle(el);return {widths:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,shadow:s.boxShadow,outline:s.outlineStyle};});
-        assert.deepEqual(resting.widths,['0px','0px','0px','0px']);assert.equal(resting.bg,'rgba(0, 0, 0, 0)');assert.equal(resting.shadow,'none');assert.equal(resting.outline,'none');
+        await page.waitForFunction(el => getComputedStyle(el.closest('[data-public-integrated-field]')).backgroundColor === 'rgb(243, 249, 224)', await field.elementHandle());
+        await page.waitForFunction(el=>getComputedStyle(el).backgroundSize==='0px 2px',await field.elementHandle());
+        const resting = await field.evaluate(frameStyle);
+        assert.equal(resting.frameOutline, 'none', 'Normal focus ring clears on blur');
+        assert.equal(resting.outline, 'none');
+        assert.deepEqual(resting.widths, ['0px','0px','0px','0px']);
+        assert.equal(resting.frameBg, 'rgb(243, 249, 224)');
+        assert.deepEqual(resting.frameWidths, ['0px','0px','0px','0px']);
+        assert.equal(resting.shadow, 'none');
+        assert.equal(resting.frameShadow, 'none');
       }
       const borderedParts = await form.locator('.sr-mark,.sr-pricing,.receipt-items li,.receipt-charges > div:not(.receipt-total),.sr-action').evaluateAll(els => els.map(el => {
         const s = getComputedStyle(el);

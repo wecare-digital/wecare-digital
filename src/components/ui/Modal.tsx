@@ -4,11 +4,11 @@
  */
 
 import React, { useEffect, useRef, useId } from 'react';
-import { lockScroll, unlockScroll } from '../../lib/scrollLock';
+import useOverlay from '../../hooks/useOverlay';
+import { isOverlayElement, isTopOverlay } from '../../lib/overlayStack';
 import IconButton from './IconButton';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import { dialogTabStops, trapDialogTab } from '../../lib/dialogKeyboard';
-import {popoverBelongsTo} from '../../lib/popoverOwnership';
 
 // Open dialogs own focus in stack order; closing a child must not unlock its parent.
 const openModals: HTMLDivElement[] = [];
@@ -30,6 +30,8 @@ interface ModalProps {
   description?: React.ReactNode;
   /** Footer action alignment. 'end' is logical, so it flips under RTL. */
   footerAlign?: 'end' | 'start' | 'between' | 'stretch';
+  /** Close when the pathname changes (query-only updates keep it open). Default true. */
+  dismissOnRoute?: boolean;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -46,66 +48,38 @@ const Modal: React.FC<ModalProps> = ({
   variant = 'default',
   description,
   footerAlign = 'end',
+  dismissOnRoute = true,
 }) => {
   const titleId = useId();
   const descriptionId = useId();
   const publicAppearance = appearance === 'public';
   const modalRef = useRef<HTMLDivElement>(null);
   const pressStartedOnOverlay = useRef(false);
-  const optionsRef = useRef({ onClose, closeOnEsc });
-  useEffect(() => {
-    optionsRef.current = { onClose, closeOnEsc };
-  }, [onClose, closeOnEsc]);
-
+  // Escape, Tab trapping, scroll lock, focus restoration and route dismissal come from the
+  // shared overlay stack (src/lib/overlayStack.ts), so a Popover or Profile menu above this
+  // dialog receives Escape first and a closing child never unlocks its parent.
+  useOverlay(isOpen, {
+    kind: 'modal',
+    element: () => modalRef.current,
+    onDismiss: () => onClose(),
+    closeOnEscape: () => closeOnEsc,
+    routeScope: dismissOnRoute ? 'path' : 'never',
+  });
   useEffect(() => {
     if (!isOpen || !modalRef.current) return;
     const panel = modalRef.current;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    openModals.push(panel);
-    lockScroll();
-
-    const ownsEvent = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || openModals[openModals.length - 1] !== panel) return false;
-      const target = event.target instanceof Element ? event.target : null;
-      const dialog = target?.closest('[aria-modal="true"]');
-      if (dialog && dialog !== panel) return false;
-      // Portal-backed pickers own their dismissal. Their anchor may retain DOM focus.
-      if (target?.closest('[data-ui-popover]')) return false;
-      if (event.key === 'Escape' && popoverBelongsTo(panel)) return false;
-      return true;
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!ownsEvent(event)) return;
-      if (event.key === 'Escape' && optionsRef.current.closeOnEsc && !event.isComposing) {
-        event.preventDefault();
-        optionsRef.current.onClose();
-        return;
-      }
-      trapDialogTab(event, panel);
-    };
-    document.addEventListener('keydown', handleKeyDown);
     // A callback identity change must never re-run this effect and steal focus.
     const timer = window.setTimeout(() => {
-      if (openModals[openModals.length - 1] !== panel) return;
+      if (!isTopOverlay(panel)) return;
       const active = document.activeElement;
       const activeDialog = active instanceof Element ? active.closest('[aria-modal="true"]') : null;
       // A parent Modal is in this stack: moving into the newly opened child is
       // correct. A separate confirmation/other dialog above us must keep focus.
-      if (activeDialog && activeDialog !== panel && !openModals.includes(activeDialog as HTMLDivElement)) return;
+      if (activeDialog && activeDialog !== panel && !isOverlayElement(activeDialog)) return;
       if (!panel.contains(active)) (dialogTabStops(panel)[0] ?? panel).focus({ preventScroll: true });
     }, 50);
-
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('keydown', handleKeyDown);
-      const index = openModals.indexOf(panel);
-      const wasTop = index === openModals.length - 1;
-      if (index >= 0) openModals.splice(index, 1);
-      unlockScroll();
-      if (wasTop && previous?.isConnected) previous.focus({ preventScroll: true });
-    };
+    return () => window.clearTimeout(timer);
   }, [isOpen]);
-
   if (!isOpen) return null;
 
   const sizeStyles = { sm: '400px', md: '500px', lg: '700px', xl: '900px' };
@@ -151,14 +125,14 @@ const Modal: React.FC<ModalProps> = ({
           .ui-modal-overlay{
             align-items:flex-end !important;
             padding:
-              max(12px,env(safe-area-inset-top,0px))
-              max(12px,env(safe-area-inset-right,0px))
-              max(12px,env(safe-area-inset-bottom,0px))
-              max(12px,env(safe-area-inset-left,0px)) !important;
+              max(12px,var(--safe-top,0px))
+              max(12px,var(--safe-right,0px))
+              max(12px,var(--safe-bottom,0px))
+              max(12px,var(--safe-left,0px)) !important;
           }
           .ui-modal-panel{
             max-width:100% !important;
-            max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) !important;
+            max-height:calc(100dvh - 24px - var(--safe-top,0px) - var(--safe-bottom,0px)) !important;
             border-radius:16px 16px 0 0 !important;
           }
           .ui-modal-footer{

@@ -10,6 +10,7 @@ import { API_BASE, RETRY_CONFIG } from '../config/constants';
 // Configures Amplify before this module's first Auth call; see lib/amplifyConfig.ts.
 import '../lib/amplifyConfig';
 import { fetchAuthSession } from 'aws-amplify/auth';
+import { invalidateScope } from '../lib/scopedReadCache';
 
 // Connection status tracking
 let lastConnectionError: string | null = null;
@@ -45,7 +46,7 @@ export type ApiFailureKind =
   | 'server'
   /** 502/503 — API Gateway could not reach a healthy integration. */
   | 'unavailable'
-  /** 504, or the per-attempt deadline expiring during auth, transport or body parsing. */
+  /** 504, or our own 8s AbortController firing. */
   | 'timeout'
   /** 429 — throttled, and the retries were exhausted. */
   | 'rate-limited'
@@ -121,55 +122,104 @@ function recordFailure (
       : message,
     ...( code ? { code } : {} ),
     ...( details ? { details } : {} ),
-    url,
+    url: redactUrl( url ),
     retryable: RETRYABLE_KINDS.has( kind ) && !outcomeUnknown,
     ...( outcomeUnknown ? { outcomeUnknown: true } : {} ),
     at: Date.now(),
   };
   lastApiFailure = failure;
+  // A refused session invalidates everything cached for staff; nothing is served after expiry.
+  if ( kind === 'unauthenticated' ) invalidateScope( 'staff' );
   connectionStatus = 'disconnected';
-  lastConnectionError = message;
+  lastConnectionError = failure.message;
   failureListeners.forEach( listener => {
     try { listener( failure ); } catch { /* a broken listener must not fail the call */ }
   } );
   return failure;
 }
 
+/** Receives the failures of the requests it was attached to, and of no other request. */
+export interface ApiFailureCollector { push( failure: ApiFailure ): void }
+/** Request options plus an optional per-request failure collector. */
+export type ApiCallOptions = RequestInit & { collector?: ApiFailureCollector };
+/** The collector for requests that start synchronously inside the current `load()` call. */
+let startingCollector: ApiFailureCollector | null = null;
 /**
- * Run `load` and report any request failures it caused alongside its result.
- *
- * This is the escape hatch for the list wrappers, which return `[]` for both
- * "empty" and "broken". A page can now render an error instead of an empty
- * state:
+ * Run `load` and report the failures of the requests it started, alongside its result.
  *
  *     const { data, failures } = await collectApiFailures( () => api.listMessages() );
  *     if ( !data.length && failures.length ) showError( failures[ 0 ] );
  *
- * Caveat, stated rather than hidden: the collector is module-scoped, so a call
- * started by some other component that fails inside this window is attributed
- * here too. It is scoped to one awaited load, which in practice is one page's
- * fetch, and it is strictly better than the `[]` it replaces. Use
- * `apiCallResult` directly where exactness matters.
+ * Attribution is by request, not by time window: a request is bound to this collection when it
+ * is started synchronously inside `load()` (every wrapper that calls `apiCall` before its first
+ * `await`). A failure of a request some other component started meanwhile is not collected.
+ * Only if `load()` started no bound request (a wrapper that awaits before sending) does it fall
+ * back to the old time window, so a failure is never reported as an empty result. For exact
+ * attribution pass `{ collector }` to `apiCallResult` directly.
  */
 export async function collectApiFailures<T> ( load: () => Promise<T> ): Promise<{ data: T; failures: ApiFailure[] }> {
   const failures: ApiFailure[] = [];
-  const listener = ( failure: ApiFailure ) => { failures.push( failure ); };
-  failureListeners.add( listener );
+  const collector: ApiFailureCollector = { push: failure => { failures.push( failure ); } };
+  const windowListener = ( failure: ApiFailure ) => { windowFailures.push( failure ); };
+  const windowFailures: ApiFailure[] = [];
+  let started = 0;
+  const marker: ApiFailureCollector & { started?: () => void } = collector;
+  failureListeners.add( windowListener );
+  const previous = startingCollector;
+  startingCollector = Object.assign( marker, { started: () => { started += 1; } } );
+  let pending: Promise<T>;
+  try { pending = load(); } finally { startingCollector = previous; }
   try
   {
-    const data = await load();
-    return { data, failures };
+    const data = await pending;
+    // Fall back to the window only when no request was bound to this collection.
+    return { data, failures: started > 0 ? failures : windowFailures };
   } finally
   {
-    failureListeners.delete( listener );
+    failureListeners.delete( windowListener );
   }
 }
-
-// Helper function to delay with exponential backoff
-function delay ( ms: number ): Promise<void> {
-  return new Promise( resolve => setTimeout( resolve, ms ) );
+/** Delay that ends early, without throwing, when `signal` aborts. Callers re-check the signal. */
+function delay ( ms: number, signal?: AbortSignal ): Promise<void> {
+  return new Promise( resolve => {
+    if ( signal?.aborted ) { resolve(); return; }
+    const done = () => { clearTimeout( timer ); signal?.removeEventListener( 'abort', done ); resolve(); };
+    const timer = setTimeout( done, ms );
+    signal?.addEventListener( 'abort', done, { once: true } );
+  } );
 }
-
+function abortError (): Error {
+  const error = new Error( 'Aborted' );
+  error.name = 'AbortError';
+  return error;
+}
+/**
+ * Settle with `work`, or reject with an AbortError as soon as `signal` aborts. Auth lookups and
+ * body parsing do not all honour the signal themselves, so the request deadline is enforced here.
+ */
+function raceAbort<T> ( work: Promise<T>, signal: AbortSignal ): Promise<T> {
+  if ( signal.aborted ) { work.catch( () => undefined ); return Promise.reject( abortError() ); }
+  return new Promise<T>( ( resolve, reject ) => {
+    const onAbort = () => reject( abortError() );
+    signal.addEventListener( 'abort', onAbort, { once: true } );
+    work.then(
+      value => { signal.removeEventListener( 'abort', onAbort ); resolve( value ); },
+      error => { signal.removeEventListener( 'abort', onAbort ); reject( error ); },
+    );
+  } );
+}
+/** A URL for failure records: origin and path only, never query text or a fragment. */
+function redactUrl ( input: string ): string {
+  try
+  {
+    const parsed = new URL( input, API_BASE );
+    return `${parsed.origin}${parsed.pathname}`;
+  } catch { return ''; }
+}
+/** Server-supplied refusal text, safe to show: control characters removed, length bounded. */
+function safeServerText ( value: string ): string {
+  return value.replace( /[\u0000-\u001f\u007f]+/g, ' ' ).replace( /\s+/g, ' ' ).trim().slice( 0, 200 );
+}
 // Get the current Cognito access token for API calls. `forceRefresh` asks Cognito for new
 // tokens even when the cached ones have not expired yet.
 async function getAuthToken ( forceRefresh = false ): Promise<string | null> {
@@ -297,34 +347,9 @@ export async function verifyAdminAccess (): Promise<boolean> {
  * Back-compat helper: an API call whose failure collapses to `null`.
  * Prefer `apiCallResult` in new code — it says *why* the call failed.
  */
-async function apiCall<T> ( url: string, options?: RequestInit ): Promise<T | null> {
+async function apiCall<T> ( url: string, options?: ApiCallOptions ): Promise<T | null> {
   const result = await apiCallResult<T>( url, options );
   return result.ok ? result.data : null;
-}
-
-/** Bound even an auth SDK or body reader that does not observe AbortSignal.
- * The transport also receives this signal, so its network/body read is cancelled.
- * Late settlement is observed but never published. */
-function withinAttempt<T>(signal:AbortSignal,start:()=>Promise<T>):Promise<T> {
-  return new Promise<T>((resolve,reject)=>{
-    const aborted=()=>new DOMException('Request aborted','AbortError');
-    if(signal.aborted){reject(aborted());return;}
-    const stop=()=>reject(aborted());
-    signal.addEventListener('abort',stop,{once:true});
-    Promise.resolve().then(()=>{if(signal.aborted)throw aborted();return start();}).then(
-      value=>{signal.removeEventListener('abort',stop);if(signal.aborted)reject(aborted());else resolve(value);},
-      error=>{signal.removeEventListener('abort',stop);reject(error);}
-    );
-  });
-}
-function retryDelay(ms:number,signal?:AbortSignal):Promise<boolean>{
-  if(signal?.aborted)return Promise.resolve(false);
-  return new Promise(resolve=>{
-    const finish=(ready:boolean)=>{clearTimeout(timer);signal?.removeEventListener('abort',cancel);resolve(ready);};
-    const cancel=()=>finish(false);
-    const timer=setTimeout(()=>finish(true),ms);
-    signal?.addEventListener('abort',cancel,{once:true});
-  });
 }
 
 /** One prepared API request; see sendApiRequest. */
@@ -335,78 +360,91 @@ interface ApiRequest {
   write: boolean;
   timeoutMs: number;
   allowRetries: boolean;
+  /** Receives this request's own failure; see ApiCallOptions.collector. */
+  collector?: ApiFailureCollector;
 }
-
-async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, tokenRefreshed: boolean ): Promise<ApiResult<T>> {
-  const { url, destination, options, write, timeoutMs, allowRetries } = request;
-  // Only safe reads may be abandoned by the caller. A write retains its existing
-  // timeout/unknown-outcome contract; cancellation must never imply rollback.
-  const readSignal = write ? undefined : options?.signal ?? undefined;
-  const cancelled = (): ApiResult<T> => ({ok:false,failure:{
-    kind:'cancelled',status:null,message:'Request cancelled',url:'',retryable:false,at:Date.now(),
-  }});
-  if (readSignal?.aborted) return cancelled();
+/** What one attempt decided: a final result, or a bounded retry after a delay. */
+type AttemptOutcome<T> =
+  | { done: ApiResult<T> }
+  | { retryAfterMs: number; countAsRetry: boolean; tokenRefreshed: boolean };
+const cancelledResult = <T>(): ApiResult<T> => ( { ok: false, failure: {
+  kind: 'cancelled', status: null, message: 'Request cancelled', url: '', retryable: false, at: Date.now(),
+} } );
+function backoffMs ( retryCount: number, extraStep = 0 ): number {
+  return Math.min( RETRY_CONFIG.baseDelayMs * Math.pow( 2, retryCount + extraStep ), RETRY_CONFIG.maxDelayMs );
+}
+function fail<T> ( request: ApiRequest, kind: ApiFailureKind, status: number | null, message: string,
+  code?: string, details?: Record<string, unknown> ): ApiResult<T> {
+  const failure = recordFailure( kind, status, message, request.url, code, details, request.write );
+  request.collector?.push( failure );
+  // No query, record identifier, refusal body or error text is logged.
+  console.error( 'API request failed', failure.kind, failure.status );
+  return { ok: false, failure };
+}
+/**
+ * One attempt. The deadline (`timeoutMs`) starts before the auth lookup and ends only after the
+ * response body has been read, so a stalled token refresh, header wait or body cannot outlive it.
+ * The retry delay is not part of the attempt's deadline.
+ */
+async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | undefined, tokenRefreshed: boolean, retryCount: number ): Promise<AttemptOutcome<T>> {
+  const { destination, options, write, allowRetries } = request;
+  const canRetry = allowRetries && retryCount < Math.min( RETRY_CONFIG.maxRetries, MAX_RETRIES_CEILING );
   const controller = new AbortController();
   const forwardAbort = () => controller.abort();
-  readSignal?.addEventListener('abort',forwardAbort,{once:true});
-  const timeoutId = setTimeout( () => controller.abort(), timeoutMs );
+  readSignal?.addEventListener( 'abort', forwardAbort, { once: true } );
+  if ( readSignal?.aborted ) controller.abort();
+  const timeoutId = setTimeout( () => controller.abort(), request.timeoutMs );
+  const signal = controller.signal;
   try
   {
-
-    // Inject Cognito auth token
-    const token = await withinAttempt(controller.signal,()=>getAuthToken());
-    if (readSignal?.aborted) return cancelled();
+    const token = await raceAbort( getAuthToken(), signal );
+    if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
-    const response = await withinAttempt(controller.signal,()=>fetch( destination, {
+    const response = await raceAbort( fetch( destination, {
       ...options,
-      signal: controller.signal,
+      signal,
       headers: {
         'Content-Type': 'application/json',
         ...authHeaders,
         ...options?.headers,
       },
-    } ));
-
-    if (readSignal?.aborted) return cancelled();
-
+    } ), signal );
+    if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
     if ( response.ok )
     {
-      const data = await withinAttempt(controller.signal,()=>response.json()) as T;
-      if (readSignal?.aborted) return cancelled();
+      const data = await raceAbort( response.json() as Promise<T>, signal );
+      if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
       connectionStatus = 'connected';
       lastConnectionError = null;
       lastApiFailure = null;
-      return { ok: true, data };
+      return { done: { ok: true, data } };
     }
-
-    // Parse a structured refusal once. Callers that need to recover from an expected 4xx
-    // (for example, resolving the canonical customer behind a duplicate 409) must not have to
-    // scrape a human-readable message. The body remains authenticated API data and is never
-    // written to logs here.
+    // Parse a structured refusal once so callers can recover from an expected 4xx (for example
+    // the canonical customer behind a duplicate 409) without scraping a message. The body is
+    // authenticated API data and is never logged here. Still inside the deadline.
     let errorBody: Record<string, unknown> | null = null;
     try
     {
-      const parsed = await withinAttempt(controller.signal,()=>response.json());
+      const parsed = await raceAbort( response.clone().json(), signal );
       if ( parsed && typeof parsed === 'object' && !Array.isArray( parsed ) )
       {
         errorBody = parsed as Record<string, unknown>;
       }
-    } catch (error) { if(controller.signal.aborted)throw error; /* non-JSON refusal; status text remains the fallback */ }
-    if (readSignal?.aborted) return cancelled();
-
-    // Handle specific HTTP errors
+    } catch ( e: any )
+    {
+      if ( e?.name === 'AbortError' ) throw e;
+      /* non-JSON refusal; status text remains the fallback */
+    }
+    if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
     let kind: ApiFailureKind = 'http';
     let message: string;
-
     if ( response.status === 401 )
     {
       // Send once more, and only with a token Cognito has just refreshed. A 401 means the
       // request was refused before the handler did anything, so this holds for writes too.
-      if ( !tokenRefreshed && await withinAttempt(controller.signal,()=>getAuthToken( true )) )
+      if ( !tokenRefreshed && await raceAbort( getAuthToken( true ), signal ) )
       {
-        console.debug( 'Got 401, retrying with a refreshed token...' );
-        return sendApiRequest<T>( request, retryCount, true );
+        return { retryAfterMs: 0, countAsRetry: false, tokenRefreshed: true };
       }
       kind = 'unauthenticated';
       message = 'Authentication failed - please sign in again';
@@ -426,32 +464,10 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
     {
       kind = response.status === 504 ? 'timeout' : 'unavailable';
       message = response.status === 504 ? 'Lambda timeout - function took too long' : 'API Gateway error - service unavailable';
-      // Retry on 502/503 errors
-      if ( allowRetries && retryCount < RETRY_CONFIG.maxRetries )
-      {
-        const delayMs = Math.min(
-          RETRY_CONFIG.baseDelayMs * Math.pow( 2, retryCount ),
-          RETRY_CONFIG.maxDelayMs
-        );
-        console.debug( `Retrying API call (${retryCount + 1}/${RETRY_CONFIG.maxRetries}) after ${delayMs}ms...` );
-        clearTimeout(timeoutId);
-        if(!await retryDelay(delayMs,readSignal))return cancelled();
-        return sendApiRequest<T>( request, retryCount + 1, tokenRefreshed );
-      }
+      if ( canRetry ) return { retryAfterMs: backoffMs( retryCount ), countAsRetry: true, tokenRefreshed };
     } else if ( response.status === 429 )
     {
-      // Rate limited - retry with backoff
-      if ( allowRetries && retryCount < RETRY_CONFIG.maxRetries )
-      {
-        const delayMs = Math.min(
-          RETRY_CONFIG.baseDelayMs * Math.pow( 2, retryCount + 1 ),
-          RETRY_CONFIG.maxDelayMs
-        );
-        console.debug( `Rate limited, retrying after ${delayMs}ms...` );
-        clearTimeout(timeoutId);
-        if(!await retryDelay(delayMs,readSignal))return cancelled();
-        return sendApiRequest<T>( request, retryCount + 1, tokenRefreshed );
-      }
+      if ( canRetry ) return { retryAfterMs: backoffMs( retryCount, 1 ), countAsRetry: true, tokenRefreshed };
       kind = 'rate-limited';
       message = 'Rate limited - too many requests';
     } else
@@ -463,71 +479,65 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
           ? ( nestedError as Record<string, unknown> ).message
           : undefined
       );
-      const msg = (
+      const msg = safeServerText(
         typeof nestedMessage === 'string' ? nestedMessage
           : typeof nestedError === 'string' ? nestedError
             : typeof errorBody?.message === 'string' ? errorBody.message
-              : ''
+              : '',
       );
       message = msg
         ? `HTTP ${response.status}: ${msg}`
-        : `HTTP ${response.status}: ${response.statusText}`;
+        : `HTTP ${response.status}: ${safeServerText( response.statusText || '' )}`;
     }
-
-    if (readSignal?.aborted) return cancelled();
     const refusalCode = errorBody?.errorCode ?? errorBody?.code;
-    const failure = recordFailure(
-      kind,
-      response.status,
-      message,
-      url,
-      typeof refusalCode === 'string' ? refusalCode : undefined,
+    return { done: fail<T>(
+      request, kind, response.status, message,
+      typeof refusalCode === 'string' ? safeServerText( refusalCode ) : undefined,
       errorBody || undefined,
-      write,
-    );
-    // Do not print a query, record identifier, refusal body or bearer-bearing error.
-    console.error('API request refused', failure.kind, failure.status);
-    return { ok: false, failure };
+    ) };
   } catch ( e: any )
   {
-    if (readSignal?.aborted) return cancelled();
-    // Retry on network errors
-    if ( allowRetries && retryCount < RETRY_CONFIG.maxRetries && ( e.name === 'AbortError' || e.name === 'TypeError' ) )
+    if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
+    const timedOut = e?.name === 'AbortError';
+    if ( canRetry && ( timedOut || e?.name === 'TypeError' ) )
     {
-      const delayMs = Math.min(
-        RETRY_CONFIG.baseDelayMs * Math.pow( 2, retryCount ),
-        RETRY_CONFIG.maxDelayMs
-      );
-      console.debug( `Network error, retrying (${retryCount + 1}/${RETRY_CONFIG.maxRetries}) after ${delayMs}ms...` );
-      clearTimeout(timeoutId);
-        if(!await retryDelay(delayMs,readSignal))return cancelled();
-      return sendApiRequest<T>( request, retryCount + 1, tokenRefreshed );
+      return { retryAfterMs: backoffMs( retryCount ), countAsRetry: true, tokenRefreshed };
     }
-
-    let kind: ApiFailureKind;
-    let message: string;
-    if ( e.name === 'AbortError' )
-    {
-      kind = 'timeout';
-      message = 'Request timeout - API took too long';
-    } else if ( e.name === 'TypeError' )
-    {
-      kind = 'network';
-      message = 'CORS error or network unavailable';
-    } else
-    {
-      kind = 'network';
-      message = e.message || 'Connection failed';
-    }
-    const failure = recordFailure( kind, null, message, url, undefined, undefined, write );
-    console.error('API request failed', failure.kind);
-    return { ok: false, failure };
-  } finally {
-    clearTimeout(timeoutId);
-    readSignal?.removeEventListener('abort',forwardAbort);
+    if ( timedOut ) return { done: fail<T>( request, 'timeout', null, 'Request timeout - API took too long' ) };
+    if ( e?.name === 'TypeError' ) return { done: fail<T>( request, 'network', null, 'CORS error or network unavailable' ) };
+    // Anything else (an unreadable body, a thrown helper): fixed text, never the raw error detail.
+    return { done: fail<T>( request, 'network', null, 'Response could not be read' ) };
+  } finally
+  {
+    clearTimeout( timeoutId );
+    readSignal?.removeEventListener( 'abort', forwardAbort );
   }
 }
-
+/** Hard ceiling on automatic re-sends of a read, whatever the config or caller says. */
+const MAX_RETRIES_CEILING = 2;
+async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, tokenRefreshed: boolean ): Promise<ApiResult<T>> {
+  // Only safe reads may be abandoned by the caller. A write retains its existing
+  // timeout/unknown-outcome contract; cancellation must never imply rollback.
+  const readSignal = request.write ? undefined : request.options?.signal ?? undefined;
+  let attempts = 0;
+  let count = Math.max( 0, Math.floor( retryCount ) || 0 );
+  let refreshed = tokenRefreshed;
+  // The loop is bounded: retries by the ceiling, the 401 refresh by `refreshed`.
+  for ( ;; )
+  {
+    if ( readSignal?.aborted ) return cancelledResult<T>();
+    const outcome = await runAttempt<T>( request, readSignal, refreshed, count );
+    if ( 'done' in outcome ) return outcome.done;
+    attempts += 1;
+    if ( attempts > MAX_RETRIES_CEILING + 1 ) return fail<T>( request, 'unavailable', null, 'API Gateway error - service unavailable' );
+    refreshed = outcome.tokenRefreshed;
+    if ( outcome.countAsRetry ) count += 1;
+    if ( outcome.retryAfterMs > 0 )
+    {
+      await delay( outcome.retryAfterMs, readSignal );
+    }
+  }
+}
 /**
  * API call with retry logic that reports the reason a request failed.
  *
@@ -538,25 +548,31 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
  * method that gets a 401 is sent once more, and only after `fetchAuthSession({ forceRefresh:
  * true })` returned a new token.
  */
-export async function apiCallResult<T> ( url: string, options?: RequestInit, retryCount = 0, timeoutMs = 8000, allowRetries = true ): Promise<ApiResult<T>> {
+export async function apiCallResult<T> ( url: string, options?: ApiCallOptions, retryCount = 0, timeoutMs = 8000, allowRetries = true ): Promise<ApiResult<T>> {
+  const { collector: explicit, ...init } = options ?? {};
+  const collector = explicit ?? startingCollector ?? undefined;
+  ( collector as { started?: () => void } | undefined )?.started?.();
   let destination: string;
   try { destination = trustedApiUrl( url ); }
   catch {
-    return { ok: false, failure: recordFailure(
+    const failure = recordFailure(
       'http', null, 'Request destination is outside the configured API', API_BASE,
-    ) };
+    );
+    collector?.push( failure );
+    return { ok: false, failure };
   }
-  const write = isWriteMethod( options );
+  const plain = options ? init : undefined;
+  const write = isWriteMethod( plain );
   return sendApiRequest<T>( {
     url,
     destination,
-    options: write ? withIdempotencyKey( destination, options ) : options,
+    options: write ? withIdempotencyKey( destination, plain ) : plain,
     write,
     timeoutMs,
     allowRetries: allowRetries && !write,
+    collector,
   }, retryCount, false );
 }
-
 // Test API connection
 export async function testConnection (): Promise<{ success: boolean; message: string; latency?: number }> {
   const start = Date.now();
@@ -591,8 +607,8 @@ export async function testConnection (): Promise<{ success: boolean; message: st
   } catch ( e: any )
   {
     connectionStatus = 'disconnected';
-    lastConnectionError = e.message;
-    return { success: false, message: `Connection failed: ${e.message}` };
+    lastConnectionError = 'Connection failed';
+    return { success: false, message: 'Connection failed' };
   }
 }
 

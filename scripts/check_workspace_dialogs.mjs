@@ -35,19 +35,17 @@ assert.ok(has(confirm, 'htmlFor={CONFIRM_FIELD_ID}'));
 assert.equal((confirm.match(/<Button [^>]*data-confirm-action/g)||[]).length,2);
 assert.doesNotMatch(confirm,/if\s*\(e\.key === 'Enter' && canConfirm\)/);
 const modal=read('src/components/ui/Modal.tsx');
+const stack=read('src/lib/overlayStack.ts');
+// Modal registers with the shared overlay stack; Escape, Tab trapping, scroll lock, focus
+// restoration and route dismissal live there (behaviour is driven by check_overlay_stack.mjs).
+assert.ok(has(modal, 'useOverlay(isOpen, {'));
+assert.ok(has(modal, "kind: 'modal'"));
 assert.ok(has(modal, '}, [isOpen]);'));
-assert.ok(has(modal, 'optionsRef.current.onClose()'));
-assert.ok(has(modal, 'trapDialogTab(event, panel)'));
-assert.ok(has(modal, '!openModals.includes(activeDialog as HTMLDivElement)'));
+assert.ok(has(modal, 'onDismiss: () => onClose()'));
+assert.ok(has(modal, '!isOverlayElement(activeDialog)'));
+assert.doesNotMatch(modal,/addEventListener\(\s*'keydown'/);
+assert.ok(has(stack, 'trapDialogTab(event, panel)'));
 assert.ok(has(modal, 'aria-labelledby={titleId}'));
 assert.ok(has(modal, 'data-public-overlay-panel={publicAppearance ? "dialog" : undefined}'));
 assert.ok(has(read('src/components/ui/KeyboardShortcuts.tsx'), 'if (!isOpen) return;\n    lockScroll();'));
 console.log('Workspace dialogs: explicit approval shortcut, native cancel, exact constraints, stable focus lifecycle and nested scroll lock contracts passed.');
-
-const {createPopoverOwnership}=await import('../src/lib/popoverOwnership.ts');
-const layers=createPopoverOwnership(),outer={},inner={};
-const releaseOuter=layers.claim(outer),releaseInner=layers.claim(inner);
-assert.equal(layers.isTop(inner),true);assert.equal(layers.isTop(outer),false);
-releaseInner();assert.equal(layers.top(),outer);
-const newer=layers.claim(outer);releaseOuter();assert.equal(layers.isTop(outer),true);newer();assert.equal(layers.top(),undefined);
-assert.ok(modal.includes('popoverBelongsTo(panel)'));

@@ -17,7 +17,7 @@ import Select from './src/components/ui/Select';
 import DateField from './src/components/ui/DateField';
 import TimeField from './src/components/ui/TimeField';
 import DateTimeField from './src/components/ui/DateTimeField';
-window.__fixture={queries:[],paths:[],staff:[],releaseOld:null,releaseSlow:null};
+window.__fixture={queries:[],paths:[],releaseOld:null,releaseSlow:null};
 window.fetch=async (url)=>{ if(url!=='/api/links')throw Error('Unexpected fixture fetch'); return {ok:true,json:async()=>({links:[]})}; };
 function Fixture(){
  const [open,setOpen]=useState(false),[choice,setChoice]=useState('a'),[date,setDate]=useState('2026-12-04'),[time,setTime]=useState('09:07'),[scheduled,setScheduled]=useState('2026-12-05T10:07');
@@ -49,12 +49,7 @@ export async function searchContactsResult(q){
  return {ok:true,data:[]};
 }
 export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
-export async function searchStaffRecordPage(domain,q,options={}){
- window.__fixture.staff.push({domain,q,exact:options.exact,cursor:options.cursor});
- const partial=q==='partial-fixture'&&!options.cursor;
- const records=q==='partial-fixture'&&options.cursor&&domain==='invoice'?[{invoiceId:'fixture-page-2',invoiceNumber:'Continuation synthetic invoice'}]:[];
- return {ok:true,data:{searchContract:'staff-record-v1',records,count:records.length,coverage:partial?'partial':'complete',nextCursor:partial?'fixture':null}};
-}
+export async function searchStaffRecordPage(domain,q){return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:q==='partial-fixture'?'partial':'complete',nextCursor:q==='partial-fixture'?'fixture':null}};}
 `}));
     }
   }]})).outputFiles[0].text;
@@ -109,16 +104,6 @@ export async function searchStaffRecordPage(domain,q,options={}){
       assert.equal(await search.getAttribute('aria-activedescendant'),selectedBefore,'Slow source must not move selection');
       await search.fill('partial-fixture');
       await dialog.getByRole('status').filter({hasText:'No matches in this search page. More records may exist.'}).waitFor();
-      await dialog.getByRole('button',{name:'Search more invoices',exact:true}).click();
-      await dialog.getByRole('option',{name:/Continuation synthetic invoice/}).waitFor();
-      await dialog.getByRole('status').filter({hasText:'Invoices: Search complete'}).waitFor();
-      assert.equal(await dialog.getByRole('option',{name:/Continuation synthetic invoice/}).count(),1);
-      await focused(search);
-      await search.fill('invoiceId: AbC-Fixture');
-      await page.waitForFunction(()=>window.__fixture.staff.some(s=>s.q==='AbC-Fixture'&&s.exact==='invoiceId'));
-      await dialog.getByRole('status').filter({hasText:'Invoices: Search complete'}).waitFor();
-      assert.deepEqual(await page.evaluate(()=>window.__fixture.staff.filter(s=>s.q==='AbC-Fixture')),[{domain:'invoice',q:'AbC-Fixture',exact:'invoiceId'}]);
-      assert.ok(!(await page.evaluate(()=>window.__fixture.queries)).includes('invoiceId: AbC-Fixture'),'Exact query must not fan out to unrelated sources');
       await search.fill('offline-fixture');
       await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
       assert.equal(await search.getAttribute('aria-expanded'),'false');

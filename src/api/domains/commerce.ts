@@ -2,7 +2,8 @@ import { API_BASE } from '../../config/constants';
 import '../../lib/amplifyConfig';
 import { apiCall, apiCallResult, authFetch, WA_BIZ_BASE } from '../core';
 import type { ApiResult } from '../core';
-import {parseStaffRecordPage,STAFF_EXACT_KEYS,type StaffExactKey,type StaffSearchDomain,type StaffRecordPage} from '../../lib/staffRecordSearchContract';
+import {parseStaffRecordPage,type StaffSearchDomain,type StaffRecordPage} from '../../lib/staffRecordSearchContract';
+import {EXACT_FIELDS} from '../../lib/staffQuickSearch';
 
 // ============================================================================
 // INVOICE API (Unified Invoice System)
@@ -326,7 +327,7 @@ export async function createInvoiceEngineResult (
     } );
   } catch ( error )
   {
-    console.error( 'Invoice create request failed:', error );
+    console.error( 'Invoice create request failed:', error instanceof Error ? error.name : 'Error' );
     return { ok: false, status: null, errorCode: 'REQUEST_FAILED', retryable: true, message: '' };
   }
 
@@ -1552,12 +1553,13 @@ export async function getTrackingData ( orderId: string ): Promise<TrackingData 
 
 /** Staff-only bounded search on the existing authorized GET routes.
  * Explicit v1 contract, no broad legacy fallback; release requires live alias and role acceptance. */
-export async function searchStaffRecordPage(domain:StaffSearchDomain,query:string,options:{cursor?:string;signal?:AbortSignal;limit?:number;exact?:StaffExactKey}={}):Promise<ApiResult<StaffRecordPage>>{
+export async function searchStaffRecordPage(domain:StaffSearchDomain,query:string,options:{cursor?:string;exact?:string;signal?:AbortSignal;limit?:number}={}):Promise<ApiResult<StaffRecordPage>>{
   const q=query.trim();
   if(q.length<2||q.length>120||/[\u0000-\u001f]/.test(q))return {ok:false,failure:{kind:'http',status:null,message:'Invalid search query',url:'',retryable:false,at:Date.now()}};
   const qs=new URLSearchParams({searchMode:'staff-record-v1',q,limit:String(Math.min(20,Math.max(1,options.limit??8)))});
   if(options.exact){
-    if(!(STAFF_EXACT_KEYS[domain] as readonly string[]).includes(options.exact))return {ok:false,failure:{kind:'http',status:null,message:'Unsupported exact search key',url:'',retryable:false,at:Date.now()}};
+    // Indexed key lookups only; the server rejects any other field and never scans for them.
+    if(!(EXACT_FIELDS[domain] as readonly string[]).includes(options.exact))return {ok:false,failure:{kind:'http',status:null,message:'Invalid search query',url:'',retryable:false,at:Date.now()}};
     qs.set('exact',options.exact);
   }
   if(options.cursor)qs.set('cursor',options.cursor);

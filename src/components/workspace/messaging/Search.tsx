@@ -1,5 +1,5 @@
 /** Staff search over authorized contact matches and explicitly loaded message pages. */
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
 import Layout from '../../../components/Layout';
 import PageHeader from '../../../components/PageHeader';
@@ -12,74 +12,56 @@ import DataLoading from '../../ui/DataLoading';
 import EmptyState from '../../ui/EmptyState';
 import Button from '../../ui/Button';
 import ContextualFeedback from '../../ui/ContextualFeedback';
+import {useSearchCoordinator} from '../../../hooks/useSearchCoordinator';
+import {SearchSourceError,type SearchSource} from '../../../lib/searchCoordinator';
 
 interface PageProps {signOut?:()=>void;user?:any;embedded?:boolean}
-type ReadState='idle'|'loading'|'ready'|'failed';
-type Run={query:string;controller:AbortController;busy:boolean;cursor:string|null;seen:Set<string>};
-
+type Row={kind:'contact';contact:api.Contact}|{kind:'message';message:api.Message};
+type Continuation={cursor:string|null};
+const rowKey=(row:Row)=>row.kind==='contact'?'contact:'+row.contact.contactId:'message:'+row.message.messageId;
+const failure=(result:{failure:{kind:string;retryable?:boolean}})=>new SearchSourceError(result.failure.kind,result.failure.retryable!==false);
 const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
   const [q,setQ]=useState('');
-  const [attempt,setAttempt]=useState(0);
-  const [contacts,setContacts]=useState<api.Contact[]>([]);
-  const [messages,setMessages]=useState<api.Message[]>([]);
-  const [contactState,setContactState]=useState<ReadState>('idle');
-  const [messageState,setMessageState]=useState<ReadState>('idle');
-  const [partial,setPartial]=useState(false);
-  const [cursor,setCursor]=useState<string|null>(null);
   const [loaded,setLoaded]=useState(0);
-  const active=useRef<Run|null>(null);
-  const current=(run:Run)=>active.current===run&&!run.controller.signal.aborted;
-  const clearResults=()=>{
-    active.current?.controller.abort();active.current=null;
-    setContacts([]);setMessages([]);setContactState('idle');setMessageState('idle');setPartial(false);setCursor(null);setLoaded(0);
-  };
-  const changeQuery=(value:string)=>{clearResults();setQ(value.slice(0,120));};
-  const readPage=async(run:Run,after:string|null)=>{
-    if(!current(run)||run.busy)return;
-    run.busy=true;setMessageState('loading');
-    try{
-      const result=await api.listInboxMessagePage({channel:'ALL',limit:100,cursor:after??undefined,signal:run.controller.signal});
-      if(!current(run))return;
-      if(!result.ok){setMessageState('failed');setPartial(true);return;}
-      const page=result.data;
-      const rows=page.messages.slice(0,100);
-      const matches=rows.filter(row=>typeof row.messageId==='string'&&row.messageId&&String(row.content||'').toLowerCase().includes(run.query));
-      const repeated=!!page.nextCursor&&run.seen.has(page.nextCursor);
+  // History coverage stays incomplete once any page was sampled, legacy or repeated.
+  const incompleteSeen=useRef(false);
+  const seenCursors=useRef(new Set<string>());
+  const sources=useMemo<SearchSource<Row,Continuation>[]>(()=>[
+    {id:'contacts',label:'Contacts',maxRows:30,run:async({query,signal})=>{
+      const result=await api.searchContactsResult(query,30,signal);
+      if(!result.ok)throw failure(result);
+      if(!Array.isArray(result.data))throw new SearchSourceError('unavailable');
+      return {rows:result.data.slice(0,30).map(contact=>({kind:'contact' as const,contact})),coverage:result.data.length>=30?'partial' as const:'complete' as const,continuation:null};
+    }},
+    {id:'messages',label:'Message history',maxRows:100,run:async({query,continuation,signal})=>{
+      if(!continuation){incompleteSeen.current=false;seenCursors.current=new Set();setLoaded(0);}
+      const result=await api.listInboxMessagePage({channel:'ALL',limit:100,cursor:continuation?.cursor??undefined,signal});
+      if(!result.ok)throw failure(result);
+      const page=result.data,rows=page.messages.slice(0,100),needle=query.toLowerCase();
+      const matches=rows.filter(row=>typeof row.messageId==='string'&&row.messageId&&String(row.content||'').toLowerCase().includes(needle));
+      const repeated=!!page.nextCursor&&seenCursors.current.has(page.nextCursor);
       const next=!repeated&&!page.legacy&&!page.sampled?page.nextCursor:null;
-      if(next)run.seen.add(next);
-      run.cursor=next;
-      setMessages(previous=>{
-        const known=new Set(previous.map(row=>row.messageId)),fresh:api.Message[]=[];
-        for(const row of matches){if(!known.has(row.messageId)){known.add(row.messageId);fresh.push(row);}}
-        return [...previous,...fresh];
-      });
+      if(next)seenCursors.current.add(next);
+      if(page.legacy||page.sampled||page.unavailableChannels.length>0||repeated||page.messages.length>100)incompleteSeen.current=true;
       setLoaded(previous=>previous+rows.length);
-      setCursor(next);
-      // Retain incomplete history evidence from any previously loaded page.
-      setPartial(previous=>previous||page.legacy||page.sampled||page.unavailableChannels.length>0||repeated||page.messages.length>100);
-      setMessageState('ready');
-    }catch{if(current(run)){setMessageState('failed');setPartial(true);}}
-    finally{run.busy=false;}
-  };
+      return {rows:matches.map(message=>({kind:'message' as const,message})),coverage:incompleteSeen.current||next?'partial' as const:'complete' as const,continuation:next?{cursor:next}:null};
+    }},
+  ],[]);
+  const {coordinator,snapshot}=useSearchCoordinator<Row,Continuation>(sources,rowKey);
+  const changeQuery=(value:string)=>{coordinator.cancel();setLoaded(0);setQ(value.slice(0,120));};
   useEffect(()=>{
     const query=q.trim();
-    if(query.length<2)return;
-    const run:Run={query:query.toLowerCase(),controller:new AbortController(),busy:false,cursor:null,seen:new Set()};
-    active.current=run;
-    setContactState('loading');setMessageState('loading');
-    const timer=window.setTimeout(()=>{
-      void api.searchContactsResult(query,30,run.controller.signal).then(result=>{
-        if(!current(run))return;
-        if(result.ok&&Array.isArray(result.data)){setContacts(result.data.slice(0,30));setContactState('ready');}
-        else setContactState('failed');
-      }).catch(()=>{if(current(run))setContactState('failed');});
-      void readPage(run,null);
-    },250);
-    return ()=>{window.clearTimeout(timer);run.controller.abort();if(active.current===run)active.current=null;};
-    // run owns the query snapshot and all asynchronous work for this effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[q,attempt]);
-  const retry=()=>{clearResults();setAttempt(n=>n+1);};
+    if(query.length<2)return undefined;
+    const timer=window.setTimeout(()=>coordinator.start(query),250);
+    return ()=>{window.clearTimeout(timer);coordinator.cancel();};
+  },[q,coordinator]);
+  const [contactSource,messageSource]=snapshot.sources;
+  const contacts=contactSource.rows.flatMap(row=>row.kind==='contact'?[row.contact]:[]);
+  const messages=messageSource.rows.flatMap(row=>row.kind==='message'?[row.message]:[]);
+  // Before the debounce fires a source is idle; the section is already visible, so show it as loading.
+  const contactState=contactSource.status==='idle'?'loading':contactSource.status,messageState=messageSource.status==='idle'||messageSource.loadingMore?'loading':messageSource.status;
+  const partial=messageSource.coverage==='partial'&&!messageSource.canContinue;
+  const cursor=messageSource.canContinue;
   const searching=q.trim().length>=2;
   const body=<div className="se-wrap">
     <PageHeader title="Search" subtitle="Find messages & contacts across every channel" icon="message"/>
@@ -89,6 +71,7 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
       <div className="se-section" data-public-search-result-status="">Contacts ({contacts.length})</div>
       {contactState==='loading'&&<DataLoading label="Searching contacts…"/>}
       {contactState==='failed'&&<ContextualFeedback kind="retry" title="Contact search unavailable."/>}
+      {contactState==='restricted'&&<ContextualFeedback kind="retry" title="Contact search is restricted for your role."/>}
       {contactState==='ready'&&!contacts.length&&<p role="status" data-public-search-result-status="">No matches in the returned contacts.</p>}
       {contacts.map((c,index)=><Link key={c.contactId} href={`/workspace/customers?contact=${encodeURIComponent(c.contactId)}`} className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
         <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={c.name||c.phone||'Contact'} query={q}/></span><span data-public-search-result-detail="">{c.phone||c.email}</span></SearchResultCopy><SearchResultArrow/>
@@ -99,10 +82,12 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
       </Link>)}
       {messageState==='loading'&&<DataLoading label="Searching message history…"/>}
       {messageState==='failed'&&<ContextualFeedback kind="retry" title="Message history unavailable."/>}
+      {messageState==='restricted'&&<ContextualFeedback kind="retry" title="Message history is restricted for your role."/>}
       {messageState==='ready'&&!messages.length&&<EmptyState icon="search" compact title={partial||cursor?'No matches in loaded history':'No matching messages'}/>}
-      {(messageState==='ready'||messageState==='failed')&&<p role="status" data-public-search-result-status="">{loaded} messages examined.{partial?' History coverage is incomplete.':cursor?' More history is available.':''}</p>}
-      {cursor&&<Button variant="secondary" loading={messageState==='loading'} onClick={()=>{const run=active.current;if(run&&run.cursor)void readPage(run,run.cursor);}}>Search older messages</Button>}
-      {(contactState==='failed'||messageState==='failed')&&<Button variant="secondary" onClick={retry}>Try again</Button>}
+      {(messageState==='ready'||messageState==='failed'||messageState==='restricted')&&<p role="status" data-public-search-result-status="">{loaded} messages examined.{partial?' History coverage is incomplete.':cursor?' More history is available.':''}</p>}
+      {cursor&&<Button variant="secondary" loading={messageState==='loading'} onClick={()=>coordinator.more('messages')}>Search older messages</Button>}
+      {contactState==='failed'&&contactSource.failure?.retryable&&<Button variant="secondary" onClick={()=>coordinator.retry('contacts')}>Retry contacts</Button>}
+      {messageState==='failed'&&messageSource.failure?.retryable&&<Button variant="secondary" onClick={()=>coordinator.retry('messages')}>Retry message history</Button>}
       {contactState==='ready'&&<p data-public-search-result-status="">Up to 30 contact matches.</p>}
     </section>}
     <style jsx>{`

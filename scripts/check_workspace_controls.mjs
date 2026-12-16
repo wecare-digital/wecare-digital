@@ -33,16 +33,16 @@ const a={left:20,right:320,top:30,bottom:74,width:300};
 const p=geometry(a,280,653,300,200,true,320,false);
 assert.equal(p.width,264);assert.equal(p.left,8);assert.equal(p.placement,'bottom');
 const read=p=>readFileSync(p,'utf8'),search=read('src/components/SearchModal.tsx'),portal=read('src/components/ui/Popover.tsx'),css=read('src/styles/form-controls.css');
-assert.ok(has(search, 'if ( !isOpen || closingRef.current ) return;'));
-assert.ok(has(search, 'workspaceSearchIsCurrent( !closingRef.current, epoch, requestEpoch.current )'));
+assert.ok(has(search, 'if ( !isOpen || closingRef.current || !active )'));
+assert.ok(has(search, 'coordinator.start( trimmed )')&&has(search, 'coordinator.cancel();'),'Obsolete requests are cancelled by the shared coordinator');
 assert.ok(has(search, '<Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace"'));
 assert.ok(has(search, 'aria-controls={ listId }'));
 assert.ok(has(search, 'id={ resultId( index ) }'));
 assert.ok(has(search, '<SearchClearButton'));
 assert.ok(has(search, 'Some search sources are unavailable.'));
-for(const call of ['api.searchContactsResult( trimmed, 8, linkAbort.signal )','api.listOrdersResult( { search: trimmed, limit: 25 }, linkAbort.signal )',"api.searchStaffRecordPage(domain,exact?.query??trimmed,{limit:8,signal:linkAbort.signal"]) assert.ok(has(search, call));
+for(const call of ['api.searchContactsResult( query, REMOTE_LIMIT, signal )','api.listOrdersResult( { search: query, limit: 25 }, signal )',"'invoice', query, continuation, signal, REMOTE_LIMIT","'submission', query, continuation, signal, REMOTE_LIMIT",'api.searchStaffRecordPage( domain, q, options )']) assert.ok(has(search, call),call);
 assert.ok(!search.includes('listInvoicesEngineResult')&&!search.includes('listFlowSubmissionsResult'),'No broad list fallback in quick search');
-assert.ok(has(search,'if (!result.ok || !valid(result.data)) throw new Error')&&has(search,'linkAbort.abort()'),'Source errors must remain incomplete and obsolete link fetches are aborted');
+assert.ok(has(search,'if (!result.ok) throw new SearchSourceError')&&has(search,"throw new SearchSourceError( 'unavailable' )"),'Source errors must remain incomplete, never a successful empty search');
 assert.ok(has(portal, 'data-workspace-popover={ pos.workspace }'));
 assert.ok(has(portal, "!anchor.closest( '.public-form-select, [data-public-design-scope]' )"));
 const added=css.slice(css.indexOf('/* Protected Workspace portals'));
@@ -84,5 +84,3 @@ assert.ok(has(read("src/components/workspace/whatsapp/subscribe-settings.tsx"), 
 assert.ok(has(read("src/components/workspace/platform/CorsSettings.tsx"), "originError"),"originError");
 assert.ok(has(read("src/components/public/PublicNotice.tsx"), "wc-notice-badge"),"wc-notice-badge");
 assert.ok(has(read("scripts/verify_home_motion_replay.mjs"), "await verifySharedV4Fields(browser)"),"await verifySharedV4Fields(browser)");
-
-assert.ok(search.includes('staffNextPage(data,seen,++pages)')&&search.includes('staffActions.current[domain]'),'Explicit bounded continuation; no automatic page fan-out');

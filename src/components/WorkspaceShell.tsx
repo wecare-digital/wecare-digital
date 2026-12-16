@@ -9,6 +9,7 @@ import React, { ReactNode, createContext, useEffect, useRef, useState } from 're
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Header from './Header';
+import useOverlay from '../hooks/useOverlay';
 import useMainContentShortcut from '../hooks/useMainContentShortcut';
 import { ActionFeedbackSlot } from '../contexts/ActionFeedbackSlot';
 import Footer from './Footer';
@@ -60,6 +61,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
   const [ searchOpen, setSearchOpen ] = useState( false );
   const [ profileOpen, setProfileOpen ] = useState( false );
   const profileTrigger = useRef<HTMLButtonElement>( null );
+  const profilePanel = useRef<HTMLElement>( null );
   const closeProfile = () => { setProfileOpen( false ); profileTrigger.current?.focus(); };
   const openSearch = () => { setProfileOpen( false ); setSearchOpen( true ); };
   const currentPath = router.pathname.replace( /\/+$/, '' );
@@ -71,21 +73,16 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
     }
   }, [ roleLoading, isPartner, router ] );
 
-  useEffect( () => {
-    setProfileOpen( false );
-  }, [ router.pathname ] );
-
-  useEffect( () => {
-    if ( !profileOpen ) return undefined;
-    const onKeyDown = ( event: KeyboardEvent ) => {
-      if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
-      if(document.querySelector('[aria-modal="true"],[data-ui-popover]'))return;
-      event.preventDefault();setProfileOpen(false);profileTrigger.current?.focus();
-    };
-    document.addEventListener( 'keydown', onKeyDown );
-    return () => document.removeEventListener( 'keydown', onKeyDown );
-  }, [ profileOpen ] );
-
+  // Escape, route dismissal and focus return for the Profile menu come from the shared overlay
+  // stack, so it no longer keeps its own document keydown listener. A Modal or Popover opened
+  // above it receives Escape first.
+  useOverlay( profileOpen, {
+    kind: 'menu',
+    element: () => profilePanel.current,
+    onDismiss: () => setProfileOpen( false ),
+    restoreFocusTo: () => profileTrigger.current,
+    routeScope: 'any',
+  } );
   useKeyboardShortcuts( [
     { key: 'k', ctrl: true, action: openSearch, description: 'Open search' },
     { key: '/', action: openSearch, description: 'Open search' },
@@ -124,7 +121,7 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
                 <>
                   <Button data-wcs="components-workspaceshell" variant="bare" tabIndex={ -1 } className="profile-scrim" aria-label="Close profile"
                     onClick={ closeProfile } />
-                  <section id="workspace-profile-panel" className="profile-menu" aria-label="Profile menu">
+                  <section id="workspace-profile-panel" ref={ profilePanel } className="profile-menu" aria-label="Profile menu">
                     <div className="profile-identity" data-wc-no-translate="true">
                       <strong>{ role }</strong>
                       { loginId && <span>{ loginId }</span> }
@@ -257,10 +254,10 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             font-size:11px;
           }
           .workspace-profile-wrap{position:relative;display:inline-flex;min-width:0}
-          .profile-scrim{position:fixed;inset:0;z-index:1190;border:0;background:transparent;cursor:default} :global([data-wcs="components-workspaceshell"].profile-scrim){position:fixed;inset:0;z-index:1190;border:0;background:transparent;cursor:default}
+          .profile-scrim{position:fixed;inset:0;z-index:var(--z-menu-scrim,1190);border:0;background:transparent;cursor:default} :global([data-wcs="components-workspaceshell"].profile-scrim){position:fixed;inset:0;z-index:var(--z-menu-scrim,1190);border:0;background:transparent;cursor:default}
           .profile-menu{
             position:absolute;
-            z-index:1200;
+            z-index:var(--z-menu,1200);
             top:calc(100% + 8px);
             inset-inline-end:0;
             width:min(300px,calc(100vw - 32px));
@@ -370,8 +367,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             .workspace-action-band{padding-top:96px}
             .workspace-action-inner{
               padding:
-                10px max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-right,0px))
-                10px max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-left,0px));
+                10px max(var(--public-mobile-page-gutter,16px),var(--safe-right,0px))
+                10px max(var(--public-mobile-page-gutter,16px),var(--safe-left,0px));
               justify-content:flex-start;
               flex-wrap:nowrap;
               overflow-x:auto;
@@ -386,9 +383,9 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             .workspace-content-frame{
               padding:
                 var(--public-mobile-hero-top,48px)
-                max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-right,0px))
-                calc(var(--public-mobile-section-gap,64px) + env(safe-area-inset-bottom,0px))
-                max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-left,0px));
+                max(var(--public-mobile-page-gutter,16px),var(--safe-right,0px))
+                calc(var(--public-mobile-section-gap,64px) + var(--safe-bottom,0px))
+                max(var(--public-mobile-page-gutter,16px),var(--safe-left,0px));
             }
             .workspace-main{
               min-height:calc(100vh - 96px);
@@ -396,16 +393,16 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             }
             .workspace-public-share{
               padding-inline:
-                max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-left,0px))
-                max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-right,0px));
-              padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));
+                max(var(--public-mobile-page-gutter,16px),var(--safe-left,0px))
+                max(var(--public-mobile-page-gutter,16px),var(--safe-right,0px));
+              padding-bottom:calc(40px + var(--safe-bottom,0px));
             }
             .profile-menu{
               position:fixed;
               top:auto;
-              right:max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-right,0px));
-              bottom:max(16px,env(safe-area-inset-bottom,0px));
-              left:max(var(--public-mobile-page-gutter,16px),env(safe-area-inset-left,0px));
+              right:max(var(--public-mobile-page-gutter,16px),var(--safe-right,0px));
+              bottom:max(16px,var(--safe-bottom,0px));
+              left:max(var(--public-mobile-page-gutter,16px),var(--safe-left,0px));
               width:auto;
               max-height:min(70vh,520px);
               max-height:min(70dvh,520px);
@@ -425,8 +422,8 @@ const WorkspaceShell: React.FC<WorkspaceShellProps> = ( { children, user, onSign
             .workspace-action{max-width:100%;white-space:normal} :global([data-wcs="components-workspaceshell"].workspace-action){max-width:100%;white-space:normal}
             .workspace-content-frame{
               padding-inline:
-                max(8px,env(safe-area-inset-left,0px))
-                max(8px,env(safe-area-inset-right,0px));
+                max(8px,var(--safe-left,0px))
+                max(8px,var(--safe-right,0px));
             }
           }
           @media(prefers-reduced-motion:reduce){

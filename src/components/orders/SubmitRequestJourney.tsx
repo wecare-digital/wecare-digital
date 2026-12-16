@@ -9,6 +9,7 @@ import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
 import Button from '../ui/Button';
+import { scrollBehavior } from '../../lib/motion';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const ENDPOINT = `${API_BASE}/ecommerce/checkout`;
@@ -115,7 +116,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   // The pay control can be below the fold on phones; bring the failure into view.
   useEffect( () => {
     if ( gatewayFailed && typeof gatewayAlertRef.current?.scrollIntoView === 'function' ) {
-      gatewayAlertRef.current.scrollIntoView( { block: 'nearest', behavior: 'smooth' } );
+      gatewayAlertRef.current.scrollIntoView( { block: 'nearest', behavior: scrollBehavior() } );
     }
   }, [ gatewayFailed ] );
   const mounted = useRef( false );

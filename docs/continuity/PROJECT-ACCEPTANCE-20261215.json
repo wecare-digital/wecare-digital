@@ -8,7 +8,9 @@
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
     "isolatedFixtures": 209,
-    "scope": "Common exact-release smoke and isolated fixtures only; not individual project certification.",
+    "scope": "Exact shared release smoke and isolated fixture suite PASS 2026-12-15 11:59 UTC. Not individual project certification.",
+    "backendRelease": 472,
+    "verifiedAt": "2026-12-15T11:59:12Z",
     "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3",
     "scopedManifestFindings": {
       "high": 0,

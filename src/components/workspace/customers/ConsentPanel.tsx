@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../ui/Button';
+import { formatDateTime } from '../../../lib/formatting';
 
 /**
  * Consent-as-EVIDENCE for one customer. Replaces the boolean/percentage anti-pattern.
@@ -37,9 +38,7 @@ const STATE_LABEL: Record<api.ConsentState, string> = {
 };
 
 function fmtWhen ( at?: number ): string {
-  if ( !at ) return '';
-  const ms = at < 1e12 ? at * 1000 : at;
-  return new Date( ms ).toLocaleString( 'en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' } );
+  return formatDateTime( at, { unavailable: '' } );
 }
 
 interface Props { contactId: string; }

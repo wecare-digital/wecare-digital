@@ -27,6 +27,7 @@ import {
   type AddressFormFields,
 } from '../../../lib/address-format';
 import Checkbox from '../../../components/ui/Checkbox';
+import { glyphs } from '../../../lib/iconGlyphs';
 
 // SVG Icons — lime + dark green theme (var(--accent)) — Fix #17: added aria-hidden for decorative icons
 const AddUserIcon = () => (<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"><path stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M12 5v14m-7-7h14"/></svg>);
@@ -1504,7 +1505,7 @@ const Customers: React.FC<PageProps> = () => {
                   </div>
                 ) : (
                   <div>
-                    <p style={{ marginBottom: 8 }}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></p>
+                    <p style={{ marginBottom: 8 }}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{glyphs.users}</svg></p>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No contacts yet</p>
                     <p style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 }}>Press <kbd style={{ padding: '2px 6px', background: '#f3f4f6', borderRadius: 4, fontSize: 'var(--text-xs)' }}>N</kbd> to add one</p>
                     {/* Was rendered TWICE, identically, and named the DynamoDB table
@@ -1625,7 +1626,7 @@ const Customers: React.FC<PageProps> = () => {
                   </div>
                 ) : (
                   <div>
-                    <p style={{ marginBottom: 8 }}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></p>
+                    <p style={{ marginBottom: 8 }}><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{glyphs.users}</svg></p>
                     <p style={{ fontSize: 'var(--text-md)', color: 'var(--text-muted)' }}>No contacts yet</p>
                     <p style={{ fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 }}>Tap + to add one</p>
                   </div>
