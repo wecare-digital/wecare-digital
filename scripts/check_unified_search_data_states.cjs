@@ -239,6 +239,10 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
     const modalSrc = read('src/components/SearchModal.tsx');
     assert.ok(has(modalSrc, "coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records'"), 'partial coverage never renders as no results');
     assert.ok(has(modalSrc, "partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' )"), 'failed source never renders as no results');
+    assert.equal((modalSrc.match(/role="status"/g) || []).length, 1, 'one status region');
+    assert.ok(has(modalSrc, 'role="status" aria-live="polite" aria-atomic="true"'), 'search status is an always-mounted polite live region');
+    assert.ok(!has(modalSrc, "( searching || partial || results.length === 0 ) && <p"), 'live region is not conditionally mounted');
+    assert.ok(has(modalSrc, "`${ results.length } quick ${ results.length === 1 ? 'match' : 'matches' }`"), 'result count is announced');
     // A malformed or failed server answer is a failure kind, not an empty page.
     assert.ok(has(commerce, "catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable'"));
     assert.ok(has(srv, "'coverage': 'partial' if next_key else 'complete'"));

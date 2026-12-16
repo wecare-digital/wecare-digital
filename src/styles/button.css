@@ -273,6 +273,17 @@
   }
 }
 
+/* Coarse pointers and phones: small buttons still meet the minimum touch target. */
+@media (pointer: coarse), (max-width: 767px) {
+  .btn-sm,
+  .icon-btn-sm {
+    min-height: var(--tap-min);
+  }
+  .btn-icon-only.btn-sm,
+  .icon-btn-sm {
+    min-width: var(--tap-min);
+  }
+}
 /* ========================================
    UTILITY CLASSES
    ======================================== */
