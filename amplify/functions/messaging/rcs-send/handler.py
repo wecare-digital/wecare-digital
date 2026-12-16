@@ -703,7 +703,7 @@ def _create_template(body: Dict, request_id: str, origin: str) -> Dict:
         # text field should be JSON with title, description, media
         try:
             card_data = json.loads(text) if text.startswith('{') else {"title": name, "description": text}
-        except:
+        except (ValueError, TypeError):
             card_data = {"title": name, "description": text}
         payload_data = {
             "name": name,
@@ -809,7 +809,7 @@ def _delete_template(body: Dict, request_id: str, origin: str) -> Dict:
                 resp_body = resp.read().decode()
                 try:
                     data = json.loads(resp_body)
-                except:
+                except (ValueError, TypeError):
                     data = {'raw': resp_body[:200]}
                 logger.info(f"Template deleted: {name} via {variant}")
                 return cors_response(200, {'success': True, 'deleted': name, 'response': data}, origin)

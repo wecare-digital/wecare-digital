@@ -12,6 +12,7 @@ import { rankNavigation, NAV_DISCOVERY, contentSearchText } from '../../lib/navi
 import { NAV_ICON_PATHS, SECTION_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox, sectionIconViewBox, SUBNAV_ICON_PATH, SUBNAV_DOT_PATH, SUBNAV_ICON_VIEW_BOX, ROW_CHEVRON_PATH, ROW_CHEVRON_VIEW_BOX } from '../../lib/publicNavigationIcons';
 import IconButton from '../ui/IconButton';
 import Button from '../ui/Button';
+import useOverlay from '../../hooks/useOverlay';
 
 /**
  * The Orders history's per-row service navigation. Actions open the
@@ -142,6 +143,15 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
     } ) } );
   }, [] );
 
+  // Escape and focus return come from the shared overlay stack, so a dialog or picker above
+  // this menu receives Escape first. Outside presses stay local; the stack does not own them.
+  useOverlay( open, {
+    kind: 'popover',
+    element: () => panelRef.current,
+    onDismiss: () => setOpen( false ),
+    restoreFocusTo: () => triggerRef.current,
+    routeScope: 'any',
+  } );
   useEffect( () => {
     if ( !open ) return undefined;
     reposition();
@@ -151,17 +161,11 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
         setOpen( false );
       }
     };
-    const onKeyDown = ( event: KeyboardEvent ) => {
-      if ( event.key !== 'Escape' ) return;
-      setOpen( false );
-      triggerRef.current?.focus( { preventScroll: true } );
-    };
     const onScroll = ( event: Event ) => {
       if ( event.target instanceof Node && panelRef.current?.contains( event.target ) ) return;
       reposition();
     };
     document.addEventListener( 'pointerdown', onPointerDown );
-    document.addEventListener( 'keydown', onKeyDown );
     window.addEventListener( 'resize', reposition );
     window.addEventListener( 'scroll', onScroll, true );
     window.visualViewport?.addEventListener( 'resize', reposition );
@@ -174,7 +178,6 @@ export default function OrderActionsMenu ( { orderNumber, onService, onRequest, 
     }
     return () => {
       document.removeEventListener( 'pointerdown', onPointerDown );
-      document.removeEventListener( 'keydown', onKeyDown );
       window.removeEventListener( 'resize', reposition );
       window.removeEventListener( 'scroll', onScroll, true );
       window.visualViewport?.removeEventListener( 'resize', reposition );

@@ -47,5 +47,5 @@ assert.doesNotMatch(modal,/addEventListener\(\s*'keydown'/);
 assert.ok(has(stack, 'trapDialogTab(event, panel)'));
 assert.ok(has(modal, 'aria-labelledby={titleId}'));
 assert.ok(has(modal, 'data-public-overlay-panel={publicAppearance ? "dialog" : undefined}'));
-assert.ok(has(read('src/components/ui/KeyboardShortcuts.tsx'), 'if (!isOpen) return;\n    lockScroll();'));
+// KeyboardShortcuts rides ui/Modal, so its scroll lock is the stack's (pinned in check_overlay_stack.mjs).
 console.log('Workspace dialogs: explicit approval shortcut, native cancel, exact constraints, stable focus lifecycle and nested scroll lock contracts passed.');

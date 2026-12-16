@@ -16,7 +16,7 @@ import {
 } from '../../../lib/address-format';
 import { COUNTRY_OPTIONS, countryCodeForName } from '../../../config/countryOptions';
 import styles from './CustomerEditor.module.css';
-import IconButton from '../../ui/IconButton';
+import Modal from '../../ui/Modal';
 
 interface Props {
   contact?: Contact | null;
@@ -66,13 +66,9 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
   const firstField = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => { firstField.current?.focus(); }, []);
-  React.useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !requestInFlight.current) onClose();
-    };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [onClose]);
+  // ui/Modal owns Escape, Tab trapping, scroll lock and focus return through the shared overlay
+  // stack. A save in flight keeps the dialog open.
+  const requestClose = () => { if (!requestInFlight.current) onClose(); };
 
   const fullPhone = editing
     ? (contact?.phone || '')
@@ -270,23 +266,17 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
   };
 
   return (
-    <div className={styles.overlay} role="presentation" onClick={event => {
-      if (event.target === event.currentTarget && !saving) onClose();
-    }}>
-      <section className={styles.panel} role="dialog" data-public-task-frame={ saving ? 'checking' : 'idle' } data-public-task-frame-inset="inside" aria-modal="true" aria-labelledby="cde-title">
-        <header className={styles.header}>
+    <Modal isOpen onClose={requestClose} title={editing ? 'Edit customer' : 'Create contact'} size="lg"
+      closeOnOverlay={!saving} closeOnEsc={!saving}>
+      <div className={styles.editorRoot} data-public-task-frame={ saving ? 'checking' : 'idle' } data-public-task-frame-inset="inside">
+        <div className={styles.header}>
           <div>
             <p className={styles.eyebrow}>WECARE.DIGITAL / Customers</p>
-            <h2 id="cde-title">{editing ? 'Edit customer' : 'Create contact'}</h2>
             <p className={styles.subline}>
               {editing ? 'Update the existing customer profile.' : 'Save a new contact to the canonical customer directory.'}
             </p>
           </div>
-          <IconButton className={styles.close} onClick={onClose} disabled={saving} ariaLabel="Close customer editor">
-            <span aria-hidden="true">×</span>
-          </IconButton>
-        </header>
-
+        </div>
         <nav className={styles.progress} aria-label="Form progress">
           {STAGES.map((label, index) => (
             <span key={label} className={index === stage ? styles.current : index < stage ? styles.complete : styles.future}
@@ -415,8 +405,8 @@ const CustomerEditor: React.FC<Props> = ({ contact, contacts, onClose, onSaved, 
             </Button>
           </footer>
         </form>
-      </section>
-    </div>
+      </div>
+    </Modal>
   );
 };
 
