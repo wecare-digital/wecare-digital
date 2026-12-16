@@ -978,6 +978,75 @@ MANIFEST: dict[str, dict] = {
             ("sms-voice:SendVoiceMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
             ("bedrock:InvokeModel", f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0"),
             ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 BK/KCIeo...). handler.py + lambda_utils
+    # audit/message_store/webhook_dedup/wa_internal_event/media_paths/middleware/notifications.alerts
+    # (producer only). Shapes: public Meta webhook (GET verify, signed POST), Admin routes (config, logs,
+    # active, reject/hangup, outbound, clear-logs), and internal {"action": post_call_sip|cert_check} from the
+    # Asterisk box. Tables: WhatsAppCallingTable Put/Update/Scan/BatchWrite + Query on callId-index;
+    # SystemConfigTable GetItem/PutItem; ContactsTable Query on phone-index (contact lookup); WebhookDedup
+    # PutItem (webhook_dedup.claim_event only); MessagesTable PutItem (put_call_breadcrumb); AuditLogsTable
+    # PutItem. Meta token secret (tokens, app secrets and webhook verify token live in it; default key).
+    # Lambda invoke: wecare-inbound-whatsapp:live (async forward of non-call webhooks) and
+    # wecare-notification-worker:live (async alert producer). SQS SendMessage to the inbound DLQ (parking a
+    # webhook that could not be forwarded; no consume). Polly SynthesizeSpeech (no resource-level permission)
+    # + S3 PutObject under whatsapp/whatsapp-calling/ for the IVR greeting mp3. cloudwatch:PutMetricData
+    # restricted to namespace Wecare/SIP (cert expiry). No Transcribe/Bedrock/SNS/SES, DLQ, async
+    # destination or event-source mapping. No S3 read (the IVR URL is served through the CDN).
+    # Probe: Meta verify with an invalid token (public route) -> 403, and it only reaches 403 after the
+    # Meta secret is read, so it proves GetSecretValue. Smoke: unauthenticated Admin route -> 401.
+    # Not exercised: signed webhook POST, outbound, reject/hangup, post_call_sip, cert_check, clear-logs.
+    "wecare-whatsapp-calling": {"statements": [
+        {"Sid": "CallLogRows", "Effect": "Allow",
+         "Action": ["dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan", "dynamodb:BatchWriteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable"},
+        {"Sid": "CallLogByCallId", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable/index/callId-index"},
+        {"Sid": "CallingConfig", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "ContactPhoneLookup", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable/index/phone-index"},
+        {"Sid": "WebhookClaims", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WebhookDedup"},
+        {"Sid": "CallBreadcrumb", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"},
+        {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
+        {"Sid": "ExistingInvokeTargets", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": [f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-inbound-whatsapp:live",
+                      f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-notification-worker:live"]},
+        {"Sid": "ParkFailedForward", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"},
+        {"Sid": "IvrSpeech", "Effect": "Allow", "Action": ["polly:SynthesizeSpeech"], "Resource": "*"},
+        {"Sid": "IvrGreetingWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/whatsapp-calling/*"},
+        {"Sid": "SipCertMetric", "Effect": "Allow", "Action": ["cloudwatch:PutMetricData"], "Resource": "*",
+         "Condition": {"StringEquals": {"cloudwatch:namespace": "Wecare/SIP"}}},
+        STAFF_AUTH, XRAY],
+        "probe": {"httpMethod": "GET", "path": "/whatsapp", "headers": {},
+                  "queryStringParameters": {"hub.mode": "subscribe", "hub.verify_token": "iam-probe-invalid",
+                                            "hub.challenge": "iam-probe"},
+                  "requestContext": {"apiId": "zllr9lrg7j", "domainName": "probe.invalid",
+                                     "http": {"method": "GET", "sourceIp": "192.0.2.1", "path": "/whatsapp"}}},
+        "smoke": {"event": api_probe("/whatsapp/config"), "status": 401},
+        "must_deny": [
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppCallingTable"),
+            ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WebhookDedup"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/probe"),
+            ("sqs:ReceiveMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"),
+            ("sqs:DeleteMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-inbound-dlq"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-rcs-send:live"),
+            ("transcribe:StartTranscriptionJob", "*"),
+            ("cloudwatch:PutMetricData", "*", [{"ContextKeyName": "cloudwatch:namespace",
+                                                "ContextKeyValues": ["Other/Namespace"], "ContextKeyType": "string"}]),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
+            ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital")]},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
