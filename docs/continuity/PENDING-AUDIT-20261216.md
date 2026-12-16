@@ -46,6 +46,7 @@ Draft least-privilege action/resource proposals for each of the six exist in the
 - `wecare-whatsapp-voice` calls Transcribe in source, and none of the role's 30 policies (10 managed, 20 inline) grants `transcribe:*`. Either the path is dead or failing; check logs before scoping.
 - `notification-worker` and `outbound-whatsapp` form an invoke chain (worker → outbound-whatsapp → whatsapp-business-api); scope them together.
 - `service-api` assumes `role/wecare-f003-staff-download-signer`; policy `F003ServiceApiAssumeDownloadSigner` already exists, and the signer trust references the old role principal, so change both together.
+- Update, 16 Dec 2026 04:42-04:57 UTC: `wecare-notification-worker`, `wecare-outbound-whatsapp`, `wecare-partner-onboarding`, `wecare-whatsapp-voice` and `wecare-whatsapp-calling` were moved to `<function>-scoped-role` (inline policy `function-scoped-access`). The MANIFEST in `scripts/migrate_lambda_scoped_role.py` now records those five policies exactly (`verify` compares the deployed document with it). Whatsapp-voice's live policy has no Transcribe/Translate grant, so `POST /whatsapp-voice/transcribe` still fails as it did on the shared role. Only `wecare-service-api` remains on the shared role (live $LATEST check, 05:15 UTC).
 - Broad grants (`sms-voice:*`, `ses:Send*`, `bedrock:*`, `social-messaging:*`, `polly:*`, DynamoDB on all `stack-wecare-digital-*`, whole-bucket S3) can be removed only after these six move. Do not retire the role while retained versions depend on it.
 
 ## 4. docs-scraper image (container CVEs)
