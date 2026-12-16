@@ -844,6 +844,74 @@ MANIFEST: dict[str, dict] = {
             ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
             ("ses:SendEmail", f"arn:aws:ses:{REGION}:{ACCOUNT}:identity/wecare.digital"),
             ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 U4bcIgi0...). handler.py + lambda_utils
+    # partner_billing/partner_tokens/audit/rate_limit/middleware/ecommerce.order_keys (top-up intent only).
+    # No Lambda invoke, S3, SQS, SES, DLQ, async destination, event-source mapping or VPC. Tables:
+    # SystemConfigTable GetItem/PutItem (conditional tenant create, disconnect rewrite) + Scan (tenant
+    # list; partner_tokens.list_tenants); PartnerWallet Get/Put/Update + Scan (wallet suspend, top-up,
+    # settings, list); PartnerLedger Put + Query (no index); AuditLogsTable PutItem; RateLimitTable
+    # UpdateItem (public signup throttle); CommerceKeys Put/Get/Update (allocate_payment_reference +
+    # reserve_topup_intent claim rows, bind_topup_payment_link update; no delete); MessagesTable Query on
+    # partnerWabaId-index only (the bounded-Scan fallback runs only if that index is missing, and the index
+    # is ACTIVE, so no Scan grant). SNS Publish to the one alert topic (default key, no KMS grant). Secrets:
+    # Meta token (app secret for appsecret_proof), wecare/razorpay/api (payment-link creation), and the
+    # wecare/partners/* namespace (GetSecretValue for partner_tokens, CreateSecret for create-only token
+    # storage; the refresh job owns PutSecretValue, so it is not granted here). All three use the default
+    # key. Staff pool: AdminGetUser/AdminListGroupsForUser (middleware, partner-login check) and
+    # AdminDisableUser (disconnect, guarded in code to a Partner-only login bound to that WABA).
+    # Probe: unauthenticated API-shaped GET /partners/me -> 401 from require_auth. Smoke: internal
+    # GET /partners/tenants (no requestContext skips auth) runs one SystemConfigTable Scan and filters to
+    # the caller's own (absent) WABA, so it returns an empty list: read-only, nothing sent or written.
+    # Not exercised (provider/payment side effects): embedded-signup, top-up, send, disconnect, charge.
+    "wecare-partner-onboarding": {"statements": [
+        {"Sid": "SystemConfigRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Scan"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "PartnerWallet", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:Scan"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerWallet"},
+        {"Sid": "PartnerLedger", "Effect": "Allow", "Action": ["dynamodb:PutItem", "dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-AuditLogsTable"},
+        {"Sid": "SignupRateLimit", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
+        {"Sid": "TopupIntentRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-CommerceKeys"},
+        {"Sid": "PartnerMessagesIndex", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable/index/partnerWabaId-index"},
+        {"Sid": "WalletAlertTopic", "Effect": "Allow", "Action": ["sns:Publish"],
+         "Resource": f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital"},
+        {"Sid": "ApplicationSecretsReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": [f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3",
+                      f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay/api-vaHEaM"]},
+        {"Sid": "TenantCredentialNamespace", "Effect": "Allow",
+         "Action": ["secretsmanager:GetSecretValue", "secretsmanager:CreateSecret"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/*"},
+        {"Sid": "PartnerLoginDisable", "Effect": "Allow", "Action": ["cognito-idp:AdminDisableUser"],
+         "Resource": STAFF_POOL},
+        STAFF_AUTH, XRAY], "probe": api_probe("/partners/me"),
+        "smoke": {"event": {"httpMethod": "GET", "path": "/partners/tenants"}, "status": 200},
+        "must_deny": [
+            ("secretsmanager:PutSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/probe-AbCdEf"),
+            ("secretsmanager:DeleteSecret", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/partners/probe-AbCdEf"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay-webhook-AbCdEf"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-CommerceKeys"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerWallet"),
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PartnerLedger"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:GetItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("cognito-idp:AdminDisableUser", "arn:aws:cognito-idp:us-east-1:775261844268:userpool/us-east-1_46ULYuukt"),
+            ("cognito-idp:AdminCreateUser", STAFF_POOL),
+            ("cognito-idp:AdminDeleteUser", STAFF_POOL),
+            ("cognito-idp:AdminAddUserToGroup", STAFF_POOL),
+            ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live")]},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
