@@ -19,12 +19,24 @@ async function main() {
   edit('abcd');
   assert.equal(cancelled, 1);
   assert.equal(waiting, true);
-  const merge = bind(read('src/lib/workspaceControlContracts.ts').replaceAll('export ', ''), {}, 'mergeWorkspaceMatches');
-  const rows = Array.from({length: 60}, (_, i) => ({id: String(i), type: 'invoice'}));
-  const expr = modal.match(/const results = useMemo\( \(\) => (.*), \[ local,/)[1];
-  const shown = bind('', { local: rows.slice(0, 40), localLimit: 40, active: true,
-    snapshot: { rows: rows.slice(39) }, mergeWorkspaceMatches: merge }, expr);
-  assert.deepEqual(shown, rows);
+  const helpers = bind(read('src/lib/workspaceControlContracts.ts').replaceAll('export ', ''), {},
+    '({mergeWorkspaceMatches, rankWorkspaceMatches})');
+  const factory = modal.match(/const results = useMemo\( (\(\) => \{[\s\S]*?\n  \}), \[ local,/);
+  assert.ok(factory, 'expected workspace result memo');
+  const results = (local, snapshot) => bind('', { ...helpers, local, snapshot, localLimit: 40,
+    active: true, trimmed: 'abc' }, '(' + factory[1] + ')()');
+  const rows = Array.from({length: 60}, (_, i) => ({id: String(i), type: 'invoice', title: 'abc'}));
+  const page = {query: 'abc', sources: [], rows: rows.slice(39)};
+  assert.deepEqual(results(rows.slice(0, 40), page), rows);
+  assert.deepEqual(results([], {...page, query: 'obsolete'}), []);
+  const contact = {id: 'contact-local-7', type: 'contact', title: 'abc family'};
+  assert.deepEqual(results([contact], {...page, rows: [], sources: [{id: 'contacts', status: 'restricted'}]}), []);
+  const remote = {...contact, id: 'contact-7'};
+  const ranked = results([contact], {...page, rows: [remote, rows[0]]});
+  assert.deepEqual(ranked, [rows[0], remote]);
+  const select = bind(read('src/lib/searchCoordinator.ts').match(/function selectionIndex[\s\S]*?\n}/)[0], {}, 'selectionIndex');
+  const key = bind(read('src/lib/recordIdentity.ts').match(/function recordKey[\s\S]*?\n}/)[0], {}, 'recordKey');
+  assert.equal(select(ranked.map(row => key(row.type, row.id)), key(contact.type, contact.id)), 1);
   const failureListeners = new Set();
   const collect = bind(read('src/api/core.ts').match(/async function collectApiFailures[\s\S]*?\n}/)[0],
     { failureListeners, startingCollector: null }, 'collectApiFailures');
