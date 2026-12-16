@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "commonReleaseEvidence": {
-    "revision": "c8cfdbd78342563075434ba2636732e4908070db",
-    "amplifyJob": 1551,
-    "cloudQaBuild": 49,
+    "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+    "amplifyJob": 1560,
+    "cloudQaBuild": 51,
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
     "isolatedFixtures": 209,
-    "scope": "Exact shared release smoke and isolated fixtures passed. Browser smoke used anonymous GET/HEAD at 390px. No individual certification.",
-    "backendRelease": 485,
-    "verifiedAt": "2026-12-16T04:17:13Z",
-    "reference": "wecare-cloud-qa:2b2561db-282c-460a-b680-8cf601fd7b28",
+    "scope": "12 standard checks passed on exact production #1560; anonymous route smoke, public snapshot and isolated provider-free fixtures only.",
+    "backendRelease": 493,
+    "verifiedAt": "2026-12-16T08:48:06Z",
+    "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
     "scopedManifestFindings": {
       "high": 0,
       "critical": 0
     },
-    "completedAt": "2026-12-16T04:17:13.853Z"
+    "completedAt": "2026-12-16T08:48:06.649Z"
   },
   "projects": [
     {
@@ -36,6 +36,20 @@
           "scope": "Common release identity and standard checks matched #1538. Recovery remains separate.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "scripts/auto_release.py; docs/continuity/MASTER-PLAN.md",
+          "scope": "Reviewed release selection/concurrency and continuity scope. Recovery evidence remains separate."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
+          "scope": "12/12 shared QA checks; recovery or authorized/device gates separate."
         }
       ],
       "nextAction": "Verify recovery against the retained release artifact"
@@ -63,6 +77,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE / HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/index.tsx; src/pages/_app.tsx",
+          "scope": "Home keeps reference page and shell integration. Physical-device zoom and interactive keyboard acceptance unresolved."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /; GET/HEAD only."
         }
       ],
       "nextAction": "Test Home keyboard navigation and zoom on physical devices"
@@ -85,6 +113,13 @@
           "scope": "Nine isolated website-auth checks; approved real-session/OTP/device acceptance remains.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/auth.tsx; src/pages/checkout/index.tsx",
+          "scope": "Auth and checkout retain customer session restore and route recovery. Live OTP, denial and device tests unavailable."
         }
       ],
       "nextAction": "Verify staff and customer OTP recovery with approved accounts"
@@ -106,6 +141,13 @@
           "scope": "39 registered public HTTP routes passed; complete redirect and canonical matrix not individually certified.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/404.tsx; scripts/generate-public-pages.js; config/public-pages.json",
+          "scope": "Redirect and allowlist source exist; automated public route smoke passes. Cross-domain redirect chain/canonical acceptance still pending."
         }
       ],
       "nextAction": "Check redirect chains and canonical URLs across domains"
@@ -121,7 +163,22 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/workspace/index.tsx; src/lib/overlayStack.ts",
+          "scope": "Reviewed shared overlay route and focus ownership. Synthetic browser candidate #20 passed; staff sessions and deferred workflow remain excluded."
+        },
+        {
+          "gate": "browser",
+          "result": "PARTIAL",
+          "revision": "7dac0b7f08e46ed63207be99621ec861dcfce4e1",
+          "reference": "wecare-cloud-qa-validation:0eacb94b-c208-4a5c-96a2-7ecec361efbb",
+          "scope": "Provider-free workspace fixture passed desktop/phone/fold-RTL and data regions 280–3840px; real staff sessions/device deferred."
+        }
+      ],
       "nextAction": "Keep deferred. Verify nested overlay focus return when resumed"
     },
     {
@@ -135,8 +192,16 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": [],
-      "nextAction": "Verify ownership denials and isolate six remaining execution roles"
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "docs/continuity/API-AUTHORIZATION-REGISTER.json",
+          "scope": "364 routes classified, 12 sampled denial probes, nine ESG source verification gaps; no blanket authorization claim."
+        }
+      ],
+      "nextAction": "Resolve nine ESG handler-source gaps and coordinated F003 signer trust decision; verify approved ownership denial and role controls."
     },
     {
       "id": "WEC-06",
@@ -154,6 +219,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /shop/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/shop/index.tsx; src/components/ProductPage.tsx; src/components/ProductBuyBox.tsx",
+          "scope": "Shared listing/product/buy-box composition retained; authorized catalogue completeness and data provenance still pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /shop/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify product cards against authorized catalogue records"
@@ -177,6 +256,13 @@
           "scope": "Combined ownership/legal/checkout/payment/request fixtures passed; F004/F005 separate browser validation and reconciliation remain.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/checkout/index.tsx; src/pages/checkout/status.tsx; src/pages/orders.tsx",
+          "scope": "Shared checkout session/route recovery retained. Financial reconciliation and authorized sandbox replay unresolved."
         }
       ],
       "nextAction": "Reconcile five captured payments before sandbox replay"
@@ -198,6 +284,13 @@
           "scope": "Combined request/payment fixtures passed; separate browser and authorized real-session acceptance remains.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/orders/request.tsx; src/pages/checkout/status.tsx",
+          "scope": "Reviewed request and checkout-return source. F004/F005 synthetic fixed; approved session and exact no-duplicate-write acceptance still open."
         }
       ],
       "nextAction": "Verify authorized submission and recovery after timeout"
@@ -221,6 +314,13 @@
           "scope": "Combined ownership/legal fixtures passed; live cross-owner/device acceptance remains.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/vault.tsx",
+          "scope": "Reviewed guarded bare Vault entry and return-file handoff. Cross-owner denial and actual document download remain open."
         }
       ],
       "nextAction": "Test cross-owner document denial and device recovery"
@@ -241,6 +341,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /aastha/panchang/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/aastha/panchang.tsx; src/pages/aastha/vidhi.tsx; src/pages/aastha/samagri.tsx",
+          "scope": "Three pages use shared ProductPage; Vidhi and Samagri use shared ProductBuyBox. Locale and service acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /aastha/panchang/, /aastha/vidhi/, /aastha/samagri/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify localized dates and content in each supported locale"
@@ -263,6 +377,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /atmos/mattercount/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/atmos/mattercount.tsx",
+          "scope": "Control shelf and dedicated Green Ledger tools reviewed at entry point. Units, provenance, authorized records and calculation acceptance remain."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /atmos/mattercount/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify JWT access, units and source timestamps"
@@ -285,6 +413,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /atmos/nano-climate/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/atmos/nano-climate.tsx; src/components/VayuLokClimateClock.tsx; src/components/VayuLokLive.tsx",
+          "scope": "Dedicated climate clock, lifecycle, location timezone and specialist unit formatters retained. Provider outage, map alternatives, freshness and actual device acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /atmos/nano-climate/; GET/HEAD only."
         }
       ],
       "nextAction": "Test provider outage and stale reading labels on device"
@@ -307,6 +449,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /bharat-search/indices/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/bharat-search/{indices,economy,jan-suvidha,registry,yojana,ip,geography,statistics}.tsx; src/components/public/BharatSearchPage.tsx",
+          "scope": "All eight wrappers use shared topic/source finder. Planned sources are clearly labeled; live data and export are not certified."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /bharat-search/indices/, /bharat-search/economy/, /bharat-search/jan-suvidha/, /bharat-search/registry/, /bharat-search/yojana/, /bharat-search/ip/, /bharat-search/geography/, /bharat-search/statistics/; GET/HEAD only."
         }
       ],
       "nextAction": "Compare filtered exports with authorized source records"
@@ -328,6 +484,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /dastavez/drafting/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/dastavez/{drafting,registration,legal-reference}.tsx",
+          "scope": "Three wrappers use shared ProductPage and ProductBuyBox. Interrupted drafting and authorized document workflow pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /dastavez/drafting/, /dastavez/registration/, /dastavez/legal-reference/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify interrupted drafting recovery"
@@ -349,6 +519,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /elsewhere/visa/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/elsewhere/{visa,trip,air,activities,rail,cruise}.tsx",
+          "scope": "Six page wrappers reviewed; activity uses dedicated travel assistant. Provider outage and authorized journey acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /elsewhere/visa/, /elsewhere/trip/, /elsewhere/air/, /elsewhere/activities/, /elsewhere/rail/, /elsewhere/cruise/; GET/HEAD only."
         }
       ],
       "nextAction": "Test authorized provider failures without booking"
@@ -370,6 +554,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /elsewhere/arogya-yatra/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/elsewhere/arogya-yatra.tsx",
+          "scope": "AppointmentAccess and PolicyDetails integration with shared measure reviewed. Sandbox booking and approved-user acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /elsewhere/arogya-yatra/; GET/HEAD only."
         }
       ],
       "nextAction": "Validate sandbox journey without initiating a real booking"
@@ -390,6 +588,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /hunar/kaushal/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/hunar/{kaushal,prastuti}.tsx",
+          "scope": "Both entry points use shared ProductPage and ProductBuyBox. Protected records and workflow validation pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /hunar/kaushal/, /hunar/prastuti/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify protected record access and empty states"
@@ -411,6 +623,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /niji-setu/parichay/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/niji-setu/{parichay,khata}.tsx",
+          "scope": "Both use shared ProductPage. Private ledger owner checks and actual workflow acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /niji-setu/parichay/, /niji-setu/khata/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify private ledger ownership boundaries"
@@ -431,6 +657,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /anew/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/anew.tsx",
+          "scope": "Shared ProductPage with static source reviewed. Authorized record workflow and validation pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /anew/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify authorized record workflow and validation"
@@ -452,6 +692,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /udyam-bids/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/udyam-bids.tsx; src/components/public/UpcomingProductPage.tsx",
+          "scope": "Explicit not-launched shell and no live tender-feed claims. Verify publication and provenance before launch."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /udyam-bids/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify publication provenance and freshness"
@@ -473,6 +727,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /get-kosh/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/get-kosh.tsx; src/components/public/UpcomingProductPage.tsx",
+          "scope": "Explicit not-launched shell and no live offers/financial data claims. Sandbox and publication acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /get-kosh/; GET/HEAD only."
         }
       ],
       "nextAction": "Verify sandbox access and publication state"
@@ -494,6 +762,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /relay-os/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/relay-os/index.tsx",
+          "scope": "Dedicated product page references common buy box/policy details. Provider and real authorized workflow acceptance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /relay-os/; GET/HEAD only."
         }
       ],
       "nextAction": "Check provider failure recovery with approved account"
@@ -514,6 +796,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /expo-week/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/expo-week.tsx",
+          "scope": "Shared ProductPage and ProductBuyBox; explicit route for navigation and sitemap. Event publication provenance pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /expo-week/; GET/HEAD only."
         }
       ],
       "nextAction": "Validate event provenance and timestamps"
@@ -529,7 +825,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/workspace/customers/index.tsx",
+          "scope": "Workspace customer source includes shared WorkspaceSearchField and Select. Deferred actual CRM and cross-owner/device acceptance remain."
+        }
+      ],
       "nextAction": "Keep deferred. Verify CRM record isolation when resumed"
     },
     {
@@ -543,7 +847,15 @@
         "approved-recipient"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/workspace/engage/inbox/index.tsx; docs/continuity/API-AUTHORIZATION-REGISTER.json",
+          "scope": "Inbox uses shared search and recovery. Approved recipient, signed provider and actual delivery acceptance remain."
+        }
+      ],
       "nextAction": "Verify lifecycle only with approved recipient and test provider"
     },
     {
@@ -557,7 +869,15 @@
         "recovery"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/workspace/automation/index.tsx",
+          "scope": "Rules, schedules and knowledge use shared shell with dynamic components. Deferred task and interrupted operation acceptance remain."
+        }
+      ],
       "nextAction": "Keep deferred. Verify interrupted task recovery when resumed"
     },
     {
@@ -571,7 +891,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/ws/index.tsx; src/pages/_app.tsx",
+          "scope": "Staff shell source exists. Deferred permission, session and physical-device acceptance remain."
+        }
+      ],
       "nextAction": "Keep deferred. Verify staff permissions and mobile focus when resumed"
     },
     {
@@ -597,6 +925,20 @@
           "result": "PASS",
           "revision": "c8cfdbd78342563075434ba2636732e4908070db",
           "reference": "wecare-cloud-qa #49 PUBLIC_BROWSER_SMOKE /blog/ HTTP 200 at 390px"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "src/pages/blog/index.tsx",
+          "scope": "Blog listing delegates to shared BlogIndexView and metadata. Full article, keyboard and index coverage pending."
+        },
+        {
+          "gate": "anonymous-route-smoke",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f PUBLIC_BROWSER_SMOKE",
+          "scope": "HTTP 200 at 390 px on /blog/; GET/HEAD only."
         }
       ],
       "nextAction": "Check individual article rendering and search keyboard navigation"
@@ -612,7 +954,15 @@
         "offline"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "capacitor.public.config.ts; scripts/prepare_public_native.mjs",
+          "scope": "Public app configuration, no mixed content/debugging and separate prepare script reviewed. Physical device, screen reader and offline recovery pending."
+        }
+      ],
       "nextAction": "Test offline recovery and screen reader on physical device"
     },
     {
@@ -626,7 +976,15 @@
         "privacy"
       ],
       "certified": false,
-      "individualEvidence": [],
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "capacitor.config.ts; src/lib/capacitor.ts",
+          "scope": "Internal CRM config with push presentation and secure webview settings reviewed. Deferred authenticated privacy and physical-device acceptance remain."
+        }
+      ],
       "nextAction": "Keep deferred. Verify mobile CRM privacy when resumed"
     },
     {
@@ -640,8 +998,16 @@
         "tool-cancellation"
       ],
       "certified": false,
-      "individualEvidence": [],
-      "nextAction": "Verify tool isolation and cancellation with approved credentials"
+      "individualEvidence": [
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "docs/continuity/MASTER-PLAN.md; docs/continuity/PRODUCT-STATUS.json",
+          "scope": "Registry declares WebMCP and agent integrations unverified; repository search located planning references only. Obtain implementation ownership and exact source before acceptance."
+        }
+      ],
+      "nextAction": "Identify implementation owner and exact source for WebMCP before approved isolation and cancellation checks."
     },
     {
       "id": "WEC-32",
@@ -661,6 +1027,20 @@
           "scope": "Cloud QA #46 matched #1538, 12/12 checks; device/authenticated gates remain.",
           "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
           "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        },
+        {
+          "gate": "source",
+          "result": "PARTIAL",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "scripts/auto_release.py; .github/workflows/ci.yml",
+          "scope": "Reviewed required CI and release source; #1560 exact QA passed. Approved authenticated journeys and physical-device acceptance still needed."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
+          "reference": "wecare-cloud-qa:093f7fa6-00b3-4a58-bd4e-f7aa3e65575f",
+          "scope": "12/12 shared QA checks; recovery or authorized/device gates separate."
         }
       ],
       "nextAction": "Complete authorized journeys and physical device acceptance"
