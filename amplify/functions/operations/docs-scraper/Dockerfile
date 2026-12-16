@@ -55,8 +55,18 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libatomic1 \
     && python -m playwright install --with-deps --only-shell chromium \
     && chmod -R a+rX /ms-playwright \
-    && apt-get purge -y --auto-remove xvfb xserver-common \
+    && apt-get purge -y --auto-remove xvfb xserver-common xfonts-scalable xfonts-utils libfontenc1 \
     && rm -rf /var/lib/apt/lists/*
+
+# The Playwright dependency installer marks legacy X11 font utilities explicitly
+# installed even after the unused Xvfb server is removed. Headless Chromium uses
+# Fontconfig and scalable fonts instead. Fail the candidate build if removal
+# breaks the exact installed browser, font rendering, or Python runtime.
+# Do not remove Kerberos or SQLite libraries required by other dependencies.
+RUN test "$(dpkg-query -W -f='${db:Status-Status}' fonts-liberation)" = installed \
+    && ! dpkg-query -W -f='${db:Status-Status}' libfontenc1 2>/dev/null | grep -qx installed \
+    && python -c "import sqlite3, boto3, bs4, lxml; assert sqlite3.connect(':memory:').execute('SELECT 1').fetchone()==(1,)" \
+    && python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True,args=['--no-sandbox','--disable-dev-shm-usage']); c=b.new_context(service_workers='block'); page=c.new_page(); page.route('**/*',lambda route: route.abort()); page.set_content('<html><body style=font-family:Arial><h1>Headless fixture</h1></body></html>'); assert page.locator('h1').inner_text()=='Headless fixture'; assert page.screenshot().startswith(bytes([137,80,78,71])); b.close(); p.stop(); print('DOCS_HEADLESS_SMOKE PASS synthetic-only')"
 
 COPY amplify/functions/operations/docs-scraper/handler.py ./handler.py
 COPY amplify/functions/shared/lambda_utils ./lambda_utils

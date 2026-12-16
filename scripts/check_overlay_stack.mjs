@@ -224,6 +224,52 @@ assert.doesNotMatch(modal + shell, /env\(safe-area-inset/, 'safe areas come from
 assert.ok(has(modal, 'role="dialog"') && has(modal, 'aria-modal="true"') && has(modal, 'aria-labelledby={titleId}'));
 assert.ok(has(shell, 'aria-expanded={ profileOpen }') && has(shell, 'aria-controls={ profileOpen'));
 assert.doesNotMatch(popover, /role="dialog"|role="listbox"|role="menu"/, 'Popover declares no role; the consumer does');
+// Modal takes an optional initialFocus (ref or selector); SearchModal uses it instead of a 100ms timer.
+assert.ok(has(modal, 'initialFocus?: React.RefObject<HTMLElement | null> | string;') && has(modal, "typeof initialFocus === 'string' ? panel.querySelector<HTMLElement>(initialFocus) : initialFocus?.current"), 'Modal supports initialFocus');
+const searchModalSrc = read('src/components/SearchModal.tsx');
+assert.ok(has(searchModalSrc, 'initialFocus={ inputRef }') && !/setTimeout\([^)]*inputRef\.current\?\.focus/.test(searchModalSrc), 'search input is focused via Modal initialFocus, not a timer');
+// Global search shortcuts (/ and Ctrl+K) stand down while another overlay is open.
+const shortcutsSrc = read('src/hooks/useKeyboardShortcuts.ts');
+assert.ok(has(shortcutsSrc, "if (searchKey && (overlayDepth() > 0 || document.querySelector('dialog[open],[aria-modal=\"true\"]'))) return;"), 'search shortcuts skip when an overlay is open');
 const tooltip = read('src/components/ui/InfoTooltip.tsx');
 assert.ok(has(tooltip, 'Escape'), 'tooltip keeps its own dismissal; it is not a layer');
+// ── migrated surfaces: one stack, no per-surface Escape listener or hand-rolled dialog ────
+const surface = path => read(path);
+for (const path of [
+  'src/components/ws/customers/CustomerList.tsx', 'src/components/ws/customers/CustomerEditor.tsx',
+  'src/components/workspace/pay/CollectLog.tsx', 'src/components/ui/KeyboardShortcuts.tsx',
+  'src/components/SettingsGear.tsx', 'src/components/orders/OrderActionsMenu.tsx',
+]) {
+  const source = surface(path);
+  const own = source.replace(/\buseKeyboardShortcutsModal[\s\S]*$/, '');
+  // CustomerList keeps a window shortcut listener for search focus; it never handles Escape.
+  if (!path.endsWith('CustomerList.tsx')) assert.doesNotMatch(own, /addEventListener\(\s*['"]keydown['"]/, path + ' leaves keydown to the overlay stack');
+  // The order menu's search field keeps its local Escape-clears-the-query handler.
+  if (!path.endsWith('OrderActionsMenu.tsx')) assert.doesNotMatch(own, /key\s*[!=]==\s*['"]Escape['"]/, path + ' leaves Escape to the overlay stack');
+}
+for (const path of [
+  'src/components/ws/customers/CustomerList.tsx', 'src/components/ws/customers/CustomerEditor.tsx',
+  'src/components/workspace/pay/CollectLog.tsx', 'src/components/ui/KeyboardShortcuts.tsx',
+]) {
+  const source = surface(path);
+  assert.ok(has(source, "import Modal from '"), path + ' renders through ui/Modal');
+  assert.ok(has(source, '<Modal '), path + ' mounts ui/Modal');
+  assert.doesNotMatch(source, /aria-modal="true"/, path + ' does not hand-roll a modal dialog');
+  assert.doesNotMatch(source, /lockScroll\(|unlockScroll\(/, path + ' leaves the scroll lock to the stack');
+}
+for (const path of ['src/components/SettingsGear.tsx', 'src/components/orders/OrderActionsMenu.tsx']) {
+  const source = surface(path);
+  assert.ok(has(source, 'useOverlay( open, {') && has(source, "kind: 'popover'") && has(source, "routeScope: 'any'"), path + ' registers as a popover');
+  assert.ok(has(source, 'restoreFocusTo: () =>'), path + ' returns focus to its trigger through the stack');
+  assert.ok(has(source, "document.addEventListener( 'mousedown'") || has(source, "document.addEventListener( 'pointerdown'"), path + ' keeps its own outside-press handling');
+}
+// Escape from an in-panel view backs out first, then closes the panel.
+assert.ok(has(surface('src/components/SettingsGear.tsx'), 'if ( view ) setView( null ); else setOpen( false );'));
+// An editor save in flight and a resend in flight keep their dialogs open.
+assert.ok(has(surface('src/components/ws/customers/CustomerEditor.tsx'), 'closeOnEsc={!saving}'));
+assert.ok(has(surface('src/components/workspace/pay/CollectLog.tsx'), 'closeOnEsc={!busy}'));
+// The details drawer restyles Modal's own classes instead of owning a backdrop.
+const customerCss = readFileSync('src/components/ws/customers/CustomerList.module.css', 'utf8');
+assert.match(customerCss, /:global\(\.ui-modal-overlay\):has\(\.detailsRoot\)/);
+assert.doesNotMatch(customerCss, /\.detailsBackdrop|\.detailsPanel/);
 console.log('Overlay stack: top-only Escape, shared focus restoration, scroll lock, route dismissal, Tab trapping and no per-surface listeners passed.');

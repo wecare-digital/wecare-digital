@@ -2973,7 +2973,7 @@ def _set_group_image(group_id: str, image_url: str) -> Dict:
         logger.error(f'Group image upload error: {err}')
         try:
             return _resp(400, json.loads(err))
-        except:
+        except (ValueError, TypeError):
             return _resp(400, {'error': err})
 
 def _get_group_invite_link(group_id: str) -> Dict:
