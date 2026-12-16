@@ -217,7 +217,7 @@ customHeaders:
           script-src 'self' 'unsafe-inline' 'unsafe-eval'
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
-          https://connect.facebook.net
+          https://connect.facebook.net https://bzrcdn.openai.com
           https://maps.googleapis.com;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
@@ -236,7 +236,8 @@ customHeaders:
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
           https://maps.googleapis.com https://weather.googleapis.com
-          https://airquality.googleapis.com https://api.open-meteo.com;
+          https://airquality.googleapis.com https://api.open-meteo.com
+          https://*.openai.com;
           media-src 'self' blob: https://*.cloudfront.net;
           frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com
           https://www.googletagmanager.com;
