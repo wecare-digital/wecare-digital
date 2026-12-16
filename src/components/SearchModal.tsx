@@ -16,7 +16,7 @@ import Modal from './ui/Modal';
 import Button from './ui/Button';
 import { workspaceResultIndex, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
 import { useSearchCoordinator } from '../hooks/useSearchCoordinator';
-import { SearchSourceError, selectionIndex, type SearchSource } from '../lib/searchCoordinator';
+import { selectionIndex, type SearchSource } from '../lib/searchCoordinator';
 import { staffQuickSearchPage, type StaffContinuation } from '../lib/staffQuickSearch';
 import { recordKey, recordPath } from '../lib/recordIdentity';
 
@@ -74,11 +74,6 @@ const DEFAULT_RESULTS: SearchResult[] = DEFAULT_PATHS
  * defaults build a new array every render and made the search effect loop while typing.
  */
 // Preserve source refusals instead of translating them to a successful empty search.
-function searchSourceData<T>(result: api.ApiResult<T>, valid: (data: T) => boolean): T {
-  if (!result.ok) throw new SearchSourceError(result.failure.kind, result.failure.retryable !== false);
-  if (!valid(result.data)) throw new SearchSourceError('unavailable');
-  return result.data;
-}
 const REMOTE_LIMIT = 8;
 const staffPath = ( type: 'order' | 'invoice' | 'service', id: string, hint?: string ) => recordPath( type, id, 'staff', hint ) || undefined;
 /**
@@ -86,24 +81,23 @@ const staffPath = ( type: 'order' | 'invoice' | 'service', id: string, hint?: st
  * be refused, retry and continue independently, and each request is one bounded page.
  */
 const SEARCH_SOURCES: SearchSource<SearchResult, StaffContinuation>[] = [
-  { id: 'contacts', label: 'Customers', run: async ( { query, signal } ) => {
-    const data = searchSourceData( await api.searchContactsResult( query, REMOTE_LIMIT, signal ), Array.isArray );
-    return { rows: data.slice( 0, REMOTE_LIMIT ).map( contact => ( {
-      id: `contact-${contact.contactId}`, type: 'contact' as const,
+  { id: 'contacts', label: 'Customers', run: async ( { query, continuation, signal } ) => {
+    const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'contact', query, continuation, signal, REMOTE_LIMIT );
+    return { ...page, rows: page.rows.map( contact => ( {
+      id: `contact-${contact.id}`, type: 'contact' as const,
       title: contact.name || contact.phone || contact.customerUuid || 'Customer',
       subtitle: [ contact.customerUuid, contact.phone, contact.email ].filter( Boolean ).join( ' · ' ),
-      icon: '◎', path: recordPath( 'contact', contact.contactId, 'staff' ) || undefined,
-    } ) ), coverage: data.length >= REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+      icon: '◎', path: recordPath( 'contact', contact.id, 'staff' ) || undefined,
+    } ) ) };
   } },
-  { id: 'orders', label: 'Orders', run: async ( { query, signal } ) => {
-    const data = searchSourceData( await api.listOrdersResult( { search: query, limit: 25 }, signal ), d => Array.isArray( d?.orders ) );
-    const orders = data.orders || [];
-    return { rows: orders.slice( 0, REMOTE_LIMIT ).map( order => ( {
+  { id: 'orders', label: 'Orders', run: async ( { query, continuation, signal } ) => {
+    const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'order', query, continuation, signal, REMOTE_LIMIT );
+    return { ...page, rows: page.rows.map( order => ( {
       id: `order-${order.orderId}`, type: 'order' as const,
       title: order.orderNumber || order.shortId || order.orderId,
       subtitle: [ order.customerName, order.customerPhone, order.paymentStatus, order.source ].filter( Boolean ).join( ' · ' ),
       icon: '□', path: staffPath( 'order', order.orderId, order.orderNumber || order.orderId ),
-    } ) ), coverage: orders.length > REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+    } ) ) };
   } },
   { id: 'invoices', label: 'Invoices', run: async ( { query, continuation, signal } ) => {
     const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'invoice', query, continuation, signal, REMOTE_LIMIT );
@@ -122,18 +116,12 @@ const SEARCH_SOURCES: SearchSource<SearchResult, StaffContinuation>[] = [
       icon: '◇', path: staffPath( 'service', item.submissionId, item.submissionNumber || item.requestId || item.submissionId ),
     } ) ) };
   } },
-  { id: 'links', label: 'Links', run: async ( { query, signal } ) => {
-    const response = await fetch( '/api/links', { signal } );
-    if ( !response.ok ) throw new SearchSourceError( response.status === 403 ? 'forbidden' : response.status === 401 ? 'unauthenticated' : 'unavailable' );
-    const data = await response.json();
-    if ( !Array.isArray( data?.links ) ) throw new SearchSourceError( 'unavailable' );
-    const q = query.toLowerCase();
-    const matches = data.links.filter( ( link: any ) =>
-      [ link.shortCode, link.shortUrl, link.originalUrl, link.title ].some( value => String( value || '' ).toLowerCase().includes( q ) ) );
-    return { rows: matches.slice( 0, REMOTE_LIMIT ).map( ( link: any ) => ( {
+  { id: 'links', label: 'Links', run: async ( { query, continuation, signal } ) => {
+    const page = await staffQuickSearchPage( async ( domain, q, options ) => api.searchStaffRecordPage( domain, q, options ), 'link', query, continuation, signal, REMOTE_LIMIT );
+    return { ...page, rows: page.rows.map( link => ( {
       id: `link-${link.shortCode}`, type: 'link' as const, title: `/r/${link.shortCode}`, subtitle: link.title || link.originalUrl,
       icon: '↗', path: recordPath( 'link', link.shortCode, 'staff' ) || undefined,
-    } ) ), coverage: matches.length > REMOTE_LIMIT ? 'partial' as const : 'complete' as const, continuation: null };
+    } ) ) };
   } },
 ];
 const resultKey = ( result: SearchResult ) => recordKey( result.type, result.id );

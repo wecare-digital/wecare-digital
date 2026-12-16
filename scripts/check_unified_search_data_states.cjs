@@ -130,6 +130,9 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   assert.deepEqual(quick.exactLookups('invoice', '9876543210').map(x => x.field), ['invoiceId', 'referenceId'], 'invoices have no phone index');
   assert.deepEqual(quick.exactLookups('invoice', 'john smith'), [], 'free text never triggers exact lookups');
   assert.deepEqual(quick.exactLookups('invoice', 'ab'), []);
+  assert.deepEqual(quick.exactLookups('order','1234567890').map(x=>x.field),['customerPhone','customerPhone']);
+  assert.deepEqual(quick.exactLookups('link','ab'),[{field:'shortCode',value:'ab'}]);
+  assert.deepEqual(quick.exactLookups('contact','1234567890'),[]);
   const fetched = [];
   const page = (records, coverage = 'complete', nextCursor = null) => ({ ok: true, data: { searchContract: 'staff-record-v1', records, count: records.length, coverage, nextCursor } });
   const signal = new AbortController().signal;
@@ -244,6 +247,9 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
     const contract = loadTs('src/lib/staffRecordSearchContract.ts');
     const inv = read('amplify/functions/payments/invoice-engine/handler.py');
     const wa = read('amplify/functions/messaging/whatsapp-business-api/handler.py');
+    const contacts = read('amplify/functions/core/contacts/handler.py');
+    const orders = read('amplify/functions/core/service-api/handler.py');
+    const links = read('amplify/functions/core/url-shortener/handler.py');
     const srv = read('amplify/functions/shared/lambda_utils/staff_record_search.py');
     const core = read('src/api/core.ts'), commerce = read('src/api/domains/commerce.ts');
     const at = (src, needle) => { assert.ok(has(src, needle), 'missing: ' + needle); return src.indexOf(needle); };
@@ -254,6 +260,11 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
     assert.ok(at(wa, 'operator_denied = _require_operator(event, path)') < at(wa, 'return _list_flow_submissions(params)'), 'operator gate precedes submission search');
     assert.ok(has(wa, "floor_role = 'Viewer' if str(method or '').upper() == 'GET' else 'Operator'") && wa.split('staff_record_search import').length === 2);
     assert.ok(has(srv, 'Handlers MUST enforce their existing staff roles before calling this helper.'));
+    assert.ok(at(contacts,"require_auth(event, required_role='Viewer')") < at(contacts,'return _search(query_params, request_id, origin)'));
+    assert.ok(has(contacts,'staff_record_search.contact_text_page(table, params, _active_contact_filter(), _matches)'));
+    assert.ok(at(orders,'_auth = require_auth(event, required_role=required_role)') < at(orders,'return _list_orders(params)'));
+    assert.ok(has(orders,"search_page(table, 'order', params)"));
+    assert.ok(at(links,'auth_failure = require_auth(event, required_role=required_role)') < at(links,'search_page(links_table, "link", params)'));
     // Continuation is bound to domain + normalised query (and to the exact field), never a bare key.
     for (const needle of ["hashlib.sha256((domain + '\\n' + query).encode())", "payload['q'] != fingerprint", "cursor_domain = domain + ':exact:' + field", "re.fullmatch(r'[A-Za-z0-9_-]+', raw)", 'len(raw) > 2048'])
       assert.ok(has(srv, needle), 'cursor binding: ' + needle);
@@ -267,6 +278,10 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
       assert.throws(() => contract.parseStaffRecordPage(ok({ records: [{ invoiceId: 'I', [field]: 'x' }], count: 1 }), 'invoice'), /Invalid search record/, 'invoice ' + field);
     for (const field of ['phone', 'orderId', 'invoiceId', 'customerUuid', 'formData'])
       assert.throws(() => contract.parseStaffRecordPage(ok({ records: [{ submissionId: 'S', [field]: 'x' }], count: 1 }), 'submission'), /Invalid search record/, 'submission ' + field);
+    for (const field of ['tags','bsuid','shippingAddress','billingAddress','whatsappMarketingConsent'])
+      assert.throws(() => contract.parseStaffRecordPage(ok({records:[{id:'C',[field]:'x'}],count:1}),'contact'),/Invalid search record/);
+    for (const [domain,id,field] of [['order','orderId','customerEmail'],['link','shortCode','recentClicks']])
+      assert.throws(()=>contract.parseStaffRecordPage(ok({records:[{[id]:'X',[field]:'private'}],count:1}),domain),/Invalid search record/);
     // Coverage is explicit and consistent; a partial page without rows or a cursor is refused, never "complete".
     for (const bad of [ok({ coverage: 'partial' }), ok({ coverage: 'partial', nextCursor: 'bad cursor' }), ok({ nextCursor: 'abc' }), ok({ coverage: undefined }), ok({ coverage: 'unknown' }), ok({ searchContract: 'v0' }), ok({ records: new Array(21).fill({ invoiceId: 'x' }), count: 21 })])
       assert.throws(() => contract.parseStaffRecordPage(bad, 'invoice'), /Search contract unavailable/);

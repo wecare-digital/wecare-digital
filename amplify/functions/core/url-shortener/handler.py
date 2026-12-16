@@ -347,6 +347,17 @@ def _handle(event, context):
             code = path.split("/links/")[-1].strip("/") if "/links/" in path else None
             if code:
                 return get_link(code)
+            params = event.get("queryStringParameters") or {}
+            if "searchMode" in params:
+                from lambda_utils.staff_record_search import search_page
+                try:
+                    result = search_page(links_table, "link", params)
+                    return {"statusCode": 200, "headers": HEADERS, "body": json.dumps(result)}
+                except ValueError:
+                    return _bad_request("Invalid search parameters")
+                except Exception as exc:
+                    logger.warning("Link search unavailable: %s", type(exc).__name__)
+                    return {"statusCode": 503, "headers": HEADERS, "body": json.dumps({"error": "Search unavailable"})}
             return list_links()
         if method == "DELETE" and "links" in path:
             code = path.split("/links/")[-1].strip("/")

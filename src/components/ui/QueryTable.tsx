@@ -82,10 +82,11 @@ function QueryTable<T extends Record<string, unknown>>({
     ? { ...column, sortIndicator: column.sortIndicator ?? true, onSort: () => onQueryChange(nextSort(query, sortKey)), sortDirection: sortDirectionFor(query, sortKey) }
     : column);
 
+  const selectedRows = selectedIds?.size ? matchRows(rows, query, schema).filter(row => selectedIds.has(String(row[keyField]))) : [];
   const runExport = (scope: ExportScope) => {
     if (!exportConfig) return;
     const matchedRows = scope === 'page' ? result.rows
-      : scope === 'selected' ? matchRows(rows, query, schema).filter(row => selectedIds?.has(String(row[keyField])))
+      : scope === 'selected' ? selectedRows
         : matchRows(rows, query, schema);
     const built = buildCsvExport({
       title: exportConfig.title, scope, rows: matchedRows, columns: exportConfig.columns, query, schema,
@@ -103,11 +104,11 @@ function QueryTable<T extends Record<string, unknown>>({
   };
 
   const may = (scope: ExportScope) => !!exportConfig && exportDenied({ permissions: exportConfig.permissions, scope }) === null;
-  const selectedCount = selectedIds?.size ?? 0;
+  const selectedCount = selectedRows.length;
   const actions = exportConfig && may('page') ? (
     <>
       <Button variant="secondary" size="sm" glyph={false} disabled={loading || result.rows.length === 0} onClick={() => runExport('page')}>Export page</Button>
-      {selectedCount > 0 && <Button variant="secondary" size="sm" glyph={false} onClick={() => runExport('selected')}>Export {selectedCount} selected</Button>}
+      {selectedCount > 0 && may('selected') && <Button variant="secondary" size="sm" glyph={false} disabled={loading} onClick={() => runExport('selected')}>Export {selectedCount} selected</Button>}
       {may('filtered') && <Button variant="secondary" size="sm" glyph={false} disabled={loading || result.matched === 0} onClick={() => runExport('filtered')}>
         Export all {summary.complete ? '' : 'loaded '}matching
       </Button>}
@@ -120,7 +121,7 @@ function QueryTable<T extends Record<string, unknown>>({
         searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} statusText={loading ? '' : summary.rangeText} actions={actions} disabled={loading} />
       {exportNote && <p role={exportNote.kind === 'alert' ? 'alert' : 'status'} data-export-note="" style={{ margin: '8px 0 0', fontSize: 'var(--text-sm)' }}>{exportNote.text}</p>}
       <Table<T> columns={tableColumns} data={result.rows as T[]} keyField={keyField} ariaLabel={ariaLabel} loading={loading}
-        emptyMessage={emptyMessage ?? (filtered ? 'No loaded records match these filters' : 'No records')}
+        emptyMessage={emptyMessage ?? (filtered ? 'No loaded records match these filters' : summary.complete ? 'No records' : 'No records in the loaded data')}
         selectable={!!onSelectAll} selectedIds={selectedIds} onSelect={onSelect} onSelectAll={onSelectAll} rowLabel={rowLabel} />
       {!loading && (result.pages > 1 || summary.note) && (
         <div style={{ marginTop: 12 }}>

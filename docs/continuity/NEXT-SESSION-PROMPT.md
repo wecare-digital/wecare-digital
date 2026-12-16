@@ -28,3 +28,8 @@ Repository: wecare-digital/wecare-digital, branch wecare.digital. Production AWS
 6. Complete 33 project acceptance records only after exact evidence. No project is certified merely by shared-platform or public smoke tests.
 
 Do not create a new audit document for the same work. Update these existing records only when the evidence changes. Record PASS, PARTIAL, BLOCKED or DEFERRED with exact live proof and one next action.
+
+
+## Latest checkpoint — supersedes earlier numerical/status notes
+
+#3434 merged; combined exact candidate validation #21 passed, Amplify #1561 succeeded; check backend #494 and matching standard Cloud QA before certifying. All 33 individual representative source reviews are recorded, but none is completely certified. Continue exact-release QA and role-specific acceptance. Staff search follow-up covers five sources through strict bounded continuation. Full-text indexing, cross-source relevance ranking, durable operation reconciliation and actual device/provider journeys are still open. See BLOCKERS.md for latest 71/72 IAM isolation, signer-trust decision, backup metadata and financial evidence. Never treat shared build success as closure of those gates.

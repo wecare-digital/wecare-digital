@@ -14,10 +14,16 @@ MODE = 'staff-record-v1'
 PAGE_SCAN_LIMIT = 100
 MAX_RESULTS = 20
 # Existing partition and GSI keys verified using DynamoDB DescribeTable.
-EXACT = {'invoice': {'invoiceId': None, 'referenceId': 'referenceId-index'},
+EXACT = {'order': {'orderId': None, 'shortId': 'shortId', 'customerPhone': 'customerPhone'},
+         'link': {'shortCode': None},
+         'invoice': {'invoiceId': None, 'referenceId': 'referenceId-index'},
          'submission': {'submissionId': None, 'submissionNumber': 'submissionNumber',
                         'orderId': 'orderId', 'phone': 'phone'}}
 FIELDS = {
+    'order': ('orderId', ('orderId', 'orderNumber', 'shortId', 'customerName', 'customerPhone'),
+              ('orderId', 'orderNumber', 'shortId', 'customerName', 'customerPhone', 'paymentStatus', 'source')),
+    'link': ('shortCode', ('shortCode', 'shortUrl', 'originalUrl', 'title'),
+             ('shortCode', 'shortUrl', 'originalUrl', 'title')),
     'invoice': (
         'invoiceId',
         ('invoiceId', 'invoiceNumber', 'orderId', 'customerName', 'customerPhone',
@@ -70,6 +76,8 @@ def search_page(table, domain, params):
     if not re.fullmatch(r'[0-9]{1,2}', limit_raw) or not 1 <= int(limit_raw) <= MAX_RESULTS:
         raise ValueError('Invalid search limit')
     limit = int(limit_raw)
+    if 'cursor' in params and not params['cursor']:
+        raise ValueError('Invalid continuation')
     if 'exact' in params:
         return _exact_page(table, domain, params, raw_query.strip(), limit)
     fields = list(dict.fromkeys((key_name,) + match_fields + display_fields))
@@ -140,3 +148,69 @@ def _exact_page(table, domain, params, query, limit):
     return {'searchContract': MODE, 'records': records, 'count': len(records),
             'coverage': 'partial' if next_key else 'complete',
             'nextCursor': _cursor(cursor_domain, query, key=next_key) if next_key else None}
+
+# Contact discovery uses its existing canonical-phone resolver and active-contact
+# policy. The bounded text page must never return the full customer row.
+CONTACT_MATCH_FIELDS = ('id', 'name', 'phone', 'email', 'customerUuid', 'bsuid',
+                        'username', 'contactBookName', 'tags', 'deletedAt', 'mergeState', 'archivedAt')
+CONTACT_DISPLAY_FIELDS = ('id', 'name', 'phone', 'email', 'customerUuid')
+
+def contact_search_parameters(params):
+    if set(params) - {'searchMode', 'q', 'cursor', 'limit'} or params.get('searchMode') != MODE:
+        raise ValueError('Invalid contact search parameters')
+    raw = params.get('q')
+    if not isinstance(raw, str) or any(ord(c) < 32 for c in raw):
+        raise ValueError('Invalid contact search query')
+    query = raw.strip().lower()
+    limit = str(params.get('limit', MAX_RESULTS))
+    if not 2 <= len(query) <= 120 or not re.fullmatch(r'[0-9]{1,2}', limit) or not 1 <= int(limit) <= MAX_RESULTS:
+        raise ValueError('Invalid contact search query or limit')
+    cursor = None
+    if 'cursor' in params:
+        if not params['cursor']:
+            raise ValueError('Invalid continuation')
+        cursor = _cursor('contact', query, raw=params['cursor'])
+    return query, int(limit), cursor
+
+
+def _contact_projection(row):
+    if not isinstance(row.get('id'), str) or not row['id']:
+        raise RuntimeError('Missing contact record key')
+    return {field: row[field] for field in CONTACT_DISPLAY_FIELDS
+            if isinstance(row.get(field), str) and row[field]}
+
+
+def contact_exact_result(row=None):
+    records = [_contact_projection(row)] if row else []
+    return {'searchContract': MODE, 'records': records, 'count': len(records),
+            'coverage': 'complete', 'nextCursor': None}
+
+
+def contact_text_page(table, params, active_filter, matches):
+    """Read a single bounded, active-only contact page; preserve the legacy matcher."""
+    query, limit, cursor = contact_search_parameters(params)
+    names = {'#f' + str(i): field for i, field in enumerate(CONTACT_MATCH_FIELDS)}
+    args = {'Limit': PAGE_SCAN_LIMIT, 'ProjectionExpression': ', '.join(names),
+            'ExpressionAttributeNames': names, 'FilterExpression': active_filter}
+    if cursor:
+        args['ExclusiveStartKey'] = {'id': cursor}
+    page = table.scan(**args)
+    items = page.get('Items', [])
+    next_key = (page.get('LastEvaluatedKey') or {}).get('id')
+    if page.get('LastEvaluatedKey') and (not isinstance(next_key, str) or not next_key):
+        raise RuntimeError('Unsupported contact continuation key')
+    records = []
+    for index, row in enumerate(items):
+        # Defense in depth retains the same visibility predicate as the handler.
+        if row.get('deletedAt') is not None or row.get('archivedAt') is not None or row.get('mergeState') == 'merged':
+            continue
+        if not matches(row, query):
+            continue
+        records.append(_contact_projection(row))
+        if len(records) == limit:
+            if index + 1 < len(items):
+                next_key = records[-1]['id']
+            break
+    return {'searchContract': MODE, 'records': records, 'count': len(records),
+            'coverage': 'partial' if next_key else 'complete',
+            'nextCursor': _cursor('contact', query, key=next_key) if next_key else None}

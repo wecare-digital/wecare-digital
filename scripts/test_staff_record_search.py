@@ -1,5 +1,11 @@
 """Provider-free regression: bounded search, safe projection and continuation."""
+import ast
 import importlib.util
+import re
+import sys
+from types import SimpleNamespace
+from typing import Any, Dict
+from unittest.mock import patch
 from pathlib import Path
 import unittest
 
@@ -79,6 +85,104 @@ class StaffSearchTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             search.search_page(table,'invoice',{'searchMode':search.MODE,'q':'INV-X','exact':'customerEmail'})
         self.assertEqual([x[0] for x in table.calls],['get','query'])
+
+    def test_order_and_link_search_project_and_continue(self):
+        for domain, key, field in [('order','orderId','orderNumber'),('link','shortCode','title')]:
+            table = Table([{key:str(i),field:'test', 'customerEmail':'private', 'recentClicks':'private'}
+                           for i in range(3)], key, page_size=1)
+            params = {'searchMode':search.MODE,'q':'test','limit':'1'}
+            records=[]
+            while True:
+                result=search.search_page(table,domain,params)
+                records.extend(result['records'])
+                if not result['nextCursor']: break
+                params={**params,'cursor':result['nextCursor']}
+            self.assertEqual([r[key] for r in records],['0','1','2'])
+            self.assertTrue(all('customerEmail' not in r and 'recentClicks' not in r for r in records))
+            self.assertEqual(len(table.calls),3)
+        class IndexedOrder:
+            def query(self,**args):
+                self.args=args
+                return {'Items':[{'orderId':'O1','customerPhone':'+12345678901'}]}
+        order=IndexedOrder()
+        result=search.search_page(order,'order',{'searchMode':search.MODE,'q':'+12345678901','exact':'customerPhone'})
+        self.assertEqual(order.args['IndexName'],'customerPhone')
+        self.assertEqual(result['records'][0]['orderId'],'O1')
+        class ExactLink:
+            def get_item(self,**args):
+                self.args=args
+                return {'Item':{'shortCode':'test','title':'Synthetic'}}
+        link=ExactLink()
+        self.assertEqual(search.search_page(link,'link',{'searchMode':search.MODE,'q':'test','exact':'shortCode'})['records'],[{'shortCode':'test','title':'Synthetic'}])
+        self.assertEqual(link.args['Key'],{'shortCode':'test'})
+
+    def test_contact_text_page_preserves_active_projection_and_cursor(self):
+        rows = [{'id': str(i), 'name': 'Synthetic match', 'phone': str(i), 'tags': ['fixture'],
+                 'billingAddress': 'private'} for i in range(6)]
+        rows[1]['archivedAt'] = 'old'
+        rows[3]['mergeState'] = 'merged'
+        rows[4]['deletedAt'] = 'deleted'
+        table = Table(rows, 'id', page_size=2)
+        params = {'searchMode': search.MODE, 'q': 'synthetic', 'limit': '1'}
+        filt = object()
+        matcher = lambda row, q: q in row.get('name', '').lower()
+        got = []
+        while True:
+            page = search.contact_text_page(table, params, filt, matcher)
+            got.extend(page['records'])
+            if not page['nextCursor']:
+                self.assertEqual(page['coverage'], 'complete')
+                break
+            params = {**params, 'cursor': page['nextCursor']}
+        self.assertEqual([r['id'] for r in got], ['0', '2', '5'])
+        self.assertTrue(all(set(r) <= set(search.CONTACT_DISPLAY_FIELDS) for r in got))
+        self.assertTrue(all(c['Limit'] == 100 and c['FilterExpression'] is filt for c in table.calls))
+        self.assertNotIn('billingAddress', table.calls[0]['ExpressionAttributeNames'].values())
+        self.assertNotIn('tags', got[0])
+        self.assertEqual(search.contact_exact_result(rows[0])['records'], [got[0]])
+        self.assertEqual(search.contact_exact_result()['records'], [])
+
+    def test_bounded_handler_keeps_indexed_phone_conflict_and_legacy_gate(self):
+        source = SOURCE.parents[2] / 'core' / 'contacts' / 'handler.py'
+        tree = ast.parse(source.read_text())
+        fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_search')
+        table = Table([{'id': 't1', 'name': 'Synthetic', 'tags': ['fixture']}], 'id')
+        class Conflict(Exception): pass
+        def lookup(_table, phone):
+            if phone == '+12345678901': raise Conflict()
+            if phone == '+12345678902': return {'id': 'exact-contact', 'name': 'Exact', 'billingAddress': 'private'}
+            return None
+        namespace = {'Dict': Dict, 'Any': Any, 're': re,
+                     'dynamodb': SimpleNamespace(Table=lambda _:table), 'CONTACTS_TABLE':'fixture',
+                     'contact_store':SimpleNamespace(IdentityConflict=Conflict, find_by_phone=lookup),
+                     'cors_response':lambda status,body,origin:(status,body),
+                     '_active_contact_filter':lambda:object(),
+                     '_matches':lambda row,query:query in row.get('name','').lower()}
+        exec(compile(ast.Module(body=[fn],type_ignores=[]),str(source),'exec'),namespace)
+        with patch.dict(sys.modules, {'lambda_utils':SimpleNamespace(staff_record_search=search)}):
+            run = namespace['_search']
+            params = {'searchMode': search.MODE}
+            self.assertEqual(run({**params,'q':'x'},'fixture')[0],400)
+            self.assertEqual(run({**params,'q':'+12345678901'},'fixture')[0],409)
+            _, found = run({**params,'q':'+12345678902'},'fixture')
+            self.assertEqual(found['records'],[{'id':'exact-contact','name':'Exact'}])
+            _, absent = run({**params,'q':'+12345678903'},'fixture')
+            self.assertEqual(absent['coverage'],'complete')
+            self.assertEqual(absent['records'],[])
+            self.assertEqual(table.calls,[])
+            _, broad = run({**params,'q':'synthetic'},'fixture')
+            self.assertEqual(broad['records'],[{'id':'t1','name':'Synthetic'}])
+            self.assertEqual(len(table.calls),1)
+
+    def test_contact_cursor_and_scope_fail_before_read(self):
+        table = Table([], 'id')
+        params = {'searchMode': search.MODE, 'q': 'test'}
+        for invalid in [{'q': 'x'}, {'limit': '21'}, {'q': 'ab\ncd'}, {'cursor': ''},
+                        {'cursor': search._cursor('invoice', 'test', key='x')},
+                        {'cursor': search._cursor('contact', 'other', key='x')}, {'exact': 'phone'}]:
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                search.contact_text_page(table, {**params, **invalid}, object(), lambda *_:True)
+        self.assertEqual(table.calls, [])
 
     def test_invalid_scope_query_limit_cursor_never_reads(self):
         table = Table([], 'invoiceId')

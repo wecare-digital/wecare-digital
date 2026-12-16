@@ -16,9 +16,9 @@ import {useSearchCoordinator} from '../../../hooks/useSearchCoordinator';
 import {SearchSourceError,type SearchSource} from '../../../lib/searchCoordinator';
 
 interface PageProps {signOut?:()=>void;user?:any;embedded?:boolean}
-type Row={kind:'contact';contact:api.Contact}|{kind:'message';message:api.Message};
+type Row={kind:'contact';contact:Record<string,string>}|{kind:'message';message:api.Message};
 type Continuation={cursor:string|null};
-const rowKey=(row:Row)=>row.kind==='contact'?'contact:'+row.contact.contactId:'message:'+row.message.messageId;
+const rowKey=(row:Row)=>row.kind==='contact'?'contact:'+row.contact.id:'message:'+row.message.messageId;
 const failure=(result:{failure:{kind:string;retryable?:boolean}})=>new SearchSourceError(result.failure.kind,result.failure.retryable!==false);
 const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
   const [q,setQ]=useState('');
@@ -27,11 +27,10 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
   const incompleteSeen=useRef(false);
   const seenCursors=useRef(new Set<string>());
   const sources=useMemo<SearchSource<Row,Continuation>[]>(()=>[
-    {id:'contacts',label:'Contacts',maxRows:30,run:async({query,signal})=>{
-      const result=await api.searchContactsResult(query,30,signal);
+    {id:'contacts',label:'Contacts',maxRows:20,run:async({query,continuation,signal})=>{
+      const result=await api.searchStaffRecordPage('contact',query,{limit:20,cursor:continuation?.cursor??undefined,signal});
       if(!result.ok)throw failure(result);
-      if(!Array.isArray(result.data))throw new SearchSourceError('unavailable');
-      return {rows:result.data.slice(0,30).map(contact=>({kind:'contact' as const,contact})),coverage:result.data.length>=30?'partial' as const:'complete' as const,continuation:null};
+      return {rows:result.data.records.map(contact=>({kind:'contact' as const,contact})),coverage:result.data.coverage,continuation:result.data.nextCursor?{cursor:result.data.nextCursor}:null};
     }},
     {id:'messages',label:'Message history',maxRows:100,run:async({query,continuation,signal})=>{
       if(!continuation){incompleteSeen.current=false;seenCursors.current=new Set();setLoaded(0);}
@@ -60,7 +59,7 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
   const contacts=contactSource.rows.flatMap(row=>row.kind==='contact'?[row.contact]:[]);
   const messages=messageSource.rows.flatMap(row=>row.kind==='message'?[row.message]:[]);
   // Before the debounce fires a source is idle; the section is already visible, so show it as loading.
-  const contactState=contactSource.status==='idle'?'loading':contactSource.status,messageState=messageSource.status==='idle'||messageSource.loadingMore?'loading':messageSource.status;
+  const contactState=contactSource.status==='idle'||contactSource.loadingMore?'loading':contactSource.status,messageState=messageSource.status==='idle'||messageSource.loadingMore?'loading':messageSource.status;
   const partial=messageSource.coverage==='partial'&&!messageSource.canContinue;
   const cursor=messageSource.canContinue;
   const searching=q.trim().length>=2;
@@ -74,9 +73,10 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
       {contactState==='failed'&&<ContextualFeedback kind="retry" title="Contact search unavailable."/>}
       {contactState==='restricted'&&<ContextualFeedback kind="retry" title="Contact search is restricted for your role."/>}
       {contactState==='ready'&&!contacts.length&&<p role="status" data-public-search-result-status="">No matches in the returned contacts.</p>}
-      {contacts.map((c,index)=><Link key={c.contactId} href={`/workspace/customers?contact=${encodeURIComponent(c.contactId)}`} className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
+      {contacts.map((c,index)=><Link key={c.id} href={`/workspace/customers?contact=${encodeURIComponent(c.id)}`} className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
         <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={c.name||c.phone||'Contact'} query={q}/></span><span data-public-search-result-detail="">{c.phone||c.email}</span></SearchResultCopy><SearchResultArrow/>
       </Link>)}
+      {contactSource.canContinue&&<Button variant="secondary" loading={contactSource.loadingMore} onClick={()=>coordinator.more('contacts')}>Search more contacts</Button>}
       <div className="se-section" data-public-search-result-status="">Messages ({messages.length})</div>
       {messages.map((m,index)=><Link key={m.messageId} href="/workspace/engage/inbox" className="se-row" data-public-search-result-row="" data-public-search-result-layout="stacked" style={searchResultPaint(index)}>
         <SearchResultCopy><span data-public-search-result-title=""><SearchMatchText text={(m.content||'Message').slice(0,100)} query={q}/></span><span data-public-search-result-detail="">{(m.channel||'whatsapp').toLowerCase()}{m.direction?' · '+m.direction.toLowerCase():''}</span></SearchResultCopy><SearchResultArrow/>
