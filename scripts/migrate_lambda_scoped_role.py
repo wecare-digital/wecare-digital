@@ -39,6 +39,7 @@ POLICY_NAME = "function-scoped-access"
 
 XRAY = {"Sid": "XRayWrite", "Effect": "Allow",
         "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords"], "Resource": "*"}
+DDB = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
 STAFF_AUTH = {"Sid": "StaffPoolAuthorisation", "Effect": "Allow",
               "Action": ["cognito-idp:AdminListGroupsForUser", "cognito-idp:AdminGetUser"],
               "Resource": STAFF_POOL}
@@ -53,24 +54,25 @@ def api_probe(path: str) -> dict:
 
 def condition_contexts(st: dict) -> list:
     """IAM-simulator context entries for a statement's Condition (None when unconditional).
-    Only StringLike/StringEquals are supported. Either every key has one value (one context
+    Only StringLike/StringEquals (also StringLikeIfExists, ForAllValues:StringLike) are supported. Either every key has one value (one context
     carrying all keys) or exactly one key lists several values (one context per value, so every
     listed value is proven to match). Anything else raises rather than guessing."""
     cond = st.get("Condition")
     if not cond:
         return [None]
-    if any(op not in ("StringLike", "StringEquals") for op in cond):
+    if any(op not in ("StringLike", "StringEquals", "StringLikeIfExists", "ForAllValues:StringLike") for op in cond):
         raise ValueError(f"unsupported Condition operator for simulation in {st.get('Sid')}")
-    pairs = [(k, v if isinstance(v, list) else [v]) for body in cond.values() for k, v in body.items()]
-    entry = lambda k, v: {"ContextKeyName": k, "ContextKeyValues": [v.replace("*", "probe")],
-                          "ContextKeyType": "string"}
-    multi = [(k, v) for k, v in pairs if len(v) > 1]
+    pairs = [(k, v if isinstance(v, list) else [v], op) for op, body in cond.items() for k, v in body.items()]
+    # ForAllValues keys (dynamodb:LeadingKeys) are list-typed in the simulator.
+    entry = lambda k, v, op: {"ContextKeyName": k, "ContextKeyValues": [v.replace("*", "probe")],
+                              "ContextKeyType": "stringList" if op.startswith("ForAllValues") else "string"}
+    multi = [(k, v, op) for k, v, op in pairs if len(v) > 1]
     if not multi:
-        return [[entry(k, v[0]) for k, v in pairs]]
+        return [[entry(k, v[0], op) for k, v, op in pairs]]
     if len(multi) != 1 or len(pairs) != 1:
         raise ValueError(f"unsupported Condition shape for simulation in {st.get('Sid')}")
-    key, values = multi[0]
-    return [[entry(key, v)] for v in values]
+    key, values, op = multi[0]
+    return [[entry(key, v, op)] for v in values]
 
 
 def sim_cases(st: dict):
@@ -406,6 +408,297 @@ MANIFEST: dict[str, dict] = {
         STAFF_AUTH, XRAY],
         "probe": {"jobId": "iam-probe-nonexistent-job"}, "probe_expect": None,
         "smoke": {"event": api_probe("/bulk/worker"), "status": 401}},
+    # Reviewed 16 Dec 2026 (handler.py + lambda_utils audit/destructive_confirm/fresh_start/media_paths/
+    # middleware/response/logging/masking/http_path/client_ip/validation/rate_limit/template_ttl/
+    # whatsapp_types; no importlib or other lazy import; env MEDIA_BUCKET=wecare-digital-get only; 14 days
+    # of logs empty, the function is unused). Admin-only, MFA on POST, no DLQ, destination, mapping, VPC,
+    # schedule or CMK (the two KMS-encrypted tables use the AWS-managed aws/dynamodb key).
+    # GET preview: Scan(Select=COUNT) on every registry table (37 incl. the fresh-start targets, all live),
+    # ListBucket on the 12 exact registry/fresh-start prefixes, SQS GetQueueUrl+GetQueueAttributes on the
+    # four registry queues, and a confirmation-token PutItem on SystemConfigTable (key `id`, rows are
+    # `cleanup_confirm_*`, granted through dynamodb:LeadingKeys). POST: token GetItem/DeleteItem, one
+    # AuditLogsTable PutItem (record_audit, fail closed), then _wipe_table. Only CLEANUP_ALLOWLIST tables
+    # (RateLimitTable, TemplateAnalyticsTable) pass the guard, so DescribeTable+BatchWriteItem (batch_writer
+    # delete) are granted on those two only. Not granted because the code refuses before reaching them:
+    # S3 delete (S3_PREFIX_ALLOWLIST empty), SQS PurgeQueue (SQS_QUEUE_ALLOWLIST empty), fresh-start apply
+    # (suspended: returns 409 without touching anything), any S3 GetObject (fresh_start.get_object_bytes is
+    # never called by build_plan). Fresh-start preview needs DescribeTable on its 25 target tables.
+    # Bucket policy: no Deny names a prefix listed here (the denies are CloudFront-only or other prefixes).
+    # Probe only: an API-shaped unauthenticated GET, rejected 401 by require_auth before any data access.
+    # No smoke: GET preview mints a token with PutItem, and POST deletes.
+    "wecare-system-cleanup": {"statements": [
+        {"Sid": "PreviewScanTables", "Effect": "Allow", "Action": ["dynamodb:Scan"],
+         "Resource": [f"{DDB}{t}" for t in (
+             "AuditLogsTable", "BulkJobsTable", "BulkRecipientsTable", "CartTable", "CommerceKeys",
+             "ContactsTable", "ConversationHistoryTable", "ConversationMetaTable", "CustomerSessionsTable",
+             "DLQMessagesTable", "DLTTemplates", "DownloadGrantsTable", "FlowLogTable", "FlowSubmissionTable",
+             "IdentityClaimsTable", "InvoiceAssetsTable", "InvoiceDeliveryLogTable", "InvoiceItemsTable",
+             "InvoiceSequenceTable", "InvoicesTable", "MediaFilesTable", "MessagesTable", "OrderTable",
+             "PaymentAttemptsTable", "PaymentsTable", "RateLimitTable", "RazorpayWebhookLogTable",
+             "ScheduledMessagesTable", "SecureFilesTable", "ServiceRequestsTable", "TemplateAnalyticsTable",
+             "VoiceAwsTable", "VoiceCDRTable", "WhatsAppCallingTable", "WhatsAppInboundTable",
+             "WhatsAppOutboundTable", "WhatsAppVoiceTable")]},
+        {"Sid": "KeySchemaLookup", "Effect": "Allow", "Action": ["dynamodb:DescribeTable"],
+         "Resource": [f"{DDB}{t}" for t in (
+             "CartTable", "CommerceKeys", "ContactsTable", "ConversationHistoryTable", "ConversationMetaTable",
+             "CustomerSessionsTable", "DownloadGrantsTable", "FlowLogTable", "FlowSubmissionTable",
+             "IdentityClaimsTable", "InvoiceAssetsTable", "InvoiceDeliveryLogTable", "InvoiceItemsTable",
+             "InvoicesTable", "MediaFilesTable", "MessagesTable", "OrderTable", "PaymentAttemptsTable",
+             "PaymentsTable", "RateLimitTable", "RazorpayWebhookLogTable", "ScheduledMessagesTable",
+             "SecureFilesTable", "ServiceRequestsTable", "TemplateAnalyticsTable", "WhatsAppInboundTable",
+             "WhatsAppOutboundTable")]},
+        {"Sid": "AllowListedWipeOnly", "Effect": "Allow", "Action": ["dynamodb:BatchWriteItem"],
+         "Resource": [f"{DDB}RateLimitTable", f"{DDB}TemplateAnalyticsTable"]},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"{DDB}AuditLogsTable"},
+        {"Sid": "ConfirmationTokens", "Effect": "Allow",
+         "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}SystemConfigTable",
+         "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["cleanup_confirm_*"]}}},
+        {"Sid": "PreviewListPrefixes", "Effect": "Allow", "Action": ["s3:ListBucket"],
+         "Resource": "arn:aws:s3:::wecare-digital-get",
+         "Condition": {"StringEquals": {"s3:prefix": [
+             "o/stream/media/reports/",
+             "secure/d/public/Invoice/customer_invoice/",
+             "secure/d/public/catalog-deploy/catalog-media/generated/",
+             "secure/d/public/receipts/",
+             "secure/d/public/valut/",
+             "secure/d/public/whatsapp/",
+             "secure/d/public/whatsapp/calling-ai/",
+             "secure/d/public/whatsapp/downloads/",
+             "secure/d/public/whatsapp/incoming/",
+             "secure/d/public/whatsapp/outgoing/",
+             "secure/d/public/whatsapp/template-headers/",
+             "secure/d/public/whatsapp/voice/"]}}},
+        {"Sid": "PreviewQueueDepth", "Effect": "Allow", "Action": ["sqs:GetQueueUrl", "sqs:GetQueueAttributes"],
+         "Resource": [f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-{q}"
+                      for q in ("inbound-dlq", "bulk-dlq", "bulk-queue", "outbound-dlq")]},
+        STAFF_AUTH, XRAY], "probe": api_probe("/system-cleanup"),
+        "must_deny": [
+            *[("dynamodb:BatchWriteItem", f"{DDB}{t}") for t in (
+                "ContactsTable", "MessagesTable", "PaymentsTable", "CommerceKeys", "AuditLogsTable",
+                "SystemConfigTable", "ShortLinksTable", "InvoicesTable")],
+            *[("dynamodb:DeleteItem", f"{DDB}{t}") for t in (
+                "ContactsTable", "RateLimitTable", "TemplateAnalyticsTable", "PaymentsTable", "CommerceKeys",
+                "AuditLogsTable", "ShortLinksTable")],
+            *[("dynamodb:PutItem", f"{DDB}{t}") for t in (
+                "PaymentsTable", "CommerceKeys", "ContactsTable", "MessagesTable", "RateLimitTable")],
+            ("dynamodb:UpdateItem", f"{DDB}RateLimitTable"),
+            ("dynamodb:Scan", f"{DDB}SystemConfigTable"),
+            ("dynamodb:Scan", f"{DDB}ShortLinksTable"),
+            ("dynamodb:Query", f"{DDB}ContactsTable/index/phone-index"),
+            ("dynamodb:DeleteTable", f"{DDB}RateLimitTable"),
+            ("dynamodb:PutItem", f"{DDB}SystemConfigTable",
+             [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": ["whatsapp_events_config"],
+               "ContextKeyType": "stringList"}]),
+            ("dynamodb:DeleteItem", f"{DDB}SystemConfigTable",
+             [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": ["fresh-start_confirm_x"],
+               "ContextKeyType": "stringList"}]),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:DeleteObjectVersion", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe"),
+            ("s3:ListBucket", "arn:aws:s3:::wecare-digital-get",
+             [{"ContextKeyName": "s3:prefix", "ContextKeyValues": ["secure/d/internal/credential-backups/"],
+               "ContextKeyType": "string"}]),
+            ("s3:ListBucket", "arn:aws:s3:::wecare-digital-get",
+             [{"ContextKeyName": "s3:prefix", "ContextKeyValues": ["secure/d/internal/audit/"],
+               "ContextKeyType": "string"}]),
+            *[("sqs:PurgeQueue", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-{q}")
+              for q in ("inbound-dlq", "bulk-dlq", "bulk-queue", "outbound-dlq")],
+            ("sqs:ReceiveMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("secretsmanager:GetSecretValue",
+             f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3")]},
+    # Reviewed 16 Dec 2026 (live zip identical to the repo, 235/235 files). handler.py + lambda_utils
+    # erasure/{inbox_delete,contact_conversation_delete}, ecommerce/contact_payment_links, identity_claims
+    # (release only), contact_key, payment_status, media_paths, audit, destructive_confirm (clear-all only),
+    # middleware/response/logging/masking/http_path/client_ip/validation/rate_limit/template_ttl/whatsapp_types.
+    # No importlib; tables come from code defaults (live env sets none of them). Admin+MFA for every delete
+    # scope, Operator floor, no DLQ, destination, mapping, schedule, VPC or CMK. 0 log events in 14 days.
+    # scope=inbox|content-only (erasure/inbox_delete): Messages/Inbound/Outbound GetItem, Scan (contactId
+    # filter), conditional DeleteItem and UpdateItem (content REMOVE); Contacts and ConversationMeta GetItem;
+    # Invoices Query on contactId-index and Order Query on customerId-createdAt-index and customerPhone
+    # (payment linkage guard); AuditLogs PutItem. scope=contact adds: Contacts UpdateItem (reservation) and
+    # DeleteItem, ConversationMeta DeleteItem, IdentityClaims GetItem+DeleteItem (release), ScheduledMessages
+    # DescribeTable+Scan+DeleteItem, and S3 head_object (GetObject, plus ListBucket so a missing key is 404
+    # not 403) and delete_object (delete marker; no version delete) limited to the seven
+    # MESSAGE_MEDIA_PREFIXES. PUT/PATCH edits payment fields: WhatsAppInbound UpdateItem (covered).
+    # Not granted: the clear-all route (BatchWriteItem, SystemConfig token rows, table counts) because it
+    # is switched off (ALLOW_MESSAGE_CLEAR_ALL unset returns 403 before any data access); enabling that flag
+    # needs a reviewed policy change. HeadObject carries no s3:prefix, so ListBucket uses
+    # StringLikeIfExists; the shared role has unconditional ListBucket, this keeps any prefixed listing
+    # inside the same seven trees. Bucket policy: no Deny names these prefixes for non-listed roles.
+    # Probe only: API-shaped unauthenticated request, 401 by require_auth before any lookup. No smoke:
+    # every reachable route deletes or updates.
+    "wecare-messages-delete": {"statements": [
+        {"Sid": "MessageRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:DeleteItem", "dynamodb:UpdateItem"],
+         "Resource": [f"{DDB}{t}" for t in ("MessagesTable", "WhatsAppInboundTable", "WhatsAppOutboundTable")]},
+        {"Sid": "ContactRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}ContactsTable"},
+        {"Sid": "ConversationMetaRows", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}ConversationMetaTable"},
+        {"Sid": "IdentityClaimRelease", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}IdentityClaimsTable"},
+        {"Sid": "ScheduledRows", "Effect": "Allow",
+         "Action": ["dynamodb:Scan", "dynamodb:DeleteItem", "dynamodb:DescribeTable"],
+         "Resource": f"{DDB}ScheduledMessagesTable"},
+        {"Sid": "InvoiceLinkage", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"{DDB}InvoicesTable/index/contactId-index"},
+        {"Sid": "OrderLinkage", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": [f"{DDB}OrderTable/index/customerId-createdAt-index", f"{DDB}OrderTable/index/customerPhone"]},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"{DDB}AuditLogsTable"},
+        {"Sid": "MessageMediaHeadAndDelete", "Effect": "Allow", "Action": ["s3:GetObject", "s3:DeleteObject"],
+         "Resource": [f"arn:aws:s3:::wecare-digital-get/{p}*" for p in (
+             "secure/d/public/whatsapp/incoming/", "secure/d/public/whatsapp/outgoing/",
+             "secure/d/public/whatsapp/voice/", "secure/d/public/whatsapp/transcriptions/",
+             "secure/d/public/whatsapp/calling-ai/", "secure/d/public/whatsapp/whatsapp-calling/",
+             "o/stack/whatsapp-media/incoming/")]},
+        {"Sid": "MessageMediaMissingKeyLookup", "Effect": "Allow", "Action": ["s3:ListBucket"],
+         "Resource": "arn:aws:s3:::wecare-digital-get",
+         "Condition": {"StringLikeIfExists": {"s3:prefix": [f"{p}*" for p in (
+             "secure/d/public/whatsapp/incoming/", "secure/d/public/whatsapp/outgoing/",
+             "secure/d/public/whatsapp/voice/", "secure/d/public/whatsapp/transcriptions/",
+             "secure/d/public/whatsapp/calling-ai/", "secure/d/public/whatsapp/whatsapp-calling/",
+             "o/stack/whatsapp-media/incoming/")]}}},
+        STAFF_AUTH, XRAY], "probe": api_probe("/messages"),
+        "must_deny": [
+            *[("dynamodb:PutItem", f"{DDB}{t}") for t in (
+                "MessagesTable", "ContactsTable", "WhatsAppInboundTable", "PaymentsTable", "CommerceKeys")],
+            *[("dynamodb:BatchWriteItem", f"{DDB}{t}") for t in (
+                "MessagesTable", "WhatsAppInboundTable", "WhatsAppOutboundTable", "ContactsTable")],
+            *[("dynamodb:DeleteItem", f"{DDB}{t}") for t in (
+                "PaymentsTable", "InvoicesTable", "OrderTable", "CommerceKeys", "AuditLogsTable",
+                "SystemConfigTable", "ShortLinksTable")],
+            *[("dynamodb:Scan", f"{DDB}{t}") for t in (
+                "ContactsTable", "IdentityClaimsTable", "InvoicesTable", "OrderTable", "ConversationMetaTable",
+                "AuditLogsTable", "SystemConfigTable")],
+            *[("dynamodb:UpdateItem", f"{DDB}{t}") for t in (
+                "IdentityClaimsTable", "InvoicesTable", "OrderTable", "ConversationMetaTable",
+                "ScheduledMessagesTable", "AuditLogsTable", "PaymentsTable")],
+            ("dynamodb:GetItem", f"{DDB}PaymentsTable"),
+            ("dynamodb:GetItem", f"{DDB}InvoicesTable"),
+            ("dynamodb:Query", f"{DDB}InvoicesTable/index/referenceId-index"),
+            ("dynamodb:Query", f"{DDB}MessagesTable/index/channel-index"),
+            ("dynamodb:DeleteTable", f"{DDB}MessagesTable"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/template-headers/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/audit/probe"),
+            ("s3:DeleteObjectVersion", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/credential-backups/probe"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/valut/probe"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:ListBucket", "arn:aws:s3:::wecare-digital-get",
+             [{"ContextKeyName": "s3:prefix", "ContextKeyValues": ["secure/d/internal/credential-backups/"],
+               "ContextKeyType": "string"}]),
+            ("s3:ListBucket", "arn:aws:s3:::wecare-digital-get",
+             [{"ContextKeyName": "s3:prefix", "ContextKeyValues": ["secure/d/public/valut/"],
+               "ContextKeyType": "string"}]),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("secretsmanager:GetSecretValue",
+             f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3")]},
+    # Reviewed 16 Dec 2026 (live zip identical to the repo, 235/235 files). handler.py + lambda_utils
+    # audit/contact_cleanup/contact_store/contact_key/customer_auth/destructive_confirm/identity_claims/
+    # payment_status/privacy/identity/*/ecommerce/{contact_address,contact_lock,contact_payment_links,
+    # india_address,payment_address}/erasure/{dispatch,live_preview,selective_preview,verified_identity}/
+    # shared_tables/middleware/response/logging/masking/http_path/client_ip/validation/rate_limit/
+    # template_ttl/whatsapp_types. Lazy imports followed; no importlib. Env sets only CONTACTS_TABLE, so
+    # every other table is a code default (all 29 named below exist live). No DLQ, destination, mapping,
+    # schedule, VPC or CMK (IdentityClaims/CustomerSessions use the AWS-managed aws/dynamodb key).
+    # ContactsTable: GetItem, PutItem (create), UpdateItem (update/archive/restore/lock/merge/consent/
+    # identity link), Scan (list/search/count/duplicate/cleanup), Query on phone-index, email-index,
+    # bsuid-index, DeleteItem only inside the two-Admin local erasure transaction. IdentityClaimsTable:
+    # GetItem (owner), UpdateItem (claim), DeleteItem (release/erasure). ConversationMetaTable GetItem
+    # (erasure guard) + Scan (inventory). Read-only Scan inventory of the 23 erasure DEPENDENCY_TABLES
+    # (also the cleanup/erasurePreview readers: Messages, Inbound, Outbound, Payments, PaymentAttempts,
+    # Invoices, Order). Invoices Query on contactId-index and Order Query on customerId-createdAt-index and
+    # customerPhone (payment linkage guard). SystemConfigTable rows: cleanup tokens `contact_cleanup_confirm_*`
+    # (Put/Get/Delete) and erasure cases `verified_contact_remove:*` (Put/Get/Update, and the transaction's
+    # Update), restricted with dynamodb:LeadingKeys. transact_write_items sub-operations: Update on
+    # SystemConfig case row, Delete on Contacts, Delete on IdentityClaims (each covered above).
+    # AuditLogs PutItem. Lambda invoke: only wecare-secure-files:live (RequestResponse, provisionCustomerIdentity,
+    # CUSTOMER_LOGIN_FUNCTION default; that function holds the customer-pool Cognito grant, so contacts
+    # needs no customer-pool Cognito action). Not granted: dispatch_approved_erasure invoke
+    # (ERASURE_COORDINATOR_FUNCTION is unset, so the local path always runs), the in-memory rate limiter
+    # (no AWS call), S3, SQS, secrets, SNS. No bucket-policy interaction (no S3).
+    # Probe: unauthenticated API-shaped GET /contacts, 401 before any data access. Smoke on the candidate
+    # only: internal GET ?stats=count, a Select=COUNT Scan of ContactsTable that returns {activeContacts: n}
+    # (read the code path: _count_active performs no write, delete, invoke or send; internal events skip API auth).
+    "wecare-contacts": {"statements": [
+        {"Sid": "ContactRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+                    "dynamodb:Scan"],
+         "Resource": f"{DDB}ContactsTable"},
+        {"Sid": "ContactIndexes", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": [f"{DDB}ContactsTable/index/{i}" for i in ("phone-index", "email-index", "bsuid-index")]},
+        {"Sid": "IdentityClaimRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}IdentityClaimsTable"},
+        {"Sid": "ConversationMetaRead", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:Scan"],
+         "Resource": f"{DDB}ConversationMetaTable"},
+        {"Sid": "ErasureInventoryScan", "Effect": "Allow", "Action": ["dynamodb:Scan"],
+         "Resource": [f"{DDB}{t}" for t in (
+             "MessagesTable", "WhatsAppInboundTable", "WhatsAppOutboundTable", "PaymentsTable", "PaymentAttemptsTable", "InvoicesTable", "OrderTable", "FlowSubmissionTable", "FlowDraftTable", "FlowLogTable", "CustomerSessionsTable", "ScheduledMessagesTable", "DLQMessagesTable", "CrmActivities", "CrmLeads", "CrmOpportunities", "VoiceAwsTable", "VoiceCDRTable", "WhatsAppVoiceTable", "PstnSoftphoneSessions", "InvoiceAssetsTable", "InvoiceItemsTable", "InvoiceDeliveryLogTable")]},
+        {"Sid": "InvoiceLinkage", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": f"{DDB}InvoicesTable/index/contactId-index"},
+        {"Sid": "OrderLinkage", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": [f"{DDB}OrderTable/index/customerId-createdAt-index", f"{DDB}OrderTable/index/customerPhone"]},
+        {"Sid": "CleanupTokensAndErasureCases", "Effect": "Allow",
+         "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": f"{DDB}SystemConfigTable",
+         "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": [
+             "contact_cleanup_confirm_*", "verified_contact_remove:*"]}}},
+        {"Sid": "AuditAppend", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": f"{DDB}AuditLogsTable"},
+        {"Sid": "CustomerLoginProvisioner", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files:live"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/contacts"),
+        "smoke": {"event": {"httpMethod": "GET", "path": "/contacts", "queryStringParameters": {"stats": "count"}},
+                  "status": 200},
+        "must_deny": [
+            *[("dynamodb:PutItem", f"{DDB}{t}") for t in (
+                "PaymentsTable", "MessagesTable", "InvoicesTable", "CommerceKeys", "IdentityClaimsTable",
+                "ConversationMetaTable", "RateLimitTable")],
+            *[("dynamodb:DeleteItem", f"{DDB}{t}") for t in (
+                "MessagesTable", "PaymentsTable", "InvoicesTable", "OrderTable", "AuditLogsTable",
+                "ConversationMetaTable", "CommerceKeys", "ShortLinksTable", "ScheduledMessagesTable",
+                "WhatsAppInboundTable")],
+            *[("dynamodb:UpdateItem", f"{DDB}{t}") for t in (
+                "MessagesTable", "PaymentsTable", "ConversationMetaTable", "InvoicesTable", "OrderTable")],
+            *[("dynamodb:BatchWriteItem", f"{DDB}{t}") for t in (
+                "ContactsTable", "MessagesTable", "IdentityClaimsTable")],
+            *[("dynamodb:Scan", f"{DDB}{t}") for t in (
+                "IdentityClaimsTable", "SystemConfigTable", "AuditLogsTable", "CommerceKeys", "ShortLinksTable",
+                "RateLimitTable")],
+            *[("dynamodb:GetItem", f"{DDB}{t}") for t in ("PaymentsTable", "MessagesTable", "OrderTable")],
+            ("dynamodb:Query", f"{DDB}ContactsTable/index/other-index"),
+            ("dynamodb:Query", f"{DDB}MessagesTable/index/channel-index"),
+            ("dynamodb:DeleteTable", f"{DDB}ContactsTable"),
+            *[(action, f"{DDB}SystemConfigTable",
+               [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": [key], "ContextKeyType": "stringList"}])
+              for action in ("dynamodb:PutItem", "dynamodb:DeleteItem")
+              for key in ("cleanup_confirm_x", "whatsapp_events_config")],
+            ("dynamodb:GetItem", f"{DDB}SystemConfigTable",
+             [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": ["messages_clear_all_confirm_x"],
+               "ContextKeyType": "stringList"}]),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files:$LATEST"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-system-cleanup:live"),
+            ("cognito-idp:AdminCreateUser", "arn:aws:cognito-idp:us-east-1:775261844268:userpool/us-east-1_46ULYuukt"),
+            ("cognito-idp:AdminCreateUser", STAFF_POOL),
+            ("cognito-idp:AdminDeleteUser", STAFF_POOL),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("secretsmanager:GetSecretValue",
+             f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3")]},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
@@ -892,8 +1185,8 @@ def simulate(fn: str, arn: str) -> list[str]:
             result = r["EvaluationResults"][0]
             if result["EvalDecision"] != "allowed" or result.get("MissingContextValues"):
                 problems.append(f"expected ALLOW {action} on {res}")
-    for action, res in MUST_DENY:
-        r = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action], ResourceArns=[res])
+    for action, res, *rest in [*MUST_DENY, *MANIFEST[fn].get("must_deny", [])]:
+        r = simulate_one(arn, action, res, rest[0] if rest else None)
         if r["EvaluationResults"][0]["EvalDecision"] == "allowed":
             problems.append(f"expected DENY {action} on {res}")
     return problems
@@ -1003,7 +1296,7 @@ def verify_deployed(fn: str) -> bool:
             if response.get("IsTruncated") or set(row["EvalActionName"] for row in decisions) != set(actions) or any(
                     row["EvalDecision"] != "allowed" for row in decisions):
                 return False
-    denies = list(MUST_DENY)
+    denies = [*MUST_DENY, *MANIFEST[fn].get("must_deny", [])]
     if fn == "wecare-payments-read":
         table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-PaymentsTable"
         denies += [(action, table) for action in ("dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:DeleteTable")]
@@ -1043,9 +1336,8 @@ def verify_deployed(fn: str) -> bool:
                        ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/operations/bulk-reports/synthetic.json"),
                        ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-BulkRecipientsTable"),
                        ("sqs:ReceiveMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]
-    for action, resource in denies:
-        response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
-                                                  ResourceArns=[resource])
+    for action, resource, *rest in denies:
+        response = simulate_one(arn, action, resource, rest[0] if rest else None)
         decisions = response.get("EvaluationResults", [])
         if response.get("IsTruncated") or len(decisions) != 1 or decisions[0]["EvalActionName"] != action or decisions[0]["EvalDecision"] not in ("implicitDeny", "explicitDeny"):
             return False
@@ -1138,7 +1430,8 @@ def main() -> int:
         arn = ensure_role(fn)
         problems = simulate(fn, arn)
         print(f"  simulation: {'PASS' if not problems else 'FAIL'}"
-              f" ({sum(len(s['Action']) for s in policy_for(fn)['Statement'])} allow, {len(MUST_DENY)} deny)")
+              f" ({sum(len(s['Action']) for s in policy_for(fn)['Statement'])} allow, "
+              f"{len(MUST_DENY) + len(MANIFEST[fn].get('must_deny', []))} deny)")
         for p in problems:
             print("   ", p)
         if problems:
