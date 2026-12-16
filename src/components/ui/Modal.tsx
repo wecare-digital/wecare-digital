@@ -32,6 +32,8 @@ interface ModalProps {
   footerAlign?: 'end' | 'start' | 'between' | 'stretch';
   /** Close when the pathname changes (query-only updates keep it open). Default true. */
   dismissOnRoute?: boolean;
+  /** Element (ref or CSS selector inside the panel) that takes focus on open instead of the first tab stop. */
+  initialFocus?: React.RefObject<HTMLElement | null> | string;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -49,6 +51,7 @@ const Modal: React.FC<ModalProps> = ({
   description,
   footerAlign = 'end',
   dismissOnRoute = true,
+  initialFocus,
 }) => {
   const titleId = useId();
   const descriptionId = useId();
@@ -76,9 +79,11 @@ const Modal: React.FC<ModalProps> = ({
       // A parent Modal is in this stack: moving into the newly opened child is
       // correct. A separate confirmation/other dialog above us must keep focus.
       if (activeDialog && activeDialog !== panel && !isOverlayElement(activeDialog)) return;
-      if (!panel.contains(active)) (dialogTabStops(panel)[0] ?? panel).focus({ preventScroll: true });
+      const preferred = typeof initialFocus === 'string' ? panel.querySelector<HTMLElement>(initialFocus) : initialFocus?.current;
+      if (!panel.contains(active)) (preferred && panel.contains(preferred) ? preferred : dialogTabStops(panel)[0] ?? panel).focus({ preventScroll: true });
     }, 50);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initialFocus is read once on open; a new identity must not steal focus
   }, [isOpen]);
   if (!isOpen) return null;
 

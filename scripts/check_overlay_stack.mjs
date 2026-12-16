@@ -224,6 +224,13 @@ assert.doesNotMatch(modal + shell, /env\(safe-area-inset/, 'safe areas come from
 assert.ok(has(modal, 'role="dialog"') && has(modal, 'aria-modal="true"') && has(modal, 'aria-labelledby={titleId}'));
 assert.ok(has(shell, 'aria-expanded={ profileOpen }') && has(shell, 'aria-controls={ profileOpen'));
 assert.doesNotMatch(popover, /role="dialog"|role="listbox"|role="menu"/, 'Popover declares no role; the consumer does');
+// Modal takes an optional initialFocus (ref or selector); SearchModal uses it instead of a 100ms timer.
+assert.ok(has(modal, 'initialFocus?: React.RefObject<HTMLElement | null> | string;') && has(modal, "typeof initialFocus === 'string' ? panel.querySelector<HTMLElement>(initialFocus) : initialFocus?.current"), 'Modal supports initialFocus');
+const searchModalSrc = read('src/components/SearchModal.tsx');
+assert.ok(has(searchModalSrc, 'initialFocus={ inputRef }') && !/setTimeout\([^)]*inputRef\.current\?\.focus/.test(searchModalSrc), 'search input is focused via Modal initialFocus, not a timer');
+// Global search shortcuts (/ and Ctrl+K) stand down while another overlay is open.
+const shortcutsSrc = read('src/hooks/useKeyboardShortcuts.ts');
+assert.ok(has(shortcutsSrc, "if (searchKey && (overlayDepth() > 0 || document.querySelector('dialog[open],[aria-modal=\"true\"]'))) return;"), 'search shortcuts skip when an overlay is open');
 const tooltip = read('src/components/ui/InfoTooltip.tsx');
 assert.ok(has(tooltip, 'Escape'), 'tooltip keeps its own dismissal; it is not a layer');
 console.log('Overlay stack: top-only Escape, shared focus restoration, scroll lock, route dismissal, Tab trapping and no per-surface listeners passed.');

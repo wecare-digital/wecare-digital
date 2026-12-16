@@ -84,3 +84,8 @@ assert.ok(has(read("src/components/workspace/whatsapp/subscribe-settings.tsx"), 
 assert.ok(has(read("src/components/workspace/platform/CorsSettings.tsx"), "originError"),"originError");
 assert.ok(has(read("src/components/public/PublicNotice.tsx"), "wc-notice-badge"),"wc-notice-badge");
 assert.ok(has(read("scripts/verify_home_motion_replay.mjs"), "await verifySharedV4Fields(browser)"),"await verifySharedV4Fields(browser)");
+{
+  const touch = /@media \(pointer: coarse\), \(max-width: 767px\) \{[^@]*\.btn-sm[^@]*min-height: var\(--tap-min\);[^@]*\.btn-icon-only\.btn-sm[^@]*min-width: var\(--tap-min\);/;
+  for (const file of ['src/styles/button.css', 'src/styles/inner-ux.css']) assert.match(read(file), touch, file + ': small buttons reach the touch target on coarse pointers and phones');
+  assert.ok(has(read('src/styles/workspace-shell.css'), '.workspace-shell .workspace-main .btn{min-height:var(--tap-min)!important}'), 'workspace buttons keep the touch target on phones');
+}

@@ -5,6 +5,7 @@
 
 import { useEffect, useCallback } from 'react';
 import { useRouter } from 'next/router';
+import { overlayDepth } from '../lib/overlayStack';
 
 interface ShortcutConfig {
   key: string;
@@ -31,6 +32,10 @@ export const useKeyboardShortcuts = (shortcuts: ShortcutConfig[] = []) => {
       }
     }
 
+    // `/` and Ctrl+K open or focus search; they must not fire underneath another overlay
+    // (same guard as useMainContentShortcut).
+    const searchKey = event.key === '/' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k');
+    if (searchKey && (overlayDepth() > 0 || document.querySelector('dialog[open],[aria-modal="true"]'))) return;
     const allShortcuts = [...globalShortcuts, ...shortcuts];
 
     for (const shortcut of allShortcuts) {
