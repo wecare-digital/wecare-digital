@@ -157,6 +157,18 @@ fbq('track', 'PageView');
 `.trim();
 
 /**
+ * OPENAI PIXEL — one browser Pixel, same single-loader rule as the Meta Pixel above.
+ *
+ * The snippet is OpenAI's own, with debug off. It loads async from bzrcdn.openai.com, so no DNS
+ * record is needed. The pixel id is public. The Conversions API key is a server-side secret and
+ * must never appear in this repo or in browser code.
+ * Set NEXT_PUBLIC_OPENAI_PIXEL_ID to '' to disable it at build time.
+ */
+const OPENAI_PIXEL_ID = process.env.NEXT_PUBLIC_OPENAI_PIXEL_ID ?? 'SeJnm9pfoyex1LyNkDzsbM';
+const openaiPixelBootstrap = `
+!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f);}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("init",{pixelId:"${OPENAI_PIXEL_ID}",debug:false});
+`.trim();
+/**
  * dir IS DECLARED, not left to the user agent. SupportWidget rewrites it to "rtl" when a
  * visitor picks Arabic, Persian, Hebrew, Urdu, Pashto or Sindhi, and back to "ltr"
  * otherwise. Stating the default in the served HTML means the document says which direction
@@ -228,6 +240,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
   const tracked = !isUntrackedRoute( __NEXT_DATA__.page );
   const gtmId = tracked ? GTM_ID : '';
   const pixelId = tracked ? META.pixelId : '';
+  const openaiPixelId = tracked ? OPENAI_PIXEL_ID : '';
   return (
     <Html lang="en" dir="ltr">
       <Head>
@@ -283,6 +296,9 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             <link rel="preconnect" href="https://connect.facebook.net" />
             <script dangerouslySetInnerHTML={ { __html: pixelBootstrap } } />
           </>
+        ) : null }
+        { openaiPixelId ? (
+          <script dangerouslySetInnerHTML={ { __html: openaiPixelBootstrap } } />
         ) : null }
       </Head>
       <body>

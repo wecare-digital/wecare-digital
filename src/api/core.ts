@@ -167,10 +167,10 @@ export async function collectApiFailures<T> ( load: () => Promise<T> ): Promise<
   failureListeners.add( windowListener );
   const previous = startingCollector;
   startingCollector = Object.assign( marker, { started: () => { started += 1; } } );
-  let pending: Promise<T>;
-  try { pending = load(); } finally { startingCollector = previous; }
   try
   {
+    let pending: Promise<T>;
+    try { pending = load(); } finally { startingCollector = previous; }
     const data = await pending;
     // Fall back to the window only when no request was bound to this collection.
     return { data, failures: started > 0 ? failures : windowFailures };

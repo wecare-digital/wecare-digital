@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 
 import boto3
@@ -54,7 +54,8 @@ def _json_safe(value: Any) -> Any:
 
 
 def query_index(index_name: str, key_name: str, key_value: str, limit: int = 0,
-                newest_first: bool = False) -> List[Dict[str, Any]]:
+                newest_first: bool = False,
+                attributes: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
     """Every item on a GSI partition, paginated, with NO 500-item ceiling.
 
     WHY THIS EXISTS ALONGSIDE `list_records`.
@@ -74,6 +75,10 @@ def query_index(index_name: str, key_name: str, key_value: str, limit: int = 0,
         'KeyConditionExpression': Key(key_name).eq(key_value),
         'ScanIndexForward': not newest_first,
     }
+    if attributes:
+        # Aliased because several names (status, url) are DynamoDB reserved words.
+        kwargs['ProjectionExpression'] = ', '.join(f'#p{i}' for i in range(len(attributes)))
+        kwargs['ExpressionAttributeNames'] = {f'#p{i}': name for i, name in enumerate(attributes)}
     items: List[Dict[str, Any]] = []
     while True:
         response = table().query(**kwargs)
@@ -145,8 +150,16 @@ def _blog_view(item: Dict[str, Any], include_content: bool = True) -> Dict[str, 
     return result
 
 
+# Everything `_blog_view` reads except the article body. The public list route needs no body,
+# and `content`/`richContent` dominate item size, so reading them made the list take about 9 s.
+LIST_ATTRIBUTES = (
+    'id', 'publicId', 'recordType', 'title', 'slug', 'excerpt', 'url', 'seoTitle', 'metaDescription',
+    'focusKeyword', 'secondaryKeywords', 'keywords', 'tags', 'hashtags', 'jsonLd', 'publishedAt',
+    'updatedAt', 'coverImage', 'status', 'category', 'authorName', 'robots',
+)
 def list_blog_posts(published_only: bool = False, limit: int = 0, include_content: bool = True) -> List[Dict[str, Any]]:
-    posts = query_index('recordType-createdAt-index', 'recordType', BLOG_RECORD_TYPE, limit=0, newest_first=True)
+    posts = query_index('recordType-createdAt-index', 'recordType', BLOG_RECORD_TYPE, limit=0, newest_first=True,
+                        attributes=None if include_content else LIST_ATTRIBUTES)
     if published_only:
         posts = [post for post in posts if post.get('status') == 'published']
     return [_blog_view(post, include_content=include_content) for post in (posts[:limit] if limit else posts)]

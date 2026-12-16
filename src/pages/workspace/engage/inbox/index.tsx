@@ -976,10 +976,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                         DELIVERY_REQUIRED: 'Complete the customer delivery address before creating a physical invoice.',
                         INVALID_PIN: 'The saved postal code is not payable for WhatsApp payment. Update the customer address.',
                         INVALID_AMOUNT: 'Check the item amount, quantity, GST and delivery values.',
-                        REQUEST_FAILED: 'Invoice service could not be reached. Try again once.',
+                        REQUEST_FAILED: 'Creation unconfirmed. Check Pay → Invoices before creating another invoice.',
                         CREATE_FAILED: 'Invoice creation was refused. Open Pay → Invoices for the current state before retrying.',
                     };
-                    toast.error( messages[ created.errorCode ] || `Invoice create failed: ${created.errorCode}` );
+                    toast.error( created.outcomeUnknown ? messages.REQUEST_FAILED : messages[ created.errorCode ] || `Invoice create failed: ${created.errorCode}` );
                     return;
                 }
                 invoice = created.invoice;

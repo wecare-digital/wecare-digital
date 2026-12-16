@@ -156,28 +156,31 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   const { coordinator, snapshot } = useSearchCoordinator<SearchResult, StaffContinuation>( SEARCH_SOURCES, resultKey );
   const trimmed = query.trim();
   const active = trimmed.length >= 2;
+  const [ localLimit, setLocalLimit ] = useState( 40 );
   const changeQuery = ( next: string ) => {
+    const bounded = next.slice( 0, 120 );
+    setQuery( bounded );
+    if ( bounded.trim() === trimmed ) return;
+    setLocalLimit( 40 );
     coordinator.cancel();
     setSelectedKey( null );
-    setDebouncing( next.trim().length >= 2 );
-    setQuery( next.slice( 0, 120 ) );
+    setDebouncing( bounded.trim().length >= 2 );
   };
   const dismiss = useCallback( () => {
     closingRef.current = true;
     coordinator.cancel();
     onClose();
   }, [ onClose, coordinator ] );
-  // Focus the input while the palette is open. Scroll lock, Escape, Tab trapping and focus
+  // The Modal focuses the input (initialFocus). Scroll lock, Escape, Tab trapping and focus
   // return are owned by the shared Modal.
   useEffect( () => {
     if ( !isOpen ) return undefined;
     closingRef.current = false;
     setDebouncing( false );
+    setLocalLimit( 40 );
     setQuery( '' );
     setSelectedKey( null );
-    const timer = window.setTimeout( () => inputRef.current?.focus(), 100 );
     return () => {
-      window.clearTimeout( timer );
       closingRef.current = true;
       coordinator.cancel();
     };
@@ -212,15 +215,24 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
     return () => window.clearTimeout( timer );
   }, [ isOpen, active, trimmed, coordinator ] );
-  const results = useMemo( () => mergeWorkspaceMatches( local, active ? snapshot.rows : [] ).slice( 0, active ? 40 : 20 ), [ local, snapshot.rows, active ] );
+  const results = useMemo( () => mergeWorkspaceMatches( local.slice( 0, active ? localLimit : 20 ), active ? snapshot.rows : [] ), [ local, localLimit, snapshot.rows, active ] );
   const keys = useMemo( () => results.map( resultKey ), [ results ] );
   const selectedIndex = selectionIndex( keys, selectedKey, 0 );
   const searching = active && ( debouncing || snapshot.searching );
   const retrieving = active && snapshot.searching;
-  const partial = active && !searching && snapshot.incomplete;
+  const problemSources = snapshot.sources.filter( source => source.status === 'failed' || source.status === 'restricted' );
+  // Bounded coverage is a successful read, not a source failure. Keep its continuation neutral.
+  const partial = active && !searching && problemSources.length > 0;
   const coverageLimited = snapshot.sources.some( source => source.coverage === 'partial' && source.status === 'ready' );
   const canSearchMore = active && !searching && snapshot.continuableSourceIds.length > 0;
-  const problemSources = snapshot.sources.filter( source => source.status === 'failed' || source.status === 'restricted' );
+  // One always-mounted live region, so a screen reader announces searching, partial coverage,
+  // empty and result-count changes. Partial or failed coverage never reads as "No results".
+  const statusVisible = searching || partial || results.length === 0;
+  const statusState = searching ? 'loading' : partial ? ( results.length ? 'partial' : 'unavailable' ) : coverageLimited ? 'partial' : 'empty';
+  const statusText = searching ? 'Searching workspace…'
+    : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' )
+    : results.length === 0 ? ( !active ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' )
+    : active ? `${ results.length } quick ${ results.length === 1 ? 'match' : 'matches' }` : '';
   const activate = useCallback( ( result: SearchResult ) => {
     if ( closingRef.current ) return;
     if ( result.path ) {
@@ -248,7 +260,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     }
   }, [ isOpen, selectedIndex, results ] );
   return (
-    <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg">
+    <Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace" size="lg" initialFocus={ inputRef }>
       <div ref={ modalRef } className="search-modal">
         <div className="search-input-wrapper" data-public-search-field="standard">
           <PublicSearchLabel>Search workspace</PublicSearchLabel>
@@ -272,11 +284,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
           />
           <SearchClearButton query={ query } placement="inline" onClear={ () => changeQuery( '' ) } />
         </div>
-        { ( searching || partial || results.length === 0 ) && <p className="search-status" data-public-search-result-status="" data-data-state={ searching ? 'loading' : partial ? ( results.length ? 'partial' : 'unavailable' ) : coverageLimited ? 'partial' : 'empty' } role="status">{ ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ searching ? 'Searching workspace…' : partial ? ( results.length ? 'Some search sources are unavailable.' : 'Search incomplete. Some sources are unavailable.' ) : !active ? 'Enter at least two characters to search records' : coverageLimited ? 'No matches in this search page. More records may exist.' : 'No results found in searched records' }</p> }
+        <p className={ statusVisible ? 'search-status' : 'search-status search-status-live' } { ...( statusVisible ? { 'data-public-search-result-status': '', 'data-data-state': statusState } : {} ) } role="status" aria-live="polite" aria-atomic="true">{ statusVisible && ( searching || partial ) && <FieldGlyph state={ searching ? 'checking' : 'unavailable' } /> }{ statusText }</p>
         { partial && problemSources.length > 0 && <ul className="search-source-issues" aria-label="Unavailable search sources">
           { problemSources.map( source => <li key={ source.id } data-data-state={ source.state }>
             <span>{ source.label }{ source.status === 'restricted' ? ': access restricted.' : ' unavailable.' }</span>
-            { source.status === 'failed' && source.failure?.retryable && <Button variant="secondary" size="sm" onClick={ () => coordinator.retry( source.id ) }>Retry { source.label.toLowerCase() }</Button> }
+            { source.status === 'failed' && source.failure?.retryable && <Button variant="secondary" size="sm" onClick={ () => { inputRef.current?.focus(); coordinator.retry( source.id ); } }>Retry { source.label.toLowerCase() }</Button> }
           </li> ) }
         </ul> }
         <div className="search-results" data-public-search-results="" id={ listId } role="listbox" aria-label="Search results" aria-busy={ retrieving } hidden={ results.length === 0 }>
@@ -299,7 +311,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
               </div>
             ) ) }
         </div>
-        { active && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source; {canSearchMore?'more records remain to be searched.':'other records may exist.'}{ canSearchMore && <> <Button variant="secondary" size="sm" onClick={ () => coordinator.more() }>Search more records</Button></> }</p> }
+        { active && !searching && <p className="search-coverage" data-public-search-result-status="">Showing {results.length} quick {results.length === 1 ? 'match' : 'matches'}. Up to eight per remote source per page; {canSearchMore?'more records remain to be searched.':'other records may exist.'}{ local.length > localLimit && <Button variant="secondary" size="sm" onClick={ () => { inputRef.current?.focus(); setLocalLimit( limit => limit + 40 ); } }>Show more local matches</Button> }{ canSearchMore && <> <Button variant="secondary" size="sm" onClick={ () => { inputRef.current?.focus(); coordinator.more(); } }>Search more records</Button></> }</p> }
         <div className="search-footer">
           <span>↑↓ Navigate</span>
           <span>↵ Select</span>
@@ -327,6 +339,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
 
 
 
+        .search-modal .search-status-live{position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         .search-modal .search-results[hidden]{display:none}
         .search-modal .search-results{
           flex:1;

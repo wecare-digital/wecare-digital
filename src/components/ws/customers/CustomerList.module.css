@@ -491,44 +491,32 @@
 .dangerButton:hover:not(:disabled) { background: #ffe6e6; }
 
 /* Customer details: right panel on desktop, bottom sheet on handheld devices. */
-.detailsBackdrop {
-  position: fixed;
-  z-index: 1160;
-  inset: 0;
-  display: flex;
-  justify-content: flex-end;
-  align-items: stretch;
-  background: rgba(13,31,22,.32);
+/* ui/Modal supplies the overlay, panel, title bar, close button and footer. These rules give
+   them the drawer look for the record that carries .detailsRoot. Modal sets its geometry
+   inline, hence !important. */
+:global(.ui-modal-overlay):has(.detailsRoot) {
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  background: rgba(13,31,22,.32) !important;
   backdrop-filter: blur(2px);
 }
-
-.detailsPanel {
+:global(.ui-modal-panel):has(.detailsRoot) {
   width: min(460px, 100%);
-  min-width: 0;
+  max-width: min(460px, 100%) !important;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  background: var(--ws-paper, #fff);
-  box-shadow: -16px 0 65px rgba(15,25,20,.13);
+  max-height: 100% !important;
+  border-radius: 0 !important;
+  background: var(--ws-paper, #fff) !important;
+  box-shadow: -16px 0 65px rgba(15,25,20,.13) !important;
   color: var(--ws-ink, #262626);
 }
-
-.detailsTop {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 15px;
-  padding: 23px 25px 18px;
-  border-bottom: 1px solid var(--ws-hairline, #e8e8e5);
-}
-
-.detailHint { margin: 5px 0 0; font-size: 12px; color: var(--ws-muted, #787774); }
+:global([data-workspace-dialog-body]):has(.detailsRoot) { padding: 0 !important; }
+.detailsRoot { min-width: 0; }
+.detailHint { margin: 0; padding: 14px 25px 0; font-size: 12px; color: var(--ws-muted, #787774); }
 
 .detailsScroll {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  min-height: 0;
+  min-width: 0;
   padding: 25px;
 }
 
@@ -582,14 +570,6 @@
   font-size: 11px;
   line-height: 1.65;
 }
-.detailsFooter {
-  display: flex;
-  gap: 11px;
-  justify-content: flex-end;
-  padding: 15px 25px calc(15px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ws-hairline, #e8e8e5);
-}
-
 @media (max-width: 1199px) {
   .listHeading, .rowMain {
     grid-template-columns: minmax(175px, 1.55fr) minmax(130px,1.3fr) minmax(140px,1.35fr) minmax(92px,.75fr);
@@ -652,19 +632,18 @@
   .rowCheckbox { flex-basis: 37px; min-width: 37px; }
   .selectionBar { padding: 9px 12px; }
   .resultCount { padding: 12px; }
-  .detailsBackdrop { align-items: flex-end; justify-content: center; }
-  .detailsPanel {
+  :global(.ui-modal-overlay):has(.detailsRoot) { align-items: flex-end !important; justify-content: center !important; }
+  :global(.ui-modal-panel):has(.detailsRoot) {
     width: 100%;
     height: 89vh;
     height: 89dvh;
-    max-height: 100%;
-    border-radius: 17px 17px 0 0;
-    box-shadow: 0 -15px 60px rgba(15,25,20,.15);
+    max-height: 100% !important;
+    border-radius: 17px 17px 0 0 !important;
+    box-shadow: 0 -15px 60px rgba(15,25,20,.15) !important;
   }
-  .detailsTop { padding: 16px 18px 14px; }
+  .detailHint { padding: 12px 18px 0; }
   .detailsScroll { padding: 19px 18px; }
-  .detailsFooter { padding: 14px 18px calc(15px + env(safe-area-inset-bottom,0px)); }
-  .detailsFooter .secondaryButton, .detailsFooter .primaryButton { flex: 1 1 auto; }
+  :global(.ui-modal-panel):has(.detailsRoot) :global(.ui-modal-footer) > button { flex: 1 1 auto; }
   .bulkTray { bottom: calc(75px + env(safe-area-inset-bottom,0px)); }
 }
 
