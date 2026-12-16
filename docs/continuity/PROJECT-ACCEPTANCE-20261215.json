@@ -7,10 +7,16 @@
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
+    "isolatedFixtures": 209,
     "scope": "Exact shared release smoke and isolated fixture suite PASS 2026-12-15 11:59 UTC. Not individual project certification.",
     "backendRelease": 472,
     "verifiedAt": "2026-12-15T11:59:12Z",
-    "isolatedFixtures": 209
+    "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3",
+    "scopedManifestFindings": {
+      "high": 0,
+      "critical": 0
+    },
+    "completedAt": "2026-12-15T11:59:12.875Z"
   },
   "projects": [
     {
@@ -23,7 +29,15 @@
         "recovery"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "scope": "Common release identity and standard checks matched #1538. Recovery remains separate.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-01",
@@ -35,7 +49,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "browser",
+          "result": "PARTIAL",
+          "scope": "Anonymous public browser smoke plus Home/Shop accessibility checks; device and interactive acceptance remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-02",
@@ -48,7 +70,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Nine isolated website-auth checks; approved real-session/OTP/device acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-03",
@@ -60,7 +90,15 @@
         "browser"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "http",
+          "result": "PARTIAL",
+          "scope": "39 registered public HTTP routes passed; complete redirect and canonical matrix not individually certified.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-04",
@@ -112,7 +150,15 @@
         "reconciliation"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined ownership/legal/checkout/payment/request fixtures passed; F004/F005 separate browser validation and reconciliation remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-08",
@@ -124,7 +170,15 @@
         "authorized"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined request/payment fixtures passed; separate browser and authorized real-session acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-09",
@@ -138,7 +192,15 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "scope": "Combined ownership/legal fixtures passed; live cross-owner/device acceptance remains.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-10",
@@ -383,7 +445,15 @@
         "browser"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "http",
+          "result": "PARTIAL",
+          "scope": "Registered public routes passed; individual articles explicitly excluded.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
     },
     {
       "id": "WEC-29",
@@ -435,7 +505,27 @@
         "device"
       ],
       "certified": false,
-      "individualEvidence": []
+      "individualEvidence": [
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "scope": "Cloud QA #46 matched #1538, 12/12 checks; device/authenticated gates remain.",
+          "revision": "913d3d42f8ef5cd3850c2061b038f315e2f4df82",
+          "reference": "wecare-cloud-qa:2ee7323f-5b01-49cc-ace6-6d77ea5bd0b3"
+        }
+      ]
+    }
+  ],
+  "commonReleaseEvidenceHistory": [
+    {
+      "revision": "e2f1fc93c428ee0181975b7512225914c5c59904",
+      "amplifyJob": 1533,
+      "cloudQaBuild": 45,
+      "checks": "12/12",
+      "publicHttp": "39/39",
+      "anonymousBrowser": "38/38",
+      "isolatedFixtures": 209,
+      "scope": "Common exact-release smoke and isolated fixtures only; not individual project certification."
     }
   ]
 }

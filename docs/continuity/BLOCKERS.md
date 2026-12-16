@@ -20,3 +20,7 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 | Owner-approved exceptions | DEFERRED | Maintain access, root/non-root, MFA and RCS signing exceptions and Lightsail as recorded. No credential rotation, history rewriting or removal without explicit authorization. |
 
 Do not restart completed IAM/QA/cleanup work simply because historical notes contain older counts. See [NEXT-SESSION-PROMPT.md](NEXT-SESSION-PROMPT.md) and [PENDING-AUDIT-20261215.md](PENDING-AUDIT-20261215.md).
+
+## Latest release evidence — 15 Dec 2026, 11:59 UTC
+
+V17 (#3397) merged after exact CI success; Amplify #1538 and release automation #472 succeeded. Cloud QA #46 pins #1538 `913d3d42f8ef5cd3850c2061b038f315e2f4df82`, 12/12 standard checks. See PROJECT-ACCEPTANCE-20261215.json for scoped gate evidence; no individual certification inferred. Separate validation #14 still failed on F004/F005 browser fixtures; candidate repair requires exact synthetic browser validation. Live Docs scraper v4 ECR digest `sha256:00984839ea3fc033b1b111d437bc382edb7b73aaa92a9967f8e2c6603473e19e` scan COMPLETE: 12 HIGH, 17 MEDIUM, 1 LOW. Scoped manifest scan does not cover native OS image findings. Retain scan gate; earlier Debian 13 trial had 17 HIGH and was refused. IAM 18/72 shared; finance, rollback and restricted recovery gates unchanged. No production mutation or exception change in this audit.
