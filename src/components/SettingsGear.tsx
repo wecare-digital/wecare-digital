@@ -28,6 +28,7 @@ import { settingsConfig } from '../config/navigation';
 import Button from './ui/Button';
 import IconButton from './ui/IconButton';
 import WorkspaceSearchField from './ui/WorkspaceSearchField';
+import useOverlay from '../hooks/useOverlay';
 
 // FEAT-003: Sign-in & MFA is no longer a route. TotpSetup renders INSIDE this panel, lazily, so
 // it only mounts (and only touches aws-amplify/auth) when the operator actually opens it — not on
@@ -53,28 +54,28 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
   // Close on route change, so the panel never survives the navigation it caused.
   useEffect( () => { setOpen( false ); setFilter( '' ); setView( null ); }, [ router.asPath ] );
 
-  // Escape closes and returns focus to the trigger, which is the one thing a
-  // keyboard user cannot recover on their own.
+  // Escape, focus return and route dismissal come from the shared overlay stack, so a
+  // dialog or picker above this panel receives Escape first. Escape backs out of an in-panel
+  // view first, then closes the panel and returns focus to the trigger.
+  useOverlay( open, {
+    kind: 'popover',
+    element: () => panelRef.current,
+    onDismiss: () => { if ( view ) setView( null ); else setOpen( false ); },
+    restoreFocusTo: () => ( view ? panelRef.current : buttonRef.current ),
+    routeScope: 'any',
+  } );
+
+  // A press outside the panel and its trigger closes it; the stack does not own pointer input.
   useEffect( () => {
     if ( !open ) return;
-    const onKey = ( e: KeyboardEvent ) => {
-      if ( e.key !== 'Escape' ) return;
-      // Escape backs out of an in-panel view first, then closes the panel.
-      if ( view ) { setView( null ); return; }
-      setOpen( false ); buttonRef.current?.focus();
-    };
     const onClick = ( e: MouseEvent ) => {
       const t = e.target as Node;
       if ( panelRef.current?.contains( t ) || buttonRef.current?.contains( t ) ) return;
       setOpen( false );
     };
-    document.addEventListener( 'keydown', onKey );
     document.addEventListener( 'mousedown', onClick );
-    return () => {
-      document.removeEventListener( 'keydown', onKey );
-      document.removeEventListener( 'mousedown', onClick );
-    };
-  }, [ open, view ] );
+    return () => document.removeEventListener( 'mousedown', onClick );
+  }, [ open ] );
 
   const groups = useMemo( () => {
     const q = filter.trim().toLowerCase();
@@ -121,7 +122,7 @@ const SettingsGear: React.FC<SettingsGearProps> = ( { collapsed = false } ) => {
       </IconButton>
 
       { open && (
-        <div className="sg-panel" ref={ panelRef } role="dialog"
+        <div className="sg-panel" ref={ panelRef } role="dialog" tabIndex={ -1 }
           aria-label="Settings">
           { view === 'mfa' ? (
             // FEAT-003: the Sign-in & MFA surface, relocated here from the retired

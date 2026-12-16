@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { lockScroll, unlockScroll } from '../../lib/scrollLock';
+import Modal from './Modal';
 
 interface Shortcut {
   keys: string[];
@@ -33,29 +33,8 @@ interface KeyboardShortcutsProps {
 }
 
 const KeyboardShortcuts: React.FC<KeyboardShortcutsProps> = ({ isOpen, onClose }) => {
-  // Close on Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-  
-  // Prevent page scroll when open. See src/lib/scrollLock.ts for why this is not
-  // `document.body.style.overflow` any more: the page scrolls inside the DOCUMENT, not
-  // inside body, so locking body alone would fail silently.
-  useEffect(() => {
-    if (!isOpen) return;
-    lockScroll();
-    return () => { unlockScroll(); };
-  }, [isOpen]);
-  
-  if (!isOpen) return null;
-  
+  // ui/Modal owns Escape, the focus trap and its return, and the scroll lock through the
+  // shared overlay stack (src/lib/overlayStack.ts).
   // Group shortcuts by category
   const categories = SHORTCUTS.reduce((acc, shortcut) => {
     if (!acc[shortcut.category]) acc[shortcut.category] = [];
@@ -64,46 +43,34 @@ const KeyboardShortcuts: React.FC<KeyboardShortcutsProps> = ({ isOpen, onClose }
   }, {} as Record<string, Shortcut[]>);
   
   return (
-    <div className="shortcuts-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
-      <div className="shortcuts-modal" onClick={e => e.stopPropagation()}>
-        <div className="shortcuts-header">
-          <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
-          <button className="shortcuts-close" onClick={onClose} aria-label="Close">
-            ×
-          </button>
-        </div>
-        
-        <div className="shortcuts-content">
-          {Object.entries(categories).map(([category, shortcuts]) => (
-            <div key={category} className="shortcuts-category">
-              <h3 className="shortcuts-category-title">{category}</h3>
-              <ul className="shortcuts-list">
-                {shortcuts.map((shortcut, index) => (
-                  <li key={index} className="shortcuts-item">
-                    <span className="shortcuts-description">{shortcut.description}</span>
-                    <span className="shortcuts-keys">
-                      {shortcut.keys.map((key, i) => (
-                        <React.Fragment key={i}>
-                          <kbd className="shortcuts-key">{key}</kbd>
-                          {i < shortcut.keys.length - 1 && <span className="shortcuts-plus">+</span>}
-                        </React.Fragment>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-        
-        <div className="shortcuts-footer">
-          <span className="shortcuts-hint">Press <kbd>?</kbd> to toggle this panel</span>
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} title="Keyboard Shortcuts" size="md"
+      footer={<span className="shortcuts-hint">Press <kbd>?</kbd> to toggle this panel</span>}>
+      <div className="shortcuts-content">
+        {Object.entries(categories).map(([category, shortcuts]) => (
+          <div key={category} className="shortcuts-category">
+            <h3 className="shortcuts-category-title">{category}</h3>
+            <ul className="shortcuts-list">
+              {shortcuts.map((shortcut, index) => (
+                <li key={index} className="shortcuts-item">
+                  <span className="shortcuts-description">{shortcut.description}</span>
+                  <span className="shortcuts-keys">
+                    {shortcut.keys.map((key, i) => (
+                      <React.Fragment key={i}>
+                        <kbd className="shortcuts-key">{key}</kbd>
+                        {i < shortcut.keys.length - 1 && <span className="shortcuts-plus">+</span>}
+                      </React.Fragment>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
-    </div>
+      
+    </Modal>
   );
 };
-
 export default KeyboardShortcuts;
 
 // Hook to manage keyboard shortcuts modal
