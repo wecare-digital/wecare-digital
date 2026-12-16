@@ -49,7 +49,16 @@ export async function searchContactsResult(q){
  return {ok:true,data:[]};
 }
 export async function listOrdersResult(params){if(params?.search==='progressive-fixture')return new Promise(resolve=>{window.__fixture.releaseSlow=()=>resolve({ok:true,data:{orders:[{orderId:'later',orderNumber:'Later progressive fixture'}]}});});return {ok:true,data:{orders:[]}};}
-export async function searchStaffRecordPage(domain,q){return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:q==='partial-fixture'?'partial':'complete',nextCursor:q==='partial-fixture'?'fixture':null}};}
+export async function searchStaffRecordPage(domain,q,options){
+ if(q==='partial-fixture' && !options?.exact){
+   if(options?.cursor==='fixture'){
+     const records=domain==='invoice'?[{invoiceId:'invoice-fixture',invoiceNumber:'Continued invoice fixture'}]:[{submissionId:'service-fixture',submissionNumber:'Continued service fixture'}];
+     return {ok:true,data:{searchContract:'staff-record-v1',records,count:records.length,coverage:'complete',nextCursor:null}};
+   }
+   return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:'partial',nextCursor:'fixture'}};
+ }
+ return {ok:true,data:{searchContract:'staff-record-v1',records:[],count:0,coverage:'complete',nextCursor:null}};
+}
 `}));
     }
   }]})).outputFiles[0].text;
@@ -104,6 +113,13 @@ export async function searchStaffRecordPage(domain,q){return {ok:true,data:{sear
       assert.equal(await search.getAttribute('aria-activedescendant'),selectedBefore,'Slow source must not move selection');
       await search.fill('partial-fixture');
       await dialog.getByRole('status').filter({hasText:'No matches in this search page. More records may exist.'}).waitFor();
+      assert.equal(await dialog.getByRole('list',{name:'Unavailable search sources'}).count(),0,'Successful partial coverage must not appear as a source failure');
+      const more=dialog.getByRole('button',{name:'Search more records'});
+      await more.click();
+      await dialog.getByRole('option',{name:/Continued invoice fixture/}).waitFor();
+      await dialog.getByRole('option',{name:/Continued service fixture/}).waitFor();
+      await more.waitFor({state:'hidden'});
+      assert.equal(await dialog.getByRole('list',{name:'Unavailable search sources'}).count(),0,'Continuation must preserve successful coverage');
       await search.fill('offline-fixture');
       await dialog.getByRole('status').filter({hasText:'Search incomplete. Some sources are unavailable.'}).waitFor();
       assert.equal(await search.getAttribute('aria-expanded'),'false');

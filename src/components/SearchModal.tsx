@@ -217,10 +217,11 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   const selectedIndex = selectionIndex( keys, selectedKey, 0 );
   const searching = active && ( debouncing || snapshot.searching );
   const retrieving = active && snapshot.searching;
-  const partial = active && !searching && snapshot.incomplete;
+  const problemSources = snapshot.sources.filter( source => source.status === 'failed' || source.status === 'restricted' );
+  // Bounded coverage is a successful read, not a source failure. Keep its continuation neutral.
+  const partial = active && !searching && problemSources.length > 0;
   const coverageLimited = snapshot.sources.some( source => source.coverage === 'partial' && source.status === 'ready' );
   const canSearchMore = active && !searching && snapshot.continuableSourceIds.length > 0;
-  const problemSources = snapshot.sources.filter( source => source.status === 'failed' || source.status === 'restricted' );
   const activate = useCallback( ( result: SearchResult ) => {
     if ( closingRef.current ) return;
     if ( result.path ) {
