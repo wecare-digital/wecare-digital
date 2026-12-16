@@ -256,8 +256,8 @@ function trustedApiUrl ( input: string ): string {
  * A write is never re-sent automatically after a timeout, a network error or a 5xx: the first
  * attempt may have succeeded, and replays of slow sends produced duplicate WhatsApp messages and
  * the "Sending is not confirmed" payment state. Each write call carries one Idempotency-Key, so a
- * server that dedupes by key can recognise the same action; only the call's own 401 retry
- * reuses it, and a new staff action gets a new key.
+ * server that dedupes by key can recognise the same action. A caller explicitly reconciling
+ * an operation can supply the original key; a new staff action gets a new key.
  * ------------------------------------------------------------------------- */
 
 /** API paths whose handler reads `idempotencyKey` from the JSON body (outbound-whatsapp lists it
@@ -366,7 +366,7 @@ interface ApiRequest {
 /** What one attempt decided: a final result, or a bounded retry after a delay. */
 type AttemptOutcome<T> =
   | { done: ApiResult<T> }
-  | { retryAfterMs: number; countAsRetry: boolean; tokenRefreshed: boolean };
+  | { retryAfterMs: number; countAsRetry: boolean; tokenRefreshed: boolean; freshToken?: string };
 const cancelledResult = <T>(): ApiResult<T> => ( { ok: false, failure: {
   kind: 'cancelled', status: null, message: 'Request cancelled', url: '', retryable: false, at: Date.now(),
 } } );
@@ -382,23 +382,19 @@ function fail<T> ( request: ApiRequest, kind: ApiFailureKind, status: number | n
   return { ok: false, failure };
 }
 /**
- * One attempt. The deadline (`timeoutMs`) starts before the auth lookup and ends only after the
- * response body has been read, so a stalled token refresh, header wait or body cannot outlive it.
- * The retry delay is not part of the attempt's deadline.
+ * One attempt shares the request-wide signal, including authentication and body parsing.
+ * A refresh may provide the next read's token explicitly rather than consulting a stale cache.
  */
-async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | undefined, tokenRefreshed: boolean, retryCount: number ): Promise<AttemptOutcome<T>> {
+async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | undefined, signal: AbortSignal,
+  tokenRefreshed: boolean, retryCount: number, freshToken?: string ): Promise<AttemptOutcome<T>> {
   const { destination, options, write, allowRetries } = request;
   const canRetry = allowRetries && retryCount < Math.min( RETRY_CONFIG.maxRetries, MAX_RETRIES_CEILING );
-  const controller = new AbortController();
-  const forwardAbort = () => controller.abort();
-  readSignal?.addEventListener( 'abort', forwardAbort, { once: true } );
-  if ( readSignal?.aborted ) controller.abort();
-  const timeoutId = setTimeout( () => controller.abort(), request.timeoutMs );
-  const signal = controller.signal;
   try
   {
-    const token = await raceAbort( getAuthToken(), signal );
+    if ( signal.aborted ) throw abortError();
+    const token = freshToken ?? await raceAbort( getAuthToken(), signal );
     if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
+    if ( signal.aborted ) throw abortError();
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
     const response = await raceAbort( fetch( destination, {
       ...options,
@@ -440,11 +436,12 @@ async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | un
     let message: string;
     if ( response.status === 401 )
     {
-      // Send once more, and only with a token Cognito has just refreshed. A 401 means the
-      // request was refused before the handler did anything, so this holds for writes too.
-      if ( !tokenRefreshed && await raceAbort( getAuthToken( true ), signal ) )
+      // Refresh once for a safe read only. A mutation is never replayed automatically,
+      // even after 401: a uniform pre-execution refusal cannot be assumed for every handler.
+      if ( !write && !tokenRefreshed )
       {
-        return { retryAfterMs: 0, countAsRetry: false, tokenRefreshed: true };
+        const fresh = await raceAbort( getAuthToken( true ), signal );
+        if ( fresh ) return { retryAfterMs: 0, countAsRetry: false, tokenRefreshed: true, freshToken: fresh };
       }
       kind = 'unauthenticated';
       message = 'Authentication failed - please sign in again';
@@ -499,7 +496,7 @@ async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | un
   {
     if ( readSignal?.aborted ) return { done: cancelledResult<T>() };
     const timedOut = e?.name === 'AbortError';
-    if ( canRetry && ( timedOut || e?.name === 'TypeError' ) )
+    if ( canRetry && !signal.aborted && ( timedOut || e?.name === 'TypeError' ) )
     {
       return { retryAfterMs: backoffMs( retryCount ), countAsRetry: true, tokenRefreshed };
     }
@@ -507,10 +504,6 @@ async function runAttempt<T> ( request: ApiRequest, readSignal: AbortSignal | un
     if ( e?.name === 'TypeError' ) return { done: fail<T>( request, 'network', null, 'CORS error or network unavailable' ) };
     // Anything else (an unreadable body, a thrown helper): fixed text, never the raw error detail.
     return { done: fail<T>( request, 'network', null, 'Response could not be read' ) };
-  } finally
-  {
-    clearTimeout( timeoutId );
-    readSignal?.removeEventListener( 'abort', forwardAbort );
   }
 }
 /** Hard ceiling on automatic re-sends of a read, whatever the config or caller says. */
@@ -522,20 +515,34 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
   let attempts = 0;
   let count = Math.max( 0, Math.floor( retryCount ) || 0 );
   let refreshed = tokenRefreshed;
-  // The loop is bounded: retries by the ceiling, the 401 refresh by `refreshed`.
-  for ( ;; )
+  let freshToken: string | undefined;
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort();
+  const signal = controller.signal;
+  readSignal?.addEventListener( 'abort', forwardAbort, { once: true } );
+  if ( readSignal?.aborted ) controller.abort();
+  const timeoutId = setTimeout( forwardAbort, request.timeoutMs );
+  try
   {
-    if ( readSignal?.aborted ) return cancelledResult<T>();
-    const outcome = await runAttempt<T>( request, readSignal, refreshed, count );
-    if ( 'done' in outcome ) return outcome.done;
-    attempts += 1;
-    if ( attempts > MAX_RETRIES_CEILING + 1 ) return fail<T>( request, 'unavailable', null, 'API Gateway error - service unavailable' );
-    refreshed = outcome.tokenRefreshed;
-    if ( outcome.countAsRetry ) count += 1;
-    if ( outcome.retryAfterMs > 0 )
+    // This single deadline includes auth, refresh, all attempts, bodies and backoff.
+    // An exhausted budget cannot start another request.
+    for ( ;; )
     {
-      await delay( outcome.retryAfterMs, readSignal );
+      if ( readSignal?.aborted ) return cancelledResult<T>();
+      if ( signal.aborted ) return fail<T>( request, 'timeout', null, 'Request timeout - API took too long' );
+      const outcome = await runAttempt<T>( request, readSignal, signal, refreshed, count, freshToken );
+      if ( 'done' in outcome ) return outcome.done;
+      attempts += 1;
+      if ( attempts > MAX_RETRIES_CEILING + 1 ) return fail<T>( request, 'unavailable', null, 'API Gateway error - service unavailable' );
+      refreshed = outcome.tokenRefreshed;
+      freshToken = outcome.freshToken;
+      if ( outcome.countAsRetry ) count += 1;
+      if ( outcome.retryAfterMs > 0 ) await delay( outcome.retryAfterMs, signal );
     }
+  } finally
+  {
+    clearTimeout( timeoutId );
+    readSignal?.removeEventListener( 'abort', forwardAbort );
   }
 }
 /**
@@ -543,10 +550,10 @@ async function sendApiRequest<T> ( request: ApiRequest, retryCount: number, toke
  *
  * GET and HEAD back off and retry on 429/502/503/504 and network errors, up to
  * `RETRY_CONFIG.maxRetries`, unless `allowRetries` is false. POST, PUT, PATCH and DELETE are
- * never retried after a timeout, a network error, a 429 or a 5xx: they carry an Idempotency-Key
- * (see withIdempotencyKey), and an uncertain failure is reported with `outcomeUnknown`. Any
- * method that gets a 401 is sent once more, and only after `fetchAuthSession({ forceRefresh:
- * true })` returned a new token.
+ * never replayed automatically: they carry an Idempotency-Key (see withIdempotencyKey), and
+ * an uncertain failure is reported with `outcomeUnknown`. A safe read that gets a 401 is sent
+ * once more only after `fetchAuthSession({ forceRefresh: true })` returned a token, within the
+ * original deadline.
  */
 export async function apiCallResult<T> ( url: string, options?: ApiCallOptions, retryCount = 0, timeoutMs = 8000, allowRetries = true ): Promise<ApiResult<T>> {
   const { collector: explicit, ...init } = options ?? {};

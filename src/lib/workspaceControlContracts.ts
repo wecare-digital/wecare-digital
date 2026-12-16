@@ -43,3 +43,34 @@ export function mergeWorkspaceMatches<T extends {type:string;id:string}>(previou
   }
   return next;
 }
+
+/**
+ * Rank only already-visible, authorized matches across the loaded source pages.
+ * Exact displayed identifiers/titles beat prefixes and substrings. Equal scores
+ * keep input order; records matched on a server-only field are retained, not
+ * discarded. This is not a global index and does not imply complete coverage.
+ */
+export function rankWorkspaceMatches<T extends {type:string;id:string;title:string;subtitle?:string}>(
+  rows:readonly T[], query:string,
+): T[] {
+  const normal = (value:string) => value.normalize('NFC').toLowerCase().trim().replace(/\s+/g,' ');
+  const q = normal(query);
+  if (!q) return [...rows];
+  const tokens = q.split(' ');
+  const score = (row:T) => {
+    const prefix = row.type+'-';
+    const id = row.id.startsWith(prefix) ? row.id.slice(prefix.length).replace(/^local-/, '') : row.id;
+    const title = normal(row.title), identifier = normal(id), subtitle = normal(row.subtitle ?? '');
+    const details = subtitle.split(' · ');
+    if (identifier===q || title===q) return 6;
+    if (details.includes(q)) return 5;
+    if (identifier.startsWith(q) || title.startsWith(q)) return 4;
+    if (details.some(field=>field.startsWith(q))) return 3;
+    if ([title,identifier,subtitle].some(field=>field.includes(q))) return 2;
+    const combined = [title,identifier,subtitle].join(' ');
+    return tokens.every(token=>combined.includes(token)) ? 1 : 0;
+  };
+  return rows.map((row,index)=>({row,index,score:score(row)}))
+    .sort((a,b)=>b.score-a.score || a.index-b.index)
+    .map(item=>item.row);
+}

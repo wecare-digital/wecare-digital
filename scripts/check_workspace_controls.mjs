@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { workspaceResultIndex as step, workspaceSearchIsCurrent as current, workspacePopoverGeometry as geometry, mergeWorkspaceMatches } from '../src/lib/workspaceControlContracts.ts';
+import { workspaceResultIndex as step, workspaceSearchIsCurrent as current, workspacePopoverGeometry as geometry, mergeWorkspaceMatches, rankWorkspaceMatches } from '../src/lib/workspaceControlContracts.ts';
 import { createRequire as __cr } from 'module';
 const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 for(const key of ['ArrowDown','ArrowUp']){
@@ -19,6 +19,23 @@ const local=[{type:'page',id:'nav',title:'Page'},{type:'contact',id:'contact-loc
 const merged=mergeWorkspaceMatches(local,[{type:'contact',id:'contact-c1',title:'Canonical'},{type:'order',id:'order-o1',title:'Order'}]);
 assert.deepEqual(merged.map(x=>x.id),['nav','contact-c1','order-o1']);assert.equal(merged[1].title,'Canonical');
 assert.deepEqual(mergeWorkspaceMatches(merged,[{type:'contact',id:'contact-local-c1',title:'Old'},{type:'order',id:'order-o1',title:'Duplicate'}]),merged);
+// Ranking is across loaded pages and sources, with stable ties and no hidden-field assumptions.
+const ranked = [
+ {type:'page',id:'nav-invoices',title:'Invoices archive'},
+ {type:'contact',id:'contact-c1',title:'Synthetic',subtitle:'INV-001'},
+ {type:'order',id:'order-other',title:'Archived INV-001 item'},
+ {type:'invoice',id:'invoice-INV-001',title:'Invoice record'},
+ {type:'service',id:'service-s1',title:'Projected record'},
+];
+assert.deepEqual(rankWorkspaceMatches(ranked,'inv-001').map(x=>x.id),
+ ['invoice-INV-001','contact-c1','order-other','nav-invoices','service-s1']);
+assert.deepEqual(rankWorkspaceMatches(ranked,'').map(x=>x.id),ranked.map(x=>x.id));
+assert.deepEqual(rankWorkspaceMatches(ranked,'invoices').map(x=>x.id).slice(0,1),['nav-invoices']);
+const late = rankWorkspaceMatches(ranked.slice(0,3),'INV-001');
+const next = rankWorkspaceMatches([...late,ranked[3]],'INV-001');
+assert.equal(next[0].id,'invoice-INV-001');
+assert.equal(next.find(x=>x.id===late[0].id),late[0],'late exact hit retains the selected record identity');
+assert.deepEqual(rankWorkspaceMatches([{type:'page',id:'p1',title:'Cafe\u0301'},{type:'page',id:'p2',title:'Café archive'}],'CAFÉ').map(x=>x.id),['p1','p2']);
 assert.ok(!readFileSync('src/components/SearchModal.tsx','utf8').includes('Promise.allSettled'),'Slow sources must not block fast matches');
 for(const vw of [280,320,390,768,1440,3840]) for(const vh of [300,653,900]) for(const rtl of [false,true]) for(const match of [false,true]){
  const width=Math.min(200,vw-16),a={left:vw-width-8,right:vw-8,top:vh-55,bottom:vh-11,width};
@@ -34,6 +51,8 @@ const p=geometry(a,280,653,300,200,true,320,false);
 assert.equal(p.width,264);assert.equal(p.left,8);assert.equal(p.placement,'bottom');
 const read=p=>readFileSync(p,'utf8'),search=read('src/components/SearchModal.tsx'),portal=read('src/components/ui/Popover.tsx'),css=read('src/styles/form-controls.css');
 assert.ok(has(search, 'if ( !isOpen || closingRef.current || !active )'));
+assert.ok(has(search,'rankWorkspaceMatches( merged, trimmed )') && has(search,'snapshot.query === trimmed'), 'rank current query only');
+assert.ok(has(search,"source.id === 'contacts' && source.status === 'restricted'") && has(search,"local.filter( result => result.type !== 'contact' )"), 'refused contacts cannot survive via the local fast path');
 assert.ok(has(search, 'coordinator.start( trimmed )')&&has(search, 'coordinator.cancel();'),'Obsolete requests are cancelled by the shared coordinator');
 assert.ok(has(search, '<Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace"'));
 assert.ok(has(search, 'aria-controls={ listId }'));

@@ -18,10 +18,10 @@ for (const level of ['error', 'debug', 'warn', 'log']) console[level] = (...a) =
 const reqs = {
   '../config/constants': { API_BASE: BASE, RETRY_CONFIG: { maxRetries: 5, baseDelayMs: 1, maxDelayMs: 2 } },
   '../lib/amplifyConfig': {}, '../lib/scopedReadCache': cache,
-  'aws-amplify/auth': { fetchAuthSession: async () => {
+  'aws-amplify/auth': { fetchAuthSession: async ({ forceRefresh } = {}) => {
     auths++;
     if (authBehaviour === 'stall') return new Promise(() => {});
-    return { tokens: { accessToken: { toString: () => 'fixture-token' } } };
+    return { tokens: { accessToken: { toString: () => forceRefresh ? 'fixture-fresh-token' : 'fixture-token' } } };
   } },
 };
 const api = load('src/api/core.ts', reqs, (url, init) => { fetches++; return behaviour(url, init); });
@@ -68,6 +68,45 @@ const U = BASE + '/contacts';
     r = await api.apiCallResult(BASE + '/payments/pay', { method, body: '{}' }); assert.equal(fetches, 1);
     reset(); behaviour = async () => status(429); r = await api.apiCallResult(BASE + '/payments/pay', { method, body: '{}' }); assert.equal(fetches, 1);
   }
+  // A 401 is a definitive refusal, but handlers may not be uniformly side-effect free.
+  // Never replay a write, even when a fresh session is available.
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    reset(); behaviour = async () => status(401);
+    r = await api.apiCallResult(BASE + '/payments/pay', { method, body: '{}' });
+    assert.equal(fetches, 1, method + ' 401 must never replay a mutation');
+    assert.equal(auths, 1, method + ' must not refresh to replay a mutation');
+    assert.equal(r.failure.kind, 'unauthenticated');
+    assert.equal(r.failure.retryable, false);
+  }
+  // A successful read refresh still gets one retry and uses the returned fresh token.
+  reset(); const sentTokens = [];
+  behaviour = async (_u, init) => {
+    sentTokens.push(init.headers.Authorization);
+    return fetches === 1 ? status(401) : new Response('{}', { status: 200 });
+  };
+  r = await api.apiCallResult(U, undefined, 0, 1000, false);
+  assert.equal(r.ok, true); assert.equal(fetches, 2); assert.equal(auths, 2);
+  assert.deepEqual(sentTokens, ['Bearer fixture-token', 'Bearer fixture-fresh-token']);
+  reset(); behaviour = async () => status(401);
+  r = await api.apiCallResult(U, undefined, 0, 1000, true);
+  assert.equal(r.failure.kind, 'unauthenticated'); assert.equal(fetches, 2);
+  reset(); behaviour = async () => { authBehaviour = 'stall'; return status(401); };
+  r = await api.apiCallResult(U, undefined, 0, 40, true);
+  assert.equal(r.failure.kind, 'timeout'); assert.equal(fetches, 1);
+
+  // The caller's deadline covers all attempts and backoff, not just the first attempt.
+  const deadlineApi = load('src/api/core.ts', { ...reqs, '../config/constants': { API_BASE: BASE,
+    RETRY_CONFIG: { maxRetries: 2, baseDelayMs: 1000, maxDelayMs: 1000 } } }, async () => { fetches++; return status(503); });
+  reset(); started = Date.now();
+  r = await Promise.race([
+    deadlineApi.apiCallResult(U, undefined, 0, 40, true),
+    new Promise((_, reject) => { const timer = setTimeout(() => reject(Error('read exceeded entire deadline')), 750); timer.unref(); }),
+  ]);
+  assert.equal(r.failure.kind, 'timeout'); assert.equal(fetches, 1);
+  assert.ok(Date.now() - started < 750, 'backoff must not restart the request deadline');
+  reset(); behaviour = async (_u, init) => abortable(init);
+  r = await api.apiCallResult(U, undefined, 0, 40, true);
+  assert.equal(r.failure.kind, 'timeout'); assert.equal(fetches, 1, 'expired fetch cannot be retried');
   // 5. Sanitized errors: no query text or raw detail in failures or logs.
   reset(); behaviour = async () => new Response(JSON.stringify({ error: 'bad\u0000 thing\nsecret '.repeat(40) }), { status: 400 });
   r = await api.apiCallResult(U + '?search=Jane%20Doe&phone=9999', undefined, 0, 1000, true);

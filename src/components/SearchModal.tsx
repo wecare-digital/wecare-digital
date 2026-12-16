@@ -14,7 +14,7 @@ import { SearchResultCopy, SearchResultArrow, searchResultPaint } from './Search
 import { FieldGlyph } from './ui/FieldFeedback';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
-import { workspaceResultIndex, mergeWorkspaceMatches } from '../lib/workspaceControlContracts';
+import { workspaceResultIndex, mergeWorkspaceMatches, rankWorkspaceMatches } from '../lib/workspaceControlContracts';
 import { useSearchCoordinator } from '../hooks/useSearchCoordinator';
 import { selectionIndex, type SearchSource } from '../lib/searchCoordinator';
 import { staffQuickSearchPage, type StaffContinuation } from '../lib/staffQuickSearch';
@@ -203,7 +203,14 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
     return () => window.clearTimeout( timer );
   }, [ isOpen, active, trimmed, coordinator ] );
-  const results = useMemo( () => mergeWorkspaceMatches( local.slice( 0, active ? localLimit : 20 ), active ? snapshot.rows : [] ), [ local, localLimit, snapshot.rows, active ] );
+  const results = useMemo( () => {
+    const current = active && snapshot.query === trimmed;
+    // A refused remote customer source must not leave the local fast-path visible.
+    const contactsRestricted = current && snapshot.sources.some( source => source.id === 'contacts' && source.status === 'restricted' );
+    const localMatches = rankWorkspaceMatches( contactsRestricted ? local.filter( result => result.type !== 'contact' ) : local, trimmed );
+    const merged = mergeWorkspaceMatches( localMatches.slice( 0, active ? localLimit : 20 ), current ? snapshot.rows : [] );
+    return rankWorkspaceMatches( merged, trimmed );
+  }, [ local, localLimit, snapshot, active, trimmed ] );
   const keys = useMemo( () => results.map( resultKey ), [ results ] );
   const selectedIndex = selectionIndex( keys, selectedKey, 0 );
   const searching = active && ( debouncing || snapshot.searching );
