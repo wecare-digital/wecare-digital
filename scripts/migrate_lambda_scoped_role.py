@@ -912,6 +912,72 @@ MANIFEST: dict[str, dict] = {
             ("cognito-idp:AdminAddUserToGroup", STAFF_POOL),
             ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
             ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live")]},
+    # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 uiGthkhm...). handler.py + lambda_utils
+    # media_paths/middleware/response/validation/privacy/logging (rate_limit is imported by the package
+    # __init__ but never called). Every route needs auth (Admin for POST/PUT/DELETE); internal invokes skip
+    # it as everywhere else. Tables: WhatsAppVoiceTable Scan/PutItem/BatchWriteItem (call logs, clear-logs);
+    # WhatsAppOutboundTable GetItem/PutItem/UpdateItem (audio send record, transcription writeback);
+    # WhatsAppInboundTable GetItem/UpdateItem (transcription lookup/writeback); MessagesTable UpdateItem
+    # (transcription on the unified row); SystemConfigTable GetItem/PutItem (language-config); ContactsTable
+    # GetItem. Meta token secret read (default key). Polly SynthesizeSpeech, Transcribe Start/GetTranscriptionJob
+    # and Translate TranslateText support no resource-level permission. Transcribe reads the input object
+    # and writes its JSON result with THIS role's S3 permissions (no DataAccessRoleArn is passed), so the
+    # role needs GetObject on the whatsapp tree and PutObject on whatsapp/transcriptions/. S3 wecare-digital-get:
+    # PutObject voice/ (TTS mp3, base64 recording) and transcriptions/; GetObject whatsapp/* (send existing
+    # audio, transcription input and result); DeleteObject transcriptions/ only (result cleanup). The legacy
+    # o/stack/whatsapp-media/incoming/ tree holds no objects. Async OnFailure -> existing failure queue.
+    # No SQS consume, SNS, SES, Lambda invoke, VPC, mapping. Transcribe has never run in this account
+    # (empty job history), so its S3 path is covered by simulation only.
+    # Probe: unauthenticated API-shaped GET -> 401. Smoke: internal GET (method read from requestContext.http) /whatsapp-voice/logs?limit=1
+    # (VoiceTable Scan, read-only) and GET /whatsapp-voice/voices (static list).
+    "wecare-whatsapp-voice": {"statements": [
+        {"Sid": "VoiceLogRows", "Effect": "Allow",
+         "Action": ["dynamodb:Scan", "dynamodb:PutItem", "dynamodb:BatchWriteItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppVoiceTable"},
+        {"Sid": "OutboundMessageRows", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"},
+        {"Sid": "InboundTranscriptionRows", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppInboundTable"},
+        {"Sid": "UnifiedTranscriptionWriteback", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"},
+        {"Sid": "VoiceLanguageConfig", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-SystemConfigTable"},
+        {"Sid": "ContactRead", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"},
+        {"Sid": "MetaTokenReadOnly", "Effect": "Allow", "Action": ["secretsmanager:GetSecretValue"],
+         "Resource": f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-5vu2o3"},
+        {"Sid": "SpeechAndLanguageServices", "Effect": "Allow",
+         "Action": ["polly:SynthesizeSpeech", "transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob",
+                    "translate:TranslateText"], "Resource": "*"},
+        {"Sid": "VoiceAndTranscriptWrite", "Effect": "Allow", "Action": ["s3:PutObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/*",
+                      "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"]},
+        {"Sid": "WhatsappMediaRead", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/*"},
+        {"Sid": "TranscriptCleanup", "Effect": "Allow", "Action": ["s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"},
+        {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
+         "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
+        STAFF_AUTH, XRAY], "probe": api_probe("/whatsapp-voice/logs"),
+        "smoke": [{"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/logs",
+                             "queryStringParameters": {"limit": "1"}}, "status": 200},
+                  {"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/voices"},
+                   "status": 200}],
+        "must_deny": [
+            ("dynamodb:DeleteItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppVoiceTable"),
+            ("dynamodb:Scan", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-WhatsAppOutboundTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-MessagesTable"),
+            ("dynamodb:PutItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("dynamodb:UpdateItem", f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-ContactsTable"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/probe.ogg"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/voice/probe.mp3"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("sms-voice:SendVoiceMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
+            ("bedrock:InvokeModel", f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
