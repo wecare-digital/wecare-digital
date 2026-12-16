@@ -56,6 +56,26 @@ const U = BASE + '/contacts';
   reset(); c = new AbortController(); p = slow.apiCallResult(U, { signal: c.signal });
   setTimeout(() => c.abort(), 20); started = Date.now(); r = await p;
   assert.equal(r.failure.kind, 'cancelled'); assert.ok(Date.now() - started < 2000, 'abort must end the retry delay'); assert.equal(fetches, 1);
+  // A 401 can refresh one read, but must never replay a mutation.
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    reset(); behaviour = async () => status(401);
+    r = await api.apiCallResult(U, { method });
+    assert.equal(r.failure.kind, 'unauthenticated');
+    assert.equal(fetches, 1, method + ' replayed after 401');
+    assert.equal(auths, 1);
+  }
+  reset(); behaviour = async () => fetches === 1 ? status(401) : new Response('{}');
+  r = await api.apiCallResult(U);
+  assert.equal(r.ok, true); assert.equal(fetches, 2);
+  // The same deadline covers retries, including backoff and a stalled transport.
+  reset(); c = new AbortController();
+  const watchdog = setTimeout(() => c.abort(), 750);
+  try { r = await slow.apiCallResult(U, { signal: c.signal }, 0, 40); }
+  finally { clearTimeout(watchdog); }
+  assert.equal(r.failure.kind, 'timeout'); assert.equal(fetches, 1);
+  reset(); behaviour = (_u, init) => abortable(init);
+  r = await api.apiCallResult(U, undefined, 0, 40);
+  assert.equal(r.failure.kind, 'timeout'); assert.equal(fetches, 1);
   // 4. Retries are bounded (ceiling of 2 even if config says 5) and reads only.
   reset(); behaviour = async () => status(503);
   r = await api.apiCallResult(U, undefined, 0, 1000, true); assert.equal(r.failure.kind, 'unavailable'); assert.equal(fetches, 3);

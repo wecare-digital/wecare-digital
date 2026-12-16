@@ -33,7 +33,7 @@ export function workspacePopoverGeometry(anchor: AnchorRect, viewportWidth: numb
 
 /** Append newly settled sources without moving the keyboard selection. Prefer the
  * canonical remote contact in its existing local slot. */
-export function mergeWorkspaceMatches<T extends {type:string;id:string}>(previous:readonly T[], incoming:readonly T[]):T[] {
+export function mergeWorkspaceMatches<T extends {type:string;id:string;title?:string;subtitle?:string}>(previous:readonly T[], incoming:readonly T[], query = ''):T[] {
   const next:T[]=[]; const positions=new Map<string,number>();
   for(const item of [...previous,...incoming]) {
     const key=item.type+':'+(item.type==='contact'?item.id.replace(/^contact-(?:local-)?/,''):item.id);
@@ -41,5 +41,17 @@ export function mergeWorkspaceMatches<T extends {type:string;id:string}>(previou
     if(i===undefined){positions.set(key,next.length);next.push(item);}
     else if(item.type==='contact'&&next[i].id.startsWith('contact-local-')&&!item.id.startsWith('contact-local-'))next[i]=item;
   }
-  return next;
+  // Rank only the authorized rows already loaded. Stable ties retain source order.
+  const term = query.trim().toLowerCase();
+  if (!term) return next;
+  const score = (item: T) => {
+    const title = (item.title || '').toLowerCase();
+    const details = (item.subtitle || '').toLowerCase().split(' · ');
+    if (title === term || details.includes(term)) return 0;
+    if (title.startsWith(term)) return 1;
+    if (title.includes(term)) return 2;
+    return 3;
+  };
+  return next.map(item => ({item, rank: score(item)}))
+    .sort((a, b) => a.rank - b.rank).map(entry => entry.item);
 }

@@ -22,9 +22,19 @@ async function main() {
   const merge = bind(read('src/lib/workspaceControlContracts.ts').replaceAll('export ', ''), {}, 'mergeWorkspaceMatches');
   const rows = Array.from({length: 60}, (_, i) => ({id: String(i), type: 'invoice'}));
   const expr = modal.match(/const results = useMemo\( \(\) => (.*), \[ local,/)[1];
-  const shown = bind('', { local: rows.slice(0, 40), localLimit: 40, active: true,
+  const shown = bind('', { trimmed: "", local: rows.slice(0, 40), localLimit: 40, active: true,
     snapshot: { rows: rows.slice(39) }, mergeWorkspaceMatches: merge }, expr);
   assert.deepEqual(shown, rows);
+  const select = bind(read('src/lib/searchCoordinator.ts').match(/function selectionIndex[\s\S]*?\n}/)[0], {}, 'selectionIndex');
+  const key = bind(read('src/lib/recordIdentity.ts').match(/function recordKey[\s\S]*?\n}/)[0], {}, 'recordKey');
+  const local = {type: 'contact', id: 'contact-local-7', title: 'Ada Jones'};
+  const remote = {...local, id: 'contact-7'};
+  const late = [{type: 'order', id: 'order-9', title: 'ADA'}, remote];
+  const ranked = bind('', {local: [local], localLimit: 40, active: true, trimmed: 'ada',
+    snapshot: {rows: late}, mergeWorkspaceMatches: merge}, expr);
+  assert.deepEqual(ranked, [late[0], remote]);
+  assert.equal(select(ranked.map(row => key(row.type, row.id)), key(local.type, local.id)), 1);
+  assert.deepEqual(merge([local], late, ''), [remote, late[0]]);
   const failureListeners = new Set();
   const collect = bind(read('src/api/core.ts').match(/async function collectApiFailures[\s\S]*?\n}/)[0],
     { failureListeners, startingCollector: null }, 'collectApiFailures');

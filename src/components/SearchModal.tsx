@@ -203,7 +203,7 @@ const SearchModal: React.FC<SearchModalProps> = ( {
     const timer = window.setTimeout( () => { setDebouncing( false ); coordinator.start( trimmed ); }, 250 );
     return () => window.clearTimeout( timer );
   }, [ isOpen, active, trimmed, coordinator ] );
-  const results = useMemo( () => mergeWorkspaceMatches( local.slice( 0, active ? localLimit : 20 ), active ? snapshot.rows : [] ), [ local, localLimit, snapshot.rows, active ] );
+  const results = useMemo( () => mergeWorkspaceMatches( local.slice( 0, active ? localLimit : 20 ), active ? snapshot.rows : [], trimmed ), [ local, localLimit, snapshot.rows, active, trimmed ] );
   const keys = useMemo( () => results.map( resultKey ), [ results ] );
   const selectedIndex = selectionIndex( keys, selectedKey, 0 );
   const searching = active && ( debouncing || snapshot.searching );
