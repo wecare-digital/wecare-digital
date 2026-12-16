@@ -19,7 +19,7 @@ export interface SourceContext<C> { query: string; continuation: C | null; signa
 export interface SearchSource<T, C = unknown> {
   id: string;
   label: string;
-  /** Max rows kept from one page, so a noisy source cannot push out the others. */
+  /** Maximum rows accepted from one response. Explicitly requested pages are retained. */
   maxRows?: number;
   run: (context: SourceContext<C>) => Promise<SourcePage<T, C>>;
 }
@@ -95,7 +95,7 @@ export class SearchCoordinator<T, C = unknown> {
   retry(id: string) {
     const slot = this.slots.find(item => item.source.id === id);
     if (!slot || slot.status !== 'failed' || !slot.failure?.retryable) return;
-    this.execute(slot, null, false);
+    this.execute(slot, slot.continuation, slot.continuation !== null);
     this.emit();
   }
   /** Retry every retryable failed source, leaving healthy sources untouched. */
@@ -109,15 +109,17 @@ export class SearchCoordinator<T, C = unknown> {
     }
     this.emit();
   }
-  /** Abort all in-flight work. Their late results are ignored. */
+  /** Abort all in-flight work and discard rows/cursors for the abandoned query. */
   cancel(emit = true) {
     for (const slot of this.slots) {
       slot.generation += 1;
       slot.controller?.abort();
       slot.controller = null;
       slot.loadingMore = false;
-      if (slot.status === 'loading') slot.status = 'idle';
+      slot.status = 'idle'; slot.rows = []; slot.continuation = null;
+      slot.coverage = 'complete'; slot.failure = null;
     }
+    this.query = ''; this.order = []; this.rebuild();
     if (emit) this.emit();
   }
   private execute(slot: Slot<T, C>, continuation: C | null, append: boolean) {
@@ -126,7 +128,7 @@ export class SearchCoordinator<T, C = unknown> {
     const generation = ++slot.generation;
     slot.controller = controller;
     slot.failure = null;
-    if (append) slot.loadingMore = true; else slot.status = 'loading';
+    if (append) { slot.loadingMore = true; slot.status = 'ready'; } else slot.status = 'loading';
     const query = this.query;
     const current = () => generation === slot.generation && !controller.signal.aborted && query === this.query;
     let request: Promise<SourcePage<T, C>>;
@@ -134,19 +136,21 @@ export class SearchCoordinator<T, C = unknown> {
     request.then(page => {
       if (!current()) return;
       const cap = slot.source.maxRows ?? 50;
+      if (page.rows.length > cap) throw new SearchSourceError('unavailable');
       const rows = append ? [...slot.rows, ...page.rows] : page.rows;
-      slot.rows = this.unique(rows).slice(0, append ? cap * 4 : cap);
+      slot.rows = this.unique(rows);
       slot.coverage = page.coverage;
       slot.continuation = page.continuation;
       slot.status = 'ready'; slot.loadingMore = false; slot.failure = null;
     }).catch(error => {
-      if (!current() || isAbort(error)) return;
-      const kind = error instanceof SearchSourceError ? error.kind : 'unavailable';
+      if (!current()) return;
+      const kind = isAbort(error) ? 'cancelled' : error instanceof SearchSourceError ? error.kind : 'unavailable';
       const restricted = kind === 'forbidden' || kind === 'unauthenticated';
       slot.failure = { kind, retryable: !restricted && (error instanceof SearchSourceError ? error.retryable : true) };
       slot.loadingMore = false;
-      // A failed continuation keeps the rows already shown; they are now partial, not lost.
+      // Revoked access clears prior records. Other continuation failures preserve rows and cursor for retry.
       slot.status = restricted ? 'restricted' : 'failed';
+      if (restricted) { slot.rows = []; slot.continuation = null; }
       if (append) slot.coverage = 'partial';
     }).finally(() => {
       if (generation === slot.generation && slot.controller === controller) slot.controller = null;

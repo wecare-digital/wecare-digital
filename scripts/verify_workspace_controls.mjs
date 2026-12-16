@@ -254,8 +254,8 @@ async function verifyCatalogEditor({browser,root,output}){
       b.onLoad({filter:/^router$/,namespace:'catalog-fixture-router'},()=>({contents:`
 const listeners=new Set();
 window.__catalogRouteListeners=listeners;
-window.__catalogRouteStart=()=>{for(const listener of [...listeners])listener();};
-export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.add(fn);},off(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.delete(fn);}}};
+window.__catalogRouteStart=()=>{for(const listener of [...listeners])listener('/workspace/orders',{shallow:false});};
+export default {asPath:'/workspace/commerce',events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.add(fn);},off(name,fn){if(name!=='routeChangeStart')throw Error('Unexpected route event');listeners.delete(fn);}}};
 `}));
       b.onResolve({filter:/^\.\.\/\.\.\/\.\.\//},args=>args.importer.endsWith('/catalog-builder.tsx')&&Object.hasOwn(stubs,args.path)?{path:args.path,namespace:'catalog-fixture'}:undefined);
       b.onLoad({filter:/.*/,namespace:'catalog-fixture'},args=>({contents:stubs[args.path]}));
@@ -309,12 +309,12 @@ export default {events:{on(name,fn){if(name!=='routeChangeStart')throw Error('Un
       await page.waitForFunction(()=>window.__catalogRouteListeners.size===1);
       await page.evaluate(()=>window.__catalogRouteStart());
       await listbox.waitFor({state:'hidden'});
-      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
+      assert.equal(await page.evaluate(()=>window.__catalogRouteListeners.size),1,'shared router subscription remains singular');
       await availability.click();await listbox.waitFor();
       await listbox.getByRole('option',{name:'Out of stock',exact:true}).click();
       await listbox.waitFor({state:'hidden'});
       assert.equal(await availability.innerText(),'Out of stock');
-      await page.waitForFunction(()=>window.__catalogRouteListeners.size===0);
+      assert.equal(await page.evaluate(()=>window.__catalogRouteListeners.size),1,'shared router subscription remains singular');
       await editor.getByRole('button',{name:'Cancel edit'}).click();
       await editor.getByRole('heading',{name:'New product'}).waitFor();
       assert.equal(await label('Name *').inputValue(),'');

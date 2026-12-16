@@ -176,6 +176,9 @@ const reset = () => { log.length = 0; doc.activeElement = body; body.style = {};
   log.length = 0;
   dismissOverlaysForRoute('/workspace/orders', '/workspace/customers');
   assert.deepEqual(log, ['menu:route', 'pop:route', 'modal:route'], 'a new path closes every overlay except a pinned one, top first');
+  log.length = 0;
+  dismissOverlaysForRoute(undefined, undefined);
+  assert.deepEqual(log, ['menu:route', 'pop:route', 'modal:route'], 'unknown route cannot preserve a stale overlay or crash');
   assert.equal(pinned.element.isConnected, true);
   [menu, pop, pinned, modal].forEach(o => o.release());
 }

@@ -77,6 +77,28 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   co.more('c'); await tick(5);
   assert.equal(co.snapshot().continuableSourceIds.length, 0);
   assert.equal(co.snapshot().sources[2].coverage, 'complete');
+  // Explicit pagination beyond the historical four-page limit, retry at the failed cursor,
+  // and authorization revocation clear all previously returned records.
+  let failNext = false, denyNext = false;
+  const paged = new SearchCoordinator([{id:'p',label:'Paged',maxRows:1,run:async({continuation})=>{
+    if (denyNext) throw new SearchSourceError('forbidden', false);
+    if (failNext) throw new SearchSourceError('timeout');
+    const n = continuation?.n ?? 0;
+    return {rows:[row('p'+n)],coverage:'partial',continuation:{n:n+1}};
+  }}], x=>x.id);
+  paged.start('query'); await tick(5);
+  for(let n=1;n<7;n++){paged.more();await tick(5);}
+  assert.equal(paged.snapshot().rows.length,7);
+  failNext=true; paged.more(); await tick(5);
+  assert.equal(paged.snapshot().rows.length,7);
+  failNext=false; paged.retry('p'); await tick(5);
+  assert.deepEqual(paged.snapshot().rows.map(x=>x.id),Array.from({length:8},(_,n)=>'p'+n));
+  denyNext=true; paged.more(); await tick(5);
+  assert.equal(paged.snapshot().rows.length,0);
+  assert.equal(paged.snapshot().sources[0].state,'access-restricted');
+  assert.equal(paged.snapshot().continuableSourceIds.length,0);
+  denyNext=false; paged.start('old'); await tick(5);
+  paged.cancel(); assert.equal(paged.snapshot().rows.length,0);
   // Refused sources are surfaced as access-restricted and are not retried.
   let denied = 0;
   const gated = new SearchCoordinator([{ id: 'x', label: 'X', run: async () => { denied++; throw new SearchSourceError('forbidden', false); } }], x => x.id);
@@ -91,9 +113,9 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   slow.cancel(); assert.equal(slowSignals[1].aborted, true); assert.equal(slow.snapshot().searching, false);
   release(); await tick(5);
   assert.equal(slow.snapshot().rows.length, 0, 'cancelled result is ignored');
-  // Aborts are never reported as failures.
+  // A source that cancels independently must settle rather than leave the UI spinning.
   const abortive = new SearchCoordinator([{ id: 'z', label: 'Z', run: async () => { throw new SearchSourceError('cancelled', false); } }], x => x.id);
-  abortive.start('q'); await tick(5); assert.equal(abortive.snapshot().failedSourceIds.length, 0);
+  abortive.start('q'); await tick(5); assert.equal(abortive.snapshot().searching, false); assert.equal(abortive.snapshot().sources[0].failure.kind, 'cancelled');
   // Stable keyboard selection follows the key, not the index.
   assert.equal(selectionIndex(['a', 'b', 'c'], 'b'), 1);
   assert.equal(selectionIndex(['x', 'a', 'b', 'c'], 'b'), 2, 'rows inserted above do not move selection');
@@ -136,6 +158,26 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   const scanFails = async (d, q, o) => o.exact ? page([]) : { ok: false, failure: { kind: 'timeout', retryable: true } };
   await assert.rejects(quick.staffQuickSearchPage(scanFails, 'invoice', 'INV-001', null, signal), e => e.kind === 'timeout', 'a failed scan is a failure, not an empty page');
 
+  // All exact-index rows remain available even when several indexes yield full pages.
+  const exactCalls=[];
+  const manyExact=async(d,q,o)=>{
+    exactCalls.push(o);
+    if(!o.exact)return page([{submissionId:'scan'}]);
+    if(o.cursor==='phone-next')return page([{submissionId:'last-phone'}]);
+    return page(Array.from({length:2},(_,i)=>({submissionId:q+'-'+i})),'partial',q.startsWith('+')?'phone-next':'bare-next');
+  };
+  const exactFetcher=async(d,q,o)=>o.cursor==='bare-next'?page([{submissionId:'last-bare'}]):manyExact(d,q,o);
+  let exact=await quick.staffQuickSearchPage(exactFetcher,'submission','9876543210',null,signal,2);
+  let exactRows=[...exact.rows];
+  assert.equal(exact.rows.length,2);
+  assert.ok(exact.continuation.pending.length);
+  for(let n=0;n<4;n++){
+    exact=await quick.staffQuickSearchPage(exactFetcher,'submission','9876543210',exact.continuation,signal,2);
+    exactRows.push(...exact.rows);
+  }
+  assert.equal(new Set(exactRows.map(x=>x.submissionId)).size,7);
+  assert.equal(exact.coverage,'complete');
+  assert.equal(exact.continuation,null);
   // 4. Record identity: one key and one destination per record; audiences stay separate.
   assert.equal(identity.recordKey('contact', 'contact-local-7'), identity.recordKey('contact', 'contact-7'));
   assert.equal(identity.recordPath('invoice', 'I1', 'staff', 'INV 1'), '/workspace/payments?view=ledger&ledger=invoices&search=INV%201');

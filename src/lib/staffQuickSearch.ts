@@ -15,7 +15,8 @@ export const EXACT_FIELDS = {
   submission: ['submissionId', 'submissionNumber', 'orderId', 'phone'],
 } as const;
 export type ExactField = typeof EXACT_FIELDS[StaffSearchDomain][number];
-export type StaffContinuation = { cursor: string | null };
+type ExactCursor = { field: ExactField; value: string; cursor: string };
+export type StaffContinuation = { cursor: string | null; exact?: ExactCursor[]; pending?: Record<string, string>[] };
 type Failure = { kind: string; status?: number | null; retryable?: boolean };
 export type StaffPageResult = { ok: true; data: StaffRecordPage } | { ok: false; failure: Failure };
 export type StaffPageFetcher = (domain: StaffSearchDomain, query: string,
@@ -38,7 +39,7 @@ export function exactLookups(domain: StaffSearchDomain, rawQuery: string): { fie
   return out;
 }
 const restrictedKind = (failure: Failure) => failure.kind === 'forbidden' || failure.kind === 'unauthenticated';
-/** One source page. `continuation === null` starts a query; otherwise it resumes the scan. */
+/** One bounded source page. Exact spill and indexed cursors are exhausted before broader scanning. */
 export async function staffQuickSearchPage(
   fetchPage: StaffPageFetcher, domain: StaffSearchDomain, query: string,
   continuation: StaffContinuation | null, signal: AbortSignal, limit = 8,
@@ -54,20 +55,42 @@ export async function staffQuickSearchPage(
       continuation: page.nextCursor ? { cursor: page.nextCursor } : null,
     };
   };
-  if (continuation) return scan(continuation.cursor);
+  const exactPage = (rows: Record<string, string>[], exact: ExactCursor[]) => {
+    const unique = [...new Map(rows.map(row => [row[key], row])).values()];
+    const pending = unique.slice(limit);
+    return {
+      rows: unique.slice(0, limit),
+      coverage: 'partial' as const,
+      continuation: { cursor: null, ...(exact.length ? { exact } : {}), ...(pending.length ? { pending } : {}) },
+    };
+  };
+  if (continuation) {
+    if (continuation.pending?.length) return exactPage(continuation.pending, continuation.exact ?? []);
+    const [next, ...remaining] = continuation.exact ?? [];
+    if (!next) return scan(continuation.cursor);
+    const result = await fetchPage(domain, next.value, { exact: next.field, cursor: next.cursor, limit, signal });
+    if (signal.aborted) throw new SearchSourceError('cancelled', false);
+    if (!result.ok) throw new SearchSourceError(result.failure.kind, !restrictedKind(result.failure) && result.failure.retryable !== false);
+    const page = result.data;
+    if (page.nextCursor === next.cursor) throw new SearchSourceError('unavailable', false);
+    return exactPage(page.records, [...(page.nextCursor ? [{ ...next, cursor: page.nextCursor }] : []), ...remaining]);
+  }
   const lookups = exactLookups(domain, query);
   const found: Record<string, string>[] = [];
+  const exact: ExactCursor[] = [];
   if (lookups.length) {
     const settled = await Promise.all(lookups.map(lookup => fetchPage(domain, lookup.value, { exact: lookup.field, limit, signal })));
     if (signal.aborted) throw new SearchSourceError('cancelled', false);
-    for (const result of settled) {
-      if (result.ok) { found.push(...result.data.records); continue; }
+    for (const [index, result] of settled.entries()) {
+      if (result.ok) {
+        found.push(...result.data.records);
+        if (result.data.nextCursor) exact.push({ ...lookups[index], cursor: result.data.nextCursor });
+        continue;
+      }
       if (restrictedKind(result.failure)) throw new SearchSourceError(result.failure.kind, false);
-      // Exact lookups only accelerate; the scan page below reports its own coverage and failures.
+      // Exact lookups only accelerate; the scan reports its own coverage and failures.
     }
   }
-  const unique = [...new Map(found.map(row => [row[key], row])).values()].slice(0, limit);
-  // An exact record is the answer for an identifier. Broader scanning is explicit.
-  if (unique.length) return { rows: unique, coverage: 'partial', continuation: { cursor: null } };
+  if (found.length || exact.length) return exactPage(found, exact);
   return scan(null);
 }

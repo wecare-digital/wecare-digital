@@ -36,6 +36,7 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
     {id:'messages',label:'Message history',maxRows:100,run:async({query,continuation,signal})=>{
       if(!continuation){incompleteSeen.current=false;seenCursors.current=new Set();setLoaded(0);}
       const result=await api.listInboxMessagePage({channel:'ALL',limit:100,cursor:continuation?.cursor??undefined,signal});
+      if(signal.aborted)throw new SearchSourceError('cancelled',false);
       if(!result.ok)throw failure(result);
       const page=result.data,rows=page.messages.slice(0,100),needle=query.toLowerCase();
       const matches=rows.filter(row=>typeof row.messageId==='string'&&row.messageId&&String(row.content||'').toLowerCase().includes(needle));
@@ -48,13 +49,13 @@ const SearchPage:React.FC<PageProps>=({signOut,user,embedded})=>{
     }},
   ],[]);
   const {coordinator,snapshot}=useSearchCoordinator<Row,Continuation>(sources,rowKey);
-  const changeQuery=(value:string)=>{coordinator.cancel();setLoaded(0);setQ(value.slice(0,120));};
+  const query=q.trim();
+  const changeQuery=(value:string)=>{const bounded=value.slice(0,120);setQ(bounded);if(bounded.trim()!==query){coordinator.cancel();setLoaded(0);}};
   useEffect(()=>{
-    const query=q.trim();
     if(query.length<2)return undefined;
     const timer=window.setTimeout(()=>coordinator.start(query),250);
     return ()=>{window.clearTimeout(timer);coordinator.cancel();};
-  },[q,coordinator]);
+  },[query,coordinator]);
   const [contactSource,messageSource]=snapshot.sources;
   const contacts=contactSource.rows.flatMap(row=>row.kind==='contact'?[row.contact]:[]);
   const messages=messageSource.rows.flatMap(row=>row.kind==='message'?[row.message]:[]);
