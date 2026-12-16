@@ -22,6 +22,7 @@ import styles from './CustomerList.module.css';
 import Checkbox from '../../ui/Checkbox';
 import Button from '../../ui/Button';
 import IconButton from '../../ui/IconButton';
+import Modal from '../../ui/Modal';
 import { formatDate } from '../../../lib/formatting';
 
 type ViewFilter = 'all' | 'address' | 'incomplete' | 'unnamed' | 'unverified';
@@ -48,11 +49,6 @@ const RefreshGlyph = () => (
     <path d="M20 6v6h-6M4 18v-6h6M5.8 9A7 7 0 0 1 18 7l2 5M4 12l2 5A7 7 0 0 0 18.2 15" />
   </svg>
 );
-const CloseGlyph = () => (
-  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9"
-    strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-);
-
 const WHATSAPP_BUSINESS_PORTFOLIOS = [
   { id: '382642103987922', name: 'WECARE.DIGITAL' },
   { id: '125951953587391', name: 'Manish Agarwal' },
@@ -120,29 +116,23 @@ interface DetailsProps {
   onActions: () => void;
 }
 const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onActions }) => {
-  const closeRef = React.useRef<HTMLButtonElement>(null);
-  React.useEffect(() => {
-    closeRef.current?.focus();
-    const handle = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handle);
-    return () => document.removeEventListener('keydown', handle);
-  }, [onClose]);
-
+  // ui/Modal owns Escape, focus trap and return, and the scroll lock; the drawer look comes
+  // from CustomerList.module.css, which restyles Modal's overlay and panel for this record.
   return (
-    <div className={styles.detailsBackdrop} role="presentation"
-      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
-      <aside className={styles.detailsPanel} role="dialog" aria-modal="true" aria-labelledby="wsc-detail-name">
-        <header className={styles.detailsTop}>
-          <div><p className={styles.overline}>Customer record</p><p className={styles.detailHint}>Canonical contact details</p></div>
-          <IconButton ref={closeRef} className={styles.iconButton} onClick={onClose} ariaLabel="Close customer details">
-            <CloseGlyph />
-          </IconButton>
-        </header>
+    <Modal isOpen onClose={onClose} title="Customer record" size="md"
+      footer={<>
+        <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={onActions}
+          disabled={!identityId(contact)}>More actions</Button>
+        <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={onEdit}
+          disabled={!identityId(contact)}>Edit contact <ArrowGlyph /></Button>
+      </>}>
+      <div className={styles.detailsRoot}>
+        <p className={styles.detailHint}>Canonical contact details</p>
         <div className={styles.detailsScroll} data-wc-no-translate="true">
           <div className={styles.personHero}>
             <span className={styles.largeAvatar} aria-hidden="true">{initials(contact)}</span>
             <div className={styles.personText}>
-              <h2 id="wsc-detail-name">{displayName(contact)}</h2>
+              <h2>{displayName(contact)}</h2>
               <p>{customerId(contact)}</p>
             </div>
           </div>
@@ -197,17 +187,10 @@ const CustomerDetails: React.FC<DetailsProps> = ({ contact, onClose, onEdit, onA
             <p className={styles.safetyNote}>Phone verification and marketing consent are tracked by the server; editing a contact does not change either.</p>
           </section>
         </div>
-        <footer className={styles.detailsFooter}>
-          <Button variant="secondary" size="sm" glyph={ false } className={styles.secondaryButton} onClick={onActions}
-            disabled={!identityId(contact)}>More actions</Button>
-          <Button variant="primary" size="sm" glyph={ false } className={styles.primaryButton} onClick={onEdit}
-            disabled={!identityId(contact)}>Edit contact <ArrowGlyph /></Button>
-        </footer>
-      </aside>
-    </div>
+      </div>
+    </Modal>
   );
 };
-
 const CustomerList: React.FC = () => {
   const router = useRouter();
   const { toast, feedback } = useInlineNotice();

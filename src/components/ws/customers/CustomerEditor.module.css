@@ -1,46 +1,19 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  background: rgba(13, 31, 22, 0.48);
-  backdrop-filter: blur(3px);
-}
-
-.panel {
-  box-sizing: border-box;
+/* ui/Modal supplies the overlay, panel, title bar and close button; the editor keeps its own
+   stepper, body and footer, so the Modal body gives up its padding to this root. */
+:global([data-workspace-dialog-body]):has(.editorRoot) { padding: 0 !important; display: flex; flex-direction: column; min-height: 0; }
+.editorRoot {
   display: flex;
   flex-direction: column;
-  width: min(740px, 100%);
-  max-height: 92vh;
-  max-height: min(92dvh, 900px);
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--border, #e4e8df);
-  border-top: 4px solid var(--lime, #d1f470);
-  border-radius: 16px;
-  background: var(--surface, #fff);
-  box-shadow: 0 24px 70px rgba(11, 35, 23, 0.19);
   color: var(--text, #15251c);
 }
-
 .header {
   display: flex;
   gap: 16px;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 23px 26px 14px;
-}
-
-.header h2 {
-  margin: 3px 0 0;
-  font-size: clamp(21px, 3vw, 27px);
-  line-height: 1.2;
-  letter-spacing: -0.6px;
-  font-weight: 750;
+  padding: 4px 26px 14px;
 }
 
 .eyebrow {
@@ -59,24 +32,9 @@
   line-height: 1.5;
 }
 
-.close {
-  flex: 0 0 auto;
-  border: 1px solid var(--border, #e5e7eb);
-  background: var(--surface, #fff);
-  color: var(--text, #1a1a1a);
-  border-radius: 13px;
-  width: 39px;
-  height: 39px;
-  font: inherit;
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.close:hover:not(:disabled), .secondary:hover:not(:disabled) {
+.secondary:hover:not(:disabled) {
   background: var(--bg-secondary, #f5f7f3);
 }
-
 .progress {
   display: flex;
   align-items: center;
@@ -330,26 +288,16 @@
   transform: translateY(-1px);
 }
 
-.primary:disabled, .secondary:disabled, .close:disabled {
+.primary:disabled, .secondary:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
 
-.primary:focus-visible, .secondary:focus-visible, .close:focus-visible,
+.primary:focus-visible, .secondary:focus-visible,
 .existing:focus-visible { outline: 2px solid var(--accent, #1a1a1a); outline-offset: 2px; }
 
 @media (max-width: 650px) {
-  .overlay { align-items: flex-end; padding: 0; }
-  .panel {
-    width: 100%;
-    max-height: 100vh;
-    max-height: 100dvh;
-    height: 94vh;
-    height: min(94dvh, 880px);
-    border-radius: 16px 16px 0 0;
-    border-bottom: 0;
-  }
-  .header { padding: 19px 18px 13px; }
+  .header { padding: 4px 18px 13px; }
   .progress { padding: 0 18px 14px; gap: 13px; }
   .body { padding: 20px 18px 25px; }
   .footer { padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px)); }
