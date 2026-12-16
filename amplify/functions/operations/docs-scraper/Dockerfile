@@ -10,6 +10,13 @@
 # Stays on Debian 12 (bookworm). Debian 13 (trixie) was tried on 15 Dec 2026: it removes the
 # krb5/glib findings but adds util-linux, cups and sqlite HIGH CVEs, and the ECR scan rated it
 # 17 HIGH against bookworm's 12, so the release scan gate refused it (build b35).
+# Remaining OS findings (checked 17 Dec 2026, trivy on a local arm64 build of this file):
+# krb5 (libgssapi-krb5-2, libk5crypto3, libkrb5-3, libkrb5support0 1.20.1-2+deb12u5) and
+# libsqlite3-0 (3.40.1-2+deb12u2) are already the newest bookworm packages, and the Debian
+# security tracker lists no newer bookworm version, so `apt-get upgrade` cannot clear them.
+# libfontenc1 is purged below. Re-check the tracker for krb5 and sqlite3 before changing this
+# base; only a newer Debian release carries fixes (trixie: krb5 1.21.3-5+deb13u2, sqlite
+# 3.46.1-7+deb13u2) and that base was already refused by the scan gate (see above).
 FROM python:3.12-slim-bookworm
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
