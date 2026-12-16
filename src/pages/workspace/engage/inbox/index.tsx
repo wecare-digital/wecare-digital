@@ -671,8 +671,11 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         const isPhone = /^\+?\d{6,}$/.test( selected || '' );
         const contactId = isPhone ? '' : ( selected || '' );
         if ( isPhone && !phone ) phone = selected || '';
+        // Outbound-only threads (templates, payment requests) can carry no phone on any
+        // message; use the saved contact's number so the header, profile and SMS/RCS show it.
+        if ( !phone ) phone = selectedContact?.phone || '';
         return { phone, waba, contactId };
-    }, [ thread, selected ] );
+    }, [ thread, selected, selectedContact?.phone ] );
 
     // Reply on the conversation's own WABA. `selectedWaba` was seeded to WABAS[0]
     // and never synced, which is why an agent answering a WABA2 thread sent from
