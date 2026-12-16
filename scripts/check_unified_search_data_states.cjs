@@ -136,6 +136,16 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   const fetched = [];
   const page = (records, coverage = 'complete', nextCursor = null) => ({ ok: true, data: { searchContract: 'staff-record-v1', records, count: records.length, coverage, nextCursor } });
   const signal = new AbortController().signal;
+  const contactCalls = [];
+  const emailPage = async (domain, q, o) => { contactCalls.push({domain, q, ...o}); return page([]); };
+  const emailMiss = await quick.staffQuickSearchPage(emailPage, 'contact', 'Test@Example.invalid', null, signal);
+  assert.equal(contactCalls.length, 1);
+  assert.equal(contactCalls[0].exact, 'email');
+  assert.equal(contactCalls[0].q, 'test@example.invalid');
+  assert.equal(emailMiss.coverage, 'partial');
+  await quick.staffQuickSearchPage(emailPage, 'contact', 'Test@Example.invalid', emailMiss.continuation, signal);
+  assert.equal(contactCalls.length, 2);
+  assert.equal(contactCalls[1].exact, undefined);
   let hit = true;
   const fetcher = async (domain, q, o) => { fetched.push({ domain, q, ...o }); if (o.exact) return o.exact === 'invoiceId' && hit ? page([{ invoiceId: 'INV-1' }]) : page([]); return page([{ invoiceId: 'S' + (o.cursor || '0') }], 'partial', 'next-' + (o.cursor || '0')); };
   let result = await quick.staffQuickSearchPage(fetcher, 'invoice', 'INV-001', null, signal);

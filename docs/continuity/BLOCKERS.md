@@ -76,3 +76,23 @@ Only wecare-service-api among 72 functions uses the shared role. Alias live poin
 The existing managed policy F003ServiceApiAssumeDownloadSigner v1 allows sts:AssumeRole on the exact signer only for the unqualified Service API lambda:SourceFunctionArn and explicitly denies other sources. Preserve both statements and verify the effective grant on the candidate. The signer has one inline policy F003NativeVersionOnly for s3:GetObjectVersion on eight restricted object patterns and no attached managed policies. No direct document grant is proposed.
 
 For offline review, pipe a fresh signer IAM GetRole JSON response to python scripts/plan_f003_signer_trust.py. It rejects baseline drift and previews adding exactly the proposed execution role ARN to the existing ArnEquals list with the old role retained. Run python scripts/test_f003_signer_trust.py for synthetic checks. This preview cannot verify role existence or authorize deployment. Before applying anything, complete the execution permission manifest review, verify the new role and all upstream gates above, and re-read the signer immediately before change. If rollback is needed, route back to verified 314 and confirm original preflight and endpoint behavior before reverting trust, only if it still matches the reviewed candidate. Stop on drift. No AWS mutations performed.
+
+### 17 Dec 2026 — #1563 production verification and open gates
+
+Amplify 1563 and backend 496 succeeded on 4885ba52a2f52045ebe494dccecd7ec6352edb7a. Production QA 54 (3cb1fb6f-2a12-425c-9b3b-43d867ed4d20) pinned the job and SHA. All 12 checks passed including 39/39 HTTP routes, 38/38 anonymous browser routes and 209 isolated fixtures. The acceptance ledger references the exact release only where applicable. None of the 33 projects has passed every required gate.
+
+Validation 25 (78e549a8-794a-4341-bc3b-ef47d82c7304) used the private build evidence and verified each page. Three fresh Chromium contexts per route and profile produced the following LCP values in ms.
+
+| Route | Desktop median (range) | Mobile profile median (range) |
+|---|---:|---:|
+| Home | 324 (308–556) | 536 (520–568) |
+| Shop | 304 (300–400) | 532 (520–612) |
+| Relay OS | 320 (300–392) | 592 (572–612) |
+
+Home painted text as the largest element in all six samples. The intercepted mobile loads do not demonstrate the configured bandwidth in practice. These are controlled observations only. QA 54 Lighthouse separately scored the offline Home mirror at 62 performance, 100 accessibility and 10.95 s LCP. The mirror serves decoded bodies without compression or caching. Its global stylesheet was 384,943 bytes with 357,933 unused on the captured page and an estimated 2,401 ms blocking cost. Test compressed replay and route-specific CSS against the same capture before changing the shared shell. No field regression claim.
+
+Service API remains on version 314. The offline role proposal in scripts/plan_service_api_role.py is outside the deployable manifest. Access Analyzer returned no findings for its execution trust or identity policy. Named DynamoDB indexes were active. IAM custom simulation allowed manual file GET/PUT and denied version and delete access. It denied all four operations on a native document example. The existing managed F003 grant produced explicitDeny for the expected source function as well as the missing and other-source controls. This fails the positive gate. Verify qualified runtime behavior, policy context, historical document prefixes, boundaries and the full permission set with the reviewer before any write. Preserve both the trust and alias until approval and runtime verification. No signer assumption, role creation or cutover performed.
+
+The deployed linux image digest 6fe3c87f2370dc48bbf2af46e3c9ab67b2e24352568995bb311a4d5b5e16508e has 10 HIGH krb5 findings and three HIGH sqlite3 findings, 27 MEDIUM and one LOW. A missing or mismatched scan baseline must block deployment. No image remediation claimed. Require a verified patched package or base, browser smoke and digest-specific scan.
+
+Read-only recovery checks found five unresolved, unacknowledged captures in CommerceKeys. Razorpay confirmed all five captured, 35,344 paise total, zero refunded. Obtain authoritative attribution before any ledger change. The 16 Dec GET backup reports SUCCESS after a 15 Dec partial-object warning. Object-level coverage of eight prior exceptions remains unproven. All eleven retained replacement versions in CLEANUP-STATUS are active. Original versions remain absent. Six replacements use the shared role (catalog, marketing, notification worker, image generation, SMS AWS and WhatsApp calling). Retain that role and validate positive recovery independently.
