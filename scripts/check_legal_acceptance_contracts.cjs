@@ -46,4 +46,10 @@ assert.doesNotMatch(acceptance, /Review Terms and Privacy|then confirm to contin
 for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx']) {
   assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
-console.log('Legal acceptance and Orders view gate contracts passed.');
+// Until independent advertising consent and route-isolation acceptance exist, the
+// OpenAI Pixel must not appear in any exported document, even when a Pixel ID is configured.
+// The prior Pixel-only report-only CSP allowances must also remain absent.
+const documentSource = read('src/pages/_document.tsx');
+assert.doesNotMatch(documentSource, /\boaiq\b|bzrcdn\.openai\.com|NEXT_PUBLIC_OPENAI_PIXEL_ID/, 'OpenAI Pixel must fail closed pending verified consent');
+assert.doesNotMatch(read('customHttp.yml'), /bzrcdn\.openai\.com|https:\/\/\*\.openai\.com/, 'Remove the Pixel-only CSP allowances while disabled');
+console.log('Legal acceptance, Orders view gate and Pixel privacy contracts passed.');
