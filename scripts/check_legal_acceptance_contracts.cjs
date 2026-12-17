@@ -46,10 +46,12 @@ assert.doesNotMatch(acceptance, /Review Terms and Privacy|then confirm to contin
 for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx']) {
   assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
-// Until independent advertising consent and route-isolation acceptance exist, the
-// OpenAI Pixel must not appear in any exported document, even when a Pixel ID is configured.
-// The prior Pixel-only report-only CSP allowances must also remain absent.
+// OpenAI Pixel re-enabled on owner decision (overrides #3443). It must stay on tracked routes only,
+// with debug off, and no Conversions API key may reach browser code.
 const documentSource = read('src/pages/_document.tsx');
-assert.doesNotMatch(documentSource, /\boaiq\b|bzrcdn\.openai\.com|NEXT_PUBLIC_OPENAI_PIXEL_ID/, 'OpenAI Pixel must fail closed pending verified consent');
-assert.doesNotMatch(read('customHttp.yml'), /bzrcdn\.openai\.com|https:\/\/\*\.openai\.com/, 'Remove the Pixel-only CSP allowances while disabled');
+assert.match(documentSource, /UNTRACKED_ROUTE_PREFIXES = \[ '\/workspace', '\/ws', '\/auth', '\/vault' \]/, 'Untracked route list keeps workspace, ws, auth, vault');
+assert.match(documentSource, /const openaiPixelId = tracked \? OPENAI_PIXEL_ID : ''/, 'OpenAI Pixel id resolves only on tracked routes');
+assert.match(documentSource, /\{ openaiPixelId \? \(\s*<script dangerouslySetInnerHTML=\{ \{ __html: openaiPixelBootstrap \} \} \/>/, 'OpenAI Pixel renders only when the route is tracked');
+assert.match(documentSource, /oaiq\("init",\{pixelId:"\$\{OPENAI_PIXEL_ID\}",debug:false\}\)/, 'OpenAI Pixel debug is false');
+assert.doesNotMatch(documentSource, /\bsk-[A-Za-z0-9_-]{8,}/, 'No Conversions API key in browser code');
 console.log('Legal acceptance, Orders view gate and Pixel privacy contracts passed.');
