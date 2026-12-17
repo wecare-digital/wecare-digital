@@ -37,6 +37,35 @@ const api=load('src/api/core.ts',reqs,async(url,init)=>{
   mode='abort';r=await api.apiCallResult('https://fixture.invalid/api/contacts',undefined,0,5,false);assert.equal(r.failure.kind,'timeout');
   mode='write-fail';const count=calls;r=await api.apiCallResult('https://fixture.invalid/api/orders',{method:'POST',signal:before.signal,body:'{}'});
   assert.equal(calls,count+1,'Write must not be silently cancelled or retried');assert.equal(r.failure.outcomeUnknown,true);assert.equal(r.failure.retryable,false);
+  // Every staff-record search surface must fail closed rather than accepting a stalled cursor.
+  let nextCursor='abc',requested;
+  const commerce=load('src/api/domains/commerce.ts',{
+    '../../config/constants':{API_BASE:'https://fixture.invalid/api'},
+    '../../lib/amplifyConfig':{},
+    '../../lib/staffRecordSearchContract':{parseStaffRecordPage:parse},
+    '../../lib/staffQuickSearch':{EXACT_FIELDS:{invoice:['invoiceId'],submission:['submissionId'],contact:['email'],order:['orderId'],link:['shortCode']}},
+    '../core':{WA_BIZ_BASE:'https://fixture.invalid/api/whatsapp',apiCallResult:async url=>{
+      requested=new URL(url).searchParams;
+      return {ok:true,data:{...page,records:[],count:0,nextCursor,coverage:nextCursor?'partial':'complete'}};
+    }},
+  },()=>{throw Error('No network')});
+  for(const [domain,exact] of [['invoice','invoiceId'],['submission','submissionId'],['contact','email'],['order','orderId'],['link','shortCode']]){
+    for(const options of [{cursor:'abc'},{cursor:'abc',exact}]){
+      nextCursor='abc';
+      const repeated=await commerce.searchStaffRecordPage(domain,'synthetic',options);
+      assert.equal(requested.get('cursor'),'abc');
+      assert.equal(repeated.ok,false,domain+' repeated cursor must be unavailable');
+      assert.equal(repeated.failure.kind,'server');assert.equal(repeated.failure.retryable,false);
+      nextCursor='def';
+      const advanced=await commerce.searchStaffRecordPage(domain,'synthetic',options);
+      assert.equal(advanced.ok,true);assert.equal(advanced.data.nextCursor,'def');
+      nextCursor=null;
+      const finished=await commerce.searchStaffRecordPage(domain,'synthetic',options);
+      assert.equal(finished.ok,true);assert.equal(finished.data.coverage,'complete');
+    }
+  }
+  nextCursor='abc';
+  assert.equal((await commerce.searchStaffRecordPage('contact','synthetic')).ok,true,'first page may establish a cursor');
   const src=read('src/components/workspace/messaging/Search.tsx');
   assert.ok(!src.includes('api.listMessages(')&&!src.includes('api.listContacts('),'No bulk client snapshots');
   assert.ok(src.includes("listInboxMessagePage({channel:'ALL',limit:100")&&src.includes("api.searchStaffRecordPage('contact',query"));
