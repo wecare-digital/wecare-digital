@@ -36,5 +36,21 @@ class RoleTest(unittest.TestCase):
         self.assertEqual(grants, [(['dynamodb:BatchGetItem'], [TABLE + 'OrderTable'])])
 
 
+    def test_live_policy_shape(self):
+        # Inline policy service-api-runtime on the live role (checked 18 Dec 2026): 17 statements, no sts/iam.
+        sids = [rule['Sid'] for rule in proposal()['runtime']['Statement']]
+        self.assertEqual(len(sids), len(set(sids)))
+        self.assertEqual(len(sids), 17)
+        self.assertFalse([a for rule in proposal()['runtime']['Statement'] for a in rule['Action']
+                          if a.startswith(('sts:', 'iam:'))])
+
+    def test_handler_call_coverage_grants(self):
+        rules = {rule['Sid']: rule for rule in proposal()['runtime']['Statement']}
+        self.assertEqual(rules['OrderBatchRead']['Action'], ['dynamodb:BatchGetItem'])
+        self.assertTrue(rules['OrderBatchRead']['Resource'][0].endswith('table/stack-wecare-digital-OrderTable'))
+        self.assertEqual(rules['FlowDropDocsRead']['Action'], ['s3:GetObject'])
+        self.assertEqual(rules['FlowDropDocsRead']['Resource'], [MEDIA + 'drop-docs/flow/*'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1043,6 +1043,22 @@ MANIFEST: dict[str, dict] = {
                                                 "ContextKeyValues": ["Other/Namespace"], "ContextKeyType": "string"}]),
             ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/sinch/rcs-18kRci"),
             ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital")]},
+    # Reviewed 18 Dec 2026 from the deployed v314 package (handler.py plus the lambda_utils modules it
+    # reaches) and scripts/plan_service_api_role.py. The grant lives there and is reused here, so the
+    # reviewed document, the simulator and the deployed role cannot drift apart. The F003
+    # signer assumption is not inline: it comes from managed policy F003ServiceApiAssumeDownloadSigner.
+    # Apply order: ensure signer trust admits the new role (additive, old role kept), then `apply`,
+    # whose candidate gate also runs the deny-all f003SignerPreflight (the only positive proof of
+    # lambda:SourceFunctionArn). Every probe is unauthenticated and is rejected before any read,
+    # write or send. The staff download, upload, order and cancel paths are not invoked.
+    "wecare-service-api": {"probe": api_probe("/orders"),
+                           "smoke": [{"event": {**api_probe("/orders"), "httpMethod": "POST",
+                                                "body": "{}"}, "status": 401},
+                                     {"event": {**api_probe("/faq/x"), "httpMethod": "DELETE"}, "status": 401},
+                                     {"event": {**api_probe("/documents"), "httpMethod": "PUT",
+                                                "body": "{}"}, "status": 401}],
+                           "preflight": {"internalAction": "f003SignerPreflight"},
+                           "must_deny": []},
     # Already migrated with candidate and live read-only fixture checks.
     "wecare-payments-read": {"verify_only": True, "probe": api_probe("/payments")},
     "wecare-scheduled-messages": {"verify_only": True, "probe": api_probe("/scheduled")},
@@ -1255,6 +1271,69 @@ def pstn_softphone_cases(policy: dict) -> list:
     return cases
 
 
+SERVICE_API = "wecare-service-api"
+SIGNER_ROLE = f"arn:aws:iam::{ACCOUNT}:role/wecare-f003-staff-download-signer"
+def service_api_policy() -> dict:
+    """The reviewed grant from scripts/plan_service_api_role.py (single source of truth)."""
+    from plan_service_api_role import proposal
+    if proposal()["trust"] != trust():
+        raise ValueError("Reviewed trust differs from the deployed trust template")
+    return proposal()["runtime"]
+def service_api_cases(policy: dict) -> list:
+    """(action, resource, allowed, context). The signer assumption depends on lambda:SourceFunctionArn,
+    which the simulator ignores (BLOCKERS 18 Dec); it is proven by the runtime preflight instead. Here
+    it is only required to be denied for every other target and absent from the simulator result."""
+    cases = []
+    for st in policy["Statement"]:
+        if st["Action"] == "sts:AssumeRole":
+            continue
+        for action in st["Action"]:
+            for res in (st["Resource"] if isinstance(st["Resource"], list) else [st["Resource"]]):
+                res = res.replace(":*", ":log-stream:probe") if st["Sid"] == "OwnLogs" else res
+                res = res[:-1] + "synthetic-permission-probe" if res.endswith("/*") else res
+                cases.append((action, res, True, None))
+    t = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
+    media = "arn:aws:s3:::wecare-digital-get/secure/d/public/"
+    native = media + "drop-docs/WD-ORD-12345678/2026-12-18/00-00-00Z/" + "a" * 32 + ".pdf"
+    for action, res in [
+            ("dynamodb:DeleteItem", t + "OrderTable"), ("dynamodb:DeleteItem", t + "DocumentTable"),
+            ("dynamodb:DeleteTable", t + "OrderTable"), ("dynamodb:PutItem", t + "CommerceKeys"),
+            ("dynamodb:UpdateItem", t + "PaymentAttemptsTable"), ("dynamodb:Scan", t + "ContactsTable"),
+            ("dynamodb:PutItem", t + "ContactsTable"), ("dynamodb:Scan", t + "AuditLogsTable"),
+            ("dynamodb:GetItem", t + "AuditLogsTable"), ("dynamodb:DeleteItem", t + "AuditLogsTable"),
+            ("dynamodb:GetItem", t + "ScheduledMessagesTable"), ("dynamodb:GetItem", t + "PaymentsTable"),
+            ("dynamodb:Query", t + "OrderTable/index/customerId-createdAt-index"),
+            ("dynamodb:Scan", t + "FlowSubmissionTable"), ("dynamodb:Scan", t + "DocumentHistoryTable"),
+            ("dynamodb:GetItem", t + "base-wecare-digital-ContactsTable"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/razorpay-AbCdEf"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-Probe0"),
+            ("kms:Decrypt", f"arn:aws:kms:{REGION}:{ACCOUNT}:key/00000000-0000-0000-0000-000000000000"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-commerce"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-commerce:314"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{SERVICE_API}:live"),
+            ("lambda:UpdateFunctionConfiguration", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{SERVICE_API}"),
+            ("s3:GetObject", media + "drop-docs/WD-ORD-12345678/synthetic"),
+            ("s3:GetObject", native), ("s3:GetObjectVersion", native), ("s3:PutObject", native),
+            ("s3:GetObjectVersion", media + "drop-docs/manual/synthetic"),
+            ("s3:DeleteObject", media + "drop-docs/manual/synthetic"),
+            ("s3:PutObject", media + "whatsapp/incoming/synthetic"),
+            ("s3:GetObject", media + "whatsapp/outgoing/synthetic"),
+            ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/audit/cloudtrail/synthetic"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/internal/audit/cloudtrail/synthetic"),
+            ("s3:ListBucket", "arn:aws:s3:::wecare-digital-get"),
+            ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue"),
+            ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:stack-wecare-digital"),
+            ("ses:SendEmail", "*"), ("bedrock:InvokeModel", "*"), ("social-messaging:SendWhatsAppMessage", "*"),
+            ("cognito-idp:AdminDeleteUser", STAFF_POOL),
+            ("cognito-idp:AdminGetUser", f"arn:aws:cognito-idp:{REGION}:{ACCOUNT}:userpool/us-east-1_other"),
+            ("iam:PassRole", SHARED_ROLE), ("iam:CreateAccessKey", f"arn:aws:iam::{ACCOUNT}:user/synthetic"),
+            ("sts:AssumeRole", SHARED_ROLE),
+            ("sts:AssumeRole", f"arn:aws:iam::{ACCOUNT}:role/wecare-service-api-release-role"),
+            ("logs:PutLogEvents", f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-checkout:log-stream:x")]:
+        cases.append((action, res, False, None))
+    return cases
 def communications_runtime_policy(fn: str, rcs_secret_arn: str = "") -> dict:
     """Exact policies deployed 15 Dec 2026; no provider calls or writes for verification."""
     table = f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-"
@@ -1467,6 +1546,8 @@ def policy_for(fn: str) -> dict:
     if fn in ("wecare-voice-aws", "wecare-rcs-send", "wecare-dlq-replay", "wecare-outbound-sms", "wecare-sms-aws", "wecare-rcs-dlr"):
         secret_arn = session.client("secretsmanager").describe_secret(SecretId="wecare/sinch/rcs")["ARN"] if fn in ("wecare-rcs-send", "wecare-rcs-dlr") else ""
         return communications_runtime_policy(fn, secret_arn)
+    if fn == SERVICE_API:
+        return service_api_policy()
     if fn == "wecare-pstn-softphone":
         metadata = session.client("secretsmanager").describe_secret(SecretId="wecare/plivo/api")
         return pstn_softphone_policy(metadata["ARN"], metadata["KmsKeyId"])
@@ -1587,6 +1668,19 @@ def verify_deployed(fn: str) -> bool:
                     or decisions[0].get("EvalActionName") != action
                     or decisions[0].get("EvalResourceName") != resource
                     or decisions[0].get("MissingContextValues")
+                    or decisions[0].get("EvalDecision") not in (("allowed",) if allowed else ("implicitDeny", "explicitDeny"))):
+                return False
+        return cfg.get("CodeSha256") == current.get("CodeSha256")
+    if fn == SERVICE_API:
+        for action, resource, allowed, context in service_api_cases(doc):
+            kwargs = {"ContextEntries": context} if context else {}
+            response = iam.simulate_principal_policy(PolicySourceArn=arn, ActionNames=[action],
+                                                      ResourceArns=[resource], **kwargs)
+            decisions = response.get("EvaluationResults", [])
+            if (response.get("IsTruncated") or len(decisions) != 1
+                    or decisions[0].get("EvalActionName") != action
+                    or decisions[0].get("EvalResourceName") != resource
+                    or (allowed and decisions[0].get("MissingContextValues"))  # denies may list the managed signer policy's SourceFunctionArn
                     or decisions[0].get("EvalDecision") not in (("allowed",) if allowed else ("implicitDeny", "explicitDeny"))):
                 return False
         return cfg.get("CodeSha256") == current.get("CodeSha256")
