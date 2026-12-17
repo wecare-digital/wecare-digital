@@ -23,18 +23,8 @@
    "cors-preflight": 24,
    "anonymous": 15
   },
-  "gaps": 9,
-  "gapRoutes": [
-   "zllr9lrg7j GET /esg/v1/evidence/{id}",
-   "zllr9lrg7j GET /esg/v1/health",
-   "zllr9lrg7j GET /esg/v1/materiality",
-   "zllr9lrg7j GET /esg/v1/topics",
-   "zllr9lrg7j POST /esg/v1/disclosure-draft",
-   "zllr9lrg7j POST /esg/v1/evidence",
-   "zllr9lrg7j POST /esg/v1/topics",
-   "zllr9lrg7j POST /esg/v1/topics/{id}/assess",
-   "zllr9lrg7j POST /esg/v1/topics/{id}/review"
-  ]
+  "gaps": 0,
+  "gapRoutes": []
  },
  "lambdaAuthSkipPaths": {
   "stack-wecare-url-shortener": "",
@@ -302,7 +292,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -1034,7 +1024,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -1108,7 +1098,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -1150,7 +1140,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -1224,7 +1214,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -1266,7 +1256,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -2340,15 +2330,28 @@
    "path": "/esg/v1/evidence/{id}",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Viewer read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -2366,13 +2369,21 @@
    "class": "PUBLIC",
    "minStaffRole": null,
    "roleDetail": null,
-   "controls": [],
+   "controls": [
+    "liveness probe: static body, answered before any auth or data access"
+   ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Gateway NONE and the handler source is not in this repository (live code: cloud.live.lambda_handler, 8251 bytes). No control can be confirmed from source. Only references in repo: docs/continuity/BACKEND-INVENTORY.json:35, docs/continuity/PENDING-AUDIT-20261215.md:187, docs/audit/2026-12-cleanup-verification.md:53.",
-   "gap": true,
+   "notes": null,
+   "gap": false,
    "publicKind": "anonymous",
-   "evidence": []
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 143,
+     "marker": "path == ROOT \\+ \"/health\""
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -2391,15 +2402,28 @@
    "path": "/esg/v1/materiality",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Viewer read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -2418,15 +2442,28 @@
    "path": "/esg/v1/topics",
    "class": "STAFF",
    "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Viewer read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -4069,7 +4106,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4111,7 +4148,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4153,7 +4190,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4195,7 +4232,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4237,7 +4274,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4279,7 +4316,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4321,7 +4358,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4523,7 +4560,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4565,7 +4602,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4607,7 +4644,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4649,7 +4686,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4691,7 +4728,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4733,7 +4770,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4775,7 +4812,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4817,7 +4854,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4859,7 +4896,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -4997,7 +5034,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5039,7 +5076,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5081,7 +5118,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5155,7 +5192,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5325,7 +5362,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5367,7 +5404,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5409,7 +5446,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5451,7 +5488,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5493,7 +5530,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -5918,7 +5955,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -7959,16 +7996,34 @@
    "method": "POST",
    "path": "/esg/v1/disclosure-draft",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Operator read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 101,
+     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -7986,16 +8041,34 @@
    "method": "POST",
    "path": "/esg/v1/evidence",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Operator read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 101,
+     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -8013,16 +8086,34 @@
    "method": "POST",
    "path": "/esg/v1/topics",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Operator read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 101,
+     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -8040,16 +8131,34 @@
    "method": "POST",
    "path": "/esg/v1/topics/{id}/assess",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "minStaffRole": "Operator",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Operator read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 101,
+     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -8067,16 +8176,34 @@
    "method": "POST",
    "path": "/esg/v1/topics/{id}/review",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "gateway JWT only; no group/role check is verifiable",
+   "minStaffRole": "Admin",
+   "roleDetail": null,
    "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)"
+    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
+    "access token required (token_use=access)",
+    "staff group >= Admin read from verified gateway claims"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Handler source is not in this repository, so any in-handler role check cannot be confirmed. The authorizer admits any staff-pool user holding a token for the web client, including users with no staff group.",
-   "gap": true,
-   "evidence": []
+   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
+   "gap": false,
+   "evidence": [
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 35,
+     "marker": "raw = claims\\.get\\(\"cognito:groups\""
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 40,
+     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
+    },
+    {
+     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
+     "line": 122,
+     "marker": "require\\(groups, \"Admin\"\\)"
+    }
+   ]
   },
   {
    "api": "zllr9lrg7j",
@@ -10089,7 +10216,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10131,7 +10258,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10173,7 +10300,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10215,7 +10342,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10257,7 +10384,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10395,7 +10522,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10438,7 +10565,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7814,
+     "line": 7816,
      "marker": "if not _flow_endpoint_signature_ok\\(event, request_id\\)"
     },
     {
@@ -10475,7 +10602,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10517,7 +10644,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10559,7 +10686,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10601,7 +10728,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10643,7 +10770,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10685,7 +10812,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10727,7 +10854,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10769,7 +10896,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10811,7 +10938,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10853,7 +10980,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10895,7 +11022,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -10969,7 +11096,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -11011,7 +11138,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -11085,7 +11212,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -11255,7 +11382,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -11297,7 +11424,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -11635,7 +11762,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -12496,7 +12623,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -12538,7 +12665,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
@@ -12580,7 +12707,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/whatsapp-business-api/handler.py",
-     "line": 7249,
+     "line": 7251,
      "marker": "auth_result = require_auth\\("
     },
     {
