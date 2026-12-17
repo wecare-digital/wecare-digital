@@ -912,6 +912,73 @@ MANIFEST: dict[str, dict] = {
             ("cognito-idp:AdminAddUserToGroup", STAFF_POOL),
             ("sns:Publish", f"arn:aws:sns:{REGION}:{ACCOUNT}:push-fixture"),
             ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-razorpay-webhook:live")]},
+    # Reviewed 17 Dec 2026 against the LIVE alias (v315, scoped role) and handler.py + lambda_utils
+    # contact_store/audit/flow_records/flow_completion/media_paths/shared_tables/ecommerce (order_*,
+    # website_drop_docs*). The role also carries ONE attached managed policy, F003ServiceApiAssumeDownloadSigner
+    # (Deny sts:AssumeRole on wecare-f003-staff-download-signer unless lambda:SourceFunctionArn is this function,
+    # plus the matching Allow); ATTACHED_MANAGED lists it so ensure_role/verify tolerate exactly that policy.
+    # The signer role's trust names this scoped role as well as the shared role (rollback path). Statements below
+    # are the live inline policy `function-scoped-access` (renamed from `service-api-runtime`). Document S3 grants:
+    # manual/ Get+Put (presigned upload/download, HEAD), flow/ Get, whatsapp/incoming Get. No DeleteItem on
+    # OrderTable, no GetObjectVersion (versioned downloads go through the signer role), no secrets.
+    # Probe: API-shaped unauthenticated GET -> 401. Smoke: signer preflight (body key, no statusCode) plus
+    # internal GET /faq and /service/history (read-only Scans).
+    "wecare-service-api": {"statements": [
+        {"Sid": "OrderAndDocumentRecords", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": [DDB + "OrderTable", DDB + "DocumentTable"]},
+        {"Sid": "ReadIdentityAndPaymentState", "Effect": "Allow", "Action": ["dynamodb:GetItem"],
+         "Resource": [DDB + "ContactsTable", DDB + "PaymentAttemptsTable", DDB + "CommerceKeys"]},
+        {"Sid": "SubmissionRecords", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+         "Resource": [DDB + "FlowSubmissionTable"]},
+        {"Sid": "History", "Effect": "Allow", "Action": ["dynamodb:PutItem"],
+         "Resource": [DDB + "RequestStatusHistoryTable", DDB + "DocumentHistoryTable", DDB + "AuditLogsTable"]},
+        {"Sid": "StatusListing", "Effect": "Allow", "Action": ["dynamodb:Scan"],
+         "Resource": [DDB + "RequestStatusHistoryTable"]},
+        {"Sid": "Drafts", "Effect": "Allow",
+         "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+         "Resource": [DDB + "FlowDraftTable"]},
+        {"Sid": "Faq", "Effect": "Allow",
+         "Action": ["dynamodb:Scan", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+         "Resource": [DDB + "FaqTable"]},
+        {"Sid": "MessageState", "Effect": "Allow", "Action": ["dynamodb:UpdateItem"],
+         "Resource": [DDB + "MessagesTable"]},
+        {"Sid": "NamedIndexes", "Effect": "Allow", "Action": ["dynamodb:Query"],
+         "Resource": [DDB + "OrderTable/index/customerPhone", DDB + "OrderTable/index/orderStatus",
+                      DDB + "OrderTable/index/source", DDB + "OrderTable/index/shortId",
+                      DDB + "FlowSubmissionTable/index/orderId", DDB + "FlowSubmissionTable/index/flowCode",
+                      DDB + "ContactsTable/index/phone-index",
+                      DDB + "RequestStatusHistoryTable/index/orderId",
+                      DDB + "RequestStatusHistoryTable/index/submissionId",
+                      DDB + "DocumentTable/index/orderId", DDB + "DocumentTable/index/verificationStatus",
+                      DDB + "DocumentTable/index/sourceType", DDB + "FaqTable/index/category",
+                      DDB + "MessagesTable/index/whatsappMessageId-index"]},
+        {"Sid": "ManualFiles", "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/drop-docs/manual/*"]},
+        {"Sid": "IncomingFiles", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/*"]},
+        {"Sid": "InvoiceCancellation", "Effect": "Allow", "Action": ["lambda:InvokeFunction"],
+         "Resource": [f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-commerce:live"]},
+        {"Sid": "StaffIdentity", "Effect": "Allow",
+         "Action": ["cognito-idp:AdminGetUser", "cognito-idp:AdminListGroupsForUser"], "Resource": [STAFF_POOL]},
+        XRAY,
+        {"Sid": "OrderBatchRead", "Effect": "Allow", "Action": ["dynamodb:BatchGetItem"],
+         "Resource": [DDB + "OrderTable"]},
+        {"Sid": "FlowDropDocsRead", "Effect": "Allow", "Action": ["s3:GetObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/drop-docs/flow/*"]}],
+        "probe": api_probe("/service/orders"),
+        "smoke": [{"event": {"internalAction": "f003SignerPreflight"}, "body_key": "signerAvailable", "body_value": True},
+                  {"event": {"httpMethod": "GET", "path": "/faq"}, "status": 200},
+                  {"event": {"httpMethod": "GET", "path": "/service/history"}, "status": 200}],
+        "must_deny": [
+            ("dynamodb:DeleteItem", DDB + "OrderTable"),
+            ("dynamodb:PutItem", DDB + "ContactsTable"),
+            ("s3:GetObjectVersion", "arn:aws:s3:::wecare-digital-get/secure/d/public/drop-docs/manual/probe.pdf"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe.jpg"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
+            ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-commerce"),
+            ("secretsmanager:GetSecretValue", f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:wecare/meta-system-user-token-Probe0")]},
     # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 uiGthkhm...). handler.py + lambda_utils
     # media_paths/middleware/response/validation/privacy/logging (rate_limit is imported by the package
     # __init__ but never called). Every route needs auth (Admin for POST/PUT/DELETE); internal invokes skip
@@ -924,8 +991,13 @@ MANIFEST: dict[str, dict] = {
     # audio). The legacy o/stack/whatsapp-media/incoming/ tree holds no objects. Async OnFailure -> existing
     # failure queue. The POST /transcribe route calls Transcribe and Translate, which the shared role never
     # granted (Transcribe job history is empty), so that route fails today. It is deliberately NOT granted
-    # here: a migration must not switch on a dormant capability. Enabling it needs transcribe:Start/Get,
-    # translate:TranslateText and PutObject/GetObject/DeleteObject on whatsapp/transcriptions/, as a reviewed change.
+    # at migration. Enabled 17 Dec 2026 (owner-authorised reviewed change, handler _handle_transcribe): job names
+    # are `wecare-<12 hex>`, so GetTranscriptionJob is limited to transcription-job/wecare-*; StartTranscriptionJob has no resource-level support
+    # (Resource "*") and is pinned by condition to OutputBucketName=wecare-digital-get and OutputKey whatsapp/transcriptions/*;
+    # translate:TranslateText has no resource-level support (Resource "*"); the job reads the media with the
+    # caller's credentials (GetObject on whatsapp/* already granted) and writes OutputKey under
+    # whatsapp/transcriptions/, which the handler then reads and deletes (Get/Put/Delete on that prefix only).
+    # No DataAccessRole is passed, so no iam:PassRole. The bucket default encryption is AES256 (no KMS).
     # No SQS consume, SNS, SES, Lambda invoke, VPC, mapping.
     # Probe: unauthenticated API-shaped GET -> 401. Smoke: internal GET (method read from requestContext.http) /whatsapp-voice/logs?limit=1
     # (VoiceTable Scan, read-only) and GET /whatsapp-voice/voices (static list).
@@ -953,7 +1025,17 @@ MANIFEST: dict[str, dict] = {
          "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/*"},
         {"Sid": "ExistingFailureDestination", "Effect": "Allow", "Action": ["sqs:SendMessage"],
          "Resource": f"arn:aws:sqs:{REGION}:{ACCOUNT}:wecare-async-failure-destinations-dlq"},
-        STAFF_AUTH, XRAY], "probe": api_probe("/whatsapp-voice/logs"),
+        STAFF_AUTH, XRAY,
+        {"Sid": "TranscribeStart", "Effect": "Allow", "Action": ["transcribe:StartTranscriptionJob"], "Resource": "*",
+         "Condition": {"StringEquals": {"transcribe:OutputBucketName": "wecare-digital-get"},
+                       "StringLike": {"transcribe:OutputKey": "secure/d/public/whatsapp/transcriptions/*"}}},
+        {"Sid": "TranscribeStatus", "Effect": "Allow", "Action": ["transcribe:GetTranscriptionJob"],
+         "Resource": f"arn:aws:transcribe:{REGION}:{ACCOUNT}:transcription-job/wecare-*"},
+        {"Sid": "TranslateText", "Effect": "Allow", "Action": ["translate:TranslateText"], "Resource": "*"},
+        {"Sid": "TranscriptionOutput", "Effect": "Allow",
+         "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/*"}],
+        "probe": api_probe("/whatsapp-voice/logs"),
         "smoke": [{"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/logs",
                              "queryStringParameters": {"limit": "1"}}, "status": 200},
                   {"event": {"requestContext": {"http": {"method": "GET"}}, "rawPath": "/whatsapp-voice/voices"},
@@ -970,8 +1052,16 @@ MANIFEST: dict[str, dict] = {
             ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe.png"),
             ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-outbound-whatsapp:live"),
             ("sms-voice:SendVoiceMessage", f"arn:aws:sms-voice:{REGION}:{ACCOUNT}:phone-number/phone-8b753d69919447bf93e21e35e2363d09"),
-            ("transcribe:StartTranscriptionJob", "*"), ("translate:TranslateText", "*"),
-            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/transcriptions/probe.json"),
+            ("transcribe:StartTranscriptionJob", "*", [
+                {"ContextKeyName": "transcribe:OutputBucketName", "ContextKeyValues": ["other-bucket"], "ContextKeyType": "string"},
+                {"ContextKeyName": "transcribe:OutputKey", "ContextKeyValues": ["secure/d/public/whatsapp/transcriptions/probe.json"], "ContextKeyType": "string"}]),
+            ("transcribe:StartTranscriptionJob", "*", [
+                {"ContextKeyName": "transcribe:OutputBucketName", "ContextKeyValues": ["wecare-digital-get"], "ContextKeyType": "string"},
+                {"ContextKeyName": "transcribe:OutputKey", "ContextKeyValues": ["secure/d/public/whatsapp/outgoing/probe.json"], "ContextKeyType": "string"}]),
+            ("transcribe:GetTranscriptionJob", f"arn:aws:transcribe:{REGION}:{ACCOUNT}:transcription-job/other-probe"),
+            ("transcribe:DeleteTranscriptionJob", f"arn:aws:transcribe:{REGION}:{ACCOUNT}:transcription-job/wecare-probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe.ogg"),
+            ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe.ogg"),
             ("bedrock:InvokeModel", f"arn:aws:bedrock:{REGION}::foundation-model/amazon.nova-lite-v1:0"),
             ("sqs:SendMessage", f"arn:aws:sqs:{REGION}:{ACCOUNT}:stack-wecare-digital-bulk-queue")]},
     # Reviewed 16 Dec 2026 against the LIVE zip (CodeSha256 BK/KCIeo...). handler.py + lambda_utils
@@ -1094,6 +1184,23 @@ MUST_DENY = [
     ("lambda:InvokeFunction", f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:wecare-secure-files"),
     ("logs:PutLogEvents", f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:/aws/lambda/wecare-checkout:log-stream:x"),
 ]
+
+# Managed policies a scoped role may carry besides its inline policy (name -> exact ARN), per function.
+ATTACHED_MANAGED = {"wecare-service-api": {"F003ServiceApiAssumeDownloadSigner"}}
+
+
+def attached_ok(fn: str, attached: list) -> bool:
+    allowed = {f"arn:aws:iam::{ACCOUNT}:policy/{n}" for n in ATTACHED_MANAGED.get(fn, ())}
+    return {p["PolicyArn"] for p in attached} <= allowed and len(attached) == len({p["PolicyArn"] for p in attached})
+
+
+def smoke_ok(smoke: dict, body: dict) -> bool:
+    """A smoke passes on its HTTP statusCode, or (body_key/body_value) on a result key for events that
+    return a bare dict with no statusCode (internal actions such as the F003 signer preflight)."""
+    if "body_key" in smoke:
+        return body.get(smoke["body_key"]) == smoke["body_value"]
+    return body.get("statusCode") == smoke["status"]
+
 
 session = boto3.session.Session(region_name=REGION)
 iam = session.client("iam")
@@ -1595,8 +1702,8 @@ def ensure_role(fn: str) -> str:
                               Tags=[{"Key": "Project", "Value": "WECARE.DIGITAL"},
                                     {"Key": "Purpose", "Value": "ScopedLambdaRole"}])["Role"]["Arn"]
     iam.put_role_policy(RoleName=name, PolicyName=POLICY_NAME, PolicyDocument=json.dumps(policy_for(fn)))
-    if iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]:
-        raise RuntimeError(f"{name} has attached managed policies; refusing")
+    if not attached_ok(fn, iam.list_attached_role_policies(RoleName=name)["AttachedPolicies"]):
+        raise RuntimeError(f"{name} has unexpected attached managed policies; refusing")
     if set(iam.list_role_policies(RoleName=name)["PolicyNames"]) != {POLICY_NAME}:
         raise RuntimeError(f"{name} has unexpected inline policies; refusing")
     return arn
@@ -1634,7 +1741,7 @@ def verify_deployed(fn: str) -> bool:
     inline = iam.list_role_policies(RoleName=name)
     attached = iam.list_attached_role_policies(RoleName=name)
     expected_name = "wecare-payments-read" if fn == "wecare-payments-read" else POLICY_NAME
-    if inline.get("IsTruncated") or attached.get("IsTruncated") or attached.get("AttachedPolicies"):
+    if inline.get("IsTruncated") or attached.get("IsTruncated") or not attached_ok(fn, attached.get("AttachedPolicies", [])):
         return False
     if set(inline.get("PolicyNames", [])) != {expected_name}:
         return False
@@ -1835,10 +1942,11 @@ def apply(fn: str, arn: str) -> None:
         out_raw = out["Payload"].read() or b"{}"
         out_body = json.loads(out_raw)
         if (out.get("FunctionError") or not isinstance(out_body, dict)
-                or out_body.get("statusCode") != smoke["status"]
+                or not smoke_ok(smoke, out_body)
                 or b"AccessDenied" in out_raw or b"not authorized" in out_raw):
             raise RuntimeError(f"{fn} v{version} smoke failed: {out.get('FunctionError')} {str(out_body)[:120]}")
-        print(f"  smoke ok: status {out_body.get('statusCode')}")
+        print(f"  smoke ok: {smoke.get('body_key') or 'status'} "
+              f"{out_body.get(smoke['body_key']) if 'body_key' in smoke else out_body.get('statusCode')}")
     lam.update_alias(FunctionName=fn, Name="live", FunctionVersion=version,
                      RevisionId=alias_before["RevisionId"])
     after = live(fn)
