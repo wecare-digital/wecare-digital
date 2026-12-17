@@ -47,13 +47,19 @@ def proposal():
     allow('OwnLogs', ['logs:CreateLogStream', 'logs:PutLogEvents'],
           ['arn:aws:logs:' + REGIONAL + 'log-group:/aws/lambda/' + FN + ':*'])
     allow('ActiveTracing', ['xray:PutTraceSegments', 'xray:PutTelemetryRecords'], ['*'])
+    # Two grants found by the 17 Dec handler call-coverage review (confirmed in source 18 Dec):
+    # handler.py _order_number_labels uses dynamodb batch_get_item on the order table, and
+    # _get_document_download_url presigns any stored document key, including the WhatsApp flow
+    # uploads written by flows/drop_docs.py under drop-docs/flow/.
+    allow('OrderBatchRead', ['dynamodb:BatchGetItem'], [TABLE + 'OrderTable'])
+    allow('FlowDropDocsRead', ['s3:GetObject'], [MEDIA + 'drop-docs/flow/*'])
     return {
         'reviewOnly': True, 'executionRoleArn': NEW,
         'trust': {'Version': '2012-10-17', 'Statement': [{
             'Effect': 'Allow', 'Principal': {'Service': 'lambda.amazonaws.com'},
             'Action': 'sts:AssumeRole', 'Condition': {'StringEquals': {'aws:SourceAccount': '775261844268'}}}]},
         'runtime': {'Version': '2012-10-17', 'Statement': statements},
-        'requiredManagedPolicy': POLICY,
+        'requiredManagedPolicy': POLICY,  # supplies the F003 signer sts:AssumeRole (Deny other source, Allow this function); not in the inline policy
         'requireExactSigner': SIGNER, 'requireSourceFunction': SOURCE,
     }
 
