@@ -102,3 +102,44 @@ with patch.object(gateway, "_google_key", return_value="test-key"), \
         raise AssertionError("non-quota error not mapped")
     assert not gateway._provider_cooldowns
 print("Nano Climate gateway: quota error isolation, cooldown and redaction passed.")
+
+# Validate malformed inputs before cache lookup or upstream requests, including
+# values that round to a previously cached valid coordinate.
+def request(payload, origin="https://wecare.digital"):
+    return gateway.handler({
+        "httpMethod": "POST", "path": "/vayulok/environment",
+        "headers": {"origin": origin}, "body": gateway.json.dumps(payload),
+    }, None)
+
+gateway._response_cache.clear()
+with patch.object(gateway, "_dispatch", return_value={"cached": True}) as upstream:
+    base = {"operation": "weather_current", "latitude": 90, "longitude": 0}
+    assert request(base)["statusCode"] == 200
+    assert request(base)["statusCode"] == 200
+    for changes in (
+        {"latitude": 90.00001}, {"latitude": None}, {"latitude": True},
+        {"latitude": 10 ** 400}, {"longitude": -180.00001},
+        {"regionCode": "ÅÅ"}, {"regionCode": "ß"},
+    ):
+        assert request({**base, **changes})["statusCode"] == 400, changes
+    for bad_origin in (
+        "https://wecare.digital:bad", "https://wecare.digital:99999",
+        "https://wecare.digital/path", "https://wecare.digital?query=true",
+        "https://wecare.digital#fragment",
+    ):
+        assert request(base, bad_origin)["statusCode"] == 403, bad_origin
+    assert upstream.call_count == 1
+    for operation, invalid in (
+        ("weather_hourly", {"regionCode": "JP", "hours": 240}),
+        ("weather_hourly", {"hours": 10 ** 400}),
+        ("air_history", {"hours": 10 ** 400}),
+        ("weather_hourly", {"pageToken": "x" * 2049}),
+        ("air_grid", {"gridSize": 99}),
+    ):
+        assert request({**place, "operation": operation, **invalid})["statusCode"] == 400
+    assert upstream.call_count == 1
+    hourly = {**place, "operation": "weather_hourly"}
+    assert request(hourly)["statusCode"] == 200
+    assert request({**hourly, "hours": 48})["statusCode"] == 200
+    assert upstream.call_count == 2  # default and explicit range share a valid cache key
+print("Nano Climate gateway: strict origin and pre-cache request validation passed.")
