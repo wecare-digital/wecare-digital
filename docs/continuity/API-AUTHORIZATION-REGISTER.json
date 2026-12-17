@@ -6989,7 +6989,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 822,
+     "line": 906,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -10073,23 +10073,28 @@
    "minStaffRole": null,
    "roleDetail": null,
    "controls": [
-    "anonymous environmental read proxy; Origin allowlist, India bounds, fixed operations, request/upstream byte caps"
+    "anonymous environmental read proxy; Origin allowlist, India bounds, fixed operations, request/upstream byte caps, fail-closed per-IP and global daily request caps"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Origin check is not authentication; upstream calls are provider-metered.",
+   "notes": "Origin check is not authentication; upstream calls are provider-metered. Daily caps (VAYULOK_DAILY_IP_CAP/VAYULOK_DAILY_GLOBAL_CAP, default 20/500) take effect on deploy.",
    "gap": false,
    "publicKind": "anonymous",
    "evidence": [
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 190,
+     "line": 274,
      "marker": "def _origin_allowed"
     },
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
      "line": 47,
      "marker": "MAX_REQUEST_BYTES"
+    },
+    {
+     "file": "amplify/functions/core/vayulok-environment/handler.py",
+     "line": 245,
+     "marker": "def _enforce_daily_caps"
     }
    ]
   },

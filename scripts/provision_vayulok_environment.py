@@ -230,6 +230,15 @@ def ensure_role(dry_run: bool) -> str:
                     "Action": ["dynamodb:UpdateItem"],
                     "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{RATE_LIMIT_TABLE}",
                 },
+                {
+                    "Sid": "VayuLokDailyCapCounters",
+                    "Effect": "Allow",
+                    "Action": ["dynamodb:UpdateItem"],
+                    "Resource": (
+                        f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:"
+                        "table/stack-wecare-digital-RateLimitTable"
+                    ),
+                },
                 # Only inside `not dry_run`, so a dry run makes no AWS call at all.
                 _kms_statement(_resolve_secret_kms_key()),
             ],
@@ -281,6 +290,9 @@ def ensure_function(dry_run: bool) -> str:
         "VAYULOK_RATE_LIMIT_TABLE": RATE_LIMIT_TABLE,
         "VAYULOK_MAX_REQUEST_BYTES": "8192",
         "VAYULOK_MAX_UPSTREAM_BYTES": str(6 * 1024 * 1024),
+        "VAYULOK_DAILY_IP_CAP": "20",
+        "VAYULOK_DAILY_GLOBAL_CAP": "500",
+        "VAYULOK_DAILY_CAP_TABLE": "stack-wecare-digital-RateLimitTable",
     }
 
     if exists:
