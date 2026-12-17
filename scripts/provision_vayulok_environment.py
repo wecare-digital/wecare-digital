@@ -435,9 +435,15 @@ def ensure_routes(dry_run: bool) -> str:
                 "ThrottlingRateLimit": RATE_LIMIT,
                 "ThrottlingBurstLimit": BURST_LIMIT,
             }
-        if desired != settings:
+        # Send only our own route keys: RouteSettings may still hold entries
+        # for routes that were deleted (e.g. ANY /mcp), and UpdateStage
+        # rejects the whole call if any key has no matching route.
+        changed = {
+            key: value for key, value in desired.items() if settings.get(key) != value
+        }
+        if changed:
             gateway.update_stage(
-                ApiId=API_ID, StageName="prod", RouteSettings=desired
+                ApiId=API_ID, StageName="prod", RouteSettings=changed
             )
 
         source = (
