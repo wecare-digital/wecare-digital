@@ -263,20 +263,27 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                    notes="Handler comment says the route is listed in AUTH_SKIP_PATHS; the live value is "
                          "empty and the handler never calls require_auth, so the comment is stale.")
     if f == "wecare-esg-materiality":
+        E = "operations/esg-materiality/cloud/live.py"
         if m == "GET" and path == "/esg/v1/health":
-            return res(PUBLIC, [], [], gap=True,
-                       notes="Gateway NONE and the handler source is not in this repository "
-                             "(live code: cloud.live.lambda_handler, 8251 bytes). No control can be "
-                             "confirmed from source. Only references in repo: "
-                             "docs/continuity/BACKEND-INVENTORY.json:35, "
-                             "docs/continuity/PENDING-AUDIT-20261215.md:187, "
-                             "docs/audit/2026-12-cleanup-verification.md:53.")
+            return res(PUBLIC, ["liveness probe: static body, answered before any auth or data access"],
+                       [(E, r'path == ROOT \+ "/health"')])
+        if m == "GET":
+            role = "Viewer"
+        elif path.endswith("/review"):
+            role = "Admin"
+        else:
+            role = "Operator"
+        ev = [(E, r'raw = claims\.get\("cognito:groups"'), (E, r'raise ApiError\(403, "staff role required"\)')]
+        if role == "Operator":
+            ev.append((E, r'require\(groups, "Admin", "Operator"\)'))
+        if role == "Admin":
+            ev.append((E, r'require\(groups, "Admin"\)'))
         return res(STAFF, ["gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, "
-                           "audience = web app client)"], [], "Viewer", "gateway JWT only; no group/role "
-                   "check is verifiable", gap=True,
-                   notes="Handler source is not in this repository, so any in-handler role check "
-                         "cannot be confirmed. The authorizer admits any staff-pool user holding a token "
-                         "for the web client, including users with no staff group.")
+                           "audience = web app client)", "access token required (token_use=access)",
+                           f"staff group >= {role} read from verified gateway claims"], ev, role,
+                   notes="Group check uses cognito:groups claims the gateway already verified; there is no "
+                         "GetUser revocation check. Packaged outside the deploy_all_lambdas fleet "
+                         "(handler cloud.live.lambda_handler).")
     if f == "wecare-faq-handler":
         return staff("Viewer", [("core/faq-handler/handler.py", r"_auth = require_auth\(event\)")])
     if f == "wecare-inbound-whatsapp":
