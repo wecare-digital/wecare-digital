@@ -10,8 +10,8 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 | Audit coverage | LIVE CONFIG FIX | Eight exact write-only table selectors, six metric filters and one alarm, cleanup logs 30d. Confirm actual delivered data events and notification path without fabricated financial activity. |
 | Bulk jobs | PARTIAL | Routing and #3390 deployed; controlled authenticated complete lifecycle, including no duplicate sends. Prior blocked production probe must not be bypassed. Source follow-up (branch fix/bulk-job-recipient-access): worker dispatch fails closed unless `BULK_DISPATCH_APPROVED=true` (default off, in addition to SEND_MODE=LIVE; not deployed, so live worker still runs the old code); reports are aggregate counts only; cancel returns 503 if pending rows remain. Owner decision: deploy and set the flag only for an approved send test. |
 | MatterCount | LIVE CONFIG FIX | Change set EXECUTE_COMPLETE; stack UPDATE_COMPLETE. POST /mattercount/v1 targets wecare-mattercount:live with JWT and aws.cognito.signin.user.admin scope. Authenticated acceptance still required. |
-| IAM | PARTIAL | Only `wecare-service-api` remains on the shared role; the other five scoped comms/messaging roles are live and recorded in the manifest via #3435 (#3432 was closed as superseded; verified read-only 16 Dec) (see see PENDING-AUDIT 2026-12-16 for the exact signer-trust blocker). Partner refresh and Plivo migrated; messages-read, whatsapp-template-management and bulk-job-create concurrently migrated. Previous blocked bulk-worker and docs-scraper stay blocked; signer trust coordination for service-api. Do not retire shared role while retained versions depend on it. |
-| Scraper image | OPEN | Live alias digest sha256:572a528df1ca29defe850f080a889bc446529aeedca04a6e2a8098ac9dc28507: 13 HIGH, 26 MEDIUM, 1 LOW (Debian base: krb5, sqlite3, libfontenc, libtirpc, pango); ECR scan COMPLETE. Require patched rebuild, digest scan and browser smoke before promotion. |
+| IAM | DONE | 72/72 off the shared role. `wecare-service-api` live v315 on `wecare-service-api-scoped-role` (2026-12-17, code = v314, rollback alias live -> 314). See "2026-12-17 resolution" below. |
+| Scraper image | ACCEPTED | Owner accepted 13 HIGH (krb5 x10, sqlite3 x3) on 2026-12-17 with documented exposure; no bookworm fix exists, trixie/noble score worse. Release scan gate unchanged. See "2026-12-17 resolution". |
 | Recovery | PARTIAL | GET backup completed with eight skipped restricted objects; protected isolated restore passed. Resolve coverage without weakening access. Bahrain (me-south-1) is opted out (`DISABLED`, 15 Dec), not an open owner decision; no digest exists for that region. |
 | Auth/provider acceptance | BLOCKED | Approved staff/customer accounts and test recipients; no real customer charge/refund/send. |
 | Rollbacks | PARTIAL | 11 original historical versions absent, 11 replacements active, seven candidates passed 14 auth checks. Positive recovery tests/artifacts still needed; no pruning. |
@@ -100,3 +100,20 @@ Read-only recovery checks found five unresolved, unacknowledged captures in Comm
 - Lambda: 941 published versions. Three live aliases have no earlier version to roll back to: `wecare-customer-web-auth`, `wecare-mattercount`, `wecare-esg-materiality`.
 - `POST /whatsapp-voice/transcribe` gap: the live `wecare-whatsapp-voice` role has no transcribe/translate grant and the shared role never had one either, so the route cannot have worked via the role. Granting it is an owner decision; no grant made.
 - CloudFormation stack `wecare-workspace-mcp` is DELETE_COMPLETE.
+
+## 2026-12-17 resolution (owner: "fix all in one go")
+**F003 Service API scoped role.**
+- Created `wecare-service-api-scoped-role`. Trust: lambda.amazonaws.com with `aws:SourceAccount`. Inline policy `service-api-runtime` = `scripts/plan_service_api_role.py` plus two gaps found by a handler call-coverage review: `dynamodb:BatchGetItem` on OrderTable (`handler.py` `_list_documents`) and `s3:GetObject` on `secure/d/public/drop-docs/flow/*` (flow drop-docs download URLs). Attached `F003ServiceApiAssumeDownloadSigner` before the trust edit.
+- Signer trust `wecare-f003-staff-download-signer` now admits [shared role, scoped role] (`scripts/plan_f003_signer_trust.py`, baseline precondition matched).
+- Candidate v315 (same CodeSha256 as v314) on the scoped role: signer preflight `signerAvailable: true` from real runtime credentials. IAM simulation cannot evaluate `lambda:SourceFunctionArn`, so its failure was a false negative.
+- Five internal reads (/documents, /faq, /orders, /drafts, /appointments) were byte-identical on v314 and v315. API Gateway-shaped unauthenticated probes returned 401 on both versions.
+- `live` moved 314 -> 315. Live API probes `GET /wa-business/documents|orders|faq` and `DELETE /wa-business/faq/x` returned 401. 0 functions remain on `wecare-digital-lambda-role`.
+- Rollback: `aws lambda update-alias --function-name wecare-service-api --name live --function-version 314`. Keep the shared-role ARN in the signer trust until the first real staff download on v315 is confirmed; then remove it.
+- Probe note: a direct invoke without API Gateway context is treated as internal (middleware design), and one such probe created a test FAQ row, which was deleted immediately (FaqTable readback: 0 remaining).
+
+**docs-scraper HIGH CVEs accepted.**
+- 13 HIGH in Debian bookworm `krb5` 1.20.1-2+deb12u5 (10) and `sqlite3` 3.40.1-2+deb12u2 (3). The Debian tracker lists no bookworm fix; ECR basic scan gives no fixed-in version.
+- Exposure: the image runs no KDC or kadmin, and Kerberos is never negotiated against the allow-listed host. The sqlite3 findings are in the CLI, session and FTS5 paths, which the function never reaches; Chromium bundles its own SQLite.
+- Reachability: the function is Admin-only behind 4 API routes and a daily EventBridge rule, with no inbound listener, and AWS_* variables are stripped from the browser environment.
+- Re-check after each Debian point release. Keep the candidate-digest ECR gate as is.
+
