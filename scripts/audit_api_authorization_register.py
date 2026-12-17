@@ -12,7 +12,8 @@ so a recorded control cannot silently outlive the code that implemented it.
 
 `verify` fails when the live route list (API, route key, Lambda target with alias,
 gateway authorizer) differs from the register, when a Lambda's AUTH_SKIP_PATHS
-differs from the recorded value, or when an evidence marker is no longer in source.
+differs from the recorded value, when JWT audience/issuer or authorization contracts drift,
+or when an evidence marker is no longer in source.
 It never calls a route.
 
 Classes: PUBLIC, STAFF, CUSTOMER-OWNER, INTERNAL, PROVIDER-SIGNED. A route with no
@@ -598,23 +599,55 @@ def probe() -> list[dict]:
 
 
 # -------------------------------------------------------------------------- main
-def verify() -> int:
-    reg = json.loads(OUT.read_text())
-    rows, skips = live_routes()
-    key = lambda r: (r["api"], r["routeKey"])  # noqa: E731
-    have = {key(r): r for r in reg["routes"]}
-    live = {key(r): r for r in rows}
+# Security-sensitive properties that must not change unnoticed. Evidence line numbers
+# may move without changing the authorization contract; the markers must still resolve.
+CONTRACT_FIELDS = (
+    "routeId", "target", "function", "gatewayAuth", "authorizer",
+    "authorizerAudience", "authorizerIssuer", "class", "publicKind",
+    "minStaffRole", "roleDetail", "controls", "replayProtection", "alsoServes", "gap",
+)
+
+
+def authorization_drift(recorded: dict, candidate: dict) -> list[str]:
+    """Compare two registers without AWS calls or route invocations."""
+    def index(reg, label):
+        out = {}
+        for row in reg["routes"]:
+            key = (row["api"], row["routeKey"])
+            if key in out:
+                raise ValueError(f"duplicate {label} route: {key[0]} {key[1]}")
+            out[key] = row
+        return out
+
+    have, live = index(recorded, "recorded"), index(candidate, "candidate")
     problems = []
     for k in sorted(set(live) - set(have)):
         problems.append(f"live route missing from register: {k[0]} {k[1]}")
     for k in sorted(set(have) - set(live)):
         problems.append(f"register route not live: {k[0]} {k[1]}")
     for k in sorted(set(live) & set(have)):
-        for f in ("target", "gatewayAuth", "authorizer", "routeId"):
-            if live[k][f] != have[k][f]:
-                problems.append(f"{k[0]} {k[1]}: {f} live={live[k][f]!r} register={have[k][f]!r}")
-    if skips != reg["lambdaAuthSkipPaths"]:
-        problems.append(f"AUTH_SKIP_PATHS differs: live={skips} register={reg['lambdaAuthSkipPaths']}")
+        for field in CONTRACT_FIELDS:
+            old, new = have[k].get(field), live[k].get(field)
+            if field in ("authorizerAudience", "alsoServes"):
+                old = sorted(old) if isinstance(old, list) else old
+                new = sorted(new) if isinstance(new, list) else new
+            if old != new:
+                problems.append(f"{k[0]} {k[1]}: {field} differs")
+    if recorded["lambdaAuthSkipPaths"] != candidate["lambdaAuthSkipPaths"]:
+        problems.append("AUTH_SKIP_PATHS differs from recorded baseline")
+    return sorted(set(problems))
+
+
+def verify() -> int:
+    reg = json.loads(OUT.read_text())
+    # Recompute the classifications and resolve source evidence, not merely the
+    # route names. build() is read-only and never invokes an API route.
+    try:
+        candidate = build()
+        problems = authorization_drift(reg, candidate)
+    except (LookupError, OSError, ValueError, KeyError) as exc:
+        print(f"DRIFT unable to establish current authorization contract: {exc}")
+        return 1
     for r in reg["routes"]:
         for e in r["evidence"]:
             try:
@@ -624,7 +657,7 @@ def verify() -> int:
     problems = sorted(set(problems))
     for p in problems:
         print("DRIFT", p)
-    print(f"{len(live)} live routes, {len(have)} in register, {len(problems)} problem(s)")
+    print(f"{len(candidate['routes'])} live routes, {len(reg['routes'])} in register, {len(problems)} problem(s)")
     return 1 if problems else 0
 
 
