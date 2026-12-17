@@ -156,8 +156,28 @@ fbq('init', '${META.pixelId}');
 fbq('track', 'PageView');
 `.trim();
 
-// OpenAI Pixel intentionally omitted until advertising consent and sensitive-route
-// navigation are independently verified. Transactional privacy acknowledgement is not consent.
+/**
+ * OPENAI PIXEL — one browser Pixel, same single-loader rule as the Meta Pixel above.
+ *
+ * The snippet is OpenAI's own, with debug off, deferred like the Meta Pixel: the oaiq stub and init queue
+ * now, and only the oaiq.min.js download waits (first interaction or 5 s after `load`). It loads from bzrcdn.openai.com, so no DNS
+ * record is needed. The pixel id is public. The Conversions API key is a server-side secret and
+ * must never appear in this repo or in browser code.
+ * Set NEXT_PUBLIC_OPENAI_PIXEL_ID to '' to disable it at build time.
+ *
+ * Re-enabled on owner decision 2026-12-17, overriding #3443; no consent gate yet.
+ */
+const OPENAI_PIXEL_ID = process.env.NEXT_PUBLIC_OPENAI_PIXEL_ID ?? 'SeJnm9pfoyex1LyNkDzsbM';
+const openaiPixelBootstrap = `
+!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;
+function go(){var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}
+function idle(){'requestIdleCallback' in w?w.requestIdleCallback(go,{timeout:3000}):setTimeout(go,1)}
+function arm(){var done=0,ev=['pointerdown','keydown','touchstart','scroll'];function fire(){if(done)return;done=1;
+ev.forEach(function(e){w.removeEventListener(e,fire,true)});idle()}
+ev.forEach(function(e){w.addEventListener(e,fire,{capture:true,passive:true})});setTimeout(fire,${ TAG_FALLBACK_MS })}
+d.readyState==='complete'?arm():w.addEventListener('load',arm,{once:!0})}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
+oaiq("init",{pixelId:"${OPENAI_PIXEL_ID}",debug:false});
+`.trim();
 /**
  * dir IS DECLARED, not left to the user agent. SupportWidget rewrites it to "rtl" when a
  * visitor picks Arabic, Persian, Hebrew, Urdu, Pashto or Sindhi, and back to "ltr"
@@ -230,6 +250,7 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
   const tracked = !isUntrackedRoute( __NEXT_DATA__.page );
   const gtmId = tracked ? GTM_ID : '';
   const pixelId = tracked ? META.pixelId : '';
+  const openaiPixelId = tracked ? OPENAI_PIXEL_ID : '';
   return (
     <Html lang="en" dir="ltr">
       <Head>
@@ -285,6 +306,9 @@ export default function Document ( { __NEXT_DATA__ }: DocumentProps ) {
             <link rel="preconnect" href="https://connect.facebook.net" />
             <script dangerouslySetInnerHTML={ { __html: pixelBootstrap } } />
           </>
+        ) : null }
+        { openaiPixelId ? (
+          <script dangerouslySetInnerHTML={ { __html: openaiPixelBootstrap } } />
         ) : null }
       </Head>
       <body>
