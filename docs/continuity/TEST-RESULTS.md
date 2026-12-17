@@ -29,7 +29,7 @@ Added release gates: synthetic media error outcomes; read-only catalogue alias r
 
 ## Current audit snapshot — 2026-12-15
 
-- Fresh AWS inventory confirmed 78/78 DynamoDB backup coverage, exactly three permanent S3 buckets and no missing function target among 364 inspected routes. Earlier isolated S3 restore matched size and checksum; one selected object was tested, not the whole bucket.
+- Fresh AWS inventory confirmed 78/78 DynamoDB backup coverage, exactly three permanent S3 buckets and no missing function target among 364 inspected routes. Earlier isolated S3 restore matched size and checksum; one selected object was tested, not the whole bucket. **[Corrected 17 Dec 2026: 77 of 78 tables are in AWS Backup; the 78th, the evidence table, is not. 78/78 have deletion protection. See BLOCKERS.md, 17 Dec closure facts.]**
 - Latest observed successful Amplify release #1486; newer #1487 was running. Standard Cloud QA was last recorded for #1479. Do not certify a newer deployment from that result.
 - Generated screenshot cleanup does not alter test assertions or original references. Rerun required CI and regenerate browser evidence only as needed. This review does not claim those tests have executed.
 
@@ -76,7 +76,7 @@ Six migrations: voice-aws 103, rcs-send 106, dlq-replay 104, outbound-sms 102, s
 ## Six-workstream readback — 2026-12-15
 - Bulk PUT/DELETE production integration readback matched control alias; prod deployment kuilxy DEPLOYED; 5 direct unauthorized invocations 401. No authenticated/real-send acceptance. #3387 required CI passed and merged; exact post-merge deployment pending at readback (live 102/107/102).
 - Eleven stale alias rollback references repaired with previous-live CloudTrail evidence; unchanged live target, all description readbacks matched; actual recovery tests pending.
-- 78/78 DynamoDB active/PITR/deletion protection/backup records; 3/3 permanent buckets versioning, encryption and public-access blocks; GET completed-with-warning recovery point and prior checksum restore evidence. No root/runtime boundary change.
+- 78/78 DynamoDB active/PITR/deletion protection/backup records; 3/3 permanent buckets versioning, encryption and public-access blocks; GET completed-with-warning recovery point and prior checksum restore evidence. No root/runtime boundary change. **[Corrected 17 Dec 2026: 77 of 78 tables are in AWS Backup; the 78th, the evidence table, is not. 78/78 have deletion protection. See BLOCKERS.md, 17 Dec closure facts.]**
 - Razorpay 5/5 captured and orders paid, INR 353.44; exact internal reference/attempt/payment/claim/audit lookups 0/5. No financial mutations.
 - SES healthy and registered SMS/voice origins verified; all 10 queues empty. Four operational datasets fresh; BigQuery metadata accessible. No delivery certification from metadata alone. Cloud QA #44 succeeded before newer fix; exact-release acceptance still required.
 
