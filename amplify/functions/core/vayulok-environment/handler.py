@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import concurrent.futures
 import datetime as dt
+import hashlib
 import json
 import logging
 import math
@@ -44,6 +45,9 @@ GOOGLE_TIMEOUT_SECONDS = float(os.environ.get("VAYULOK_GOOGLE_TIMEOUT", "10"))
 KEY_CACHE_TTL_SECONDS = max(
     0.0, float(os.environ.get("VAYULOK_KEY_CACHE_TTL", "300"))
 )
+RATE_LIMIT_TABLE = os.environ.get("VAYULOK_RATE_LIMIT_TABLE", "").strip()
+RATE_LIMIT_MAX = int(os.environ.get("VAYULOK_RATE_LIMIT_MAX", "60"))
+RATE_LIMIT_WINDOW = 3600
 MAX_REQUEST_BYTES = int(os.environ.get("VAYULOK_MAX_REQUEST_BYTES", "8192"))
 MAX_UPSTREAM_BYTES = int(
     os.environ.get("VAYULOK_MAX_UPSTREAM_BYTES", str(6 * 1024 * 1024))
@@ -202,6 +206,60 @@ def _origin_allowed(event: Mapping[str, Any]) -> bool:
         return False
     host = (parsed.hostname or "").lower().rstrip(".")
     return host == "wecare.digital" or host.endswith(".wecare.digital")
+
+
+class ClientRateLimited(RuntimeError):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("client rate limit reached")
+        self.retry_after = max(1, int(retry_after))
+
+
+class RateLimitUnavailable(RuntimeError):
+    pass
+
+
+_ddb_client = None
+
+
+def _client_ip(event: Mapping[str, Any]) -> str:
+    rc = event.get("requestContext") or {}
+    ip = (rc.get("http") or {}).get("sourceIp") or (rc.get("identity") or {}).get("sourceIp")
+    return str(ip or "unknown")
+
+
+def _consume_client_budget(event: Mapping[str, Any]) -> None:
+    """Fail-closed fixed-window cap per client IP (hashed, never stored raw).
+
+    One atomic conditional UpdateItem per request. Any store problem raises
+    RateLimitUnavailable so the caller refuses instead of spending provider quota.
+    """
+    global _ddb_client
+    if not RATE_LIMIT_TABLE:
+        raise RateLimitUnavailable("VAYULOK_RATE_LIMIT_TABLE is not set")
+    now = int(time.time())
+    window_start = now - (now % RATE_LIMIT_WINDOW)
+    window_end = window_start + RATE_LIMIT_WINDOW
+    digest = hashlib.sha256(_client_ip(event).encode("utf-8")).hexdigest()
+    try:
+        if _ddb_client is None:
+            _ddb_client = boto3.client("dynamodb", region_name=REGION)
+        _ddb_client.update_item(
+            TableName=RATE_LIMIT_TABLE,
+            Key={"pk": {"S": f"{digest}#{window_start}"}},
+            UpdateExpression="ADD hits :one SET expires_at = :exp",
+            ConditionExpression="attribute_not_exists(hits) OR hits < :max",
+            ExpressionAttributeValues={
+                ":one": {"N": "1"},
+                ":max": {"N": str(RATE_LIMIT_MAX)},
+                ":exp": {"N": str(window_end + 3600)},
+            },
+        )
+    except Exception as exc:  # noqa: BLE001
+        code = getattr(exc, "response", {}).get("Error", {}).get("Code")
+        if code == "ConditionalCheckFailedException":
+            raise ClientRateLimited(window_end - now) from exc
+        logger.error("vayulok rate-limit store failure: %s", type(exc).__name__)
+        raise RateLimitUnavailable(type(exc).__name__) from exc
 
 
 def _response(event: Mapping[str, Any], status: int, body: Any) -> Dict[str, Any]:
@@ -838,11 +896,19 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:  # noqa: ARG
         if not isinstance(operation, str) or operation not in OPERATIONS:
             raise ValueError("unsupported operation")
         _validate_payload_fields(operation, payload)
+        _consume_client_budget(event)
         return _response(event, 200, _cached_dispatch(operation, payload))
     except ValueError as exc:
         return _response(
             event, 400, {"error": "invalid_request", "detail": str(exc)}
         )
+    except RateLimitUnavailable:
+        return _response(event, 503, {"error": "provider_unavailable"})
+    except ClientRateLimited as exc:
+        response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
     except ProviderUnavailable:
         return _response(event, 503, {"error": "provider_unavailable"})
     except ProviderRateLimited as exc:
