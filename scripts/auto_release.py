@@ -273,7 +273,8 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
     """Severity counts of the ECR scan-on-push result for one exact digest, or None.
 
     The release gate: a docs image is deployed only after its own digest was scanned,
-    and only if it adds no CRITICAL or HIGH finding compared with the live image."""
+    and only if it has no CRITICAL/HIGH finding with a fix available and no unlisted one
+    (see docs_scan_rejection and docs-scraper/scan-allowlist.json)."""
     deadline = time.time() + wait_seconds
     while True:
         try:
@@ -295,13 +296,68 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
         time.sleep(15)
 
 
-def docs_scan_rejection(candidate, current):
-    if candidate is None:
+DOCS_SCAN_ALLOWLIST = ROOT / "amplify/functions/operations/docs-scraper/scan-allowlist.json"
+DOCS_GATED_SEVERITIES = ("CRITICAL", "HIGH")
+# Attribute keys under which a scanner reports that a fixed version exists. ECR BASIC scans do not
+# report fixes at all; if a scan does, such a finding is never tolerable, allowlisted or not.
+DOCS_FIX_KEYS = ("fixedinversion", "fixed_in_version", "fixedversion", "fix_available", "fixavailable")
+
+
+def docs_scan_findings(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
+    """Every finding of the ECR scan for one exact digest (all pages), or None when the scan is
+    not complete, is for another digest, or the finding list disagrees with the severity counts."""
+    counts = docs_scan_counts(ecr, digest, wait_seconds)
+    if counts is None:
+        return None
+    findings, token = [], None
+    while True:
+        kwargs = {"repositoryName": DOCS_REPO, "imageId": {"imageDigest": digest}}
+        if token:
+            kwargs["nextToken"] = token
+        page = ecr.describe_image_scan_findings(**kwargs)
+        if page.get("imageId", {}).get("imageDigest") != digest:
+            return None
+        findings += list(page.get("imageScanFindings", {}).get("findings", []))
+        token = page.get("nextToken")
+        if not token:
+            break
+    for severity in DOCS_GATED_SEVERITIES:
+        if sum(1 for f in findings if f.get("severity") == severity) != counts.get(severity, 0):
+            return None
+    return {"digest": digest, "counts": counts, "findings": findings}
+
+
+def docs_scan_allowlist(path=DOCS_SCAN_ALLOWLIST) -> list:
+    """Committed allowlist entries; a missing or malformed file allows nothing."""
+    try:
+        entries = json.loads(Path(path).read_text()).get("entries", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+
+
+def docs_scan_rejection(scan, allowlist, today=None):
+    """Release gate for the docs image. HIGH/CRITICAL findings fail the release unless the finding
+    has no fix available AND the committed allowlist names this CVE, package and the exact digest
+    scanned, and the entry has not expired. Returns a reason string, or None to allow."""
+    if not scan:
         return "no completed ECR scan for candidate"
-    if current is None:
-        return "no verified live ECR scan for comparison"
-    if any(candidate.get(s, 0) > current.get(s, 0) for s in ("CRITICAL", "HIGH")):
-        return "candidate has more CRITICAL/HIGH findings than the live image"
+    today = today or time.strftime("%Y-%m-%d", time.gmtime())
+    blocked = []
+    for f in scan["findings"]:
+        if f.get("severity") not in DOCS_GATED_SEVERITIES:
+            continue
+        attrs = {str(a.get("key", "")).lower(): a.get("value") for a in f.get("attributes", [])}
+        package = attrs.get("package_name")
+        fixable = any(str(attrs.get(k, "")).strip().lower() not in ("", "false", "none", "0", "null")
+                      for k in DOCS_FIX_KEYS)
+        allowed = any(e.get("cve") == f.get("name") and e.get("package") == package
+                      and e.get("digest") == scan["digest"] and isinstance(e.get("expires"), str)
+                      and e["expires"] >= today for e in allowlist)
+        if fixable or not allowed:
+            blocked.append(f"{f.get('name')}/{package}" + (" (fix available)" if fixable else ""))
+    if blocked:
+        return f"{len(blocked)} CRITICAL/HIGH finding(s) not tolerated: " + ", ".join(sorted(blocked))
     return None
 
 
@@ -346,9 +402,10 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
         return
     tag = f"sha-{commit}-b{build['buildNumber']}"
     new = ecr.describe_images(repositoryName=DOCS_REPO, imageIds=[{"imageTag": tag}])["imageDetails"][0]["imageDigest"]
-    candidate, current = docs_scan_counts(ecr, new), docs_scan_counts(ecr, digest)
-    report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate}; live {digest[:19]} {current}")
-    rejection = docs_scan_rejection(candidate, current)
+    candidate, current = docs_scan_findings(ecr, new), docs_scan_counts(ecr, digest)
+    report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate and candidate['counts']}; "
+                  f"live {digest[:19]} {current}")
+    rejection = docs_scan_rejection(candidate, docs_scan_allowlist())
     if rejection:
         failures.append(f"docs-scraper: {rejection}; not deployed")
         return

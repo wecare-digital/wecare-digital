@@ -1,5 +1,7 @@
 """No AWS sessions. Exercise the deployed release guard against synthetic ECR responses."""
 import ast
+import json
+import tempfile
 from pathlib import Path
 import time
 from types import SimpleNamespace
@@ -7,15 +9,19 @@ import unittest
 
 source = Path(__file__).with_name("auto_release.py")
 functions = [node for node in ast.parse(source.read_text()).body
-             if isinstance(node, ast.FunctionDef) and node.name in ("docs_scan_counts", "docs_scan_rejection")]
+             if isinstance(node, ast.FunctionDef) and node.name in ("docs_scan_counts", "docs_scan_findings", "docs_scan_rejection", "docs_scan_allowlist")]
 
 
 class ScanTest(unittest.TestCase):
     def setUp(self):
-        self.scope = {"time": time, "DOCS_REPO": "fixture"}
+        self.scope = {"time": time, "DOCS_REPO": "fixture", "json": json, "Path": Path,
+                      "DOCS_SCAN_ALLOWLIST": Path("/nonexistent"),
+                      "DOCS_GATED_SEVERITIES": ("CRITICAL", "HIGH"),
+                      "DOCS_FIX_KEYS": ("fixedinversion", "fixed_in_version", "fixedversion",
+                                        "fix_available", "fixavailable")}
         exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), "exec"), self.scope)
 
-    def scan(self, findings, digest="candidate"):
+    def scan_counts(self, findings, digest="candidate"):
         def describe(**kwargs):
             self.assertEqual(kwargs["imageId"], {"imageDigest": "candidate"})
             return {"imageScanStatus": {"status": "COMPLETE"}, "imageId": {"imageDigest": digest},
@@ -24,20 +30,94 @@ class ScanTest(unittest.TestCase):
         return self.scope["docs_scan_counts"](client, "candidate", 0)
 
     def test_missing_or_mismatched_counts(self):
-        self.assertIsNone(self.scan({}))
-        self.assertIsNone(self.scan({"findingSeverityCounts": {}}, "different"))
+        self.assertIsNone(self.scan_counts({}))
+        self.assertIsNone(self.scan_counts({"findingSeverityCounts": {}}, "different"))
         for value in (-1, True, "0", None):
-            self.assertIsNone(self.scan({"findingSeverityCounts": {"HIGH": value}}))
+            self.assertIsNone(self.scan_counts({"findingSeverityCounts": {"HIGH": value}}))
 
     def test_exact_scan(self):
         for counts in ({}, {"HIGH": 13, "MEDIUM": 27, "LOW": 1}):
-            self.assertEqual(self.scan({"findingSeverityCounts": counts}), counts)
+            self.assertEqual(self.scan_counts({"findingSeverityCounts": counts}), counts)
 
-    def test_unverified_live_baseline_stops_before_update(self):
-        for candidate, live, expected in [({}, None, None), (None, {}, None), ({"HIGH": 14}, {"HIGH": 13}, None),
-                                           ({"CRITICAL": 1}, {"HIGH": 13}, None), ({}, {"HIGH": 13}, True)]:
-            reason = self.scope["docs_scan_rejection"](candidate, live)
-            self.assertEqual(reason is None, expected is True)
+    D1, D2 = "sha256:" + "1" * 64, "sha256:" + "2" * 64
+
+    def finding(self, cve, package, severity="HIGH", **extra):
+        attrs = [{"key": "package_name", "value": package}, {"key": "package_version", "value": "1.0"}]
+        attrs += [{"key": k, "value": v} for k, v in extra.items()]
+        return {"name": cve, "severity": severity, "attributes": attrs}
+
+    def scan(self, findings, digest=None):
+        return {"digest": digest or self.D1, "counts": {}, "findings": findings}
+
+    def allow(self, cve, package, digest=None, expires="2999-01-01"):
+        return {"cve": cve, "package": package, "digest": digest or self.D1, "expires": expires}
+
+    def gate(self, findings, allowlist, digest=None):
+        return self.scope["docs_scan_rejection"](self.scan(findings, digest), allowlist, "2026-12-17")
+
+    def test_fixable_high_fails_even_when_allowlisted(self):
+        f = self.finding("CVE-1", "krb5", fixedInVersion="1.2")
+        self.assertIn("CVE-1/krb5 (fix available)", self.gate([f], []))
+        self.assertIn("fix available", self.gate([f], [self.allow("CVE-1", "krb5")]))
+
+    def test_fixable_critical_fails(self):
+        f = self.finding("CVE-9", "openssl", "CRITICAL", fix_available="true")
+        self.assertIsNotNone(self.gate([f], [self.allow("CVE-9", "openssl")]))
+
+    def test_unfixable_allowlisted_passes(self):
+        findings = [self.finding("CVE-1", "krb5"), self.finding("CVE-2", "sqlite3"),
+                    self.finding("CVE-3", "zlib", "MEDIUM")]
+        allow = [self.allow("CVE-1", "krb5"), self.allow("CVE-2", "sqlite3")]
+        self.assertIsNone(self.gate(findings, allow))
+
+    def test_unfixable_not_allowlisted_fails(self):
+        findings = [self.finding("CVE-1", "krb5"), self.finding("CVE-2", "sqlite3")]
+        reason = self.gate(findings, [self.allow("CVE-1", "krb5")])
+        self.assertIn("CVE-2/sqlite3", reason)
+        self.assertNotIn("CVE-1/", reason)
+        self.assertIsNotNone(self.gate(findings[:1], [self.allow("CVE-1", "other-package")]))
+
+    def test_allowlist_for_different_digest_fails(self):
+        f = self.finding("CVE-1", "krb5")
+        self.assertIsNotNone(self.gate([f], [self.allow("CVE-1", "krb5", self.D2)]))
+
+    def test_expired_or_undated_entry_fails(self):
+        f = self.finding("CVE-1", "krb5")
+        self.assertIsNotNone(self.gate([f], [self.allow("CVE-1", "krb5", expires="2026-12-16")]))
+        entry = self.allow("CVE-1", "krb5")
+        del entry["expires"]
+        self.assertIsNotNone(self.gate([f], [entry]))
+
+    def test_no_scan_fails_and_clean_scan_passes(self):
+        self.assertIsNotNone(self.scope["docs_scan_rejection"](None, []))
+        self.assertIsNone(self.gate([self.finding("CVE-3", "zlib", "MEDIUM")], []))
+
+    def test_allowlist_file_is_fail_closed(self):
+        load = self.scope["docs_scan_allowlist"]
+        with tempfile.TemporaryDirectory() as d:
+            good, bad = Path(d, "a.json"), Path(d, "b.json")
+            good.write_text(json.dumps({"entries": [self.allow("CVE-1", "krb5")]}))
+            bad.write_text("not json")
+            self.assertEqual(len(load(good)), 1)
+            self.assertEqual(load(bad), [])
+            self.assertEqual(load(Path(d, "missing.json")), [])
+
+    def test_findings_must_match_counts_and_pages(self):
+        pages = [{"imageScanStatus": {"status": "COMPLETE"}, "imageId": {"imageDigest": "candidate"},
+                  "imageScanFindings": {"findingSeverityCounts": {"HIGH": 2},
+                                        "findings": [self.finding("CVE-1", "krb5")]}, "nextToken": "t"},
+                 {"imageScanStatus": {"status": "COMPLETE"}, "imageId": {"imageDigest": "candidate"},
+                  "imageScanFindings": {"findingSeverityCounts": {"HIGH": 2},
+                                        "findings": [self.finding("CVE-2", "sqlite3")]}}]
+        def run(pages):
+            it = iter(pages)
+            client = SimpleNamespace(describe_image_scan_findings=lambda **kw: next(it))
+            return self.scope["docs_scan_findings"](client, "candidate", 0)
+        # the first call is docs_scan_counts (page 1), then the paged walk
+        result = run([pages[0]] + pages)
+        self.assertEqual([f["name"] for f in result["findings"]], ["CVE-1", "CVE-2"])
+        # counts say 2 HIGH but only 1 finding was returned: truncated list is refused
+        self.assertIsNone(run([pages[0], dict(pages[0], nextToken=None)]))
 
 
 if __name__ == "__main__":
