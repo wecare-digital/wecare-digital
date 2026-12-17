@@ -1088,6 +1088,47 @@ def _list_all(params: Dict[str, str], request_id: str, origin: str = '') -> Dict
 
 # ─── SEARCH ─────────────────────────────────────────────────────────────────
 
+def _email_page(table, params, contract):
+    """Use the email GSI for discovery only. Recheck current visibility on the base table."""
+    if params.get('exact') != 'email':
+        raise ValueError('Unsupported exact contact lookup')
+    query, limit, _ = contract.contact_search_parameters(
+        {k: v for k, v in params.items() if k not in ('exact', 'cursor')})
+    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', query):
+        raise ValueError('Expected a complete email')
+    domain = 'contact:exact:email'
+    args = dict(IndexName='email-index', Limit=limit, ProjectionExpression='#id',
+                ExpressionAttributeNames={'#id': 'id', '#email': 'email'},
+                KeyConditionExpression='#email = :email', ExpressionAttributeValues={':email': query})
+    if 'cursor' in params:
+        if not params['cursor']:
+            raise ValueError('Invalid continuation')
+        args['ExclusiveStartKey'] = {'id': contract._cursor(domain, query, raw=params['cursor']), 'email': query}
+    page = table.query(**args)
+    fields = contract.CONTACT_DISPLAY_FIELDS + ('deletedAt', 'mergeState', ARCHIVED_AT_ATTRIBUTE)
+    names = {f'#f{i}': name for i, name in enumerate(fields)}
+    records = []
+    for candidate in page.get('Items', []):
+        uid = candidate.get('id')
+        if not isinstance(uid, str) or not uid:
+            raise RuntimeError('Missing contact index key')
+        row = table.get_item(Key={'id': uid}, ConsistentRead=True,
+                             ExpressionAttributeNames=names, ProjectionExpression=', '.join(names)).get('Item')
+        if (not row or row.get('id') != uid or row.get('email') != query
+                or row.get('deletedAt') is not None or row.get(ARCHIVED_AT_ATTRIBUTE) is not None
+                or row.get('mergeState') == MERGE_COMPLETE):
+            continue
+        records.extend(contract.contact_exact_result(row)['records'])
+    cursor = None
+    if page.get('LastEvaluatedKey'):
+        key = page['LastEvaluatedKey']
+        if key.get('email') != query or not isinstance(key.get('id'), str) or not key['id']:
+            raise RuntimeError('Unexpected email index continuation')
+        cursor = contract._cursor(domain, query, key=key['id'])
+    return {'searchContract': contract.MODE, 'records': records, 'count': len(records),
+            'coverage': 'partial' if cursor else 'complete', 'nextCursor': cursor}
+
+
 def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[str, Any]:
     """Search contacts, with an indexed exact-phone fast path.
 
@@ -1101,6 +1142,9 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
     if bounded:
         from lambda_utils import staff_record_search
         try:
+            if 'exact' in params:
+                page = _email_page(dynamodb.Table(CONTACTS_TABLE), params, staff_record_search)
+                return cors_response(200, page, origin)
             _, limit, cursor = staff_record_search.contact_search_parameters(params)
         except ValueError:
             return cors_response(400, {'error': 'Invalid contact search parameters'}, origin)

@@ -7203,7 +7203,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     rc = event.get('requestContext', {})
     http = rc.get('http', {})
-    method = http.get('method', event.get('httpMethod', 'GET'))
+    # Normalised ONCE: the auth floor and every dispatch arm below compare this same value,
+    # so a non-uppercase method cannot get the GET floor while falling to a write arm.
+    method = str(http.get('method', event.get('httpMethod', 'GET')) or 'GET').upper()
     path = http.get('path', '') or event.get('rawPath', '') or event.get('path', '')
     params = event.get('queryStringParameters') or {}
 
@@ -7245,7 +7247,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         and method in ('POST', 'PATCH')
         and 'returnStage' in body
     )
-    floor_role = 'Viewer' if str(method or '').upper() == 'GET' else 'Operator'
+    floor_role = 'Viewer' if method == 'GET' else 'Operator'
     auth_result = require_auth(
         event, required_role='Admin' if is_return_transition else floor_role)
     if auth_result is not None:

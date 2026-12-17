@@ -1,11 +1,16 @@
 /** Pure helpers shared by protected Workspace controls and release fixtures. */
-export function workspaceResultIndex(key: string, index: number, count: number): number | null {
+/** Home/End jump to the first/last result only when the field has no text to edit. */
+export function workspaceResultIndex(key: string, index: number, count: number, fieldHasText = false): number | null {
+  if (key === 'Home' || key === 'End') {
+    if (fieldHasText) return null;
+    if (count <= 0) return -1;
+    return key === 'Home' ? 0 : count - 1;
+  }
   if (key !== 'ArrowDown' && key !== 'ArrowUp') return null;
   if (count <= 0) return -1;
   if (index < 0 || index >= count) return key === 'ArrowDown' ? 0 : count - 1;
   return Math.max(0, Math.min(count - 1, index + (key === 'ArrowDown' ? 1 : -1)));
 }
-
 export function workspaceSearchIsCurrent(open: boolean, request: number, current: number): boolean {
   return open && request === current;
 }

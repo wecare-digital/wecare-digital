@@ -12,7 +12,8 @@ so a recorded control cannot silently outlive the code that implemented it.
 
 `verify` fails when the live route list (API, route key, Lambda target with alias,
 gateway authorizer) differs from the register, when a Lambda's AUTH_SKIP_PATHS
-differs from the recorded value, or when an evidence marker is no longer in source.
+differs from the recorded value, when JWT audience/issuer or authorization contracts drift,
+or when an evidence marker is no longer in source.
 It never calls a route.
 
 Classes: PUBLIC, STAFF, CUSTOMER-OWNER, INTERNAL, PROVIDER-SIGNED. A route with no
@@ -313,17 +314,16 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                        r'auth = require_auth\(event, required_role="Viewer" if method == "GET" else "Admin"\)')],
                      notes="GET /catalog/products is a staff read, not the public storefront.")
     if f == "wecare-outbound-email":
-        return staff("Viewer", [("messaging/outbound-email/handler.py", r"_auth = require_auth\(event\)")],
-                     detail="any staff group",
-                     notes="Sending email needs only Viewer, a lower floor than SMS (Operator) and "
-                           "WhatsApp (Operator). Not a missing control; recorded as a role-floor observation.")
+        return staff("Operator", [("messaging/outbound-email/handler.py",
+                                   r"_auth = require_auth\(event, required_role='Operator'\)")],
+                     detail="Operator; OPTIONS is answered before auth")
     if f == "wecare-outbound-sms":
         return staff("Operator", [("messaging/outbound-sms/handler.py", r"required_role='Operator'")])
     if f == "wecare-outbound-whatsapp":
         return staff("Operator", [("messaging/outbound-whatsapp/handler.py",
                                    r"auth_result = require_auth\(event, required_role=required_role\)")],
                      detail="Operator for sends; Admin for payment requests; any staff role for "
-                            "blockAction=list")
+                            "the bare blockAction=list request (no other fields)")
     if f == "wecare-partner-onboarding":
         if path == "/partners/embedded-signup":
             return res(PROVIDER, ["Meta embedded-signup authorization code, exchanged with Meta using the "
@@ -337,10 +337,14 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                        notes="No caller identity: anyone holding a valid Meta code can onboard a WABA they "
                              "control. No staff or customer session is involved.")
         role = ("Admin" if (m == "DELETE" or path.endswith("/settings") or
-                            (path.endswith("/topup") and m == "POST")) else "Viewer")
+                            (path.endswith("/topup") and m == "POST")) else
+                "Operator" if (m == "POST" and (path == "/partners/send" or path.endswith("/topup-order")))
+                else "Viewer")
         return staff(role, [("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event\)"),
+                            ("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event, required_role='Operator'\)"),
                             ("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event, required_role='Admin'\)")],
-                     detail="any staff group; non-Admin/Operator callers are scoped to "
+                     detail=("Operator; " if role == "Operator" else "any staff group; ") +
+                            "non-Admin/Operator callers are scoped to "
                             "custom:partner_waba_id", notes="require_auth refuses a Partner-only principal "
                      "(no staff group), so the tenant-scoped branch is reachable only by staff.")
     if f == "wecare-payments-read":
@@ -598,23 +602,55 @@ def probe() -> list[dict]:
 
 
 # -------------------------------------------------------------------------- main
-def verify() -> int:
-    reg = json.loads(OUT.read_text())
-    rows, skips = live_routes()
-    key = lambda r: (r["api"], r["routeKey"])  # noqa: E731
-    have = {key(r): r for r in reg["routes"]}
-    live = {key(r): r for r in rows}
+# Security-sensitive properties that must not change unnoticed. Evidence line numbers
+# may move without changing the authorization contract; the markers must still resolve.
+CONTRACT_FIELDS = (
+    "routeId", "target", "function", "gatewayAuth", "authorizer",
+    "authorizerAudience", "authorizerIssuer", "class", "publicKind",
+    "minStaffRole", "roleDetail", "controls", "replayProtection", "alsoServes", "gap",
+)
+
+
+def authorization_drift(recorded: dict, candidate: dict) -> list[str]:
+    """Compare two registers without AWS calls or route invocations."""
+    def index(reg, label):
+        out = {}
+        for row in reg["routes"]:
+            key = (row["api"], row["routeKey"])
+            if key in out:
+                raise ValueError(f"duplicate {label} route: {key[0]} {key[1]}")
+            out[key] = row
+        return out
+
+    have, live = index(recorded, "recorded"), index(candidate, "candidate")
     problems = []
     for k in sorted(set(live) - set(have)):
         problems.append(f"live route missing from register: {k[0]} {k[1]}")
     for k in sorted(set(have) - set(live)):
         problems.append(f"register route not live: {k[0]} {k[1]}")
     for k in sorted(set(live) & set(have)):
-        for f in ("target", "gatewayAuth", "authorizer", "routeId"):
-            if live[k][f] != have[k][f]:
-                problems.append(f"{k[0]} {k[1]}: {f} live={live[k][f]!r} register={have[k][f]!r}")
-    if skips != reg["lambdaAuthSkipPaths"]:
-        problems.append(f"AUTH_SKIP_PATHS differs: live={skips} register={reg['lambdaAuthSkipPaths']}")
+        for field in CONTRACT_FIELDS:
+            old, new = have[k].get(field), live[k].get(field)
+            if field in ("authorizerAudience", "alsoServes"):
+                old = sorted(old) if isinstance(old, list) else old
+                new = sorted(new) if isinstance(new, list) else new
+            if old != new:
+                problems.append(f"{k[0]} {k[1]}: {field} differs")
+    if recorded["lambdaAuthSkipPaths"] != candidate["lambdaAuthSkipPaths"]:
+        problems.append("AUTH_SKIP_PATHS differs from recorded baseline")
+    return sorted(set(problems))
+
+
+def verify() -> int:
+    reg = json.loads(OUT.read_text())
+    # Recompute the classifications and resolve source evidence, not merely the
+    # route names. build() is read-only and never invokes an API route.
+    try:
+        candidate = build()
+        problems = authorization_drift(reg, candidate)
+    except (LookupError, OSError, ValueError, KeyError) as exc:
+        print(f"DRIFT unable to establish current authorization contract: {exc}")
+        return 1
     for r in reg["routes"]:
         for e in r["evidence"]:
             try:
@@ -624,7 +660,7 @@ def verify() -> int:
     problems = sorted(set(problems))
     for p in problems:
         print("DRIFT", p)
-    print(f"{len(live)} live routes, {len(have)} in register, {len(problems)} problem(s)")
+    print(f"{len(candidate['routes'])} live routes, {len(reg['routes'])} in register, {len(problems)} problem(s)")
     return 1 if problems else 0
 
 

@@ -280,7 +280,12 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
             r = ecr.describe_image_scan_findings(repositoryName=DOCS_REPO, imageId={"imageDigest": digest})
             status = r["imageScanStatus"]["status"]
             if status in ("COMPLETE", "ACTIVE"):
-                return dict(r.get("imageScanFindings", {}).get("findingSeverityCounts", {}))
+                if r.get("imageId", {}).get("imageDigest") != digest:
+                    return None
+                counts = r.get("imageScanFindings", {}).get("findingSeverityCounts")
+                if not isinstance(counts, dict) or any(type(n) is not int or n < 0 for n in counts.values()):
+                    return None
+                return dict(counts)
             if status not in ("IN_PROGRESS", "PENDING"):
                 return None
         except ecr.exceptions.ScanNotFoundException:
@@ -288,6 +293,16 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
         if time.time() > deadline:
             return None
         time.sleep(15)
+
+
+def docs_scan_rejection(candidate, current):
+    if candidate is None:
+        return "no completed ECR scan for candidate"
+    if current is None:
+        return "no verified live ECR scan for comparison"
+    if any(candidate.get(s, 0) > current.get(s, 0) for s in ("CRITICAL", "HIGH")):
+        return "candidate has more CRITICAL/HIGH findings than the live image"
+    return None
 
 
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
@@ -332,12 +347,10 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     tag = f"sha-{commit}-b{build['buildNumber']}"
     new = ecr.describe_images(repositoryName=DOCS_REPO, imageIds=[{"imageTag": tag}])["imageDetails"][0]["imageDigest"]
     candidate, current = docs_scan_counts(ecr, new), docs_scan_counts(ecr, digest)
-    if candidate is None:
-        failures.append(f"docs-scraper: no completed ECR scan for candidate {new[:19]}; not deployed")
-        return
     report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate}; live {digest[:19]} {current}")
-    if current is not None and any(candidate.get(s, 0) > current.get(s, 0) for s in ("CRITICAL", "HIGH")):
-        failures.append("docs-scraper: candidate has more CRITICAL/HIGH findings than the live image; not deployed")
+    rejection = docs_scan_rejection(candidate, current)
+    if rejection:
+        failures.append(f"docs-scraper: {rejection}; not deployed")
         return
     repo_uri = resolved.split("@", 1)[0]
     lam.update_function_code(FunctionName=DOCS_FUNCTION, ImageUri=f"{repo_uri}@{new}")

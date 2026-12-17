@@ -193,11 +193,12 @@ def _origin_allowed(event: Mapping[str, Any]) -> bool:
         return False
     try:
         parsed = urllib.parse.urlsplit(origin)
+        port = parsed.port
     except ValueError:
         return False
     if parsed.scheme != "https" or parsed.username or parsed.password:
         return False
-    if parsed.port not in (None, 443):
+    if port not in (None, 443) or parsed.path or parsed.query or parsed.fragment:
         return False
     host = (parsed.hostname or "").lower().rstrip(".")
     return host == "wecare.digital" or host.endswith(".wecare.digital")
@@ -239,6 +240,13 @@ def _method_path(event: Mapping[str, Any]) -> tuple[str, str]:
 def _body(event: Mapping[str, Any]) -> Dict[str, Any]:
     raw: Any = event.get("body") or "{}"
     if isinstance(raw, dict):
+        # Direct synthetic/internal envelopes must obey the same body-size limit.
+        try:
+            size = len(json.dumps(raw, ensure_ascii=False, allow_nan=False).encode("utf-8"))
+        except (TypeError, ValueError, UnicodeError) as exc:
+            raise ValueError("invalid JSON body") from exc
+        if size > MAX_REQUEST_BYTES:
+            raise ValueError("request body too large")
         return raw
     if not isinstance(raw, str):
         raise ValueError("body must be JSON")
@@ -266,7 +274,7 @@ def _number(value: Any, name: str) -> float:
         raise ValueError(f"{name} must be a number")
     try:
         out = float(value)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise ValueError(f"{name} must be a number") from exc
     if not math.isfinite(out):
         raise ValueError(f"{name} must be finite")
@@ -303,10 +311,10 @@ def _region_code(payload: Mapping[str, Any]) -> str:
         return ""
     if not isinstance(value, str):
         raise ValueError("regionCode must be a string")
-    value = value.strip().upper()
-    if len(value) != 2 or not value.isalpha():
+    value = value.strip()
+    if len(value) != 2 or not value.isascii() or not value.isalpha():
         raise ValueError("regionCode must be a 2-letter country code")
-    return value
+    return value.upper()
 
 
 def _local_aqi_override(region_code: str) -> Dict[str, Any]:
@@ -330,20 +338,16 @@ def _history_hours(payload: Mapping[str, Any]) -> int:
     value = payload.get("hours", 24)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("invalid history range")
-    numeric = float(value)
-    if not math.isfinite(numeric) or not numeric.is_integer():
-        raise ValueError("invalid history range")
-    hours = int(numeric)
-    if hours not in (24, 168, 720):
+    if value not in (24, 168, 720):
         raise ValueError("history range must be 24, 168 or 720 hours")
-    return hours
+    return int(value)
 
 
 def _weather_forecast_hours(payload: Mapping[str, Any]) -> int:
     value = payload.get("hours", 48)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("invalid forecast range")
-    if not math.isfinite(value) or value not in (24, 48, 72, 96, 240):
+    if value not in (24, 48, 72, 96, 240):
         raise ValueError("invalid forecast range")
     if _region_code(payload) in ("JP", "KR") and value > 72:
         raise ValueError("forecast range exceeds regional coverage")
@@ -591,14 +595,27 @@ def _cache_key(operation: str, payload: Mapping[str, Any]) -> str:
             "destinationLongitude": round(destination_lng, 5),
         }
     else:
+        # Validate the unrounded values and every operation-specific field before
+        # looking up a cache entry. A malformed request must never alias a valid
+        # rounded key or bypass the regional forecast limit on a cache hit.
+        lat, lng = _location(payload)
+        region = _region_code(payload)
+        hours = None
+        page_token = ""
+        if operation == "weather_hourly":
+            hours, page_token = _weather_forecast_hours(payload), _page_token(payload)
+        elif operation == "air_history":
+            hours, page_token = _history_hours(payload), _page_token(payload)
         material = {
             "operation": operation,
-            "latitude": round(float(payload.get("latitude")), 4),
-            "longitude": round(float(payload.get("longitude")), 4),
-            "regionCode": str(payload.get("regionCode") or "").upper(),
-            "hours": payload.get("hours"),
-            "pageToken": payload.get("pageToken") or "",
+            "latitude": round(lat, 4),
+            "longitude": round(lng, 4),
+            "regionCode": region,
+            "hours": hours,
+            "pageToken": page_token,
         }
+        if operation == "air_grid":
+            material["gridSize"] = _grid_size(payload)
     return json.dumps(material, sort_keys=True, separators=(",", ":"))
 
 

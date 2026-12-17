@@ -136,6 +136,16 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   const fetched = [];
   const page = (records, coverage = 'complete', nextCursor = null) => ({ ok: true, data: { searchContract: 'staff-record-v1', records, count: records.length, coverage, nextCursor } });
   const signal = new AbortController().signal;
+  const contactCalls = [];
+  const emailPage = async (domain, q, o) => { contactCalls.push({domain, q, ...o}); return page([]); };
+  const emailMiss = await quick.staffQuickSearchPage(emailPage, 'contact', 'Test@Example.invalid', null, signal);
+  assert.equal(contactCalls.length, 1);
+  assert.equal(contactCalls[0].exact, 'email');
+  assert.equal(contactCalls[0].q, 'test@example.invalid');
+  assert.equal(emailMiss.coverage, 'partial');
+  await quick.staffQuickSearchPage(emailPage, 'contact', 'Test@Example.invalid', emailMiss.continuation, signal);
+  assert.equal(contactCalls.length, 2);
+  assert.equal(contactCalls[1].exact, undefined);
   let hit = true;
   const fetcher = async (domain, q, o) => { fetched.push({ domain, q, ...o }); if (o.exact) return o.exact === 'invoiceId' && hit ? page([{ invoiceId: 'INV-1' }]) : page([]); return page([{ invoiceId: 'S' + (o.cursor || '0') }], 'partial', 'next-' + (o.cursor || '0')); };
   let result = await quick.staffQuickSearchPage(fetcher, 'invoice', 'INV-001', null, signal);
@@ -258,7 +268,7 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
     assert.ok(has(inv, "from lambda_utils.staff_record_search import search_page") && inv.split('staff_record_search import').length === 2, 'invoice search entered only from list_invoices');
     assert.ok(has(wa, "OPERATOR_PATH_FRAGMENTS = ('/documents', '/flow-submissions'"), 'service-request search stays Operator-only');
     assert.ok(at(wa, 'operator_denied = _require_operator(event, path)') < at(wa, 'return _list_flow_submissions(params)'), 'operator gate precedes submission search');
-    assert.ok(has(wa, "floor_role = 'Viewer' if str(method or '').upper() == 'GET' else 'Operator'") && wa.split('staff_record_search import').length === 2);
+    assert.ok(has(wa, "floor_role = 'Viewer' if method == 'GET' else 'Operator'") && wa.split('staff_record_search import').length === 2);
     assert.ok(has(srv, 'Handlers MUST enforce their existing staff roles before calling this helper.'));
     assert.ok(at(contacts,"require_auth(event, required_role='Viewer')") < at(contacts,'return _search(query_params, request_id, origin)'));
     assert.ok(has(contacts,'staff_record_search.contact_text_page(table, params, _active_contact_filter(), _matches)'));

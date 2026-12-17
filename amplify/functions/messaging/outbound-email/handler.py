@@ -49,7 +49,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     # working while the public route stops being anonymous. This endpoint had
     # NO auth at either layer.
     from lambda_utils.middleware import require_auth
-    _auth = require_auth(event)
+    method = (event.get('requestContext', {}).get('http', {}).get('method')
+              or event.get('httpMethod') or '').upper()
+    if method == 'OPTIONS':
+        # require_auth exempts preflight; answer it here so it never reaches the send path.
+        return _response(200, {'message': 'OK'})
+    _auth = require_auth(event, required_role='Operator')  # sends mail, like SMS/WhatsApp/RCS
     if _auth is not None:
         return _auth
     

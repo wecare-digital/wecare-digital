@@ -282,6 +282,9 @@ def _cancel_job(job_id: str, job: Dict, request_id: str) -> Dict[str, Any]:
     if not _transition(job_id, bulk_jobs.JOB_CANCELLED, allowed, 'cancelledAt'):
         return {'status': 'conflict', 'message': 'Job state changed; reload'}
     _cancel_pending_recipients(job_id)
+    if _get_pending_recipients(job_id):
+        # A row still pending after cancellation could be sent later; never report success.
+        return {'status': 'error', 'message': 'Cancel incomplete; retry to cancel remaining recipients'}
     _generate_partial_report(job_id, job, request_id)
     return {'status': 'cancelled', 'message': 'Job cancelled. Partial report generated.'}
 
@@ -346,18 +349,13 @@ def _generate_partial_report(job_id: str, job: Dict, request_id: str) -> None:
             'createdAt': str(job.get('createdAt')),
             'cancelledAt': int(time.time()),
             'createdBy': job.get('createdBy'),
-            'recipients': [
-                {
-                    'contactId': r.get('contactId'),
-                    'status': bulk_jobs.norm(r.get('status')),
-                    'error': r.get('errorDetails'),
-                }
-                for r in recipients
-            ]
+            # Aggregate counts only: no contact ids, phone numbers or provider error text.
         }
         
         # Store in S3
         report_key = f"{REPORT_PREFIX}wecare-digital-{job_id}-partial.json"
+        if not report_key.startswith(_PRIVATE_REPORT_PREFIX):
+            raise RuntimeError('Report key outside the private prefix')
         s3.put_object(
             Bucket=REPORT_BUCKET,
             Key=report_key,

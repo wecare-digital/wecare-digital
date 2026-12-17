@@ -11,7 +11,7 @@
 import type { StaffRecordPage, StaffSearchDomain } from './staffRecordSearchContract';
 import { SearchSourceError, type SourcePage } from './searchCoordinator';
 export const EXACT_FIELDS = {
-  contact: [], // canonical phone lookup is handled by the contact route itself
+  contact: ['email'], // canonical phone lookup is handled by the contact route itself
   order: ['orderId', 'shortId', 'customerPhone'],
   link: ['shortCode'],
   invoice: ['invoiceId', 'referenceId'],
@@ -32,6 +32,8 @@ export function exactLookups(domain: StaffSearchDomain, rawQuery: string): { fie
   if (query.length < 2 || query.length > 120) return [];
   const out: { field: ExactField; value: string }[] = [];
   const compact = query.replace(/[\s()-]/g, '');
+  if (domain === 'contact') return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(query)
+    ? [{ field: 'email', value: query.toLowerCase() }] : [];
   if (domain === 'link') return /^[A-Za-z0-9_-]{2,64}$/.test(query) ? [{ field: 'shortCode', value: query }] : [];
   if ((domain === 'submission' || domain === 'order') && PHONE_LIKE.test(compact)) {
     const digits = compact.replace(/^\+/, '');
@@ -91,9 +93,12 @@ export async function staffQuickSearchPage(
         if (result.data.nextCursor) exact.push({ ...lookups[index], cursor: result.data.nextCursor });
         continue;
       }
+      if (domain === 'contact' && result.failure.status !== 400) throw new SearchSourceError(result.failure.kind, !restrictedKind(result.failure) && result.failure.retryable !== false);
       if (restrictedKind(result.failure)) throw new SearchSourceError(result.failure.kind, false);
       // Exact lookups only accelerate; the scan reports its own coverage and failures.
     }
+    // A successful email lookup, including a miss, leaves broader matching behind Search more.
+    if (domain === 'contact' && settled.every(result => result.ok)) return exactPage(found, exact);
   }
   if (found.length || exact.length) return exactPage(found, exact);
   return scan(null);

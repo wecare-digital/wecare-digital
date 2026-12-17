@@ -11,6 +11,8 @@ assert.equal(step('ArrowDown',2,3),2);
 assert.equal(step('ArrowUp',0,3),0);
 assert.equal(step('ArrowDown',0,3),1);
 assert.equal(step('Enter',0,3),null);
+assert.equal(step('Home',2,3),0);assert.equal(step('End',0,3),2);assert.equal(step('Home',0,0),-1);assert.equal(step('End',-1,0),-1);
+assert.equal(step('Home',2,3,true),null);assert.equal(step('End',0,3,true),null);
 assert.equal(current(true,4,4),true);
 assert.equal(current(false,4,4),false);
 assert.equal(current(true,3,4),false);
@@ -56,6 +58,8 @@ assert.ok(has(search,"source.id === 'contacts' && source.status === 'restricted'
 assert.ok(has(search, 'coordinator.start( trimmed )')&&has(search, 'coordinator.cancel();'),'Obsolete requests are cancelled by the shared coordinator');
 assert.ok(has(search, '<Modal isOpen={ isOpen } onClose={ dismiss } title="Search workspace"'));
 assert.ok(has(search, 'aria-controls={ listId }'));
+assert.ok(!/\.shortcuts-(overlay|modal|header|close)\s*[{,:\s]/.test(read('src/styles/inner-ux.css').replace(/\/\*[\s\S]*?\*\//g,'')),'Retired shortcuts dialog rules stay removed');
+assert.ok(has(search, 'event.currentTarget.value.length > 0')&&has(search, 'event.shiftKey || event.ctrlKey || event.metaKey || event.altKey'),'Home/End keep text editing and modified keys');
 assert.ok(has(search, 'id={ resultId( index ) }'));
 assert.ok(has(search, '<SearchClearButton'));
 assert.ok(has(search, 'Some search sources are unavailable.'));

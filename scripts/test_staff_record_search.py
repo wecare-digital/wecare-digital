@@ -142,6 +142,47 @@ class StaffSearchTests(unittest.TestCase):
         self.assertEqual(search.contact_exact_result(rows[0])['records'], [got[0]])
         self.assertEqual(search.contact_exact_result()['records'], [])
 
+    def test_indexed_contact_email_rechecks_visibility_and_cursor(self):
+        source = SOURCE.parents[2] / 'core' / 'contacts' / 'handler.py'
+        fn = next(n for n in ast.parse(source.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == '_email_page')
+        namespace = {'re': re, 'MERGE_COMPLETE': 'merged', 'ARCHIVED_AT_ATTRIBUTE': 'archivedAt'}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), str(source), 'exec'), namespace)
+        run = namespace['_email_page']
+        email = 'fixture@example.invalid'
+        params = {'q': email.upper(), 'searchMode': search.MODE, 'exact': 'email', 'limit': '6'}
+        calls = []
+        stale = [{'deletedAt': 'old'}, {'archivedAt': 'old'}, {'mergeState': 'merged'},
+                 {'email': 'other@example.invalid'}, {}, {}]
+
+        def query(**args):
+            calls.append(args)
+            if 'ExclusiveStartKey' in args:
+                return {'Items': []}
+            return {'Items': [{'id': str(i)} for i in range(6)],
+                    'LastEvaluatedKey': {'id': '5', 'email': email}}
+
+        def get_item(**args):
+            self.assertTrue(args['ConsistentRead'])
+            uid = args['Key']['id']
+            if uid == '4':
+                return {}
+            return {'Item': {'id': uid, 'email': email, 'billingAddress': 'private', **stale[int(uid)]}}
+
+        table = SimpleNamespace(query=query, get_item=get_item)
+        page = run(table, params, search)
+        self.assertEqual(page['records'], [{'id': '5', 'email': email}])
+        self.assertEqual(calls[0]['IndexName'], 'email-index')
+        self.assertEqual(calls[0]['Limit'], 6)
+        self.assertEqual(calls[0]['ExpressionAttributeValues'], {':email': email})
+        more = dict(params, cursor=page['nextCursor'])
+        self.assertEqual(run(table, more, search)['coverage'], 'complete')
+        self.assertEqual(calls[-1]['ExclusiveStartKey'], {'id': '5', 'email': email})
+        for bad in [dict(more, q='other@example.invalid'), dict(more, exact='tags'),
+                    dict(more, cursor=''), dict(params, q='incomplete@')]:
+            with self.assertRaises(ValueError):
+                run(table, bad, search)
+        self.assertEqual(len(calls), 2)
+
     def test_bounded_handler_keeps_indexed_phone_conflict_and_legacy_gate(self):
         source = SOURCE.parents[2] / 'core' / 'contacts' / 'handler.py'
         tree = ast.parse(source.read_text())
