@@ -528,6 +528,24 @@ class RouteAuditContract(unittest.TestCase):
                                   source="sinch_signature.verify(event, secret)")[1]), 1)
         self.assertEqual(len(audit(key, "wecare-rcs-dlr", source="return {}")[2]), 1)
 
+    def test_send_routes_require_operator_and_list_floor_is_exact(self):
+        root = Path(__file__).resolve().parents[1] / "amplify/functions/messaging"
+        email = (root / "outbound-email/handler.py").read_text()
+        self.assertIn("_auth = require_auth(event, required_role='Operator')", email)
+        self.assertNotIn("_auth = require_auth(event)", email)
+        self.assertLess(email.index("if method == 'OPTIONS'"), email.index("require_auth(event"))
+        partner = (root / "partner-onboarding/handler.py").read_text()
+        for route in ("if '/partners/send' in path:", "if '/topup-order' in path and method == 'POST':"):
+            block = partner[partner.index(route):].split("return _do_", 1)[0]
+            self.assertIn("require_auth(event, required_role='Operator')", block, route)
+            self.assertNotIn("require_auth(event)", block, route)
+        whatsapp = (root / "outbound-whatsapp/handler.py").read_text()
+        self.assertIn("read_only = body.get('blockAction') == 'list' and set(body) <= _LIST_ONLY_FIELDS", whatsapp)
+        fields = next(ast.literal_eval(node.value.args[0]) for node in ast.parse(whatsapp).body
+                      if isinstance(node, ast.Assign) and node.targets[0].id == "_LIST_ONLY_FIELDS")
+        self.assertEqual(fields, {"blockAction", "phoneNumberId"})
+        for extra in ("action", "isTypingIndicator", "contactId", "content", "target"):
+            self.assertFalse({"blockAction", "phoneNumberId", extra} <= fields, extra)
     def test_gate_requires_real_coverage(self):
         self.assertEqual(audit_exit_code([], ["dangling"], [], True, False), 1)
         self.assertEqual(audit_exit_code([], [], ["unresolved"], True, False), 0)

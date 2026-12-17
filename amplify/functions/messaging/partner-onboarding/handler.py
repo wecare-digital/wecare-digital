@@ -794,7 +794,7 @@ def handler(event, context):
     if '/partners/send' in path:
         if method != 'POST':
             return cors_response(405, {'error': 'Method not allowed'}, origin)
-        auth = require_auth(event)
+        auth = require_auth(event, required_role='Operator')
         if auth is not None:
             return auth
         try:
@@ -820,7 +820,7 @@ def handler(event, context):
                 return cors_response(400, {'error': 'Invalid JSON body'}, origin)
             return _do_settings(event, body, origin)
         if '/topup-order' in path and method == 'POST':
-            auth = require_auth(event)
+            auth = require_auth(event, required_role='Operator')
             if auth is not None:
                 return auth
             try:

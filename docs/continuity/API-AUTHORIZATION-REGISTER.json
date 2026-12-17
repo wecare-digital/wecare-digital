@@ -741,6 +741,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -1071,7 +1076,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -1187,7 +1192,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -1751,7 +1756,7 @@
    "evidence": [
     {
      "file": "amplify/functions/operations/bulk-worker/handler.py",
-     "line": 62,
+     "line": 65,
      "marker": "auth_failure = require_auth\\(event\\)"
     }
    ]
@@ -2822,6 +2827,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -2856,6 +2866,11 @@
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 781,
      "marker": "auth = require_auth\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
@@ -2896,6 +2911,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -2933,6 +2953,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -2967,6 +2992,11 @@
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 781,
      "marker": "auth = require_auth\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
@@ -4007,7 +4037,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4333,7 +4363,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4365,7 +4395,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4397,7 +4427,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4429,7 +4459,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4461,7 +4491,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4871,7 +4901,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4903,7 +4933,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -4935,7 +4965,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5093,7 +5123,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5167,7 +5197,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5199,7 +5229,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5231,7 +5261,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -5263,7 +5293,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -6922,7 +6952,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/vayulok-environment/handler.py",
-     "line": 805,
+     "line": 822,
      "marker": "['\"]OPTIONS['\"]"
     }
    ]
@@ -7092,7 +7122,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -7895,21 +7925,21 @@
    "method": "POST",
    "path": "/email/send",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "any staff group",
+   "minStaffRole": "Operator",
+   "roleDetail": "Operator; OPTIONS is answered before auth",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Operator"
    ],
    "replayProtection": null,
    "alsoServes": [],
-   "notes": "Sending email needs only Viewer, a lower floor than SMS (Operator) and WhatsApp (Operator). Not a missing control; recorded as a role-floor observation.",
+   "notes": null,
    "gap": false,
    "evidence": [
     {
      "file": "amplify/functions/messaging/outbound-email/handler.py",
-     "line": 52,
-     "marker": "_auth = require_auth\\(event\\)"
+     "line": 57,
+     "marker": "_auth = require_auth\\(event, required_role='Operator'\\)"
     }
    ]
   },
@@ -8692,6 +8722,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -8729,6 +8764,11 @@
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 814,
      "marker": "auth = require_auth\\(event, required_role='Admin'\\)"
     }
@@ -8748,11 +8788,11 @@
    "method": "POST",
    "path": "/partners/billing/topup-order",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "minStaffRole": "Operator",
+   "roleDetail": "Operator; non-Admin/Operator callers are scoped to custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Operator"
    ],
    "replayProtection": null,
    "alsoServes": [],
@@ -8763,6 +8803,11 @@
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 781,
      "marker": "auth = require_auth\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
@@ -8828,11 +8873,11 @@
    "method": "POST",
    "path": "/partners/send",
    "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": "any staff group; non-Admin/Operator callers are scoped to custom:partner_waba_id",
+   "minStaffRole": "Operator",
+   "roleDetail": "Operator; non-Admin/Operator callers are scoped to custom:partner_waba_id",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
-    "staff group >= Viewer"
+    "staff group >= Operator"
    ],
    "replayProtection": null,
    "alsoServes": [],
@@ -8843,6 +8888,11 @@
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
      "line": 781,
      "marker": "auth = require_auth\\(event\\)"
+    },
+    {
+     "file": "amplify/functions/messaging/partner-onboarding/handler.py",
+     "line": 797,
+     "marker": "auth = require_auth\\(event, required_role='Operator'\\)"
     },
     {
      "file": "amplify/functions/messaging/partner-onboarding/handler.py",
@@ -10007,7 +10057,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10249,7 +10299,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10281,7 +10331,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10313,7 +10363,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -10887,7 +10937,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11003,7 +11053,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11077,7 +11127,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11109,7 +11159,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11141,7 +11191,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11173,7 +11223,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -11683,7 +11733,7 @@
    "path": "/whatsapp/send",
    "class": "STAFF",
    "minStaffRole": "Operator",
-   "roleDetail": "Operator for sends; Admin for payment requests; any staff role for blockAction=list",
+   "roleDetail": "Operator for sends; Admin for payment requests; any staff role for the bare blockAction=list request (no other fields)",
    "controls": [
     "Cognito staff-pool access token (GetUser + issuer pin + staff app client pin)",
     "staff group >= Operator"
@@ -11695,7 +11745,7 @@
    "evidence": [
     {
      "file": "amplify/functions/messaging/outbound-whatsapp/handler.py",
-     "line": 1220,
+     "line": 1223,
      "marker": "auth_result = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12318,7 +12368,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12350,7 +12400,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12382,7 +12432,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12414,7 +12464,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12572,7 +12622,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
@@ -12604,7 +12654,7 @@
    "evidence": [
     {
      "file": "amplify/functions/core/service-api/handler.py",
-     "line": 1892,
+     "line": 1907,
      "marker": "_auth = require_auth\\(event, required_role=required_role\\)"
     }
    ]
