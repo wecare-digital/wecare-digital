@@ -5,6 +5,13 @@
  * the same legacy/v2/v3 contract as lambda_utils.ecommerce.meta_catalog_sync.retailer_id.
  */
 
+import {
+  hasOpenAiPixel,
+  trackOpenAiContentsViewed,
+  trackOpenAiItemsAdded,
+  trackOpenAiOrderCreated,
+} from './openaiPixel';
+
 const RETAILER_PREFIX = 'WECARE.DIGITAL';
 const MAX_RETAILER_ID_LENGTH = 100;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -71,18 +78,32 @@ function productPayload ( input: ProductEventInput ): Record<string, unknown> | 
   };
 }
 
+function openAiItem ( input: ProductEventInput ) {
+  return {
+    id: metaRetailerId( input.productId, input.variantId ),
+    name: input.name,
+    quantity: 1,
+    amountPaise: input.value && input.value > 0 ? Math.round( input.value * 100 ) : undefined,
+  };
+}
 export function trackMetaViewContent ( input: ProductEventInput ): void {
   const pixel = fbq();
   const payload = productPayload( input );
-  if ( !pixel || !payload ) return;
-  pixel( 'track', 'ViewContent', payload );
+  if ( !payload ) return;
+  if ( pixel ) {
+    try { pixel( 'track', 'ViewContent', payload ); } catch { /* analytics only */ }
+  }
+  trackOpenAiContentsViewed( openAiItem( input ), input.currency || 'INR' );
 }
 
 export function trackMetaAddToCart ( input: ProductEventInput ): void {
   const pixel = fbq();
   const payload = productPayload( input );
-  if ( !pixel || !payload ) return;
-  pixel( 'track', 'AddToCart', payload );
+  if ( !payload ) return;
+  if ( pixel ) {
+    try { pixel( 'track', 'AddToCart', payload ); } catch { /* analytics only */ }
+  }
+  trackOpenAiItemsAdded( openAiItem( input ), input.currency || 'INR' );
 }
 
 export interface PaidCatalogEvent {
@@ -96,7 +117,7 @@ export function trackMetaPurchase (
   event: PaidCatalogEvent | undefined,
 ): void {
   const pixel = fbq();
-  if ( !pixel || !event || !Array.isArray( event.contents ) || !event.contents.length ) return;
+  if ( ( !pixel && !hasOpenAiPixel() ) || !event || !Array.isArray( event.contents ) || !event.contents.length ) return;
 
   const ids = event.contents
     .map( line => String( line?.id || '' ).trim() )
@@ -117,20 +138,31 @@ export function trackMetaPurchase (
     // Storage denial must not block analytics; eventID still enables downstream dedupe.
   }
 
-  pixel(
-    'track',
-    'Purchase',
-    {
-      content_ids: ids,
-      contents: event.contents.map( line => ( {
-        id: String( line.id ),
-        quantity: Number( line.quantity ) || 1,
-      } ) ),
-      content_type: 'product',
-      value: amountPaise / 100,
-      currency: event.currency || 'INR',
-    },
-    { eventID: eventId },
+  const currency = event.currency || 'INR';
+  if ( pixel ) {
+    try {
+      pixel(
+        'track',
+        'Purchase',
+        {
+          content_ids: ids,
+          contents: event.contents.map( line => ( {
+            id: String( line.id ),
+            quantity: Number( line.quantity ) || 1,
+          } ) ),
+          content_type: 'product',
+          value: amountPaise / 100,
+          currency,
+        },
+        { eventID: eventId },
+      );
+    } catch { /* analytics only */ }
+  }
+  trackOpenAiOrderCreated(
+    event.contents.map( line => ( { id: String( line.id ), quantity: Number( line.quantity ) || 1 } ) ),
+    Math.round( amountPaise ),
+    currency,
+    eventId,
   );
 
   try { window.sessionStorage.setItem( storageKey, '1' ); } catch { /* optional */ }
