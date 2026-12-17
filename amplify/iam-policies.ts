@@ -298,6 +298,22 @@ export const IAM_POLICIES = {
     ],
   },
 
+  // OpenAI Conversions API key, read only by wecare-razorpay-webhook (server-side purchase event).
+  // Kept apart from `secrets` so the function gets this one secret and nothing else.
+  openaiConversions: {
+    Version: '2012-10-17',
+    Statement: [
+      {
+        Effect: 'Allow',
+        Action: [
+          'secretsmanager:GetSecretValue',
+        ],
+        Resource: [
+          `arn:aws:secretsmanager:${AWS_REGION}:${AWS_ACCOUNT_ID}:secret:wecare/openai-conversions-api-*`,
+        ],
+      },
+    ],
+  },
   // S3 permissions (for non-WhatsApp S3 access — voice recordings, product images, bulk-job files, etc.)
   s3: {
     Version: '2012-10-17',
@@ -426,7 +442,7 @@ export const FUNCTION_POLICIES: Record<string, string[]> = {
   'wecare-billing': [ 'common', 'billing' ],
 
   // === Payments ===
-  'wecare-razorpay-webhook': [ 'common', 'lambdaInvoke' ],
+  'wecare-razorpay-webhook': [ 'common', 'lambdaInvoke', 'openaiConversions' ],
 
   'wecare-payments-read': [ 'common' ],
   'wecare-invoice-engine': [ 'common', 'whatsapp', 'lambdaInvoke' ],

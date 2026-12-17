@@ -11,7 +11,7 @@
 import type { StaffRecordPage, StaffSearchDomain } from './staffRecordSearchContract';
 import { SearchSourceError, type SourcePage } from './searchCoordinator';
 export const EXACT_FIELDS = {
-  contact: ['email'], // canonical phone lookup is handled by the contact route itself
+  contact: ['email', 'bsuid'], // canonical phone lookup is handled by the contact route itself
   order: ['orderId', 'shortId', 'customerPhone'],
   link: ['shortCode'],
   invoice: ['invoiceId', 'referenceId'],
@@ -25,6 +25,7 @@ export type StaffPageResult = { ok: true; data: StaffRecordPage } | { ok: false;
 export type StaffPageFetcher = (domain: StaffSearchDomain, query: string,
   options: { cursor?: string; exact?: string; limit?: number; signal?: AbortSignal }) => Promise<StaffPageResult>;
 const KEY_LIKE = /^[A-Za-z0-9][A-Za-z0-9_.:#-]{5,119}$/;
+const BSUID_LIKE = /^[A-Za-z]{2}\.[A-Za-z0-9_-]{6,100}$/;
 const PHONE_LIKE = /^\+?\d{8,15}$/;
 /** Exact lookups worth trying for this query. Free text yields none and goes straight to the scan page. */
 export function exactLookups(domain: StaffSearchDomain, rawQuery: string): { field: ExactField; value: string }[] {
@@ -32,8 +33,11 @@ export function exactLookups(domain: StaffSearchDomain, rawQuery: string): { fie
   if (query.length < 2 || query.length > 120) return [];
   const out: { field: ExactField; value: string }[] = [];
   const compact = query.replace(/[\s()-]/g, '');
-  if (domain === 'contact') return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(query)
-    ? [{ field: 'email', value: query.toLowerCase() }] : [];
+  if (domain === 'contact') {
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(query)) return [{ field: 'email', value: query.toLowerCase() }];
+    // Business-scoped user ids are case-sensitive, so the value is sent as typed.
+    return BSUID_LIKE.test(query) ? [{ field: 'bsuid', value: query }] : [];
+  }
   if (domain === 'link') return /^[A-Za-z0-9_-]{2,64}$/.test(query) ? [{ field: 'shortCode', value: query }] : [];
   if ((domain === 'submission' || domain === 'order') && PHONE_LIKE.test(compact)) {
     const digits = compact.replace(/^\+/, '');

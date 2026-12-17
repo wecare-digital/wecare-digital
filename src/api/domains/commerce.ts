@@ -1568,5 +1568,11 @@ export async function searchStaffRecordPage(domain:StaffSearchDomain,query:strin
   const endpoint=domain==='invoice'?INVOICE_BASE:domain==='contact'?API_BASE+'/contacts/search':domain==='order'?ORDERS_BASE:domain==='link'?API_BASE+'/links':WA_BIZ_BASE+'/flow-submissions';
   const result=await apiCallResult<unknown>(endpoint+'?'+qs.toString(),{signal:options.signal},0,8000,false);
   if(!result.ok)return result;
-  try{return {ok:true,data:parseStaffRecordPage(result.data,domain)};}catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable',url:'',retryable:true,at:Date.now()}};}
+  try{
+    const data=parseStaffRecordPage(result.data,domain);
+    // A provider that returns the requested cursor again cannot advance this search.
+    // Do not present a duplicate page as success or keep the same continuation active.
+    if(options.cursor&&data.nextCursor===options.cursor)return {ok:false,failure:{kind:'server',status:null,message:'Staff search continuation unavailable',url:'',retryable:false,at:Date.now()}};
+    return {ok:true,data};
+  }catch{return {ok:false,failure:{kind:'server',status:null,message:'Staff search response unavailable',url:'',retryable:true,at:Date.now()}};}
 }

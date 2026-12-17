@@ -1224,6 +1224,19 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if auth_result is not None:
         return auth_result
 
+    # A bare list is a provider GET for a sender, not a recipient operation.
+    # Return before any recipient lookup, contact creation, consent gate or send.
+    # Mixed list/send envelopes still require Operator and cannot enter this arm.
+    if read_only:
+        try:
+            result = _block_users_api(body.get('phoneNumberId', PHONE_NUMBER_ID_1), [], 'list')
+            return {'statusCode': 200, 'headers': cors_headers(origin),
+                    'body': json.dumps({'success': True, 'action': 'list', 'result': result})}
+        except Exception as exc:
+            logger.warning(json.dumps({'event': 'block_users_list_failed',
+                                       'errorType': type(exc).__name__, 'requestId': request_id}))
+            return _error_response(502, 'Block API error (list)')
+
     # Defense in depth for already-published commerce/invoice Lambda versions:
     # their obsolete post-invoice "View your order" CTA used this dedicated key.
     # Reject it BEFORE payment readiness, contact lookup, a send claim, or Meta.

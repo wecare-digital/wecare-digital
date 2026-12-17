@@ -49,6 +49,7 @@ ALIAS_NAME = "live"
 ROUTE_KEY = "POST /vayulok/environment"
 OPTIONS_ROUTE_KEY = "OPTIONS /vayulok/environment"
 GOOGLE_SECRET_NAME = "wecare/google/cloud"
+RATE_LIMIT_TABLE = "wecare-vayulok-rate-limit"
 HANDLER = (
     Path(__file__).resolve().parents[1]
     / "amplify/functions/core/vayulok-environment/handler.py"
@@ -140,6 +141,42 @@ def _resolve_secret_kms_key() -> str | None:
     return meta.get("KmsKeyId") or None
 
 
+def ensure_rate_limit_table(dry_run: bool) -> str:
+    """TTL counter table for the per-IP cap. PITR + deletion protection per repo convention."""
+    ddb = boto3.client("dynamodb", region_name=REGION)
+    try:
+        ddb.describe_table(TableName=RATE_LIMIT_TABLE)
+        exists = True
+    except ClientError as exc:
+        if not _not_found(exc, "ResourceNotFoundException"):
+            raise
+        exists = False
+    if dry_run:
+        return "exists" if exists else "would create"
+    if not exists:
+        ddb.create_table(
+            TableName=RATE_LIMIT_TABLE,
+            AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}],
+            KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}],
+            BillingMode="PAY_PER_REQUEST",
+            DeletionProtectionEnabled=True,
+            Tags=[
+                {"Key": "Project", "Value": "WECARE.DIGITAL"},
+                {"Key": "Purpose", "Value": "VayuLokRateLimit"},
+            ],
+        )
+        ddb.get_waiter("table_exists").wait(TableName=RATE_LIMIT_TABLE)
+    ddb.update_time_to_live(
+        TableName=RATE_LIMIT_TABLE,
+        TimeToLiveSpecification={"Enabled": True, "AttributeName": "expires_at"},
+    ) if not exists else None
+    ddb.update_continuous_backups(
+        TableName=RATE_LIMIT_TABLE,
+        PointInTimeRecoverySpecification={"PointInTimeRecoveryEnabled": True},
+    )
+    return "exists" if exists else "created"
+
+
 def ensure_role(dry_run: bool) -> str:
     try:
         iam().get_role(RoleName=ROLE_NAME)
@@ -185,6 +222,21 @@ def ensure_role(dry_run: bool) -> str:
                     "Resource": (
                         f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:"
                         f"secret:{GOOGLE_SECRET_NAME}-*"
+                    ),
+                },
+                {
+                    "Sid": "VayuLokRateLimitCounter",
+                    "Effect": "Allow",
+                    "Action": ["dynamodb:UpdateItem"],
+                    "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{RATE_LIMIT_TABLE}",
+                },
+                {
+                    "Sid": "VayuLokDailyCapCounters",
+                    "Effect": "Allow",
+                    "Action": ["dynamodb:UpdateItem"],
+                    "Resource": (
+                        f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:"
+                        "table/stack-wecare-digital-RateLimitTable"
                     ),
                 },
                 # Only inside `not dry_run`, so a dry run makes no AWS call at all.
@@ -235,8 +287,12 @@ def ensure_function(dry_run: bool) -> str:
         "VAYULOK_GOOGLE_SECRET_FIELD": "api_key",
         "VAYULOK_GOOGLE_TIMEOUT": "10",
         "VAYULOK_KEY_CACHE_TTL": "300",
+        "VAYULOK_RATE_LIMIT_TABLE": RATE_LIMIT_TABLE,
         "VAYULOK_MAX_REQUEST_BYTES": "8192",
         "VAYULOK_MAX_UPSTREAM_BYTES": str(6 * 1024 * 1024),
+        "VAYULOK_DAILY_IP_CAP": "20",
+        "VAYULOK_DAILY_GLOBAL_CAP": "500",
+        "VAYULOK_DAILY_CAP_TABLE": "stack-wecare-digital-RateLimitTable",
     }
 
     if exists:
@@ -443,6 +499,7 @@ def main() -> int:
     if args.verify:
         return verify()
 
+    print(f"rate-limit table: {ensure_rate_limit_table(args.dry_run)}")
     print(f"role: {ensure_role(args.dry_run)}")
     print(f"log group: {ensure_log_group(args.dry_run)}")
     if not args.dry_run:
