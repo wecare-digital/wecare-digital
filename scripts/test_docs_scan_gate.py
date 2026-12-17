@@ -1,6 +1,7 @@
 """No AWS sessions. Exercise the deployed release guard against synthetic ECR responses."""
 import ast
 import json
+import re
 import tempfile
 from pathlib import Path
 import time
@@ -9,12 +10,13 @@ import unittest
 
 source = Path(__file__).with_name("auto_release.py")
 functions = [node for node in ast.parse(source.read_text()).body
-             if isinstance(node, ast.FunctionDef) and node.name in ("docs_scan_counts", "docs_scan_findings", "docs_scan_rejection", "docs_scan_allowlist")]
+             if isinstance(node, ast.FunctionDef) and node.name in ("docs_scan_counts", "docs_scan_findings", "docs_scan_rejection", "docs_scan_allowlist",
+                                                                           "docs_base_image")]
 
 
 class ScanTest(unittest.TestCase):
     def setUp(self):
-        self.scope = {"time": time, "DOCS_REPO": "fixture", "json": json, "Path": Path,
+        self.scope = {"time": time, "re": re, "DOCS_DOCKERFILE": Path("/nonexistent"), "DOCS_REPO": "fixture", "json": json, "Path": Path,
                       "DOCS_SCAN_ALLOWLIST": Path("/nonexistent"),
                       "DOCS_GATED_SEVERITIES": ("CRITICAL", "HIGH"),
                       "DOCS_FIX_KEYS": ("fixedinversion", "fixed_in_version", "fixedversion",
@@ -92,6 +94,35 @@ class ScanTest(unittest.TestCase):
         self.assertIsNotNone(self.scope["docs_scan_rejection"](None, []))
         self.assertIsNone(self.gate([self.finding("CVE-3", "zlib", "MEDIUM")], []))
 
+    B1, B2 = "sha256:" + "a" * 64, "sha256:" + "b" * 64
+    def base_entry(self, cve, package, base=None, expires="2999-01-01"):
+        return {"cve": cve, "package": package, "base_image": base or self.B1, "expires": expires}
+    def test_base_image_entry_covers_rebuilt_digest(self):
+        f = self.finding("CVE-1", "krb5")
+        gate = self.scope["docs_scan_rejection"]
+        self.assertIsNone(gate(self.scan([f], self.D2), [self.base_entry("CVE-1", "krb5")], "2026-12-17", self.B1))
+        # different pinned base, unknown base, expired entry or a fixable finding still fail
+        self.assertIsNotNone(gate(self.scan([f], self.D2), [self.base_entry("CVE-1", "krb5")], "2026-12-17", self.B2))
+        self.assertIsNotNone(gate(self.scan([f], self.D2), [self.base_entry("CVE-1", "krb5")], "2026-12-17", None))
+        self.assertIsNotNone(gate(self.scan([f], self.D2),
+                                  [self.base_entry("CVE-1", "krb5", expires="2026-12-16")], "2026-12-17", self.B1))
+        fx = self.finding("CVE-1", "krb5", fixedInVersion="1.2")
+        self.assertIn("fix available", gate(self.scan([fx]), [self.base_entry("CVE-1", "krb5")], "2026-12-17", self.B1))
+    def test_base_image_requires_sha256_pin(self):
+        read = self.scope["docs_base_image"]
+        with tempfile.TemporaryDirectory() as d:
+            pinned, loose = Path(d, "a"), Path(d, "b")
+            pinned.write_text("# c\nFROM python:3.12-slim-bookworm@" + self.B1 + "\nFROM other@" + self.B2 + "\n")
+            loose.write_text("FROM python:3.12-slim-bookworm\n")
+            self.assertEqual(read(pinned), self.B1)
+            self.assertIsNone(read(loose))
+            self.assertIsNone(read(Path(d, "missing")))
+    def test_committed_allowlist_matches_committed_base(self):
+        root = source.parents[1] / "amplify/functions/operations/docs-scraper"
+        base = self.scope["docs_base_image"](root / "Dockerfile")
+        entries = self.scope["docs_scan_allowlist"](root / "scan-allowlist.json")
+        self.assertIsNotNone(base)
+        self.assertTrue(entries and all(e.get("base_image") == base for e in entries))
     def test_allowlist_file_is_fail_closed(self):
         load = self.scope["docs_scan_allowlist"]
         with tempfile.TemporaryDirectory() as d:
