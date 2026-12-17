@@ -1,7 +1,7 @@
 """Offline checks for the proposed Service API IAM review document."""
 from fnmatch import fnmatchcase
 import unittest
-from plan_service_api_role import MEDIA, NEW, POLICY, SIGNER, SOURCE, proposal
+from plan_service_api_role import MEDIA, NEW, POLICY, SIGNER, SOURCE, TABLE, proposal
 
 
 class RoleTest(unittest.TestCase):
@@ -25,8 +25,15 @@ class RoleTest(unittest.TestCase):
                     for action in rule['Action'] if action.startswith('s3:')}
         self.assertEqual(actions('drop-docs/manual/test'), {'s3:PutObject', 's3:GetObject'})
         self.assertEqual(actions('whatsapp/incoming/test'), {'s3:GetObject'})
+        self.assertEqual(actions('drop-docs/flow/test'), {'s3:GetObject'})
+        self.assertFalse(actions('drop-docs/flows/test'))
         self.assertFalse(actions('drop-docs/WD-ORD-12345678/test'))
         self.assertFalse(actions('drop-docs/123456789012/test'))
+
+    def test_order_batch_read_exact_table(self):
+        grants = [(rule['Action'], rule['Resource']) for rule in proposal()['runtime']['Statement']
+                  if 'dynamodb:BatchGetItem' in rule['Action']]
+        self.assertEqual(grants, [(['dynamodb:BatchGetItem'], [TABLE + 'OrderTable'])])
 
 
 if __name__ == '__main__':

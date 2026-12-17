@@ -47,6 +47,9 @@ def proposal():
     allow('OwnLogs', ['logs:CreateLogStream', 'logs:PutLogEvents'],
           ['arn:aws:logs:' + REGIONAL + 'log-group:/aws/lambda/' + FN + ':*'])
     allow('ActiveTracing', ['xray:PutTraceSegments', 'xray:PutTelemetryRecords'], ['*'])
+    # Exact read grants observed in the v315 handler call-coverage review.
+    db('OrderBatchRead', 'BatchGetItem', 'OrderTable')
+    allow('FlowDropDocsRead', ['s3:GetObject'], [MEDIA + 'drop-docs/flow/*'])
     return {
         'reviewOnly': True, 'executionRoleArn': NEW,
         'trust': {'Version': '2012-10-17', 'Statement': [{
