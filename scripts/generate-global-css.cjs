@@ -68,9 +68,57 @@ function pruneStaffLayoutRules(css) {
   });
   return { css: tree.toString(), removed };
 }
+// Classes injected by third-party scripts or the Amplify UI kit never appear in our source.
+const THIRD_PARTY_CLASS = /^(?:amplify-|gm-|goog|pac-|rzp|razorpay|material-|skiptranslate|grecaptcha|gsi-|fb_)/i;
+// A dead class inside :not()/:is()/:where()/:has() does not make the selector unmatchable.
+const LOGICAL_PSEUDO = /:(?:not|is|where|has|matches|-webkit-any|-moz-any)\(/i;
+const CLASS_IN_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)/g;
+const SOURCE_DIRS = ['src', 'shared', 'content', 'public', 'packages', 'amplify'];
+const SOURCE_FILE = /\.(?:tsx?|jsx?|mjs|cjs|html|json|md|mdx)$/;
+function sourceClassVocabulary(root) {
+  const tokens = new Set();
+  const dynamicPrefixes = new Set();
+  const dynamicSuffixes = new Set();
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (['node_modules', '.next', 'out', '.git', 'vendor'].includes(entry.name)) continue;
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(file); continue; }
+      if (!SOURCE_FILE.test(entry.name) || fs.statSync(file).size > 5e6) continue;
+      const text = fs.readFileSync(file, 'utf8');
+      for (const t of text.match(/[A-Za-z0-9_-]+/g) || []) tokens.add(t);
+      for (const m of text.matchAll(/([A-Za-z0-9_-]*-)(?:\$\{|['"`]\s*\+)/g)) if (m[1].length >= 3) dynamicPrefixes.add(m[1]);
+      for (const m of text.matchAll(/\}(-[A-Za-z0-9_-]+)/g)) dynamicSuffixes.add(m[1]);
+    }
+  };
+  for (const dir of SOURCE_DIRS) if (fs.existsSync(path.join(root, dir))) walk(path.join(root, dir));
+  return { tokens, dynamicPrefixes, dynamicSuffixes };
+}
+// Drop only rules in which EVERY selector names a class that appears nowhere in application
+// source (no exact token, no dynamic `prefix-${x}` / `${x}-suffix` construction, not third party).
+// Selectors without classes (:root, element, keyframe steps) are always kept.
+function pruneUnreferencedClassRules(css, root) {
+  const postcss = require(require.resolve('postcss', { paths: [path.dirname(require.resolve('next/package.json'))] }));
+  const vocab = sourceClassVocabulary(root);
+  const referenced = cls => vocab.tokens.has(cls) || THIRD_PARTY_CLASS.test(cls)
+    || [...vocab.dynamicPrefixes].some(p => cls.startsWith(p))
+    || [...vocab.dynamicSuffixes].some(x => cls.endsWith(x));
+  const cache = new Map();
+  const live = cls => { if (!cache.has(cls)) cache.set(cls, referenced(cls)); return cache.get(cls); };
+  const tree = postcss.parse(css);
+  let removed = 0;
+  tree.walkRules(rule => {
+    if (rule.parent && rule.parent.type === 'atrule' && /keyframes$/i.test(rule.parent.name)) return;
+    const dead = rule.selectors.every(sel => !LOGICAL_PSEUDO.test(sel) && [...sel.matchAll(CLASS_IN_SELECTOR)].some(m => !live(m[1])));
+    if (dead) { rule.remove(); removed++; }
+  });
+  tree.walkAtRules(rule => { if (['media', 'supports'].includes(rule.name.toLowerCase()) && rule.nodes && rule.nodes.every(n => n.type === 'comment')) rule.remove(); });
+  return { css: tree.toString(), removed };
+}
 function compilePublicLiteStyles(root) {
-  const {css, removed} = pruneStaffLayoutRules(assembleGlobalStyles(root).public);
-  assert.ok(removed > 0, 'Expected staff layout CSS rules');
+  const staff = pruneStaffLayoutRules(assembleGlobalStyles(root).public);
+  assert.ok(staff.removed > 0, 'Expected staff layout CSS rules');
+  const {css} = pruneUnreferencedClassRules(staff.css, root);
   const result = require('esbuild').transformSync(css, {loader:'css', minify:true, legalComments:'inline'});
   assert.equal(result.warnings.length, 0, JSON.stringify(result.warnings));
   return result.code;
@@ -125,5 +173,5 @@ function writeGlobalStyles(root, destination = path.join(root, 'public', 'vendor
   console.log('global-css: public-lite', Buffer.byteLength(lite), 'compiled bytes');
   return variants;
 }
-module.exports = { EARLY, WORKSPACE, LATE, ORDER, assembleGlobalStyles, compileGlobalStyles, writeGlobalStyles, globalStylesheetName, globalStylesheetUrls, pruneStaffLayoutRules, compilePublicLiteStyles, publicLiteStylesheetUrl };
+module.exports = { EARLY, WORKSPACE, LATE, ORDER, assembleGlobalStyles, compileGlobalStyles, writeGlobalStyles, globalStylesheetName, globalStylesheetUrls, pruneStaffLayoutRules, pruneUnreferencedClassRules, compilePublicLiteStyles, publicLiteStylesheetUrl };
 if (require.main === module) writeGlobalStyles(path.resolve(__dirname, '..'));
