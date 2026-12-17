@@ -1,10 +1,10 @@
 {
-  "_comment": "Release scan gate allowlist (scripts/auto_release.py docs_scan_rejection). Only HIGH/CRITICAL findings with NO fix available. An entry matches only the exact CVE, package and image digest scanned, and only until 'expires'; any rebuild (new digest) needs a fresh scan and fresh entries. Fixable findings are never tolerated.",
+  "_comment": "Release scan gate allowlist (scripts/auto_release.py docs_scan_rejection). Only HIGH/CRITICAL findings with NO fix available. An entry matches only the exact CVE and package, only until 'expires', and only for images built FROM the sha256-pinned base_image of the committed Dockerfile (or an exact image 'digest'). Changing the Dockerfile base pin needs a fresh scan and fresh entries. Fixable findings are never tolerated.",
   "entries": [
     {
       "cve": "CVE-2026-111423",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -12,7 +12,7 @@
     {
       "cve": "CVE-2026-112314",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -20,7 +20,7 @@
     {
       "cve": "CVE-2026-112320",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -28,7 +28,7 @@
     {
       "cve": "CVE-2026-112321",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -36,7 +36,7 @@
     {
       "cve": "CVE-2026-112322",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -44,7 +44,7 @@
     {
       "cve": "CVE-2026-112323",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -52,7 +52,7 @@
     {
       "cve": "CVE-2026-119079",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -60,7 +60,7 @@
     {
       "cve": "CVE-2026-119373",
       "package": "sqlite3",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -68,7 +68,7 @@
     {
       "cve": "CVE-2026-119379",
       "package": "sqlite3",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -76,7 +76,7 @@
     {
       "cve": "CVE-2026-119586",
       "package": "sqlite3",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -84,7 +84,7 @@
     {
       "cve": "CVE-2026-137717",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -92,7 +92,7 @@
     {
       "cve": "CVE-2026-144713",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
@@ -100,7 +100,7 @@
     {
       "cve": "CVE-2026-144714",
       "package": "krb5",
-      "digest": "sha256:c4a0464888866989c3911d85fcbf575212adfbbdf809de8170d9615a1aea343a",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"

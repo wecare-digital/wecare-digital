@@ -297,6 +297,7 @@ def docs_scan_counts(ecr, digest: str, wait_seconds: int = 600) -> dict | None:
 
 
 DOCS_SCAN_ALLOWLIST = ROOT / "amplify/functions/operations/docs-scraper/scan-allowlist.json"
+DOCS_DOCKERFILE = ROOT / "amplify/functions/operations/docs-scraper/Dockerfile"
 DOCS_GATED_SEVERITIES = ("CRITICAL", "HIGH")
 # Attribute keys under which a scanner reports that a fixed version exists. ECR BASIC scans do not
 # report fixes at all; if a scan does, such a finding is never tolerable, allowlisted or not.
@@ -336,10 +337,24 @@ def docs_scan_allowlist(path=DOCS_SCAN_ALLOWLIST) -> list:
     return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
 
 
-def docs_scan_rejection(scan, allowlist, today=None):
+def docs_base_image(path=DOCS_DOCKERFILE) -> str | None:
+    """Digest of the committed Dockerfile's first FROM image, only when pinned by sha256.
+    An unpinned, missing or unreadable base returns None, so base-keyed entries match nothing."""
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        m = re.match(r"\s*FROM\s+(?:--platform=\S+\s+)?(\S+)", line, re.IGNORECASE)
+        if m:
+            pinned = re.search(r"@(sha256:[0-9a-f]{64})$", m.group(1))
+            return pinned.group(1) if pinned else None
+    return None
+def docs_scan_rejection(scan, allowlist, today=None, base=None):
     """Release gate for the docs image. HIGH/CRITICAL findings fail the release unless the finding
-    has no fix available AND the committed allowlist names this CVE, package and the exact digest
-    scanned, and the entry has not expired. Returns a reason string, or None to allow."""
+    has no fix available AND an unexpired committed allowlist entry names this CVE and package and
+    either the exact digest scanned or `base`, the sha256-pinned base image of the committed
+    Dockerfile (rebuilds of the same base get new digests). Returns a reason string, or None."""
     if not scan:
         return "no completed ECR scan for candidate"
     today = today or time.strftime("%Y-%m-%d", time.gmtime())
@@ -352,7 +367,9 @@ def docs_scan_rejection(scan, allowlist, today=None):
         fixable = any(str(attrs.get(k, "")).strip().lower() not in ("", "false", "none", "0", "null")
                       for k in DOCS_FIX_KEYS)
         allowed = any(e.get("cve") == f.get("name") and e.get("package") == package
-                      and e.get("digest") == scan["digest"] and isinstance(e.get("expires"), str)
+                      and (e.get("digest") == scan["digest"]
+                           or (base is not None and e.get("base_image") == base))
+                      and isinstance(e.get("expires"), str)
                       and e["expires"] >= today for e in allowlist)
         if fixable or not allowed:
             blocked.append(f"{f.get('name')}/{package}" + (" (fix available)" if fixable else ""))
@@ -405,7 +422,7 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     candidate, current = docs_scan_findings(ecr, new), docs_scan_counts(ecr, digest)
     report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate and candidate['counts']}; "
                   f"live {digest[:19]} {current}")
-    rejection = docs_scan_rejection(candidate, docs_scan_allowlist())
+    rejection = docs_scan_rejection(candidate, docs_scan_allowlist(), base=docs_base_image())
     if rejection:
         failures.append(f"docs-scraper: {rejection}; not deployed")
         return
