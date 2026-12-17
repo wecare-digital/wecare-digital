@@ -51,7 +51,7 @@ V17 (#3397) merged after exact CI success; Amplify #1538 and release automation 
 ## Subsequent consolidated release and inventory — 16 Dec 2026
 
 - #3434 merged normally after required CI and separate validation #21 passed at `a1cb39e91eb7d6411cf539a8ef6a403c94bd2d3b` (combined exact candidate). Amplify #1561 succeeded at `03942e5e979791dc02a11675ea88b3422f5237f9`; backend #494 and exact production QA were pending at this evidence checkpoint. Do not inherit QA #51 as certification of #1561.
-- Verified 78 active DynamoDB tables in total: 77 production plus 1 isolated evidence table `wecare-recovery-20261215-attempts-nov27` (note: the name is -20261215-; do not confuse with the 77). All are deletion-protected; the 77 production tables have PITR enabled and are enrolled in backup. The evidence table deliberately lacks PITR/backup enrollment. 43 tables are empty (not 22). Backup vault locked with 2,683 recovery points at inventory time. This is metadata evidence, not a restore proof. Eight restricted GET-backup objects and 11 missing original historical versions remain separate gaps.
+- Verified 78 active DynamoDB tables in total: 77 production plus 1 isolated evidence table `wecare-recovery-20261215-attempts-nov27`. All are deletion-protected; the 77 production tables have PITR enabled and are enrolled in backup. The evidence table deliberately lacks PITR/backup enrollment. 43 tables are empty (not 22). Backup vault locked with 2,683 recovery points at inventory time. This is metadata evidence, not a restore proof. Eight restricted GET-backup objects and 11 missing original historical versions remain separate gaps.
 - Five staff record search sources now have a common projected, bounded, query-bound continuation contract in the next candidate (invoices, submissions, contacts, orders and links). Exact identifier/phone indexes are reused where available. Broad text search remains bounded scan-based, not a full-text index or global relevance service. Keep the partial-results state truthful; no unbounded reads or extra grants.
 - 50 Amplify branches, seven auto-build enabled at inventory. Preview cleanup is subject to retention, ownership and deployment dependency review; do not delete branches as part of the shared search release.
 
@@ -64,7 +64,7 @@ V17 (#3397) merged after exact CI success; Amplify #1538 and release automation 
 
 ### Owner decisions and diagnostic follow-up — 17 Dec
 - Owner explicitly authorized the coordinated F003 signer trust / exact Service API scoped-role cutover **only after** live policy review, required authorization and rollback/candidate checks pass. AWS reconnection is still required; approval does not certify or bypass those gates.
-- Owner chose to retain the KMS pending-deletion schedule until the dependent integration is formally retired. Prior evidence records 14 Jan 2027 as the scheduled deletion and a still-configured Apollo integration; confirm live status, dependency retirement and recoverability before that date. No key enablement, deletion cancellation, credential or integration mutation performed.
+- KMS key 95369e23 (old MCP OAuth custody) is Disabled and its scheduled deletion was CANCELLED on 16-17 Dec 2026 (live `kms describe-key` 17 Dec: KeyState Disabled, no DeletionDate, 0 grants), because `wecare-arogya-booking` still references it (`APOLLO_TOKEN_KEY_ARN`, `APOLLO_AUTOMATION_ENABLED=true`, role policy `OwnedAppointmentDrafts`). Owner decision pending: enable the key or retire the Apollo/Gmail path (env vars and policy). No enablement or integration change has been made.
 - Live-lab measurement tooling now includes Home, Shop and Relay OS and three independent cold samples per profile/route, per-page build-identifier matching, LCP element/resource timing, and median/range output. Source-only revision/statistics fixtures passed. No live run or performance-regression conclusion yet; compare exact production releases with the same profile and avoid treating offline snapshot scores as field metrics.
 
 ### 17 Dec 2026 live recheck and F003 review proposal
@@ -117,3 +117,34 @@ Read-only recovery checks found five unresolved, unacknowledged captures in Comm
 - Reachability: the function is Admin-only behind 4 API routes and a daily EventBridge rule, with no inbound listener, and AWS_* variables are stripped from the browser environment.
 - Re-check after each Debian point release. Keep the candidate-digest ECR gate as is.
 
+## 17 Dec 2026 closure facts (added 04:44 UTC read; each item is new or corrects an earlier line)
+Where this section disagrees with earlier text in this directory, this section is newer. Nothing below certifies a project; 0 of 33 are certified.
+### Live shared-role truth (read 2026-12-17 04:44 UTC, us-east-1)
+- `lambda list-functions`: 72 functions; **0** have `wecare-digital-lambda-role` on `$LATEST`. Of the 72, 67 have an alias `live`; for all 67 the version behind `live` uses a role other than the shared role (`wecare-service-api` live v315 on `wecare-service-api-scoped-role`). The other five have no `live` alias (arogya-booking, release-automation-trigger, get-miss-redirect, log-retention-enforcer, partner-token-refresh) and none uses the shared role. The 72/72 claim above is confirmed, not rolled back. The role itself and the signer trust entry for it are still retained for rollback.
+### API authorization register (#3428 and later)
+- `docs/continuity/API-AUTHORIZATION-REGISTER.json`, generated by `scripts/audit_api_authorization_register.py`: 364 routes = 298 STAFF, 39 PUBLIC, 15 CUSTOMER-OWNER, 12 PROVIDER-SIGNED, 0 INTERNAL. Gateway auth 355 NONE, 9 JWT.
+### ESG handler review (`wecare-esg-materiality` v2)
+- Handler source reviewed (it is not in the repository). Staff-pool JWT is required on 8 routes; `GET /esg/v1/health` is unauthenticated and returns no tenant or internal data. Tenant is fixed. Admin/Operator/Viewer groups are shared with the workspace. Review uses four-eyes. Runtime role is tight.
+- Open improvements: ESG-specific groups, evidence ownership metadata, per-actor draft quota with rollback on failure, audit of evidence access and draft generation, route throttle on `/health`, and committing the source to the repository. This supersedes the "nine handler-source gaps" wording in the register summary only for the auth finding; the source-in-repo gap stays open.
+### Backups and recovery
+- **Correction:** 77 of 78 DynamoDB tables are in AWS Backup. The 78th, `wecare-recovery-20261215-attempts-nov27` (isolated evidence table), has deletion protection, PITR disabled, and a native backup `payment-evidence-nov27-20261215`. All 78 have deletion protection. Any "78/78 in AWS Backup" statement is wrong.
+- Scheduled GET recovery point of 2026-12-16 05:00 UTC completed without a warning. The 2026-12-15 05:00 and 2026-12-14 11:10 points completed with failed-object warnings.
+- Vault `wecare-backup-vault` lock is **governance** mode. Moving to compliance mode is irreversible and is an open owner decision. Vault notifications now include `S3_BACKUP_OBJECT_FAILED`.
+- Deletion protection is on six log groups: contacts, waba-management, razorpay-webhook, messages-delete, invoice-engine, system-cleanup.
+### KMS key 95369e23 (Apollo/MCP OAuth custody)
+- Scheduled deletion was **cancelled**; the key is **Disabled** (no encrypt/decrypt). It is still referenced by `wecare-arogya-booking` (`APOLLO_TOKEN_KEY_ARN`) and by backup recovery points. This replaces the earlier note that the pending-deletion schedule was retained. Apollo retire-or-keep is an open owner decision.
+### Integrity, regions
+- CloudTrail us-east-1: digest hash chain contiguous, 58/58 log hashes matched. RSA signature validation (`aws cloudtrail validate-logs`) is still to run with network access.
+- me-south-1 is account-level DISABLED by root `DisableRegion` on 2026-12-15 12:05 UTC; not changed since.
+### Payments
+- Razorpay provable set is 5 quarantine captures, INR 353.44. The older "7" was 5 + 3 - 1 and is not reproducible. An authorized provider listing is needed. No financial writes.
+### Release and dependency state
+- docs-scraper candidate #3421 merged (-1 HIGH, +0 new). The release gate, not the merge, decides deployment. This closes the "candidate scan unproven" note for #3421; the accepted 13-HIGH exposure above is unchanged until a deployed digest shows otherwise.
+- `npm audit` reports 0 after #3420.
+- PR #3416 was merged by account `wecare-digital` at 2026-12-16 05:10 UTC without exact-head QA. Acceptance of #3416 content is **pending** until QA evidence matches its exact head.
+### FinOps (Dec 1-16)
+- Gross USD 153.38: Kiro 51.61, Amplify 33.43, Support 26.10, CodeBuild 17.58, CloudWatch 4.19. Realized savings USD 0. Amplify 704 jobs, 75 failed. CodeBuild 639 builds, 62 failed. (Supersedes the USD 154.90 figure above; it does not change any tier.)
+### Open owner decisions (not decided here)
+Support plan, Kiro tier, release batching, Bahrain (me-south-1 stays account-level DISABLED unless the owner decides otherwise), Apollo/KMS, vault lock mode (governance to compliance, irreversible), Amplify auto-branch, test identities and recipients, retired workspace stack.
+### Blocked acceptance (needs approved identities or fixtures; none claimed done)
+Staff and customer login with MFA/OTP, Vault, CRM isolation, catalogue, bulk-job lifecycle (worker `SEND_MODE=LIVE`), WhatsApp and Flows, RCS, SES, voice, mobile, analytics, AI/WebMCP, Cloud Run weather.
