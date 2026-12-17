@@ -254,6 +254,18 @@ def require_auth(
     if method == 'OPTIONS':
         return None
 
+    # An unknown role string is a programming error (a typo such as 'admin'), and the
+    # comparison further down scores an unknown role as 0, which would grant every staff
+    # role. Fail CLOSED with a server error, before any token work. `None` is the only
+    # value meaning "any staff group"; '' and non-strings are refused. Matching is exact
+    # and case-sensitive on purpose: every caller passes a ROLE_HIERARCHY key verbatim.
+    if required_role is not None and (
+            not isinstance(required_role, str) or required_role not in ROLE_HIERARCHY):
+        logger.error(json.dumps({
+            'event': 'auth_invalid_required_role', 'requiredRole': repr(required_role)[:40],
+        }))
+        return cors_response(500, {'error': 'Authorization misconfigured'}, origin)
+
     # Skip auth for internal Lambda-to-Lambda invocations.
     # Requests that arrive through API Gateway (the only externally reachable
     # path) always carry an API Gateway request context — apiId, domainName, and
