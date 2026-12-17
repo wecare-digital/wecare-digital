@@ -455,10 +455,12 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
         return staff("Viewer", [("messaging/template-analytics/handler.py", r"_auth = require_auth\(event\)")])
     if f == "wecare-vayulok-environment":
         return res(PUBLIC, ["anonymous environmental read proxy; Origin allowlist, India bounds, fixed "
-                            "operations, request/upstream byte caps"],
+                            "operations, request/upstream byte caps, fail-closed per-IP and global daily request caps"],
                    [("core/vayulok-environment/handler.py", r"def _origin_allowed"),
-                    ("core/vayulok-environment/handler.py", r"MAX_REQUEST_BYTES")],
-                   notes="Origin check is not authentication; upstream calls are provider-metered.")
+                    ("core/vayulok-environment/handler.py", r"MAX_REQUEST_BYTES"),
+                    ("core/vayulok-environment/handler.py", r"def _enforce_daily_caps")],
+                   notes="Origin check is not authentication; upstream calls are provider-metered. Daily caps "
+                         "(VAYULOK_DAILY_IP_CAP/VAYULOK_DAILY_GLOBAL_CAP, default 20/500) take effect on deploy.")
     if f == "wecare-voice-aws":
         return staff({"GET": "Viewer", "DELETE": "Admin"}.get(m, "Operator"),
                      [("messaging/voice-aws/handler.py", r"_auth = require_auth\(event, required_role=required_role\)")])
