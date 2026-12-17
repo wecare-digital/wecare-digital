@@ -677,6 +677,38 @@ def _complete_event(razorpay_event_id: str, request_id: str) -> None:
                                    'error': type(e).__name__, 'requestId': request_id}))
 
 
+def _send_openai_purchase(outcome: Any, payment: Dict[str, Any]) -> None:
+    """Best-effort OpenAI Conversions API purchase event. Never raises, never blocks payment.
+
+    Only sent when this pass read fresh provider evidence (`verified_captured_paise` > 0), so an
+    idempotent redelivery sends nothing. The event id `purchase:<attemptId>` matches the browser
+    Pixel, and OpenAI dedupes on it. Inert until the secret `wecare/openai-conversions-api` exists.
+    """
+    try:
+        from lambda_utils import openai_capi
+        amount = int(outcome.verified_captured_paise or 0)
+        attempt_id = str(outcome.payment_attempt_id or '')
+        if amount <= 0 or not attempt_id:
+            return
+        contents = []
+        try:
+            attempt = dynamodb.Table(PAYMENT_ATTEMPTS_TABLE).get_item(
+                Key={'paymentAttemptId': attempt_id}).get('Item') or {}
+            lines = (attempt.get('invoiceLines') or {}).get('lines') or []
+            for line in lines[:50]:
+                item_id = str(line.get('productId') or line.get('variantId') or '').strip()
+                quantity = int(line.get('quantity') or 0)
+                if item_id and quantity > 0:
+                    contents.append({'id': item_id, 'quantity': quantity,
+                                     'amount': int(line.get('unitPricePaise') or 0),
+                                     'content_type': 'product'})
+        except Exception:  # noqa: BLE001 - contents are optional
+            contents = []
+        openai_capi.send_purchase(
+            attempt_id, amount, str(payment.get('currency') or 'INR'), contents or None,
+            email=payment.get('email'), phone=payment.get('contact'))
+    except Exception as e:  # noqa: BLE001
+        logger.warning(json.dumps({'event': 'openai_capi_error', 'errorType': type(e).__name__}))
 def _create_order_for_captured_payment(payment: Dict, reference_id: str,
                                        request_id: str) -> Dict[str, Any]:
     """Turn a verified capture into exactly one order. Returns the outcome as a dict.
@@ -972,6 +1004,7 @@ def _create_order_for_captured_payment(payment: Dict, reference_id: str,
                 lambda_client, reference_id=reference_id,
                 payment_attempt_id=outcome.payment_attempt_id, order_id=outcome.order_id,
                 request_id=request_id)
+            _send_openai_purchase(outcome, verified.get('payment') or {})
 
         if outcome.needs_human:
             # Money moved and no order followed. The alarm condition: recoverable only by staff,

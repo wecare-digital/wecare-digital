@@ -50,7 +50,8 @@ DENIED = ("wecare/github-pat", "wecare/backup/recovery-passphrase", "wecare/aws/
 #: Secrets functions under the shared role do read; they must stay readable. The same list
 #: scripts/scope_shared_lambda_role.py grants. `wecare/otp/pepper` left it on 2026-10-25: its
 #: readers (customer-registration, customer-profile, email-verification) run on their own roles.
-STILL_ALLOWED = ("wecare/razorpay/api", "wecare/razorpay-webhook", "wecare/meta-system-user-token",
+STILL_ALLOWED = ("wecare/razorpay/api", "wecare/razorpay-webhook", "wecare/openai-conversions-api",
+                 "wecare/meta-system-user-token",
                  "wecare/flow-private-key", "wecare/sinch/rcs", "wecare/agent-connector-token",
                  "wecare/seo/google-oauth", "wecare/google/cloud", "wecare/google/ads",
                  "wecare/bing/api", "wecare/plivo/api", "wecare/plivo-answer")
