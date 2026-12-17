@@ -314,17 +314,16 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                        r'auth = require_auth\(event, required_role="Viewer" if method == "GET" else "Admin"\)')],
                      notes="GET /catalog/products is a staff read, not the public storefront.")
     if f == "wecare-outbound-email":
-        return staff("Viewer", [("messaging/outbound-email/handler.py", r"_auth = require_auth\(event\)")],
-                     detail="any staff group",
-                     notes="Sending email needs only Viewer, a lower floor than SMS (Operator) and "
-                           "WhatsApp (Operator). Not a missing control; recorded as a role-floor observation.")
+        return staff("Operator", [("messaging/outbound-email/handler.py",
+                                   r"_auth = require_auth\(event, required_role='Operator'\)")],
+                     detail="Operator; OPTIONS is answered before auth")
     if f == "wecare-outbound-sms":
         return staff("Operator", [("messaging/outbound-sms/handler.py", r"required_role='Operator'")])
     if f == "wecare-outbound-whatsapp":
         return staff("Operator", [("messaging/outbound-whatsapp/handler.py",
                                    r"auth_result = require_auth\(event, required_role=required_role\)")],
                      detail="Operator for sends; Admin for payment requests; any staff role for "
-                            "blockAction=list")
+                            "the bare blockAction=list request (no other fields)")
     if f == "wecare-partner-onboarding":
         if path == "/partners/embedded-signup":
             return res(PROVIDER, ["Meta embedded-signup authorization code, exchanged with Meta using the "
@@ -338,10 +337,14 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                        notes="No caller identity: anyone holding a valid Meta code can onboard a WABA they "
                              "control. No staff or customer session is involved.")
         role = ("Admin" if (m == "DELETE" or path.endswith("/settings") or
-                            (path.endswith("/topup") and m == "POST")) else "Viewer")
+                            (path.endswith("/topup") and m == "POST")) else
+                "Operator" if (m == "POST" and (path == "/partners/send" or path.endswith("/topup-order")))
+                else "Viewer")
         return staff(role, [("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event\)"),
+                            ("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event, required_role='Operator'\)"),
                             ("messaging/partner-onboarding/handler.py", r"auth = require_auth\(event, required_role='Admin'\)")],
-                     detail="any staff group; non-Admin/Operator callers are scoped to "
+                     detail=("Operator; " if role == "Operator" else "any staff group; ") +
+                            "non-Admin/Operator callers are scoped to "
                             "custom:partner_waba_id", notes="require_auth refuses a Partner-only principal "
                      "(no staff group), so the tenant-scoped branch is reachable only by staff.")
     if f == "wecare-payments-read":

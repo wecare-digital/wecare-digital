@@ -597,6 +597,7 @@ EXPECTED_PROVIDER_MID = os.environ.get('EXPECTED_PROVIDER_MID', '')
 #: The ONE payload key that REQUESTS a payment. `orderStatusDetails` is deliberately absent
 #: because fulfilment is not a payment request. `payment_action` in `handler` stays as it is - it
 #: answers a different question (does this need Admin?) and order_status does.
+_LIST_ONLY_FIELDS = frozenset({'blockAction', 'phoneNumberId'})
 _SEND_FIELDS = frozenset({
     'action',
     'blockAction',
@@ -1215,7 +1216,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     # Viewers read; they do not message customers. Every send, reaction, typing indicator, block
     # change and media-upload URL is an Operator action, and a payment request is Admin. Listing
     # blocked users is the one read this route serves. Internal invokes skip auth as before.
-    read_only = body.get('blockAction') == 'list'
+    # Only the bare list request (blockAction + optional phoneNumberId) is a read. Any other field
+    # (action, isTypingIndicator, contactId, ...) reaches an arm that runs before the block branch.
+    read_only = body.get('blockAction') == 'list' and set(body) <= _LIST_ONLY_FIELDS
     required_role = 'Admin' if payment_action else (None if read_only else 'Operator')
     auth_result = require_auth(event, required_role=required_role)
     if auth_result is not None:
