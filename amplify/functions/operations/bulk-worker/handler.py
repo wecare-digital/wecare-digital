@@ -32,6 +32,9 @@ BULK_RECIPIENTS_TABLE = os.environ.get('BULK_RECIPIENTS_TABLE', 'stack-wecare-di
 CONTACTS_TABLE = os.environ.get('CONTACTS_TABLE', 'stack-wecare-digital-ContactsTable')
 OUTBOUND_TABLE = os.environ.get('OUTBOUND_TABLE', 'stack-wecare-digital-WhatsAppOutboundTable')
 SEND_MODE = os.environ.get('SEND_MODE', 'LIVE')
+# Fail-closed dispatch gate: nothing is claimed or sent unless an owner explicitly sets
+# BULK_DISPATCH_APPROVED=true. Unset or any other value keeps dispatch off.
+BULK_DISPATCH_APPROVED = os.environ.get('BULK_DISPATCH_APPROVED', '').strip().lower() == 'true'
 DEFAULT_PHONE_NUMBER_ID = os.environ.get('DEFAULT_PHONE_NUMBER_ID', 'phone-number-id-waba1-direct-1016149501586345')
 RATE_LIMIT_PER_SECOND = int(os.environ.get('RATE_LIMIT_PER_SECOND', '80'))
 
@@ -117,7 +120,7 @@ def _process_job(body: Dict, request_id: str) -> Dict:
     phone_number_id = job.get('phoneNumberId') or DEFAULT_PHONE_NUMBER_ID
     if channel != 'WHATSAPP' or not template_name or content or not isinstance(template_params, list):
         return {'error': 'Bulk job is not an approved-template job'}
-    if SEND_MODE != 'LIVE':
+    if SEND_MODE != 'LIVE' or not BULK_DISPATCH_APPROVED:
         return {'error': 'Bulk delivery disabled; no recipients claimed'}
     ids = bulk_jobs.chunk_recipient_ids(job_id, body)
     if status == bulk_jobs.JOB_PENDING and not bulk_jobs.mark_job(

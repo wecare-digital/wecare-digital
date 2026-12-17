@@ -57,3 +57,5 @@ Result: 72 functions, 798 published versions, 798 kept, 0 candidates, so no dele
 - Removed `scripts/census_control_skins.py`: one-off control-skin census whose test and fixture were already removed, with no references; the live structural census is `scripts/check_foundation_section_inventory.cjs`. No generated screenshots or superseded dated reports remain tracked (`docs/continuity` dated files are still cited by BLOCKERS.md and NEXT-SESSION-PROMPT.md).
 - Verified: `check_release_contracts.py` and the full pytest suite pass.
 - Tracked tree: 1,832 files / 30,577,986 bytes before; 1,831 files / 30,552,783 bytes after (file contents, excluding .git).
+## Remote branch v18 — 2026-12-16
+`origin/v18` tip `cf37e37e868f7c6ad30253b3bf651e27cdd2d57c`: superseded by #3400 (refs/pull/3400/head). No open PR uses it as head or base. Delete the remote branch after this PR merges; the SHA above allows recreation.

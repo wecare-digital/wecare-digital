@@ -240,7 +240,10 @@ const SearchModal: React.FC<SearchModalProps> = ( {
   }, [ router, dismiss ] );
   const handleKeyDown = ( event: React.KeyboardEvent<HTMLInputElement> ) => {
     if ( event.nativeEvent.isComposing ) return;
-    const next = workspaceResultIndex( event.key, selectedIndex, results.length );
+    const modified = event.shiftKey || event.ctrlKey || event.metaKey || event.altKey;
+    const next = modified && ( event.key === 'Home' || event.key === 'End' )
+      ? null
+      : workspaceResultIndex( event.key, selectedIndex, results.length, event.currentTarget.value.length > 0 );
     if ( next !== null ) {
       event.preventDefault();
       setSelectedKey( next >= 0 ? keys[ next ] : null );

@@ -230,6 +230,7 @@ def fresh(total: int, status: str = "in_progress", recipient_status: str = "pend
     worker.claim_client = FakeTransactionClient(tables)
     sends = []
     worker.SEND_MODE = "LIVE"
+    worker.BULK_DISPATCH_APPROVED = True
     worker.check_rate_limit = lambda *a, **k: True
     worker._send_whatsapp = lambda phone, *a, **k: sends.append(phone)
     worker.time.sleep = lambda *_: None
@@ -290,7 +291,7 @@ def test_cancel_then_report():
     check(statuses.count("cancelled") == 63 and statuses.count("sent") == 1
           and statuses.count("sending") == 1, "cancel moves only pending rows (all pages)")
     report = json.loads(puts[0]["Body"])
-    check(report["sentCount"] == 1 and report["cancelledCount"] == 63 and len(report["recipients"]) == 65,
+    check(report["sentCount"] == 1 and report["cancelledCount"] == 63 and "recipients" not in report,
           "partial report counts every page")
     check(puts[0]["Key"].startswith("secure/d/internal/operations/bulk-reports/"),
           "partial report (contact ids, errors) is written under the CloudFront-denied private root")
@@ -366,6 +367,39 @@ def test_race_and_retry_fail_closed():
     check(tables[JOBS].items[job_id]["status"] == "paused", "failed resume leaves retryable paused job")
     check(not sends, "failed resume did not send")
 
+
+def test_report_privacy_and_cancel_failure():
+    tables, job_id, sends = fresh(3)
+    tables[RECIPIENTS].items[f"{job_id}-0"].update({"status": "failed", "errorDetails": "bad +919000000000"})
+    puts = []
+    control.s3.put_object = lambda **kw: puts.append(kw)
+    control._cancel_job(job_id, tables[JOBS].items[job_id], "test")
+    body = puts[0]["Body"]
+    check("c0" not in body and "9000000" not in body and "errorDetails" not in body,
+          "report holds no contact ids, phones or error text")
+    tables, job_id, sends = fresh(3)
+    saved = control._cancel_pending_recipients
+    control._cancel_pending_recipients = lambda _j: 0  # simulate cancellation that did not land
+    try:
+        check(control._cancel_job(job_id, tables[JOBS].items[job_id], "test")["status"] == "error",
+              "cancel with rows still pending is not reported as success")
+    finally:
+        control._cancel_pending_recipients = saved
+    check(not sends, "failed cancel sent nothing")
+
+def test_dispatch_gate_and_status_case():
+    tables, job_id, sends = fresh(2)
+    worker.BULK_DISPATCH_APPROVED = False
+    check("error" in run(chunk_messages(job_id, 2)[0]) and not sends, "unapproved dispatch sends nothing")
+    check(all(r["status"] == "pending" for r in tables[RECIPIENTS].items.values()), "unapproved dispatch claims nothing")
+    check(worker.BULK_DISPATCH_APPROVED is False and os.environ.get("BULK_DISPATCH_APPROVED") is None,
+          "gate defaults off")
+    worker.BULK_DISPATCH_APPROVED = True
+    tables, job_id, sends = fresh(2, status="IN_PROGRESS", recipient_status="PENDING")
+    run(chunk_messages(job_id, 2)[0])
+    check(len(sends) == 2 and all(r["status"] == "sent" for r in tables[RECIPIENTS].items.values()),
+          "uppercase legacy job and rows are processed and rewritten lowercase")
+    check(bulk_jobs.norm(" PENDING ") == "pending", "norm lowercases")
 
 def test_report_failure_and_terminal_delete():
     tables, job_id, sends = fresh(2)
@@ -547,7 +581,7 @@ def test_bulk_scheduling_and_duplicate_recipient_guard():
 
 
 def main() -> int:
-    for test in (test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
+    for test in (test_report_privacy_and_cancel_failure, test_dispatch_gate_and_status_case, test_chunks_send_once, test_paused_and_cancelled_send_nothing, test_cancel_then_report,
                  test_resume_only_pending, test_legacy_uppercase_rows,
                  test_message_without_chunk_falls_back, test_missing_index_fails_closed, test_create_stats,
                  test_race_and_retry_fail_closed, test_report_failure_and_terminal_delete,
