@@ -1129,6 +1129,52 @@ def _email_page(table, params, contract):
             'coverage': 'partial' if cursor else 'complete', 'nextCursor': cursor}
 
 
+def _bsuid_page(table, params, contract):
+    """Use the bsuid GSI for discovery only. Recheck current visibility on the base table.
+
+    Meta business-scoped user ids are case-sensitive (for example `US.<digits>`), so the
+    value is matched exactly as typed and is never lower-cased.
+    """
+    if params.get('exact') != 'bsuid':
+        raise ValueError('Unsupported exact contact lookup')
+    contract.contact_search_parameters({k: v for k, v in params.items() if k not in ('exact', 'cursor')})
+    query = params['q'].strip()
+    if not re.fullmatch(r'[A-Za-z]{2}\.[A-Za-z0-9_-]{6,100}', query):
+        raise ValueError('Expected a complete BSUID')
+    limit = int(params.get('limit', contract.MAX_RESULTS))
+    domain = 'contact:exact:bsuid'
+    args = dict(IndexName='bsuid-index', Limit=limit, ProjectionExpression='#id',
+                ExpressionAttributeNames={'#id': 'id', '#bsuid': 'bsuid'},
+                KeyConditionExpression='#bsuid = :bsuid', ExpressionAttributeValues={':bsuid': query})
+    if 'cursor' in params:
+        if not params['cursor']:
+            raise ValueError('Invalid continuation')
+        args['ExclusiveStartKey'] = {'id': contract._cursor(domain, query, raw=params['cursor']), 'bsuid': query}
+    page = table.query(**args)
+    fields = contract.CONTACT_DISPLAY_FIELDS + ('bsuid', 'deletedAt', 'mergeState', ARCHIVED_AT_ATTRIBUTE)
+    names = {f'#f{i}': name for i, name in enumerate(dict.fromkeys(fields))}
+    records = []
+    for candidate in page.get('Items', []):
+        uid = candidate.get('id')
+        if not isinstance(uid, str) or not uid:
+            raise RuntimeError('Missing contact index key')
+        row = table.get_item(Key={'id': uid}, ConsistentRead=True,
+                             ExpressionAttributeNames=names, ProjectionExpression=', '.join(names)).get('Item')
+        if (not row or row.get('id') != uid or row.get('bsuid') != query
+                or row.get('deletedAt') is not None or row.get(ARCHIVED_AT_ATTRIBUTE) is not None
+                or row.get('mergeState') == MERGE_COMPLETE):
+            continue
+        records.extend(contract.contact_exact_result(row)['records'])
+    cursor = None
+    if page.get('LastEvaluatedKey'):
+        key = page['LastEvaluatedKey']
+        if key.get('bsuid') != query or not isinstance(key.get('id'), str) or not key['id']:
+            raise RuntimeError('Unexpected bsuid index continuation')
+        cursor = contract._cursor(domain, query, key=key['id'])
+    return {'searchContract': contract.MODE, 'records': records, 'count': len(records),
+            'coverage': 'partial' if cursor else 'complete', 'nextCursor': cursor}
+
+
 def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[str, Any]:
     """Search contacts, with an indexed exact-phone fast path.
 
@@ -1143,7 +1189,8 @@ def _search(params: Dict[str, str], request_id: str, origin: str = '') -> Dict[s
         from lambda_utils import staff_record_search
         try:
             if 'exact' in params:
-                page = _email_page(dynamodb.Table(CONTACTS_TABLE), params, staff_record_search)
+                lookup = _bsuid_page if params.get('exact') == 'bsuid' else _email_page
+                page = lookup(dynamodb.Table(CONTACTS_TABLE), params, staff_record_search)
                 return cors_response(200, page, origin)
             _, limit, cursor = staff_record_search.contact_search_parameters(params)
         except ValueError:

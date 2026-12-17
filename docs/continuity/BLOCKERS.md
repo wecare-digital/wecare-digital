@@ -148,3 +148,8 @@ Where this section disagrees with earlier text in this directory, this section i
 Support plan, Kiro tier, release batching, Bahrain (me-south-1 stays account-level DISABLED unless the owner decides otherwise), Apollo/KMS, vault lock mode (governance to compliance, irreversible), Amplify auto-branch, test identities and recipients, retired workspace stack.
 ### Blocked acceptance (needs approved identities or fixtures; none claimed done)
 Staff and customer login with MFA/OTP, Vault, CRM isolation, catalogue, bulk-job lifecycle (worker `SEND_MODE=LIVE`), WhatsApp and Flows, RCS, SES, voice, mobile, analytics, AI/WebMCP, Cloud Run weather.
+
+
+### 17 Dec 2026 — indexed staff search audit (source-only)
+
+Contacts now resolve a complete Meta BSUID through the active `bsuid-index` (exact, case-sensitive, discovery only; base-row recheck of active status as for email). Verified live with DescribeTable: every other searchable field that has an active GSI (order shortId/customerPhone, submission submissionNumber/orderId/phone, invoice referenceId, contact email/phone) was already an indexed exact lookup. Remaining scans are free-text/substring and fields with no GSI: order orderNumber/customerName, submission requestId/referenceId/customerName/subject, invoice invoiceNumber/customerName/customerEmail/customerPhone/paymentId, contact name/username/tags/customerUuid, link title/originalUrl/shortUrl. Invoice search is in the payment function and was not changed. No index, table or IAM change.
