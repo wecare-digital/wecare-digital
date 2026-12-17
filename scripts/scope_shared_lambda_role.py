@@ -56,7 +56,8 @@ FUNCTION_ARN = f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:"
 #: Every secret a function under the role reads. Secret ARNs end in `-` + 6 random characters.
 SECRETS = (
     "wecare/meta-system-user-token", "wecare/flow-private-key", "wecare/agent-connector-token",
-    "wecare/razorpay/api", "wecare/razorpay-webhook", "wecare/sinch/rcs",
+    "wecare/razorpay/api", "wecare/razorpay-webhook", "wecare/openai-conversions-api",
+    "wecare/sinch/rcs",
     "wecare/seo/google-oauth", "wecare/google/cloud", "wecare/google/ads", "wecare/bing/api",
     "wecare/plivo/api", "wecare/plivo-answer",
 )

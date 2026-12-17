@@ -546,6 +546,36 @@ class RouteAuditContract(unittest.TestCase):
         self.assertEqual(fields, {"blockAction", "phoneNumberId"})
         for extra in ("action", "isTypingIndicator", "contactId", "content", "target"):
             self.assertFalse({"blockAction", "phoneNumberId", extra} <= fields, extra)
+    def test_bare_block_list_is_read_only_and_reachable(self):
+        import json
+        from unittest.mock import Mock
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "amplify/functions/messaging/outbound-whatsapp/handler.py").read_text()
+        tree = ast.parse(source)
+        names = {"_SEND_FIELDS", "_LIST_ONLY_FIELDS"}
+        nodes = [n for n in tree.body if (isinstance(n, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id in names for t in n.targets)) or
+            (isinstance(n, ast.FunctionDef) and n.name == "handler")]
+        provider = Mock(return_value={"data": []})
+        auth = Mock(side_effect=lambda event, required_role=None: None if required_role is None
+                    else {"statusCode": 403, "body": "forbidden"})
+        ns = {"Dict": Dict, "Any": Any, "json": json, "logger": Mock(), "SEND_MODE": "TEST",
+              "PHONE_NUMBER_ID_1": "sender-fixture", "extract_origin": lambda e: "",
+              "cors_headers": lambda o: {}, "require_auth": auth, "_block_users_api": provider,
+              "_error_response": lambda status, *args: {"statusCode": status, "body": args[0]}}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "<bare-list-fixture>", "exec"), ns)
+        run = lambda body: ns["handler"]({"body": json.dumps(body)}, None)
+        self.assertEqual(run({"blockAction": "list"})["statusCode"], 200)
+        provider.assert_called_once_with("sender-fixture", [], "list")
+        auth.assert_called_once_with({"body": json.dumps({"blockAction": "list"})}, required_role=None)
+        for extra in ({"action": "getUploadUrl"}, {"isTypingIndicator": True}, {"contactId": "fixture"}):
+            self.assertEqual(run({"blockAction": "list", **extra})["statusCode"], 403)
+        self.assertEqual(provider.call_count, 1)
+        provider.side_effect = RuntimeError("private fixture error")
+        failure = run({"blockAction": "list", "phoneNumberId": "sender-fixture"})
+        self.assertEqual(failure["statusCode"], 502)
+        self.assertNotIn("private fixture error", str(failure))
+
     def test_gate_requires_real_coverage(self):
         self.assertEqual(audit_exit_code([], ["dangling"], [], True, False), 1)
         self.assertEqual(audit_exit_code([], [], ["unresolved"], True, False), 0)
