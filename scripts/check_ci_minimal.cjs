@@ -16,8 +16,11 @@ if (fs.existsSync(workflowDir)) {
   const ci = read('.github/workflows/ci.yml');
   const steps = [...ci.matchAll(/^\s+- (?:name|uses): (.+)$/gm)].map(m => m[1].trim());
   assert.deepEqual(steps, [
-    'actions/checkout@v7', 'Check tested revision', 'Plan PR checks',
-    'actions/setup-node@v7', 'Install dependencies', 'actions/setup-python@v7',
+    'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1',
+    'Check tested revision', 'Plan PR checks',
+    'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0',
+    'Install dependencies',
+    'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0',
     'Install Python dependencies', 'Run PR checks',
   ], 'CI must validate the exact revision and run the scoped policy');
   assert.match(ci, /name: Public release regression checks/);
