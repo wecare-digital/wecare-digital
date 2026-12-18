@@ -147,7 +147,7 @@
           "ImagePullCredentialsType": "CODEBUILD",
           "PrivilegedMode": false
         },
-        "TimeoutInMinutes": 15,
+        "TimeoutInMinutes": 30,
         "QueuedTimeoutInMinutes": 5,
         "ConcurrentBuildLimit": 1,
         "LogsConfig": {
