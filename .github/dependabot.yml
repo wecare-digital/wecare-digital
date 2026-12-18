@@ -20,7 +20,7 @@
 #   /requirements-ci.in + requirements-ci.txt      pip (pip-compile, hash-locked)
 #   /amplify/functions/operations/docs-scraper     requirements.txt + Dockerfile
 #   /gcp/vayulok-weather-insights                  Dockerfile
-#   /.github/workflows                             GitHub Actions (SHA-pinned)
+#   /.github/workflows                             GitHub Actions (major-tag pinned)
 #
 # Every same-repo PR auto-merges on open (.github/workflows/auto-merge.yml), so
 # each ecosystem below is grouped to keep it to about one PR per manifest a month.
@@ -134,8 +134,8 @@ updates:
 
   # GitHub Actions used by the workflows. Without this the action majors silently age;
   # they were four majors behind (checkout v4 vs v7) before this entry existed.
-  # Each action is pinned to a full commit SHA with its release tag as a trailing
-  # comment (`@<sha> # v7.0.1`); Dependabot updates the SHA and the comment together.
+  # The workflows pin each action to its major tag (`actions/checkout@v6`), not to a
+  # commit SHA; Dependabot opens a PR when a new major is released.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
