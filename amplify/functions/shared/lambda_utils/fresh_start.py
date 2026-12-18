@@ -58,6 +58,11 @@ COMMERCE_TABLES = (
     "ServiceRequestsTable", "CommerceKeys", "CartTable",
 )
 
+#: Commerce tables that are not financial evidence but are still never deleted by fresh start
+#: (grants, vault files, service requests, carts). Unpaid rows here stay whole; the contacts
+#: they reference are protected so a kept row never points at a deleted customer.
+KEPT_COMMERCE_TABLES = ("DownloadGrantsTable", "SecureFilesTable", "ServiceRequestsTable", "CartTable")
+
 #: Customer and conversation tables. A row stays only if it carries a protected identifier.
 CUSTOMER_TABLES = (
     "ContactsTable", "IdentityClaimsTable", "CustomerSessionsTable", "MessagesTable",
@@ -108,6 +113,8 @@ ID_FIELDS = (
     "checkoutCustomerId", "customerUuid", "requestId", "sourceGrantId",
 )
 PHONE_FIELDS = ("customerPhone", "phone", "waId", "phoneNumber")
+#: Attributes of a kept commerce row that can point at a contact.
+COMMERCE_CONTACT_REF_FIELDS = ("contactId", "customerId", "checkoutCustomerId", "customerUuid", "bsuid")
 CONTACT_ID_FIELDS = ("id", "contactId", "checkoutCustomerId", "customerUuid", "bsuid")
 
 #: Never deleted whatever they reference: settlements are account payouts, and number
@@ -288,6 +295,14 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
                 if ref:
                     paid_refs.add(str(ref))
 
+    # 1b. Kept (unpaid) grant/file/request/cart rows: protect the contacts they reference.
+    # Only contact-reference tokens are added, and only from these four tables, so an unpaid
+    # row cannot widen protection of unrelated commerce rows. Ids are still grown below from
+    # the protected contacts, which keeps their conversation rows.
+    contact_refs: Set[str] = set()
+    for table in KEPT_COMMERCE_TABLES:
+        for row in rows.get(table, []):
+            contact_refs |= _row_tokens(row, COMMERCE_CONTACT_REF_FIELDS)
     # 2+3. Grow over commerce and contact rows until nothing new appears.
     # Monotonic finite closure: do not stop at an arbitrary depth.
     while True:
@@ -302,7 +317,8 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
         for i, row in enumerate(rows["ContactsTable"]):
             if i in protected["ContactsTable"]:
                 continue
-            if tokens and _mentions(raws["ContactsTable"][i], tokens):
+            if (tokens and _mentions(raws["ContactsTable"][i], tokens)) or (
+                    contact_refs and _mentions(raws["ContactsTable"][i], contact_refs)):
                 protected["ContactsTable"].add(i)
                 tokens |= _row_tokens(row, CONTACT_ID_FIELDS)
         if len(tokens) == before:
@@ -320,7 +336,8 @@ def build_plan(store: Store, *, extra_keep_phones: Iterable[str] = (),
         kept = 0
         for i, row in enumerate(rows[table]):
             raw = raws[table][i]
-            keep = (i in protected[table] or _always_keep(table, row, raw)
+            # Never delete from a COMMERCE_TABLES table: every commerce row is kept.
+            keep = (table in COMMERCE_TABLES or i in protected[table] or _always_keep(table, row, raw)
                     or (bool(tokens) and _mentions(raw, tokens)))
             if keep:
                 kept += 1
