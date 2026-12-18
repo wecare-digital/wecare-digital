@@ -38,6 +38,12 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(dev-deps)"
+    # Capacitor majors move every @capacitor/* package and the native android/ios
+    # projects together and need a local native build, so they are not bumped one
+    # package at a time (#3492 left the CLI on 9 with the runtime on 8).
+    ignore:
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         applies-to: version-updates
@@ -118,6 +124,11 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 2
+    # Stay on the pinned Python 3.12 base: scan-allowlist.json is keyed to the
+    # pinned base image digest, and a Python minor change needs a Playwright build test.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "chore(docker)"
 
