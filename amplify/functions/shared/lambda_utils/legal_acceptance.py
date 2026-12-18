@@ -12,6 +12,7 @@ a way that needs fresh acceptance. Every customer is then asked again at their n
 """
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any, Dict, Mapping, Optional
 
 #: Contact-row attribute holding the latest acceptance. A map, so one write replaces it whole.
@@ -69,6 +70,23 @@ def validate_confirmations(confirmations: Any) -> None:
         raise StaleOrInvalidVersion("CONFIRMATIONS_INVALID")
 
 
+def epoch_seconds(value: Any) -> Optional[int]:
+    """A positive whole-second timestamp as `int`, or None.
+
+    boto3's DynamoDB resource returns every stored number as `decimal.Decimal`, so a value this
+    module wrote as `int` comes back as `Decimal`. Accept both (never `bool`), and only integral
+    values, so a row read from the table is judged exactly like the record that was written.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if value > 0 else None
+    if isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value():
+        number = int(value)
+        return number if number > 0 else None
+    return None
+
+
 def is_current(row: Optional[Mapping[str, Any]]) -> bool:
     """True when the stored acceptance covers every document at its current version."""
     stored = (row or {}).get(ATTRIBUTE)
@@ -81,7 +99,7 @@ def is_current(row: Optional[Mapping[str, Any]]) -> bool:
         entry = documents.get(doc_id)
         if not isinstance(entry, Mapping) or entry.get("version") != version:
             return False
-        if not isinstance(entry.get("acceptedAt"), int) or entry["acceptedAt"] <= 0:
+        if epoch_seconds(entry.get("acceptedAt")) is None:
             return False
     owner = stored.get("customerId")
     if not owner:

@@ -363,3 +363,23 @@ def test_contact_owned_by_another_customer_cannot_be_accepted(handler, monkeypat
     table, _ = _setup(handler, monkeypatch, None)  # ownership lookup finds no row for this identity
     status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
     assert status == 409 and body["error"] == "PROFILE_REQUIRED" and table.updates == []
+
+
+# --- Rows read back through boto3 carry Decimal numbers (18 Dec 2026 checkout outage) --------
+def test_is_current_accepts_decimal_timestamps_as_read_from_dynamodb():
+    from decimal import Decimal
+    from lambda_utils import legal_acceptance as la
+    row = {"checkoutCustomerId": "c1", la.ATTRIBUTE: {
+        "customerId": "c1", "acceptedAt": Decimal(1797601061),
+        "documents": {d: {"version": v, "acceptedAt": Decimal(1797601061)}
+                      for d, v in la.LEGAL_DOCUMENTS.items()}}}
+    assert la.is_current(row) is True
+
+
+def test_epoch_seconds_rejects_non_integral_bool_and_non_positive():
+    from decimal import Decimal
+    from lambda_utils import legal_acceptance as la
+    assert la.epoch_seconds(Decimal("1797601061")) == 1797601061
+    assert la.epoch_seconds(1797601061) == 1797601061
+    for bad in (True, False, 0, -5, Decimal("0"), Decimal("1.5"), Decimal("NaN"), "1797601061", None, 1.0):
+        assert la.epoch_seconds(bad) is None
