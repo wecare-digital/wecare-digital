@@ -89,6 +89,8 @@ def role_policy(secret_arn: str, key_arn: str) -> dict:
             {"Effect": "Allow", "Action": ["translate:ListLanguages", "translate:TranslateText", "comprehend:DetectDominantLanguage"], "Resource": "*"},
             {"Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:PutItem"],
              "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/{TABLE_NAME}"},
+            {"Sid": "DailyCapCounters", "Effect": "Allow", "Action": "dynamodb:UpdateItem",
+             "Resource": f"arn:aws:dynamodb:{REGION}:{ACCOUNT}:table/stack-wecare-digital-RateLimitTable"},
             {"Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": secret_arn},
             {"Effect": "Allow", "Action": "kms:Decrypt", "Resource": key_arn,
              "Condition": {"StringEquals": {
