@@ -1414,10 +1414,10 @@ export interface Appointment {
 
 
 // ============================================================================
-// SEHAT APPOINTMENTS API
+// AROGYA YATRA APPOINTMENTS API
 // ============================================================================
 
-export interface SehatAppointment {
+export interface ArogyaYatraAppointment {
   slotId: string;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm

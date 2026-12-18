@@ -1,5 +1,5 @@
 """
-Sehat Appointment Flow — appointment booking with qualified professionals.
+Arogya Yatra Appointment Flow — appointment booking with qualified professionals.
 Screens: SLOT_FORM → REVIEW → CONFIRM (terminal)
 Saves ONE row to FlowSubmissionTable (flowCode WD_SEHAT) carrying the appointment fields.
 Legacy WD_RX rows remain readable through `lambda_utils.flow_records`.
@@ -50,7 +50,7 @@ def handle_slot_form(data: Dict, flow_token: str, request_id: str) -> Dict:
 
 
 def handle_review(data: Dict, flow_token: str, request_id: str) -> Dict:
-    """REVIEW → save Sehat appointment, return CONFIRM."""
+    """REVIEW → save Arogya Yatra appointment, return CONFIRM."""
     phone = require_session(flow_token, CAPABILITY).phone
     contact_id = find_contact_by_phone(phone)
     name = get_contact_name(contact_id)
@@ -58,12 +58,12 @@ def handle_review(data: Dict, flow_token: str, request_id: str) -> Dict:
     # recomputes the same id, and the conditional put inside record_completion refuses the
     # duplicate, so one completion is one Rx slot row.
     from lambda_utils import flow_completion as _fc
-    sehat_id = _fc.reference_for(
+    arogya_yatra_id = _fc.reference_for(
         _fc.completion_key(flow_token, 'REVIEW', data)[0], 'WD-SEHAT')
 
     # ONE row: the flow response IS the Rx slot booking, with no `ttl`.
     appointment_fields = {k: v for k, v in {
-        'sehatAppointmentId': sehat_id,
+        'sehatAppointmentId': arogya_yatra_id,
         'customerPhone': phone,
         'customerName': name,
         'slotType': data.get('slot_type', ''),
@@ -76,7 +76,7 @@ def handle_review(data: Dict, flow_token: str, request_id: str) -> Dict:
         flow_code=FLOW_CODE, flow_type='sehat_appointment', phone=phone,
         contact_id=contact_id, sender_name=name,
         form_data=data, flow_token=flow_token, request_id=request_id,
-        screen='REVIEW', submission_number=sehat_id, requires_payment=False, status='booked',
+        screen='REVIEW', submission_number=arogya_yatra_id, requires_payment=False, status='booked',
         extra=appointment_fields, ttl_seconds=0,
     )
 
@@ -85,7 +85,7 @@ def handle_review(data: Dict, flow_token: str, request_id: str) -> Dict:
     if result.should_fire_side_effects:
         try:
             from flows.common import send_simple_confirmation
-            send_simple_confirmation(phone, flow_token, 'Sehat Appointment', sehat_id,
+            send_simple_confirmation(phone, flow_token, 'Arogya Yatra Appointment', arogya_yatra_id,
                 f'*Type:* {data.get("slot_type", "")}\n*Date:* {data.get("slot_date", "")} at {data.get("slot_time", "")}')
         except Exception:
             pass
@@ -93,7 +93,7 @@ def handle_review(data: Dict, flow_token: str, request_id: str) -> Dict:
     return {
         'screen': 'CONFIRM',
         'data': {
-            'sehat_appointment_id': sehat_id,
+            'sehat_appointment_id': arogya_yatra_id,
             'message': f'Your {data.get("slot_type", "appointment")} on {data.get("slot_date", "")} at {data.get("slot_time", "")} has been booked. We will confirm shortly.',
         }
     }

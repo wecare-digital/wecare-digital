@@ -1,4 +1,4 @@
-"""Reviews, appointments, Sehat appointments, enterprise cases and amendments are flow responses.
+"""Reviews, appointments, Arogya Yatra appointments, enterprise cases and amendments are flow responses.
 
 Each used to be stored twice. The WhatsApp Flow that collected it wrote a row to its own
 table (ReviewTable, AppointmentTable, SehatAppointment legacy rows, EnterpriseAssistTable) and a second row to
@@ -12,7 +12,7 @@ They are now ONE row in FlowSubmissionTable, told apart by `flowCode`:
     ----------------  -----------------  --------------  -------------
     review            F002, WD_REV, WD_IDEA reviewId        WD-REV-
     appointment       WD_APPT            appointmentId   WD-APT-
-    Sehat appointment WD_SEHAT, WD_RX     sehatAppointmentId WD-SEHAT-
+    Arogya Yatra appt WD_SEHAT, WD_RX     sehatAppointmentId WD-SEHAT-
     enterprise case   WD_ENT             caseId          WD-ENT-
     amendment         WD_AMEND           amendmentId     WD-AMD-
 
@@ -69,13 +69,13 @@ class Kind:
 REVIEW = Kind('review', ('WD-F002-LEAVE-REVIEW', 'WD_IDEA', 'WD_REV'), 'reviewId', 'WD-REV-', 'feedback', 'submitted')
 APPOINTMENT = Kind('appointment', ('WD_APPT',), 'appointmentId', 'WD-APT-', 'booking',
                    'scheduled')
-SEHAT_APPOINTMENT = Kind('sehat_appointment', ('WD_SEHAT', 'WD_RX'), 'sehatAppointmentId', 'WD-SEHAT-', 'sehat_appointment', 'available')
+AROGYA_YATRA_APPOINTMENT = Kind('sehat_appointment', ('WD_SEHAT', 'WD_RX'), 'sehatAppointmentId', 'WD-SEHAT-', 'sehat_appointment', 'available')
 ENTERPRISE_CASE = Kind('enterprise_case', ('WD_ENT',), 'caseId', 'WD-ENT-', 'enterprise',
                        'open')
 AMENDMENT = Kind('amendment', ('WD_AMEND',), 'amendmentId', 'WD-AMD-', 'amendment',
                  'submitted')
 
-KINDS: Tuple[Kind, ...] = (REVIEW, APPOINTMENT, SEHAT_APPOINTMENT, ENTERPRISE_CASE, AMENDMENT)
+KINDS: Tuple[Kind, ...] = (REVIEW, APPOINTMENT, AROGYA_YATRA_APPOINTMENT, ENTERPRISE_CASE, AMENDMENT)
 
 #: Appointment statuses that are still waiting for the slot to happen. WhatsApp bookings
 #: write `booked` and staff bookings `scheduled`; both mean the same state.
@@ -338,8 +338,8 @@ APPOINTMENT_UPDATE_FIELDS = ('status', 'notes', 'adminNotes', 'assignedTo', 'loc
                              'slotDate', 'slotTime')
 
 
-def sehat_appointment_view(row: Mapping[str, Any]) -> Dict[str, Any]:
-    item = with_id(SEHAT_APPOINTMENT, row)
+def arogya_yatra_appointment_view(row: Mapping[str, Any]) -> Dict[str, Any]:
+    item = with_id(AROGYA_YATRA_APPOINTMENT, row)
     item['slotId'] = item.get('sehatAppointmentId') or item.get('rxSlotId') or item.get('slotId', '')
     item['date'] = item.get('slotDate', '')
     item['time'] = item.get('slotTime', '')
@@ -349,18 +349,18 @@ def sehat_appointment_view(row: Mapping[str, Any]) -> Dict[str, Any]:
     return item
 
 
-def list_sehat_appointments(table: Any, params: Mapping[str, Any]) -> List[Dict[str, Any]]:
-    rows = list_rows(table, SEHAT_APPOINTMENT)
+def list_arogya_yatra_appointments(table: Any, params: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    rows = list_rows(table, AROGYA_YATRA_APPOINTMENT)
     status = params.get('status')
     if status:
         rows = [r for r in rows if r.get('status') == status]
     date = params.get('date')
     if date:
         rows = [r for r in rows if r.get('slotDate') == date]
-    return [sehat_appointment_view(r) for r in rows]
+    return [arogya_yatra_appointment_view(r) for r in rows]
 
 
-def sehat_appointment_fields(body: Mapping[str, Any]) -> Dict[str, Any]:
+def arogya_yatra_appointment_fields(body: Mapping[str, Any]) -> Dict[str, Any]:
     return {
         'customerPhone': body.get('patientPhone', body.get('customerPhone', '')),
         'customerName': body.get('patientName', body.get('customerName', '')),
@@ -373,7 +373,7 @@ def sehat_appointment_fields(body: Mapping[str, Any]) -> Dict[str, Any]:
     }
 
 
-SEHAT_APPOINTMENT_UPDATE_FIELDS = ('status', 'appointmentNotes', 'adminNotes', 'customerName',
+AROGYA_YATRA_APPOINTMENT_UPDATE_FIELDS = ('status', 'appointmentNotes', 'adminNotes', 'customerName',
                          'customerPhone')
 
 
