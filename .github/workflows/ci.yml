@@ -24,7 +24,7 @@ jobs:
       NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
     steps:
       # GitHub's synthetic merge commit, no secrets, no persisted credentials.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -40,7 +40,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 scripts/check_pr_contracts.py --base "$BASE_SHA" --plan
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -53,7 +53,7 @@ jobs:
           npm ci --prefer-offline --no-audit --no-fund
       # The Python release contracts import boto3 (source-only, no AWS calls or
       # credentials). Hash-pinned install from the compiled closure.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: steps.plan.outputs.needs_deps == 'true'
         with:
           python-version: '3.14'
