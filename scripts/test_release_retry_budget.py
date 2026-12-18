@@ -142,16 +142,35 @@ class RetryTests(unittest.TestCase):
         self.aws.builds = builds
         self.trigger.handler({"source": "reconcile"}, None)
     def test_reconcile_starts_missed_release_once_per_budget(self):
-        old = [{"id": "p:a", "buildStatus": "SUCCEEDED", "endTime": "2026-01-01T01:00:00"}]
+        old = [{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T00:50:00", "endTime": "2026-01-01T01:00:00"}]
         for _ in range(6):
             self._reconcile(old)
         self.assertEqual(len(self.aws.started), 3)
     def test_reconcile_skips_released_running_and_open_circuit(self):
-        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "endTime": "2026-01-01T03:00:00"}])
+        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00"}])
         self._reconcile([{"id": "p:b", "buildStatus": "IN_PROGRESS"}])
         failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         self._reconcile(failed)
         self._reconcile(failed)
+        self.assertEqual(self.aws.started, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+    def test_new_job_id_does_not_reset_reconcile_budget(self):
+        old = [{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T00:50:00",
+                "endTime": "2026-01-01T01:00:00"}]
+        for n in range(6):
+            self.aws.done = {"jobId": str(n), "status": "SUCCEED", "commitId": f"{n:040x}", "endTime": "2026-01-01T02:00:00"}
+            self.aws.builds = old
+            self.trigger.handler({"source": "reconcile"}, None)
+        self.assertEqual(len(self.aws.started), 3)
+    def test_build_started_before_job_end_does_not_cover_it(self):
+        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T01:30:00",
+                          "endTime": "2026-01-01T03:00:00"}])
+        self.assertEqual(len(self.aws.started), 1)
+    def test_open_circuit_blocks_daily_and_amplify_success_once_alert(self):
+        self.aws.builds = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        self.trigger.handler({"source": "schedule"}, None)
+        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                  "jobStatus": "SUCCEED", "jobId": "9"}}, None)
         self.assertEqual(self.aws.started, [])
         self.assertEqual(len(self.aws.alerts), 1)
     def test_build_limit_error_is_absorbed_not_raised(self):
