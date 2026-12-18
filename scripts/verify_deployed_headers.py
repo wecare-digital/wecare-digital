@@ -143,11 +143,40 @@ OTHER_REQUIRED = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "strict-transport-security": "max-age=31536000",
-    # The three enforced directives, in the order customHttp.yml writes them. None of
-    # them can break this site: there is no <object>/<embed> in the export, nothing
-    # sets <base>, and frame-ancestors mirrors X-Frame-Options: SAMEORIGIN.
-    "content-security-policy": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 }
+# The enforced CSP is a full policy (promoted from report-only after a browser pass). The floor
+# is a set of exact directive values that must stay at least as strict as the old three
+# (object-src, base-uri, frame-ancestors), checked by check_enforced_csp(); origin lists can
+# change without editing two files.
+CSP_REQUIRED_DIRECTIVES = {
+    "default-src": "'self'",
+    "object-src": "'none'",
+    "base-uri": "'self'",
+    "frame-ancestors": "'self'",
+    "form-action": "'self'",
+}
+# Sources that would make a fetch directive effectively open.
+CSP_FORBIDDEN_SOURCES = ("*", "http:", "https:", "data:", "ws:", "wss:")
+CSP_CHECKED_FETCH = ("script-src", "frame-src", "connect-src", "worker-src", "object-src")
+def check_enforced_csp(value: str) -> list:
+    """Failures for an enforced Content-Security-Policy value (empty list = ok)."""
+    directives = {}
+    for part in value.split(";"):
+        tokens = part.split()
+        if tokens:
+            directives[tokens[0].lower()] = tokens[1:]
+    failures = []
+    for name, expected in CSP_REQUIRED_DIRECTIVES.items():
+        if " ".join(directives.get(name, [])) != expected:
+            failures.append(f"{name} must be exactly {expected}")
+    for name in CSP_CHECKED_FETCH:
+        for source in directives.get(name, []):
+            if source.lower() in CSP_FORBIDDEN_SOURCES:
+                failures.append(f"{name} must not allow bare {source}")
+    for name in ("script-src", "style-src", "connect-src", "frame-src", "img-src"):
+        if name not in directives:
+            failures.append(f"{name} is missing")
+    return failures
 
 # Declared in customHttp.yml and gated only by the declared-vs-live comparison, not by
 # the floor above: this is the report-only policy, whose whole point is that it will be
@@ -485,6 +514,13 @@ def main() -> int:
         else:
             print(f"    ok    {name}={actual}")
 
+    csp_live = headers.get("content-security-policy", "")
+    csp_failures = check_enforced_csp(csp_live) if csp_live else ["header absent from the response"]
+    for failure in csp_failures:
+        print(f"    FAIL  content-security-policy: {failure}")
+        failures.append("content-security-policy")
+    if not csp_failures:
+        print(f"    ok    content-security-policy enforced full policy ({len(csp_live)} chars)")
     # THE GENERAL GATE. Everything customHttp.yml declares must actually be on the
     # response. This is the check that catches a header which looks configured and is
     # not - the failure that let an undeployed CSP sit in amplify.yml unnoticed,
