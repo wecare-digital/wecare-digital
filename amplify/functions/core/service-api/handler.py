@@ -1713,20 +1713,20 @@ def _update_appointment(apt_id: str, body: Dict) -> Dict:
     return _update_record(flow_records.APPOINTMENT, apt_id, updates)
 
 
-def _list_sehat_appointments(params: Dict) -> Dict:
-    items = flow_records.list_sehat_appointments(_flow_table(), params)
+def _list_arogya_yatra_appointments(params: Dict) -> Dict:
+    items = flow_records.list_arogya_yatra_appointments(_flow_table(), params)
     return _resp(200, {'slots': items, 'count': len(items)})
 
 
-def _create_sehat_appointment(body: Dict) -> Dict:
-    fields = flow_records.sehat_appointment_fields(body)
-    return _create_record(flow_records.SEHAT_APPOINTMENT, body, fields, fields['customerPhone'],
-                          flow_records.sehat_appointment_view, status=body.get('status') or 'available')
+def _create_arogya_yatra_appointment(body: Dict) -> Dict:
+    fields = flow_records.arogya_yatra_appointment_fields(body)
+    return _create_record(flow_records.AROGYA_YATRA_APPOINTMENT, body, fields, fields['customerPhone'],
+                          flow_records.arogya_yatra_appointment_view, status=body.get('status') or 'available')
 
 
-def _update_sehat_appointment(slot_id: str, body: Dict) -> Dict:
-    updates = {f: body[f] for f in flow_records.SEHAT_APPOINTMENT_UPDATE_FIELDS if f in body}
-    return _update_record(flow_records.SEHAT_APPOINTMENT, slot_id, updates)
+def _update_arogya_yatra_appointment(slot_id: str, body: Dict) -> Dict:
+    updates = {f: body[f] for f in flow_records.AROGYA_YATRA_APPOINTMENT_UPDATE_FIELDS if f in body}
+    return _update_record(flow_records.AROGYA_YATRA_APPOINTMENT, slot_id, updates)
 
 
 def _list_enterprise_cases(params: Dict) -> Dict:
@@ -2012,12 +2012,12 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         elif '/sehat-appointments/' in path:
             slot_id = _extract_path_param(path, 'sehat-appointments')
             if method in ('PUT', 'PATCH'):
-                return _update_sehat_appointment(slot_id, body)
+                return _update_arogya_yatra_appointment(slot_id, body)
         elif '/sehat-appointments' in path:
             if method == 'GET':
-                return _list_sehat_appointments(params)
+                return _list_arogya_yatra_appointments(params)
             elif method == 'POST':
-                return _create_sehat_appointment(body)
+                return _create_arogya_yatra_appointment(body)
 
         # ── ENTERPRISE ASSIST ──
         elif '/enterprise-assist/' in path:

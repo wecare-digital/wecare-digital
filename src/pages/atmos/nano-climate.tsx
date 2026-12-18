@@ -106,7 +106,7 @@ const NanoClimatePage: React.FC = () => {
           entry in PUBLIC_PAGE_META in _app.tsx.
           Pollen is listed only as "where available": the Forecast tab renders it when the Pollen API
           returns data for the place and a neutral message otherwise. Heatmap is not listed -
-          docs/grahak-os-handoff.md records that neither has an endpoint wired, and a meta
+          docs/hilos-handoff.md records that neither has an endpoint wired, and a meta
           description is the wrong place to promise an unbuilt feature. Solar is left out on
           the same caution. Add them here when they are real. */}
       <MetaCatalogView

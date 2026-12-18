@@ -73,7 +73,7 @@ export type ColorSwatch = { token: string; hex: string };
 /**
  * The palette, derived from `colors` rather than retyped: a second list would drift from the
  * tokens the rest of the app draws with, and no new hex may be introduced here
- * (grahak-os-design.md). The `rgba()` entries are skipped because a colour input cannot carry
+ * (hilos-design.md). The `rgba()` entries are skipped because a colour input cannot carry
  * alpha, and duplicate hexes are collapsed to their first token so two radios cannot report
  * `aria-checked` for one value.
  */

@@ -348,7 +348,7 @@ input[type="range"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
 /* THE TRACK AND THE THUMB, declared twice because the two engines name them differently and
    neither understands the other's pseudo-element. Blink first.
 
-   THE THUMB IS LIME, and that is not a contradiction of the lime rule. grahak-os-design.md
+   THE THUMB IS LIME, and that is not a contradiction of the lime rule. hilos-design.md
    assigns lime to our own surfaces at full voice and reserves it for the ACTIONABLE thing; a
    slider thumb is the thing you drag, unlike a scrollbar thumb, which is why the scrollbar got
    a green that is not lime and this gets lime. The 2px --accent border is what supplies the
