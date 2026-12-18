@@ -6,7 +6,7 @@
         "appID": "TEAM_ID.wecare.digital",
         "paths": [
           "/workspace/*",
-          "/relay-os",
+          "/sutra",
           "/r/*",
           "/"
         ]

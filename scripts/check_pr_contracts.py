@@ -68,7 +68,7 @@ PRODUCT_PATHS = {
     "public-product": (
         "src/pages/aastha/", "src/pages/dastavez/", "src/pages/elsewhere/",
         "src/pages/hunar/", "src/pages/niji-setu/", "src/pages/anew.tsx",
-        "src/pages/expo-week.tsx", "src/pages/relay-os/", "src/pages/udyam-bids.tsx",
+        "src/pages/expo-week.tsx", "src/pages/sutra/", "src/pages/udyam-bids.tsx",
         "src/pages/get-kosh.tsx",
     ),
 }

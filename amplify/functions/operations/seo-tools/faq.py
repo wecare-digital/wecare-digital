@@ -28,7 +28,7 @@ invent prepTime or aggregateRating; a fabricated aggregateRating was removed fro
 once. Publishing an unreviewed FAQ would be the same defect with more words.
 
 WHAT IT IS WORTH, STATED HONESTLY. Google deprecated FAQ rich results on 2026-05-07 — the note
-in src/pages/grahak-os/index.tsx already records that date, and it is why FAQPage was removed
+in src/pages/sutra/index.tsx already records that date, and it is why FAQPage was removed
 from that page. So this buys NO Google rich result. FAQPage is still valid schema.org and is
 still read by LLMs and AI answer engines, which is the surface this is for. Nobody should read
 a ranking promise into it.

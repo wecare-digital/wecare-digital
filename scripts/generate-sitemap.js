@@ -29,7 +29,7 @@ const PUBLIC_EXACT = new Set( [
   '/elsewhere/arogya-yatra',
   '/blog',
   '/contact',
-  '/relay-os',
+  '/sutra',
   '/orders',
   '/privacy',
   '/terms',

@@ -13,7 +13,7 @@
 - History and Daylight. The page has one search and one tab set (Now, Forecast, History,
 - Details) that shows air and weather together; there is no Air/Weather mode. Its eyebrow and pill use the shared public hero styles.
  *
-- The hero is the shared RotatingHero, as on Relay OS, so the two pages animate identically:
+- The hero is the shared RotatingHero, as on Sutra, so the two pages animate identically:
 - measured width so the pill resizes instead of snapping, a pale tint with a
 - saturated dot of the same hue swapping with the word, and the same easing and
 - 2400ms interval. The four tint/dot pairs are reused verbatim from that page - no
@@ -30,7 +30,7 @@
 - there, which is what lets .vl-hero-visual below style it; lifting it into a variable
 - or a child component silently drops those rules.
  *
-- Every class is vl- prefixed, following pp- on the Relay OS page and ft- in the
+- Every class is vl- prefixed, following pp- on the Sutra page and ft- in the
 - Footer. The globally imported src/styles/*.css declares unscoped rules for generic
 - names, and styled-jsx does not shield a page from those.
  */

@@ -25,7 +25,7 @@ from lambda_utils.ecommerce import (
 # convenience, final total. Values supplied by the WECARE.DIGITAL owner.
 # Contribute's base is a breakdown of its unchanged Rs300 catalog gross target.
 APPROVED_PAIRS = [
-    ("Relay OS", 89900, 16182, 530, 4900, 2761, 497, 113710),
+    ("Sutra", 89900, 16182, 530, 4900, 2761, 497, 113710),
     ("Nano Climate", 29900, 5382, 176, 4900, 1000, 180, 41186),
     ("Arogya Yatra", 55000, 9900, 324, 4900, 1737, 313, 71526),
     ("Elsewhere · Visa", 89900, 16182, 530, 4900, 2761, 497, 113710),

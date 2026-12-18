@@ -18,9 +18,9 @@ for (const base of ['https://wecare.digital/', 'https://127.0.0.1:4173/']) {
       assert.equal(allowedCheckoutStatic(new URL(path, origin), origin), true, path);
     }
   });
-  test('exact Relay OS destination and route data only: '+base, () => {
-    for(const path of ['/relay-os/','/_next/data/qa/relay-os.json']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),true,path);
-    for(const path of ['/relay-os/private/','/_next/data/qa/relay-os/private.json','/api/ecommerce/customer-session','https://example.invalid/relay-os/']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),false,path);
+  test('exact Sutra destination and route data only: '+base, () => {
+    for(const path of ['/sutra/','/_next/data/qa/sutra.json']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),true,path);
+    for(const path of ['/sutra/private/','/_next/data/qa/sutra/private.json','/api/ecommerce/customer-session','https://example.invalid/sutra/']) assert.equal(allowedCheckoutStatic(new URL(path,origin),origin),false,path);
   });
   test('no new provider, API, staff CSS or arbitrary vendor access: ' + base, () => {
     for (const path of ['/vendor/global-workspace.css', '/vendor/global-workspace.'+'b'.repeat(64)+'.css', '/vendor/global-public.bad.css', '/fonts/unknown.woff2', '/vendor/amplify-ui.css', '/vendor/global-public.css.bak', '/vendor/unknown.css', '/api/ecommerce/checkout', '/auth/state', '/auth/step', 'https://checkout.razorpay.com/v1/checkout.js', 'https://example.test/vendor/global-public.css']) {

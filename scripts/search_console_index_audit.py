@@ -75,7 +75,7 @@ DEFAULT_PATHS = [
     "/blog/",                   # blog index page 1, the only page carrying the full Blog node
     "/post/moar-kali/",         # an individual article
     "/anew/",                   # a marketing route
-    "/relay-os/",               # current platform page
+    "/sutra/",               # current platform page
     "/contact/",                # ContactPage, the conversion route
     "/terms/",                  # a thin legal page, the most likely to be declined on merit
 ]

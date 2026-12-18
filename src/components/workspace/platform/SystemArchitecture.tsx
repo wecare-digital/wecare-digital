@@ -339,7 +339,7 @@ const FRONTEND_ROUTES: FrontendRoute[] = [
   { path: '/workspace/service?view=requests', label: 'Forms', backend: 'whatsapp-business-api', tables: 'FlowRegistry' },
   { path: '/workspace/service?view=requests', label: 'Customer Service Hub', backend: 'whatsapp-business-api, inbound-whatsapp-handler', tables: 'FlowRegistry, FlowSubmission, FlowLog, SubmitRequest' },
   { path: '/workspace/service?view=requests&action=faq', label: 'FAQ', backend: 'faq-handler', tables: 'SystemConfig' },
-  { path: '/relay-os', label: 'Relay OS', backend: '(public product page)', tables: '-' },
+  { path: '/sutra', label: 'Sutra', backend: '(public product page)', tables: '-' },
   { path: '/workspace/task', label: 'Task', backend: 'conversation-meta', tables: 'ConversationMetaTable' },
 ];
 

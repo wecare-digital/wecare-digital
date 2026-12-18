@@ -27,8 +27,8 @@ for (const [route, policy] of Object.entries(policies)) {
 }
 for (const route of ['/atmos/mattercount','/atmos/nano-climate','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
 for (const route of Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
-assert.deepEqual(policies['/relay-os'].rows.map(row => row.label), ['Third-party services'], 'Relay OS consultation only');
-assert.ok(policies['/relay-os'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
+assert.deepEqual(policies['/sutra'].rows.map(row => row.label), ['Third-party services'], 'Sutra consultation only');
+assert.ok(policies['/sutra'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
 // No product policy promises permanently uncharged access or implies that unavailable services can be purchased.
 const fixedFreeCopy = /\b(?:free of charge|without (?:charge|payment)|no payment is (?:required|offered|collected)|available free|reading articles is free|free use|free tool|free tracking|tracking itself is free)\b/i;
 for (const [route, policy] of Object.entries(policies)) assert.doesNotMatch(JSON.stringify(policy), fixedFreeCopy, route + ': no blanket free-access wording');
@@ -44,7 +44,7 @@ assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('con
 assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and error-document 404 exception');
 // Dedicated pages retain their specific policies. Canonical Shop-only pages use
 // the dynamic commerce policy; no alternate URL mapping survives.
-for (const route of ['/relay-os','/elsewhere/visa','/elsewhere/trip','/expo-week',
+for (const route of ['/sutra','/elsewhere/visa','/elsewhere/trip','/expo-week',
   '/dastavez/drafting','/dastavez/registration','/dastavez/legal-reference',
   '/aastha/vidhi','/aastha/samagri','/anew','/hunar/kaushal','/hunar/prastuti']) {
   assert.ok(policies[route]?.commerce, route + ': canonical paid product policy');

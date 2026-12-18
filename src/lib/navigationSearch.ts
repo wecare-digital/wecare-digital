@@ -175,7 +175,7 @@ export function rankBlogContent<T extends { title: string; excerpt?: string | nu
 export const NAV_DISCOVERY: Readonly<Record<string, readonly [string, string]>> = {
   Home: [ 'WECARE.DIGITAL home', 'होम मुख्य पृष्ठ হোম প্রধান পাতা' ],
   Shop: [ 'Browse products and services', 'दुकान खरीदारी দোকান কেনাকাটা' ],
-  'Relay OS': [ 'Customer messaging across channels', 'संदेश मैसेजिंग মেসেজ বার্তা' ],
+  'Sutra': [ 'Customer messaging across channels', 'संदेश मैसेजिंग মেসেজ বার্তা' ],
   'Nano Climate': [ 'Weather and air quality', 'मौसम हवा वायु प्रदूषण আবহাওয়া বায়ু দূষণ' ],
   'MatterCount': [ 'Environmental records', 'पर्यावरण लेखा পরিবেশ হিসাব' ],
   Visa: [ 'Visa guidance and travel documents', 'वीज़ा वीजा ভিসা' ],

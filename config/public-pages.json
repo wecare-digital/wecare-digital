@@ -71,9 +71,9 @@
       "description": "Check the status of an order, delivery, request or booking."
     },
     {
-      "path": "/relay-os",
+      "path": "/sutra",
       "group": "platform",
-      "name": "Relay OS",
+      "name": "Sutra",
       "description": "End-user messaging across WhatsApp, SMS, Email and Voice."
     },
     {

@@ -241,7 +241,7 @@ for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {
 const notFoundSource = fs.readFileSync(path.join(root, 'src/pages/404.tsx'), 'utf8');
 const fallbackEffect = notFoundSource.match(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\[\s*\]\s*\)/);
 const fallbackBody = (fallbackEffect?.[1] || '').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join(' ');
-if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' && !pathname.startsWith( '/shop/' ) ) window.location.replace( '/' );") {
+if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' && pathname !== '/relay-os' && !pathname.startsWith( '/shop/' ) ) window.location.replace( '/' );") {
   failures.push('Missing URL handoff must preserve the strict retired Elsewhere and missing Shop detail 404 exceptions');
 }
 const retiredFlightPath = '/elsewhere/air';
