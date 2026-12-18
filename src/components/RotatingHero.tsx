@@ -80,14 +80,14 @@ interface RotatingHeroProps {
   /**
    * Optional visual beside the copy. By default it is the right-hand hero column above
    * 1024px and stacks under the copy at 1024px and below. That breakpoint is a default, not a
-   * rule: /vayulok/ keeps its globe beside the copy down to 861px (see the end of this note).
+   * rule: /atmos/nano-climate/ keeps its globe beside the copy down to 861px (see the end of this note).
    *
    * The page's own styled-jsx still styles it. styled-jsx stamps its scope class at COMPILE
    * time on every lowercase element written inside the tree that holds the <style jsx>,
    * prop expressions included, so markup written inline in `visual={ ... }` keeps the page's
    * jsx-* class wherever this component renders it (verified in out/sutra/ and
-   * out/vayulok/: .hero-right and .vl-hero-visual carry their page's hash). A page can
-   * retune the split itself with `.<page-root> :global(.rh-split)`, as /vayulok/ does.
+   * out/atmos/nano-climate/: .hero-right and .vl-hero-visual carry their page's hash). A page can
+   * retune the split itself with `.<page-root> :global(.rh-split)`, as /atmos/nano-climate/ does.
    */
   visual?: React.ReactNode;
   /** Optional route-specific surface immediately after the hero block and before normal page content. */

@@ -59,7 +59,7 @@ def _normalize_numbers(value: Any) -> Any:
 
     cors_response serializes with json.dumps(..., default=str), which would turn a Decimal
     priceMinor into the STRING "9900" - and the workspace reads priceMinor back with a strict
-    `!== 9900`, so a stringified price fails the readback ("VayuLok ₹99.00 price readback
+    `!== 9900`, so a stringified price fails the readback ("Nano Climate ₹99.00 price readback
     failed") and every variant price reaches the UI as a string. Normalize here so prices are
     real numbers before the response is built.
     """

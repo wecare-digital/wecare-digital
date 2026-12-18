@@ -188,7 +188,7 @@ test('display prices match registered catalogue records; draft previews do not b
   }
   assert.equal(shopCardPrice('elsewhere-trip','ETR6M3K8'),'Price: ₹899.00');
   assert.equal(shopCardPrice('contribute','CNT5Q2M8'),'Total: ₹300.00');
-  assert.equal(shopCardPrice('vayulok','NCL8K4M2'),'Report price: ₹299.00');
+  assert.equal(shopCardPrice('atmos-nano-climate','NCL8K4M2'),'Report price: ₹299.00');
   assert.equal(shopCardPrice('shipments-track','SHT8M5P3'),'Free');
   assert.equal(shopCardPrice('niji-setu','NJS5K8Q3'),undefined);
   assert.equal(shopCardPrice('browse:/orders/',undefined),undefined);
