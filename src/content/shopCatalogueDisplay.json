@@ -25,57 +25,69 @@
   },
   {
     "slug": "atmos-mattercount",
-    "descriptionHtml": "Environmental records and sustainability support; existing four free tools remain free.",
+    "descriptionHtml": "Environmental records and sustainability support, offered as a paid service. The MatterCount tools stay free to use.",
     "priceMinor": 29900,
-    "status": "draft"
+    "status": "active"
+  },
+  {
+    "slug": "atmos-nano-climate",
+    "descriptionHtml": "Air and weather insights for Bharat: live air quality, weather, a 96-hour forecast and recent history for a chosen location. Nano Climate is free information. Air-quality and weather data may be delayed, estimated or third-party supplied. Use official sources for safety-critical decisions.",
+    "priceMinor": 29900,
+    "status": "active"
   },
   {
     "slug": "bharat-search-economy",
     "descriptionHtml": "Find official Indian economic indicators, monetary policy and fiscal publications.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-geography",
     "descriptionHtml": "Explore places, population, public administration, representatives, district products and tourism across Bharat.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-indices",
     "descriptionHtml": "Discover Indian market information, securities and exchange disclosures through authoritative sources.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-ip",
     "descriptionHtml": "Find patents, trademarks, designs and related intellectual property information at official sources.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-jan-suvidha",
     "descriptionHtml": "Discover public services, government departments and official information portals across Bharat.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-registry",
     "descriptionHtml": "Find official business, professional and institutional registers and verification services.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-statistics",
     "descriptionHtml": "Find authoritative national, state and sectoral statistical datasets and survey resources.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "bharat-search-yojana",
     "descriptionHtml": "Discover government schemes by topic and use official portals to check eligibility, benefits and applications.",
     "priceMinor": 4900,
-    "status": "draft"
+    "status": "active"
+  },
+  {
+    "slug": "case-submission",
+    "descriptionHtml": "Prepare and submit the material a case needs in an organised, trackable way. Case Submission helps organise and submit materials; acceptance and outcomes remain with the recipient.",
+    "priceMinor": 149900,
+    "status": "active"
   },
   {
     "slug": "contribute",
@@ -114,22 +126,28 @@
     "status": "active"
   },
   {
-    "slug": "elsewhere-flight",
-    "descriptionHtml": "Flight planning service fee; excludes fares and third-party bookings.",
-    "priceMinor": 89900,
-    "status": "draft"
+    "slug": "elsewhere-arogya-yatra",
+    "descriptionHtml": "Medical travel planning and appointments with qualified professionals.",
+    "priceMinor": 55000,
+    "status": "active"
   },
   {
     "slug": "elsewhere-cruise",
     "descriptionHtml": "Cruise planning service fee; excludes fares.",
     "priceMinor": 89900,
-    "status": "draft"
+    "status": "active"
+  },
+  {
+    "slug": "elsewhere-flight",
+    "descriptionHtml": "Flight planning service fee; excludes fares and third-party bookings.",
+    "priceMinor": 89900,
+    "status": "active"
   },
   {
     "slug": "elsewhere-rail",
     "descriptionHtml": "Rail planning service fee; excludes tickets.",
     "priceMinor": 49900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "elsewhere-trip",
@@ -150,27 +168,21 @@
     "status": "active"
   },
   {
-    "slug": "case-submission",
-    "descriptionHtml": "Prepare and submit the material a case needs in an organised, trackable way. Case Submission helps organise and submit materials; acceptance and outcomes remain with the recipient.",
-    "priceMinor": 149900,
-    "status": "active"
-  },
-  {
     "slug": "get-kosh",
-    "descriptionHtml": "Proposed service fee only, not stored value or card balance; draft until eligibility and scope approved.",
+    "descriptionHtml": "Service fee only, not stored value or a card balance.",
     "priceMinor": 29900,
-    "status": "draft"
-  },
-  {
-    "slug": "hilos",
-    "descriptionHtml": "Customer journeys and business workflows in one operating layer. Your purchase covers one Hilos consultation; deployment, integrations and third-party platform or messaging charges are separate unless included in writing.",
-    "priceMinor": 89900,
     "status": "active"
   },
   {
     "slug": "guided-resolution",
     "descriptionHtml": "Guided online resolution for a matter that needs a structured path, with preparation and coordination around the next steps. Outcomes are not guaranteed.",
     "priceMinor": 199900,
+    "status": "active"
+  },
+  {
+    "slug": "hilos",
+    "descriptionHtml": "Customer journeys and business workflows in one operating layer. Your purchase covers one Hilos consultation; deployment, integrations and third-party platform or messaging charges are separate unless included in writing.",
+    "priceMinor": 89900,
     "status": "active"
   },
   {
@@ -205,15 +217,15 @@
   },
   {
     "slug": "niji-setu-khata",
-    "descriptionHtml": "Invoice creation service, draft until launch.",
+    "descriptionHtml": "Invoice creation service.",
     "priceMinor": 29900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "niji-setu-parichay",
-    "descriptionHtml": "Digital profile service, draft until launch.",
+    "descriptionHtml": "Digital profile service.",
     "priceMinor": 9900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "paperwork",
@@ -234,12 +246,6 @@
     "status": "active"
   },
   {
-    "slug": "elsewhere-arogya-yatra",
-    "descriptionHtml": "Medical travel planning and appointments with qualified professionals.",
-    "priceMinor": 55000,
-    "status": "active"
-  },
-  {
     "slug": "shipments-track",
     "descriptionHtml": "Track what is on its way using the latest confirmed shipment status. Courier timing is not guaranteed.",
     "priceMinor": 0,
@@ -252,21 +258,21 @@
     "status": "active"
   },
   {
+    "slug": "subscribe",
+    "descriptionHtml": "",
+    "priceMinor": 2500,
+    "status": "active"
+  },
+  {
     "slug": "udyam-bids",
-    "descriptionHtml": "Tender discovery service, draft until launch.",
+    "descriptionHtml": "Tender discovery service.",
     "priceMinor": 29900,
-    "status": "draft"
+    "status": "active"
   },
   {
     "slug": "vault",
     "descriptionHtml": "Get a copy of a document held against your request. Vault access and retention follow the WECARE.DIGITAL Privacy Policy; storage is not indefinite.",
     "priceMinor": 4900,
-    "status": "active"
-  },
-  {
-    "slug": "atmos-nano-climate",
-    "descriptionHtml": "Air and weather insights for Bharat: live air quality, weather, a 96-hour forecast and recent history for a chosen location. Nano Climate is free information. Air-quality and weather data may be delayed, estimated or third-party supplied. Use official sources for safety-critical decisions.",
-    "priceMinor": 29900,
     "status": "active"
   }
 ]

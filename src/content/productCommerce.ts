@@ -151,6 +151,44 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Niji Setu masks personal numbers in supported calling arrangements. Availability depends on calling and telecom services.',
   },
+  'elsewhere-flight': {
+    shipping: 'Flight planning is supplied digitally under the agreed service scope. Tickets and other third-party bookings follow the airline\'s own arrangements.',
+    returns: 'The planning fee excludes fares. Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
+    refunds: 'Cancellation of the planning service may depend on work performed. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
+    disclaimer: 'The fee is for flight planning only and excludes fares and third-party bookings. No flight, fare or seat is guaranteed.',
+  },
+  'elsewhere-rail': {
+    shipping: 'Rail journey planning is supplied digitally under the agreed service scope. Tickets follow the operator\'s own arrangements.',
+    returns: 'The planning fee excludes tickets. Ticket changes and cancellations depend on the operator\'s fare rules and applicable passenger rights.',
+    refunds: 'Cancellation of the planning service may depend on work performed. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
+    disclaimer: 'The fee is for rail planning only and excludes tickets. No ticket, fare or seat is guaranteed.',
+  },
+  'elsewhere-cruise': {
+    shipping: 'Cruise planning is supplied digitally under the agreed service scope. Bookings follow the operator\'s own arrangements.',
+    returns: 'The planning fee excludes fares. Booking changes and cancellations depend on the operator\'s conditions and applicable passenger rights.',
+    refunds: 'Cancellation of the planning service may depend on work performed. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',
+    disclaimer: 'The fee is for cruise planning only and excludes fares. Itineraries, availability and prices are subject to operator confirmation.',
+  },
+  'niji-setu-parichay': {
+    shipping: 'The digital profile service is supplied digitally under the agreed service scope.',
+    returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
+    disclaimer: 'Share personal information only with the recipients you intend to see it.',
+  },
+  'niji-setu-khata': {
+    shipping: 'The invoice creation service is supplied digitally under the agreed service scope.',
+    returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
+    disclaimer: 'Invoice preparation is not tax or accounting advice. Verify invoice details and applicable tax requirements.',
+  },
+  'get-kosh': {
+    shipping: 'GetKosh is supplied under the agreed service scope. The fee is a service fee only.',
+    returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
+    disclaimer: 'The fee is a service fee only. It is not stored value or a card balance. Card issuance, activation, loading and payment services are not part of it.',
+  },
+  'udyam-bids': {
+    shipping: 'Tender discovery is supplied digitally under the agreed service scope.',
+    returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
+    disclaimer: 'Tender eligibility and award decisions are determined by the issuing authority. Tender outcomes are not guaranteed.',
+  },
   'submit-request': {
     shipping: 'Fulfilment follows the service scope, price and schedule agreed for the request.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',

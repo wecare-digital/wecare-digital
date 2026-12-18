@@ -20,16 +20,18 @@ const BREADCRUMB_TRAILS: Readonly<Record<string, readonly Crumb[]>> = {
   '/bharat-search/geography': [ HOME, here( 'Geography' ) ],
   '/bharat-search/statistics': [ HOME, here( 'Statistics' ) ],
   '/atmos/mattercount': [ HOME, here( 'MatterCount' ) ],
-  '/elsewhere/rail': [ HOME, here( 'Rail' ) ],
-  '/elsewhere/cruise': [ HOME, here( 'Cruise' ) ],
+  '/elsewhere/rail': [ HOME, SHOP, here( 'Rail' ) ],
+  '/elsewhere/cruise': [ HOME, SHOP, here( 'Cruise' ) ],
   // Product pages: Home / Shop / <Product>, matching what /shop/<slug>/ renders, so the trail
   // from the listing into a product is unbroken.
   '/expo-week': [ HOME, SHOP, here( 'Expo Week' ) ],
   '/anew': [ HOME, SHOP, here( 'Anew' ) ],
   '/hunar/kaushal': [ HOME, SHOP, here( 'Kaushal' ) ],
   '/hunar/prastuti': [ HOME, SHOP, here( 'Prastuti' ) ],
-  '/niji-setu/parichay': [ HOME, here( 'Parichay' ) ],
-  '/niji-setu/khata': [ HOME, here( 'Khata' ) ],
+  '/niji-setu/parichay': [ HOME, SHOP, here( 'Parichay' ) ],
+  '/get-kosh': [ HOME, SHOP, here( 'GetKosh' ) ],
+  '/udyam-bids': [ HOME, SHOP, here( 'UdyamBids' ) ],
+  '/niji-setu/khata': [ HOME, SHOP, here( 'Khata' ) ],
   // Product families have no page of their own (Header renders each as a label), so their
   // children sit directly under Shop. A parent crumb would have to link a URL that 404s.
   '/elsewhere/visa': [ HOME, SHOP, here( 'Visa' ) ],

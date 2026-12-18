@@ -25,8 +25,11 @@ for (const [route, policy] of Object.entries(policies)) {
     for (const link of row.links ?? []) assert.ok(link.label.trim() && /^(?:https:\/\/|mailto:one@wecare\.digital$|\/(?:terms|privacy)\/$)/.test(link.href), route + ': safe policy link');
   }
 }
-for (const route of ['/atmos/mattercount','/atmos/nano-climate','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
-for (const route of Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
+for (const route of ['/atmos/nano-climate','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
+// Owner decision 2026-12-18: the former drafts are live paid products, so each carries the canonical commerce policy.
+const paidFormerDrafts = ['/atmos/mattercount','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
+assert.equal(paidFormerDrafts.length, 16, 'sixteen former drafts');
+for (const route of paidFormerDrafts) assert.ok(policies[route].commerce === true && policies[route].delivery?.trim().length > 20, route + ': paid product commerce policy with delivery terms');
 assert.deepEqual(policies['/hilos'].rows.map(row => row.label), ['Third-party services'], 'Hilos consultation only');
 assert.ok(policies['/hilos'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
 // No product policy promises permanently uncharged access or implies that unavailable services can be purchased.
@@ -34,9 +37,12 @@ const fixedFreeCopy = /\b(?:free of charge|without (?:charge|payment)|no payment
 for (const [route, policy] of Object.entries(policies)) assert.doesNotMatch(JSON.stringify(policy), fixedFreeCopy, route + ': no blanket free-access wording');
 for (const file of ['src/content/publicPolicyDetails.ts','src/content/productCommerce.ts']) assert.doesNotMatch(read(file), fixedFreeCopy, file + ': no legacy free-access policy copy');
 const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
-const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/blog','/blog/topic/[topic]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
+const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/blog','/blog/topic/[topic]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
 for (const route of offeringRoutes) assert.match(policies[route].rows.map(row => row.text).join(' '), pricingDisclosure, route + ': disclose charges before authorisation');
-for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise']) assert.match(policies[route].rows.map(row => row.text).join(' '), /not currently available/i, route + ': preserve unavailable service status');
+// The seven standalone former drafts are purchasable now: no route may still describe itself as unavailable or planned.
+for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise']) assert.doesNotMatch(JSON.stringify(policies[route]), /not currently available|not yet available|draft until|until launch|planned|enquir/i, route + ': paid product copy must not describe an unavailable service');
+for (const route of ['/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise']) assert.match(JSON.stringify(policies[route]), /excludes (?:fares|tickets)/i, route + ': planning fee states what it excludes');
+assert.match(policies['/get-kosh'].rows.map(row => row.text).join(' '), /not stored value or a card balance/i, 'GetKosh fee is not stored value');
 assert.match(policies['/elsewhere/arogya-yatra'].rows[0].text, /does not confirm a hospital appointment or authorise a payment/i, 'Appointment enquiry does not authorise a charge');
 
 const ui = read('src/components/public/PolicyDetails.tsx');
@@ -46,7 +52,8 @@ assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'App
 // the dynamic commerce policy; no alternate URL mapping survives.
 for (const route of ['/hilos','/elsewhere/visa','/elsewhere/trip','/expo-week',
   '/dastavez/drafting','/dastavez/registration','/dastavez/legal-reference',
-  '/aastha/vidhi','/aastha/samagri','/anew','/hunar/kaushal','/hunar/prastuti']) {
+  '/aastha/vidhi','/aastha/samagri','/anew','/hunar/kaushal','/hunar/prastuti',
+  '/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/niji-setu/parichay','/niji-setu/khata','/get-kosh','/udyam-bids']) {
   assert.ok(policies[route]?.commerce, route + ': canonical paid product policy');
   assert.deepEqual(policyForPublicPath(route), policies[route]);
 }

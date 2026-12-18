@@ -211,6 +211,62 @@
       "slug": "atmos-nano-climate",
       "basePricePaise": 29900,
       "expressPaise": 4900
+    },
+    {
+      "productId": "native:atmos-mattercount",
+      "variantId": "MCT7Q4K2",
+      "slug": "atmos-mattercount",
+      "basePricePaise": 29900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:elsewhere-flight",
+      "variantId": "EFL8M3Q7",
+      "slug": "elsewhere-flight",
+      "basePricePaise": 89900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:elsewhere-rail",
+      "variantId": "ERL5K8Q2",
+      "slug": "elsewhere-rail",
+      "basePricePaise": 49900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:elsewhere-cruise",
+      "variantId": "ECR9Q4M6",
+      "slug": "elsewhere-cruise",
+      "basePricePaise": 89900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:niji-setu-parichay",
+      "variantId": "NJP7M4Q2",
+      "slug": "niji-setu-parichay",
+      "basePricePaise": 9900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:niji-setu-khata",
+      "variantId": "NJK6Q8M3",
+      "slug": "niji-setu-khata",
+      "basePricePaise": 29900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:udyam-bids",
+      "variantId": "UDB7K4Q9",
+      "slug": "udyam-bids",
+      "basePricePaise": 29900,
+      "expressPaise": 4900
+    },
+    {
+      "productId": "native:get-kosh",
+      "variantId": "GTK8M5Q2",
+      "slug": "get-kosh",
+      "basePricePaise": 29900,
+      "expressPaise": 4900
     }
   ],
   "qaExcluded": [

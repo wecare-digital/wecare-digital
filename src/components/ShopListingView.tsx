@@ -37,19 +37,11 @@ function shopCategory(listing: ShopListing) {
   if(href.startsWith('/orders/'))return 'Customer services';
   return 'Services';
 }
-// Existing public navigation destinations that do not
-// yet have a published commerce listing. Registered draft SKUs are display/search only;
-// never invent a SKU, imply booking/launch availability, or feed drafts into cart/payment.
+// Navigation destinations without a published commerce listing. Every registered product,
+// including the former drafts (owner decision 2026-12-18), now arrives through SHOP_LISTINGS;
+// only the Bharat Search information destinations keep a browse-only fallback entry.
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   ...bharatSearchDiscoveryListings(),
-  { slug:'atmos-mattercount', name:'MatterCount', blurb:'Explore environmental records, emissions estimates and sustainability tools.', href:'/atmos/mattercount/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'elsewhere-flight', name:'Elsewhere · Flight', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/flight/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'niji-setu-parichay', name:'Niji Setu · Parichay', blurb:'Planned digital bio and personal profile tool.', href:'/niji-setu/parichay/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'niji-setu-khata', name:'Niji Setu · Khata', blurb:'Planned professional invoice creation tool.', href:'/niji-setu/khata/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'udyam-bids', name:'UdyamBids', blurb:'Tender discovery and tracking are not yet available.', href:'/udyam-bids/', discoveryStatus:'Not launched', source:'catalogue' },
-  { slug:'get-kosh', name:'GetKosh', blurb:'Prepaid card services are not yet available.', href:'/get-kosh/', discoveryStatus:'Not launched', source:'catalogue' },
 ];
 const MAX_QUERY = 120;
 const REQUEST_SKUS: Readonly<Record<string,string>> = {

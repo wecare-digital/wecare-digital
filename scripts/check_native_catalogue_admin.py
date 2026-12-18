@@ -39,7 +39,7 @@ for x in manifest:
                  "variants":[variant]})
 report=_catalogue_check(rows)
 assert report["ok"], report["issues"]
-assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==30
+assert report["productCount"]==report["variantCount"]==len(report["priceCards"])==38
 cards={c["slug"]:c for c in report["priceCards"]}
 assert cards["elsewhere-trip"]["totalPayablePaise"]==113710
 assert cards["contribute"]["totalPayablePaise"]==30000
@@ -67,24 +67,21 @@ archive={**rows[0],"status":"archived","websiteEnabled":False,"metaEnabled":Fals
 _validate_catalogue_change(rows,archive)
 assert 'updates["websiteEnabled"] = False' in source.read_text()
 assert 'updates["metaEnabled"] = False' in source.read_text()
-print("PASS: automatic SKU assignment, reserved reference namespace, global collision check, archive withdrawal and all 30 owner-approved price cards")
+print("PASS: automatic SKU assignment, reserved reference namespace, global collision check, archive withdrawal and all 38 owner-approved price cards")
 
-draft_plan=json.loads((ROOT/"scripts/catalogue_drafts_20261207.json").read_text())["products"]
-draft_rows=[{"id":d["productId"],"slug":d["slug"],"title":d["title"],"status":"draft","currency":"INR","websiteEnabled":False,"metaEnabled":False,"canonicalPath":d["canonicalPath"],"variants":[{"sku":d["sku"],"priceMinor":d["basePricePaise"],"expressPaise":4900}]} for d in draft_plan]
-draft_report=_catalogue_check(rows+draft_rows)
-assert draft_report["ok"],draft_report["issues"]
-assert len(draft_report["priceCards"])==38
-assert sum(c["availability"]=="draft" for c in draft_report["priceCards"])==8
-assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-flight")["totalPayablePaise"]==113710
-
-# Public information stays free; registered commercial drafts now have a staff-only price preview.
+# Owner decision 2026-12-18: the eight former drafts are registered paid products in the manifest, so no draft plan remains.
+assert json.loads((ROOT/"scripts/catalogue_drafts_20261207.json").read_text())["products"]==[]
+assert not any(c["availability"]=="draft" for c in report["priceCards"])
+assert next(c for c in report["priceCards"] if c["slug"]=="elsewhere-flight")["totalPayablePaise"]==113710
+assert next(c for c in report["priceCards"] if c["slug"]=="elsewhere-rail")["totalPayablePaise"]==65361
+# Bharat Search keeps its free public search, and each page now also sells a paid item (owner decision 2026-12-18).
 discovery=json.loads((ROOT/"src/content/bharatSearchCatalogue.json").read_text())
 assert len(discovery)==8
-discovery_rows=[{"id":"native:bharat-search-"+d["pageId"],"slug":"bharat-search-"+d["pageId"],"title":d["pageId"],"status":"draft","currency":"INR","priceMinor":d["priceMinor"],"websiteEnabled":False,"metaEnabled":False,"canonicalPath":"/bharat-search/"+d["pageId"]+"/","variants":[{"sku":d["sku"],"priceMinor":d["priceMinor"],"expressPaise":4900}]} for d in discovery]
-with_discovery=_catalogue_check(rows+draft_rows+discovery_rows)
+discovery_rows=[{"id":"native:bharat-search-"+d["pageId"],"slug":"bharat-search-"+d["pageId"],"title":d["pageId"],"status":"active","currency":"INR","priceMinor":d["priceMinor"],"websiteEnabled":True,"metaEnabled":False,"canonicalPath":"/bharat-search/"+d["pageId"]+"/","variants":[{"sku":d["sku"],"priceMinor":d["priceMinor"],"expressPaise":4900}]} for d in discovery]
+with_discovery=_catalogue_check(rows+discovery_rows)
 assert with_discovery["ok"],with_discovery["issues"]
 assert with_discovery["productCount"]==46 and with_discovery["variantCount"]==46
 discovery_cards=[c for c in with_discovery["priceCards"] if c["slug"].startswith("bharat-search-")]
 assert len(discovery_cards)==8
-assert all(c["availability"]=="draft" and c["catalogPricePaise"]==4900 for c in discovery_cards)
-assert [c for c in with_discovery["priceCards"] if not c["slug"].startswith("bharat-search-")]==draft_report["priceCards"]
+assert all(c["availability"]==next(x for x in report["priceCards"] if x["slug"]=="elsewhere-flight")["availability"] and c["catalogPricePaise"]==4900 and c["totalPayablePaise"]==10968 for c in discovery_cards)
+assert [c for c in with_discovery["priceCards"] if not c["slug"].startswith("bharat-search-")]==report["priceCards"]

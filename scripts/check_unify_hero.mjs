@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as rotation from '../src/lib/publicHeroRotation.ts';
 import { nanoClimateHeroWords } from '../src/lib/nanoClimateHeroWords.ts';
 import { shopHeroWords } from '../src/content/shopHeroWords.ts';
@@ -166,8 +166,6 @@ const taskLabels = {
   paymentStatus: ['status', 'verification', 'details', 'next steps'],
   paymentRecovery: ['payment status', 'verification', 'details', 'next steps'],
   invoice: ['invoice', 'amount', 'details', 'review'],
-  '/udyam-bids/': ['Tender discovery', 'Tender tracking', 'Availability', 'Not launched'],
-  '/get-kosh/': ['Prepaid cards', 'Service information', 'Availability', 'Not launched'],
 };
 for (const [surface, labels] of Object.entries(taskLabels)) test(`${surface} has exactly four truthful Home-colour cues`, () => {
   const words = rotation.PUBLIC_TASK_HERO_WORDS?.[surface];
@@ -193,9 +191,7 @@ test('customer task and holding routes bind the shared four-slot vocabulary with
     assert.doesNotMatch(source, /words\s*[:=]\s*(?:\{\s*)?\[\s*\]/, path);
     assert.ok(has(source, 'decorativeRotation'), path);
   }
-  const upcoming = readFileSync('src/components/public/UpcomingProductPage.tsx', 'utf8');
-  assert.ok(has(upcoming, 'PUBLIC_TASK_HERO_WORDS[path]'));
-  assert.ok(has(upcoming, 'Not launched') && has(upcoming, 'decorativeRotation'));
+  assert.ok(!existsSync('src/components/public/UpcomingProductPage.tsx'), 'GetKosh and UdyamBids are paid product pages; the not-launched shell is retired');
   assert.ok(readFileSync('src/pages/auth.tsx','utf8').includes("review ? 'Customer details' : 'Sign in'"));
   assert.ok(readFileSync('src/pages/checkout/status.tsx','utf8').includes('frame={ copy.title }'));
   assert.ok(readFileSync('src/pages/checkout/success.tsx','utf8').includes("export { default } from './status'"));

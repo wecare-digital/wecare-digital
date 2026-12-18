@@ -723,7 +723,7 @@ try {
             const pricedCards=cards.filter(c=>!c.discovery);
             assert.ok(pricedCards.every(c=>c.sku&&c.displaySku&&/^[A-Y0-9][A-Z0-9]{7}$/.test(c.displaySku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');
-            assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.clutter&&['Pricing not listed','Not launched','Free tool','Sign-in required'].includes(c.discovery)),name+': browse-only routes do not enter checkout');
+            assert.ok(cards.filter(c=>c.discovery).every(c=>!c.sku&&!c.clutter&&['Pricing not listed','Free tool','Sign-in required'].includes(c.discovery)),name+': browse-only routes do not enter checkout');
             assert.equal(await grid.getByRole('button',{name:/Checkout/}).count(),0,name+': all purchases start on the detail page');
             assert.equal(await grid.getByRole('button',{name:/Checkout (Nano Climate|Activities|Panchang|Arogya Yatra|Partner)/}).count(),0,name+': specialist selection retained');
             const progress=page.getByRole('slider',{name:'Scroll product catalogue',exact:true});

@@ -81,7 +81,22 @@ AASTHA_PUBLIC_ROUTES: dict[str, tuple[str, str]] = {
 }
 
 #: Live, purchasable rows kept off the horizontal image rail (owner rule: Contribute).
-OFF_SHELF_SLUGS: frozenset[str] = frozenset({"contribute"})
+#:
+#: Owner decision 2026-12-18 ("all will be paid products"): the 16 former draft products
+#: below are live, purchasable paid products at their registered ProductsTable prices and
+#: SKUs, but no approved catalogue artwork exists for them yet. They stay purchasable from
+#: their own page and are kept off the image shelf. Once approved artwork is supplied
+#: (catalogImageKey under CANONICAL_IMAGE_PREFIX), remove the slug from this set and the
+#: product moves onto the shelf.
+OFF_SHELF_SLUGS: frozenset[str] = frozenset({
+    "contribute",
+    "elsewhere-flight", "elsewhere-rail", "elsewhere-cruise",
+    "atmos-mattercount", "get-kosh", "udyam-bids",
+    "niji-setu-parichay", "niji-setu-khata",
+    "bharat-search-economy", "bharat-search-geography", "bharat-search-indices",
+    "bharat-search-ip", "bharat-search-jan-suvidha", "bharat-search-registry",
+    "bharat-search-statistics", "bharat-search-yojana",
+})
 
 # Retired website product pages are excluded from publication, without deleting their
 # underlying product IDs or existing customer orders.

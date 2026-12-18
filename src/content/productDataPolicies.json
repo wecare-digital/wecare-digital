@@ -51,7 +51,7 @@
     "footer": "Anew provides reflection-led support, not therapy, counselling or regulated professional advice. Decisions remain yours. For mental-health support, speak to a qualified professional; in an emergency, contact local emergency services."
   },
   "/atmos/mattercount": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -93,7 +93,8 @@
           }
         ]
       }
-    ]
+    ],
+    "delivery": "The paid MatterCount service for environmental records and sustainability support is supplied under the agreed service scope. The MatterCount tools run in your browser."
   },
   "/atmos/nano-climate": {
     "commerce": false,
@@ -153,7 +154,7 @@
     "footer": "Signing in does not confirm a purchase or payment."
   },
   "/bharat-search/economy": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -174,10 +175,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Economy item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/geography": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -202,10 +204,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Geography item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/indices": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -230,10 +233,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Indices item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/ip": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -254,10 +258,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search IP item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/jan-suvidha": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -278,10 +283,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Jan Suvidha item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/registry": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -302,10 +308,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Registry item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/statistics": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -326,10 +333,11 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Statistics item is supplied digitally under the agreed service scope."
   },
   "/bharat-search/yojana": {
-    "commerce": false,
+    "commerce": true,
     "rows": [
       {
         "label": "Access and pricing",
@@ -350,7 +358,8 @@
         ]
       }
     ],
-    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers."
+    "footer": "Bharat Search is an independent WECARE.DIGITAL information service, not a government portal. Do not enter Aadhaar, PAN, account numbers or other private identifiers.",
+    "delivery": "The paid Bharat Search Yojana item is supplied digitally under the agreed service scope."
   },
   "/blog": {
     "commerce": false,
@@ -533,17 +542,19 @@
     ]
   },
   "/elsewhere/flight": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "Flight planning is supplied digitally under the agreed service scope. The service fee excludes fares and third-party bookings.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Flight enquiries do not constitute ticket reservations. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
+        "label": "Service scope",
+        "text": "The service fee covers flight planning only. It excludes fares and third-party bookings and does not reserve a ticket or seat."
       },
       {
         "label": "Airline conditions",
         "text": "Fares, baggage allowances, schedules, ticket changes and cancellations are subject to airline confirmation."
       }
-    ]
+    ],
+    "footer": "Flight planning does not guarantee flights, fares, seats, schedules or booking availability."
   },
   "/elsewhere/arogya-yatra": {
     "commerce": false,
@@ -573,30 +584,34 @@
     ]
   },
   "/elsewhere/cruise": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "Cruise planning is supplied digitally under the agreed service scope. The service fee excludes fares.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Cruise enquiries do not constitute confirmed bookings. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
+        "label": "Service scope",
+        "text": "The service fee covers cruise planning only. It excludes fares and does not confirm a booking."
       },
       {
         "label": "Operator conditions",
         "text": "Sailing schedules, itineraries, cabin availability and embarkation requirements are subject to operator confirmation."
       }
-    ]
+    ],
+    "footer": "Cruise planning does not guarantee itineraries, availability, prices or sailing schedules."
   },
   "/elsewhere/rail": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "Rail journey planning is supplied digitally under the agreed service scope. The service fee excludes tickets.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Rail enquiries do not constitute confirmed reservations. Confirmed bookings are not currently available on this page. Any applicable charges are disclosed before you authorise a purchase."
+        "label": "Service scope",
+        "text": "The service fee covers rail journey planning only. It excludes tickets and does not confirm a reservation."
       },
       {
         "label": "Operator conditions",
         "text": "Timetables, fares, availability and cancellation conditions are determined by the relevant railway operator."
       }
-    ]
+    ],
+    "footer": "Rail planning does not guarantee tickets, fares, seats or schedules."
   },
   "/elsewhere/trip": {
     "commerce": true,
@@ -632,11 +647,12 @@
     "footer": "Participation does not confirm a travel reservation."
   },
   "/get-kosh": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "GetKosh is supplied under the agreed service scope. The fee is a service fee only.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Prepaid card issuance, activation, loading and payment services are not currently available through GetKosh. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
+        "label": "Service fee",
+        "text": "The fee is a service fee only. It is not stored value or a card balance, and card issuance, activation, loading and payment services are not part of it."
       }
     ]
   },
@@ -658,24 +674,22 @@
     "footer": "The service does not fabricate achievements or guarantee interviews, employment or funding."
   },
   "/niji-setu/khata": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "The invoice creation service is supplied digitally under the agreed service scope.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Invoice creation is not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
-      },
-      {
         "label": "Important information",
-        "text": "Invoice preparation does not constitute professional tax or accounting advice."
+        "text": "Invoice preparation does not constitute professional tax or accounting advice. Verify invoice details and applicable tax requirements."
       }
     ]
   },
   "/niji-setu/parichay": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "The digital profile service is supplied digitally under the agreed service scope.",
     "rows": [
       {
-        "label": "Service availability",
-        "text": "Digital profile creation and publication are not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
+        "label": "Your information",
+        "text": "Share personal information only with the recipients you intend to see it."
       }
     ]
   },
@@ -809,12 +823,9 @@
     ]
   },
   "/udyam-bids": {
-    "commerce": false,
+    "commerce": true,
+    "delivery": "Tender discovery is supplied digitally under the agreed service scope.",
     "rows": [
-      {
-        "label": "Service availability",
-        "text": "Tender discovery and tracking are not currently available. When services become available, their scope and applicable charges will be disclosed before you authorise a purchase."
-      },
       {
         "label": "Tender information",
         "text": "Eligibility and award decisions are determined by the issuing authority. WECARE.DIGITAL does not guarantee tender outcomes."

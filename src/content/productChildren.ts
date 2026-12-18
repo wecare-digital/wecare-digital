@@ -25,11 +25,11 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
       "name": "MatterCount",
       "blurb": "Environmental records and sustainability tracking.",
       "title": "MatterCount — environmental records | WECARE.DIGITAL",
-      "description": "MatterCount by Atmos — Every resource. Every record. Environmental records and sustainability tracking. Contact us for product scope and availability.",
+      "description": "MatterCount by Atmos — Every resource. Every record. Environmental records and sustainability support as a paid service. The MatterCount tools stay free to use.",
       "frame": "MatterCount",
       "sub": "Every resource. Every record.",
       "sectionHeading": "Environmental records",
-      "lead": "MatterCount is part of Atmos. Its detailed scope and availability are being defined; this page introduces its focus.",
+      "lead": "MatterCount is part of Atmos. It offers environmental records and sustainability support as a paid service, alongside free tools that stay free to use.",
       "points": [
         {
           "heading": "Environmental information",
@@ -41,7 +41,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
         },
         {
           "heading": "Scope before commitment",
-          "body": "Contact us to confirm whether your requirements can be supported."
+          "body": "Contact us before you buy if you want to confirm whether your requirements can be supported."
         }
       ],
       "note": "No carbon accounting, credits, certification or regulated reporting capability is offered or guaranteed on this page.",
@@ -107,20 +107,20 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     product: {
       slug: 'elsewhere-flight',
       name: 'Flight',
-      blurb: 'Flight planning and enquiries.',
-      title: 'Flight — journey planning and enquiries | WECARE.DIGITAL',
-      description: 'Elsewhere Flight by WECARE.DIGITAL — flight planning enquiries around routes, timings, traveller requirements and airline conditions.',
+      blurb: 'Flight planning service. Fares and bookings are excluded.',
+      title: 'Flight — flight planning service | WECARE.DIGITAL',
+      description: 'Elsewhere Flight by WECARE.DIGITAL — a paid flight planning service around routes, timings, traveller requirements and airline conditions. The fee excludes fares and third-party bookings.',
       frame: 'Plan the',
       words: cycle( 'route', 'flight', 'journey', 'details' ),
-      sub: 'Flight enquiries organised around the traveller, timing and airline conditions.',
+      sub: 'Flight planning organised around the traveller, timing and airline conditions.',
       sectionHeading: 'What Flight does',
-      lead: 'Flight helps organise the information needed for a flight enquiry, including the departure, destination, dates and practical travel requirements.',
+      lead: 'Flight is a planning service. It helps organise the information a flight needs, including the departure, destination, dates and practical travel requirements. The service fee excludes fares and third-party bookings.',
       points: [
         { heading: 'Built around the traveller', body: 'Start with the route, dates, people travelling and any practical requirements.' },
         { heading: 'Flight options and timings', body: 'Consider flight timings, connections, baggage and fare conditions together before confirming a journey.' },
         { heading: 'One point of coordination', body: 'Keep questions and changes in one conversation. Confirm availability, fares and airline terms before making any booking.' },
       ],
-      note: 'No ticket, fare or seat is guaranteed. Flight is an enquiry service until its commercial scope and price are approved. Airlines and other independent providers determine availability, conditions and schedules.',
+      note: 'The fee is for flight planning only and excludes fares and third-party bookings. No ticket, fare or seat is guaranteed. Airlines and other independent providers determine availability, conditions and schedules.',
       ctaLabel: 'Contact us',
       ctaHref: '/contact/',
     },
@@ -156,13 +156,13 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     product: {
       "slug": "elsewhere-rail",
       "name": "Rail",
-      "blurb": "Enquiries about rail journeys.",
-      "title": "Rail — rail journey enquiries | WECARE.DIGITAL",
-      "description": "Rail by Elsewhere — enquire about rail journey planning, routes and timing. Availability and booking depend on the provider.",
+      "blurb": "Rail journey planning service. Tickets are excluded.",
+      "title": "Rail — rail journey planning service | WECARE.DIGITAL",
+      "description": "Rail by Elsewhere — a paid rail journey planning service covering routes and timing. The fee excludes tickets. Availability and booking depend on the provider.",
       "frame": "Explore rail",
-      "sub": "Rail journey enquiries around where and when you want to travel.",
+      "sub": "Rail journey planning around where and when you want to travel.",
       "sectionHeading": "Plan a rail journey",
-      "lead": "Rail is part of Elsewhere. Share your intended journey and contact us to confirm what planning assistance is available.",
+      "lead": "Rail is part of Elsewhere. It is a planning service: share your intended journey and we plan it with you. The service fee excludes tickets.",
       "points": [
         {
           "heading": "Route and destination",
@@ -177,7 +177,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
           "body": "Check the applicable operator timetable, fare, availability and booking terms."
         }
       ],
-      "note": "This page does not issue tickets or confirm reservations. Fares, schedules, availability and travel conditions remain with the relevant rail operator.",
+      "note": "The fee is for rail planning only and excludes tickets. This page does not issue tickets or confirm reservations. Fares, schedules, availability and travel conditions remain with the relevant rail operator.",
       "words": cycle( 'routes', 'stations', 'journeys', 'timings' ),
       "ctaLabel": "Contact us",
       "ctaHref": "/contact/"
@@ -189,13 +189,13 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     product: {
       "slug": "elsewhere-cruise",
       "name": "Cruise",
-      "blurb": "Enquiries about cruise journeys.",
-      "title": "Cruise — cruise journey enquiries | WECARE.DIGITAL",
-      "description": "Cruise by Elsewhere — enquire about cruise itineraries, sailing dates and travel requirements. Availability and booking depend on the provider.",
+      "blurb": "Cruise planning service. Fares are excluded.",
+      "title": "Cruise — cruise planning service | WECARE.DIGITAL",
+      "description": "Cruise by Elsewhere — a paid cruise planning service covering itineraries, sailing dates and travel requirements. The fee excludes fares. Availability and booking depend on the provider.",
       "frame": "Explore cruise",
-      "sub": "Cruise journey enquiries around your destination, dates and preferences.",
+      "sub": "Cruise planning around your destination, dates and preferences.",
       "sectionHeading": "Plan a cruise journey",
-      "lead": "Cruise is part of Elsewhere. Share your proposed trip and contact us to confirm what planning assistance is available.",
+      "lead": "Cruise is part of Elsewhere. It is a planning service: share your proposed trip and we plan it with you. The service fee excludes fares.",
       "points": [
         {
           "heading": "Choose the journey",
@@ -210,7 +210,7 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
           "body": "Check availability, fares, inclusion and cancellation conditions before committing."
         }
       ],
-      "note": "This page does not issue cruise tickets or confirm reservations. Itineraries, entry requirements and availability are subject to provider and authority decisions.",
+      "note": "The fee is for cruise planning only and excludes fares. This page does not issue cruise tickets or confirm reservations. Itineraries, entry requirements and availability are subject to provider and authority decisions.",
       "words": cycle( 'voyages', 'routes', 'ports', 'journeys' ),
       "ctaLabel": "Contact us",
       "ctaHref": "/contact/"
@@ -425,14 +425,14 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     product: {
       slug: 'niji-setu-parichay',
       name: 'Parichay',
-      blurb: 'A digital bio and personal profile page.',
+      blurb: 'A digital profile service.',
       title: 'Parichay — digital bio and profile | WECARE.DIGITAL',
-      description: 'A planned digital bio and personal profile tool for sharing your identity and links.',
+      description: 'Parichay by Niji Setu — a paid digital profile service for your digital bio, identity and links.',
       frame: 'Introduce your',
       words: cycle( 'identity', 'work', 'story', 'links' ),
-      sub: 'A planned digital bio page that brings your introduction and important links together.',
+      sub: 'A digital bio page that brings your introduction and important links together.',
       sectionHeading: 'Your digital introduction',
-      lead: 'Parichay is part of Niji Setu. This page introduces the planned digital bio and profile creation experience. The creation and sharing tools are not available here yet.',
+      lead: 'Parichay is part of Niji Setu. It is a digital profile service for your digital bio, personal introduction and important links.',
       points: [
         { heading: 'Introduce yourself', body: 'Organise your name, bio and personal or professional introduction in one place.' },
         { heading: 'Bring your links together', body: 'Plan which links and contact information you want to include in your profile.' },
@@ -448,18 +448,64 @@ const PRODUCT_CHILDREN: readonly ProductChildPage[] = [
     product: {
       slug: 'niji-setu-khata',
       name: 'Khata',
-      blurb: 'Professional invoice creation.',
+      blurb: 'An invoice creation service.',
       title: 'Khata — invoice creation | WECARE.DIGITAL',
-      description: 'A planned invoice creation tool for preparing and sharing professional invoices.',
+      description: 'Khata by Niji Setu — a paid invoice creation service for preparing and sharing professional invoices.',
       frame: 'Prepare your',
       words: cycle( 'invoices', 'details', 'totals', 'records' ),
-      sub: 'A planned tool for creating and sharing professional invoices.',
+      sub: 'Create and share professional invoices.',
       sectionHeading: 'Invoicing made straightforward',
-      lead: 'Khata is part of Niji Setu. This page introduces the planned invoice creation experience. Invoice generation and download are not available here yet.',
+      lead: 'Khata is part of Niji Setu. It is an invoice creation service for preparing and sharing professional invoices.',
       points: [
         { heading: 'Business and customer details', body: 'Prepare the information that identifies the supplier and customer on an invoice.' },
         { heading: 'Line items and amounts', body: 'Organise the goods or services, quantities and prices that the invoice needs to show.' },
         { heading: 'Review before sharing', body: 'Check invoice numbers, dates, totals and applicable tax requirements before issuing an invoice.' },
+      ],
+      ctaLabel: 'Contact us',
+      ctaHref: '/contact/',
+    },
+  },
+  {
+    path: '/udyam-bids/',
+    parent: 'UdyamBids',
+    product: {
+      slug: 'udyam-bids',
+      name: 'UdyamBids',
+      blurb: 'A tender discovery service.',
+      title: 'UdyamBids — tender discovery service | WECARE.DIGITAL',
+      description: 'UdyamBids by WECARE.DIGITAL — a paid tender discovery service. Tender outcomes are not guaranteed.',
+      frame: 'Discover',
+      words: cycle( 'tenders', 'notices', 'bids', 'openings' ),
+      sub: 'A tender discovery service for your business.',
+      sectionHeading: 'Tender discovery',
+      lead: 'UdyamBids is a tender discovery service. Eligibility and award decisions are determined by the issuing authority.',
+      points: [
+        { heading: 'Tender discovery', body: 'A paid service for finding tenders that are relevant to your business.' },
+        { heading: 'Eligibility and awards', body: 'The issuing authority determines eligibility and awards, not WECARE.DIGITAL.' },
+        { heading: 'No guaranteed outcome', body: 'WECARE.DIGITAL does not guarantee tender outcomes.' },
+      ],
+      ctaLabel: 'Contact us',
+      ctaHref: '/contact/',
+    },
+  },
+  {
+    path: '/get-kosh/',
+    parent: 'GetKosh',
+    product: {
+      slug: 'get-kosh',
+      name: 'GetKosh',
+      blurb: 'A paid service. The fee is not stored value.',
+      title: 'GetKosh — service fee | WECARE.DIGITAL',
+      description: 'GetKosh by WECARE.DIGITAL — a paid service. The fee is a service fee only, not stored value or a card balance.',
+      frame: 'Understand the',
+      words: cycle( 'service', 'fee', 'scope', 'terms' ),
+      sub: 'A paid service. The fee is a service fee only.',
+      sectionHeading: 'A service fee only',
+      lead: 'GetKosh is a paid service. The fee is a service fee only. It is not stored value or a card balance.',
+      points: [
+        { heading: 'A service fee', body: 'The amount you pay is a service fee for GetKosh.' },
+        { heading: 'Not stored value', body: 'The fee does not load a card or create a balance that you can spend.' },
+        { heading: 'Card services', body: 'Card issuance, activation, loading and payment services are not part of this service fee.' },
       ],
       ctaLabel: 'Contact us',
       ctaHref: '/contact/',

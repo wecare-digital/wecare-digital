@@ -1,6 +1,16 @@
 import React from 'react';
-import UpcomingProductPage from '../components/public/UpcomingProductPage';
-
-export default function UdyamBidsPage() {
-  return <UpcomingProductPage name="UdyamBids" path="/udyam-bids/" subject="Tender discovery" description="Tender discovery and tracking are not yet available." />;
-}
+import ProductBuyBox from '../components/ProductBuyBox';
+import ProductPage from '../components/ProductPage';
+import { breadcrumbTrail } from '../content/breadcrumbTrails';
+import { productChildByPath } from '../content/productChildren';
+const child = productChildByPath( '/udyam-bids/' );
+const UdyamBidsPage: React.FC = () => (
+  <ProductPage
+    mobileFoundation
+    product={ child.product }
+    canonicalPath={ child.path }
+    belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
+    crumbs={ breadcrumbTrail( '/udyam-bids' ) }
+  />
+);
+export default UdyamBidsPage;

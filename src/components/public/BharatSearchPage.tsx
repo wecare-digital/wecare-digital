@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PageMeta from '../PageMeta';
+import ProductBuyBox from '../ProductBuyBox';
 import RotatingHero from '../RotatingHero';
 import { BHARAT_SEARCH_HEROES, type BharatHeroPage } from '../../content/bharatSearchHeroes';
 import BharatStateProfile, { BharatStateSelector, BharatNationalProfile } from './BharatStateProfile';
@@ -90,6 +91,11 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
           </ActionDisclosure>
         </>}
       </section>)}
+      <section className="bharat-paid" aria-labelledby={prefix + '-paid-heading'}>
+        <h2 id={prefix + '-paid-heading'}>Paid service</h2>
+        <p className="bharat-description">{page.description} Searching on this page stays free.</p>
+        <ProductBuyBox slug={'bharat-search-' + page.id} />
+      </section>
       <aside className="bharat-note" aria-label="Source and privacy notice">
         <h2>About these sources</h2>
         <p>Bharat Search is an independent WECARE.DIGITAL information platform, not a government portal. Search matches topics and published reference records locally. Historical population counts are identified by their reference year. Other results will appear after authorized data integration; no live records are retrieved. Do not enter Aadhaar, PAN, account numbers or other personal identifiers here.</p>
@@ -113,6 +119,7 @@ export default function BharatSearchPage({ page }: { page: BharatPage }) {
       .bharat-sources li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-3);padding-block:var(--space-3);border-block-end:1px solid var(--public-card-hairline)}
       .bharat-source-copy{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
       .bharat-source-copy p{margin:var(--space-1) 0;font-size:var(--public-supporting-size);line-height:1.45}
+      .bharat-paid{margin-block-start:var(--public-card-padding);min-width:0}
       .bharat-note{margin-block-start:var(--public-card-padding);padding-block-start:var(--public-card-padding);border-block-start:1px solid var(--public-card-hairline)}
       @media print{.bharat-page{padding:0;max-width:none}}
     `}</style>

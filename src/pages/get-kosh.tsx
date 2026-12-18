@@ -1,6 +1,16 @@
 import React from 'react';
-import UpcomingProductPage from '../components/public/UpcomingProductPage';
-
-export default function GetKoshPage() {
-  return <UpcomingProductPage name="GetKosh" path="/get-kosh/" subject="Prepaid cards" description="Prepaid card services are not yet available." />;
-}
+import ProductBuyBox from '../components/ProductBuyBox';
+import ProductPage from '../components/ProductPage';
+import { breadcrumbTrail } from '../content/breadcrumbTrails';
+import { productChildByPath } from '../content/productChildren';
+const child = productChildByPath( '/get-kosh/' );
+const GetKoshPage: React.FC = () => (
+  <ProductPage
+    mobileFoundation
+    product={ child.product }
+    canonicalPath={ child.path }
+    belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
+    crumbs={ breadcrumbTrail( '/get-kosh' ) }
+  />
+);
+export default GetKoshPage;

@@ -4,7 +4,7 @@
 export const SHOP_CARD_DESCRIPTION_MAX = 50;
 const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "anew": "Written reflection on a personal decision",
-  "atmos-mattercount": "Environmental records and free emissions tools",
+  "atmos-mattercount": "Environmental records support; free tools",
   "bharat-search-economy": "Economic indicators and policy publications",
   "bharat-search-geography": "Places, population and geography of Bharat",
   "bharat-search-indices": "Market indices and official exchange disclosures",
@@ -26,7 +26,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "elsewhere-visa": "Visa preparation and tracking",
   "expo-week": "Virtual travel fair and planning",
   "case-submission": "Case material preparation and submission",
-  "get-kosh": "Planned prepaid card services",
+  "get-kosh": "Service fee only, not stored value",
   "hilos": "Customer and business workflow consultation",
   "guided-resolution": "Guided resolution and coordination",
   "hunar-kaushal": "Learning and skills development",
@@ -34,8 +34,8 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "kiosk": "Kiosk setup for supported locations",
   "merchandise": "Partner merchandise",
   "niji-setu": "Currently unavailable",
-  "niji-setu-khata": "Planned invoice creation tool",
-  "niji-setu-parichay": "Planned digital profile tool",
+  "niji-setu-khata": "Invoice creation service",
+  "niji-setu-parichay": "Digital profile service",
   "paperwork": "Document preparation for resolution matters",
   "request-amendment": "Change an existing request",
   "request-pickup": "Arrange paperwork collection",
@@ -45,7 +45,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "elsewhere-arogya-yatra": "Medical travel and appointment planning",
   "shipments-track": "Track your shipment",
   "submit-request": "Raise a request for an existing order",
-  "udyam-bids": "Planned tender discovery",
+  "udyam-bids": "Tender discovery service",
   "vault": "Request eligible private file access",
   "atmos-nano-climate": "Free air and weather insights; historical reports"
 }));
