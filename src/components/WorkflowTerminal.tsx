@@ -859,11 +859,11 @@ const WorkflowTerminal: React.FC = () => {
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]){
           --wc-action-glyph-fill:transparent;
           --wc-action-ink:currentColor;
+          --wc-action-hover:transparent;
           background:transparent!important;
           color:#f0a818!important;
         }
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"].is-paused){color:#3da35a!important}
-        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:hover),
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:#d1f470!important}
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:#d1f470!important}
         @media(forced-colors:active){
@@ -873,17 +873,17 @@ const WorkflowTerminal: React.FC = () => {
            underneath instead of relying only on a tinted rectangle. Desktop keeps the compact
            one-row chrome because it has enough width; mobile still promotes this control to its
            dedicated second row. */
-        .wt-play:hover,.wt-play:focus-visible{
+        .wt-play:focus-visible{
           background:transparent;
           color:#d1f470;
           box-shadow:inset 0 -2px 0 #d1f470;
-        } :global([data-wcs="components-workflowterminal"].wt-play:hover), :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
+        } :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
           background:transparent;
           color:#d1f470;
           box-shadow:inset 0 -2px 0 #d1f470;
         }
         .wt-play.is-paused{color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)} :global([data-wcs="components-workflowterminal"].wt-play.is-paused){color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
-        .wt-play.is-paused:hover,.wt-play.is-paused:focus-visible{color:#d1f470} :global([data-wcs="components-workflowterminal"].wt-play.is-paused:hover), :global([data-wcs="components-workflowterminal"].wt-play.is-paused:focus-visible){color:#d1f470}
+        .wt-play.is-paused:focus-visible{color:#d1f470} :global([data-wcs="components-workflowterminal"].wt-play.is-paused:focus-visible){color:#d1f470}
         /* A real focus ring. The bar is dark, so the lime the rest of the site uses for focus
            reads clearly against it. */
         .wt-play:focus-visible{outline:2px solid #d1f470;outline-offset:-2px} :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){outline:2px solid #d1f470;outline-offset:-2px}
@@ -1210,15 +1210,6 @@ const WorkflowTerminal: React.FC = () => {
             background:transparent;
             border-left:0;
             box-shadow:inset 0 -2px 0 transparent;
-          }
-          .wt-play:hover{
-            background:transparent;
-            color:#d1f470;
-            box-shadow:inset 0 -2px 0 #d1f470;
-          } :global([data-wcs="components-workflowterminal"].wt-play:hover){
-            background:transparent;
-            color:#d1f470;
-            box-shadow:inset 0 -2px 0 #d1f470;
           }
           .wt-play:focus-visible{
             background:transparent;
