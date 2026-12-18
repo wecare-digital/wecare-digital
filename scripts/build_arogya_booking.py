@@ -25,8 +25,7 @@ REQUIRED_MODULES = {
     'handler.py',
     'lambda_utils/customer_auth.py',
     'lambda_utils/arogya/booking_store.py',
-    'lambda_utils/arogya/provider_runtime.py',
-    'lambda_utils/arogya/session_store.py',
+    'lambda_utils/arogya/assistance_requests.py',
     'lambda_utils/ecommerce/unified_pricing.py',
 }
 
