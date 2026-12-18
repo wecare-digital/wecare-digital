@@ -6,7 +6,8 @@ const decode = s => s.replace(/&(?:#(x[0-9a-f]+|\d+)|amp|lt|gt|quot|apos|nbsp);/
   if(n){const code=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return code>=0&&code<=0x10ffff?String.fromCodePoint(code):m;}
   return ({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'",'&nbsp;':' '})[m.toLowerCase()]||m;
 });
-const strip = s => decode(s.replace(/<!--[\s\S]*?-->/g,'').replace(/<[^>]*>/g,''));
+const removeAll=(s,re)=>{let prev;do{prev=s;s=s.replace(re,'');}while(s!==prev);return s;};
+const strip = s => decode(removeAll(removeAll(s,/<!--[\s\S]*?-->/g),/<[^>]*>/g));
 const norm = s => cleanReadingText(s).replace(/\s+/g,' ').trim();
 const attrs = (tag,name) => new RegExp('(?:^|\\s)'+name+'="([^"]*)"').exec(tag)?.[1]??null;
 const tags = html => [...html.matchAll(/<[a-z][\w:-]*\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)].map(m=>m[0]);
@@ -35,7 +36,7 @@ export function auditPostHtml(html,path){
   }catch{fail('Invalid Next page data');}
   const expectedSlug=path.split('/')[1];
   if(!post||post.slug!==expectedSlug)return {path,failures:[...failures,'Missing or incorrect article payload'],review};
-  const clean=html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+  const clean=removeAll(html,/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi);
   const article=innerElement(clean,tag=>hasClass(tag,'article-shell'));
   if(article===null)return {path,failures:[...failures,'Missing article shell'],review};
   const content=innerElement(article,tag=>hasAttr(tag,'data-public-reading-cards'));
