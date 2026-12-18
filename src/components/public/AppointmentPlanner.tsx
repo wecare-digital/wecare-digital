@@ -185,7 +185,7 @@ export default function AppointmentPlanner (): React.ReactElement {
   return <section className={ `${styles.planner} public-auth-task-container` } data-public-task-frame={ busy ? 'checking' : 'idle' } aria-labelledby="ay-title">
     <p className={ styles.eyebrow }>Arogya Yatra · hospital assistance</p>
     <h2 id="ay-title">Submit an appointment request</h2>
-    <p>Tell us the hospital and care you are looking for. Choose Apollo, name another hospital, or ask WECARE to help you choose.</p>
+    <p>Tell us the hospital and care you are looking for. Name the hospital you prefer, or ask WECARE to help you choose.</p>
     { receipt ? <div className={ styles.panel } role="status">
       <h3 ref={ receiptHeading } tabIndex={ -1 }>Request received</h3>
       <p><strong>Reference:</strong> <span className={ styles.reference }>{ receipt.requestId }</span></p>
@@ -199,7 +199,7 @@ export default function AppointmentPlanner (): React.ReactElement {
         <p className={ styles.help }>* Indicates mandatory fields. Dates and times are preferences to be checked with the hospital.</p>
         <div className={ styles.fields } data-public-field-group="appointment">
           { select( 'hospitalChoice', 'Hospital preference', HOSPITAL_CHOICES ) }
-          { form.hospitalChoice !== 'Help me choose' && input( 'hospitalName', form.hospitalChoice === 'Apollo Hospitals' ? 'Preferred Apollo branch' : 'Hospital name', form.hospitalChoice === 'Another hospital' ) }
+          { form.hospitalChoice !== 'Help me choose' && input( 'hospitalName', 'Hospital name', form.hospitalChoice === 'Another hospital' ) }
           { input( 'city', 'Preferred city', true ) }
           { select( 'appointmentType', 'Request type', REQUEST_TYPES ) }
           { input( 'speciality', 'Speciality or health check needed' ) }

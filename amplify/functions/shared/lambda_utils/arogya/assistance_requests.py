@@ -38,7 +38,7 @@ def validate(value, *, now):
         if not isinstance(text, str) or len(text) > limit or any(ord(c) < 32 for c in text):
             raise InvalidPlan('Request fields exceed the allowed format.')
         result[key] = text.strip()
-    if result['hospitalChoice'] not in {'Apollo Hospitals', 'Another hospital', 'Help me choose'}:
+    if result['hospitalChoice'] not in {'Another hospital', 'Help me choose'}:
         raise InvalidPlan('Choose a hospital preference.')
     if result['appointmentType'] not in {'Consultation', 'Health check', 'Admission assistance'}:
         raise InvalidPlan('Choose an appointment request type.')

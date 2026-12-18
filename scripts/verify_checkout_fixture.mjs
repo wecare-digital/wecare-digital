@@ -670,6 +670,7 @@ async function runAppointmentGate(browser){
     await patient.waitFor({state:'visible',timeout:20000});
     assert.equal(new URL(page.url()).pathname,path,'signed-out visitors stay on the public form');
     assert.equal(await page.locator('a[href*="apollohospitals.com/book-doctor-appointment"]').count(),0);
+    assert.equal(await page.getByText(/Apollo/).count(),0,'Apollo is no longer offered on Arogya Yatra');
     const picker=page.locator('#ay-hospitalChoice');
     const fieldStyle=await patient.evaluate(el=>{const s=getComputedStyle(el);return {border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],bg:s.backgroundColor,font:s.fontSize};});
     assert.deepEqual(fieldStyle.border,['2px','2px','2px','2px']);
@@ -708,11 +709,11 @@ async function runAppointmentGate(browser){
     await search.fill('not-a-real-option');
     assert.equal(await dropdown.getByRole('option').count(),0);
     assert.equal(await dropdown.getByText('No matching items').count(),1);
-    await search.fill('Apollo');
+    await search.fill('Another');
     assert.deepEqual(await searchSkin(),expectedSearchSkin,'Unified checkout search stays focused while typing');
     assert.equal(await dropdown.getByRole('option').count(),1);
     assert.match(await dropdown.locator('.public-select-count').innerText(),/^1 of /);
-    assert.match(await dropdown.getByRole('option').innerText(),/Apollo/);
+    assert.match(await dropdown.getByRole('option').innerText(),/Another hospital/);
     const row=await dropdown.getByRole('option').evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{})));const s=getComputedStyle(el);return {height:el.getBoundingClientRect().height,bg:s.backgroundColor};});
     assert.ok(row.height>=48,'Result remains a full-size touch target');
     assert.equal(row.bg,'rgb(235, 245, 210)','Keyboard-highlighted match is tonal, not committed selection lime');
@@ -721,12 +722,12 @@ async function runAppointmentGate(browser){
     assert.match(highlighted.marker,/linear-gradient/);
     assert.equal(highlighted.check,'hidden','A highlighted match has no false selection check');
     await search.press('Enter');
-    assert.match(await picker.textContent(),/Apollo Hospitals/);
-    assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Apollo Hospitals');
+    assert.match(await picker.textContent(),/Another hospital/);
+    assert.equal(await page.locator('input[type="hidden"][name="hospitalChoice"]').inputValue(),'Another hospital');
     await picker.click();
     await search.fill('Help me choose');
     await search.press('Escape');
-    assert.match(await picker.textContent(),/Apollo Hospitals/);
+    assert.match(await picker.textContent(),/Another hospital/);
     assert.equal(await dropdown.count(),0);
     await picker.click();
     await search.fill('Help me choose');

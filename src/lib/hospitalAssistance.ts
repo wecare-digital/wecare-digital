@@ -1,5 +1,5 @@
 /** Coordination preferences, never provider inventory or a confirmed appointment. */
-export const HOSPITAL_CHOICES = [ 'Apollo Hospitals', 'Another hospital', 'Help me choose' ] as const;
+export const HOSPITAL_CHOICES = [ 'Another hospital', 'Help me choose' ] as const;
 export const REQUEST_TYPES = [ 'Consultation', 'Health check', 'Admission assistance' ] as const;
 export const TIME_WINDOWS = [ 'Flexible', 'Morning', 'Afternoon', 'Evening' ] as const;
 

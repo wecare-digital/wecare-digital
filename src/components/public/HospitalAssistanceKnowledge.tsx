@@ -7,7 +7,7 @@ export default function HospitalAssistanceKnowledge (): React.ReactElement {
     <p className={ styles.eyebrow }>Before you submit</p>
     <h2 id="ay-knowledge-title">How Arogya Yatra works</h2>
     <section><h3>Your choice of hospital</h3>
-      <p>Request assistance for any hospital you have in mind. Apollo is one option. You can name another hospital or ask WECARE to help you identify suitable options.</p>
+      <p>Request assistance for any hospital you have in mind. Name the hospital, or ask WECARE to help you identify suitable options.</p>
       <p>Each hospital decides whether it can accept the appointment. Selecting a hospital does not mean it is a WECARE partner.</p>
     </section>
     <section><h3>What we can coordinate</h3>
