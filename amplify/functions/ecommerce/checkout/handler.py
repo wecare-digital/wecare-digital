@@ -113,6 +113,7 @@ from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_c
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
+from lambda_utils.ecommerce import checkout_ui
 from lambda_utils.integrations import razorpay_orders, razorpay_verify
 # Aliased `customer_identity`, NEVER `identity`: `identity` is a parameter name in nearly every
 # function in this file (`_checkout_profile(identity)`, `_website_snapshot(identity, ...)`,
@@ -2956,6 +2957,11 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     }
     if prepared.options:
         payload["options"] = prepared.options
+        # Razorpay Custom Checkout UI for the website cart: server-decided and fail closed (exact
+        # "true" only). Presentation only - order, amount, verify and settlement are unchanged,
+        # and an absent key keeps the Standard modal and the response body as before.
+        if checkout_ui.checkout_ui():
+            payload["checkoutUi"] = checkout_ui.checkout_ui()
     if prepared.reason:
         payload["reason"] = prepared.reason
     if prepared.status == website_checkout.CHECKOUT_AMBIGUOUS:
