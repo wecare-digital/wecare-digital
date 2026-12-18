@@ -34,6 +34,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -350,14 +351,65 @@ def docs_base_image(path=DOCS_DOCKERFILE) -> str | None:
             pinned = re.search(r"@(sha256:[0-9a-f]{64})$", m.group(1))
             return pinned.group(1) if pinned else None
     return None
-def docs_scan_rejection(scan, allowlist, today=None, base=None):
+def docs_base_ecosystem(path=DOCS_DOCKERFILE) -> str | None:
+    """OSV ecosystem of the committed Dockerfile's first FROM image: 'Debian:12' only when the
+    image reference names bookworm. Anything else returns None, so nothing is auto-tolerated."""
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        m = re.match(r"\s*FROM\s+(?:--platform=\S+\s+)?(\S+)", line, re.IGNORECASE)
+        if m:
+            return "Debian:12" if "bookworm" in m.group(1).lower() else None
+    return None
+_OSV_CACHE: dict = {}
+def docs_osv_unfixed(cve: str, package: str, ecosystem: str, fetch=None) -> bool:
+    """True only when OSV DEBIAN-<cve> lists `package` in `ecosystem` with no 'fixed' event in any
+    range. Any error, 404, absent entry or fixed event returns False (not tolerated). Cached per CVE."""
+    def get(url):
+        with urllib.request.urlopen(url, timeout=10) as resp:
+            return json.loads(resp.read().decode())
+    if cve not in _OSV_CACHE or fetch is not None:
+        doc = None
+        for _ in range(3):  # first try plus 2 retries; a 404 is final
+            try:
+                doc = (fetch or get)(f"https://api.osv.dev/v1/vulns/DEBIAN-{urllib.parse.quote(cve)}")
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code == 404:
+                    break
+            except Exception:  # noqa: BLE001 - fail closed
+                pass
+        if fetch is not None:
+            return docs_osv_doc_unfixed(doc, package, ecosystem)
+        _OSV_CACHE[cve] = doc
+    return docs_osv_doc_unfixed(_OSV_CACHE[cve], package, ecosystem)
+def docs_osv_doc_unfixed(doc, package: str, ecosystem: str) -> bool:
+    if not isinstance(doc, dict) or not isinstance(doc.get("affected"), list):
+        return False
+    entries = [a for a in doc["affected"] if isinstance(a, dict)
+               and isinstance(a.get("package"), dict)
+               and a["package"].get("ecosystem") == ecosystem and a["package"].get("name") == package]
+    if not entries:
+        return False
+    for entry in entries:
+        for rng in entry.get("ranges") or []:
+            if any(isinstance(ev, dict) and "fixed" in ev for ev in (rng.get("events") or [])):
+                return False
+    return True
+def docs_scan_rejection(scan, allowlist, today=None, base=None, ecosystem=None, osv=None, tolerated=None):
     """Release gate for the docs image. HIGH/CRITICAL findings fail the release unless the finding
-    has no fix available AND an unexpired committed allowlist entry names this CVE and package and
-    either the exact digest scanned or `base`, the sha256-pinned base image of the committed
-    Dockerfile (rebuilds of the same base get new digests). Returns a reason string, or None."""
+    has no fix available AND either (a) an unexpired committed allowlist entry names this CVE and
+    package and either the exact digest scanned or `base`, the sha256-pinned base image of the
+    committed Dockerfile (rebuilds of the same base get new digests); or (b) it is HIGH (never
+    CRITICAL), `base` is known, `ecosystem` is 'Debian:12' (Dockerfile FROM names bookworm) and
+    OSV DEBIAN-<CVE> lists that exact package in Debian:12 with no fixed event. (b) findings are
+    appended to `tolerated` as 'CVE/package' for the release report. Returns a reason string or None."""
     if not scan:
         return "no completed ECR scan for candidate"
     today = today or time.strftime("%Y-%m-%d", time.gmtime())
+    osv = osv or docs_osv_unfixed
     blocked = []
     for f in scan["findings"]:
         if f.get("severity") not in DOCS_GATED_SEVERITIES:
@@ -371,13 +423,17 @@ def docs_scan_rejection(scan, allowlist, today=None, base=None):
                            or (base is not None and e.get("base_image") == base))
                       and isinstance(e.get("expires"), str)
                       and e["expires"] >= today for e in allowlist)
+        if not fixable and not allowed and f.get("severity") == "HIGH" and base is not None \
+                and ecosystem == "Debian:12" and isinstance(package, str) and package \
+                and isinstance(f.get("name"), str) and osv(f["name"], package, ecosystem):
+            if tolerated is not None:
+                tolerated.append(f"{f['name']}/{package}")
+            continue
         if fixable or not allowed:
             blocked.append(f"{f.get('name')}/{package}" + (" (fix available)" if fixable else ""))
     if blocked:
         return f"{len(blocked)} CRITICAL/HIGH finding(s) not tolerated: " + ", ".join(sorted(blocked))
     return None
-
-
 def release_docs_scraper(commit: str, dry_run: bool) -> None:
     ecr = session.client("ecr")
     # Baseline is what `live` serves, not $LATEST: after a run that updated code but failed to
@@ -422,7 +478,12 @@ def release_docs_scraper(commit: str, dry_run: bool) -> None:
     candidate, current = docs_scan_findings(ecr, new), docs_scan_counts(ecr, digest)
     report.append(f"docs-scraper: ECR scan candidate {new[:19]} {candidate and candidate['counts']}; "
                   f"live {digest[:19]} {current}")
-    rejection = docs_scan_rejection(candidate, docs_scan_allowlist(), base=docs_base_image())
+    tolerated: list = []
+    rejection = docs_scan_rejection(candidate, docs_scan_allowlist(), base=docs_base_image(),
+                                    ecosystem=docs_base_ecosystem(), tolerated=tolerated)
+    if tolerated:
+        report.append(f"docs-scraper: auto-tolerated {len(tolerated)} unfixed Debian:12 finding(s) "
+                      f"(OSV, no fixed version): " + ", ".join(sorted(tolerated)))
     if rejection:
         failures.append(f"docs-scraper: {rejection}; not deployed")
         return

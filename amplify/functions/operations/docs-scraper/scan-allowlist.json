@@ -1,5 +1,5 @@
 {
-  "_comment": "Release scan gate allowlist (scripts/auto_release.py docs_scan_rejection). Only HIGH/CRITICAL findings with NO fix available. An entry matches only the exact CVE and package, only until 'expires', and only for images built FROM the sha256-pinned base_image of the committed Dockerfile (or an exact image 'digest'). Changing the Dockerfile base pin needs a fresh scan and fresh entries. Fixable findings are never tolerated.",
+  "_comment": "Release scan gate allowlist (scripts/auto_release.py docs_scan_rejection). Only HIGH/CRITICAL findings with NO fix available. An entry matches only the exact CVE and package, only until 'expires', and only for images built FROM the sha256-pinned base_image of the committed Dockerfile (or an exact image 'digest'). Changing the Dockerfile base pin needs a fresh scan and fresh entries. Fixable findings are never tolerated. Separately, with no entry needed, a HIGH (never CRITICAL) finding is auto-tolerated and reported in the release summary when the Dockerfile base is a sha256-pinned Debian bookworm image and OSV DEBIAN-<CVE> lists that exact package in Debian:12 with no fixed event; any OSV error, 404 or fixed event blocks the release.",
   "entries": [
     {
       "cve": "CVE-2026-111423",

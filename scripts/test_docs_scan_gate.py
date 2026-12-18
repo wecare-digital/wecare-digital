@@ -7,16 +7,19 @@ from pathlib import Path
 import time
 from types import SimpleNamespace
 import unittest
+import urllib.error
+import urllib.parse
+import urllib.request
 
 source = Path(__file__).with_name("auto_release.py")
 functions = [node for node in ast.parse(source.read_text()).body
              if isinstance(node, ast.FunctionDef) and node.name in ("docs_scan_counts", "docs_scan_findings", "docs_scan_rejection", "docs_scan_allowlist",
-                                                                           "docs_base_image")]
+                                                                           "docs_base_image", "docs_base_ecosystem", "docs_osv_unfixed", "docs_osv_doc_unfixed")]
 
 
 class ScanTest(unittest.TestCase):
     def setUp(self):
-        self.scope = {"time": time, "re": re, "DOCS_DOCKERFILE": Path("/nonexistent"), "DOCS_REPO": "fixture", "json": json, "Path": Path,
+        self.scope = {"time": time, "re": re, "DOCS_DOCKERFILE": Path("/nonexistent"), "DOCS_REPO": "fixture", "json": json, "Path": Path, "urllib": urllib, "_OSV_CACHE": {},
                       "DOCS_SCAN_ALLOWLIST": Path("/nonexistent"),
                       "DOCS_GATED_SEVERITIES": ("CRITICAL", "HIGH"),
                       "DOCS_FIX_KEYS": ("fixedinversion", "fixed_in_version", "fixedversion",
@@ -151,5 +154,54 @@ class ScanTest(unittest.TestCase):
         self.assertIsNone(run([pages[0], dict(pages[0], nextToken=None)]))
 
 
+    def osv_doc(self, ecosystem="Debian:12", name="sqlite3", events=({"introduced": "0"},)):
+        return {"affected": [{"package": {"ecosystem": ecosystem, "name": name},
+                              "ranges": [{"type": "ECOSYSTEM", "events": list(events)}]}]}
+    def osv_gate(self, doc, severity="HIGH", ecosystem="Debian:12", base=None, tolerated=None, error=None):
+        calls = []
+        def fake(url):
+            calls.append(url)
+            if error:
+                raise error
+            return doc
+        osv = lambda cve, pkg, eco: self.scope["docs_osv_unfixed"](cve, pkg, eco, fetch=fake)
+        f = self.finding("CVE-2026-154739", "sqlite3", severity)
+        r = self.scope["docs_scan_rejection"](self.scan([f]), [], "2026-12-17", base or self.B1, ecosystem, osv, tolerated)
+        return r, calls
+    def test_osv_unfixed_debian12_is_tolerated_and_reported(self):
+        tolerated = []
+        r, calls = self.osv_gate(self.osv_doc(), tolerated=tolerated)
+        self.assertIsNone(r)
+        self.assertEqual(tolerated, ["CVE-2026-154739/sqlite3"])
+        self.assertEqual(calls, ["https://api.osv.dev/v1/vulns/DEBIAN-CVE-2026-154739"])
+    def test_osv_blocks(self):
+        fixed = self.osv_doc(events=({"introduced": "0"}, {"fixed": "3.40.1-2+deb12u3"}))
+        for doc in (fixed, self.osv_doc(ecosystem="Debian:11"), self.osv_doc(name="sqlite"), {}, None):
+            tolerated = []
+            self.assertIsNotNone(self.osv_gate(doc, tolerated=tolerated)[0])
+            self.assertEqual(tolerated, [])
+        self.assertIsNotNone(self.osv_gate(None, error=urllib.error.URLError("down"))[0])
+        err404 = urllib.error.HTTPError("u", 404, "nf", {}, None)
+        self.assertIsNotNone(self.osv_gate(None, error=err404)[0])
+    def test_osv_never_for_critical_unknown_base_or_other_ecosystem(self):
+        self.assertIsNotNone(self.osv_gate(self.osv_doc(), severity="CRITICAL")[0])
+        r, calls = self.osv_gate(self.osv_doc(), ecosystem=None)
+        self.assertIsNotNone(r)
+        self.assertEqual(calls, [])
+        f = self.finding("CVE-2026-154739", "sqlite3")
+        self.assertIsNotNone(self.scope["docs_scan_rejection"](self.scan([f]), [], "2026-12-17", None, "Debian:12",
+                                                                lambda *a: True))
+        fx = self.finding("CVE-2026-154739", "sqlite3", fixedInVersion="1")
+        self.assertIn("fix available", self.scope["docs_scan_rejection"](self.scan([fx]), [], "2026-12-17", self.B1,
+                                                                         "Debian:12", lambda *a: True))
+    def test_base_ecosystem_from_dockerfile(self):
+        eco = self.scope["docs_base_ecosystem"]
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d, "a"), Path(d, "b")
+            a.write_text("FROM python:3.12-slim-bookworm@" + self.B1 + "\n")
+            b.write_text("FROM python:3.12-alpine\n")
+            self.assertEqual(eco(a), "Debian:12")
+            self.assertIsNone(eco(b))
+            self.assertIsNone(eco(Path(d, "missing")))
 if __name__ == "__main__":
     unittest.main()
