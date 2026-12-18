@@ -137,6 +137,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_bulk_job_model.py")], cwd=ROOT, check=True)
     print("== test_cognito_message_log_policy.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_cognito_message_log_policy.py")], cwd=ROOT, check=True)
+    print("== test_heartbeat_alarms.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_heartbeat_alarms.py")], cwd=ROOT, check=True)
     print("== test_release_payment_watch.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_payment_watch.py")], cwd=ROOT, check=True)
     print("== test_checkout_fixture_payment_sdk.mjs ==", flush=True)
