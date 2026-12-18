@@ -113,6 +113,7 @@ from lambda_utils.ecommerce import customer_checkout_slot, customer_dues, f004_c
 from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePriceChanged
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
+from lambda_utils.ecommerce import magic_checkout
 from lambda_utils.integrations import razorpay_orders, razorpay_verify
 # Aliased `customer_identity`, NEVER `identity`: `identity` is a parameter name in nearly every
 # function in this file (`_checkout_profile(identity)`, `_website_snapshot(identity, ...)`,
@@ -2781,6 +2782,14 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # records; both snapshots come from `_native_quote`, so the shape is identical). The
         # helper is guarded so this display data can never refuse a checkout.
         website_invoice_lines = _website_invoice_lines(snapshot)
+        # Razorpay Magic Checkout: server-decided, flag WEBSITE_MAGIC_CHECKOUT_ENABLED, fail closed.
+        # Same signature as create_order; it only adds documented line items that reconcile to
+        # the exact amount charged, and falls back to Standard before any request is sent.
+        magic_creator = magic_checkout.MagicOrderCreator(
+            razorpay_orders.create_order,
+            magic_checkout.magic_line(snapshot, website_invoice_lines),
+            razorpay_orders.magic_order_fields,
+            razorpay_orders.RazorpayCreateNotStarted)
         prepared = website_checkout.prepare_checkout(
             customer_id=identity.customer_id,
             snapshot=snapshot,
@@ -2788,7 +2797,7 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
             request_key=request_key,
             now=now,
             keys_table=keys,
-            create_order=razorpay_orders.create_order,
+            create_order=magic_creator,
             find_order_by_receipt=razorpay_orders.find_order_by_receipt,
             account_mode_of=razorpay_orders.account_mode,
             initiation_enabled=INITIATION_ENABLED,
@@ -2956,6 +2965,9 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     }
     if prepared.options:
         payload["options"] = prepared.options
+        # Present only when THIS request created a Magic order; absent keeps the body unchanged.
+        if magic_creator.variant:
+            payload["checkoutVariant"] = magic_creator.variant
     if prepared.reason:
         payload["reason"] = prepared.reason
     if prepared.status == website_checkout.CHECKOUT_AMBIGUOUS:

@@ -29,6 +29,8 @@ type RazorpayOptions = {
   prefill?: Record<string, string>;
   timeout: number;
   retry: { enabled: boolean };
+  /** Razorpay Magic Checkout. Set only via `magicCheckoutOptions` from the server verdict. */
+  one_click_checkout?: boolean;
   handler: ( result: RazorpaySuccess ) => void | Promise<void>;
   modal?: { ondismiss?: () => void };
 };
@@ -43,6 +45,12 @@ declare global {
   }
 }
 
+/** Magic Checkout options from the SERVER's prepare response. The browser never decides: only
+ * the exact string 'magic' (sent when the server created a Magic order) opts in; anything else,
+ * including absent, keeps Standard Checkout. */
+export function magicCheckoutOptions ( checkoutVariant: unknown ): { one_click_checkout?: true } {
+  return checkoutVariant === 'magic' ? { one_click_checkout: true } : {};
+}
 /** Expire only the failed browser session. Never infer provider-order
  * cancellation, clear an attempt, release its slot or discard a late capture. */
 export function expireOnPaymentFailure (
