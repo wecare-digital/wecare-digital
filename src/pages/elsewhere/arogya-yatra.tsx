@@ -9,7 +9,7 @@ import HospitalAssistanceKnowledge from '../../components/public/HospitalAssista
 import { productPolicyCopy } from '../../content/productCommerce';
 
 const CYCLE_WORDS = homeHeroWords( ['appointments', 'coordination', 'journeys', 'care'] );
-const AROGYA_YATRA_POLICY = productPolicyCopy( 'sehat', 'Arogya Yatra' );
+const AROGYA_YATRA_POLICY = productPolicyCopy( 'elsewhere-arogya-yatra', 'Arogya Yatra' );
 
 /** Any-hospital assistance intake. Hospital acceptance follows team review. */
 export default function ArogyaYatraPage (): React.ReactElement {

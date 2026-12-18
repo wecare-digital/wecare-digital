@@ -62,7 +62,7 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'This purchase covers one Sutra consultation. Setup, connections to other services and provider charges are separate unless included in writing. Availability and approvals depend on the relevant providers.',
   },
-  'sehat': {
+  'elsewhere-arogya-yatra': {
     shipping: 'Arogya Yatra arranges appointments with qualified professionals under the confirmed booking conditions. Any separate travel or physical items follow their own terms.',
     returns: 'Appointment changes and cancellations follow the disclosed booking conditions. Statutory remedies for deficient services remain available.',
     refunds: 'Appointment cancellation eligibility depends on the disclosed booking terms. Eligible voluntary cancellations and discretionary adjustments may be resolved through WECARE.DIGITAL store credit valid for 30 calendar days. Monetary refunds are provided where required by law.',

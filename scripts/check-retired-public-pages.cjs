@@ -363,6 +363,13 @@ if (!workspaceRouteExists(partnerPath)
   failures.push('Tenant-scoped partner account route/redirect/allowlist drift');
 }
 
+// Arogya Yatra's legacy product slug must not be reintroduced; its public URL stays /elsewhere/arogya-yatra.
+for (const file of ['src/content/catalogSnapshot.ts', 'src/content/shopProducts.ts', 'src/content/productCommerce.ts', 'src/content/shopCardCopy.ts',
+  'src/content/shopHeroWords.ts', 'src/content/shopCatalogueDisplay.json', 'src/content/cataloguePricing20261207.json',
+  'scripts/native_catalog_seed_products.json', 'scripts/shop_express_register_20261207.json', 'src/pages/elsewhere/arogya-yatra.tsx']) {
+  if (/['"]sehat['"]/i.test(fs.readFileSync(path.join(root, file), 'utf8'))) failures.push('Legacy Arogya Yatra slug "sehat" reintroduced in ' + file);
+}
+if (!catalogueRoutes.has('/elsewhere/arogya-yatra')) failures.push('Arogya Yatra public route /elsewhere/arogya-yatra must stay registered');
 if (failures.length) {
   console.error('Retired public page guard FAILED:\n' + failures.map(x => ' - ' + x).join('\n'));
   process.exit(1);

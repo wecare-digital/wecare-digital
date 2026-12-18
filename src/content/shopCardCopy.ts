@@ -42,7 +42,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "aastha-samagri": "Puja essentials and checklist",
   "aastha-vidhi": "Step-by-step self-led puja guidance",
   "aastha-panchang": "Panchang, astrology and Vastu guidance",
-  "sehat": "Medical travel and appointment planning",
+  "elsewhere-arogya-yatra": "Medical travel and appointment planning",
   "shipments-track": "Track your shipment",
   "submit-request": "Raise a request for an existing order",
   "udyam-bids": "Planned tender discovery",

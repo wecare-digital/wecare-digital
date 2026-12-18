@@ -263,3 +263,21 @@ test('only canonical Shop products receive standalone detail exports', async () 
   const menuShopLinks = [...menuSource.matchAll(/href:\s*'\/shop\/([a-z0-9-]+)\/'/g)].map(m => m[1]);
   assert.deepEqual(SHOP_DETAIL_PRODUCTS.map(product => product.slug).sort(), [...new Set(menuShopLinks)].sort(), 'Only actual menu Shop destinations should render');
 });
+
+// Arogya Yatra has one canonical slug; the legacy product slug must not return in any product identity file.
+test('Arogya Yatra keeps its UUID, SKU and public URL under the canonical slug, with no legacy slug',()=>{
+  const files=['src/content/cataloguePricing20261207.json','src/content/shopCatalogueDisplay.json','scripts/native_catalog_seed_products.json',
+    'scripts/shop_express_register_20261207.json','scripts/shop_express_register_20261102.json','src/content/catalogSnapshot.ts',
+    'src/content/shopProducts.ts','src/content/productCommerce.ts','src/content/shopCardCopy.ts','src/content/shopHeroWords.ts',
+    'src/config/productCheckout.ts','src/pages/elsewhere/arogya-yatra.tsx','scripts/generate_shop_listings.py','scripts/render_catalogue_v4_review.py'];
+  for(const f of files) assert.doesNotMatch(readFileSync(new URL('../'+f,import.meta.url),'utf8'),/['"\\]sehat['"\\]/i,f+': legacy sehat product slug');
+  const rows=JSON.parse(readFileSync(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
+  const price=rows.find(r=>r.slug==='elsewhere-arogya-yatra');
+  assert.equal(price?.sku,'BRX5N8Q3');
+  assert.equal(rows.filter(r=>r.sku==='BRX5N8Q3').length,1);
+  assert.equal(shopCatalogueDisplay('sehat'),undefined);
+  assert.equal(shopCatalogueDisplay('elsewhere-arogya-yatra')?.status,'active');
+  const snap=readFileSync(new URL('../src/content/catalogSnapshot.ts',import.meta.url),'utf8');
+  assert.match(snap,/id:'032039ce-c4ec-5d44-8fdb-d4d9ffb91f02', name:'Arogya Yatra', slug:'elsewhere-arogya-yatra'/);
+  assert.match(snap,/canonicalPath:'\/elsewhere\/arogya-yatra\/'/);
+});
