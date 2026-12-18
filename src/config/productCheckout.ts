@@ -14,7 +14,7 @@ const line = (
 /** Ordinary products. Request services and Contribute use their dedicated guarded checkout paths. */
 export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
   'sutra': line( '2d5dff1a-2542-5839-9c6e-e65d10fcc643', 'sutra', 'GOS7K4M2', 'Sutra', '₹899.00' ),
-  // Arogya Yatra (sehat) requires a dedicated, owned appointment checkout; never add it as an ordinary line.
+  // Arogya Yatra (elsewhere-arogya-yatra) requires a dedicated, owned appointment checkout; never add it as an ordinary line.
   'elsewhere-visa': line( 'f74ed861-5945-5893-a0cc-02024511687a', 'elsewhere-visa', 'EVS9P4L7', 'Elsewhere · Visa', '₹899.00' ),
   'elsewhere-trip': line( '619ac1ba-159e-5811-b1b7-98131020cd03', 'elsewhere-trip', 'ETR6M3K8', 'Elsewhere · Trip', '₹899.00' ),
   'expo-week': line( '331e83ee-384e-5f4e-b348-e205990ba546', 'expo-week', 'EXP4Q7N5', 'Expo Week', '₹899.00' ),
