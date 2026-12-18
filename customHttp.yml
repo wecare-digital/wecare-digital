@@ -610,3 +610,13 @@ customHeaders:
         value: max-age=31536000
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+
+  # Apple Universal Links: iOS fetches /.well-known/apple-app-site-association with no file
+  # extension, and Apple requires it to be served as application/json. Only Content-Type is
+  # stated here; Cache-Control and the security headers come from the `**/*` block, which
+  # merges in. The file still carries the TEAM_ID placeholder until the owner supplies the
+  # Apple Team ID (see docs/continuity/V10-STATUS-20261218.md).
+  - pattern: "/.well-known/apple-app-site-association"
+    headers:
+      - key: Content-Type
+        value: application/json
