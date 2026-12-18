@@ -6,35 +6,35 @@ import Table from './ui/Table';
 import PublicControlShelf from './public/PublicControlShelf';
 import NanoClimateHistoryOffer from './public/NanoClimateHistoryOffer';
 import Image from 'next/image';
-import VayuLokWeatherTimeline from './VayuLokWeatherTimeline';
-import VayuLokAirTimeline from './VayuLokAirTimeline';
-import VayuLokForecastRail from './VayuLokForecastRail';
-import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from './VayuLokReferenceTimeline';
-import VayuLokReferenceDaily from './VayuLokReferenceDaily';
-import VayuLokPollutantInfo from './VayuLokPollutantInfo';
-import VayuLokHealthGuidance from './VayuLokHealthGuidance';
-import VayuLokPollen from './VayuLokPollen';
-import VayuLokAttribution from './VayuLokAttribution';
+import NanoClimateWeatherTimeline from './NanoClimateWeatherTimeline';
+import NanoClimateAirTimeline from './NanoClimateAirTimeline';
+import NanoClimateForecastRail from './NanoClimateForecastRail';
+import { ReferenceControlRow, ReferencePeriods, ReferenceTimelineStyles } from './NanoClimateReferenceTimeline';
+import NanoClimateReferenceDaily from './NanoClimateReferenceDaily';
+import NanoClimatePollutantInfo from './NanoClimatePollutantInfo';
+import NanoClimateHealthGuidance from './NanoClimateHealthGuidance';
+import NanoClimatePollen from './NanoClimatePollen';
+import NanoClimateAttribution from './NanoClimateAttribution';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
-import VayuLokMapLayerControl from './VayuLokMapLayerControl';
-import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './VayuLokMapLifecycle';
-import VayuLokLocationActions from './VayuLokLocationActions';
-import VayuLokCompare, { type ComparisonReading } from './VayuLokCompare';
-import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './VayuLokPresentation';
-import { climateLocationResult, parseClimateShareHash } from './VayuLokLocationLinks';
+import NanoClimateMapLayerControl from './NanoClimateMapLayerControl';
+import { climateMapPhase, mapScriptAction, transitionMapLifecycle, type MapLifecycle } from './NanoClimateMapLifecycle';
+import NanoClimateLocationActions from './NanoClimateLocationActions';
+import NanoClimateCompare, { type ComparisonReading } from './NanoClimateCompare';
+import { humidityPercent, windCompass, uvIndicator, climateUnit, formatClimateMeasure, CLIMATE_UNITS_KEY, historicalAirChange, historicalWeatherChange, currentAirDial, currentTemperatureRange, dailyRowsForLocation, type ClimateUnits } from './NanoClimatePresentation';
+import { climateLocationResult, parseClimateShareHash } from './NanoClimateLocationLinks';
 import IconButton from './ui/IconButton';
 import { PublicLimeArrow } from './PublicSearchDropdown';
-import { fetchVayuLokReading, type WeatherForecastHours } from './VayuLokReadingClient';
-import { localCityResults, localCityTimeZone } from './VayuLokLocalCities';
+import { fetchNanoClimateReading, type WeatherForecastHours } from './NanoClimateReadingClient';
+import { localCityResults, localCityTimeZone } from './NanoClimateLocalCities';
 import {
-  VayuLokCompactPill,
-  VayuLokFreshnessStamp,
-  VayuLokUiStyles,
-} from './VayuLokUiPrimitives';
+  NanoClimateCompactPill,
+  NanoClimateFreshnessStamp,
+  NanoClimateUiStyles,
+} from './NanoClimateUiPrimitives';
 import { publicActionText } from '../lib/publicActionNotices';
 
 /**
- * Nano Climate LIVE content, appended BELOW the rotating-word hero on /vayulok/.
+ * Nano Climate LIVE content, appended BELOW the rotating-word hero on /atmos/nano-climate/.
  *
  * Existing Nano Climate visual system, backed by the server-side Weather/Air
  * gateway. The restricted browser key is used for Maps JavaScript, Places,
@@ -65,14 +65,14 @@ import type {
   LocationTimeState,
   PlaceState,
   SearchResult,
-  VayuLokExternalLocation,
-  VayuLokLiveProps,
+  NanoClimateExternalLocation,
+  NanoClimateLiveProps,
   WeatherAlertRow,
   WeatherDay,
   WeatherHour,
   WeatherPeriodDetail,
   WeatherState,
-} from './VayuLokLive.types';
+} from './NanoClimateLive.types';
 import {
   AQI_HEATMAP_TILE_BASE,
   airHeatmapLayers,
@@ -125,10 +125,10 @@ import {
   locationDateTimeInput,
   windDirection,
   windUnitLabel,
-} from './VayuLokLive.helpers';
+} from './NanoClimateLive.helpers';
 
 // Re-export the public type surface unchanged so existing import sites keep resolving.
-export type { VayuLokExternalLocation };
+export type { NanoClimateExternalLocation };
 
 
 /** Presentation only: keep reported AQI categories and scales distinct. */
@@ -180,7 +180,7 @@ function ClimatePanel( { kind, active, children }: { kind: ClimateTab; active: b
   if ( LEGACY_MAP_ENABLED ) return <>{ children }</>;
   return <div className={ kind === 'forecast' || kind === 'history' ? 'nc-trend-panel' : 'nc-panel nc-panel-' + kind } id={ 'nc-panel-' + kind } role="tabpanel" aria-labelledby={ 'nc-tab-' + kind } hidden={ !active }><p className="nc-source-label">{ CLIMATE_SOURCE_LABELS[ kind ] }</p>{ children }</div>;
 }
-const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onClimateClockChange, hero, heroClock } ) => {
+const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = null, onClimateClockChange, hero, heroClock } ) => {
   // Load the owner-selected local destination immediately so the map and live panels
   // are useful on first paint; search/recent-place selection replaces this destination.
   const [ place, setPlace ] = useState<PlaceState>( DEFAULT_PLACE );
@@ -1129,7 +1129,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     // AIR QUALITY - India SKU currentConditions:lookup, India local AQI preferred.
     const fetchAir = async () => {
       try {
-        const res = await fetchVayuLokReading( 'air_current', place, ac.signal );
+        const res = await fetchNanoClimateReading( 'air_current', place, ac.signal );
         if ( !res.ok ) { store.airRateLimited = res.status === 429; return; }
         const data = await res.json();
         const parsedAir = airStateFromApiData( data );
@@ -1140,7 +1140,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     // WEATHER - India SKU currentConditions:lookup (cheapest current snapshot).
     const fetchWeather = async () => {
       try {
-        const res = await fetchVayuLokReading( 'weather_current', place, ac.signal );
+        const res = await fetchNanoClimateReading( 'weather_current', place, ac.signal );
         if ( !res.ok ) { store.weatherRateLimited = res.status === 429; return; }
         const d = await res.json();
         const out = weatherStateFromApiData( d );
@@ -1182,7 +1182,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     }
     const ac = new AbortController();
     const loadDaily = async () => {
-      const res = await fetchVayuLokReading( 'weather_daily', place, ac.signal );
+      const res = await fetchNanoClimateReading( 'weather_daily', place, ac.signal );
       if ( !res.ok || ac.signal.aborted ) return;
       const data = await res.json();
       if ( ac.signal.aborted ) return;
@@ -1323,7 +1323,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     } = { hourly: [], hourlyComplete: false, extendedWeatherAvailable: false, alerts: [], alertStatus: 'loading', airForecast: [] };
 
     const getJson = async ( operation: 'weather_hourly' | 'weather_daily' | 'weather_alerts', pageToken = '' ) => {
-      const res = await fetchVayuLokReading( operation, place, ac.signal, { ...( pageToken ? { pageToken } : {} ), ...( operation === 'weather_hourly' ? { hours: weatherRequestHours } : {} ) } );
+      const res = await fetchNanoClimateReading( operation, place, ac.signal, { ...( pageToken ? { pageToken } : {} ), ...( operation === 'weather_hourly' ? { hours: weatherRequestHours } : {} ) } );
       if ( !res.ok ) return null;
       return res.json();
     };
@@ -1430,7 +1430,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     const loadAirForecast = async () => {
       try {
       // The existing gateway returns up to 96 hours. Range controls slice the same rows locally.
-      const res = await fetchVayuLokReading( 'air_forecast', place, ac.signal );
+      const res = await fetchNanoClimateReading( 'air_forecast', place, ac.signal );
       if ( ac.signal.aborted ) return;
       if ( !res.ok ) {
         // Surface the failure instead of silently rendering an empty section. Log enough
@@ -1526,7 +1526,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     setWeatherHistoryFetchedAt( null );
     const run = async () => {
       try {
-        const res = await fetchVayuLokReading( 'weather_history', place, ac.signal );
+        const res = await fetchNanoClimateReading( 'weather_history', place, ac.signal );
         if ( !res.ok || ac.signal.aborted ) return;
         const data = await res.json();
         const rows = ( Array.isArray( data.historyHours ) ? data.historyHours : [] )
@@ -1571,7 +1571,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
       let complete = true;
       const tokens = new Set<string>();
       do {
-        const res = await fetchVayuLokReading( 'air_history', place, ac.signal, { hours: historyRange, ...( pageToken ? { pageToken } : {} ) } );
+        const res = await fetchNanoClimateReading( 'air_history', place, ac.signal, { hours: historyRange, ...( pageToken ? { pageToken } : {} ) } );
         if ( ac.signal.aborted ) return;
         if ( !res.ok ) { complete = false; break; }
         const data = await res.json();
@@ -1803,7 +1803,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
     pruneReadingCache( cache.current, entry => entry.ts, ttl );
     const cached = cache.current[key];
     if ( cached && ( mode === 'air' ? cached.air : cached.weather ) ) return { air: cached.air, weather: cached.weather };
-    const response = await fetchVayuLokReading( mode === 'air' ? 'air_current' : 'weather_current', target, signal );
+    const response = await fetchNanoClimateReading( mode === 'air' ? 'air_current' : 'weather_current', target, signal );
     if ( signal.aborted || !response.ok ) return empty;
     const data = await response.json();
     if ( signal.aborted ) return empty;
@@ -2218,7 +2218,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
 
   return (
     <section className={ LEGACY_MAP_ENABLED ? "vl-live" : "vl-live vl-live-clock-layout" } aria-label="Nano Climate conditions" data-google-attribution-exemption={ OMIT_GOOGLE_ATTRIBUTION ? 'true' : 'false' }>
-      <VayuLokUiStyles />
+      <NanoClimateUiStyles />
       { !LEGACY_MAP_ENABLED && <ReferenceTimelineStyles /> }
       { hero && ( LEGACY_MAP_ENABLED || !heroClock ) && <div className="vl-live-workspace-hero">{ hero }{ LEGACY_MAP_ENABLED && heroClock }</div> }
       <div className={ LEGACY_MAP_ENABLED ? 'vl-live-legacy-workspace' : 'vl-live-connected-workspace' } data-v13-mode={ !LEGACY_MAP_ENABLED ? 'air' : undefined } data-nc-combined={ !LEGACY_MAP_ENABLED ? 'true' : undefined } data-v13-hero={ !LEGACY_MAP_ENABLED && heroClock ? 'true' : undefined }>
@@ -2231,7 +2231,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                   <div className="vl-live-air-context" aria-label={ LEGACY_MAP_ENABLED || !onClimateClockChange ? 'Selected location and local time' : 'Selected location' } data-wc-no-translate="true">
                     <div className="vl-live-air-context-item is-location" title={ place.addr || place.name }>
                       { LEGACY_MAP_ENABLED && <svg viewBox="0 -960 960 960" aria-hidden="true"><path d={ MATERIAL_SYMBOL_PATHS.location } /></svg> }
-                      <VayuLokLocationActions
+                      <NanoClimateLocationActions
                         place={ place }
                         mode={ detailTab }
                         enabled={ hasSelection }
@@ -2239,7 +2239,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                         detail={ !LEGACY_MAP_ENABLED && locationDetail ? <small className="vl-live-location-address">{ locationDetail }</small> : undefined }
                       >
                         <span className="vl-live-location-label"><strong>{ place.name }</strong>{ LEGACY_MAP_ENABLED && locationDetail && <small>{ locationDetail }</small> }</span>
-                      </VayuLokLocationActions>
+                      </NanoClimateLocationActions>
                     </div>
                     { ( LEGACY_MAP_ENABLED || !onClimateClockChange ) && <span
                       className="vl-live-air-context-item is-time"
@@ -2310,8 +2310,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                 </div>
 
                         { LEGACY_MAP_ENABLED && detailTab === 'weather' && <div className="vl-live-unit-prefs" role="group" aria-label="Weather measurement units">
-                          <Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button>
-                          <Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button>
+                          <Button data-wcs="components-nanoclimatelive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button>
+                          <Button data-wcs="components-nanoclimatelive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button>
                         </div> }
                         { sharedLocationNotice && <p className="vl-live-shared-location-notice" role="status">{ sharedLocationNotice }</p> }
                         {/* Show actual warnings only; absence of a panel is not an all-clear. */}
@@ -2414,10 +2414,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           { displayAir.updatedAt && Number.isFinite( apiTimestamp( displayAir.updatedAt ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( displayAir.updatedAt ) ) }</small> }
 
             </> : <div className="nc-current-empty"><div className="nc-v13-reading-line"><strong className="nc-v13-reading-number">—</strong><b>AQI</b></div><p role="status">{ currentReadingsPending ? 'Loading air quality…' : !hasSelection ? 'Choose a place.' : airRateLimited ? 'Air quality temporarily unavailable.' : 'No air quality reading.' }</p><div className="nc-current-key-rows nc-v13-context-rows">{ ['PM2.5 concentration','PM10 concentration','Dominant pollutant'].map(label=><div key={label}><span>{label}</span><b aria-label="Not reported">—</b></div>) }</div></div> }
-            {displayAir && <VayuLokAttribution type="air" regionCode={place.regionCode}/>}
+            {displayAir && <NanoClimateAttribution type="air" regionCode={place.regionCode}/>}
           </article>
           <article className="nc-current-weather" aria-label="Current weather" aria-busy={ currentReadingsPending && !weather }>
-            <div className="nc-v13-card-heading"><h3>Weather</h3><small>{weatherAge?.stale ? 'Older reading · ' : ''}{weatherAge?.label || (currentReadingsPending ? 'Awaiting first reading' : 'Update time unavailable')}</small><div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button><Button data-wcs="components-vayuloklive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button></div></div>
+            <div className="nc-v13-card-heading"><h3>Weather</h3><small>{weatherAge?.stale ? 'Older reading · ' : ''}{weatherAge?.label || (currentReadingsPending ? 'Awaiting first reading' : 'Update time unavailable')}</small><div className="vl-live-unit-prefs vl-v10-units" role="group" aria-label="Weather measurement units"><Button data-wcs="components-nanoclimatelive" variant="bare" aria-pressed={ climateUnits === 'metric' } onClick={ () => chooseUnits( 'metric' ) } aria-label="°C — Metric units (Celsius)" title="Metric units">°C</Button><Button data-wcs="components-nanoclimatelive" variant="bare" aria-pressed={ climateUnits === 'imperial' } onClick={ () => chooseUnits( 'imperial' ) } aria-label="°F — Imperial units (Fahrenheit)" title="Imperial units">°F</Button></div></div>
             {weather ? <>
           <div className="vl-v10-temperature">{ weather.icon && <Image unoptimized src={ `${weather.icon}.png` } alt="" aria-hidden="true" width={ 48 } height={ 48 } /> }<strong className="vl-v10-big-number nc-v13-reading-number" data-wc-no-translate="true">{ Number.isFinite( weather.temp ) ? measure( weather.temp, '°C' ) : '—' }</strong></div>
           <p className="vl-v10-support">{ weather.condition }{ typeof weather.isDaytime === 'boolean' && ( weather.condition ? ' · ' : '' ) + ( weather.isDaytime ? 'Daytime' : 'Nighttime' ) }</p>
@@ -2428,7 +2428,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
 
             </> : <div className="nc-current-empty"><div className="vl-v10-temperature"><strong className="nc-v13-reading-number">—</strong><span>{ temperatureUnit }</span></div><p role="status">{ currentReadingsPending ? 'Loading weather…' : !hasSelection ? 'Choose a place.' : weatherRateLimited ? 'Weather temporarily unavailable.' : 'No weather reading.' }</p><div className="nc-current-key-rows nc-v13-context-rows">{ ['Feels like','Relative humidity','Wind speed','Precipitation chance','UV index'].map(label=><div key={label}><span>{label}</span><b aria-label="Not reported">—</b></div>) }</div></div>}
-            {weather && <VayuLokAttribution type="weather" regionCode={place.regionCode}/>}
+            {weather && <NanoClimateAttribution type="weather" regionCode={place.regionCode}/>}
           </article>
           <article className="nc-current-daylight" aria-label="Daylight" aria-busy={ currentReadingsPending && !todayWeather }>
             <div className="nc-v13-card-heading"><h3>Daylight</h3></div>
@@ -2441,7 +2441,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
             </div> : <p role="status">{ currentReadingsPending ? 'Loading daylight…' : 'Daylight times unavailable.' }</p> }
           </article>
         </div>
-        {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !currentReadingsPending && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={retryCurrentReadings}>Try again</VayuLokCompactPill>}
+        {((!displayAir && !airRateLimited) || (!weather && !weatherRateLimited)) && !currentReadingsPending && hasSelection && MAPS_KEY && <NanoClimateCompactPill onClick={retryCurrentReadings}>Try again</NanoClimateCompactPill>}
       </section> }
       </ClimatePanel>
       <div className="vl-live-shell nc-trend-shell" hidden={ !LEGACY_MAP_ENABLED && climateTab !== 'forecast' && climateTab !== 'history' }>
@@ -2472,7 +2472,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                     aria-label="Nano Climate view"
                   >
                     <span className="vl-live-mobile-mode-indicator" aria-hidden="true" />
-                    <Button data-wcs="components-vayuloklive" variant="bare"
+                    <Button data-wcs="components-nanoclimatelive" variant="bare"
                       className="is-air"
                       aria-label="Air quality"
                       aria-pressed={ detailTab === 'air' }
@@ -2485,7 +2485,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                         <path d="M4 16h7.5a2 2 0 1 1-1.7 3.05" />
                       </svg>
                     </Button>
-                    <Button data-wcs="components-vayuloklive" variant="bare"
+                    <Button data-wcs="components-nanoclimatelive" variant="bare"
                       className="is-weather"
                       aria-label="Weather"
                       aria-pressed={ detailTab === 'weather' }
@@ -2518,7 +2518,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                           </span>
                         ) ) }
                         { airAge && (
-                          <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } />
+                          <NanoClimateFreshnessStamp className={ airAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } />
                         ) }
                       </div>
                     </div>
@@ -2536,7 +2536,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                       { Number.isFinite( weather.humidity ) && <span><b>Humidity</b> <span data-wc-no-translate="true">{ weather.humidity }%</span></span> }
                       { Number.isFinite( weather.windSpeed ) && <span><b>Wind</b> <span data-wc-no-translate="true">{ weather.windSpeed } { weather.windUnit || 'km/h' }</span></span> }
                       { weatherAge && (
-                        <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
+                        <NanoClimateFreshnessStamp className={ weatherAge.stale ? 'vl-live-freshness is-stale' : 'vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
                       ) }
                     </div>
                   </div>
@@ -2571,7 +2571,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
 
                             { !airAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
                             { airAge && (
-                              <VayuLokFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } />
+                              <NanoClimateFreshnessStamp className={ airAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ airAge.stale ? 'Older reading · ' + airAge.label : airAge.label } />
                             ) }
                           </div>
                         </div>
@@ -2617,7 +2617,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                               <li className={ `vl-live-air-pollutant-row ${displayAir.dominant === p.code ? 'is-dominant' : ''}`.trim() } key={ p.code }>
                                 <span className="vl-live-air-pollutant-label">{ p.label }{ LEGACY_MAP_ENABLED && displayAir.dominant === p.code && <small className="vl-live-dominant-tag">Dominant</small> }</span>
                                 <span className="vl-live-air-pollutant-value" data-wc-no-translate="true"><span>{ formatPollutantValue( p.value ) }</span><small title={ unitTermLabel( p.unit ) }>{ p.unit }</small></span>
-                                <VayuLokPollutantInfo pollutant={ p } />
+                                <NanoClimatePollutantInfo pollutant={ p } />
                               </li>
                             ) ) }
                           </ul>
@@ -2629,15 +2629,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                       {/* SECTION 2 - HEALTH RECOMMENDATIONS. Only Google's returned
                           population-specific text is rendered. Missing groups disappear rather than
                           receiving static/fabricated advice. */}
-                      { LEGACY_MAP_ENABLED && <VayuLokHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> }
+                      { LEGACY_MAP_ENABLED && <NanoClimateHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> }
 
-                                            { ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <VayuLokAttribution type="air" /> }
+                                            { ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <NanoClimateAttribution type="air" /> }
 
                     </div>
                   ) : (
                     <div className="vl-live-air-panel" role="tabpanel" id="vl-live-air-panel" aria-labelledby="vl-live-air-tab" aria-label="Air details">
                       { LEGACY_MAP_ENABLED && <><p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading air quality…' : !hasSelection ? 'Choose a place for air quality.' : airRateLimited ? 'Air quality is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
-                      { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }</> }
+                      { !dataLoading && hasSelection && MAPS_KEY && <NanoClimateCompactPill onClick={ retryCurrentReadings }>Try again</NanoClimateCompactPill> }</> }
                     </div>
                   )
                 ) }
@@ -2673,7 +2673,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                               ) }
                               { !weatherAge && <small className="vl-live-time-unavailable">Update time unavailable</small> }
                               { weatherAge && (
-                                <VayuLokFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
+                                <NanoClimateFreshnessStamp className={ weatherAge.stale ? 'vl-live-data-age vl-live-freshness is-stale' : 'vl-live-data-age vl-live-freshness' } aria-label={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } iconPath={ MATERIAL_SYMBOL_PATHS.schedule } iconClassName="vl-live-freshness-icon" text={ weatherAge.stale ? 'Older reading · ' + weatherAge.label : weatherAge.label } />
                               ) }
                             </div>
                           </div>
@@ -2703,13 +2703,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                             </ul>
                           </details>
                         ) }
-                                                <VayuLokAttribution type="weather" regionCode={ place.regionCode } />
+                                                <NanoClimateAttribution type="weather" regionCode={ place.regionCode } />
                         { weather.currentTime && <span className="vl-live-sr-only">Weather updated for the selected place.</span> }
                       </>
                     ) : (
                       <>
                         { LEGACY_MAP_ENABLED && <><p className="vl-live-air-empty" role="status">{ dataLoading ? 'Loading weather…' : !hasSelection ? 'Choose a place for weather.' : weatherRateLimited ? 'Weather is temporarily unavailable. Please try again later.' : 'Data unavailable.' }</p>
-                        { !dataLoading && hasSelection && MAPS_KEY && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }</> }
+                        { !dataLoading && hasSelection && MAPS_KEY && <NanoClimateCompactPill onClick={ retryCurrentReadings }>Try again</NanoClimateCompactPill> }</> }
                       </>
                     ) }
                   </div>
@@ -2717,30 +2717,30 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
 
               <div className={ LEGACY_MAP_ENABLED ? "vl-live-trend-grid" : "nc-v10-trend-grid" } data-nc-unified-trends={ LEGACY_MAP_ENABLED ? undefined : 'true' }>
                 <ClimatePanel kind="forecast" active={ climateTab === 'forecast' }>
-                { !LEGACY_MAP_ENABLED && <VayuLokPollen place={ place } active={ climateTab === 'forecast' } /> }
+                { !LEGACY_MAP_ENABLED && <NanoClimatePollen place={ place } active={ climateTab === 'forecast' } /> }
                 { airTrendsEnabled && <><section className="vl-live-section" aria-labelledby="vl-live-air-forecast-title">
                           <h2 id="vl-live-air-forecast-title" className="vl-live-section-title">Air forecast</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air forecast range">
-                            { ( [ 24, 48, 96 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</VayuLokCompactPill> ) }
+                            { ( [ 24, 48, 96 ] as const ).map( hours => <NanoClimateCompactPill key={ hours } className={ airForecastHours === hours ? 'is-active' : '' } aria-pressed={ airForecastHours === hours } onClick={ () => setAirForecastHours( hours ) }>{ hours === 96 ? '4 days' : hours + ' hours' }</NanoClimateCompactPill> ) }
                           </div> }
                            { !LEGACY_MAP_ENABLED && ( airForecastStatus === 'loading' || !forecastPoints.length ) && <ReferenceControlRow period={ airForecastPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
                           
                           { ( airForecastStatus === 'loading' || dataLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading air forecast…</p> : forecastPoints.length ? (
-                            <VayuLokAirTimeline periodControl={ LEGACY_MAP_ENABLED ? undefined : airForecastPeriodControl } now={ clockNow } preferredIndex={ displayAir?.indexCode } metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ timelineDay } />
-                          ) : <><p role="status">Air forecast unavailable.</p><VayuLokCompactPill onClick={ () => retryForecast('air') }>Try again</VayuLokCompactPill></> }
+                            <NanoClimateAirTimeline periodControl={ LEGACY_MAP_ENABLED ? undefined : airForecastPeriodControl } now={ clockNow } preferredIndex={ displayAir?.indexCode } metricKey={ airForecastMetric } onMetricChange={ setAirForecastMetric } rows={ forecastPoints } selectedIndex={ airForecastInspectIdx } onSelect={ setAirForecastInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ timelineDay } />
+                          ) : <><p role="status">Air forecast unavailable.</p><NanoClimateCompactPill onClick={ () => retryForecast('air') }>Try again</NanoClimateCompactPill></> }
                         </section></> }
                 { weatherTrendsEnabled && <><section className="vl-live-section vl-live-unified-forecast" aria-labelledby="vl-live-weather-forecast-title">
                           <h2 id="vl-live-weather-forecast-title" className="vl-live-section-title">Weather forecast</h2>
                         { !LEGACY_MAP_ENABLED ? <>
-                           { effectiveWeatherPeriod === 0 ? <VayuLokReferenceDaily days={ forecastDays } selectedTime={ selectedDayTime } onSelect={ chooseForecastDay } period={ weatherPeriodControl } units={ climateUnits } formatEvent={ timelineTime } />
+                           { effectiveWeatherPeriod === 0 ? <NanoClimateReferenceDaily days={ forecastDays } selectedTime={ selectedDayTime } onSelect={ chooseForecastDay } period={ weatherPeriodControl } units={ climateUnits } formatEvent={ timelineTime } />
                              : weatherForecastLoading || !referenceWeatherHours.length ? <><ReferenceControlRow period={ weatherPeriodControl } metrics={ [] } onMetricChange={ () => {} } /><p className="vl-live-reading-note" role="status">{ weatherForecastLoading ? 'Loading hourly forecast…' : 'Hourly forecast unavailable.' }</p></>
-                             : <VayuLokWeatherTimeline periodControl={ weatherPeriodControl } units={ climateUnits } now={ clockNow } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ referenceWeatherHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip formatHour={ timelineHour } formatDay={ timelineDay } /> }
-                           { effectiveWeatherPeriod !== 0 && !weatherForecastLoading && ( weatherForecastIncomplete || referenceWeatherHours.length < effectiveWeatherPeriod ) && <><p className="vl-live-reading-note">{ referenceWeatherHours.length } of { effectiveWeatherPeriod } forecast hours available</p><VayuLokCompactPill onClick={ () => retryForecast('weather') }>Try again</VayuLokCompactPill></> }
-                           { effectiveWeatherPeriod === 0 && !forecastDays.length && <VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill> }
+                             : <NanoClimateWeatherTimeline periodControl={ weatherPeriodControl } units={ climateUnits } now={ clockNow } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ referenceWeatherHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } forecastStrip formatHour={ timelineHour } formatDay={ timelineDay } /> }
+                           { effectiveWeatherPeriod !== 0 && !weatherForecastLoading && ( weatherForecastIncomplete || referenceWeatherHours.length < effectiveWeatherPeriod ) && <><p className="vl-live-reading-note">{ referenceWeatherHours.length } of { effectiveWeatherPeriod } forecast hours available</p><NanoClimateCompactPill onClick={ () => retryForecast('weather') }>Try again</NanoClimateCompactPill></> }
+                           { effectiveWeatherPeriod === 0 && !forecastDays.length && <NanoClimateCompactPill onClick={ retryCurrentReadings }>Try again</NanoClimateCompactPill> }
                          </> : <>
                          { forecastDays.length > 0 && (
                           <div className="vl-live-wx-daily">
-                            <VayuLokForecastRail label="Daily weather forecast" selected={ selectedDay?.time ?? null }><ul className="vl-live-wx-daily-list" aria-label="Daily forecast days">
+                            <NanoClimateForecastRail label="Daily weather forecast" selected={ selectedDay?.time ?? null }><ul className="vl-live-wx-daily-list" aria-label="Daily forecast days">
                               { forecastDays.map( ( day, dayIndex ) => (
                                 <li key={ day.time }>
                                   <button type="button" className="vl-live-wx-daily-choice" aria-pressed={ selectedDay?.time === day.time } onClick={ () => chooseForecastDay( day.time ) }>
@@ -2763,14 +2763,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                                   </button>
                                 </li>
                               ) ) }
-                            </ul></VayuLokForecastRail>
+                            </ul></NanoClimateForecastRail>
                           </div>
                         ) }
                         <div className="vl-live-air-forecast vl-live-selected-hours" aria-busy={ weatherForecastLoading || ( neededWeatherHours !== null && neededWeatherHours > weatherRequestHours ) }>
                           { selectedDay && <h3 className="vl-live-selected-date" data-wc-no-translate="true">{ formatLocationDate( selectedDay.time, 'UTC' ) }</h3> }
-                          { selectedDayHours.length > 0 ? <VayuLokWeatherTimeline units={ climateUnits } now={ clockNow } key={ selectedDay?.time ?? 'hourly' } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ selectedDayHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ selectedDay ? timelineHour : timelineCompact } formatAxisTime={ selectedDay ? timelineHour : timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ selectedDay ? undefined : timelineDay } />
+                          { selectedDayHours.length > 0 ? <NanoClimateWeatherTimeline units={ climateUnits } now={ clockNow } key={ selectedDay?.time ?? 'hourly' } metricKey={ weatherForecastMetric } onMetricChange={ setWeatherForecastMetric } rows={ selectedDayHours } selectedIndex={ weatherHourInspectIdx } onSelect={ setWeatherHourInspectIdx } formatTime={ timelineTime } formatDisplayTime={ selectedDay ? timelineHour : timelineCompact } formatAxisTime={ selectedDay ? timelineHour : timelineCompact } formatZone={ timelineZone } forecastStrip={ !LEGACY_MAP_ENABLED } formatHour={ timelineHour } formatDay={ selectedDay ? undefined : timelineDay } />
                             : weatherForecastLoading || ( neededWeatherHours !== null && neededWeatherHours > weatherRequestHours ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading hourly forecast…</p> : <p className="vl-live-reading-note" role="status">{ selectedDay && !locationZoneReady ? ( locationTime.source === 'pending' ? 'Finding local time…' : 'Local timezone unavailable.' ) : selectedDay ? 'Hourly readings unavailable for this day.' : 'Forecast unavailable.' }</p> }
-                          { !weatherForecastLoading && ( neededWeatherHours === null || neededWeatherHours <= weatherRequestHours ) && ( weatherForecastIncomplete || !weatherHourly.length ) && ( !selectedDay || neededWeatherHours !== null || selectedDayHours.length > 0 || selectedDay.time === todayCivil ) && <VayuLokCompactPill onClick={ () => retryForecast('weather') }>Try again</VayuLokCompactPill> }
+                          { !weatherForecastLoading && ( neededWeatherHours === null || neededWeatherHours <= weatherRequestHours ) && ( weatherForecastIncomplete || !weatherHourly.length ) && ( !selectedDay || neededWeatherHours !== null || selectedDayHours.length > 0 || selectedDay.time === todayCivil ) && <NanoClimateCompactPill onClick={ () => retryForecast('weather') }>Try again</NanoClimateCompactPill> }
                         </div>
                             { selectedDay && ( () => {
                               const day = selectedDay;
@@ -2825,15 +2825,15 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                 { airTrendsEnabled && <><section className="vl-live-section vl-live-history-card" ref={ airHistoryPanelRef } aria-labelledby="vl-live-air-history-title" aria-busy={ airCanLoadExtended && ( !airHistoryRequested || historyLoading ) }>
                           <h2 id="vl-live-air-history-title" className="vl-live-section-title">Air history</h2>
                           { LEGACY_MAP_ENABLED && <div className="vl-live-air-range" role="group" aria-label="Air history range">
-                            { ( [ 24, 168, 720 ] as const ).map( hours => <VayuLokCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => { setHistoryRange( hours ); setAirHistoryRequested( true ); } }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</VayuLokCompactPill> ) }
+                            { ( [ 24, 168, 720 ] as const ).map( hours => <NanoClimateCompactPill key={ hours } className={ historyRange === hours ? 'is-active' : '' } aria-pressed={ historyRange === hours } onClick={ () => { setHistoryRange( hours ); setAirHistoryRequested( true ); } }>{ hours === 24 ? '24 hours' : hours === 168 ? '7 days' : '30 days' }</NanoClimateCompactPill> ) }
                           </div> }
                            { !LEGACY_MAP_ENABLED && ( !airHistoryRequested || historyLoading || !airHistory.length ) && <ReferenceControlRow period={ airHistoryPeriodControl } metrics={ [] } onMetricChange={ () => {} } /> }
                           { LEGACY_MAP_ENABLED && airPrevious && !historyLoading && <p className="vl-live-history-change">Current vs earliest comparable reading ({ timelineCompact( airPrevious.time ) }): <strong>{ airPrevious.change > 0 ? '+' : '' }{ formatPollutantValue( airPrevious.change ) } AQI</strong>. { displayAir?.indexCode === 'uaqi' ? 'Higher is better.' : 'Lower is better.' } </p> }
                           { !historyLoading && historyIncomplete && airHistory.length > 0 && <p className="vl-live-reading-note">{ airHistory.length } of { historyRange } hourly readings available</p> }
-                          { !airCanLoadExtended && !dataLoading ? <><p role="status">Air history unavailable.</p><VayuLokCompactPill onClick={ retryCurrentReadings }>Try again</VayuLokCompactPill></> : ( !airHistoryRequested || historyLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading air history…</p> : airHistory.length ? (
-                            <VayuLokAirTimeline history periodControl={ LEGACY_MAP_ENABLED ? undefined : airHistoryPeriodControl } metricKey={ airHistoryMetric } onMetricChange={ setAirHistoryMetric } rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } />
+                          { !airCanLoadExtended && !dataLoading ? <><p role="status">Air history unavailable.</p><NanoClimateCompactPill onClick={ retryCurrentReadings }>Try again</NanoClimateCompactPill></> : ( !airHistoryRequested || historyLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading air history…</p> : airHistory.length ? (
+                            <NanoClimateAirTimeline history periodControl={ LEGACY_MAP_ENABLED ? undefined : airHistoryPeriodControl } metricKey={ airHistoryMetric } onMetricChange={ setAirHistoryMetric } rows={ airHistory } selectedIndex={ historyInspectIdx } onSelect={ setHistoryInspectIdx } formatTime={ timelineTime } formatDisplayTime={ timelineCompact } formatAxisTime={ timelineCompact } formatZone={ timelineZone } />
                           ) : <p role="status">No historical data available.</p> }
-                          { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <VayuLokCompactPill onClick={ retryHistory }>Try again</VayuLokCompactPill> }
+                          { airHistoryRequested && !historyLoading && ( historyIncomplete || !airHistory.length ) && <NanoClimateCompactPill onClick={ retryHistory }>Try again</NanoClimateCompactPill> }
                         </section></> }
                 { weatherTrendsEnabled && <><section className="vl-live-section vl-live-history-card" ref={ weatherHistoryPanelRef } aria-labelledby="vl-live-weather-history-title" aria-busy={ !weatherHistoryRequested || weatherHistoryLoading }>
                           <h2 id="vl-live-weather-history-title" className="vl-live-section-title">Weather history</h2>
@@ -2844,7 +2844,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                         <div className="vl-live-wx-history">
                           
                           { ( !weatherHistoryRequested || weatherHistoryLoading ) ? <p className="vl-live-loading-space" data-public-state="loading" data-public-state-density="compact" role="status">Loading weather history…</p> : weatherHistory.length ? (
-                            <VayuLokWeatherTimeline
+                            <NanoClimateWeatherTimeline
                               units={ climateUnits }
                               periodControl={ LEGACY_MAP_ENABLED ? undefined : weatherHistoryPeriodControl }
                                metricKey={ weatherHistoryMetric }
@@ -2859,7 +2859,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                               history
                             />
                           ) : <p className="vl-live-air-history-empty" data-public-state="empty" data-public-state-density="compact" role="status">No historical data available.</p> }
-                          { weatherHistoryRequested && !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><VayuLokCompactPill onClick={ retryWeatherHistory }>Try again</VayuLokCompactPill></> }
+                          { weatherHistoryRequested && !weatherHistoryLoading && weatherHistory.length < 24 && <><p className="vl-live-reading-note">{ weatherHistory.length } of 24 hourly readings available</p><NanoClimateCompactPill onClick={ retryWeatherHistory }>Try again</NanoClimateCompactPill></> }
                         </div>
                         { weatherHistory.length > 0 && weatherHistoryFetchedAt && ( () => {
                           const age = relativeAgeLabel( weatherHistoryFetchedAt );
@@ -2875,8 +2875,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                 { !LEGACY_MAP_ENABLED && <section className="vl-live-tools nc-history-offer" aria-label="Historical climate reports"><NanoClimateHistoryOffer placeName={ place.name } /></section> }
                 </ClimatePanel>
               </div>
-              { !LEGACY_MAP_ENABLED && ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <VayuLokAttribution type="air" regionCode={ place.regionCode } /> }
-              { !LEGACY_MAP_ENABLED && ( weather || forecastDays.length > 0 || weatherHourly.length > 0 || weatherHistory.length > 0 ) && <VayuLokAttribution type="weather" regionCode={ place.regionCode } /> }
+              { !LEGACY_MAP_ENABLED && ( air || forecastPoints.length > 0 || airHistory.length > 0 ) && <NanoClimateAttribution type="air" regionCode={ place.regionCode } /> }
+              { !LEGACY_MAP_ENABLED && ( weather || forecastDays.length > 0 || weatherHourly.length > 0 || weatherHistory.length > 0 ) && <NanoClimateAttribution type="weather" regionCode={ place.regionCode } /> }
               </aside>
               </div>
 
@@ -2914,7 +2914,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                 <div className="vl-live-map-footer">
                   <strong>{ previewPlace.name }</strong>
                 </div>
-                { !streetViewVisible && mapReady && !mapFailed && hasSelection && ( detailTab === 'air' || precipitationAvailable ) && <div className="vl-live-map-toolbar"><VayuLokMapLayerControl mode={ detailTab } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => detailTab === 'air' ? setLayer( activeAirLayer ? null : chosenAirLayer ) : setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } /></div> }
+                { !streetViewVisible && mapReady && !mapFailed && hasSelection && ( detailTab === 'air' || precipitationAvailable ) && <div className="vl-live-map-toolbar"><NanoClimateMapLayerControl mode={ detailTab } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => detailTab === 'air' ? setLayer( activeAirLayer ? null : chosenAirLayer ) : setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ) } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } /></div> }
               </section> }
             </div>
           </section>
@@ -2938,7 +2938,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         {/* Standard map; optional provider layer only on explicit interaction. */}
         { !streetViewVisible && mapReady && !mapFailed && hasSelection && <div className="vl-live-map-toolbar">
           { precipitationAvailable && <Select label="Map layer type" menuClassName="public-checkout-select" value={ detailTab } options={ [{value:'air',label:'Air quality'},{value:'weather',label:'Precipitation'}] } onChange={ value => { if(value==='air'||value==='weather'){setLayer(null);setPrecipitationLocation('');selectDetailTab(value);} } } /> }
-          <VayuLokMapLayerControl mode={ precipitationAvailable ? detailTab : 'air' } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' || !precipitationAvailable ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => { if ( detailTab === 'air' || !precipitationAvailable ) { selectDetailTab('air'); setLayer( activeAirLayer ? null : chosenAirLayer ); } else setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ); } } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } />
+          <NanoClimateMapLayerControl mode={ precipitationAvailable ? detailTab : 'air' } airLayers={ availableAirLayers } airType={ chosenAirLayer } active={ detailTab === 'air' || !precipitationAvailable ? Boolean( activeAirLayer ) : weatherMapLayer === 'precipitation' } onChooseAir={ chooseAirLayer } onToggle={ () => { if ( detailTab === 'air' || !precipitationAvailable ) { selectDetailTab('air'); setLayer( activeAirLayer ? null : chosenAirLayer ); } else setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation ); } } opacity={ heatmapOpacity } onOpacityChange={ changeHeatmapOpacity } />
         </div> }
         { streetViewNotice && <p className="vl-live-street-notice" role="status">{ streetViewNotice }</p> }
         { !streetViewVisible && mapCandidate && <div className="vl-live-side-map-context">
@@ -2953,7 +2953,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           <div className="nc-v13-context-rows">{ primaryWeatherRows.filter( item => [ 'Visibility', 'Sea-level pressure', 'Cloud cover', 'Thunderstorm chance' ].includes( item.k ) ).map( item => <div key={ item.k }><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ WEATHER_METRIC_ICON_PATHS[item.k] || WEATHER_METRIC_ICON_PATHS['Cloud cover'] } /></svg><span>{ item.k === 'Humidity' ? 'Relative humidity' : item.k === 'Wind' ? 'Wind speed' : item.k }</span><b data-wc-no-translate="true">{ item.v }</b></div> ) }</div>
           { weather.currentTime && Number.isFinite( apiTimestamp( weather.currentTime ) ) && <small className="nc-v13-card-date">{ timelineTime( apiTimestamp( weather.currentTime ) ) }</small> }
         </> : <p role="status">{ dataLoading ? 'Loading weather…' : publicActionText( 'blocked' ) }</p> }
-        { weather && <VayuLokAttribution type="weather" regionCode={ place.regionCode } /> }
+        { weather && <NanoClimateAttribution type="weather" regionCode={ place.regionCode } /> }
       </article> }
       { !LEGACY_MAP_ENABLED && ( ( air && displayAir && air.pollutants.length > 0 ) || weather ) && (
         <section className="vl-live-environment-details nc-v10-measurements" aria-label="Air pollutants and atmospheric conditions">
@@ -2964,14 +2964,14 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
               <Table appearance="public" ariaLabel="Air pollutants" keyField="code"
                 data={ [ ...displayAir.pollutants ].sort( ( a, b ) => Number( b.code === displayAir.dominant ) - Number( a.code === displayAir.dominant ) ) }
                 columns={[
-                  { key:'pollutant',header:'Pollutant',rowHeader:true,render:p=><span className="nc-public-pollutant">{p.label}<VayuLokPollutantInfo pollutant={p}/></span> },
+                  { key:'pollutant',header:'Pollutant',rowHeader:true,render:p=><span className="nc-public-pollutant">{p.label}<NanoClimatePollutantInfo pollutant={p}/></span> },
                   { key:'concentration',header:'Concentration',render:p=><span data-wc-no-translate="true">{formatPollutantValue( p.value, true )}{p.unit && <small title={unitTermLabel(p.unit)}> {p.unit}</small>}</span> },
                   { key:'peak',header:'Relative to recorded peak',render:p=>{const fraction=peakFraction( p );return fraction!==null?<PublicProgressIndicator value={fraction} label="Relative pollutant concentration" valueText={Math.round(fraction)+'% of recorded peak'}/>:<span aria-label="Unavailable">—</span>;} },
                   { key:'description',header:'Description',render:p=>p.fullName && p.fullName.toLowerCase()!==p.label.toLowerCase()?p.fullName:'—' }
                 ]}/>
               <p className="nc-v13-table-note">Relative concentration compared with the previous 24-hour recorded peak. Not a severity scale.</p>
             </div>
-          </div><VayuLokAttribution type="air" regionCode={place.regionCode}/></> }
+          </div><NanoClimateAttribution type="air" regionCode={place.regionCode}/></> }
           { weather && <><h3 className="nc-combined-subheading">Atmospheric conditions</h3><div className="nc-v13-weather-groups">
             { groupedWeatherMeasurements.map( section => <section key={ section.title } className="nc-public-measurements nc-v13-weather-table">
               <h3 className="nc-v13-weather-group-title">{ section.title }</h3><Table appearance="public" ariaLabel={section.title} hideHeader keyField="k" data={section.rows} columns={[{key:"measurement",header:"Measurement",rowHeader:true,render:item=>item.k},{key:"value",header:"Value",render:item=><>
@@ -2982,16 +2982,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
                 { item.k === 'Wind' && windBearing !== null && <div className="nc-v14-wind-compass" role="img" aria-label={ 'Wind from ' + windBearing + ' degrees' }><svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="30" fill="none" stroke="#c9d9e6" strokeWidth="1.5"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="50" y="11">N</text><text x="50" y="96">S</text><text x="9" y="53">W</text><text x="91" y="53">E</text></g><g transform={ 'rotate(' + windBearing + ' 50 50)' }><path d="M50 23L41 53L50 48L59 53Z" fill="#1a1a1a"/><path d="M50 77L41 53L50 48L59 53Z" fill="#a7c8da"/></g><circle cx="50" cy="50" r="2" fill="#1a1a1a"/></svg><small>From { windBearing }°</small></div> }
               </> }]} />
             </section> ) }
-          </div><VayuLokAttribution type="weather" regionCode={place.regionCode}/></> }
+          </div><NanoClimateAttribution type="weather" regionCode={place.regionCode}/></> }
         </section>
       ) }
 
       { !LEGACY_MAP_ENABLED && <div className="vl-live-current-guidance nc-v13-health">
-          { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) ? <VayuLokHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> : <><h2>Health guidance</h2><p role="status">{ dataLoading ? 'Loading guidance…' : 'Guidance unavailable.' }</p></> }
-        { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) && <VayuLokAttribution type="air" /> }
+          { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) ? <NanoClimateHealthGuidance recommendations={ air.healthRecommendations } selectedId={ healthPersonaId } onSelect={ setHealthPersonaId } /> : <><h2>Health guidance</h2><p role="status">{ dataLoading ? 'Loading guidance…' : 'Guidance unavailable.' }</p></> }
+        { air?.healthRecommendations && Object.values( air.healthRecommendations ).some( text => typeof text === 'string' && text.trim() ) && <NanoClimateAttribution type="air" /> }
       </div> }
       <div className="vl-live-shell nc-secondary-tools">
-        { !LEGACY_MAP_ENABLED && hasSelection && <VayuLokCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) } place={ place } mode="air" combined units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
+        { !LEGACY_MAP_ENABLED && hasSelection && <NanoClimateCompare key={ place.lat + ':' + place.lng + ':' + ( place.regionCode || '' ) } place={ place } mode="air" combined units={ climateUnits } air={ air } weather={ weather } resolve={ resolveComparisonLocation } load={ loadComparisonReading } searchPlaces={ searchComparisonPlaces } /> }
         { LEGACY_MAP_ENABLED && <section className="vl-live-tools" aria-label="Historical climate reports">
           <div className="vl-live-tools-layout">
             <div className="nc-v10-utility-grid">
@@ -3029,9 +3029,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           font-family:var(--font-sans);color:var(--body);background:var(--page);padding-bottom:72px;-webkit-font-smoothing:antialiased;
         }
         .vl-live,.vl-live *{box-sizing:border-box}
-        .vl-live button,.vl-live input{font:inherit} .vl-live :global(button[data-wcs="components-vayuloklive"]){font:inherit}
-        .vl-live button{cursor:pointer} .vl-live :global(button[data-wcs="components-vayuloklive"]){cursor:pointer}
-        .vl-live button:focus-visible{outline:3px solid var(--green);outline-offset:3px} .vl-live :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:3px solid var(--green);outline-offset:3px}
+        .vl-live button,.vl-live input{font:inherit} .vl-live :global(button[data-wcs="components-nanoclimatelive"]){font:inherit}
+        .vl-live button{cursor:pointer} .vl-live :global(button[data-wcs="components-nanoclimatelive"]){cursor:pointer}
+        .vl-live button:focus-visible{outline:3px solid var(--green);outline-offset:3px} .vl-live :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:3px solid var(--green);outline-offset:3px}
         .vl-live input:focus-visible{outline:none}
         .vl-live-sr,.vl-live-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
         .vl-live-shell{max-width:1320px;margin:0 auto;padding:0 max(var(--public-page-gutter),var(--safe-right)) max(72px,var(--safe-bottom)) max(var(--public-page-gutter),var(--safe-left))}
@@ -3085,8 +3085,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-route-metrics span{display:block;color:var(--muted);font-size:var(--vl-meta-size);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
         .vl-live-route-metrics strong{display:block;overflow:hidden;margin-top:4px;color:var(--heading);font-size:var(--vl-body-size);font-weight:700;line-height:1.2;letter-spacing:-.25px;text-overflow:ellipsis;white-space:nowrap}
         .vl-live-route-unavailable{color:var(--status)!important;font-size:var(--vl-subtext-size)!important;font-weight:600!important}
-        .vl-live-route-check{align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)} :global([data-wcs="components-vayuloklive"].vl-live-route-check){align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)}
-        .vl-live-route-check:disabled{cursor:not-allowed;opacity:.45} :global([data-wcs="components-vayuloklive"].vl-live-route-check:disabled){cursor:not-allowed;opacity:.45}
+        .vl-live-route-check{align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)} :global([data-wcs="components-nanoclimatelive"].vl-live-route-check){align-self:flex-start;min-height:var(--tap-min);padding:0 16px;border:0;border-radius:var(--pill-r);background:var(--lime);color:var(--green);font-size:var(--vl-control-size);font-weight:var(--vl-control-weight)}
+        .vl-live-route-check:disabled{cursor:not-allowed;opacity:.45} :global([data-wcs="components-nanoclimatelive"].vl-live-route-check:disabled){cursor:not-allowed;opacity:.45}
 
         /* Details are a complete leading column, never a clipped overlay or nested
            vertical scroll area. The browser page scrolls through every Air/Weather card
@@ -3167,7 +3167,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-air-range button:focus-visible,
         .vl-live-air-forecast-card:focus-visible,
         .vl-live-map-retry:focus-visible,
-        .vl-live-air-history-chart:focus-visible{outline:3px solid var(--green);outline-offset:2px} .vl-live-air-range :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:3px solid var(--green);outline-offset:2px}
+        .vl-live-air-history-chart:focus-visible{outline:3px solid var(--green);outline-offset:2px} .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:3px solid var(--green);outline-offset:2px}
         .vl-live-air-pollutant-info svg,
         .vl-live-air-heatmap-switch svg,
         .vl-live-air-pollutant-pop-close svg{width:21px;height:21px;fill:currentColor}
@@ -3208,9 +3208,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
            the health-profile pager - at every width, because the steering file's 44x44 applies to
            mouse and pen as well as touch, and tools/browser/devicecheck.js asserts it on Nano Climate's
            live app at all 21 postures. These were 32px (measured on the live page, 2026-10-25). */
-        .vl-live-air-range button{min-height:var(--tap-min);padding:0 10px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);font-size:var(--vl-meta-size);font-weight:700;line-height:1;white-space:nowrap} .vl-live-air-range :global(button[data-wcs="components-vayuloklive"]){min-height:var(--tap-min);padding:0 10px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);font-size:var(--vl-meta-size);font-weight:700;line-height:1;white-space:nowrap}
-        .vl-live-air-range button.is-active{border-color:var(--lime);background:var(--lime);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-vayuloklive"].is-active){border-color:var(--lime);background:var(--lime);color:var(--green)}
-        .vl-live-air-range button:hover{border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-vayuloklive"]:hover){border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)}
+        .vl-live-air-range button{min-height:var(--tap-min);padding:0 10px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);font-size:var(--vl-meta-size);font-weight:700;line-height:1;white-space:nowrap} .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"]){min-height:var(--tap-min);padding:0 10px;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;color:var(--green);font-size:var(--vl-meta-size);font-weight:700;line-height:1;white-space:nowrap}
+        .vl-live-air-range button.is-active{border-color:var(--lime);background:var(--lime);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"].is-active){border-color:var(--lime);background:var(--lime);color:var(--green)}
+        .vl-live-air-range button:hover{border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"]:hover){border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)}
         .vl-live-air-forecast-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--vl-heading-gap);flex-wrap:wrap}
         .vl-live-air-forecast-head-actions{display:flex;min-width:0;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
         .vl-live-air-scroll-nav{display:inline-flex;align-items:center;gap:4px}
@@ -3272,13 +3272,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           position:relative;flex:0 0 auto;min-width:max-content;min-height:var(--tap-min);
           padding:0 10px;scroll-snap-align:center;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;
           color:var(--green);font-size:var(--vl-meta-size);font-weight:700;white-space:nowrap;
-        } .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-vayuloklive"]){
+        } .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"]){
           position:relative;flex:0 0 auto;min-width:max-content;min-height:var(--tap-min);
           padding:0 10px;scroll-snap-align:center;border:1px solid var(--hair);border-radius:var(--pill-r);background:#fff;
           color:var(--green);font-size:var(--vl-meta-size);font-weight:700;white-space:nowrap;
         }
-        .vl-live-wx-history .vl-live-air-range button:hover{border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)} .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-vayuloklive"]:hover){border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)}
-        .vl-live-wx-history .vl-live-air-range button.is-active{border-color:var(--lime);background:var(--lime);color:var(--green)} .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-vayuloklive"].is-active){border-color:var(--lime);background:var(--lime);color:var(--green)}
+        .vl-live-wx-history .vl-live-air-range button:hover{border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)} .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"]:hover){border-color:var(--lime);background:var(--vl-hover-bg);color:var(--green)}
+        .vl-live-wx-history .vl-live-air-range button.is-active{border-color:var(--lime);background:var(--lime);color:var(--green)} .vl-live-wx-history .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"].is-active){border-color:var(--lime);background:var(--lime);color:var(--green)}
         .vl-live-wx-hist-strip{display:flex;gap:8px;margin:8px 0 0;padding:0 0 8px;overflow-x:auto;list-style:none;scrollbar-width:thin;overscroll-behavior-x:contain;touch-action:pan-x}
         .vl-live-wx-hist-strip::-webkit-scrollbar{height:6px}
         .vl-live-wx-hist-slot{flex:0 0 clamp(142px,42vw,168px)}
@@ -3411,7 +3411,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-map-fallback{position:sticky;top:80px;grid-area:1/2;align-self:start;height:var(--vl-map-height);display:grid;place-items:center;z-index:0;border-radius:var(--panel-r);background:var(--lime-tint);color:var(--green);font-size:var(--vl-subtext-size)}
         .vl-live-map-loading-dot{width:9px;height:9px;border-radius:50%;background:rgba(26,26,26,.28);animation:vl-live-map-pulse 1.15s ease-in-out infinite alternate}
         @keyframes vl-live-map-pulse{to{opacity:.35;transform:scale(.72)}}
-        .vl-live-map-fallback button{min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px} .vl-live-map-fallback :global(button[data-wcs="components-vayuloklive"]){min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px}
+        .vl-live-map-fallback button{min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px} .vl-live-map-fallback :global(button[data-wcs="components-nanoclimatelive"]){min-height:var(--tap-min);margin-inline-start:8px;border:1px solid var(--green);border-radius:var(--pill-r);background:#fff;color:var(--green);padding:7px 11px}
         /* DESTINATION SEARCH is a separate page section ABOVE the map shell. Its outer
            wrapper is deliberately invisible: the only visible field chrome is the same
            bottom hairline used by Header .nav-search and ProductBlogPanel .pbp-search. */
@@ -3514,28 +3514,28 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
           }
           .vl-live-mobile-mode.is-weather .vl-live-mobile-mode-indicator{
             transform:translateX(calc(100% + 4px));background:#e8f5ff;border-color:#b9d9e8
-          } :global([data-wcs="components-vayuloklive"].vl-live-mobile-mode.is-weather) .vl-live-mobile-mode-indicator{
+          } :global([data-wcs="components-nanoclimatelive"].vl-live-mobile-mode.is-weather) .vl-live-mobile-mode-indicator{
             transform:translateX(calc(100% + 4px));background:#e8f5ff;border-color:#b9d9e8
           }
           .vl-live-mobile-mode button{
             position:relative;z-index:1;display:grid;place-items:center;
             min-width:var(--tap-min);min-height:var(--tap-min);padding:0;border:0;border-radius:var(--pill-r);
             background:transparent;color:#728079;cursor:pointer
-          } .vl-live-mobile-mode :global(button[data-wcs="components-vayuloklive"]){
+          } .vl-live-mobile-mode :global(button[data-wcs="components-nanoclimatelive"]){
             position:relative;z-index:1;display:grid;place-items:center;
             min-width:var(--tap-min);min-height:var(--tap-min);padding:0;border:0;border-radius:var(--pill-r);
             background:transparent;color:#728079;cursor:pointer
           }
-          .vl-live-mobile-mode button:hover{background:rgba(26,26,26,.035)} .vl-live-mobile-mode :global(button[data-wcs="components-vayuloklive"]:hover){background:rgba(26,26,26,.035)}
-          .vl-live-mobile-mode .is-air[aria-pressed='true']{color:var(--green)} .vl-live-mobile-mode :global([data-wcs="components-vayuloklive"].is-air[aria-pressed='true']){color:var(--green)}
-          .vl-live-mobile-mode .is-weather[aria-pressed='true']{color:#416f84} .vl-live-mobile-mode :global([data-wcs="components-vayuloklive"].is-weather[aria-pressed='true']){color:#416f84}
-          .vl-live-mobile-mode button:focus-visible{outline:3px solid var(--green);outline-offset:2px} .vl-live-mobile-mode :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:3px solid var(--green);outline-offset:2px}
+          .vl-live-mobile-mode button:hover{background:rgba(26,26,26,.035)} .vl-live-mobile-mode :global(button[data-wcs="components-nanoclimatelive"]:hover){background:rgba(26,26,26,.035)}
+          .vl-live-mobile-mode .is-air[aria-pressed='true']{color:var(--green)} .vl-live-mobile-mode :global([data-wcs="components-nanoclimatelive"].is-air[aria-pressed='true']){color:var(--green)}
+          .vl-live-mobile-mode .is-weather[aria-pressed='true']{color:#416f84} .vl-live-mobile-mode :global([data-wcs="components-nanoclimatelive"].is-weather[aria-pressed='true']){color:#416f84}
+          .vl-live-mobile-mode button:focus-visible{outline:3px solid var(--green);outline-offset:2px} .vl-live-mobile-mode :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:3px solid var(--green);outline-offset:2px}
           .vl-live-mode-icon{
             width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;
             stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
             transition:transform .18s ease
           }
-          .vl-live-mobile-mode button[aria-pressed='true'] .vl-live-mode-icon{transform:scale(1.06)} .vl-live-mobile-mode :global(button[data-wcs="components-vayuloklive"][aria-pressed='true']) .vl-live-mode-icon{transform:scale(1.06)}
+          .vl-live-mobile-mode button[aria-pressed='true'] .vl-live-mode-icon{transform:scale(1.06)} .vl-live-mobile-mode :global(button[data-wcs="components-nanoclimatelive"][aria-pressed='true']) .vl-live-mode-icon{transform:scale(1.06)}
           @media(max-width:380px){
             .vl-live-mobile-mode{width:112px}
           }
@@ -3658,7 +3658,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         /* White public surfaces; Home typography and meaningful reading accents. */
         .vl-live-air-card,.vl-live-tool-card,.vl-live-air-toggle,.vl-live-tool-toggle{background:#fff;box-shadow:none}
         .vl-live-air-toggle-btn,.vl-live-tool-toggle-btn{border:1px solid transparent}
-        .vl-live-air-toggle-btn.is-active,.vl-live-tool-toggle-btn.is-active,.vl-live-air-range button.is-active,.vl-live-air-forecast-card.is-active,.vl-live :global(.vl-ui-compact-pill.is-active),.vl-live :global(.vl-ui-data-card.is-active){background:#fff;border:1px solid var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-vayuloklive"].is-active){background:#fff;border:1px solid var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)}
+        .vl-live-air-toggle-btn.is-active,.vl-live-tool-toggle-btn.is-active,.vl-live-air-range button.is-active,.vl-live-air-forecast-card.is-active,.vl-live :global(.vl-ui-compact-pill.is-active),.vl-live :global(.vl-ui-data-card.is-active){background:#fff;border:1px solid var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)} .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"].is-active){background:#fff;border:1px solid var(--green);box-shadow:inset 0 -3px 0 var(--lime);color:var(--green)}
         .vl-live-air-context{flex-wrap:wrap}
         .vl-live-air-context-item svg{background:#fff;padding:5px;width:26px;height:26px;flex-basis:26px}
         .vl-live-air-context-item.is-location,.vl-live-air-context-item.is-time{max-width:100%;white-space:normal}
@@ -3667,12 +3667,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-air-context-item time{font-size:var(--vl-meta-size);font-variant-numeric:tabular-nums}
         .vl-live-air-gauge-row{border:1px solid var(--hair);border-radius:var(--panel-r);padding:18px 14px;background:#fff}
         .vl-live-air-aqi-number{font-size:clamp(46px,4.2vw,64px);font-weight:var(--public-section-weight);font-variant-numeric:tabular-nums}
-        .vl-live-air-gauge-row.is-air.vl-live-air-sev-good .vl-live-air-aqi-spine{background:#3da35a} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-good) .vl-live-air-aqi-spine{background:#3da35a}
-        .vl-live-air-gauge-row.is-air.vl-live-air-sev-sat .vl-live-air-aqi-spine{background:#648b3b} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-sat) .vl-live-air-aqi-spine{background:#648b3b}
-        .vl-live-air-gauge-row.is-air.vl-live-air-sev-mod .vl-live-air-aqi-spine{background:#b58d21} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-mod) .vl-live-air-aqi-spine{background:#b58d21}
-        .vl-live-air-gauge-row.is-air.vl-live-air-sev-poor .vl-live-air-aqi-spine{background:#c98a2e} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-poor) .vl-live-air-aqi-spine{background:#c98a2e}
-        .vl-live-air-gauge-row.is-air.vl-live-air-sev-worst .vl-live-air-aqi-spine{background:#9849e8} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-worst) .vl-live-air-aqi-spine{background:#9849e8}
-        .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-spine{background:#2563eb} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-spine{background:#2563eb}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-good .vl-live-air-aqi-spine{background:#3da35a} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-good) .vl-live-air-aqi-spine{background:#3da35a}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-sat .vl-live-air-aqi-spine{background:#648b3b} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-sat) .vl-live-air-aqi-spine{background:#648b3b}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-mod .vl-live-air-aqi-spine{background:#b58d21} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-mod) .vl-live-air-aqi-spine{background:#b58d21}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-poor .vl-live-air-aqi-spine{background:#c98a2e} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-poor) .vl-live-air-aqi-spine{background:#c98a2e}
+        .vl-live-air-gauge-row.is-air.vl-live-air-sev-worst .vl-live-air-aqi-spine{background:#9849e8} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air.vl-live-air-sev-worst) .vl-live-air-aqi-spine{background:#9849e8}
+        .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-spine{background:#2563eb} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-spine{background:#2563eb}
         .vl-live-air-summary-icon{background:#fff;padding:1px}
         .vl-live-aqi-guide{margin-top:18px}
         .vl-live-aqi-ramp{height:8px;position:relative;border-radius:6px;background:linear-gradient(to right,#3da35a 0% 10%,#95b64a 10% 20%,#e1b749 20% 40%,#bd8439 40% 60%,#9849e8 60% 80%,#374151 80% 100%)}
@@ -3703,8 +3703,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-air-heatmap-switch.is-on{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
         .vl-live-freshness,.vl-live-air-forecast-detail>span,.vl-live-air-history-stamp,.vl-live-wn3-outlook,.vl-live-wx-alert,.vl-live-map-placeholder,.vl-live-map-fallback{background:#fff}
         .vl-live-time-modes{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-        .vl-live-time-modes button{background:#fff;border:1px solid var(--hair);border-radius:8px;color:var(--green);min-height:44px;padding:8px 13px;font-size:var(--vl-meta-size);font-weight:600} .vl-live-time-modes :global(button[data-wcs="components-vayuloklive"]){background:#fff;border:1px solid var(--hair);border-radius:8px;color:var(--green);min-height:44px;padding:8px 13px;font-size:var(--vl-meta-size);font-weight:600}
-        .vl-live-time-modes button[aria-pressed='true']{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)} .vl-live-time-modes :global(button[data-wcs="components-vayuloklive"][aria-pressed='true']){border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
+        .vl-live-time-modes button{background:#fff;border:1px solid var(--hair);border-radius:8px;color:var(--green);min-height:44px;padding:8px 13px;font-size:var(--vl-meta-size);font-weight:600} .vl-live-time-modes :global(button[data-wcs="components-nanoclimatelive"]){background:#fff;border:1px solid var(--hair);border-radius:8px;color:var(--green);min-height:44px;padding:8px 13px;font-size:var(--vl-meta-size);font-weight:600}
+        .vl-live-time-modes button[aria-pressed='true']{border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)} .vl-live-time-modes :global(button[data-wcs="components-nanoclimatelive"][aria-pressed='true']){border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
         .vl-live-time-input{display:flex;flex-direction:column;gap:8px;margin:14px 0;color:var(--heading);font-size:var(--vl-subtext-size);font-weight:600}
         .vl-live-time-input input{width:100%;max-width:420px;min-width:0;min-height:48px;border:1px solid var(--hair);border-radius:8px;background:#fff;padding:10px 12px;font-size:var(--public-supporting-size);color:var(--heading)}
         .vl-live-time-input input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
@@ -3751,8 +3751,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-air-forecast-detail{flex-wrap:wrap;overflow:visible;touch-action:auto}
         .vl-live-air-forecast-detail>span{white-space:normal;max-width:100%;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;padding-block:8px;border-color:var(--hair)}
         .vl-live-mobile-mode{background:#fff;box-shadow:none}
-        .vl-live-mobile-mode-indicator,.vl-live-mobile-mode.is-weather .vl-live-mobile-mode-indicator{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)} :global([data-wcs="components-vayuloklive"].vl-live-mobile-mode.is-weather) .vl-live-mobile-mode-indicator{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
-        .vl-live-mobile-mode .is-weather[aria-pressed='true']{color:var(--green)} .vl-live-mobile-mode :global([data-wcs="components-vayuloklive"].is-weather[aria-pressed='true']){color:var(--green)}
+        .vl-live-mobile-mode-indicator,.vl-live-mobile-mode.is-weather .vl-live-mobile-mode-indicator{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)} :global([data-wcs="components-nanoclimatelive"].vl-live-mobile-mode.is-weather) .vl-live-mobile-mode-indicator{background:#fff;border-color:var(--green);box-shadow:inset 0 -3px 0 var(--lime)}
+        .vl-live-mobile-mode .is-weather[aria-pressed='true']{color:var(--green)} .vl-live-mobile-mode :global([data-wcs="components-nanoclimatelive"].is-weather[aria-pressed='true']){color:var(--green)}
         @media(max-width:319px){.vl-live-air-pollutant-row{grid-template-columns:1fr;grid-template-areas:'label' 'value' 'details'}.vl-live-air-pollutant-value{justify-self:start}.vl-live-open-metrics{grid-template-columns:1fr}.vl-live-wx-daily-row{grid-template-columns:28px minmax(0,1fr);grid-template-areas:'icon day' 'temp temp' 'cond cond' 'rain rain'}.vl-live-wx-daily-temp,.vl-live-wx-daily-rain{justify-self:start}}
 
         /* Reference UI parity: all values and selection controls use real returned readings. */
@@ -3763,9 +3763,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         [data-reading-tone='worst']{--reading-tone:#7844ac}
         [data-reading-tone='severe']{--reading-tone:#374151}
         [data-reading-tone='unknown']{--reading-tone:var(--heading)}
-        .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--reading-tone,var(--heading))} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-aqi-number, :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-gauge-word{color:var(--reading-tone,var(--heading))}
-        .vl-live-air-gauge-row.is-air[data-reading-tone] .vl-live-air-aqi-spine{background:var(--reading-tone)} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air[data-reading-tone]) .vl-live-air-aqi-spine{background:var(--reading-tone)}
-        .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number,.vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:#2458a6} :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number, :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{color:#2458a6}
+        .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--reading-tone,var(--heading))} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air) .vl-live-air-aqi-number, :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air) .vl-live-air-gauge-word{color:var(--reading-tone,var(--heading))}
+        .vl-live-air-gauge-row.is-air[data-reading-tone] .vl-live-air-aqi-spine{background:var(--reading-tone)} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air[data-reading-tone]) .vl-live-air-aqi-spine{background:var(--reading-tone)}
+        .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number,.vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:#2458a6} :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number, :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{color:#2458a6}
         .vl-live-current-weather-icon{width:42px;height:42px;object-fit:contain;display:block;margin:0 0 8px auto}
         .vl-live-reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
         .vl-live-reading-grid>div,.vl-live-chart-summary{display:flex;flex-direction:column;gap:5px;min-width:0;border:1px solid var(--hair);border-radius:var(--panel-r);background:#fff;padding:12px;overflow-wrap:anywhere}
@@ -3855,7 +3855,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-air-card{border:0;border-radius:0;padding:0;background:white}
         .vl-live-clock-layout .vl-live-air-context-item strong{font-size:var(--public-section-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);line-height:var(--public-section-leading);white-space:normal}
         .vl-live-clock-layout .vl-live-air-context-item.is-location{flex:1 1 240px;max-width:none}
-        .vl-live .vl-live-air-toggle-btn.is-active,.vl-live .vl-live-tool-toggle-btn.is-active,.vl-live .vl-live-air-range button.is-active,.vl-live :global(.vl-ui-compact-pill.is-active){background:var(--lime);color:var(--green);border-color:var(--lime);box-shadow:none} .vl-live .vl-live-air-range :global(button[data-wcs="components-vayuloklive"].is-active){background:var(--lime);color:var(--green);border-color:var(--lime);box-shadow:none}
+        .vl-live .vl-live-air-toggle-btn.is-active,.vl-live .vl-live-tool-toggle-btn.is-active,.vl-live .vl-live-air-range button.is-active,.vl-live :global(.vl-ui-compact-pill.is-active){background:var(--lime);color:var(--green);border-color:var(--lime);box-shadow:none} .vl-live .vl-live-air-range :global(button[data-wcs="components-nanoclimatelive"].is-active){background:var(--lime);color:var(--green);border-color:var(--lime);box-shadow:none}
         .vl-live-clock-layout .vl-live-section-title,.vl-live-clock-layout .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-air-pollutants-title{font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);letter-spacing:var(--public-section-tracking);text-transform:none;color:var(--heading);opacity:1;border-inline-start:4px solid var(--lime);padding-inline-start:12px;margin:0 0 20px}
         .vl-live-clock-layout .vl-live-air-gauge-row{border:0;padding:8px 0 14px;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:18px}
         .vl-live-clock-layout .vl-live-air-aqi-spine{display:none}
@@ -3863,7 +3863,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-air-gauge-meta{grid-area:auto;text-align:start}
         .vl-live-clock-layout .vl-live-air-aqi-number{font-size:var(--vl-hero-size);line-height:var(--public-hero-leading);font-weight:var(--public-hero-weight);letter-spacing:var(--public-hero-tracking);color:var(--green)!important}
         .vl-live-clock-layout .vl-live-air-gauge-word{font-size:var(--vl-card-heading-size);font-weight:var(--vl-card-heading-weight);line-height:var(--vl-card-heading-lh);letter-spacing:var(--vl-card-heading-track)}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{color:var(--green)}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{color:var(--green)} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{color:var(--green)}
         .vl-live-suggestion-panel{position:absolute;z-index:34;top:100%;inset-inline:0;background:var(--public-bg);border:1px solid var(--public-hairline);border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);padding:4px 6px 0;box-shadow:0 6px 18px rgba(16,32,24,.10)}
         .vl-live-suggestion-panel[hidden]{display:none}.vl-live-suggestion-panel .vl-live-search-results{position:static;max-height:min(288px,40vh);overflow-y:auto;overscroll-behavior:contain;border:0;padding:0;box-shadow:none;background:#fff}
         .vl-live-suggestion-panel li{min-height:var(--public-picker-option-height);border-radius:var(--public-picker-option-radius);padding:10px 8px;justify-content:center}.vl-live-suggestion-panel li[aria-selected=true]{background:var(--lime)}
@@ -3927,8 +3927,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-amount-line small{font-size:var(--public-supporting-size);color:var(--green,#1a1a1a)}
         .vl-live-integrated-utilities .vl-live-time-input input{min-height:var(--tap-min);width:100%;max-width:none;min-width:0;border:0;border-radius:0;padding:6px 0;box-shadow:none;background:transparent;font:inherit;font-size:var(--vl-metric-size);font-weight:var(--public-section-weight);letter-spacing:var(--public-section-tracking);line-height:var(--public-section-leading);color:var(--green);font-variant-numeric:tabular-nums}
         .vl-live-health-options{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
-        .vl-live-health-options button{min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3} .vl-live-health-options :global(button[data-wcs="components-vayuloklive"]){min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3}
-        .vl-live-health-options button[aria-pressed=true]{background:var(--lime)} .vl-live-health-options :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--lime)}
+        .vl-live-health-options button{min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3} .vl-live-health-options :global(button[data-wcs="components-nanoclimatelive"]){min-height:var(--tap-min);border:0;border-radius:var(--pill-r);padding:8px 14px;background:var(--public-hover-surface);color:var(--green);font-size:var(--public-supporting-size);font-weight:600;line-height:1.3}
+        .vl-live-health-options button[aria-pressed=true]{background:var(--lime)} .vl-live-health-options :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--lime)}
         .vl-live-air-health .vl-live-expand-label,.vl-live-health-advice .vl-live-air-health-persona,.vl-live-health-advice .vl-live-air-health-text{color:var(--green)}
         .vl-live-health-advice{padding-bottom:8px;overflow-wrap:anywhere}
         @media(max-width:860px){.vl-live-integrated-utilities{grid-template-columns:minmax(0,1fr);gap:24px}.vl-live-integrated-utilities>.vl-live-tool-panel+.vl-live-tool-panel{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--hair);padding-top:24px}}
@@ -3945,9 +3945,9 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-air-history-title"] .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-section[aria-labelledby="vl-live-weather-history-title"] :global(.vl-ui-compact-pill:hover){background:var(--public-hover-surface)}
 
         .vl-live-clock-layout .vl-live-air-range{flex-wrap:wrap;overflow:visible;gap:6px;max-width:100%}
-        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-health-options button{border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)}
-        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){border:0;background:var(--lime);box-shadow:none;color:var(--green)}
-        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=false]:hover{background:var(--public-hover-surface)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-vayuloklive"][aria-pressed=false]:hover){background:var(--public-hover-surface)}
+        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-health-options button{border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:8px;background:#f3f5f0;box-shadow:none;font-weight:600;white-space:normal;line-height:1.3;min-height:var(--tap-min)}
+        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=true]{border:0;background:var(--lime);box-shadow:none;color:var(--green)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){border:0;background:var(--lime);box-shadow:none;color:var(--green)}
+        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill:not(.is-active):hover),.vl-live-clock-layout .vl-live-health-options button[aria-pressed=false]:hover{background:var(--public-hover-surface)} .vl-live-clock-layout .vl-live-health-options :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=false]:hover){background:var(--public-hover-surface)}
         /* Optional Route uses the same shared search shell as the location search. */
         .vl-live-clock-layout .vl-live-suggestion-panel{border-top:0;border-radius:0 0 var(--public-search-shell-radius) var(--public-search-shell-radius);box-shadow:var(--public-picker-panel-shadow)}
         .vl-live-clock-layout .vl-live-suggestion-count{border:0}
@@ -3978,8 +3978,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-air-pollutant-value small{font-size:var(--public-meta-size);letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-weather-icon{width:64px;height:64px}
         .vl-live-index-choice{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
-        .vl-live-index-choice button{border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600} .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600}
-        .vl-live-index-choice button[aria-pressed=true]{background:var(--lime)} .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--lime)}
+        .vl-live-index-choice button{border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600} .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:8px;padding:8px 12px;min-height:44px;background:#f3f5f0;color:var(--green);font-size:var(--public-supporting-size);font-weight:600}
+        .vl-live-index-choice button[aria-pressed=true]{background:var(--lime)} .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--lime)}
         .vl-live-inline-guide{margin-top:16px}.vl-live-inline-guide .vl-live-aqi-bands{padding:0;border:0}
         .vl-live-inline-guide .vl-live-aqi-band-list{display:flex;flex-wrap:wrap;gap:6px 12px}
         .vl-live-inline-guide .vl-live-aqi-band{border:0;padding:4px 0;min-width:0;font-size:var(--public-meta-size)}
@@ -4015,7 +4015,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-air-gauge-word{max-width:100%}
         .vl-live-clock-layout .vl-live-daily-temps{flex-wrap:wrap;justify-content:center;line-height:var(--public-card-leading);gap:4px 8px}
         .vl-live-clock-layout .vl-live-wx-daily-choice{max-width:100%;min-width:0;white-space:normal}
-        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]){max-width:100%;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{max-width:100%;overflow-wrap:anywhere} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]){max-width:100%;overflow-wrap:anywhere}
         /* Match all visible forecast/history period selectors and chart dropdowns
            to the already approved flat search and rounded control treatment.
            The shared dropdown and legacy-map presentation remain unchanged. */
@@ -4035,11 +4035,11 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
            never the shared hero or homepage. Narrow cards reflow by available width. */
         .vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-trend-grid,.vl-live-clock-layout .vl-live-integrated-utilities{align-items:start;gap:clamp(20px,3vw,36px);padding-block:20px}
         .vl-live-clock-layout .vl-live-current-grid>.vl-live-section,.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section{align-self:start}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather{align-items:start;gap:16px;padding:4px 0 12px} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather){align-items:start;gap:16px;padding:4px 0 12px}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'condition icon' 'summary summary';align-items:center;gap:8px 10px;text-align:start} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'condition icon' 'summary summary';align-items:center;gap:8px 10px;text-align:start}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{grid-area:condition;text-align:start;line-height:var(--public-card-leading)} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{grid-area:condition;text-align:start;line-height:var(--public-card-leading)}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{grid-area:icon;width:48px;height:48px;max-width:100%;margin:0;object-fit:contain} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-current-weather-icon{grid-area:icon;width:48px;height:48px;max-width:100%;margin:0;object-fit:contain}
-        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-summary-meta{grid-area:summary;justify-content:flex-start;text-align:start;margin:0} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-summary-meta{grid-area:summary;justify-content:flex-start;text-align:start;margin:0}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather{align-items:start;gap:16px;padding:4px 0 12px} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather){align-items:start;gap:16px;padding:4px 0 12px}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'condition icon' 'summary summary';align-items:center;gap:8px 10px;text-align:start} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'condition icon' 'summary summary';align-items:center;gap:8px 10px;text-align:start}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{grid-area:condition;text-align:start;line-height:var(--public-card-leading)} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{grid-area:condition;text-align:start;line-height:var(--public-card-leading)}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{grid-area:icon;width:48px;height:48px;max-width:100%;margin:0;object-fit:contain} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-current-weather-icon{grid-area:icon;width:48px;height:48px;max-width:100%;margin:0;object-fit:contain}
+        .vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-summary-meta{grid-area:summary;justify-content:flex-start;text-align:start;margin:0} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-summary-meta{grid-area:summary;justify-content:flex-start;text-align:start;margin:0}
         .vl-live-clock-layout .vl-live-air-aqi-unit{line-height:1.4;white-space:normal}
         .vl-live-clock-layout .vl-live-wx-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px 20px}
         .vl-live-clock-layout .vl-live-wx-grid-item:nth-child(n){padding:8px 0;gap:6px}
@@ -4076,13 +4076,13 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
            white, unboxed metrics. Independent of the Air/Weather tab styling. */
         .vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(24px,4.3vw,56px)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-weather-reading .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;text-wrap:balance;color:var(--public-heading)}
-        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 14px} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather){grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 14px}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather{grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 14px} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather){grid-template-columns:minmax(0,1fr);gap:12px;padding:0 0 14px}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-weather-temperature{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-width:0;max-width:100%}
-        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-current-weather-icon{width:48px;height:48px;flex:0 0 48px;object-fit:contain;margin:0}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none;color:var(--public-muted)}
-        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start}
-        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start}
+        .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-heading)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-summary-meta{font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);color:var(--public-body)}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-summary-chip strong{font-weight:var(--public-body-weight);color:inherit}
         .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;border:0;background:var(--public-bg)}
@@ -4093,7 +4093,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         @media(max-width:860px){.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading{grid-template-columns:minmax(0,1fr);gap:28px}}
         @media(max-width:767px){
           .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-aqi-number{font-size:var(--public-mobile-hero-size)}
-          .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word,.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{font-size:var(--public-mobile-card-size)} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{font-size:var(--public-mobile-card-size)}
+          .vl-live-clock-layout .vl-live-weather-reading .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-word,.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid-v{font-size:var(--public-mobile-card-size)} .vl-live-clock-layout .vl-live-weather-reading :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-word{font-size:var(--public-mobile-card-size)}
           .vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{gap:16px}
         }
         @media(max-width:319px){.vl-live-clock-layout .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
@@ -4107,7 +4107,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-air-summary-meta>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-freshness{max-width:100%;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-wx-grid-detail{white-space:normal;overflow-wrap:break-word}
-        @media(max-width:279px){.vl-live-clock-layout .vl-live-time-input .vl-live-amount-line{padding-inline:6px;gap:4px}.vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'condition' 'summary'} .vl-live-clock-layout :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'condition' 'summary'}}
+        @media(max-width:279px){.vl-live-clock-layout .vl-live-time-input .vl-live-amount-line{padding-inline:6px;gap:4px}.vl-live-clock-layout .vl-live-air-gauge-row.is-weather .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'condition' 'summary'} .vl-live-clock-layout :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-gauge-meta{grid-template-columns:minmax(0,1fr);grid-template-areas:'icon' 'condition' 'summary'}}
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%;inset-inline:0}
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-list button>span){min-width:0;white-space:normal;overflow-wrap:anywhere}
         .vl-live-clock-layout .vl-live-fx-picker :global(.public-picker-currency-code){white-space:nowrap;flex:0 0 auto}
@@ -4164,7 +4164,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-reading-header .vl-live-air-toggle-btn.is-active{outline:2px solid Highlight;outline-offset:-2px}}
         .vl-live-clock-layout .vl-live-current-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4.3vw,56px);padding-block:0 24px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{border-inline-start:0;padding-inline-start:0;margin:0 0 14px;color:var(--public-heading);text-wrap:balance}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air{grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px} .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air){grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air{grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px} .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air){grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;padding:0 0 14px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);letter-spacing:var(--public-hero-tracking)}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-unit{font-size:var(--public-meta-size);font-weight:var(--public-body-weight);line-height:var(--public-body-leading);letter-spacing:0;text-transform:none}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-word{font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);text-align:start}
@@ -4201,10 +4201,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-side-map{grid-area:map;min-width:0;max-width:100%;display:grid;align-self:start;gap:12px;padding:14px;border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);background:var(--public-bg);margin:0 0 24px;color:var(--public-body);overflow-wrap:anywhere}
         .vl-live-side-map-context p{margin:0;font-size:var(--public-meta-size);line-height:var(--public-body-leading);color:var(--public-muted)}
         .vl-live-map-layer-tabs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
-        .vl-live-map-layer-tabs button,.vl-live-side-map-placeholder button{min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]), .vl-live-side-map-placeholder :global(button[data-wcs="components-vayuloklive"]){min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere}
-        .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-side-map-placeholder button{background:var(--public-brand-lime);border-color:var(--public-brand-lime)} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]), .vl-live-side-map-placeholder :global(button[data-wcs="components-vayuloklive"]){background:var(--public-brand-lime);border-color:var(--public-brand-lime)}
-        .vl-live-map-layer-tabs button:disabled{opacity:.5;cursor:not-allowed} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]:disabled){opacity:.5;cursor:not-allowed}
-        .vl-live-map-layer-tabs button:not(:disabled):not([aria-pressed=true]):hover{background:var(--public-hover-surface)} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]:not(:disabled):not([aria-pressed=true]):hover){background:var(--public-hover-surface)}
+        .vl-live-map-layer-tabs button,.vl-live-side-map-placeholder button{min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]), .vl-live-side-map-placeholder :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;max-width:100%;border:1px solid var(--public-hairline);border-radius:9999px;background:var(--public-bg);color:var(--public-brand-green);padding:8px 12px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere}
+        .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-side-map-placeholder button{background:var(--public-brand-lime);border-color:var(--public-brand-lime)} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]), .vl-live-side-map-placeholder :global(button[data-wcs="components-nanoclimatelive"]){background:var(--public-brand-lime);border-color:var(--public-brand-lime)}
+        .vl-live-map-layer-tabs button:disabled{opacity:.5;cursor:not-allowed} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:disabled){opacity:.5;cursor:not-allowed}
+        .vl-live-map-layer-tabs button:not(:disabled):not([aria-pressed=true]):hover{background:var(--public-hover-surface)} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:not(:disabled):not([aria-pressed=true]):hover){background:var(--public-hover-surface)}
         .vl-live-side-map-stage{position:relative;min-width:0;min-height:240px;height:clamp(240px,56vw,440px);background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--public-card-radius);overflow:hidden}
         .vl-live-side-map-canvas,.vl-live-side-map-placeholder{position:absolute;inset:0;width:100%;height:100%;min-width:0}
         .vl-live-side-map-canvas{opacity:0}.vl-live-side-map-canvas.is-visible{opacity:1}
@@ -4260,7 +4260,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         @media(max-height:600px){.vl-live-side-map{position:relative;top:auto;height:auto;grid-template-rows:auto;max-height:none}.vl-live-side-map-stage{height:clamp(240px,56vw,440px)}}
         @media(max-width:1100px){.vl-live-side-map{position:relative;top:auto;max-height:none}}
         @media(max-width:767px){.vl-live-side-map{padding:12px}}
-        @media(max-width:279px){.vl-live-side-map{padding:8px;gap:8px}.vl-live-side-map-stage{height:240px}.vl-live-map-layer-tabs button{width:100%;padding-inline:4px} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){width:100%;padding-inline:4px}.vl-live-side-map-placeholder{padding:8px}}
+        @media(max-width:279px){.vl-live-side-map{padding:8px;gap:8px}.vl-live-side-map-stage{height:240px}.vl-live-map-layer-tabs button{width:100%;padding-inline:4px} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){width:100%;padding-inline:4px}.vl-live-side-map-placeholder{padding:8px}}
         @container (max-width:540px){
           .vl-live-clock-layout .vl-live-current-grid,.vl-live-clock-layout .vl-live-current-grid.vl-live-weather-reading,.vl-live-clock-layout .vl-live-integrated-utilities,.vl-live-clock-layout .vl-live-day-periods{grid-template-columns:minmax(0,1fr);gap:24px}
           .vl-live-clock-layout .vl-live-current-grid .vl-live-section+.vl-live-section,.vl-live-clock-layout .vl-live-integrated-utilities>.vl-live-tool-panel+.vl-live-tool-panel{border:0;padding:0}
@@ -4278,16 +4278,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         /* Compact text tabs replace the disconnected range/index/layer pills.
            Keep real buttons, visible focus and full-sized touch targets. */
         .vl-live-clock-layout .vl-live-trend-grid .vl-live-air-range,.vl-live-clock-layout .vl-live-index-choice,.vl-live-map-layer-tabs{gap:2px 12px;align-items:center;border-bottom:1px solid var(--public-hairline);padding:0;margin-bottom:10px}
-        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button,.vl-live-map-layer-tabs button{border:0;border-radius:0;background:var(--public-bg);box-shadow:none;color:var(--public-brand-green);padding:8px 6px;min-height:44px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]), .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:0;background:var(--public-bg);box-shadow:none;color:var(--public-brand-green);padding:8px 6px;min-height:44px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere}
-        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-index-choice button[aria-pressed=true],.vl-live-map-layer-tabs button[aria-pressed=true]{background:var(--public-bg);box-shadow:inset 0 -3px 0 var(--public-brand-lime);color:var(--public-brand-green)} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]), .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-bg);box-shadow:inset 0 -3px 0 var(--public-brand-lime);color:var(--public-brand-green)}
-        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill:hover),.vl-live-clock-layout .vl-live-index-choice button:not([aria-pressed=true]):hover,.vl-live-map-layer-tabs button:not(:disabled):not([aria-pressed=true]):hover{background:var(--public-hover-surface)} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]:not([aria-pressed=true]):hover), .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]:not(:disabled):not([aria-pressed=true]):hover){background:var(--public-hover-surface)}
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button,.vl-live-map-layer-tabs button{border:0;border-radius:0;background:var(--public-bg);box-shadow:none;color:var(--public-brand-green);padding:8px 6px;min-height:44px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]), .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:0;background:var(--public-bg);box-shadow:none;color:var(--public-brand-green);padding:8px 6px;min-height:44px;font-size:var(--public-supporting-size);font-weight:600;white-space:normal;overflow-wrap:anywhere}
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-index-choice button[aria-pressed=true],.vl-live-map-layer-tabs button[aria-pressed=true]{background:var(--public-bg);box-shadow:inset 0 -3px 0 var(--public-brand-lime);color:var(--public-brand-green)} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]), .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-bg);box-shadow:inset 0 -3px 0 var(--public-brand-lime);color:var(--public-brand-green)}
+        .vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill:hover),.vl-live-clock-layout .vl-live-index-choice button:not([aria-pressed=true]):hover,.vl-live-map-layer-tabs button:not(:disabled):not([aria-pressed=true]):hover{background:var(--public-hover-surface)} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]:not([aria-pressed=true]):hover), .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:not(:disabled):not([aria-pressed=true]):hover){background:var(--public-hover-surface)}
         .vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{background:var(--public-bg);border:1px solid var(--public-hairline);border-radius:var(--radius-xl,14px);padding:18px;margin:0;min-width:0;scroll-margin-top:100px}
         .vl-live-clock-layout .vl-live-history-card .vl-live-loading-space{min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--public-muted)}
         .vl-live-clock-layout .vl-live-history-card :global(.vl-air-timeline),.vl-live-clock-layout .vl-live-history-card :global(.vl-timeline){margin-top:12px}
         .vl-live-clock-layout .vl-live-wx-daily-choice .vl-live-daily-date{font-size:var(--public-meta-size);color:var(--public-muted);line-height:1.3}
         .vl-live-side-map{border-radius:var(--radius-xl,14px);gap:8px;padding:12px}
         .vl-live-map-layer-tabs{margin:0;justify-content:space-between;gap:2px 6px}
-        .vl-live-map-layer-tabs button{flex:1 1 auto;font-size:var(--public-meta-size)} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){flex:1 1 auto;font-size:var(--public-meta-size)}
+        .vl-live-map-layer-tabs button{flex:1 1 auto;font-size:var(--public-meta-size)} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){flex:1 1 auto;font-size:var(--public-meta-size)}
         .vl-live-side-map-stage{border-radius:10px}
         .vl-live-side-map-context{gap:4px}
         .vl-live-side-map-context .vl-live-air-heatmap-legend>strong{font-size:var(--public-meta-size)}
@@ -4297,7 +4297,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-fx-result>strong,.vl-live-clock-layout .vl-live-integrated-utilities .vl-live-time-input .vl-live-amount-line>input{font-size:var(--public-card-size);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking)}
         .vl-live-clock-layout .vl-live-integrated-utilities .vl-live-tool-panel{margin-top:0}
         @media(max-width:767px){.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:14px}}
-        @media(max-width:279px){.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}.vl-live-side-map{padding:8px}.vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{padding-inline:4px} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]){padding-inline:4px}.vl-live-map-layer-tabs button{width:100%;flex-basis:100%} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){width:100%;flex-basis:100%}}
+        @media(max-width:279px){.vl-live-clock-layout .vl-live-trend-grid>.vl-live-section.vl-live-history-card{padding:8px}.vl-live-side-map{padding:8px}.vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill),.vl-live-clock-layout .vl-live-index-choice button{padding-inline:4px} .vl-live-clock-layout .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]){padding-inline:4px}.vl-live-map-layer-tabs button{width:100%;flex-basis:100%} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){width:100%;flex-basis:100%}}
         @media(forced-colors:active){.vl-live-clock-layout .vl-live-trend-grid .vl-live-section .vl-live-air-range :global(.vl-ui-compact-pill.is-active),.vl-live-clock-layout .vl-live-index-choice button[aria-pressed=true],.vl-live-map-layer-tabs button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}}
 
         /* Reading density is local to the data surfaces. The homepage hero and
@@ -4311,7 +4311,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-aqi-number{font-size:40px;line-height:1.1}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-word{font-size:18px;letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-section[aria-labelledby$='today-title']>.vl-live-section-title,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutants-title{margin-bottom:8px}
-        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-weather{gap:6px;padding:0 0 8px} .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air), .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather){gap:6px;padding:0 0 8px}
+        .vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-air,.vl-live-clock-layout .vl-live-current-grid .vl-live-air-gauge-row.is-weather{gap:6px;padding:0 0 8px} .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air), .vl-live-clock-layout .vl-live-current-grid :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather){gap:6px;padding:0 0 8px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-size:17px;line-height:1.35;letter-spacing:0}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-row:nth-child(n){grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) 44px;gap:4px;padding:4px 0}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48px);align-items:baseline;gap:4px;justify-self:stretch;text-align:end}
@@ -4355,10 +4355,10 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-shared-location-notice{font-size:var(--public-supporting-size);color:var(--public-body);margin:0 0 12px}
         .vl-live-map-pick{display:grid;gap:4px;min-width:0;border-bottom:1px solid var(--public-hairline);padding-bottom:4px}
         .vl-live-map-pick>div{display:flex;gap:4px;flex-wrap:wrap}
-        .vl-live-map-pick button{min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer} .vl-live-map-pick :global(button[data-wcs="components-vayuloklive"]){min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
-        .vl-live-map-pick button:first-child{box-shadow:inset 0 -2px 0 var(--public-brand-lime)} .vl-live-map-pick :global(button[data-wcs="components-vayuloklive"]:first-child){box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
-        .vl-live-map-pick button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-pick :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
-        .vl-live-unit-prefs{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}.vl-live-unit-prefs button{min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer} .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer}.vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime);border-color:var(--public-brand-green)} .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-brand-lime);border-color:var(--public-brand-green)}.vl-live-unit-prefs button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-live-history-change{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body);margin:8px 0;overflow-wrap:anywhere}.vl-live-history-change p{margin:4px 0}.vl-live-history-change small{display:block;font-size:12px;color:var(--public-muted)}
+        .vl-live-map-pick button{min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;max-width:100%;border:0;background:transparent;color:var(--public-brand-green);font:inherit;font-size:var(--public-meta-size);font-weight:600;text-align:start;padding:6px 8px;overflow-wrap:anywhere;cursor:pointer}
+        .vl-live-map-pick button:first-child{box-shadow:inset 0 -2px 0 var(--public-brand-lime)} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]:first-child){box-shadow:inset 0 -2px 0 var(--public-brand-lime)}
+        .vl-live-map-pick button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-pick :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .vl-live-unit-prefs{display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 8px}.vl-live-unit-prefs button{min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){min-height:44px;border:1px solid var(--public-hairline);border-radius:6px;background:var(--public-bg);color:var(--public-brand-green);font:inherit;font-size:var(--public-supporting-size);padding:8px 12px;cursor:pointer}.vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime);border-color:var(--public-brand-green)} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime);border-color:var(--public-brand-green)}.vl-live-unit-prefs button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px} .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:2px}.vl-live-history-change{font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-body);margin:8px 0;overflow-wrap:anywhere}.vl-live-history-change p{margin:4px 0}.vl-live-history-change small{display:block;font-size:12px;color:var(--public-muted)}
         .vl-live-location-label{display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%}
         .vl-live-location-label small{font-size:var(--public-supporting-size);font-weight:400;color:var(--public-body);line-height:1.4;overflow-wrap:anywhere}
         .vl-live-scale-direction{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:var(--public-meta-size);color:var(--public-body);margin-top:5px}
@@ -4372,7 +4372,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-overlay-opacity{display:grid;gap:2px;color:var(--public-body);font-size:var(--public-meta-size);margin-top:4px;min-width:0}
         .vl-live-overlay-opacity>span{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
         .vl-live-overlay-opacity input{width:100%;min-width:0;margin:0;height:44px;accent-color:var(--public-brand-green);cursor:pointer}
-        .vl-live-overlay-opacity input:focus-visible,.vl-live-map-layer-tabs button:focus-visible,.vl-live-index-choice button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]:focus-visible), .vl-live-index-choice :global(button[data-wcs="components-vayuloklive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
+        .vl-live-overlay-opacity input:focus-visible,.vl-live-map-layer-tabs button:focus-visible,.vl-live-index-choice button:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px} .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:focus-visible), .vl-live-index-choice :global(button[data-wcs="components-nanoclimatelive"]:focus-visible){outline:2px solid var(--public-brand-green);outline-offset:-2px}
         .vl-live-clock-layout .vl-live-current-grid .vl-live-air-pollutant-value,.vl-live-clock-layout .vl-live-current-grid .vl-live-wx-grid-v{font-variant-numeric:tabular-nums}
 
         /* Block 03: one reading column beside one map, not a three-column dashboard.
@@ -4381,7 +4381,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid{grid-template-columns:minmax(0,1fr);gap:24px;padding:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-grid>.vl-live-section+.vl-live-section{padding:0;border:0}
-        .vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--public-heading)} .vl-live-connected-workspace :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-aqi-number, .vl-live-connected-workspace :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-air) .vl-live-air-gauge-word{color:var(--public-heading)}
+        .vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-aqi-number,.vl-live-connected-workspace .vl-live-air-gauge-row.is-air .vl-live-air-gauge-word{color:var(--public-heading)} .vl-live-connected-workspace :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air) .vl-live-air-aqi-number, .vl-live-connected-workspace :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-air) .vl-live-air-gauge-word{color:var(--public-heading)}
         .vl-live-reported-air-color{display:inline-block;width:14px;height:14px;margin-inline-end:7px;border-radius:50%;background:var(--reported-air-color);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);vertical-align:middle}
         .vl-live-local-aqi-ramp{background:linear-gradient(to right,#00B050 0% 10%,#92D050 10% 20%,#FFFF00 20% 40%,#FF6500 40% 60%,#FF0000 60% 80%,#C00000 80% 100%)}
         .vl-live-uaqi-reading-ramp{background:linear-gradient(to right,#800000 0% 1%,#FF0000 1% 20%,#FF8C00 20% 40%,#FFFF00 40% 60%,#84CF33 60% 80%,#009E3A 80% 100%)}
@@ -4390,8 +4390,8 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .vl-live-current-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
         .vl-live-connected-workspace .vl-live-current-heading>.vl-live-section-title{margin:0;padding:0;border:0}
         .vl-live-connected-workspace .vl-live-unit-prefs{margin:0;gap:4px}
-        .vl-live-connected-workspace .vl-live-unit-prefs button{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:9999px;background:transparent;padding:0} .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:9999px;background:transparent;padding:0}
-        .vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime)} .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-unit-prefs button{width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:9999px;background:transparent;padding:0} .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){width:44px;height:44px;min-width:44px;min-height:44px;border:0;border-radius:9999px;background:transparent;padding:0}
+        .vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{background:var(--public-brand-lime)} .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime)}
         .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
         .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid-item:nth-child(n){display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-areas:'icon label' 'value value';gap:4px 6px;padding:0;border:0;align-content:start;align-items:center;min-width:0}
         .vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid-v{justify-self:start;text-align:start;overflow-wrap:anywhere}
@@ -4399,16 +4399,16 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .vl-live-weather-reading .vl-live-more-weather{margin:20px 0 0;padding:0;border:0}
         .vl-live-connected-workspace .vl-live-side-map{padding:0;border:0;gap:12px}
         .vl-live-connected-workspace .vl-live-map-layer-tabs{min-height:44px;justify-content:flex-start;gap:4px;border:0;padding:0;margin:0}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs button{display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:44px;min-height:44px;width:auto;padding:0 12px;border:0;border-radius:9999px;box-shadow:none;background:transparent} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:44px;min-height:44px;width:auto;padding:0 12px;border:0;border-radius:9999px;box-shadow:none;background:transparent}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs button:has(svg){width:44px;padding:0} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]:has(svg)){width:44px;padding:0}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true]{background:var(--public-brand-lime);box-shadow:none} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-brand-lime);box-shadow:none}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]) svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button{display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:44px;min-height:44px;width:auto;padding:0 12px;border:0;border-radius:9999px;box-shadow:none;background:transparent} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){display:inline-flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:44px;min-height:44px;width:auto;padding:0 12px;border:0;border-radius:9999px;box-shadow:none;background:transparent}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button:has(svg){width:44px;padding:0} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]:has(svg)){width:44px;padding:0}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true]{background:var(--public-brand-lime);box-shadow:none} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime);box-shadow:none}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]) svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
         .vl-live-connected-workspace .vl-live-map-status{display:flex;align-items:center;font-size:var(--public-supporting-size);color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(320px,30vw,440px);border:0}
         .vl-live-connected-workspace .vl-live-map-pick{border:0;padding:0}
         @container(max-width:300px){.vl-live-connected-workspace .vl-live-weather-reading .vl-live-wx-grid{grid-template-columns:minmax(0,1fr)}}
-        @media(max-width:279px){.vl-live-connected-workspace .vl-live-side-map-stage{height:240px}.vl-live-connected-workspace .vl-live-map-layer-tabs button{padding-inline:6px} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"]){padding-inline:6px}}
-        @media(forced-colors:active){.vl-live-local-aqi-ramp,.vl-live-uaqi-reading-ramp,.vl-live-reported-air-color{forced-color-adjust:none}.vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]), .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){outline:2px solid Highlight;outline-offset:-2px}}
+        @media(max-width:279px){.vl-live-connected-workspace .vl-live-side-map-stage{height:240px}.vl-live-connected-workspace .vl-live-map-layer-tabs button{padding-inline:6px} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"]){padding-inline:6px}}
+        @media(forced-colors:active){.vl-live-local-aqi-ramp,.vl-live-uaqi-reading-ramp,.vl-live-reported-air-color{forced-color-adjust:none}.vl-live-connected-workspace .vl-live-map-layer-tabs button[aria-pressed=true],.vl-live-connected-workspace .vl-live-unit-prefs button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px} .vl-live-connected-workspace .vl-live-map-layer-tabs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]), .vl-live-connected-workspace .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){outline:2px solid Highlight;outline-offset:-2px}}
 
         /* Premium current readings: the SVG is decoration; accessible HTML remains
            in flow, and may extend below the arc for larger fonts or long text. */
@@ -4428,7 +4428,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-pollutant-heading>span{font-size:var(--public-meta-size);color:var(--public-muted)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant{border-inline-start:0;padding-inline-start:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-pollutant-row.is-dominant .vl-live-air-pollutant-label::before{content:'';display:inline-block;width:6px;height:6px;margin-inline-end:7px;border-radius:50%;background:var(--public-brand-green);vertical-align:middle}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:clamp(38px,14cqw,76px);font-weight:var(--public-hero-weight);color:var(--public-brand-green);line-height:1.06;letter-spacing:-.04em}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature{justify-content:space-between;gap:8px;width:100%}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-temperature .vl-live-current-weather-icon{width:clamp(48px,20cqw,96px);height:auto;flex:0 0 auto;max-width:35%;margin:0}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-air-gauge-word{font-size:var(--public-section-size);font-weight:var(--public-section-weight);color:var(--public-heading)}
@@ -4471,12 +4471,12 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-wx-grid-k{font-size:var(--public-meta-size);color:var(--public-muted);overflow-wrap:anywhere}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-reading .vl-live-weather-metric-icon{align-self:center}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-dial .vl-live-air-aqi-number{font-size:48px;font-size:clamp(24px,18cqw,64px)}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-vayuloklive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-air-gauge-row.is-weather .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)} .vl-live-connected-workspace .vl-live-current-slot :global([data-wcs="components-nanoclimatelive"].vl-live-air-gauge-row.is-weather) .vl-live-air-aqi-number{font-size:54px;font-size:clamp(38px,14cqw,76px)}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-current-temp-bar{background:var(--public-brand-lime)}
         .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-self:end;width:264px;max-width:100%;gap:0;padding:4px;box-sizing:border-box;border:0;border-radius:999px;background:var(--public-hover-surface);box-shadow:none}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"]){width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button[aria-pressed=true]{background:var(--public-brand-lime)} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"][aria-pressed=true]){background:var(--public-brand-lime)}
-        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):not([aria-pressed=true]):hover{background:transparent} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"]:not(:disabled):not([aria-pressed=true]):hover){background:transparent}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-nanoclimatelive"]){width:100%;min-width:0;min-height:48px;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;transition:background-color .2s ease}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button[aria-pressed=true]{background:var(--public-brand-lime)} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-nanoclimatelive"][aria-pressed=true]){background:var(--public-brand-lime)}
+        .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):not([aria-pressed=true]):hover{background:transparent} .vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-nanoclimatelive"]:not(:disabled):not([aria-pressed=true]):hover){background:transparent}
         @media(hover:hover) and (pointer:fine){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button:not(:disabled):hover{background:var(--public-brand-lime)}}
         @media(prefers-reduced-motion:reduce){.vl-live-connected-workspace .vl-live-map-layer-tabs[role=group] button{transition:none}}
         @media(min-width:1101px){.vl-live-connected-workspace .vl-live-side-map-stage{height:clamp(380px,34vw,440px)}}
@@ -4505,7 +4505,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:16px}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-weather-highlights .vl-live-wx-grid-item{background:transparent}
         .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;background:var(--public-hover-surface);border-radius:10px;padding:4px}
-        .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){border-radius:7px;box-shadow:none}
+        .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace .vl-live-current-slot .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){border-radius:7px;box-shadow:none}
         .vl-live-connected-workspace .vl-live-environment-details{grid-area:details;container-type:inline-size;min-width:0;width:100%;margin:0 0 28px;padding:0;color:var(--public-body)}
         .vl-live-environment-details .vl-live-current-grid,.vl-live-environment-details .vl-live-current-grid.vl-live-weather-reading{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0;padding:0}
         .vl-live-environment-details .vl-live-current-grid>.vl-live-section{padding:0;border:0;margin:0}
@@ -4531,7 +4531,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
         .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs{margin:0;min-width:0;flex:1 1 180px;align-self:center}
         .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs[role=group]{width:auto;max-width:264px;border-radius:10px}
-        .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs[role=group] button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-vayuloklive"]){border-radius:7px;box-shadow:none}
+        .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs[role=group] button{border-radius:7px;box-shadow:none} .vl-live-connected-workspace .vl-live-map-toolbar .vl-live-map-layer-tabs[role=group] :global(button[data-wcs="components-nanoclimatelive"]){border-radius:7px;box-shadow:none}
         .vl-live-street-action{font:inherit;font-size:var(--public-supporting-size);font-weight:600;line-height:1.3;min-height:44px;max-width:100%;min-width:44px;padding:8px 12px;border:0;border-radius:8px;background:var(--public-hover-surface);color:var(--public-brand-green);cursor:pointer;overflow-wrap:anywhere}
         .vl-live-street-action:disabled{opacity:.65;cursor:default}
         .vl-live-street-action:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:2px}
@@ -4598,7 +4598,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-v10-scene-meta{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--public-brand-green);min-width:0}
         .vl-v10-scene-meta small{font-size:var(--public-meta-size);line-height:1.4}.vl-v10-scene-meta small.is-stale{font-weight:600;color:var(--public-status-neutral-ink)}
         .vl-v10-scene-meta .vl-v10-units{display:flex;flex:none;background:var(--public-lime-tint,#f2f9de);border-radius:8px;gap:0;padding:4px;margin:0}
-        .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px} .vl-v10-scene-meta .vl-v10-units :global(button[data-wcs="components-vayuloklive"]){border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
+        .vl-v10-scene-meta .vl-v10-units button{border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px} .vl-v10-scene-meta .vl-v10-units :global(button[data-wcs="components-nanoclimatelive"]){border:0;border-radius:6px;box-shadow:none;min-height:44px;min-width:44px}
         .vl-live-connected-workspace .vl-live-side-map{align-self:start;margin:0;gap:8px}
         .vl-live-connected-workspace .vl-live-side-map-stage{flex:none;height:450px;min-height:450px;max-height:none;border:0;border-radius:14px;background:var(--public-lime-tint,#f2f9de)}
         .vl-live-connected-workspace .vl-live-current-slot.vl-v10-current-panel{display:flex;flex-direction:column;justify-content:space-between;align-self:start;min-height:450px;box-sizing:border-box;gap:14px;padding:20px 0 16px;border:0;border-radius:0;box-shadow:none;background:var(--public-bg);color:var(--public-brand-green);margin:0}
@@ -4754,7 +4754,7 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
         .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context{background:var(--nc-weather-surface,#eff6ff);border-color:var(--nc-weather-line,#d6e3f5)}
         .vl-live-connected-workspace[data-v13-mode=weather] .nc-v13-current .vl-v10-panel-rule,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows,.vl-live-connected-workspace[data-v13-mode=air] .nc-v13-context .nc-v13-context-rows>div{border-color:var(--nc-weather-line,#d6e3f5)}
         .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs{display:flex;gap:0;flex-wrap:nowrap;background:#fff;border-radius:999px;padding:0}
-        .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:14px} .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs :global(button[data-wcs="components-vayuloklive"]){border-radius:999px;font-size:14px}
+        .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs button{border-radius:999px;font-size:14px} .vl-live-connected-workspace[data-v13-mode] .nc-v13-card-heading .vl-live-unit-prefs :global(button[data-wcs="components-nanoclimatelive"]){border-radius:999px;font-size:14px}
         .nc-v13-weather-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
         .nc-v14-reading-change{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:#536259;font-size:12px;line-height:1.4}.nc-v14-reading-change strong{color:var(--nc-ink);font-weight:650;font-size:14px;font-variant-numeric:tabular-nums}
         .nc-v14-humidity-track{display:block;width:100%;max-width:210px;margin:6px 0 0}.nc-v14-uv-track{display:block;position:relative;width:100%;height:8px;border-radius:99px;max-width:210px;margin:6px 0 0}
@@ -4883,4 +4883,4 @@ const VayuLokLive: React.FC<VayuLokLiveProps> = ( { externalLocation = null, onC
   );
 };
 
-export default VayuLokLive;
+export default NanoClimateLive;

@@ -2,7 +2,7 @@ import React from 'react';
 import { PublicProgressSlider } from './PublicProgress';
 import Switch from './ui/Switch';
 import Select from './ui/Select';
-import type { AirHeatmapLayer, AirHeatmapType } from './VayuLokLive.helpers';
+import type { AirHeatmapLayer, AirHeatmapType } from './NanoClimateLive.helpers';
 
 interface Props {
   mode: 'air' | 'weather';
@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** Selection is local UI state. Only the parent switch starts an existing provider overlay. */
-export default function VayuLokMapLayerControl( { mode, airLayers, airType, active, onChooseAir, onToggle, opacity, onOpacityChange }: Props ) {
+export default function NanoClimateMapLayerControl( { mode, airLayers, airType, active, onChooseAir, onToggle, opacity, onOpacityChange }: Props ) {
   const selected = airLayers.find( item => item.key === airType );
   const label = mode === 'air' ? 'Heatmap' : 'Precipitation';
   return <div className="nc-map-layers" role="group" aria-label="Map layers">

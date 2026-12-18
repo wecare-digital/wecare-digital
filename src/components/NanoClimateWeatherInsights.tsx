@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  VayuLokCompactPill,
-  VayuLokFreshnessStamp,
-  VayuLokSectionHeading,
-  VayuLokUiStyles,
-} from './VayuLokUiPrimitives';
+  NanoClimateCompactPill,
+  NanoClimateFreshnessStamp,
+  NanoClimateSectionHeading,
+  NanoClimateUiStyles,
+} from './NanoClimateUiPrimitives';
 
 type Range = '7d' | '30d';
 
@@ -115,7 +115,7 @@ function formatWeatherHistoryStamp( value: number, timeZoneId: string, zoneLabel
 
 const RANGE_LABELS: Record<Range, string> = { '7d': '7 days', '30d': '30 days' };
 
-const VayuLokWeatherInsights: React.FC<Props> = ( {
+const NanoClimateWeatherInsights: React.FC<Props> = ( {
   lat,
   lng,
   placeName,
@@ -235,15 +235,15 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
 
   return (
     <section className="vl-wi" aria-label="Historical weather model data">
-      { includeUiStyles && <VayuLokUiStyles /> }
+      { includeUiStyles && <NanoClimateUiStyles /> }
       <div className="vl-wi-head">
         <div>
-          <VayuLokSectionHeading>Past weather</VayuLokSectionHeading>
+          <NanoClimateSectionHeading>Past weather</NanoClimateSectionHeading>
           <p>Estimated past conditions for { placeName || 'this place' }</p>
         </div>
         <div className="vl-wi-range" role="group" aria-label="Weather history range">
           { ( Object.keys( RANGE_LABELS ) as Range[] ).map( item => (
-            <VayuLokCompactPill
+            <NanoClimateCompactPill
               key={ item }
               className={ range === item ? 'is-active' : '' }
               aria-pressed={ range === item }
@@ -253,7 +253,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
               } }
             >
               { RANGE_LABELS[ item ] }
-            </VayuLokCompactPill>
+            </NanoClimateCompactPill>
           ) ) }
         </div>
       </div>
@@ -279,7 +279,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
         </div>
       ) }
 
-      { ( status === 'unavailable' || status === 'error' ) && range && <VayuLokCompactPill onClick={ () => setRetry( value => value + 1 ) }>Try again</VayuLokCompactPill> }
+      { ( status === 'unavailable' || status === 'error' ) && range && <NanoClimateCompactPill onClick={ () => setRetry( value => value + 1 ) }>Try again</NanoClimateCompactPill> }
       { status === 'ready' && data && (
         <>
           { data.stale && (
@@ -315,7 +315,7 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
           </div> }
 
           { fetchedAt && (
-            <VayuLokFreshnessStamp
+            <NanoClimateFreshnessStamp
               className="vl-wi-stamp"
               aria-label="Weather history updated time"
               iconPath="m612-292 56-56-148-148v-184h-80v216l172 172ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54 54 127 85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z"
@@ -382,4 +382,4 @@ const VayuLokWeatherInsights: React.FC<Props> = ( {
   );
 };
 
-export default VayuLokWeatherInsights;
+export default NanoClimateWeatherInsights;

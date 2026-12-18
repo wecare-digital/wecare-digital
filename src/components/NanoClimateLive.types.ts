@@ -1,9 +1,9 @@
 /**
- * Shared type/interface declarations for VayuLokLive.
+ * Shared type/interface declarations for NanoClimateLive.
  *
- * These were extracted VERBATIM from src/components/VayuLokLive.tsx as part of a pure
+ * These were extracted VERBATIM from src/components/NanoClimateLive.tsx as part of a pure
  * structural refactor (no behaviour change). The component file re-exports
- * VayuLokExternalLocation so its public type surface is unchanged for importers.
+ * NanoClimateExternalLocation so its public type surface is unchanged for importers.
  */
 
 export type CurrencySide = 'base' | 'quote';
@@ -290,7 +290,7 @@ export interface WeatherAlertRow {
   sourceUrl?: string;
 }
 
-export interface VayuLokExternalLocation {
+export interface NanoClimateExternalLocation {
   name: string;
   addr?: string;
   lat: number;
@@ -311,13 +311,13 @@ export interface ClimateClockSnapshot {
   sunrise?: string;
   sunset?: string;
 }
-export interface VayuLokLiveProps {
+export interface NanoClimateLiveProps {
   /** Optional leading hero for other callers; rendered outside the environmental grid. */
   hero?: import('react').ReactNode;
   /** Optional visual for the connected V13 hero grid. */
   heroClock?: import('react').ReactNode;
   onClimateClockChange?: ( snapshot: ClimateClockSnapshot ) => void;
-  externalLocation?: VayuLokExternalLocation | null;
+  externalLocation?: NanoClimateExternalLocation | null;
   /** Opt-in location-reading reset for the development preview; never alters layout. */
   atlas?: boolean;
 }

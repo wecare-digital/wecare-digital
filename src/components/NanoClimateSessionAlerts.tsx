@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { WeatherAlertRow } from './VayuLokLive.types';
-import { apiTimestamp } from './VayuLokLive.helpers';
+import type { WeatherAlertRow } from './NanoClimateLive.types';
+import { apiTimestamp } from './NanoClimateLive.helpers';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import Button from './ui/Button';
 
@@ -16,7 +16,7 @@ export function activeNotificationAlerts( alerts: readonly WeatherAlertRow[], no
   } );
 }
 
-export default function VayuLokSessionAlerts( { active, place, locationKey, alerts, now }: {
+export default function NanoClimateSessionAlerts( { active, place, locationKey, alerts, now }: {
   active: boolean; place: string; locationKey: string; alerts: WeatherAlertRow[]; now: number | null;
 } ) {
   const [ enabled, setEnabled ] = useState( false );
@@ -57,7 +57,7 @@ export default function VayuLokSessionAlerts( { active, place, locationKey, aler
   if ( !active ) return null;
   return <details className="nc-session-alerts">
     <summary>Weather notifications</summary>
-    <Button data-wcs="components-vayuloksessionalerts" variant="secondary" aria-pressed={ enabled } disabled={ busy } onClick={ () => { void toggle(); } }>{ enabled ? 'Turn off session notifications' : 'Notify me during this session' }</Button>
+    <Button data-wcs="components-nanoclimatesessionalerts" variant="secondary" aria-pressed={ enabled } disabled={ busy } onClick={ () => { void toggle(); } }>{ enabled ? 'Turn off session notifications' : 'Notify me during this session' }</Button>
     <p>Optional browser notifications for dated official alerts already loaded here. No background monitoring or new requests; closing this page ends the session. Always read the official warnings.</p>
     { notice && <p role="status">{ notice }</p> }
     <style jsx>{`

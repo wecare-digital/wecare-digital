@@ -18,7 +18,7 @@ const ORDER_ONLY_SKUS: Readonly<Record<string, string>> = {
 };
 /** Keep the existing commerce-policy ownership for specialist tools; showing
  * their SKU must not turn on a different purchase or policy flow. */
-const SPECIALIST_ROUTES = new Set( [ 'vayulok', 'elsewhere-activities', 'aastha-panchang' ] );
+const SPECIALIST_ROUTES = new Set( [ 'atmos-nano-climate', 'elsewhere-activities', 'aastha-panchang' ] );
 export const PRODUCT_SKU_BY_SLUG: Readonly<Record<string, string>> = {
   ...ORDER_ONLY_SKUS,
   ...Object.fromEntries( Object.entries( PUBLIC_SKUS ).filter( ( [ slug ] ) => !SPECIALIST_ROUTES.has( slug ) ) ),

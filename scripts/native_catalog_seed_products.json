@@ -85,12 +85,12 @@
       "variantLabel": "Standard"
     },
     {
-      "slug": "vayulok",
+      "slug": "atmos-nano-climate",
       "title": "Nano Climate",
       "canonicalPath": "/atmos/nano-climate/",
       "priceMinor": 29900,
       "sku": "e458f22c-bf73-42fe-8b00-9415e3561f59",
-      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/vayulok-v4-4096.png",
+      "catalogImageKey": "secure/d/public/catalog-deploy/catalog/products/atmos-nano-climate-v4-4096.png",
       "variantLabel": "Standard"
     }
   ]

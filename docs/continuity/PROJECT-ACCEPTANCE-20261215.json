@@ -488,7 +488,7 @@
           "gate": "source",
           "result": "PARTIAL",
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
-          "reference": "src/pages/atmos/nano-climate.tsx; src/components/VayuLokClimateClock.tsx; src/components/VayuLokLive.tsx",
+          "reference": "src/pages/atmos/nano-climate.tsx; src/components/NanoClimateClimateClock.tsx; src/components/NanoClimateLive.tsx",
           "scope": "Dedicated climate clock, lifecycle, location timezone and specialist unit formatters retained. Provider outage, map alternatives, freshness and actual device acceptance pending."
         },
         {

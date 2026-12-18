@@ -17,12 +17,12 @@ test('the fifth word reuses the Home palette in order, with no new colours', () 
 test('page has no Air/Weather mode state and passes no mode to the hero or live section', () => {
   const page = readFileSync(new URL('../src/pages/atmos/nano-climate.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /onModeChange|setMode|pillKey=\{ mode \}|mode=\{ mode \}/);
-  const live = readFileSync(new URL('../src/components/VayuLokLive.types.ts', import.meta.url), 'utf8');
+  const live = readFileSync(new URL('../src/components/NanoClimateLive.types.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(live, /onModeChange/);
 });
 
 test('Nano Climate hero contains no visible catalogue SKU', () => {
   const page = readFileSync(new URL('../src/pages/atmos/nano-climate.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /vl-product-sku|productDisplaySku\s*\(/);
-  assert.match(page, /productId="native:vayulok"/, 'preserve analytics identity');
+  assert.match(page, /productId="native:atmos-nano-climate"/, 'preserve analytics identity');
 });

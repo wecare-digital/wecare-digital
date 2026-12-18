@@ -331,7 +331,7 @@ const publicScreens = [
   'src/components/ProductBlogPanel.tsx',
   'src/components/ElsewhereTravelAssistant.tsx',
   'src/components/ProductBuyBox.tsx',
-  'src/components/VayuLokLive.tsx',
+  'src/components/NanoClimateLive.tsx',
   'src/components/SupportWidget.tsx',
   'src/lib/whatsappBasket.ts',
   'src/lib/serviceRequests.ts',
@@ -468,11 +468,11 @@ for (const file of publicSourceFiles) {
 // The status must continue to distinguish zero results from unavailable service.
 assert.match(read('src/components/ProductBlogPanel.tsx'), /filtered\.length === 0[\s\S]*?No matching posts\./,
   'Blog no-results feedback must remain factual rather than reporting a failed request');
-assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'no-results'[^\n]*0 results/,
+assert.match(read('src/components/NanoClimateLive.tsx'), /searchStatus === 'no-results'[^\n]*0 results/,
   'Place search must keep no-results distinct from service unavailability');
-assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/,
+assert.match(read('src/components/NanoClimateLive.tsx'), /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/,
   'Unavailable search must use the shared blocked notice');
-assert.doesNotMatch(read('src/components/VayuLokLive.tsx'), /className="vl-live-route-unavailable"|const checkRoute =/,
+assert.doesNotMatch(read('src/components/NanoClimateLive.tsx'), /className="vl-live-route-unavailable"|const checkRoute =/,
   'Retired route tool must not render or make requests');
 
 
@@ -574,7 +574,7 @@ assert.match(locationField, /<PublicSearchLabel>\{ label \}<\/PublicSearchLabel>
 assert.match(locationField, /<PublicSearchAccessories /, 'Shared clear and voice accessories');
 assert.doesNotMatch(locationField, /<style jsx/, 'Location field styles live in form-controls.css, not a scoped block');
 assert.match(read('src/styles/form-controls.css'), /:where\(\.ui-location-panel\)/, 'Location field base styles are global and zero-specificity');
-const climateLive = read('src/components/VayuLokLive.tsx');
+const climateLive = read('src/components/NanoClimateLive.tsx');
 assert.equal((climateLive.match(/<SearchableLocationField\b/g) || []).length, 0, 'World time From and To fields are retired; Nano Climate has one location search');
 assert.doesNotMatch(climateLive, /className="vl-live-utility-results"/, 'No local copy of the location suggestion list');
 const sharedSwitchSource = read('src/components/ui/Switch.tsx');

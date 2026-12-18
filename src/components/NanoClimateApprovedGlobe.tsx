@@ -3,20 +3,20 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_BROWSER_KEY || '';
 const GLOBE_ASSET_VERSION = '20261129-white-open-v9';
 
-interface VayuLokGlobeCity {
+interface NanoClimateGlobeCity {
   id: string;
   name: string;
   lat: number;
   lng: number;
 }
 
-interface VayuLokApprovedGlobeProps {
+interface NanoClimateApprovedGlobeProps {
   mode?: 'air' | 'weather';
   onModeChange?: ( mode: 'air' | 'weather' ) => void;
-  onSelectLocation?: ( city: VayuLokGlobeCity ) => void;
+  onSelectLocation?: ( city: NanoClimateGlobeCity ) => void;
 }
 
-const VayuLokApprovedGlobe: React.FC<VayuLokApprovedGlobeProps> = ( {
+const NanoClimateApprovedGlobe: React.FC<NanoClimateApprovedGlobeProps> = ( {
   mode = 'air',
   onModeChange,
   onSelectLocation,
@@ -44,13 +44,13 @@ const VayuLokApprovedGlobe: React.FC<VayuLokApprovedGlobeProps> = ( {
         return;
       }
       if ( event.data?.type === 'select-location' ) {
-        const city = event.data.city as Partial<VayuLokGlobeCity> | undefined;
+        const city = event.data.city as Partial<NanoClimateGlobeCity> | undefined;
         if ( city
           && typeof city.id === 'string'
           && typeof city.name === 'string'
           && Number.isFinite( city.lat )
           && Number.isFinite( city.lng ) ) {
-          onSelectLocation?.( city as VayuLokGlobeCity );
+          onSelectLocation?.( city as NanoClimateGlobeCity );
         }
       }
     };
@@ -139,4 +139,4 @@ const VayuLokApprovedGlobe: React.FC<VayuLokApprovedGlobeProps> = ( {
   );
 };
 
-export default VayuLokApprovedGlobe;
+export default NanoClimateApprovedGlobe;

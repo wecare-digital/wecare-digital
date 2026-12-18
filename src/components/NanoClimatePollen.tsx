@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { fetchVayuLokReading } from './VayuLokReadingClient';
-import { parsePollenForecast } from './VayuLokLive.helpers';
-import type { PlaceState, PollenDay } from './VayuLokLive.types';
+import { fetchNanoClimateReading } from './NanoClimateReadingClient';
+import { parsePollenForecast } from './NanoClimateLive.helpers';
+import type { PlaceState, PollenDay } from './NanoClimateLive.types';
 
 type Status = 'idle' | 'loading' | 'ready' | 'unavailable';
 
@@ -13,10 +13,10 @@ function dayLabel( iso: string, index: number ): string {
 
 /**
  * Pollen forecast strip. Loads only when `active` (the Forecast tab is visible), queues
- * through fetchVayuLokReading, and treats every non-data outcome (unsupported region,
+ * through fetchNanoClimateReading, and treats every non-data outcome (unsupported region,
  * 4xx/5xx, rate limit, network) as a neutral "not available" state without console errors.
  */
-const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { place, active } ) => {
+const NanoClimatePollen: React.FC<{ place: PlaceState; active: boolean }> = ( { place, active } ) => {
   const [ state, setState ] = useState<{ key: string; status: Status; days: PollenDay[] }>( { key: '', status: 'idle', days: [] } );
   const key = `${ place.lat },${ place.lng }`;
 
@@ -24,7 +24,7 @@ const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { plac
     if ( !active || state.key === key ) return;
     const ac = new AbortController();
     queueMicrotask( () => { if ( !ac.signal.aborted ) setState( { key, status: 'loading', days: [] } ); } );
-    void fetchVayuLokReading( 'pollen_forecast', place, ac.signal )
+    void fetchNanoClimateReading( 'pollen_forecast', place, ac.signal )
       .then( async res => res.ok ? parsePollenForecast( await res.json() ) : [] )
       .then( days => { if ( !ac.signal.aborted ) setState( { key, status: days.length ? 'ready' : 'unavailable', days } ); } )
       .catch( () => { if ( !ac.signal.aborted ) setState( { key, status: 'unavailable', days: [] } ); } );
@@ -63,4 +63,4 @@ const VayuLokPollen: React.FC<{ place: PlaceState; active: boolean }> = ( { plac
   );
 };
 
-export default VayuLokPollen;
+export default NanoClimatePollen;

@@ -40,15 +40,15 @@ import PageMeta from '../../components/PageMeta';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import RotatingHero from '../../components/RotatingHero';
 import { nanoClimateHeroWords } from '../../lib/nanoClimateHeroWords';
-import VayuLokClimateClock from '../../components/VayuLokClimateClock';
-import type { ClimateClockSnapshot } from '../../components/VayuLokLive.types';
-import VayuLokLive from '../../components/VayuLokLive';
+import NanoClimateClimateClock from '../../components/NanoClimateClimateClock';
+import type { ClimateClockSnapshot } from '../../components/NanoClimateLive.types';
+import NanoClimateLive from '../../components/NanoClimateLive';
 import MetaCatalogView from '../../components/MetaCatalogView';
 
 /*
 - SOCIAL CARD. This page uses the sitewide square brand card from _app.tsx
 - (o/stream/media/m/wecare-digital.png, 1080x1080, twitter:card 'summary'). A Nano Climate-specific
-- 1200x630 card at o/stream/media/m/vayulok-social.png was wired here but never uploaded, so
+- 1200x630 card at o/stream/media/m/atmos-nano-climate-social.png was wired here but never uploaded, so
 - every share of /atmos/nano-climate/ advertised an og:image that redirected to the home page (checked
 - 2026-10-25). Pass PageMeta an `image` again once that object exists in the bucket.
  */
@@ -110,7 +110,7 @@ const NanoClimatePage: React.FC = () => {
           description is the wrong place to promise an unbuilt feature. Solar is left out on
           the same caution. Add them here when they are real. */}
       <MetaCatalogView
-        productId="native:vayulok"
+        productId="native:atmos-nano-climate"
         variantId="e458f22c-bf73-42fe-8b00-9415e3561f59"
         name="Nano Climate"
         value={ 299 }
@@ -123,7 +123,7 @@ const NanoClimatePage: React.FC = () => {
       />
 
       <main className="vl-page">
-        <VayuLokLive onClimateClockChange={ setClockData } atlas={ atlasEnabled }
+        <NanoClimateLive onClimateClockChange={ setClockData } atlas={ atlasEnabled }
           hero={
             <RotatingHero insideMain mobileFoundation compact
               ariaLabel="Nano Climate" badgeLabel="Nano Climate by WECARE.DIGITAL"
@@ -132,7 +132,7 @@ const NanoClimatePage: React.FC = () => {
               <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
             </RotatingHero>
           }
-          heroClock={ <div className="vl-hero-visual"><VayuLokClimateClock data={ clockData } /></div> } />
+          heroClock={ <div className="vl-hero-visual"><NanoClimateClimateClock data={ clockData } /></div> } />
       </main>
 
       <style jsx global>{`

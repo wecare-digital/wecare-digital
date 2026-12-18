@@ -5,7 +5,7 @@
  * a <title>, a <meta name="description">, and a keyed canonical. None of them declared
  * og: or twitter: tags, and only /sutra/ does. Everything else therefore inherited the
  * SITEWIDE share preview from _app.tsx, which means /contact/, /terms/, /privacy/,
- * /orders/, /vayulok/ and the product pages shared ONE og:title and
+ * /orders/, /atmos/nano-climate/ and the product pages shared ONE og:title and
  * ONE og:description between them - measured on the built export, multiple routes previewed
  * as "Everyday AI, built for Bharat | WECARE.DIGITAL" with the company description.
  *

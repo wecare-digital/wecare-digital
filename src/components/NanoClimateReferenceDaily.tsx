@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
-import type { WeatherDay, WeatherPeriodDetail } from './VayuLokLive.types';
-import { climateUnit, formatClimateMeasure, type ClimateUnits } from './VayuLokPresentation';
-import { dailyForecastTemperatureRanges, moonPhaseLabel } from './VayuLokLive.helpers';
-import { ReferenceForecast, ReferencePeriods, WeatherForecastIcon, type ReferenceMetric, type ReferenceDetail } from './VayuLokReferenceTimeline';
+import type { WeatherDay, WeatherPeriodDetail } from './NanoClimateLive.types';
+import { climateUnit, formatClimateMeasure, type ClimateUnits } from './NanoClimatePresentation';
+import { dailyForecastTemperatureRanges, moonPhaseLabel } from './NanoClimateLive.helpers';
+import { ReferenceForecast, ReferencePeriods, WeatherForecastIcon, type ReferenceMetric, type ReferenceDetail } from './NanoClimateReferenceTimeline';
 
 type Part = 'day' | 'night';
 /** Daily provider displayDate is a civil date encoded at UTC midnight. */
@@ -35,7 +35,7 @@ const fields: NumericField[] = [
   { key: 'chill', label: 'Wind chill', unit: '°C', value: ( d, p ) => p?.windChill },
   { key: 'ice', label: 'Ice thickness', unit: 'mm', value: d => d.iceThicknessMm },
 ];
-export default function VayuLokReferenceDaily( { days, selectedTime, onSelect, period, units, formatEvent }: {
+export default function NanoClimateReferenceDaily( { days, selectedTime, onSelect, period, units, formatEvent }: {
   days: WeatherDay[]; selectedTime: number | null; onSelect: ( time: number ) => void; period: React.ReactNode; units: ClimateUnits; formatEvent: ( time: number ) => string;
 } ) {
   const [ part, setPart ] = useState<Part>( 'day' );

@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 const read=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-const page=read('src/components/VayuLokLive.tsx');
+const page=read('src/components/NanoClimateLive.tsx');
 const offer=read('src/components/public/NanoClimateHistoryOffer.tsx');
 const sample=read('docs/design/nano-climate/historical-report-sample.html');
 assert.ok(!existsSync(new URL('../public/samples/nano-climate-historical-report.html',import.meta.url)),'Sample must be served by the GET bucket, not the website export');
 for(const value of ['Air &amp; weather now','className="nc-current-air"','className="nc-current-weather"','await Promise.all( [ fetchAir(), fetchWeather() ] )','data-nc-combined','NanoClimateHistoryOffer']) assert.ok(page.includes(value), 'Missing unified result contract: '+value);
 for(const value of ['currencyPanelRef','loadFxRate','checkRoute','FX_API_BASE','route-from','route-to']) assert.ok(!page.includes(value), 'Retired utility remains: '+value);
 const priceRows=JSON.parse(read('src/content/cataloguePricing20261207.json'));
-const climate=priceRows.filter(row=>row.slug==='vayulok');
+const climate=priceRows.filter(row=>row.slug==='atmos-nano-climate');
 assert.equal(climate.length,1);assert.equal(climate[0].sku,'NCL8K4M2');assert.equal(climate[0].basePaise,29900);assert.equal(climate[0].totalPayablePaise,41186);
 assert.ok(offer.includes('price.basePaise')&&offer.includes('purchasing is not available yet.')&&offer.includes('https://wecare.digital/get/secure/d/public/nano-climate/historical-report-sample.html'));
 assert.ok(offer.includes('<DateField label="From date (UTC)"')&&offer.includes('<DateField label="To date (UTC)"'));
 assert.doesNotMatch(offer,/Up to 30 days|Proposed price/);
-assert.ok(page.includes('<VayuLokCompare')&&page.includes('Air forecast')&&page.includes('Weather forecast'));
+assert.ok(page.includes('<NanoClimateCompare')&&page.includes('Air forecast')&&page.includes('Weather forecast'));
 assert.ok(!/addToCart|checkoutUrl|startCheckout|handlePurchase/.test(offer),'Preview must not activate purchasing');
 assert.ok(sample.includes('noindex,follow')&&/fictional|illustrative/i.test(sample),'Sample must be clearly non-production');
 assert.ok(sample.includes('#c3f622')&&sample.includes('#1a3a2a'),'Report palette changed');
@@ -26,9 +26,9 @@ assert.ok(page.includes('ref={ airHistoryPanelRef }')&&page.includes('ref={ weat
 const unified=page.slice(page.indexOf('data-nc-unified-trends='),page.indexOf('</aside>',page.indexOf('data-nc-unified-trends=')));
 for(const heading of ['Air forecast','Weather forecast','Air history','Weather history'])assert.ok(unified.includes(heading),heading);
 assert.ok(page.includes('<Table appearance="public" ariaLabel="Air pollutants"'));
-const compare=read('src/components/VayuLokCompare.tsx');
+const compare=read('src/components/NanoClimateCompare.tsx');
 assert.ok(compare.includes("Promise.allSettled([load(other,'air',ac.signal),load(other,'weather',ac.signal)])"));
-const timeline=read('src/components/VayuLokReferenceTimeline.tsx');
+const timeline=read('src/components/NanoClimateReferenceTimeline.tsx');
 assert.ok(timeline.includes('<Select label="Measurement" menuClassName="public-checkout-select"')&&timeline.includes('<Table appearance="public"'));
 assert.ok(offer.includes('<Table appearance="public"')&&offer.includes('Historical report purchasing is not available yet.'));
 

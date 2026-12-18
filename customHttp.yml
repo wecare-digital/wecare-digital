@@ -48,10 +48,10 @@
 #   HTML pages                      public, max-age=0, must-revalidate, s-maxage=31536000
 #   /get/o/** and /images/** media  public, max-age=86400, stale-while-revalidate=604800
 #   /_next/static/** hashed files   public, max-age=31536000, immutable
-#   everything else, VayuLok HTML   no-store, max-age=0, must-revalidate
+#   everything else, Nano Climate HTML   no-store, max-age=0, must-revalidate
 #
 # HTML may sit in the CDN because Amplify clears the CDN cache on every CI/CD deployment, and
-# the browser still revalidates it on every load, so a new deploy is never masked. VayuLok's
+# the browser still revalidates it on every load, so a new deploy is never masked. Nano Climate's
 # HTML and globe stay `no-store` (see their block below).
 #
 # THE HTML RULE IS PER PAGE SECTION, NOT ON `**/*`, AND THAT IS A SAFETY RULE. `**/*` also
@@ -80,7 +80,7 @@
 #
 # Therefore hashed Next assets use `public, max-age=31536000, immutable` while HTML and stable
 # asset URLs revalidate. This keeps the performance-safe part of the old cache layer without
-# reintroducing the VayuLok stale-document failure that motivated PR #1467.
+# reintroducing the Nano Climate stale-document failure that motivated PR #1467.
 #
 # Amplify documents customHttp.yml's Cache-Control as taking precedence over its own
 # default (userguide/managing-cache-configuration.html), and it clears the CDN cache on
@@ -172,7 +172,7 @@ customHeaders:
       #   script-src   maps.googleapis.com                      Maps JS on /contact/ and /atmos/nano-climate/
       #   img-src      maps.googleapis.com, maps.gstatic.com    the map on /contact/
       #   connect-src  maps.googleapis.com, weather.googleapis.com,
-      #                airquality.googleapis.com                VayuLok readings and the map
+      #                airquality.googleapis.com                Nano Climate readings and the map
       #   connect-src  api.open-meteo.com                       the weather line on /contact/
       #   frame-src    www.googletagmanager.com                 GTM's noscript iframe
       #   img-src      connect.facebook.net                     the Meta Pixel library's own error
@@ -354,15 +354,15 @@ customHeaders:
         value: "public, max-age=0, must-revalidate, s-maxage=31536000"
 
 
-  # ── VayuLok live HTML / standalone globe ───────────────────────────────────────
+  # ── Nano Climate live HTML / standalone globe ───────────────────────────────────────
   #
-  # VayuLok changes frequently and its globe is loaded from a stable iframe URL, and
-  # production screenshots repeatedly showed an older VayuLok document/globe after
-  # successful builds. These explicit `no-store` patterns were the first, VayuLok-scoped
+  # Nano Climate changes frequently and its globe is loaded from a stable iframe URL, and
+  # production screenshots repeatedly showed an older Nano Climate document/globe after
+  # successful builds. These explicit `no-store` patterns were the first, Nano Climate-scoped
   # fix for that (PR #1466), forcing these stable HTML URLs to revalidate from origin.
   #
   # THEY ARE LOAD-BEARING AGAIN. The `/atmos/**` HTML block above makes the rest of /atmos/
-  # cacheable at the CDN, and these later, more specific blocks keep VayuLok on `no-store`.
+  # cacheable at the CDN, and these later, more specific blocks keep Nano Climate on `no-store`.
   # Keep them after the HTML blocks.
   #
   # Restate the security headers because Amplify does not document whether matching
@@ -439,7 +439,7 @@ customHeaders:
   #
   # This pattern gives content-hashed Next assets a DIFFERENT Cache-Control from stable URLs:
   # `public, max-age=31536000, immutable`. The filename hash changes when bytes change, so this
-  # cannot strand a visitor on an old build. HTML revalidates and the VayuLok URLs stay no-store.
+  # cannot strand a visitor on an old build. HTML revalidates and the Nano Climate URLs stay no-store.
   #
   # AWS documents that customHttp.yml overrides the console header set, and it documents
   # `pattern` as a glob, but it does NOT document whether two matching patterns MERGE or

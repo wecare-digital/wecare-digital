@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 // World time, currency and route were retired; the tools section keeps only the history offer.
-const source = readFileSync('src/components/VayuLokLive.tsx', 'utf8');
+const source = readFileSync('src/components/NanoClimateLive.tsx', 'utf8');
 const globe = readFileSync('public/vayulok-globe.html', 'utf8');
-const localSource = readFileSync('src/components/VayuLokLocalCities.ts', 'utf8');
+const localSource = readFileSync('src/components/NanoClimateLocalCities.ts', 'utf8');
 const localRows = JSON.parse(localSource.split('const LOCAL_CITIES = ')[1].split(' as const;')[0]);
 const globeRows = [...globe.matchAll(/\{id:'([^']+)',\s+name:'([^']+)',\s+lat:\s*([-\d.]+),\s+lon:\s*([-\d.]+),\s+timeZone:'([^']+)'/g)];
 assert.equal(localRows.length, globeRows.length);
@@ -28,7 +28,7 @@ assert.ok(!source.includes('const [ toolTab,'));
 assert.ok(source.includes('data-nc-combined='));
 assert.ok(!source.includes('Weather warnings unavailable.'));
 assert.ok(source.includes("weatherAlertStatus === 'active' && weatherAlerts.length > 0"));
-for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLokWeatherTimeline.tsx','vl-timeline-selected']]) {
+for (const [path, cls] of [['NanoClimateAirTimeline.tsx','vl-air-reading'],['NanoClimateWeatherTimeline.tsx','vl-timeline-selected']]) {
   const timeline = readFileSync('src/components/' + path, 'utf8');
   assert.ok(timeline.includes('>Metric</span>'));
   assert.ok(timeline.includes('history || !forecastStrip'));
@@ -39,9 +39,9 @@ for (const [path, cls] of [['VayuLokAirTimeline.tsx','vl-air-reading'],['VayuLok
 }
 assert.ok(source.includes('metricKey={ airForecastMetric }'));
 assert.ok(source.includes('metricKey={ weatherHistoryMetric }'));
-assert.ok(source.includes('<VayuLokHealthGuidance recommendations={ air.healthRecommendations }'));
+assert.ok(source.includes('<NanoClimateHealthGuidance recommendations={ air.healthRecommendations }'));
 // One guidance panel for the connected workspace and one for the legacy map layout.
-assert.equal((source.match(/<VayuLokHealthGuidance\b/g) || []).length, 2);
+assert.equal((source.match(/<NanoClimateHealthGuidance\b/g) || []).length, 2);
 assert.ok(!source.includes('Health guidance for selected hour'));
 assert.ok(!source.includes('Choose a time range to load history.'));
 assert.ok(!source.includes('>Load history<'));
@@ -50,7 +50,7 @@ assert.equal((source.match(/ref=\{ weatherHistoryPanelRef \}/g) || []).length, 1
 assert.ok(source.includes("rootMargin: '320px 0px'"));
 assert.ok(source.includes('vl-live-history-card'));
 assert.ok(source.includes("useState<24 | 168 | 720>( 24 )"));
-const healthSource = readFileSync('src/components/VayuLokHealthGuidance.tsx', 'utf8');
+const healthSource = readFileSync('src/components/NanoClimateHealthGuidance.tsx', 'utf8');
 assert.ok(healthSource.includes('groups.length > 1 &&'));
 assert.ok(healthSource.includes('label="Health guidance group"'));
 assert.ok(!healthSource.includes('vl-health-rail'));
@@ -66,7 +66,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr))'));
  assert.ok(source.includes('.vl-live-wx-grid-v{font-size:var(--public-card-size);font-weight:var(--public-card-weight)'));
  assert.ok(!source.includes('>Source: Google Weather.</p>'));
- assert.ok(source.includes('<VayuLokAttribution type="weather" regionCode={ place.regionCode } />'),'Weather source-credit and region are required');
+ assert.ok(source.includes('<NanoClimateAttribution type="weather" regionCode={ place.regionCode } />'),'Weather source-credit and region are required');
  assert.ok(!source.includes('>Source: Google Weather.</p>'));
  assert.ok(source.includes("k: 'Wind', v:"));
  assert.ok(source.includes('vl-live-wx-grid-detail'));
@@ -88,7 +88,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('airHeatmapLayers( place.regionCode ).some( item => item.key === layer )'));
  assert.ok(source.includes('const mapType = layer;'));
  assert.ok(source.includes('vl-live-air-dial-arc'));
- assert.ok(readFileSync('src/components/VayuLokMapLayerControl.tsx','utf8').includes('aria-label="Heatmap opacity"'));
+ assert.ok(readFileSync('src/components/NanoClimateMapLayerControl.tsx','utf8').includes('aria-label="Heatmap opacity"'));
  assert.ok(source.includes('setOpacity?.( next / 100 )'));
  assert.ok(source.includes('opacity: heatmapOpacityRef.current / 100'));
  assert.ok(!source.includes('aria-label="Toggle full screen map"'));
@@ -99,7 +99,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes('Older reading · '));
  assert.ok(source.includes('vl-live-dominant-tag'));
  assert.ok(source.includes('vl-live-location-label'));
-  assert.ok(source.includes('<VayuLokLocationActions'));
+  assert.ok(source.includes('<NanoClimateLocationActions'));
  assert.ok(source.includes("window.addEventListener( 'hashchange', openShared )"));
  assert.ok(source.includes("gestureHandling: LEGACY_MAP_ENABLED ? 'none' : 'cooperative'"));
  assert.ok(source.includes("mapWithEvents.addListener( 'click'"));
@@ -109,7 +109,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(!source.includes('aria-label="Air quality index scale"'));
  assert.ok(source.includes('const displayAir = air;'));
  assert.ok(!source.includes('rememberPlace( next )'));
- const locationActions = readFileSync('src/components/VayuLokLocationActions.tsx', 'utf8');
+ const locationActions = readFileSync('src/components/NanoClimateLocationActions.tsx', 'utf8');
  assert.ok(!locationActions.includes('Save location'));
  assert.ok(locationActions.includes('Copy location link'));
  assert.ok(!locationActions.includes('Clear recent locations'));
@@ -117,10 +117,10 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(locationActions.includes('ariaLabel="Copy location link"'));
  assert.ok(locationActions.includes('navigator.clipboard.writeText'));
 
- const weatherTimeline = readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8');
+ const weatherTimeline = readFileSync('src/components/NanoClimateWeatherTimeline.tsx', 'utf8');
  assert.ok(weatherTimeline.includes('const hourValue = metric ? timelineValue( hour, metric.key ) : null'));
  assert.ok(weatherTimeline.includes('Sum of reported hourly amounts'));
- for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+ for (const path of ['NanoClimateAirTimeline.tsx','NanoClimateWeatherTimeline.tsx']) {
    const timeline = readFileSync('src/components/' + path, 'utf8');
    assert.ok(timeline.includes('summarizeTimelineValues'));
    assert.ok(timeline.includes('First-to-last change'));
@@ -133,7 +133,7 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.indexOf('rows={ selectedDayHours }') < source.indexOf('aria-labelledby="vl-live-weather-history-title"'));
  assert.ok(!source.includes('aria-label="Weather forecast range"'));
  assert.ok(!source.includes('>Next 24 hours<'));
- assert.ok(!source.includes('VayuLokWeatherInsights'));
+ assert.ok(!source.includes('NanoClimateWeatherInsights'));
  assert.ok(!source.includes('vl-live-daily-heading'));
  assert.ok(source.includes('weatherHoursOnDay( weatherHourly, selectedDayKey, displayTimeZoneId )'));
  assert.ok(source.includes('neededWeatherHours > weatherHours'));
@@ -151,24 +151,24 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(source.includes("weatherMapLayer !== 'precipitation'"));
  assert.ok(source.includes('weatherPrecipitationMapType( place )'));
  assert.ok(!source.includes('pointUniversal'));
- assert.ok(source.includes('VayuLokMapLayerControl'));
+ assert.ok(source.includes('NanoClimateMapLayerControl'));
  assert.ok(!source.includes('Weather map and location readings'));
  assert.ok(source.includes("detailTab === 'air' || precipitationAvailable"));
  assert.ok(source.includes('weatherLayerLocation'));
  assert.ok(source.includes("setPrecipitationLocation( weatherMapLayer === 'precipitation' ? '' : weatherLayerLocation )"));
  assert.ok(!source.includes('>Map view<'));
- assert.ok(source.includes('<VayuLokAttribution type="air" regionCode={place.regionCode}/>') && source.includes('<VayuLokAttribution type="weather" regionCode={place.regionCode}/>'),'Both current and detailed readings retain source-credit');
+ assert.ok(source.includes('<NanoClimateAttribution type="air" regionCode={place.regionCode}/>') && source.includes('<NanoClimateAttribution type="weather" regionCode={place.regionCode}/>'),'Both current and detailed readings retain source-credit');
  assert.ok(source.includes('height:clamp(320px,30vw,440px);min-height:240px'));
  assert.ok(!source.includes("grid-template-areas:'hero map'"));
  assert.ok(source.includes('vl-live-freshness,.vl-live-clock-layout .vl-live-data-age.is-stale'));
- const rail = readFileSync('src/components/VayuLokForecastRail.tsx', 'utf8');
+ const rail = readFileSync('src/components/NanoClimateForecastRail.tsx', 'utf8');
  assert.ok(rail.includes('overflow-x:auto'));
  assert.ok(rail.includes('el.scrollBy('));
- for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+ for (const path of ['NanoClimateAirTimeline.tsx','NanoClimateWeatherTimeline.tsx']) {
    const timeline = readFileSync('src/components/' + path, 'utf8');
    assert.ok(timeline.includes('rows.map( ( hour, hourIndex )'));
    assert.ok(timeline.includes('forecastStrip && !history'));
-   assert.ok(timeline.includes('VayuLokForecastRail'));
+   assert.ok(timeline.includes('NanoClimateForecastRail'));
    assert.ok(!timeline.includes('rows.slice( stripStart'));
  }
  const page = readFileSync('src/pages/atmos/nano-climate.tsx', 'utf8');
@@ -176,16 +176,16 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(page.includes('words={ cycleWords }') && !page.includes('pillKey'));
  assert.ok(source.includes('dailyForecastTemperatureRanges( forecastDays )'));
  assert.ok(source.includes('forecastStrip={ !LEGACY_MAP_ENABLED }'));
- assert.ok(readFileSync('src/components/VayuLokWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
+ assert.ok(readFileSync('src/components/NanoClimateWeatherTimeline.tsx', 'utf8').includes('forecastStrip && !history'));
  assert.ok(source.includes('vl-live-wx-daily-choice:focus-visible{outline:2px'));
  assert.ok(source.includes('vl-live-fx-picker :global(.public-picker-panel){width:100%;min-width:0;max-width:100%'));
  assert.ok(source.includes('@container (max-width:300px)'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line{display:grid;grid-template-columns:minmax(0,1fr) max-content'));
  assert.ok(source.includes('.vl-live-time-input .vl-live-amount-line>small{display:block;justify-self:end;white-space:nowrap'));
  assert.ok(!source.includes("grid-template-areas:'day icon cond temps rain'"));
- assert.equal((source.match(/<VayuLokAttribution type="weather"/g) || []).length, 5);
+ assert.equal((source.match(/<NanoClimateAttribution type="weather"/g) || []).length, 5);
  assert.ok(source.includes('.vl-live-wx-daily-choice>*{min-width:0;max-width:100%}'));
- const credit = readFileSync('src/components/VayuLokAttribution.tsx', 'utf8');
+ const credit = readFileSync('src/components/NanoClimateAttribution.tsx', 'utf8');
  assert.ok(credit.includes('Source: Includes weather data from Google.'));
  assert.ok(credit.includes('Source: Includes air quality data from Google'));
  assert.ok(credit.includes('気象データ提供：株式会社ウェザーニューズ'));
@@ -193,20 +193,20 @@ assert.ok(source.indexOf('const local = localCityResults( text )') < source.inde
  assert.ok(credit.includes('translate="no"'));
  assert.ok(credit.includes('.vl-credit-maps{white-space:nowrap;'));
 
- assert.ok(source.includes('<VayuLokAttribution type="air" />'),'Air source-credit is required');
- for (const path of ['VayuLokAirTimeline.tsx','VayuLokWeatherTimeline.tsx']) {
+ assert.ok(source.includes('<NanoClimateAttribution type="air" />'),'Air source-credit is required');
+ for (const path of ['NanoClimateAirTimeline.tsx','NanoClimateWeatherTimeline.tsx']) {
    const timeline = readFileSync('src/components/' + path, 'utf8');
    assert.ok(timeline.includes('repeat(auto-fit,minmax(min(100%,116px),1fr))'));
    assert.ok(timeline.includes('white-space:normal;overflow-wrap:anywhere;word-break:normal'));
  }
 
-const pollenSource = readFileSync('src/components/VayuLokPollen.tsx', 'utf8');
-assert.ok(pollenSource.includes("fetchVayuLokReading( 'pollen_forecast'"),'pollen loads through the queued client');
+const pollenSource = readFileSync('src/components/NanoClimatePollen.tsx', 'utf8');
+assert.ok(pollenSource.includes("fetchNanoClimateReading( 'pollen_forecast'"),'pollen loads through the queued client');
 assert.ok(pollenSource.includes("state.status === 'unavailable' ) return null"),'pollen collapses when unavailable');
 assert.ok(pollenSource.includes("prev.key === key && prev.status === 'loading'"),'pollen resets an aborted loading state so the tab refetches');
 assert.ok(source.includes('weatherForecastWanted'),'alert-region weather forecast does not restart on first Forecast open');
 assert.ok(pollenSource.includes('if ( !active ||'),'pollen loads lazily');
-assert.ok(source.includes("<VayuLokPollen place={ place } active={ climateTab === 'forecast' } />"));
+assert.ok(source.includes("<NanoClimatePollen place={ place } active={ climateTab === 'forecast' } />"));
 execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['scripts/check_nano_climate_gateway.py'], {stdio:'inherit'});
 
 execFileSync(process.execPath, ['gcp/vayulok-weather-insights/weather-data.test.mjs'], {stdio:'inherit'});
@@ -224,9 +224,9 @@ try {
   await build({
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import assert from 'node:assert/strict';
-      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues, parsePollenForecast } from './src/components/VayuLokLive.helpers';
+      import { n, apiTimestamp, weatherHourFromApi, airPointFromApi, airStateFromApiData, pruneReadingCache, formatPollutantValue, timelineIndexAtFraction, airStateForIndex, airForecastOutlook, formatTimelinePointLabel, formatTimelineDayLabel, formatTimelineHourLabel, formatLocationDate, formatLocationClock, formatReferenceDate, weatherHoursOnDay, weatherHoursForDay, weatherForecastDayLabel, dailyForecastTemperatureRanges, weatherPrecipitationMapType, summarizeTimelineValues, parsePollenForecast } from './src/components/NanoClimateLive.helpers';
       import PublicSearchDropdown, { filterPublicOptions } from './src/components/PublicSearchDropdown';
-      import { climateLocationRef, climateLocationResult, climateShareHash, parseClimateShareHash, climateBookmarks, bookmarkLabel } from './src/components/VayuLokLocationLinks';
+      import { climateLocationRef, climateLocationResult, climateShareHash, parseClimateShareHash, climateBookmarks, bookmarkLabel } from './src/components/NanoClimateLocationLinks';
       const registryPlace = { name:'New Delhi',addr:'Delhi, India',lat:28.6139,lng:77.209,regionCode:'IN' };
       assert.equal(climateLocationRef(registryPlace),'city:New Delhi');
       assert.equal(climateLocationResult('city:New Delhi').place.regionCode,'IN');
@@ -266,32 +266,32 @@ try {
 
       import React from 'react';
       import { renderToStaticMarkup } from 'react-dom/server';
-      import VayuLokTimeSlider from './src/components/VayuLokTimeSlider';
-      import VayuLokHealthGuidance from './src/components/VayuLokHealthGuidance';
-      import VayuLokAttribution from './src/components/VayuLokAttribution';
-      const weatherCredit = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode:'JP',omitGoogle:false}));
+      import NanoClimateTimeSlider from './src/components/NanoClimateTimeSlider';
+      import NanoClimateHealthGuidance from './src/components/NanoClimateHealthGuidance';
+      import NanoClimateAttribution from './src/components/NanoClimateAttribution';
+      const weatherCredit = renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type:'weather',regionCode:'JP',omitGoogle:false}));
       assert.ok(weatherCredit.includes('Google Maps'));
       assert.ok(weatherCredit.includes('Source: Includes weather data from Google.'));
       assert.ok(weatherCredit.includes('気象データ提供：株式会社ウェザーニューズ'));
       assert.ok(!weatherCredit.includes('날씨 정보 제공'));
-      const airCredit = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'air',regionCode:'KR',omitGoogle:false}));
+      const airCredit = renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type:'air',regionCode:'KR',omitGoogle:false}));
       assert.ok(airCredit.includes('Source: Includes air quality data from Google'));
       assert.ok(!airCredit.includes('날씨 정보 제공'));
        for (const type of ['air','weather']) {
-         const standard = renderToStaticMarkup(React.createElement(VayuLokAttribution,{type,regionCode:'IN',omitGoogle:false}));
+         const standard = renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type,regionCode:'IN',omitGoogle:false}));
          assert.ok(standard.includes('Google Maps'));
-         assert.equal(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type,regionCode:'IN',omitGoogle:true})), '');
+         assert.equal(renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type,regionCode:'IN',omitGoogle:true})), '');
        }
        for (const [regionCode,creditText] of [['JP','気象データ提供：株式会社ウェザーニューズ'],['KR','날씨 정보 제공: 웨더뉴스']]) {
-         assert.ok(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode,omitGoogle:false})).includes(creditText));
-         assert.equal(renderToStaticMarkup(React.createElement(VayuLokAttribution,{type:'weather',regionCode,omitGoogle:true})), '');
+         assert.ok(renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type:'weather',regionCode,omitGoogle:false})).includes(creditText));
+         assert.equal(renderToStaticMarkup(React.createElement(NanoClimateAttribution,{type:'weather',regionCode,omitGoogle:true})), '');
        }
-      import { readingPayload, readingRetrySeconds, fetchVayuLokReading } from './src/components/VayuLokReadingClient';
-      import { localCityResults, localCityTimeZone } from './src/components/VayuLokLocalCities';
-      import { coordinatePlace } from './src/components/VayuLokLive.helpers';
-      import { daylightPosition } from './src/components/VayuLokClimateClock';
-      import { airChartSeries, airHistoryAreaPath } from './src/components/VayuLokAirTimeline';
-      import { weatherTimelineSeries } from './src/components/VayuLokWeatherTimeline';
+      import { readingPayload, readingRetrySeconds, fetchNanoClimateReading } from './src/components/NanoClimateReadingClient';
+      import { localCityResults, localCityTimeZone } from './src/components/NanoClimateLocalCities';
+      import { coordinatePlace } from './src/components/NanoClimateLive.helpers';
+      import { daylightPosition } from './src/components/NanoClimateClimateClock';
+      import { airChartSeries, airHistoryAreaPath } from './src/components/NanoClimateAirTimeline';
+      import { weatherTimelineSeries } from './src/components/NanoClimateWeatherTimeline';
       for (const value of [null, undefined, '', false, '0', NaN, Infinity]) assert.ok(Number.isNaN(n(value)));
       assert.equal(n(0), 0);
       assert.ok(Number.isNaN(apiTimestamp('2026-02-30T00:00:00Z')));
@@ -438,26 +438,26 @@ try {
       assert.equal(localCityTimeZone(localCityResults('Tokyo')[0].place),'Asia/Tokyo');
       assert.equal(localCityTimeZone({lat:0,lng:0}),undefined);
       assert.equal(readingPayload('weather_hourly',place,{hours:240}).hours,240);
-      const noAdvice=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{selectedId:'general',onSelect:()=>{}}));
+      const noAdvice=renderToStaticMarkup(React.createElement(NanoClimateHealthGuidance,{selectedId:'general',onSelect:()=>{}}));
       assert.equal(noAdvice,'');
-      const guidance=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{recommendations:{children:'Provider text'},selectedId:'general',onSelect:()=>{}}));
+      const guidance=renderToStaticMarkup(React.createElement(NanoClimateHealthGuidance,{recommendations:{children:'Provider text'},selectedId:'general',onSelect:()=>{}}));
       assert.ok(guidance.includes('Provider text'));
       assert.ok(guidance.includes('Children'));
       assert.ok(!guidance.includes('Everyone'));
-      const multipleGuidance=renderToStaticMarkup(React.createElement(VayuLokHealthGuidance,{recommendations:{generalPopulation:'Current provider advice',children:'Child provider advice'},selectedId:'general',onSelect:()=>{}}));
+      const multipleGuidance=renderToStaticMarkup(React.createElement(NanoClimateHealthGuidance,{recommendations:{generalPopulation:'Current provider advice',children:'Child provider advice'},selectedId:'general',onSelect:()=>{}}));
       assert.ok(multipleGuidance.includes('Health guidance group'));
       assert.equal((multipleGuidance.match(/class="[^"]*vl-health-recommendation[^"]*"/g)||[]).length,1);
       assert.ok(!multipleGuidance.includes('Child provider advice'));
       const rain=weatherTimelineSeries([{time:t,rainMm:1},{time:t+3600000},{time:t+7200000,rainMm:0}],'rainMm');
       assert.equal(rain.low,0);assert.equal(rain.points[1],null);assert.equal(rain.points[2].y,100);
-      const sliderMarkup=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
+      const sliderMarkup=renderToStaticMarkup(React.createElement(NanoClimateTimeSlider,{index:3,count:7,onSelect:()=>{},valueText:'3 PM'}));
       assert.ok(sliderMarkup.includes('type="range"'));
       assert.ok(sliderMarkup.includes('aria-valuetext="3 PM"'));
       assert.ok(sliderMarkup.includes('max="6"'));
       assert.ok(sliderMarkup.includes('value="3"'));
       assert.ok(sliderMarkup.includes('--public-progress-position:calc(50% - 4px)'));
       assert.ok(!sliderMarkup.includes('<button'));
-      const singleSlider=renderToStaticMarkup(React.createElement(VayuLokTimeSlider,{index:0,count:1,onSelect:()=>{},valueText:'Now'}));
+      const singleSlider=renderToStaticMarkup(React.createElement(NanoClimateTimeSlider,{index:0,count:1,onSelect:()=>{},valueText:'Now'}));
       assert.ok(singleSlider.includes('disabled=""'));
       (async () => {
         const original = globalThis.fetch;
@@ -465,15 +465,15 @@ try {
         try {
           globalThis.fetch = async () => { calls++; return new Response(JSON.stringify({ok:true})); };
           const a = new AbortController(), b = new AbortController();
-          const first = fetchVayuLokReading('weather_current',place,a.signal);
-          const second = fetchVayuLokReading('weather_current',place,b.signal);
+          const first = fetchNanoClimateReading('weather_current',place,a.signal);
+          const second = fetchNanoClimateReading('weather_current',place,b.signal);
           const caught = first.catch(error => error.name);
           a.abort();
           assert.equal(await caught,'AbortError');
           assert.deepEqual(await (await second).json(),{ok:true});
           assert.equal(calls,1);
           const c = new AbortController(), d = new AbortController();
-          const pair = await Promise.all([fetchVayuLokReading('air_current',place,c.signal),fetchVayuLokReading('air_current',place,d.signal)]);
+          const pair = await Promise.all([fetchNanoClimateReading('air_current',place,c.signal),fetchNanoClimateReading('air_current',place,d.signal)]);
           assert.deepEqual(await pair[0].json(),{ok:true});
           assert.deepEqual(await pair[1].json(),{ok:true});
           assert.equal(calls,2);

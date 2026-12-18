@@ -1,4 +1,4 @@
-import type { PlaceState, SearchResult } from './VayuLokLive.types';
+import type { PlaceState, SearchResult } from './NanoClimateLive.types';
 
 // Coordinates and time zones from the existing public/vayulok-globe.html CITIES
 // registry, not Google search results. CI checks exact registry synchronization.
