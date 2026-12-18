@@ -1,5 +1,5 @@
 /**
- * VayuLok environmental gateway — WECARE.DIGITAL
+ * Nano Climate environmental gateway — WECARE.DIGITAL
  *
  * Server-side proxy for Google Weather API + Air Quality API + Routes API. The public
  * NEXT_PUBLIC_GOOGLE_BROWSER_KEY remains a browser-only Maps JavaScript credential.

@@ -1,4 +1,4 @@
-"""Offline tests for the VayuLok daily spend caps. AWS is fully mocked."""
+"""Offline tests for the Nano Climate daily spend caps. AWS is fully mocked."""
 import importlib.util
 import json
 import pathlib
@@ -13,7 +13,7 @@ HANDLER = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/
 def mod(monkeypatch):
     monkeypatch.setenv("VAYULOK_DAILY_IP_CAP", "3")
     monkeypatch.setenv("VAYULOK_DAILY_GLOBAL_CAP", "5")
-    spec = importlib.util.spec_from_file_location("vayulok_handler_under_test", HANDLER)
+    spec = importlib.util.spec_from_file_location("nano_climate_handler_under_test", HANDLER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     m.counts, m.fail, m.dispatched = {}, False, []
