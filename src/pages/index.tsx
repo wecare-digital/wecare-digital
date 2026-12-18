@@ -145,7 +145,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 // owns its own line and the h1's line count is independent of which word is showing -
 // measured constant for every word at all 21 viewports from 320 to 1920, and again
 // through a live rotation. Do not make the pill inline to save a line: the two sibling
-// surfaces that do that, /vayulok/ and /sutra/, both reflow at narrow widths.
+// surfaces that do that, /atmos/nano-climate/ and /sutra/, both reflow at narrow widths.
 //
 // Home owns the four words and the shared four-slot palette. No new hues.
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );

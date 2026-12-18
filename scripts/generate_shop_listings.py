@@ -62,7 +62,7 @@ CATALOG_MEDIA_BASE = f"{ORIGIN}/api/catalog-media/"
 
 #: Stable historical snapshot serialization order only, not the visible Shop order.
 SHELF_ORDER: tuple[str, ...] = (
-    "sutra", "vayulok", "elsewhere-arogya-yatra",
+    "sutra", "atmos-nano-climate", "elsewhere-arogya-yatra",
     "elsewhere-visa", "elsewhere-trip", "elsewhere-activities",
     "expo-week",
     "dastavez-drafting", "dastavez-registration", "dastavez-legal-reference",

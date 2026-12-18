@@ -47,7 +47,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "submit-request": "Raise a request for an existing order",
   "udyam-bids": "Planned tender discovery",
   "vault": "Request eligible private file access",
-  "vayulok": "Free air and weather insights; historical reports"
+  "atmos-nano-climate": "Free air and weather insights; historical reports"
 }));
 const SHOP_ACTION_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "/orders/": "View your order history",

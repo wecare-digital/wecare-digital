@@ -48,7 +48,7 @@ import MetaCatalogView from '../../components/MetaCatalogView';
 /*
 - SOCIAL CARD. This page uses the sitewide square brand card from _app.tsx
 - (o/stream/media/m/wecare-digital.png, 1080x1080, twitter:card 'summary'). A Nano Climate-specific
-- 1200x630 card at o/stream/media/m/vayulok-social.png was wired here but never uploaded, so
+- 1200x630 card at o/stream/media/m/atmos-nano-climate-social.png was wired here but never uploaded, so
 - every share of /atmos/nano-climate/ advertised an og:image that redirected to the home page (checked
 - 2026-10-25). Pass PageMeta an `image` again once that object exists in the bucket.
  */

@@ -34,7 +34,7 @@ import {
 import { publicActionText } from '../lib/publicActionNotices';
 
 /**
- * Nano Climate LIVE content, appended BELOW the rotating-word hero on /vayulok/.
+ * Nano Climate LIVE content, appended BELOW the rotating-word hero on /atmos/nano-climate/.
  *
  * Existing Nano Climate visual system, backed by the server-side Weather/Air
  * gateway. The restricted browser key is used for Maps JavaScript, Places,

@@ -287,7 +287,7 @@ const websiteSchema = WEBSITE;
 //
 // It was defined here and emitted nowhere - removed from the <Head> when Google stopped
 // showing FAQ rich results on 2026-05-07, and because it was being emitted on /terms,
-// /privacy, /contact and /vayulok, none of which contain an FAQ. Marking up content that is
+// /privacy, /contact and /atmos/nano-climate, none of which contain an FAQ. Marking up content that is
 // not on the page is a guidelines violation rather than merely useless markup.
 //
 // A dead constant one line away from a <script> tag is a loaded gun: re-adding a single
@@ -963,7 +963,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
               Google stopped showing FAQ rich results on 2026-05-07 and is dropping the
               search appearance and Rich Results Test support, so it earns nothing; and
               it was emitted on EVERY public page, including /terms, /privacy, /contact
-              and /vayulok, none of which contain an FAQ. Marking up content that is not
+              and /atmos/nano-climate, none of which contain an FAQ. Marking up content that is not
               on the page is a guidelines violation, not merely useless.
 
               A per-route WebPage (plus a Service where the page describes one) is added
