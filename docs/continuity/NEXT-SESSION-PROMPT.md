@@ -33,3 +33,7 @@ Do not create a new audit document for the same work. Update these existing reco
 ## Latest checkpoint — supersedes earlier numerical/status notes
 
 #3434 merged; combined exact candidate validation #21 passed, Amplify #1561 succeeded; check backend #494 and matching standard Cloud QA before certifying. All 33 individual representative source reviews are recorded, but none is completely certified. Continue exact-release QA and role-specific acceptance. Staff search follow-up covers five sources through strict bounded continuation. Full-text indexing, cross-source relevance ranking, durable operation reconciliation and actual device/provider journeys are still open. See BLOCKERS.md for latest 71/72 IAM isolation, signer-trust decision, backup metadata and financial evidence. Never treat shared build success as closure of those gates.
+
+## V10 pointer, 18 Dec 2026
+
+See [V10-STATUS-20261218.md](V10-STATUS-20261218.md). Accepted exceptions (root and non-root access, credential rotation, history rewrite) remain owner-decision items there. Apple Team ID and Android SHA-256 are still placeholders and must come from the owner. The 75 V10 tables are NOT AVAILABLE until the V10 file is supplied.

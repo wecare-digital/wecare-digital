@@ -1,5 +1,8 @@
 # Current shared-platform closure gates — 2026-12-16
 
+> V10 pointer (18 Dec 2026): see [V10-STATUS-20261218.md](V10-STATUS-20261218.md) for the P0 to P3 task register, owner actions and the 0/33 certification status. Webhook dedup defects are fixed in source (fbeecc713) but not certified until deployed.
+
+
 The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted CloudTrail financial write auditing, audit-write-failure monitoring and cleanup log retention are configured live. No blanket production certification is claimed.
 
 | Gate | State | Required remaining evidence / owner action |

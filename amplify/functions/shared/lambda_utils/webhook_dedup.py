@@ -49,6 +49,7 @@ back early, so a failed handler's retry is not refused as a duplicate for the re
 """
 import os
 import time
+import uuid
 from typing import Optional
 
 import boto3
@@ -135,13 +136,20 @@ class DedupUnavailable(RuntimeError):
 
 
 class LeaseClaim:
-    """Result of `claim_event_lease`. `lease_expires_at` identifies the lease for a release."""
+    """Result of `claim_event_lease`.
 
-    __slots__ = ('state', 'lease_expires_at')
+    `lease_id` is the unique token of the lease this caller holds. Pass it to `release_event_lease`
+    and `complete_event` so a stale worker cannot affect a lease another worker has since taken.
+    `lease_expires_at` is kept for callers that predate the token.
+    """
 
-    def __init__(self, state: str, lease_expires_at: Optional[int] = None) -> None:
+    __slots__ = ('state', 'lease_expires_at', 'lease_id')
+
+    def __init__(self, state: str, lease_expires_at: Optional[int] = None,
+                 lease_id: Optional[str] = None) -> None:
         self.state = state
         self.lease_expires_at = lease_expires_at
+        self.lease_id = lease_id
 
     @property
     def claimed(self) -> bool:
@@ -209,10 +217,12 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
     now = int(time.time())
     lease_until = now + max(1, int(lease_seconds))
     expires_at = now + ttl_days * 24 * 60 * 60
+    lease_id = uuid.uuid4().hex
     item = {
         'eventId': str(event_id),
         'source': source,
         'processedAt': now,
+        'leaseId': lease_id,
         'leaseExpiresAt': lease_until,
         'expiresAt': expires_at,
         'ttl': expires_at,
@@ -221,7 +231,7 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
     try:
         _table().put_item(Item=item,
                           ConditionExpression='attribute_not_exists(eventId)')
-        return LeaseClaim(LEASE_CLAIMED, lease_until)
+        return LeaseClaim(LEASE_CLAIMED, lease_until, lease_id)
     except ClientError as error:
         if error.response.get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
             return _dedup_error(source, error, fail_closed)
@@ -252,16 +262,26 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
                     % source)
         return LeaseClaim(LEASE_IN_PROGRESS)
 
+    # Compare-and-swap on the lease we just observed, so two workers salvaging the same abandoned
+    # lease cannot both win. The unique `leaseId` is the identity (a bare expiry is ambiguous:
+    # two leases or a release can share a second). Rows from before `leaseId` fall back to the
+    # expiry. `attribute_not_exists(completedAt)` closes the window where the holder completes
+    # between our get_item and this write, which would otherwise erase `completedAt`.
+    seen_id = existing.get('leaseId')
+    if seen_id is not None:
+        condition = 'leaseId = :seen AND attribute_not_exists(completedAt)'
+        values = {':seen': seen_id}
+    else:
+        condition = 'leaseExpiresAt = :seen AND attribute_not_exists(completedAt)'
+        values = {':seen': held_until}
     try:
         _table().put_item(
             Item=item,
-            # Compare-and-swap on the lease we just observed, so two workers salvaging the same
-            # abandoned lease cannot both win.
-            ConditionExpression='leaseExpiresAt = :seen',
-            ExpressionAttributeValues={':seen': held_until},
+            ConditionExpression=condition,
+            ExpressionAttributeValues=values,
         )
         logger.warning('{"event":"webhook_lease_salvaged","source":"%s"}' % source)
-        return LeaseClaim(LEASE_CLAIMED, lease_until)
+        return LeaseClaim(LEASE_CLAIMED, lease_until, lease_id)
     except ClientError as error:
         if error.response.get('Error', {}).get('Code') == 'ConditionalCheckFailedException':
             # Another delivery salvaged it first and is processing it now.
@@ -271,22 +291,30 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
         return _dedup_error(source, error, fail_closed)
 
 
-def release_event_lease(event_id: Optional[str], lease_expires_at: Optional[int]) -> bool:
+def release_event_lease(event_id: Optional[str], lease_expires_at: Optional[int] = None,
+                        lease_id: Optional[str] = None) -> bool:
     """Give up a lease this caller holds so the provider's next retry can claim it at once.
 
     For a handler that failed and is about to answer non-2xx. Conditional on the lease still
-    being the one `claim_event_lease` returned and not completed, so it cannot reopen a finished
-    event or take over another delivery's lease. Never raises; True when released.
+    being the one `claim_event_lease` returned (`lease_id`, or `lease_expires_at` for a caller
+    without a token) and not completed, so it cannot reopen a finished event or take over
+    another delivery's lease. Never raises; True when released.
     """
-    if not event_id or lease_expires_at is None:
+    if not event_id or (lease_id is None and lease_expires_at is None):
         return False
     now = int(time.time())
+    if lease_id is not None:
+        condition = 'leaseId = :mine AND attribute_not_exists(completedAt)'
+        mine = lease_id
+    else:
+        condition = 'leaseExpiresAt = :mine AND attribute_not_exists(completedAt)'
+        mine = lease_expires_at
     try:
         _table().update_item(
             Key={'eventId': str(event_id)},
             UpdateExpression='SET leaseExpiresAt = :released, leaseReleasedAt = :released',
-            ConditionExpression='leaseExpiresAt = :mine AND attribute_not_exists(completedAt)',
-            ExpressionAttributeValues={':released': now, ':mine': lease_expires_at},
+            ConditionExpression=condition,
+            ExpressionAttributeValues={':released': now, ':mine': mine},
         )
         return True
     except Exception as error:  # noqa: BLE001 - a kept lease still lapses on its own
@@ -295,25 +323,43 @@ def release_event_lease(event_id: Optional[str], lease_expires_at: Optional[int]
         return False
 
 
-def complete_event(event_id: Optional[str], ttl_days: int = DEFAULT_TTL_DAYS) -> None:
+def complete_event(event_id: Optional[str], ttl_days: int = DEFAULT_TTL_DAYS,
+                   lease_id: Optional[str] = None) -> None:
     """Close a leased claim permanently. Call this only after the work actually succeeded.
 
     Not calling it is how a crashed handler releases its claim, so this must be the **last** thing
     a successful path does. Calling it early converts a lease back into the
     claim-before-work-and-never-release behaviour this replaced.
 
-    Never raises. A failure here leaves the lease to expire, which costs one reprocess — and
-    reprocessing is safe, because order creation is guarded by its own conditional markers.
+    With `lease_id` the write only applies while this caller still holds that lease, so a worker
+    whose lease was salvaged cannot close the new holder's attempt. Without it (permanent-claim
+    callers such as message_dedup) the write applies to any existing row. Either way it never
+    creates a row: a missing row stays missing.
+
+    Never raises. A failure here leaves the lease to expire, which costs one reprocess, and
+    reprocessing is safe because order creation is guarded by its own conditional markers.
     """
     if not event_id:
         return
     now = int(time.time())
+    kwargs = {'ExpressionAttributeValues': {':now': now}}
+    if lease_id is not None:
+        condition = 'leaseId = :mine AND attribute_not_exists(completedAt)'
+        kwargs['ExpressionAttributeValues'][':mine'] = lease_id
+    else:
+        condition = 'attribute_exists(eventId)'
     try:
         _table().update_item(
             Key={'eventId': str(event_id)},
             UpdateExpression='SET completedAt = :now',
-            ExpressionAttributeValues={':now': now},
+            ConditionExpression=condition,
+            **kwargs,
         )
+    except ClientError as error:
+        if error.response.get('Error', {}).get('Code') == 'ConditionalCheckFailedException':
+            logger.info('{"event":"webhook_complete_skipped","reason":"lease_not_held"}')
+            return
+        logger.warning('{"event":"webhook_complete_failed","error":"%s"}' % str(error)[:160])
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_complete_failed","error":"%s"}'
                        % str(error)[:160])

@@ -481,7 +481,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # has run, so this is the point at which "already processed" becomes true. Moving it
         # earlier recreates the claim-before-work defect it exists to fix, and leaving it out
         # entirely means every event is reprocessed once the lease lapses.
-        _complete_event(razorpay_event_id, request_id)
+        _complete_event(razorpay_event_id, request_id, lease)
 
         return _response(200, {'status': 'ok', 'event': event_type})
 
@@ -661,7 +661,8 @@ def _release_event(razorpay_event_id: str, lease: Any, request_id: str) -> None:
         return
     try:
         from lambda_utils.webhook_dedup import release_event_lease
-        if release_event_lease(razorpay_event_id, lease.lease_expires_at):
+        if release_event_lease(razorpay_event_id, lease.lease_expires_at,
+                               lease_id=getattr(lease, 'lease_id', None)):
             logger.info(json.dumps({'event': 'webhook_lease_released',
                                     'razorpayEventId': razorpay_event_id,
                                     'requestId': request_id}))
@@ -670,7 +671,7 @@ def _release_event(razorpay_event_id: str, lease: Any, request_id: str) -> None:
                                    'error': type(e).__name__, 'requestId': request_id}))
 
 
-def _complete_event(razorpay_event_id: str, request_id: str) -> None:
+def _complete_event(razorpay_event_id: str, request_id: str, lease: Any = None) -> None:
     """Close the lease. MUST be the last thing a successful path does.
 
     Calling it earlier turns the lease back into a claim-before-work-and-never-release, which is
@@ -680,7 +681,7 @@ def _complete_event(razorpay_event_id: str, request_id: str) -> None:
         return
     try:
         from lambda_utils.webhook_dedup import complete_event
-        complete_event(razorpay_event_id)
+        complete_event(razorpay_event_id, lease_id=getattr(lease, 'lease_id', None))
     except Exception as e:  # noqa: BLE001
         logger.warning(json.dumps({'event': 'dedup_complete_failed',
                                    'error': type(e).__name__, 'requestId': request_id}))
