@@ -1,6 +1,6 @@
 # Razorpay Magic Checkout: deployment report
 
-Status: **code deployed with the flag OFF. Live enablement BLOCKED by gate G1 (and G2/G3 need owner input).** No secret values appear in this document.
+Status: **Magic Checkout code is deployed with the flag OFF. G1 is an owner-accepted risk (decision 2026-12-18). Live enablement waits on owner gates G2, G3, G4 and re-verification of the deployed AWS state.** Webhook hardening (below) is committed on `feature/razorpay-magic-checkout` and NOT yet pushed or deployed. No secret values appear in this document.
 
 ## Summary
 - Website cart prepare can create a Razorpay Magic Checkout order (`line_items_total` + `line_items`, per https://razorpay.com/docs/payments/magic-checkout/web/) and tell the browser to pass `one_click_checkout: true`.
@@ -17,6 +17,7 @@ Branch `feature/razorpay-magic-checkout`.
 - `src/components/cart/CartPage.tsx`: spreads `magicCheckoutOptions(data.checkoutVariant)`.
 - `tests/python/payments/test_razorpay_magic_checkout.py` (new, 33 tests).
 - `.kiro/specs/razorpay-magic-checkout/{requirements,design,tasks}.md`, this report.
+- Hardening: `amplify/functions/payments/razorpay-webhook/handler.py`, `tests/python/payments/test_razorpay_webhook_hardening.py`.
 
 ## Pre-deploy state (recorded 18 Dec 2026)
 Production commit `acbb49c23`, Amplify jobs 1610-1614 SUCCEED. Live aliases: wecare-checkout v403, wecare-commerce v286, wecare-razorpay-webhook v348, wecare-payments-read v118, wecare-invoice-engine v370, wecare-secure-files v262, wecare-razorpay-abandoned-checkout v3. `$LATEST` == live CodeSha256 for all.
@@ -24,7 +25,7 @@ Production commit `acbb49c23`, Amplify jobs 1610-1614 SUCCEED. Live aliases: wec
 ## Test results (local, actual)
 | Gate | Result |
 |---|---|
-| `python -m pytest` (whole suite) | 150 passed |
+| `python -m pytest` (whole suite) | 150 passed (release); 161 passed after webhook hardening (re-run 2026-12-18) |
 | `npm ci` + postinstall guards | pass |
 | `npm run typecheck` | pass |
 | `eslint` on changed TS files | pass |
@@ -35,15 +36,19 @@ Live acceptance probe (non-chargeable): one unpaid ₹1 live order with Magic `l
 
 ## Security validation
 - Prices never come from the browser; Magic line validated locally before any request; mismatch → Standard, nothing sent.
-- **G1 FAIL (release blocker):** the active `wecare/razorpay-webhook` signing secret equals a value committed to public git history (commits `92097f8c7`, `8f4329dd1`, `385efe84f`, `fb838fb18`, Jan-Feb 2026); never rotated (last changed 2026-10-01). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
+- **G1 (ACCEPTED RISK, owner decision 2026-12-18; rotation deferred until project completion, still open):** the active `wecare/razorpay-webhook` signing secret equals a value committed to public git history (commits `92097f8c7`, `8f4329dd1`, `385efe84f`, `fb838fb18`, Jan-Feb 2026); never rotated (last changed 2026-10-01). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
 - API key pair: no history match found.
-- Webhook dedup observations (not changed in this release): fail-open claim on DynamoDB error; `payment.authorized`/`payment.pending` stored without API readback; some post-capture steps log-and-continue. See `/tmp/mc-audit/security.md` in the audit session.
+- Webhook hardening (`handler.py`, tests in `tests/python/payments/test_razorpay_webhook_hardening.py`, 11 tests; 7 fail on the old handler):
+  - Dedup claim now FAILS CLOSED: a DynamoDB error answers 500 (Razorpay retries) instead of processing unguarded.
+  - `payment.authorized`/`payment.pending` now store Razorpay's own entity after an authenticated readback; a different provider status writes nothing; an unreachable Razorpay answers 500.
+  - Post-capture log-and-continue steps reviewed: only analytics (CTWA/OpenAI), phone lookup and contact lock swallow errors; settlement steps already mark the capture pending and re-raise. No change.
+  - Operational note: while the dedup table is unavailable, webhooks return 500; the stale-attempt sweep and the signed-callback verifier still settle captures. Watch alert `WEBHOOK_DEDUP_UNAVAILABLE`.
 - Deployment ran through release automation (role `wecare-release-automation-build`), not personal credentials.
 
 ## Live enablement gates
 | Gate | State |
 |---|---|
-| G1 webhook secret rotated | **open, blocker** |
+| G1 webhook secret rotated | **accepted risk; rotate after project completion (tracked)** |
 | G2 owner lists physically shipped product ids (candidates: Partner Merchandise, Partner Kiosk) | open |
 | G3 Dashboard: shipping free/none, COD off, promotion URLs empty, auto-fetch coupons off | open (owner) |
 | G4 one owner-authorised purchase verified end to end | open |
