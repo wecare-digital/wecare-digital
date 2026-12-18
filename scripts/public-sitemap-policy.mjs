@@ -12,7 +12,8 @@ function attr(tag, name) {
 export function isIndexableHtml(html, route) {
   const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(html)?.[1];
   if (!head) return false;
-  const markup = head.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+  const removeAll = (text, re) => { let prev; do { prev = text; text = text.replace(re, ''); } while (text !== prev); return text; };
+  const markup = removeAll(removeAll(head, /<!--[\s\S]*?-->/g), /<(script|style|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi);
   const canonical = (markup.match(/<link\b[^>]*>/gi) || []).filter(tag => attr(tag, 'rel').toLowerCase().split(/\s+/).includes('canonical'));
   const expected = ORIGIN + (route === '/' ? '/' : route + '/');
   if (canonical.length !== 1 || attr(canonical[0], 'href') !== expected) return false;
