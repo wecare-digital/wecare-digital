@@ -134,7 +134,7 @@ updates:
 
   # GitHub Actions used by the workflows. Without this the action majors silently age;
   # they were four majors behind (checkout v4 vs v7) before this entry existed.
-  # The workflows pin each action to its major tag (`actions/checkout@v6`), not to a
+  # The workflows pin each action to its major tag (`actions/checkout@v7`), not to a
   # commit SHA; Dependabot opens a PR when a new major is released.
   - package-ecosystem: "github-actions"
     directory: "/"
