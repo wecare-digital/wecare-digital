@@ -217,3 +217,72 @@ def test_fail_open_without_event_id_or_table_error(monkeypatch):
     claim = dedup.claim_event_lease("evt")
     assert claim.claimed and claim.lease_id is None
     dedup.complete_event("evt", lease_id=claim.lease_id)  # never raises
+
+
+# --- callers pass the lease token through -----------------------------------------------------
+
+import importlib.util  # noqa: E402
+import logging  # noqa: E402
+import sys  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+_ROOT = Path(__file__).resolve().parents[3]
+
+
+def _load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, _ROOT / rel)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_razorpay_handler_passes_lease_id_to_complete(table):
+    handler = _load("razorpay_webhook_handler_lease_passthru",
+                    "amplify/functions/payments/razorpay-webhook/handler.py")
+    old = dedup.claim_event_lease("evt")
+    _expire(table)
+    new = dedup.claim_event_lease("evt")
+    assert new.claimed
+    handler._complete_event("evt", "req-1", old)  # stale worker: must not close the new lease
+    assert "completedAt" not in table.rows["evt"]
+    handler._complete_event("evt", "req-2", new)
+    assert "completedAt" in table.rows["evt"]
+
+
+def _whatsapp_dedup():
+    return _load("whatsapp_message_dedup_under_test",
+                 "amplify/functions/messaging/inbound-whatsapp-handler/modules/message_dedup.py")
+
+
+def test_whatsapp_stale_worker_cannot_close_salvaged_lease(table):
+    md = _whatsapp_dedup()
+    log = logging.getLogger("t")
+    stale_tracker, new_tracker = [], []
+    assert md.should_skip_duplicate("m1", message_exists=lambda _id: False,
+                                    dedup_tracker=stale_tracker, logger=log, request_id="r") is False
+    _expire(table, "m1")
+    assert md.should_skip_duplicate("m1", message_exists=lambda _id: False,
+                                    dedup_tracker=new_tracker, logger=log, request_id="r") is False
+    md.process_tracked_message(lambda dedup_tracker: dedup_tracker.extend(stale_tracker))
+    assert "completedAt" not in table.rows["m1"]
+    md.process_tracked_message(lambda dedup_tracker: dedup_tracker.extend(new_tracker))
+    assert "completedAt" in table.rows["m1"]
+
+
+def test_whatsapp_existing_message_completes_own_lease(table):
+    md = _whatsapp_dedup()
+    skipped = md.should_skip_duplicate("m2", message_exists=lambda _id: True, dedup_tracker=[],
+                                       logger=logging.getLogger("t"), request_id="r")
+    assert skipped is True
+    assert "completedAt" in table.rows["m2"]
+
+
+def test_lost_lease_completion_logs_warning(table, caplog):
+    old = dedup.claim_event_lease("evt")
+    _expire(table)
+    dedup.claim_event_lease("evt")
+    with caplog.at_level(logging.WARNING):
+        dedup.complete_event("evt", lease_id=old.lease_id)
+    assert any(r.levelno == logging.WARNING and "webhook_complete_skipped" in r.getMessage()
+               for r in caplog.records)
