@@ -62,23 +62,23 @@ def test_duplicate_is_still_acknowledged_not_500(monkeypatch, stores):
 # ---- 2. authorized / pending are read back ------------------------------------------------
 def test_authorized_stores_razorpays_record(monkeypatch, stores):
     monkeypatch.setattr(razorpay_verify, "payment_entity",
-                        lambda pid: {"id": pid, "status": "authorized", "marker": "from-api"})
+                        lambda pid, timeout=None: {"id": pid, "status": "authorized", "marker": "from-api"})
     assert mod.handler(_event(_payload("payment.authorized")), None)["statusCode"] == 200
     assert stores == [("pay_G1", "authorized", "from-api")]
 def test_pending_stores_razorpays_record(monkeypatch, stores):
     monkeypatch.setattr(razorpay_verify, "payment_entity",
-                        lambda pid: {"id": pid, "status": "pending", "marker": "from-api"})
+                        lambda pid, timeout=None: {"id": pid, "status": "pending", "marker": "from-api"})
     assert mod.handler(_event(_payload("payment.pending", status="pending")), None)["statusCode"] == 200
     assert stores == [("pay_G1", "pending", "from-api")]
 @pytest.mark.parametrize("event_type", ["payment.authorized", "payment.pending"])
 def test_late_event_cannot_overwrite_captured(monkeypatch, stores, event_type):
     monkeypatch.setattr(razorpay_verify, "payment_entity",
-                        lambda pid: {"id": pid, "status": "captured"})
+                        lambda pid, timeout=None: {"id": pid, "status": "captured"})
     assert mod.handler(_event(_payload(event_type)), None)["statusCode"] == 200
     assert stores == []
 @pytest.mark.parametrize("event_type", ["payment.authorized", "payment.pending"])
 def test_razorpay_unreachable_answers_500(monkeypatch, stores, event_type):
-    def down(pid):
+    def down(pid, timeout=None):
         raise TimeoutError("unreachable")
     monkeypatch.setattr(razorpay_verify, "payment_entity", down)
     assert mod.handler(_event(_payload(event_type)), None)["statusCode"] == 500
