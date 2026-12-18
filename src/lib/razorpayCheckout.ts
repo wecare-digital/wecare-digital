@@ -90,17 +90,32 @@ const sdkPromises: Partial<Record<SdkKind, Promise<boolean>>> = {};
  * say whether the Magic build is present. */
 let loadedSdk: SdkKind | null = null;
 /** Loads the browser SDK. Pass the server's `checkoutVariant`: only the exact string 'magic'
- * loads magic-checkout.js; anything else keeps checkout.js. A Standard caller accepts whichever
- * build is already present, a Magic caller always gets the Magic build. */
+ * loads magic-checkout.js; anything else keeps checkout.js. Each caller gets exactly the build it
+ * asked for: a Standard caller after a Magic payment reloads checkout.js, because
+ * magic-checkout.js would treat its options differently. If magic-checkout.js cannot load, this
+ * falls back to checkout.js; read `loadedRazorpaySdk()` to open the order with matching options. */
 export function loadRazorpaySdk ( checkoutVariant?: unknown ): Promise<boolean> {
-  if ( typeof window === 'undefined' ) return Promise.resolve( false );
   const kind: SdkKind = checkoutVariant === 'magic' ? 'magic' : 'standard';
-  if ( window.Razorpay && ( kind === 'standard' || loadedSdk === 'magic' ) ) return Promise.resolve( true );
+  if ( kind === 'magic' ) {
+    return loadSdk( 'magic' ).then( ready => ready || loadSdk( 'standard' ) );
+  }
+  return loadSdk( 'standard' );
+}
+/** The build that defined `window.Razorpay` last, or null before any load. */
+export function loadedRazorpaySdk (): SdkKind | null {
+  return loadedSdk;
+}
+function loadSdk ( kind: SdkKind ): Promise<boolean> {
+  if ( typeof window === 'undefined' ) return Promise.resolve( false );
+  if ( window.Razorpay && loadedSdk === kind ) return Promise.resolve( true );
   const pending = sdkPromises[ kind ];
   if ( pending ) return pending;
   const src = SDK_SRC[ kind ];
   const promise = new Promise<boolean>( resolve => {
-    const existing = document.querySelector<HTMLScriptElement>( `script[src="${ src }"]` );
+    let existing = document.querySelector<HTMLScriptElement>( `script[src="${ src }"]` );
+    // A tag we already ran will not fire 'load' again, and the other build replaced the global.
+    // Drop it and add a fresh tag so the script executes again.
+    if ( existing && loadedSdk !== null ) { existing.remove(); existing = null; }
     const script = existing || document.createElement( 'script' );
     let done = false;
     const finish = ( ready: boolean ) => {

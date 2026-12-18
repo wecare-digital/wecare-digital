@@ -66,7 +66,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -251,8 +251,11 @@ def create_order(*, amount_paise: int, receipt: str,
     return order
 
 
-def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
-    """Look up an order we previously (maybe) created, by its receipt. For AMBIGUITY recovery.
+def find_orders_by_receipt(receipt: str) -> List[Dict[str, Any]]:
+    """Every order for a receipt, in the provider's order. The Magic fee-guard fallback can leave a
+    refused Magic order and a Standard order on one receipt; `find_order_by_receipt` is the first.
+
+    Look up an order we previously (maybe) created, by its receipt. For AMBIGUITY recovery.
 
     When `create_order` raised `RazorpayUnavailable` (a timeout, or a save failure after a possible
     create), the caller must not blindly create a second payable order. The receipt is minted by us
@@ -265,7 +268,7 @@ def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
     undocumented Orders-API idempotency; this is an explicit correlation query.
     """
     if not receipt:
-        return None
+        return []
     creds = _credentials()
     query = urllib.parse.urlencode({"receipt": receipt[:RECEIPT_MAX_LENGTH]})
     request = urllib.request.Request(
@@ -279,11 +282,18 @@ def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
     except urllib.error.URLError:
         raise RazorpayUnavailable("Razorpay unreachable looking up an order by receipt") from None
 
+    found: List[Dict[str, Any]] = []
     for order in payload.get("items", []) or []:
         if str(order.get("receipt") or "") == receipt[:RECEIPT_MAX_LENGTH]:
             order["key_id"] = creds["key_id"]
-            return order
-    return None
+            found.append(order)
+    return found
+
+
+def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
+    """The first order for `receipt` (see `find_orders_by_receipt`), or None."""
+    found = find_orders_by_receipt(receipt)
+    return found[0] if found else None
 
 
 def fetch_order(order_id: str) -> Dict[str, Any]:

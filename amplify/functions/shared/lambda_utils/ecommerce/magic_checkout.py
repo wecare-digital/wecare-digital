@@ -28,14 +28,16 @@ Runtime fee guard
 -----------------
 Magic Checkout can add `shipping_fee` / `cod_fee` to an order, which would make the customer pay
 more than the reviewed total. After a Magic create, the order Razorpay returned (or, when the
-create response omits the fields, ``GET /v1/orders/{id}``) must show ``amount == expected``,
-``line_items_total == amount`` and ``shipping_fee`` / ``cod_fee`` 0 or absent. On any mismatch the
-order is NEVER handed to the browser, and no second order is created. The create has already been
-sent, so the refusal is raised as an ambiguous create: `prepare_checkout` then correlates by
-receipt through `GuardedOrderLookup`, which refuses the same order, and the customer slot stays
-at POST_STARTED (the existing fence). The refused order is unpaid and unreachable by the
-customer. A fresh attempt becomes possible when the slot hold lapses.
-
+create response omits the fields, ``GET /v1/orders/{id}``, tried twice) must show
+``amount == expected``, ``line_items_total == amount`` and ``shipping_fee`` / ``cod_fee`` 0 or
+absent. On any refusal, definite or unreadable, the refused order is never returned, bound or shown
+to the browser, and the SAME request creates one Standard order (no line items) for the same
+receipt and continues the normal flow with it, variant Standard. The refused order is unpaid and
+unreachable by the customer, so the customer never holds two payable orders. Because the create
+has already been sent and the customer slot is at POST_STARTED, raising here would leave a slot with
+no attempt row that nothing reclaims; falling back in-request is what keeps the slot usable.
+Receipt recovery lists every order for the receipt, skips refused Magic orders and binds the
+Standard one (`GuardedOrderLookup`).
 After a verified capture, `capture_customer_details` copies Razorpay's collected shipping address
 onto the website order row. It is best-effort and never blocks settlement.
 """
@@ -106,11 +108,6 @@ def _magic_line(snapshot: Any, invoice_lines: Optional[Dict[str, Any]]) -> Optio
     }
 
 
-class MagicFeeGuardRefused(Exception):
-    """A Magic order failed the runtime fee guard. Carries a stable `reason`; never provider text."""
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
 def _int(value: Any) -> Optional[int]:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 def fee_guard_reason(order: Any, expected_paise: int) -> str:
@@ -153,6 +150,15 @@ def check_order(order: Dict[str, Any], expected_paise: int,
     if not isinstance(fetched, dict) or str(fetched.get("id") or "") != order_id:
         return "fetch_unexpected_order"
     return fee_guard_reason(fetched, expected_paise)
+_UNKNOWN_REASONS = frozenset({"fetch_unavailable", "fetch_unexpected_order", "order_unreadable"})
+def is_magic_order(order: Any) -> bool:
+    """True when the order record shows Magic content. Razorpay lists `line_items_total: 0` and
+    empty `line_items` on Standard orders, so key presence alone says nothing."""
+    if not isinstance(order, dict):
+        return False
+    if order.get("line_items") or order.get("line_items_total"):
+        return True
+    return any(order.get(f) not in (None, 0) for f in ("shipping_fee", "cod_fee"))
 def _log_refused(order: Any, reason: str, expected_paise: int) -> None:
     # Order id, reason and amounts only. No customer detail is read or logged.
     order_id = str(order.get("id") or "")[:40] if isinstance(order, dict) else ""
@@ -196,39 +202,58 @@ class MagicOrderCreator:
         order = self._create(amount_paise=amount_paise, receipt=receipt, notes=notes,
                              magic_line_items=items)
         reason = check_order(order, amount_paise, self._fetch_order)
+        if reason in _UNKNOWN_REASONS or reason.endswith("_missing"):
+            reason = check_order(order, amount_paise, self._fetch_order)  # one more readback
         if reason:
             _log_refused(order, reason, amount_paise)
-            self.refused_order_ids.add(str(order.get("id") or ""))
-            raise MagicFeeGuardRefused(reason)
+            self.refused_order_ids.add(str(order.get("id") or "")
+                                       if isinstance(order, dict) else "")
+            logger.warning(json.dumps({"event": "magic_checkout_fallback_standard",
+                                       "reason": reason}))
+            # Never returned or bound. The refused order is unpaid and never shown to the browser.
+            return self._create(amount_paise=amount_paise, receipt=receipt, notes=notes)
         self.variant = VARIANT_MAGIC
         logger.info(json.dumps({"event": "magic_checkout_order_created", "receipt": receipt[:40]}))
         return order
 
 class GuardedOrderLookup:
     """Wraps `find_order_by_receipt` so recovery and resume can never bind an unsafe Magic order.
-    A landed order the fee guard refused is reported as "not found", which `prepare_checkout`
-    turns into an ambiguous result. A landed order that is a valid Magic order sets
-    `creator.variant`, so a recovered attempt persists and reports ``checkoutVariant``.
+    A landed Magic order the fee guard refused is skipped. When `find_all` is given, every order for
+    the receipt is considered, so the Standard fallback order is found even if a refused Magic order
+    shares the receipt. The guard applies only to orders that show Magic content (`is_magic_order`);
+    a Standard order is never refused. A valid landed Magic order sets `creator.variant`, so a
+    recovered attempt persists and reports ``checkoutVariant``.
     """
     def __init__(self, find_order_by_receipt: Callable[[str], Optional[Dict[str, Any]]],
                  creator: MagicOrderCreator, expected_paise: int,
-                 fetch_order: Optional[Callable[[str], Dict[str, Any]]], eligible: bool):
+                 fetch_order: Optional[Callable[[str], Dict[str, Any]]], eligible: bool,
+                 find_all: Optional[Callable[[str], List[Dict[str, Any]]]] = None):
         self._find = find_order_by_receipt
+        self._find_all = find_all
         self._creator = creator
         self._expected = int(expected_paise)
         self._fetch = fetch_order
         self._eligible = eligible
     def __call__(self, receipt: str) -> Optional[Dict[str, Any]]:
-        order = self._find(receipt)
-        if not order:
-            return order
+        if self._find_all is not None:
+            candidates = list(self._find_all(receipt) or [])
+        else:
+            found = self._find(receipt)
+            candidates = [found] if found else []
+        for order in candidates:
+            if self._accept(order):
+                return order
+        return None
+    def _accept(self, order: Dict[str, Any]) -> bool:
         order_id = str(order.get("id") or "")
         if order_id in self._creator.refused_order_ids:
-            return None
-        listed_magic = any(k in order for k in ("line_items_total", "line_items"))
+            return False
+        listed_magic = is_magic_order(order)
         if not listed_magic and not self._eligible:
-            return order  # a Standard order for a cart that was never Magic: unchanged
+            return True  # a Standard order for a cart that was never Magic: unchanged
         source = order
+        if not listed_magic and any(k in order for k in ("line_items_total", "line_items")):
+            return True  # the listing itself shows empty line items and no fees: Standard
         if not listed_magic:
             # Eligible cart, and the receipt lookup does not say whether this is a Magic order.
             try:
@@ -237,16 +262,16 @@ class GuardedOrderLookup:
                 source = None
             if not isinstance(source, dict) or str(source.get("id") or "") != order_id:
                 _log_refused(order, "fetch_unavailable", self._expected)
-                return None
-            if not any(k in source for k in ("line_items_total", "line_items")):
-                return order  # confirmed Standard (the line was invalid and fell back)
+                return False
+            if not is_magic_order(source):
+                return True  # confirmed Standard (the line was invalid or this is the fallback)
         reason = check_order(source, self._expected, self._fetch)
         if reason:
             _log_refused(order, reason, self._expected)
             self._creator.refused_order_ids.add(order_id)
-            return None
+            return False
         self._creator.variant = VARIANT_MAGIC
-        return order
+        return True
 _ADDRESS_MAX_FIELDS = 24
 _ADDRESS_MAX_LEN = 300
 def _clean_map(value: Any) -> Dict[str, Any]:

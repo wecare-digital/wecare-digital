@@ -2797,7 +2797,8 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         magic_find = magic_checkout.GuardedOrderLookup(
             razorpay_orders.find_order_by_receipt, magic_creator,
             int(snapshot.quote.total_payable_paise), razorpay_orders.fetch_order,
-            eligible=magic_line is not None)
+            eligible=magic_line is not None,
+            find_all=razorpay_orders.find_orders_by_receipt)
         prepared = website_checkout.prepare_checkout(
             customer_id=identity.customer_id,
             snapshot=snapshot,
