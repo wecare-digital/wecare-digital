@@ -3,25 +3,25 @@
  "region": "us-east-1",
  "account": "775261844268",
  "summary": {
-  "routes": 364,
+  "routes": 355,
   "byApi": {
    "rcjr7v32bd": 2,
-   "zllr9lrg7j": 362
+   "zllr9lrg7j": 353
   },
   "byGatewayAuth": {
-   "JWT": 9,
-   "NONE": 355
+   "JWT": 1,
+   "NONE": 354
   },
   "byClass": {
-   "PUBLIC": 39,
-   "STAFF": 298,
+   "PUBLIC": 38,
+   "STAFF": 290,
    "CUSTOMER-OWNER": 15,
    "INTERNAL": 0,
    "PROVIDER-SIGNED": 12
   },
   "publicBreakdown": {
    "cors-preflight": 24,
-   "anonymous": 15
+   "anonymous": 14
   },
   "gaps": 0,
   "gapRoutes": []
@@ -49,7 +49,6 @@
   "wecare-dlq-replay": "",
   "wecare-docs-scraper": "",
   "wecare-email-verification": "",
-  "wecare-esg-materiality": "",
   "wecare-faq-handler": "",
   "wecare-inbound-whatsapp": "",
   "wecare-marketing-ads": "",
@@ -2310,158 +2309,6 @@
      "file": "amplify/functions/ecommerce/checkout/handler.py",
      "line": 911,
      "marker": "_service_prices\\(origin\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "GET /esg/v1/evidence/{id}",
-   "routeId": "zgiicsl",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "GET",
-   "path": "/esg/v1/evidence/{id}",
-   "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Viewer read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "GET /esg/v1/health",
-   "routeId": "h0my7jq",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "NONE",
-   "authorizer": null,
-   "authorizerAudience": null,
-   "authorizerIssuer": null,
-   "method": "GET",
-   "path": "/esg/v1/health",
-   "class": "PUBLIC",
-   "minStaffRole": null,
-   "roleDetail": null,
-   "controls": [
-    "liveness probe: static body, answered before any auth or data access"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": null,
-   "gap": false,
-   "publicKind": "anonymous",
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 143,
-     "marker": "path == ROOT \\+ \"/health\""
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "GET /esg/v1/materiality",
-   "routeId": "akrqwit",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "GET",
-   "path": "/esg/v1/materiality",
-   "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Viewer read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "GET /esg/v1/topics",
-   "routeId": "z9zamvp",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "GET",
-   "path": "/esg/v1/topics",
-   "class": "STAFF",
-   "minStaffRole": "Viewer",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Viewer read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
     }
    ]
   },
@@ -7983,231 +7830,6 @@
   {
    "api": "zllr9lrg7j",
    "apiName": "wecare-digital-api",
-   "routeKey": "POST /esg/v1/disclosure-draft",
-   "routeId": "5v1ayr2",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "POST",
-   "path": "/esg/v1/disclosure-draft",
-   "class": "STAFF",
-   "minStaffRole": "Operator",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Operator read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 101,
-     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "POST /esg/v1/evidence",
-   "routeId": "e7lcx90",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "POST",
-   "path": "/esg/v1/evidence",
-   "class": "STAFF",
-   "minStaffRole": "Operator",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Operator read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 101,
-     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "POST /esg/v1/topics",
-   "routeId": "7oe5wcb",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "POST",
-   "path": "/esg/v1/topics",
-   "class": "STAFF",
-   "minStaffRole": "Operator",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Operator read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 101,
-     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "POST /esg/v1/topics/{id}/assess",
-   "routeId": "3cgjjus",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "POST",
-   "path": "/esg/v1/topics/{id}/assess",
-   "class": "STAFF",
-   "minStaffRole": "Operator",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Operator read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 101,
-     "marker": "require\\(groups, \"Admin\", \"Operator\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
-   "routeKey": "POST /esg/v1/topics/{id}/review",
-   "routeId": "8848kgp",
-   "target": "wecare-esg-materiality:live",
-   "function": "wecare-esg-materiality",
-   "gatewayAuth": "JWT",
-   "authorizer": "workspace-mcp-staff",
-   "authorizerAudience": [
-    "1j8kbi48m4v2rped3n224rlevb"
-   ],
-   "authorizerIssuer": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_cSx0RHCIR",
-   "method": "POST",
-   "path": "/esg/v1/topics/{id}/review",
-   "class": "STAFF",
-   "minStaffRole": "Admin",
-   "roleDetail": null,
-   "controls": [
-    "gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, audience = web app client)",
-    "access token required (token_use=access)",
-    "staff group >= Admin read from verified gateway claims"
-   ],
-   "replayProtection": null,
-   "alsoServes": [],
-   "notes": "Group check uses cognito:groups claims the gateway already verified; there is no GetUser revocation check. Packaged outside the deploy_all_lambdas fleet (handler cloud.live.lambda_handler).",
-   "gap": false,
-   "evidence": [
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 35,
-     "marker": "raw = claims\\.get\\(\"cognito:groups\""
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 40,
-     "marker": "raise ApiError\\(403, \"staff role required\"\\)"
-    },
-    {
-     "file": "amplify/functions/operations/esg-materiality/cloud/live.py",
-     "line": 122,
-     "marker": "require\\(groups, \"Admin\"\\)"
-    }
-   ]
-  },
-  {
-   "api": "zllr9lrg7j",
-   "apiName": "wecare-digital-api",
    "routeKey": "POST /inbox/meta/{conversationId}/note",
    "routeId": "lpg6nk0",
    "target": "wecare-conversation-meta:live",
@@ -12987,13 +12609,6 @@
   {
    "api": "zllr9lrg7j",
    "request": "GET /invoices",
-   "status": 401,
-   "expected": "401 or 403",
-   "ok": true
-  },
-  {
-   "api": "zllr9lrg7j",
-   "request": "GET /esg/v1/topics",
    "status": 401,
    "expected": "401 or 403",
    "ok": true

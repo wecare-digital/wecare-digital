@@ -32,7 +32,6 @@
     "wecare-dlq-replay",
     "wecare-docs-scraper",
     "wecare-email-verification",
-    "wecare-esg-materiality",
     "wecare-f003-parser-probe",
     "wecare-faq-handler",
     "wecare-get-miss-redirect",

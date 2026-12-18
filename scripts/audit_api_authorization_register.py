@@ -262,28 +262,6 @@ def rule_for(fn: str, method: str, path: str, rk: str) -> dict:  # noqa: C901
                     ("auth/email-verification/handler.py", r"otp_throttle\.check_and_consume")],
                    notes="Handler comment says the route is listed in AUTH_SKIP_PATHS; the live value is "
                          "empty and the handler never calls require_auth, so the comment is stale.")
-    if f == "wecare-esg-materiality":
-        E = "operations/esg-materiality/cloud/live.py"
-        if m == "GET" and path == "/esg/v1/health":
-            return res(PUBLIC, ["liveness probe: static body, answered before any auth or data access"],
-                       [(E, r'path == ROOT \+ "/health"')])
-        if m == "GET":
-            role = "Viewer"
-        elif path.endswith("/review"):
-            role = "Admin"
-        else:
-            role = "Operator"
-        ev = [(E, r'raw = claims\.get\("cognito:groups"'), (E, r'raise ApiError\(403, "staff role required"\)')]
-        if role == "Operator":
-            ev.append((E, r'require\(groups, "Admin", "Operator"\)'))
-        if role == "Admin":
-            ev.append((E, r'require\(groups, "Admin"\)'))
-        return res(STAFF, ["gateway JWT authorizer workspace-mcp-staff (staff pool us-east-1_cSx0RHCIR, "
-                           "audience = web app client)", "access token required (token_use=access)",
-                           f"staff group >= {role} read from verified gateway claims"], ev, role,
-                   notes="Group check uses cognito:groups claims the gateway already verified; there is no "
-                         "GetUser revocation check. Packaged outside the deploy_all_lambdas fleet "
-                         "(handler cloud.live.lambda_handler).")
     if f == "wecare-faq-handler":
         return staff("Viewer", [("core/faq-handler/handler.py", r"_auth = require_auth\(event\)")])
     if f == "wecare-inbound-whatsapp":
@@ -540,7 +518,6 @@ MAIN = {
     "wecare-rcs-send": "messaging/rcs-send/handler.py", "wecare-site-language": "core/site-language/handler.py",
     "wecare-sms-aws": "messaging/sms-aws/handler.py", "wecare-system-cleanup": "operations/system-cleanup/handler.py",
     "wecare-vayulok-environment": "core/vayulok-environment/handler.py",
-    "wecare-esg-materiality": None,
 }
 
 
@@ -555,7 +532,7 @@ def build() -> dict:
     for r in rows:
         method, path = r["routeKey"].split(" ", 1)
         rule = rule_for(r["function"], method, path, r["routeKey"])
-        if r["gatewayAuth"] == "JWT" and rule["class"] != CUSTOMER and r["function"] != "wecare-esg-materiality":
+        if r["gatewayAuth"] == "JWT" and rule["class"] != CUSTOMER:
             raise SystemExit(f"JWT route without a rule that expects it: {r['routeKey']}")
         evidence = resolve(rule.pop("evs"))
         if not evidence and not rule["gap"]:
@@ -591,7 +568,7 @@ PROBES = [  # unauthenticated GET, side-effect free by construction: expect 401/
     ("zllr9lrg7j", "/crm/leads"), ("zllr9lrg7j", "/dlq"), ("zllr9lrg7j", "/bulk/jobs"),
     ("zllr9lrg7j", "/wa-business/profile"), ("zllr9lrg7j", "/wa-business/orders"),
     ("zllr9lrg7j", "/secure-files/mine"), ("zllr9lrg7j", "/invoices"),
-    ("zllr9lrg7j", "/esg/v1/topics"), ("zllr9lrg7j", "/docs/sources"),
+    ("zllr9lrg7j", "/docs/sources"),
 ]
 
 
