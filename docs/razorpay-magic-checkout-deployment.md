@@ -1,6 +1,6 @@
 # Razorpay Magic Checkout: deployment report
 
-Status: **Magic Checkout code is deployed with the flag OFF. G1 is an owner-accepted risk (decision 2026-12-18). Live enablement waits on owner gates G2, G3, G4 and re-verification of the deployed AWS state.** Webhook hardening (below) is committed on `feature/razorpay-magic-checkout` and NOT yet pushed or deployed. No secret values appear in this document.
+Status: **LIVE for all 32 active products since 18 Dec 2026 (see Live enablement). Webhook hardening #3545 and #3550 is merged and deployed. The webhook signing secret was exposed in git history; owner-accepted risk, rotate after project completion (tracked). Open: G4, one owner-made purchase verified end to end.** No secret values appear in this document.
 
 ## Summary
 - Website cart prepare can create a Razorpay Magic Checkout order (`line_items_total` + `line_items`, per https://razorpay.com/docs/payments/magic-checkout/web/) and tell the browser to pass `one_click_checkout: true`.
@@ -9,7 +9,7 @@ Status: **Magic Checkout code is deployed with the flag OFF. G1 is an owner-acce
 - No new AWS resources, routes, tables, IAM or secrets. Dues, top-ups, WhatsApp, Drop Docs, service requests, Vault, invoices and native apps are untouched (Standard only).
 
 ## Branch and files
-Branch `feature/razorpay-magic-checkout`.
+Merged to `wecare.digital` (#3544, hardening #3545 and #3550).
 - `amplify/functions/shared/lambda_utils/integrations/razorpay_orders.py`: `magic_order_fields`, optional `magic_line_items` on `create_order` (Standard payload byte-identical).
 - `amplify/functions/shared/lambda_utils/ecommerce/magic_checkout.py` (new): flag, allowlist, `MagicOrderCreator`.
 - `amplify/functions/ecommerce/checkout/handler.py`: cart call site uses the creator; additive `checkoutVariant`.
@@ -36,7 +36,7 @@ Live acceptance probe (non-chargeable): one unpaid ₹1 live order with Magic `l
 
 ## Security validation
 - Prices never come from the browser; Magic line validated locally before any request; mismatch → Standard, nothing sent.
-- **G1 (ACCEPTED RISK, owner decision 2026-12-18; rotation deferred until project completion, still open):** the active `wecare/razorpay-webhook` signing secret equals a value committed to public git history (commits `92097f8c7`, `8f4329dd1`, `385efe84f`, `fb838fb18`, Jan-Feb 2026); never rotated (last changed 2026-10-01). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
+- **G1 (ACCEPTED RISK, owner decision 2026-12-18):** the webhook signing secret was exposed in git history; owner-accepted risk, rotate after project completion (tracked). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
 - API key pair: no history match found.
 - Webhook hardening (`handler.py`, tests in `tests/python/payments/test_razorpay_webhook_hardening.py`, 11 tests; 7 fail on the old handler):
   - Dedup claim now FAILS CLOSED: a DynamoDB error answers 500 (Razorpay retries) instead of processing unguarded.
