@@ -2,7 +2,7 @@ import React from 'react';
 import { PublicProgressSlider } from './PublicProgress';
 
 /** Native keyboard and touch accessible time slider. */
-export default function VayuLokTimeSlider( { index, count, onSelect, valueText }: {
+export default function NanoClimateTimeSlider( { index, count, onSelect, valueText }: {
   index: number; count: number; onSelect: ( index: number ) => void; valueText: string;
 } ) {
   const max = Math.max( 0, count - 1 );

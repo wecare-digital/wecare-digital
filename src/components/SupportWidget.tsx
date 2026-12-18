@@ -538,7 +538,7 @@ const SupportWidget: React.FC = () => {
    * exists, but it is also mounted directly by tests that do not provide one.
    */
   /**
-   * LIVE-CONTENT OBSERVER. While a non-English language is active, pages like VayuLok insert
+   * LIVE-CONTENT OBSERVER. While a non-English language is active, pages like Nano Climate insert
    * new English text AFTER the initial translation pass (search results, Air Forecast cards,
    * pollutant popovers, Google health/condition strings that arrive from a later API response).
    * Without this, the page becomes half-translated. A MutationObserver watches the content root

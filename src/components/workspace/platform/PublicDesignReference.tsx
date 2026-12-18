@@ -16,9 +16,9 @@ import BrandBadge from '../../BrandBadge';
 import RotatingPill from '../../RotatingPill';
 import { homeHeroWords } from '../../../lib/publicHeroRotation';
 import { BharatNationalProfile } from '../../public/BharatStateProfile';
-import { VayuLokCompactPill, VayuLokDataCard, VayuLokFreshnessStamp, VayuLokIconAction, VayuLokUiStyles } from '../../VayuLokUiPrimitives';
-import { formatClimateMeasure } from '../../VayuLokPresentation';
-import { MATERIAL_SYMBOL_PATHS } from '../../VayuLokLive.helpers';
+import { NanoClimateCompactPill, NanoClimateDataCard, NanoClimateFreshnessStamp, NanoClimateIconAction, NanoClimateUiStyles } from '../../NanoClimateUiPrimitives';
+import { formatClimateMeasure } from '../../NanoClimatePresentation';
+import { MATERIAL_SYMBOL_PATHS } from '../../NanoClimateLive.helpers';
 
 const MEASUREMENTS = [
   { key: 'temperature', label: 'Temperature', unit: '°C' },
@@ -79,7 +79,7 @@ export default function PublicDesignReference() {
   }
   return (
     <section className="public-reference" data-public-design-scope="" aria-label="Public component gallery">
-      <VayuLokUiStyles />
+      <NanoClimateUiStyles />
       <header className="reference-header">
         <h2>Public component gallery</h2>
         <p>Live shared components, CSS tokens and synthetic values. No provider calls, transactions, microphone access or account changes.</p>
@@ -90,7 +90,7 @@ export default function PublicDesignReference() {
           <PublicSegmentedControl<'ltr' | 'rtl'> label="Preview direction" value={ direction } onChange={ setDirection } options={ [
             { key: 'ltr', label: 'LTR' }, { key: 'rtl', label: 'RTL' },
           ] } />
-          <VayuLokCompactPill onClick={ reset }>Reset examples</VayuLokCompactPill>
+          <NanoClimateCompactPill onClick={ reset }>Reset examples</NanoClimateCompactPill>
         </div>
         <p className="reference-meta">Width presets constrain the preview container; viewport media queries are verified in the browser runner at actual viewport sizes. Use Tab, Enter, Space and arrow keys for keyboard testing.</p>
       </header>
@@ -124,16 +124,16 @@ export default function PublicDesignReference() {
           <div className="reference-actions">
             <Button variant="primary" className="shop-card-action" data-public-action-kind="primary" onClick={ () => setFeedback( 'Sample action completed.' ) }>Continue (sample)</Button>
             <Button variant="secondary" icon="refresh" onClick={ () => setFeedback( 'Secondary sample action completed.' ) }>Secondary (sample)</Button>
-            <VayuLokCompactPill onClick={ () => setFeedback( 'Climate sample action completed.' ) }>Climate pill (sample)</VayuLokCompactPill>
+            <NanoClimateCompactPill onClick={ () => setFeedback( 'Climate sample action completed.' ) }>Climate pill (sample)</NanoClimateCompactPill>
             <Button variant="primary" className="shop-card-action" disabled>Disabled action</Button>
             <Button variant="primary" className="shop-card-action" loading>Processing…</Button>
             <Button variant="ghost" icon="close">Cancel (quiet)</Button>
             <Button variant="danger" icon="delete">Delete (sample)</Button>
             <Button size="sm">Compact</Button>
             <Button size="lg">Large</Button>
-            <VayuLokIconAction aria-label="Refresh sample" onClick={ () => setFeedback( 'Sample refreshed.' ) }>
+            <NanoClimateIconAction aria-label="Refresh sample" onClick={ () => setFeedback( 'Sample refreshed.' ) }>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7" /></svg>
-            </VayuLokIconAction>
+            </NanoClimateIconAction>
           </div>
           <p className="reference-meta" role="status">{ feedback }</p>
         </section>
@@ -256,14 +256,14 @@ export default function PublicDesignReference() {
           <div className="reference-weather">
             <span>Current weather (synthetic)</span>
             <strong className="reference-reading">{ formatClimateMeasure( 24.6, '°C', units ) }</strong>
-            <VayuLokFreshnessStamp iconPath={ MATERIAL_SYMBOL_PATHS.schedule } text="Updated 2 minutes ago (sample)" />
+            <NanoClimateFreshnessStamp iconPath={ MATERIAL_SYMBOL_PATHS.schedule } text="Updated 2 minutes ago (sample)" />
           </div>
           <div className="reference-data">
-            <VayuLokDataCard aria-pressed={ measurement === 'humidity' } className={ measurement === 'humidity' ? 'is-active' : '' } onClick={ () => setMeasurement( 'humidity' ) }><span>Humidity</span><strong>{ formatClimateMeasure( 64, '%', units ) }</strong></VayuLokDataCard>
-            <VayuLokDataCard aria-pressed={ measurement === 'wind' } className={ measurement === 'wind' ? 'is-active' : '' } onClick={ () => setMeasurement( 'wind' ) }><span>Wind speed</span><strong>{ formatClimateMeasure( 12.8, 'km/h', units ) }</strong></VayuLokDataCard>
+            <NanoClimateDataCard aria-pressed={ measurement === 'humidity' } className={ measurement === 'humidity' ? 'is-active' : '' } onClick={ () => setMeasurement( 'humidity' ) }><span>Humidity</span><strong>{ formatClimateMeasure( 64, '%', units ) }</strong></NanoClimateDataCard>
+            <NanoClimateDataCard aria-pressed={ measurement === 'wind' } className={ measurement === 'wind' ? 'is-active' : '' } onClick={ () => setMeasurement( 'wind' ) }><span>Wind speed</span><strong>{ formatClimateMeasure( 12.8, 'km/h', units ) }</strong></NanoClimateDataCard>
             <div className="reference-missing"><span>Visibility unavailable</span><strong>{ formatClimateMeasure( undefined, 'km', units ) }</strong></div>
           </div>
-          <VayuLokFreshnessStamp className="is-stale" iconPath={ MATERIAL_SYMBOL_PATHS.schedule } text="Older reading · Sample only" />
+          <NanoClimateFreshnessStamp className="is-stale" iconPath={ MATERIAL_SYMBOL_PATHS.schedule } text="Older reading · Sample only" />
         </section>
         <section className="reference-section" aria-labelledby="ref-states-title">
           <h3 id="ref-states-title">Status and recovery</h3>

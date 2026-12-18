@@ -115,7 +115,7 @@ for (const file of ['src/components/SearchModal.tsx', 'src/components/ws/WsShell
   }
 }
 
-const climateWorld = read('src/components/VayuLokLive.tsx');
+const climateWorld = read('src/components/NanoClimateLive.tsx');
 assert.ok(!climateWorld.includes('vl-live-world') && !climateWorld.includes('World time'), 'World time search fields are retired');
 const locationField = read('src/components/ui/SearchableLocationField.tsx');
 assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');

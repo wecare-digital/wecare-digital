@@ -40,9 +40,9 @@ import PageMeta from '../../components/PageMeta';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import RotatingHero from '../../components/RotatingHero';
 import { nanoClimateHeroWords } from '../../lib/nanoClimateHeroWords';
-import VayuLokClimateClock from '../../components/VayuLokClimateClock';
-import type { ClimateClockSnapshot } from '../../components/VayuLokLive.types';
-import VayuLokLive from '../../components/VayuLokLive';
+import NanoClimateClimateClock from '../../components/NanoClimateClimateClock';
+import type { ClimateClockSnapshot } from '../../components/NanoClimateLive.types';
+import NanoClimateLive from '../../components/NanoClimateLive';
 import MetaCatalogView from '../../components/MetaCatalogView';
 
 /*
@@ -123,7 +123,7 @@ const NanoClimatePage: React.FC = () => {
       />
 
       <main className="vl-page">
-        <VayuLokLive onClimateClockChange={ setClockData } atlas={ atlasEnabled }
+        <NanoClimateLive onClimateClockChange={ setClockData } atlas={ atlasEnabled }
           hero={
             <RotatingHero insideMain mobileFoundation compact
               ariaLabel="Nano Climate" badgeLabel="Nano Climate by WECARE.DIGITAL"
@@ -132,7 +132,7 @@ const NanoClimatePage: React.FC = () => {
               <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Nano Climate' } ] } />
             </RotatingHero>
           }
-          heroClock={ <div className="vl-hero-visual"><VayuLokClimateClock data={ clockData } /></div> } />
+          heroClock={ <div className="vl-hero-visual"><NanoClimateClimateClock data={ clockData } /></div> } />
       </main>
 
       <style jsx global>{`

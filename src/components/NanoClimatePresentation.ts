@@ -1,5 +1,5 @@
-import type { AirPoint, AirState, WeatherHour, WeatherState } from './VayuLokLive.types';
-import { apiTimestamp } from './VayuLokLive.helpers';
+import type { AirPoint, AirState, WeatherHour, WeatherState } from './NanoClimateLive.types';
+import { apiTimestamp } from './NanoClimateLive.helpers';
 
 export type ClimateUnits = 'metric' | 'imperial';
 export const CLIMATE_UNITS_KEY = 'nano_climate_units_v1';

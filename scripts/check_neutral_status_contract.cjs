@@ -60,23 +60,23 @@ const required = [
     "tone-error:not(.is-toast){font-weight:600;border-inline-start-color:var(--public-brand-lime)"
   ],
   [
-    "src/components/VayuLokUiPrimitives.tsx",
+    "src/components/NanoClimateUiPrimitives.tsx",
     "background:var(--public-status-neutral-surface);color:var(--public-status-neutral-ink)"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "is-stale{color:var(--public-status-neutral-ink);font-weight:600}"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "Older reading · "
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "airDial.segments[i].color"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "#6ba557 0 20%,#d4cc48 20% 40%"
   ],
   [
@@ -130,7 +130,7 @@ const forbidden = [
     "#fffbeb"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "color:#80551b"
   ]
 ];

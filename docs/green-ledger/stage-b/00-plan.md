@@ -12,7 +12,7 @@ Environment: Node v22.23.4 in the sandbox (`.nvmrc` says 26; CI uses `.nvmrc`). 
 |---|---|
 | `npm ci` | OK. "found 0 vulnerabilities" |
 | `npm run typecheck` (`tsc --noEmit`) | OK, exit 0, no output |
-| `node scripts/check_lint_warning_ratchet.mjs` | OK, exit 0. "✖ 237 problems (0 errors, 237 warnings)". Also prints "Warnings decreased. Run node scripts/check_lint_warning_ratchet.mjs --prune and commit the lower budget." for `src/components/Header.tsx: react-hooks/exhaustive-deps 1 -> 0`, `src/components/VayuLokLive.tsx: @next/next/no-img-element 4 -> 3`, `src/components/get/GetPage.tsx: react-hooks/set-state-in-effect 1 -> 0`. Pre-existing, not caused by Stage B, left as is |
+| `node scripts/check_lint_warning_ratchet.mjs` | OK, exit 0. "✖ 237 problems (0 errors, 237 warnings)". Also prints "Warnings decreased. Run node scripts/check_lint_warning_ratchet.mjs --prune and commit the lower budget." for `src/components/Header.tsx: react-hooks/exhaustive-deps 1 -> 0`, `src/components/NanoClimateLive.tsx: @next/next/no-img-element 4 -> 3`, `src/components/get/GetPage.tsx: react-hooks/set-state-in-effect 1 -> 0`. Pre-existing, not caused by Stage B, left as is |
 | `node scripts/check_nano_climate_refinement.mjs` (system python, no boto3) | FAILS, pre-existing environment issue: "boto3 is required: pip install boto3 (or use .venv/bin/python)" from `scripts/stage_nano_climate_package.py`. The first two stages printed "Nano Climate gateway: offline bounds, provider parameters and cache tests passed." and "Historical weather bounds and coverage passed." |
 | Same check after `python3 -m venv /tmp/glvenv && /tmp/glvenv/bin/pip install --require-hashes -r requirements-ci.txt` (as CI does) with the venv first on `PATH` | OK. Ends "Nano Climate: offline refinement regression tests passed." It also prints a React warning "Received `true` for a non-boolean attribute `jsx`." which is pre-existing |
 | `node --test` on a trivial `.ts` test importing a `.ts` module | OK under Node 22.23.4 ("# pass 1", "# fail 0") with no flag and no warning shown |
@@ -55,7 +55,7 @@ Files needing a new route entry, mirroring `/atmos/green-ledger`:
 | `src/components/workspace/seo/Tools.tsx` | Line 16 lists `/atmos/green-ledger`; add the new path if that list is the set of tracked public pages (check during FEAT-003) |
 | `src/pages/atmos/green-ledger.tsx` or `src/content/productChildren.ts` | One truthful link to the calculator |
 | `src/components/Header.tsx` | Line 98 has the Green Ledger menu item. No change planned; menu changes need owner approval |
-| `customHttp.yml` | No change. Nano Climate has `no-store` patterns because of VayuLok iframe caching; Green Ledger has none, so the general `/atmos/**` rules apply |
+| `customHttp.yml` | No change. Nano Climate has `no-store` patterns because of Nano Climate iframe caching; Green Ledger has none, so the general `/atmos/**` rules apply |
 | `amplify.yml` | No change. Only Nano Climate stages a Lambda package; this feature has no backend |
 
 ## 5. Files to add or modify

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
-import VayuLokTimeSlider from './VayuLokTimeSlider';
-import VayuLokForecastRail from './VayuLokForecastRail';
-import { ReferenceForecast, ReferenceHistory, AirForecastIcon } from './VayuLokReferenceTimeline';
-import type { AirPoint } from './VayuLokLive.types';
-import { formatPollutantValue, aqiCategory, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './VayuLokLive.helpers';
-import { airForecastHighlights } from './VayuLokPresentation';
+import NanoClimateTimeSlider from './NanoClimateTimeSlider';
+import NanoClimateForecastRail from './NanoClimateForecastRail';
+import { ReferenceForecast, ReferenceHistory, AirForecastIcon } from './NanoClimateReferenceTimeline';
+import type { AirPoint } from './NanoClimateLive.types';
+import { formatPollutantValue, aqiCategory, POLLUTANT_LABELS, timelineIndexAtPointer, summarizeTimelineValues } from './NanoClimateLive.helpers';
+import { airForecastHighlights } from './NanoClimatePresentation';
 
 type Metric = { key: string; label: string; unit: string; code?: string; searchText?: string };
 export function airChartMetrics( rows: AirPoint[] ): Metric[] {
@@ -60,7 +60,7 @@ export function airHistoryAreaPath( path: string ): string {
     return segment.trim() + ' L ' + coordinates[ coordinates.length - 2 ] + ' 100 L ' + coordinates[ 0 ] + ' 100 Z';
   } ).filter( Boolean ).join( ' ' );
 }
-export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: {
+export default function NanoClimateAirTimeline( { rows, now = null, preferredIndex, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: {
   rows: AirPoint[]; now?: number | null; preferredIndex?: string; selectedIndex: number | null; onSelect: ( index: number ) => void; formatTime: ( timestamp: number ) => string; history?: boolean; forecastStrip?: boolean; formatHour?: ( timestamp: number ) => string; formatDay?: ( timestamp: number ) => string; formatDisplayTime?: ( timestamp: number ) => string; formatAxisTime?: ( timestamp: number ) => string; formatZone?: ( timestamp: number ) => string; metricKey?: string; onMetricChange?: ( key: string ) => void; periodControl?: React.ReactNode;
 } ) {
   const [ chosen, setChosen ] = useState( 'aqi' );
@@ -121,7 +121,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
           </div> }
         <p>Relative forecast conditions, not a safe-outdoor-activity recommendation. Follow the reported health guidance and official warnings.</p>
       </details> }
-      { forecastStrip && !history && <VayuLokForecastRail label="Hourly air forecast" selected={ index }>
+      { forecastStrip && !history && <NanoClimateForecastRail label="Hourly air forecast" selected={ index }>
         <div className="vl-air-hour-strip">
           { rows.map( ( hour, hourIndex ) => {
             const hourValue = series.values[ hourIndex ];
@@ -135,7 +135,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
             </button>;
           } ) }
         </div>
-      </VayuLokForecastRail> }
+      </NanoClimateForecastRail> }
       <div className="vl-timeline-metric-label"><span className="vl-air-chart-label">Metric</span>{ formatZone && <small>{ formatZone( row.time ) }</small> }</div>
       <PublicSearchDropdown label="Air quality or pollutant" searchPlaceholder="Search AQI or pollutants" options={ metrics.map( item => ( { ...item, unit: item.unit === 'AQI' ? '' : item.unit } ) ) } value={ metric.key } onChange={ onMetricChange ?? setChosen } />
       { ( indiaScale || universalScale ) && <p className="vl-air-scale-note">{ indiaScale ? 'India AQI · Lower is better' : 'Universal AQI · Higher is better' }</p> }
@@ -165,7 +165,7 @@ export default function VayuLokAirTimeline( { rows, now = null, preferredIndex, 
           </div>
         </>
       ) : <p role="status">Chart unavailable</p> }
-      { ( history || !forecastStrip ) && <div className="vl-air-scrubber"><VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div> }
+      { ( history || !forecastStrip ) && <div className="vl-air-scrubber"><NanoClimateTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( value === null ? ', not reported' : ', ' + label( value ) ) } /></div> }
       <details className="vl-air-reading"><summary>More readings</summary><dl className="vl-air-details">
         { Number.isFinite( row.aqi ) && metric.key !== 'aqi' && <div><dt>AQI</dt><dd>{ formatPollutantValue( row.aqi ) }</dd></div> }
         { row.indexCode && <div><dt>Index</dt><dd>{ row.indexCode === 'ind_cpcb' ? 'India AQI' : row.indexCode === 'uaqi' ? 'Universal AQI' : 'Local AQI' }</dd></div> }

@@ -6,7 +6,7 @@ const read=path=>readFileSync(path,'utf8');
 const source=read('src/components/PublicSearchControls.tsx');
 assert.ok(has(source, '<SearchClearButton') && has(source, '<VoiceSearchMic'));
 assert.ok(!source.includes('PublicSearchIcon'), 'Do not render a leading magnifier');
-for(const name of ['Header','BlogSearch','BlogIndexView','ProductBlogPanel','VayuLokCompare','LegalDocument','orders/OrderActionsMenu']){
+for(const name of ['Header','BlogSearch','BlogIndexView','ProductBlogPanel','NanoClimateCompare','LegalDocument','orders/OrderActionsMenu']){
  const text=read('src/components/'+name+'.tsx');
  assert.ok(has(text, '<PublicSearchAccessories'),name);
  assert.ok(!/PublicSearchIcon|data-public-search-icon/.test(text),name+' is icon-free');
@@ -33,8 +33,8 @@ const choice=read('src/components/PublicSelectionControls.tsx');
 const sharedSwitch=read('src/components/ui/Switch.tsx');
 assert.ok(has(sharedSwitch, 'role="switch"') && has(sharedSwitch, 'aria-checked={ checked }') && has(choice, 'aria-pressed={ option.key === value }'));
 assert.ok(!/role="switch"/.test(choice),'One switch implementation, in ui/Switch');
-assert.ok(has(read('src/components/VayuLokMapLayerControl.tsx'), '<Switch checked={ active }'));
-assert.ok(has(read('src/components/VayuLokReferenceTimeline.tsx'), '<PublicSegmentedControl'));
+assert.ok(has(read('src/components/NanoClimateMapLayerControl.tsx'), '<Switch checked={ active }'));
+assert.ok(has(read('src/components/NanoClimateReferenceTimeline.tsx'), '<PublicSegmentedControl'));
 const blog=read('src/components/BlogIndexView.tsx');
 assert.ok(has(blog, 'href={ href } prefetch={ false } data-public-choice="segment"') && has(blog, 'aria-current="page"'));
 const css=read('src/styles/public-interactions.css');
@@ -85,11 +85,11 @@ for(const token of ['--public-search-shell-radius','--public-picker-option-heigh
 assert.ok(has(css, 'forced-colors:active') && has(css, '.public-switch:focus-visible'));
 // Protect the base layout (not just responsive column overrides) and the
 // shared logical padding from higher-specificity component-local rules.
-const timeline=read('src/components/VayuLokReferenceTimeline.tsx');
+const timeline=read('src/components/NanoClimateReferenceTimeline.tsx');
 assert.match(timeline,/\.nc-v13-forecast-layout\{display:grid;grid-template-columns:minmax\(0,\.82fr\) minmax\(0,2\.55fr\);align-items:stretch;gap:12px;min-width:0\}/);
 assert.match(timeline,/@media\(max-width:640px\)\{[^{}]*\.nc-v13-forecast-layout[^{}]*\{grid-template-columns:minmax\(0,1fr\)/);
-const climate=read('src/components/VayuLokLive.tsx');
-assert.match(read('src/components/VayuLokCompare.tsx'),/\.nc-compare-search-field input\[type=search\]\{[^}]*padding-inline:10px 10px/);
+const climate=read('src/components/NanoClimateLive.tsx');
+assert.match(read('src/components/NanoClimateCompare.tsx'),/\.nc-compare-search-field input\[type=search\]\{[^}]*padding-inline:10px 10px/);
 assert.match(css,/\[data-public-picker-search\]\s*\{[^}]*background:var\(--public-search-field-surface\)/,'All public picker searches share the approved tint');
 const publicSelect=read('src/components/ui/Select.tsx');
 assert.ok(has(publicSelect, 'className="public-select-search" data-public-picker-search=""'),'Checkout selector opts into shared search');

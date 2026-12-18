@@ -83,7 +83,7 @@ BUNDLE_GATE = "scripts/verify_public_bundle_secrets.py"
 PROBE_LAT = 28.6139
 PROBE_LNG = 77.2090
 
-# Least privilege for the two server consumers: address capture + VayuLok environment.
+# Least privilege for the two server consumers: address capture + Nano Climate environment.
 # Deliberately NOT the unified key's broad service list.
 #   places.googleapis.com          Places API (New) - autocomplete and place details
 #   addressvalidation.googleapis.com  address verification
@@ -99,11 +99,11 @@ API_TARGETS = [
     "addressvalidation.googleapis.com",
     "geocoding-backend.googleapis.com",
     "places-backend.googleapis.com",
-    # VayuLok environmental web-service calls. Kept server-side by
+    # Nano Climate environmental web-service calls. Kept server-side by
     # core/vayulok-environment; never add these to the public browser key.
     "airquality.googleapis.com",
     "weather.googleapis.com",
-    # VayuLok Route & distance card. Compute Routes stays TRAFFIC_UNAWARE/Essentials.
+    # Nano Climate Route & distance card. Compute Routes stays TRAFFIC_UNAWARE/Essentials.
     "routes.googleapis.com",
     # Existing canonical-secret consumer: core/site-language.
     "translate.googleapis.com",

@@ -5,7 +5,7 @@ import Button from './ui/Button';
 /**
  * THE ROTATING LIME PILL, EXTRACTED SO EVERY HERO SHARES ONE IMPLEMENTATION.
  *
- * The home hero, the Grahak OS hero, the VayuLok hero and the shared RotatingHero each
+ * The home hero, the Grahak OS hero, the Nano Climate hero and the shared RotatingHero each
  * hand-rolled the SAME mechanism and the SAME CSS: a lime pill in the headline that cycles a
  * word every 2400ms, a dot in the pill's hue, an sr-only copy of the full word list, a width
  * reserved for the longest word. All heroes share the original entrance timings.

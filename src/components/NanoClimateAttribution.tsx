@@ -2,7 +2,7 @@ import React from 'react';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 
 /** Standard Google credits are the default. The owner-approved exemption hides every credit, including the Google-supplied JP/KR Weathernews lines. */
-export default function VayuLokAttribution( { type, regionCode, omitGoogle = OMIT_GOOGLE_ATTRIBUTION }: { type: 'air' | 'weather'; regionCode?: string; omitGoogle?: boolean } ) {
+export default function NanoClimateAttribution( { type, regionCode, omitGoogle = OMIT_GOOGLE_ATTRIBUTION }: { type: 'air' | 'weather'; regionCode?: string; omitGoogle?: boolean } ) {
   const region = regionCode?.toUpperCase();
   const regionalWeatherCredit = type === 'weather' && ( region === 'JP' || region === 'KR' );
   if ( omitGoogle ) return null;

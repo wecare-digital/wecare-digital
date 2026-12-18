@@ -22,7 +22,7 @@ def read(path):
 
 def style(path):
     matches = re.findall(r"<style jsx(?: global)?>\{\x60([\s\S]*?)\x60\}</style>", read(path))
-    # VayuLokLive also carries one global block for parts rendered by shared components.
+    # NanoClimateLive also carries one global block for parts rendered by shared components.
     assert 1 <= len(matches) <= 2, f"Unexpected style block count in {path}"
     return "\n".join(matches)
 
@@ -34,9 +34,9 @@ def selected(source, predicate):
 
 
 def fixture_css():
-    timeline = style("src/components/VayuLokReferenceTimeline.tsx")
-    live = style("src/components/VayuLokLive.tsx")
-    compare = style("src/components/VayuLokCompare.tsx")
+    timeline = style("src/components/NanoClimateReferenceTimeline.tsx")
+    live = style("src/components/NanoClimateLive.tsx")
+    compare = style("src/components/NanoClimateCompare.tsx")
     forecast = selected(timeline, lambda line: ".nc-v13-forecast-layout" in line or
                         line.startswith((".nc-v13-selected-forecast{", ".nc-v13-forecast-rail-card{")))
     live = selected(live, lambda line: ".vl-live-search-field input" in line or

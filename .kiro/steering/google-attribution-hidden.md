@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["src/components/ContactLocation.tsx", "src/components/VayuLok*.tsx", "src/lib/googleAttributionPresentation.ts", "scripts/check_google_attribution_hidden.mjs", "scripts/check_public_acceptance_contracts.mjs", "docs/public-provider-presentation.md"]
+fileMatchPattern: ["src/components/ContactLocation.tsx", "src/components/NanoClimate*.tsx", "src/lib/googleAttributionPresentation.ts", "scripts/check_google_attribution_hidden.mjs", "scripts/check_public_acceptance_contracts.mjs", "docs/public-provider-presentation.md"]
 ---
 # Google attribution is hidden permanently (owner decision, 6 Dec 2026)
 
