@@ -5,7 +5,7 @@ import { validateShelfDisplaySkus } from './catalogueDisplaySku.ts';
 import directory from '../content/bharatSearch.json' with { type: 'json' };
 
 export type ShopDisplayListing = ShopListing & {
-  discoveryStatus?: 'Pricing not listed' | 'Not launched' | 'Free tool' | 'Sign-in required';
+  discoveryStatus?: 'Pricing not listed' | 'Free tool' | 'Sign-in required';
 };
 
 /** Information destinations use the same product metadata as their public pages. */

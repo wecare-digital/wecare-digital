@@ -86,7 +86,7 @@
       "path": "/atmos/mattercount",
       "group": "platform",
       "name": "MatterCount",
-      "description": "Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one workspace."
+      "description": "Free energy, permit, emissions, CBAM and evidence-case tools, plus a paid environmental records and sustainability support service."
     },
     {
       "path": "/elsewhere/visa",
@@ -104,7 +104,7 @@
       "path": "/elsewhere/flight",
       "group": "services",
       "name": "Flight",
-      "description": "Flight planning enquiries; fares and availability subject to airline confirmation."
+      "description": "Flight planning service. The fee excludes fares and third-party bookings."
     },
     {
       "path": "/elsewhere/activities",
@@ -116,13 +116,13 @@
       "path": "/elsewhere/rail",
       "group": "services",
       "name": "Rail",
-      "description": "Rail journey planning enquiries; bookings and availability subject to provider confirmation."
+      "description": "Rail journey planning service. The fee excludes tickets."
     },
     {
       "path": "/elsewhere/cruise",
       "group": "services",
       "name": "Cruise",
-      "description": "Cruise journey planning enquiries; bookings and availability subject to provider confirmation."
+      "description": "Cruise planning service. The fee excludes fares."
     },
     {
       "path": "/elsewhere/arogya-yatra",
@@ -182,25 +182,25 @@
       "path": "/niji-setu/parichay",
       "group": "services",
       "name": "Parichay",
-      "description": "A planned digital bio and personal profile tool for sharing your identity and links."
+      "description": "A digital profile service for your digital bio, identity and links."
     },
     {
       "path": "/niji-setu/khata",
       "group": "services",
       "name": "Khata",
-      "description": "A planned invoice creation tool for preparing and sharing professional invoices."
+      "description": "An invoice creation service for preparing and sharing professional invoices."
     },
     {
       "path": "/udyam-bids",
       "group": "services",
       "name": "UdyamBids",
-      "description": "Tender discovery and tracking are not yet available."
+      "description": "A tender discovery service."
     },
     {
       "path": "/get-kosh",
       "group": "services",
       "name": "GetKosh",
-      "description": "Prepaid card services are not yet available."
+      "description": "A paid service. The fee is a service fee only, not stored value or a card balance."
     },
     {
       "path": "/bharat-search/indices",

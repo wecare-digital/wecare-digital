@@ -71,6 +71,4 @@ export const PUBLIC_TASK_HERO_WORDS = {
   paymentStatus: homeHeroWords( ['status', 'verification', 'details', 'next steps'] ),
   paymentRecovery: homeHeroWords( ['payment status', 'verification', 'details', 'next steps'] ),
   invoice: homeHeroWords( ['invoice', 'amount', 'details', 'review'] ),
-  '/udyam-bids/': homeHeroWords( ['Tender discovery', 'Tender tracking', 'Availability', 'Not launched'] ),
-  '/get-kosh/': homeHeroWords( ['Prepaid cards', 'Service information', 'Availability', 'Not launched'] ),
 };

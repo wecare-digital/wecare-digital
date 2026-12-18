@@ -17,6 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 TABLE = "stack-wecare-digital-ProductsTable"
 REGION = "us-east-1"
 ACCOUNT = "775261844268"
+# Owner decision 2026-12-18: these former drafts are live, purchasable paid products.
+# Their rows must be active and website-enabled; Meta publication stays off.
+FORMER_DRAFT_SLUGS = frozenset({
+    "atmos-mattercount", "elsewhere-flight", "elsewhere-rail", "elsewhere-cruise",
+    "niji-setu-parichay", "niji-setu-khata", "udyam-bids", "get-kosh",
+})
 TARGETS = ("wecare-checkout", "wecare-commerce", "wecare-invoice-engine", "wecare-native-catalog-admin")
 
 def load(path):
@@ -42,6 +48,8 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
             errors.append("Express mismatch")
         if row.get("status") != "active" and slug != "niji-setu":
             errors.append("registered status mismatch")
+        if slug in FORMER_DRAFT_SLUGS and (row.get("websiteEnabled") is not True or row.get("metaEnabled") is not False):
+            errors.append("former draft must be purchasable on the website and unpublished on Meta")
         if slug == "niji-setu" and (row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False):
             errors.append("retired identity is published")
         if slug == "subscribe" and (row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False):
@@ -83,10 +91,10 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
                 or v.get("sku") != item["sku"]):
             errors.append("discovery identity/variant mismatch")
         if row.get("priceMinor") != item["priceMinor"] or v.get("priceMinor") != item["priceMinor"] or v.get("expressPaise") != 4900:
-            errors.append("draft price metadata mismatch")
-        if row.get("status") != "draft" or row.get("websiteEnabled") is not False or row.get("metaEnabled") is not False:
+            errors.append("paid item price metadata mismatch")
+        if row.get("status") != "active" or row.get("websiteEnabled") is not True or row.get("metaEnabled") is not False:
             errors.append("discovery commerce publication mismatch")
-        report.append({"slug": slug, "status": "discovery draft", "issues": errors})
+        report.append({"slug": slug, "status": "discovery paid item", "issues": errors})
         issues.extend(f"{slug}: {error}" for error in errors)
     expected_ids = {item["productId"] for item in [*registered, *drafts]} | discovery_ids
     qa_ids = {"native:commerce-test-1", "native:commerce-test-2"}
@@ -99,7 +107,7 @@ def reconcile(menu, registered, drafts, rows, discovery=()):
     registered_slugs = {item["slug"] for item in registered}
     draft_slugs = {item["slug"] for item in drafts}
     nonpayment = [item for item in menu if item["slug"] not in registered_slugs | draft_slugs]
-    if len(menu) != 41 or len(registered) != 30 or len(drafts) != 8 or len(nonpayment) != 3:
+    if len(menu) != 41 or len(registered) != 38 or len(drafts) != 0 or len(nonpayment) != 3:
         issues.append("approved menu/register/draft counts differ")
     if any(item["status"] != "free" or item["totalPayablePaise"] != 0 for item in nonpayment):
         issues.append("unregistered menu action is not free")

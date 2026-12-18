@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import PageMeta from '../../components/PageMeta';
+import ProductBuyBox from '../../components/ProductBuyBox';
 import RotatingHero from '../../components/RotatingHero';
 import { homeHeroWords } from '../../lib/publicHeroRotation';
 import PublicControlShelf from '../../components/public/PublicControlShelf';
@@ -143,6 +144,11 @@ export default function MatterCountPage() {
           words={ homeHeroWords(['Emissions','Energy','Footprint','Reporting']) }
           sub="Explore environmental measurements and sustainability records." /></div>
         <p className="mc-privacy">Free, no login. The tools run in your browser and nothing you enter leaves this device unless you sign in and choose to save a private copy. Results are estimates from your figures, not an audit or certification.</p>
+        <section className="mc-paid gl-no-print" aria-labelledby="mc-paid-heading">
+          <h2 id="mc-paid-heading">Environmental records support</h2>
+          <p>Environmental records and sustainability support, offered as a paid service. The tools on this page stay free to use.</p>
+          <ProductBuyBox slug="atmos-mattercount" />
+        </section>
         <PublicControlShelf items={ TABS } activeTab={ active } onChange={ id => {
           const tool = MATTERCOUNT_TOOLS.find( item => item.id === id );
           if ( tool ) select( tool.id );
@@ -180,6 +186,9 @@ export default function MatterCountPage() {
         .mc-hero :global(.rh-shell){padding-top:0;min-height:0}
         .mc-hero :global(.rh-layout){padding:0 0 var(--public-hero-section-gap);max-width:none}
         .mc-privacy{margin:0 0 var(--public-card-padding);max-width:var(--public-reading-max);color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
+        .mc-paid{margin:0 0 var(--public-card-padding);max-width:var(--public-reading-max)}
+        .mc-paid h2{margin:0 0 var(--space-2);color:var(--public-heading);font-size:var(--public-feature-heading-size);line-height:1.3}
+        .mc-paid p{margin:0;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.5}
         h1{margin:0 0 var(--space-2);color:var(--public-heading);font-size:var(--public-section-size);line-height:var(--public-section-leading)}
         .mc-page :global(.gl-wrap){padding:var(--public-card-padding) 0 0}
         .mc-page :global(.gl-import){margin-block-end:var(--public-card-padding)}

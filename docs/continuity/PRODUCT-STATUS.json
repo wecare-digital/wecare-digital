@@ -402,8 +402,8 @@
       "group": "services",
       "sourceRegistered": true,
       "sourceMenuCovered": true,
-      "launchState": "not-launched",
-      "qa": "public SEO verified; functionality not certified"
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
     },
     {
       "path": "/get-kosh",
@@ -411,8 +411,8 @@
       "group": "services",
       "sourceRegistered": true,
       "sourceMenuCovered": true,
-      "launchState": "not-launched",
-      "qa": "public SEO verified; functionality not certified"
+      "launchState": "not-certified",
+      "qa": "functional acceptance pending"
     },
     {
       "path": "/bharat-search/indices",

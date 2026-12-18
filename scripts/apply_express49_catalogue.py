@@ -44,6 +44,7 @@ def main():
     now=datetime.now(timezone.utc).isoformat()
     writes=[]
     for item in new:
+        if item["productId"] not in old:continue  # registered after the 2026-12-07 cutover (former drafts); never rewritten here
         row=by_id[item["productId"]]
         before=old[item["productId"]]
         variants=row["variants"]

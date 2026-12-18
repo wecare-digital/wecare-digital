@@ -15,8 +15,10 @@ assert len(rows)==41 and len({r["sku"] for r in rows})==41
 assert rows[-1]["slug"]=="contribute"
 slugs=[r["slug"] for r in rows]
 assert slugs.index("elsewhere-flight")==slugs.index("elsewhere-trip")+1
-assert len(drafts)==8 and all(d["status"]=="draft" and d["websiteEnabled"] is False and d["metaEnabled"] is False for d in drafts)
-assert len(registry)==30 and all(r["expressPaise"]==express_policy.expected_express_paise(r["productId"],r["variantId"]) for r in registry)
+# Owner decision 2026-12-18: all eight former drafts are registered paid products; no unpublished draft plan remains.
+FORMER_DRAFTS={"atmos-mattercount":"MCT7Q4K2","elsewhere-flight":"EFL8M3Q7","elsewhere-rail":"ERL5K8Q2","elsewhere-cruise":"ECR9Q4M6","niji-setu-parichay":"NJP7M4Q2","niji-setu-khata":"NJK6Q8M3","udyam-bids":"UDB7K4Q9","get-kosh":"GTK8M5Q2"}
+assert drafts==[] and not any(r["status"]=="draft" for r in rows)
+assert len(registry)==38 and len({x["productId"] for x in registry})==38 and all(r["expressPaise"]==express_policy.expected_express_paise(r["productId"],r["variantId"]) for r in registry)
 parts=("supplyGstPaise","delightPaise","expressPaise","convenienceFeePaise","convenienceGstPaise","totalPayablePaise")
 for r in rows:
     if r["status"]=="free":
@@ -28,10 +30,12 @@ for r in rows:
     if r["fixedPresetId"]:
         p=next(p for p in presets if p["id"]==r["fixedPresetId"])
         assert all(p[k]==r[k] for k in (*parts,"basePaise"))
-for d in drafts:
-    r=next(r for r in rows if r["slug"]==d["slug"])
-    assert r["status"]=="draft" and r["fixedPresetId"] is None and r["sku"]==d["sku"] and r["basePaise"]==d["basePricePaise"]
-print("PASS: all 41 catalogue entries reconcile, eight drafts remain unpublished, ₹49 Express and ₹300 Contribute")
+for slug,sku in FORMER_DRAFTS.items():
+    r=next(r for r in rows if r["slug"]==slug)
+    item=next(x for x in registry if x["slug"]==slug)
+    assert r["status"]=="registered" and r["fixedPresetId"] is None and r["sku"]==sku
+    assert item["productId"]=="native:"+slug and item["variantId"]==sku and item["basePricePaise"]==r["basePaise"] and item["expressPaise"]==4900
+print("PASS: all 41 catalogue entries reconcile, eight former drafts are registered paid products, ₹49 Express and ₹300 Contribute")
 
 from lambda_utils.ecommerce import paid_subscribe as sub
 assert unified_pricing.price_components(sub.PRICE_PAISE)["totalPayablePaise"] == sub.TOTAL_PAISE

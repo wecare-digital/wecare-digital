@@ -140,7 +140,10 @@ function loadTs ( relative ) {
   const rowCopy = ( policy ) => policy?.rows?.map( row => row.text ).join( ' ' ) || '';
   for ( const route of toolRoutes ) {
     const policy = productDataPolicyForRoute( route );
-    if ( publicPolicyDetailsForRoute( route ) && policy?.commerce === false && /applicable charges are disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) {
+    // MatterCount's free tools stay free, but the page now also sells a paid support service (owner decision 2026-12-18),
+    // so its policy carries commerce terms; the other tools and Nano Climate keep information-only policies.
+    const expectedCommerce = route === '/atmos/mattercount';
+    if ( publicPolicyDetailsForRoute( route ) && policy?.commerce === expectedCommerce && ( !expectedCommerce || policy.delivery?.trim() ) && /applicable charges are disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) {
       ok( `tool pricing policy: ${route}` );
     } else bad( `missing or misleading tool pricing policy: ${route}` );
   }
@@ -159,11 +162,12 @@ function loadTs ( relative ) {
     if ( valid ) ok( `public route policy: ${route}` );
     else bad( `missing public route policy: ${route}` );
   }
-  const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/flight', '/elsewhere/rail', '/elsewhere/cruise' ];
-  for ( const route of draftRoutes ) {
+  // Owner decision 2026-12-18: these former drafts are purchasable paid services, each with an embedded commerce policy.
+  const paidServiceRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/flight', '/elsewhere/rail', '/elsewhere/cruise' ];
+  for ( const route of paidServiceRoutes ) {
     const policy = productDataPolicyForRoute( route );
-    if ( policy?.commerce === false && /not currently available/i.test( rowCopy( policy ) ) && /applicable charges (?:are|will be) disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) ok( `unpublished service policy: ${route}` );
-    else bad( `unpublished service must not imply a payable offer: ${route}` );
+    if ( policy?.commerce === true && policy.delivery?.trim() && EMBEDDED_POLICY_ROUTES.has( route ) && publicPolicyDetailsForRoute( route ) === null && !/not (?:currently|yet) available|until launch|draft until/i.test( JSON.stringify( policy ) ) ) ok( `paid service policy: ${route}` );
+    else bad( `paid service must carry an embedded commerce policy and no unavailable-service wording: ${route}` );
   }
   const { productPolicyCopy } = loadTs( 'src/content/productCommerce.ts' );
   if ( /does not authorise a separate payment/i.test( productPolicyCopy( 'shipments-track', 'Shipment Track' ).refunds ) ) ok( 'viewing shipment tracking does not authorise a separate payment' );

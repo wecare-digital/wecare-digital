@@ -402,7 +402,7 @@ const PUBLIC_PAGE_META: Record<string, {
   '/bharat-search/ip': { name: 'IP', type: 'WebPage', description: 'Find patents, trademarks, designs and related intellectual property information at official sources.' },
   '/bharat-search/geography': { name: 'Geography', type: 'WebPage', description: 'Explore places, population, public administration, representatives, district products and tourism across Bharat.' },
   '/bharat-search/statistics': { name: 'Statistics', type: 'WebPage', description: 'Find authoritative national, state and sectoral statistical datasets and survey resources.' },
-  '/atmos/mattercount': { name: 'MatterCount', type: 'WebPage', description: 'Energy savings, permits, emissions inventory, CBAM supplier data and evidence cases in one workspace.' },
+  '/atmos/mattercount': { name: 'MatterCount', type: 'WebPage', description: 'Free energy, permit, emissions, CBAM and evidence-case tools, plus a paid environmental records and sustainability support service.' },
   '/contact': { name: 'Contact', type: 'ContactPage', description: 'Submit, amend or track a request, drop documents, or leave a review.' },
   '/terms': { name: 'Terms', type: 'WebPage', description: 'Terms of service.' },
   '/privacy': { name: 'Privacy', type: 'WebPage', description: 'How WECARE.DIGITAL handles your data.' },
@@ -415,10 +415,10 @@ const PUBLIC_PAGE_META: Record<string, {
   // WebPage.description in the schema graph, while ProductPage.tsx owns the search-result copy.
   '/elsewhere/visa': { name: 'Visa', type: 'WebPage', description: 'Visa document preparation, application readiness and tracking.', serviceType: 'Visa application assistance' },
   '/elsewhere/trip': { name: 'Trip', type: 'WebPage', description: 'Travel planning and coordination around the people taking the trip.', serviceType: 'Travel planning and coordination' },
-  '/elsewhere/flight': { name: 'Flight', type: 'WebPage', description: 'Flight planning enquiries; fares and availability subject to airline confirmation.', serviceType: 'Flight planning enquiries' },
+  '/elsewhere/flight': { name: 'Flight', type: 'WebPage', description: 'Flight planning service. The fee excludes fares and third-party bookings.', serviceType: 'Flight planning' },
   '/elsewhere/activities': { name: 'Activities', type: 'WebPage', description: 'Travel activities selected around place, timing and itinerary.', serviceType: 'Travel activity planning' },
-  '/elsewhere/rail': { name: 'Rail', type: 'WebPage', description: 'Rail journey planning enquiries; bookings and availability subject to provider confirmation.' },
-  '/elsewhere/cruise': { name: 'Cruise', type: 'WebPage', description: 'Cruise journey planning enquiries; bookings and availability subject to provider confirmation.' },
+  '/elsewhere/rail': { name: 'Rail', type: 'WebPage', description: 'Rail journey planning service. The fee excludes tickets.' },
+  '/elsewhere/cruise': { name: 'Cruise', type: 'WebPage', description: 'Cruise planning service. The fee excludes fares.' },
   '/expo-week': { name: 'Expo Week', type: 'WebPage', description: 'A virtual travel fair and immersive digital expo.', serviceType: 'Virtual travel fair and digital expo' },
   '/dastavez/drafting': { name: 'Drafting', type: 'WebPage', description: 'Structured business document preparation from the facts you provide.', serviceType: 'Business document drafting' },
   '/dastavez/registration': { name: 'Registration', type: 'WebPage', description: 'Registration paperwork and filing steps organised end to end.', serviceType: 'Business registration support' },
@@ -431,10 +431,10 @@ const PUBLIC_PAGE_META: Record<string, {
   // CV/profile/pitch presentation. Hunar is a non-clickable family label.
   '/hunar/kaushal': { name: 'Kaushal', type: 'WebPage', description: 'A focused skills and learning path built around what you want to do next.', serviceType: 'Skills learning and development support' },
   '/hunar/prastuti': { name: 'Prastuti', type: 'WebPage', description: 'CV, professional profile and pitch deck creation built from real experience.', serviceType: 'CV, professional profile and pitch deck creation' },
-  '/niji-setu/parichay': { name: 'Parichay', type: 'WebPage', description: 'A planned digital bio and personal profile tool for sharing your identity and links.' },
-  '/udyam-bids': { name: 'UdyamBids', type: 'WebPage', description: 'Tender discovery and tracking are not yet available.' },
-  '/get-kosh': { name: 'GetKosh', type: 'WebPage', description: 'Prepaid card services are not yet available.' },
-  '/niji-setu/khata': { name: 'Khata', type: 'WebPage', description: 'A planned invoice creation tool for preparing and sharing professional invoices.' },
+  '/niji-setu/parichay': { name: 'Parichay', type: 'WebPage', description: 'A digital profile service for your digital bio, identity and links.' },
+  '/udyam-bids': { name: 'UdyamBids', type: 'WebPage', description: 'A tender discovery service.' },
+  '/get-kosh': { name: 'GetKosh', type: 'WebPage', description: 'A paid service. The fee is a service fee only, not stored value or a card balance.' },
+  '/niji-setu/khata': { name: 'Khata', type: 'WebPage', description: 'An invoice creation service for preparing and sharing professional invoices.' },
   // Request and tracking actions live inside /orders/; their retired public
   // landing pages remain absent. /vault/?file= remains an owner-checked handoff.
   // THE CATALOGUE INDEX IS RESTORED, 2026-10-10, on owner instruction: /shop/ is browsable again,

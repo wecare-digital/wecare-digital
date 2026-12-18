@@ -16,7 +16,7 @@ const menu=[{sections:[
 ]}];
 const resolve=(label,href)=>href==='/orders/'?'/orders/#service='+label.toLowerCase():href;
 const paid=[row('paid','Paid','/paid/',{sku:'PAIDSKU1',formattedPrice:'₹100.00'}),row('contribute','Contribute','/shop/contribute/',{sku:'DONATES1',showOnShopShelf:false}),row('climate','Nano Climate','/climate/',{sku:'CLIMATES',formattedPrice:'₹99.00'}),row('track','Track','/orders/#service=track',{sku:'TRACKSKU'}),row('merch','Merchandise','/merch/',{sku:'MERCHSKU'})];
-const discovery=[row('matter','MatterCount','/matter/',{discoveryStatus:'Pricing not listed'}),row('tool','Free calculator','/matter/calculator/',{discoveryStatus:'Free tool'}),row('stale','Old Climate card','/climate',{discoveryStatus:'Not launched'})];
+const discovery=[row('matter','MatterCount','/matter/',{discoveryStatus:'Pricing not listed'}),row('tool','Free calculator','/matter/calculator/',{discoveryStatus:'Free tool'}),row('stale','Old Climate card','/climate',{discoveryStatus:'Pricing not listed'})];
 test('catalogue follows menu and includes new products, requests and contribution, not loose tools',()=>{
   assert.equal(typeof catalogue.buildPublicShopShelf,'function');
   const result=catalogue.buildPublicShopShelf(menu,paid,discovery,resolve);
@@ -54,7 +54,7 @@ test('non-navigable families and retired catalogue identities do not create Shop
     {label:'Other',href:'/other/'},
   ]}]}];
   const rows=[row('niji-setu','Niji Setu','/shop/',{sku:'NJS5K8Q3'}),row('old','Old','/niji-setu/old/'),row('other','Other','/other/')];
-  const discovery=[row('niji-setu-parichay','Niji Setu · Parichay','/niji-setu/parichay/',{discoveryStatus:'Not launched'}),row('niji-setu-khata','Niji Setu · Khata','/niji-setu/khata/',{discoveryStatus:'Not launched'})];
+  const discovery=[row('niji-setu-parichay','Niji Setu · Parichay','/niji-setu/parichay/',{discoveryStatus:'Pricing not listed'}),row('niji-setu-khata','Niji Setu · Khata','/niji-setu/khata/',{discoveryStatus:'Pricing not listed'})];
   assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,discovery,resolve).map(r=>r.slug),['niji-setu-parichay','niji-setu-khata','other','contribute']);
   tree[0].sections[0].links.shift();
   assert.deepEqual(catalogue.buildPublicShopShelf(tree,rows,discovery,resolve).map(r=>r.slug),['other','contribute']);
@@ -135,10 +135,14 @@ test('Flight is the next slot after Trip; the five-colour cycle and Contribute r
 
 test('Shop shows verified registered draft or published SKU, never a fabricated reference',()=>{
   const register=JSON.parse(readFileSync(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
-  const drafts=register.filter(r=>r.status==='draft');
+  // Owner decision 2026-12-18: the eight former drafts are registered paid products.
+  const former=['atmos-mattercount','elsewhere-flight','elsewhere-rail','elsewhere-cruise','niji-setu-parichay','niji-setu-khata','udyam-bids','get-kosh'];
+  const drafts=register.filter(r=>former.includes(r.slug));
   assert.equal(drafts.length,8);
+  assert.ok(drafts.every(r=>r.status==='registered'&&r.basePaise>0),'former drafts are registered paid products');
+  assert.equal(register.filter(r=>r.status==='draft').length,0,'no draft register rows remain');
   for(const r of drafts){
-    const discovery=row(r.slug,r.name,'/'+r.slug+'/',{discoveryStatus:'Not launched'});
+    const discovery=row(r.slug,r.name,'/'+r.slug+'/',{discoveryStatus:'Pricing not listed'});
     assert.equal(registeredShopSku(discovery),r.sku,r.slug);
     assert.equal(discovery.sku,undefined,'draft does not become a published SKU');
   }
@@ -173,7 +177,7 @@ test('eight Bharat Search destinations stay free information tools with register
   }
 });
 
-test('display prices match registered catalogue records; draft previews do not become offers',()=>{
+test('display prices match registered catalogue records; every registered Bharat Search item shows its purchasable price',()=>{
   const prices=JSON.parse(readFileSync(new URL('../src/content/shopCatalogueDisplay.json',import.meta.url),'utf8'));
   assert.equal(new Set(prices.map(r=>r.slug)).size,prices.length);
   for(const r of prices){
@@ -182,7 +186,7 @@ test('display prices match registered catalogue records; draft previews do not b
     assert.equal(shopCardPrice(r.slug,undefined),undefined,'No price for navigation-only reference');
   }
   for(const r of catalogue.bharatSearchDiscoveryListings()){
-    assert.equal(shopCardPrice(r.slug,registeredShopSku(r)),'Draft price: ₹49.00 · Not for sale');
+    assert.equal(shopCardPrice(r.slug,registeredShopSku(r)),'Price: ₹49.00');
     assert.equal(r.discoveryStatus,'Free tool');
     assert.equal(r.sku,undefined);
   }
@@ -221,29 +225,27 @@ test('Shop card descriptions are concise display-only copy for every registered 
 });
 
 // The retired product must not survive as a registered SKU, route or pricing alias.
-test('Flight has one canonical draft identity and no legacy catalogue alias',()=>{
+test('Flight has one canonical registered identity and no legacy catalogue alias',()=>{
   const rows=JSON.parse(readFileSync(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
+  const register=JSON.parse(readFileSync(new URL('./shop_express_register_20261207.json',import.meta.url),'utf8')).items;
   const drafts=JSON.parse(readFileSync(new URL('./catalogue_drafts_20261207.json',import.meta.url),'utf8')).products;
-  const flight=drafts.filter(d=>d.slug==='elsewhere-flight');
+  assert.deepEqual(drafts,[],'no unpublished draft plan remains');
+  const flight=register.filter(d=>d.slug==='elsewhere-flight');
   assert.equal(flight.length,1);
-  assert.deepEqual(flight[0],{
-    productId:'native:elsewhere-flight',slug:'elsewhere-flight',title:'Elsewhere · Flight',
-    canonicalPath:'/elsewhere/flight/',referenceSku:browseCatalogueSku('/elsewhere/flight/'),
-    sku:'EFL8M3Q7',basePricePaise:89900,expressPaise:4900,
-    description:'Flight planning service fee; excludes fares and third-party bookings.',
-    status:'draft',websiteEnabled:false,metaEnabled:false
-  });
+  assert.deepEqual(flight[0],{productId:'native:elsewhere-flight',variantId:'EFL8M3Q7',slug:'elsewhere-flight',basePricePaise:89900,expressPaise:4900});
   const price=rows.find(r=>r.slug==='elsewhere-flight');
-  assert.equal(price?.sku,flight[0].sku);
-  assert.equal(price?.referenceSku,flight[0].referenceSku);
-  assert.equal(price?.name,flight[0].title);
+  assert.equal(price?.status,'registered');
+  assert.equal(price?.sku,flight[0].variantId);
+  assert.equal(price?.referenceSku,browseCatalogueSku('/elsewhere/flight/'));
+  assert.equal(price?.name,'Elsewhere · Flight');
+  assert.equal(price?.basePaise,flight[0].basePricePaise);
   assert.equal(registeredShopSku(row('elsewhere-flight','Flight','/elsewhere/flight/')),'EFL8M3Q7');
   assert.equal(registeredShopSku(row('elsewhere-air','Retired product','/elsewhere/air/')),undefined);
   assert.equal(shopCatalogueDisplay('elsewhere-air'),undefined);
-  assert.equal(shopCatalogueDisplay('elsewhere-flight')?.status,'draft');
-  assert.doesNotMatch(JSON.stringify([rows,drafts]),/elsewhere-air|\/elsewhere\/air(?:\/|")|Elsewhere · Air|EAI8M3Q7|Z0E3I1WP/);
+  assert.equal(shopCatalogueDisplay('elsewhere-flight')?.status,'active');
+  assert.equal(shopCatalogueDisplay('elsewhere-flight')?.descriptionHtml,'Flight planning service fee; excludes fares and third-party bookings.');
+  assert.doesNotMatch(JSON.stringify([rows,register,drafts]),/elsewhere-air|\/elsewhere\/air(?:\/|")|Elsewhere · Air|EAI8M3Q7|Z0E3I1WP/);
 });
-
 // Execute the exact production projection; every standalone Shop detail must
 // have its own explicit canonical destination. Rows with dedicated pages
 // remain in the catalogue for prices/cart, but cannot acquire duplicate URLs.
