@@ -54,7 +54,7 @@ updates:
           - "patch"
 
   # Two small Node packages that have a package.json but no dependencies today:
-  # the static-export audit scripts and the VayuLok weather-insights service.
+  # the static-export audit scripts and the Nano Climate weather-insights service.
   # Listed so that a dependency added later is tracked from the start.
   - package-ecosystem: "npm"
     directories:
@@ -132,7 +132,7 @@ updates:
     commit-message:
       prefix: "chore(docker)"
 
-  # Base image of the VayuLok weather-insights Cloud Run service. cloudbuild.yaml
+  # Base image of the Nano Climate weather-insights Cloud Run service. cloudbuild.yaml
   # in the same folder runs its check step on the same node image, and nothing
   # here updates that file, so move it to the same tag when merging a bump.
   - package-ecosystem: "docker"

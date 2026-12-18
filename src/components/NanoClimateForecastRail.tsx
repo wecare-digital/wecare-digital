@@ -3,7 +3,7 @@ import { PublicProgressSlider } from './PublicProgress';
 
 /** Scroll the forecast independently of its selected reading. The native range is
  * both keyboard-accessible and draggable, and replaces redundant arrow controls. */
-export default function VayuLokForecastRail( { label, selected, children }: {
+export default function NanoClimateForecastRail( { label, selected, children }: {
   label: string;
   selected: number | string | null;
   children: React.ReactNode;

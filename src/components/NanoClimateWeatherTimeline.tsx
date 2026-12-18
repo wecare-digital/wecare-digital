@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import PublicSearchDropdown from './PublicSearchDropdown';
-import VayuLokTimeSlider from './VayuLokTimeSlider';
-import VayuLokForecastRail from './VayuLokForecastRail';
-import { ReferenceForecast, ReferenceHistory, WeatherForecastIcon } from './VayuLokReferenceTimeline';
+import NanoClimateTimeSlider from './NanoClimateTimeSlider';
+import NanoClimateForecastRail from './NanoClimateForecastRail';
+import { ReferenceForecast, ReferenceHistory, WeatherForecastIcon } from './NanoClimateReferenceTimeline';
 import Image from 'next/image';
-import type { WeatherHour } from './VayuLokLive.types';
-import { timelineIndexAtPointer, moonPhaseLabel, summarizeTimelineValues } from './VayuLokLive.helpers';
-import { climateUnit, formatClimateMeasure, weatherForecastHighlights, type ClimateUnits } from './VayuLokPresentation';
+import type { WeatherHour } from './NanoClimateLive.types';
+import { timelineIndexAtPointer, moonPhaseLabel, summarizeTimelineValues } from './NanoClimateLive.helpers';
+import { climateUnit, formatClimateMeasure, weatherForecastHighlights, type ClimateUnits } from './NanoClimatePresentation';
 
 const METRICS = [
   { key: 'temp', label: 'Temperature', unit: '°C' },
@@ -101,7 +101,7 @@ interface Props {
 }
 
 /** Presentation only: selecting a metric, an hour, or a chart point never fetches data. */
-export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = null, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: Props ) {
+export default function NanoClimateWeatherTimeline( { rows, units = 'metric', now = null, selectedIndex, onSelect, formatTime, history = false, forecastStrip = false, formatHour, formatDay, formatDisplayTime, formatAxisTime, formatZone, metricKey, onMetricChange, periodControl }: Props ) {
   const [ chosenMetric, setChosenMetric ] = useState<Metric>( 'temp' );
   const numberLabel = ( value: number, unit: string, difference = false, withUnit = true ) => formatClimateMeasure( value, unit, units, difference, withUnit );
   const outlook = !history && now !== null ? weatherForecastHighlights( rows, now ) : null;
@@ -185,7 +185,7 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
         <p>Based only on the reported future hours for this selection; unreported hours are not assumed dry.</p>
       </details> }
       { forecastStrip && !history && (
-        <VayuLokForecastRail label="Hourly weather forecast" selected={ index }><div className="vl-timeline-forecast-strip">
+        <NanoClimateForecastRail label="Hourly weather forecast" selected={ index }><div className="vl-timeline-forecast-strip">
           { rows.map( ( hour, hourIndex ) => {
             const label = formatTime( hour.time );
             const hourValue = metric ? timelineValue( hour, metric.key ) : null;
@@ -199,7 +199,7 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
               </button>
             );
           } ) }
-        </div></VayuLokForecastRail>
+        </div></NanoClimateForecastRail>
       ) }
       { metric && series && (
         <>
@@ -234,7 +234,7 @@ export default function VayuLokWeatherTimeline( { rows, units = 'metric', now = 
         </>
       ) }
       { ( history || !forecastStrip ) && <div className="vl-timeline-scrubber">
-        <VayuLokTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
+        <NanoClimateTimeSlider index={ index } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( row.time ) + ( metric && selected ? ', ' + numberLabel( selected.value, metric.unit ) : '' ) } />
       </div> }
       <details className={ history ? 'vl-timeline-selected is-history' : 'vl-timeline-selected' }>
         <summary>More conditions{ !metric && ' · ' + displayTime( row.time ) }</summary>

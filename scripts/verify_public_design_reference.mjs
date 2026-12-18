@@ -85,10 +85,10 @@ const components = [
   'src/components/ui/Switch.tsx',
   'src/components/PublicProgress.tsx',
   'src/components/public/PublicNotice.tsx',
-  'src/components/VayuLokUiPrimitives.tsx',
-  'src/components/VayuLokPresentation.ts',
-  'src/components/VayuLokLive.helpers.ts',
-  'src/components/VayuLokLive.types.ts',
+  'src/components/NanoClimateUiPrimitives.tsx',
+  'src/components/NanoClimatePresentation.ts',
+  'src/components/NanoClimateLive.helpers.ts',
+  'src/components/NanoClimateLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
 ];
 const { writeGlobalStyles, globalStylesheetUrls } = await import('./generate-global-css.cjs').then(module => module.default);

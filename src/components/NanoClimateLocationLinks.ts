@@ -1,6 +1,6 @@
-import type { PlaceState, SearchResult } from './VayuLokLive.types';
-import { coordinatePlace } from './VayuLokLive.helpers';
-import { localCityResults } from './VayuLokLocalCities';
+import type { PlaceState, SearchResult } from './NanoClimateLive.types';
+import { coordinatePlace } from './NanoClimateLive.helpers';
+import { localCityResults } from './NanoClimateLocalCities';
 
 export type ClimateMode = 'air' | 'weather';
 export type ClimateBookmark = { ref: string; label: string };

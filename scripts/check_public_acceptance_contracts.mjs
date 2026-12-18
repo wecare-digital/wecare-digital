@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {legacyRecoveryMatches,climateReadingFixture,missingPublicPaths,homeHandoffMatches,classifyClimateMapObservation,mapProviderHost,mapProviderErrorCodes,climateMapRequestClass,isClimateViewportRead} from './public_acceptance_contracts.mjs';
-import { climateMapPhase, mapScriptAction, transitionMapLifecycle as transition } from '../src/components/VayuLokMapLifecycle.ts';
+import { climateMapPhase, mapScriptAction, transitionMapLifecycle as transition } from '../src/components/NanoClimateMapLifecycle.ts';
 import { createRequire as __cr } from 'module';
 const { has } = __cr(import.meta.url)('./lib/source_match.cjs');
 const origin = new URL('https://wecare.digital/');
@@ -89,7 +89,7 @@ observed({phase:'failed',fallbackText:'Could not load map.'},'pending');
 observed({phase:'unavailable',fallbackText:'Map unavailable.'},'unavailable');
 observed({phase:'unavailable',fallbackText:'Map unavailable.',toolbarVisible:true},'pending');
 observed({phase:'failed',fallbackText:'Could not load map.',retryVisible:true,canvasVisible:true},'pending');
-const climateSource=readFileSync('src/components/VayuLokLive.tsx','utf8');
+const climateSource=readFileSync('src/components/NanoClimateLive.tsx','utf8');
 assert.ok(has(climateSource, 'data-map-phase={ mapPhase }'));
 assert.ok(has(climateSource, "mapWithEvents.addListener( 'tilesloaded'"));
 assert.equal((climateSource.match(/transitionMapLifecycle\( state, 'tiles' \)/g)||[]).length,1,'Only confirmed tile events may enter ready');
@@ -101,9 +101,9 @@ assert.ok(has(climateSource, "if ( action === 'replace' ) existing?.remove()"));
 assert.ok(has(climateSource, '&callback=${CALLBACK}'));
 // Keep the selected Climate presentation consistent across both modes and comparison.
 // Official weather warning publishers must remain available.
-const climateCompareSource=readFileSync('src/components/VayuLokCompare.tsx','utf8');
-const climateAlertSource=readFileSync('src/components/VayuLokSessionAlerts.tsx','utf8');
-assert.ok(has(climateSource, '<VayuLokAttribution type="air"') && has(climateSource, '<VayuLokAttribution type="weather"') && has(climateCompareSource, '<VayuLokAttribution'),'Air, Weather and comparison retain required source credits');
+const climateCompareSource=readFileSync('src/components/NanoClimateCompare.tsx','utf8');
+const climateAlertSource=readFileSync('src/components/NanoClimateSessionAlerts.tsx','utf8');
+assert.ok(has(climateSource, '<NanoClimateAttribution type="air"') && has(climateSource, '<NanoClimateAttribution type="weather"') && has(climateCompareSource, '<NanoClimateAttribution'),'Air, Weather and comparison retain required source credits');
 assert.ok(has(climateSource, 'results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('results.some( r => r.prediction )') && readFileSync('src/components/ui/SearchableLocationField.tsx','utf8').includes('>Google Maps</span>') && has(climateCompareSource, 'options.some( row => row.prediction )') && has(climateSource, '>Google Maps</span>') && has(climateCompareSource, '>Google Maps</span>'),'Provider Places search results retain counts and attribution');
 assert.ok(has(climateAlertSource, 'Weather data from Google Maps.'),'Weather notifications retain provider remark');
 assert.ok(has(climateSource, '{ alert.source }') && has(climateSource, 'alert.sourcePublisher') && has(climateAlertSource, 'first.sourcePublisher || first.source'),'Preserve official warning issuers');

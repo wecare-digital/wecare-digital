@@ -20,7 +20,7 @@ import RotatingPill from './RotatingPill';
  * the mega menu, where a renderLink() helper left the rules behind and every row fell
  * through to a global - so it is worth being exact about.
  *
- * Contact, Terms, Privacy, Orders, the product pages, Grahak OS and VayuLok
+ * Contact, Terms, Privacy, Orders, the product pages, Grahak OS and Nano Climate
  * all use this. Home keeps its own headline (home-head) around the shared RotatingPill,
  * and `node tools/browser/animcheck.js` asserts that every rotating surface shares the
  * same computed transitions so the family cannot silently drift apart. Measured
@@ -233,7 +233,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorat
 
         /* Hero h1 rung: 600, LIGHTER than the 700 section level. That inversion is
            notion's and is intentional - the same guard sits on Home's .home-head, and
-           Grahak OS and VayuLok use this rule. Do not "correct" it. */
+           Grahak OS and Nano Climate use this rule. Do not "correct" it. */
         .rh-head{
           font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);
           /* TRACKING IN em, NOT px. A fixed px value against a fluid clamp() font means the

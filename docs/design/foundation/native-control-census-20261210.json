@@ -598,7 +598,7 @@
       "rationale": "Existing placeholder-led message/group form field has no separate visible caption to connect; shared native skin applies without altering message state or handlers."
     },
     {
-      "file": "src/components/VayuLokLive.tsx",
+      "file": "src/components/NanoClimateLive.tsx",
       "line": 3546,
       "tag": "input",
       "type": "number",
@@ -4021,7 +4021,7 @@
       "rationale": "Canonical public/workspace search or picker search frame."
     },
     {
-      "file": "src/components/VayuLokLive.tsx",
+      "file": "src/components/NanoClimateLive.tsx",
       "line": 2681,
       "tag": "input",
       "type": "search",
@@ -4032,7 +4032,7 @@
       "rationale": "Canonical public/workspace search or picker search frame."
     },
     {
-      "file": "src/components/VayuLokLive.tsx",
+      "file": "src/components/NanoClimateLive.tsx",
       "line": 3546,
       "tag": "input",
       "type": "number",
@@ -4351,7 +4351,7 @@
       "rationale": "Hidden/file/checkbox/radio/range/color native primitive; generic text-field geometry does not apply."
     },
     {
-      "file": "src/components/VayuLokLocationActions.tsx",
+      "file": "src/components/NanoClimateLocationActions.tsx",
       "line": 45,
       "tag": "input",
       "type": "text",
@@ -4571,7 +4571,7 @@
       "rationale": "Hidden/file/checkbox/radio/range/color native primitive; generic text-field geometry does not apply."
     },
     {
-      "file": "src/components/VayuLokCompare.tsx",
+      "file": "src/components/NanoClimateCompare.tsx",
       "line": 140,
       "tag": "input",
       "type": "search",

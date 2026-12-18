@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
-import { HEALTH_PERSONAS } from './VayuLokLive.helpers';
+import { HEALTH_PERSONAS } from './NanoClimateLive.helpers';
 import Select from './ui/Select';
-import type { AirState, HealthPersonaDefinition } from './VayuLokLive.types';
+import type { AirState, HealthPersonaDefinition } from './NanoClimateLive.types';
 
 const LABELS: Record<string, [string, string]> = {
   general: ['Everyone', 'General population'],
@@ -12,7 +12,7 @@ const LABELS: Record<string, [string, string]> = {
   pregnant: ['Pregnancy', 'Pregnant women'],
   children: ['Children', 'Children'],
 };
-export default function VayuLokHealthGuidance( { recommendations, selectedId, onSelect, title = 'Health guidance' }: {
+export default function NanoClimateHealthGuidance( { recommendations, selectedId, onSelect, title = 'Health guidance' }: {
   recommendations?: AirState['healthRecommendations']; selectedId: string; onSelect: ( id: string ) => void; title?: string;
 } ) {
   const id = useId();

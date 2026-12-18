@@ -223,7 +223,7 @@ PROVIDERS: tuple = (
         name="Google",
         purpose=("Maps, OAuth, Search Console, Ads, GA4/Tag Manager, Business Profile, "
                  "Play reporting, Translate/Weather/Air Quality/People APIs and the "
-                 "first-party VayuLok Cloud Run service."),
+                 "first-party Nano Climate Cloud Run service."),
         domains=("google.com", "googleapis.com", "gstatic.com", "googletagmanager.com",
                  "google-analytics.com", "googleusercontent.com", "googlehosted.com",
                  "wecare-digital-hrkl3sncxq-el.a.run.app", "goog", "youtube.com"),

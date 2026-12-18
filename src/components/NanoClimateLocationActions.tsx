@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import type { PlaceState } from './VayuLokLive.types';
-import { climateLocationRef, climateShareUrl, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './VayuLokLocationLinks';
+import type { PlaceState } from './NanoClimateLive.types';
+import { climateLocationRef, climateShareUrl, CLIMATE_FAVOURITES_KEY, CLIMATE_RECENTS_KEY, type ClimateMode } from './NanoClimateLocationLinks';
 import IconButton from './ui/IconButton';
 
 /** One icon-only copy action. Sharing is explicit and does not save a location. */
-export default function VayuLokLocationActions( { place, mode, enabled, showShare = true, children, detail }: {
+export default function NanoClimateLocationActions( { place, mode, enabled, showShare = true, children, detail }: {
   place: PlaceState; mode: ClimateMode; enabled: boolean; showShare?: boolean; children: React.ReactNode; detail?: React.ReactNode;
 } ) {
   const [ notice, setNotice ] = useState( '' );
@@ -36,7 +36,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
     <div className="nc-location-actions">
       <div className="nc-location-title">
         <div className="nc-location-copy">{ children }</div>
-        { showShare && <IconButton data-wcs="components-vayuloklocationactions" appearance="public" size="sm" className="nc-location-share" ariaLabel="Copy location link" tooltip="Copy location link" disabled={ !ref } onClick={ () => { void copyLocation(); } }>
+        { showShare && <IconButton data-wcs="components-nanoclimatelocationactions" appearance="public" size="sm" className="nc-location-share" ariaLabel="Copy location link" tooltip="Copy location link" disabled={ !ref } onClick={ () => { void copyLocation(); } }>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 13a4 4 0 0 0 6 1l4-4a4 4 0 0 0-6-6l-2 2m2 5a4 4 0 0 0-6-1l-4 4a4 4 0 0 0 6 6l2-2"/></svg>
         </IconButton> }
       </div>
@@ -48,7 +48,7 @@ export default function VayuLokLocationActions( { place, mode, enabled, showShar
         .nc-location-title{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%}
         .nc-location-copy,.nc-location-detail{min-width:0;max-width:100%;overflow-wrap:anywhere}
         .nc-location-detail{margin-top:0}
-        .nc-location-share{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px} :global([data-wcs="components-vayuloklocationactions"].nc-location-share){flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px}
+        .nc-location-share{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px} :global([data-wcs="components-nanoclimatelocationactions"].nc-location-share){flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px}
         input:focus-visible{outline:2px solid var(--public-brand-green);outline-offset:-2px}
         svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
         .nc-location-notice,.nc-manual-link{grid-column:1/-1;font-size:var(--public-meta-size);line-height:1.45;overflow-wrap:anywhere;min-width:0;margin:4px 0 0}

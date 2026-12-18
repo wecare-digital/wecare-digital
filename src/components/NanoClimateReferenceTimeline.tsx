@@ -3,9 +3,9 @@ import { PublicProgressIndicator } from './PublicProgress';
 import { PublicSegmentedControl } from './PublicSelectionControls';
 import Select from './ui/Select';
 import Table from './ui/Table';
-import VayuLokForecastRail from './VayuLokForecastRail';
-import VayuLokTimeSlider from './VayuLokTimeSlider';
-import { summarizeTimelineValues } from './VayuLokLive.helpers';
+import NanoClimateForecastRail from './NanoClimateForecastRail';
+import NanoClimateTimeSlider from './NanoClimateTimeSlider';
+import { summarizeTimelineValues } from './NanoClimateLive.helpers';
 
 export type ReferenceMetric = { key: string; label: string; unit?: string; searchText?: string };
 export type ReferenceDetail = { label: string; value: string };
@@ -56,7 +56,7 @@ export function ReferenceForecast( { daily = false, period, metrics, metricKey, 
     { cards.length > 0 ? <>
       <div className="nc-v13-forecast-layout">
         <article className="nc-v13-selected-forecast"><div className="nc-v13-small-heading"><AirForecastIcon />Selected forecast</div><strong data-wc-no-translate="true">{ chosen?.value }</strong><p>{ detailTitle }</p>{ condition && <span className="nc-v13-forecast-category">{ condition }</span> }{ detailActions }</article>
-        <div className="nc-v13-forecast-rail-card"><VayuLokForecastRail label={ label } selected={ index }>
+        <div className="nc-v13-forecast-rail-card"><NanoClimateForecastRail label={ label } selected={ index }>
         <div className="nc-v10-forecast-cards">{ cards.map( ( card, i ) => <button type="button" key={ card.id } aria-pressed={ i === index } onClick={ () => onSelect( i ) }>
           <span className="nc-v13-forecast-date">{ card.date ? <>{ card.date }{ ' ' }<span className="nc-v13-forecast-time">{ card.heading }</span></> : card.heading }</span>
           { card.icon || <span className="nc-v10-icon-spacer" aria-hidden="true" /> }
@@ -64,7 +64,7 @@ export function ReferenceForecast( { daily = false, period, metrics, metricKey, 
           <small className="nc-v13-forecast-note">{ card.note || '\u00a0' }</small>
           { card.progress ? <span className="nc-v10-card-progress"><PublicProgressIndicator offset={ card.progress.offset } value={ card.progress.width } /></span> : <span className="nc-v10-card-progress nc-v13-no-progress" aria-hidden="true" /> }
         </button> ) }</div>
-      </VayuLokForecastRail></div></div>
+      </NanoClimateForecastRail></div></div>
       <details className="nc-v13-forecast-more"><summary>Forecast measurements</summary><div className="nc-v10-forecast-detail">
         <div className="nc-v10-detail-heading"><h3>{ detailTitle }</h3></div>
         { detailSubtitle && <p className="nc-v10-support">{ detailSubtitle }</p> }
@@ -146,7 +146,7 @@ export function ReferenceHistory( { period, metrics, metricKey, onMetricChange, 
           { series.points[safeIndex] && <circle cx={ series.points[safeIndex]!.x } cy={ series.points[safeIndex]!.y } r="6" fill="var(--public-brand-lime)" stroke="var(--public-brand-green)" strokeWidth="2" /> }
         </svg>
         <div className="nc-v10-chart-times">{ [ 0, Math.floor( ( rows.length - 1 ) / 2 ), rows.length - 1 ].map( ( i, j ) => <span key={ j }>{ formatTime( rows[i].time ) }</span> ) }</div>
-        <VayuLokTimeSlider index={ safeIndex } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( selected.time ) + ', ' + formatValue( selected.value ) } />
+        <NanoClimateTimeSlider index={ safeIndex } count={ rows.length } onSelect={ onSelect } valueText={ formatTime( selected.time ) + ', ' + formatValue( selected.value ) } />
       </div>
       <article className="nc-v13-history-summary"><div className="nc-v13-small-heading">Selected reading</div><strong className="nc-v10-chart-value" data-wc-no-translate="true">{ formatValue( selected.value ) }</strong><p className="nc-v10-support">{ formatTime( selected.time ) }</p>{ delta !== null && <p className="nc-v13-history-delta">Change from previous reading <strong data-wc-no-translate="true">{ delta > 0 ? '+' : '' }{ formatDelta( delta ) }</strong></p> }<dl className="nc-v10-history-stats">
         { circular ? <div><dt>Wind direction</dt><dd>Circular data</dd></div> : <>{ extremes.map( statistic ) }{ amount && summary.total !== null ? <div><dt>Sum of reported amounts</dt><dd>{ formatValue( summary.total ) }</dd></div> : summary.mean !== null && <div><dt>Mean of reported readings</dt><dd>{ formatValue( summary.mean ) }</dd></div> }</> }
