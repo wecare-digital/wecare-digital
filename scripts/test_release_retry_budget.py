@@ -114,6 +114,29 @@ class RetryTests(unittest.TestCase):
         self.aws.commit = "f" * 40
         self.trigger.maybe_retry(self.aws.latest)
         self.assertEqual(len(self.aws.retries), 4)
+    def test_budget_survives_utc_midnight_and_keys_carry_no_date(self):
+        import datetime as real
+        class Day2(real.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return real.datetime(2030, 1, 2, 0, 5, tzinfo=real.timezone.utc)
+        for i in range(3):
+            self.aws.commit = f"{i:040x}"
+            self.trigger.maybe_retry(self.aws.latest)
+        fake = types.SimpleNamespace(datetime=Day2, timezone=real.timezone)
+        with patch.object(self.trigger, "datetime", fake):
+            self.aws.commit = "e" * 40
+            self.trigger.maybe_retry(self.aws.latest)
+        self.assertEqual(len(self.aws.retries), 3)
+        import re
+        self.assertFalse([k for k in self.aws.counters if re.search(r"\d{4}-\d{2}-\d{2}", k)])
+    def test_circuit_alert_once_per_incident_not_per_day(self):
+        failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        for _ in range(4):
+            self._reconcile(failed)
+        self.assertEqual(len(self.aws.alerts), 1)
+        self._reconcile([{"id": "p:9", "buildStatus": "FAILED"}] + failed[:2])
+        self.assertEqual(len(self.aws.alerts), 2)
     def _reconcile(self, builds, end_job="2026-01-01T02:00:00"):
         self.aws.done = {"jobId": "7", "status": "SUCCEED", "commitId": COMMIT, "endTime": end_job}
         self.aws.builds = builds
