@@ -553,6 +553,14 @@ def record_express49_package_evidence(commit: str) -> None:
     log("EXPRESS49_LIVE_COMPARISON " + json.dumps({"sourceCommit": commit, "candidateOnly": True, "functions": rows}, sort_keys=True))
 
 
+def check_catalogue_slug_parity() -> None:
+    """Read-only: every Shop slug the site renders must be priced by the live catalogue."""
+    proc = run([sys.executable, "scripts/check_live_catalogue_slug_parity.py"])
+    log(proc.stdout.strip() or proc.stderr.strip())
+    if proc.returncode != 0:
+        failures.append((proc.stdout.strip() or proc.stderr.strip() or "catalogue slug parity failed")[:500])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--commit", required=True)
@@ -566,7 +574,8 @@ def main() -> int:
     os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
     for step in (lambda: release_zip_fleet(args.dry_run), lambda: release_payment(args.dry_run),
                  lambda: release_docs_scraper(args.commit, args.dry_run), lambda: release_arogya(args.dry_run),
-                 lambda: record_express49_package_evidence(args.commit)):
+                 lambda: record_express49_package_evidence(args.commit),
+                 check_catalogue_slug_parity):
         try:
             step()
         except Exception as exc:  # noqa: BLE001 - one failed step must not hide the others
