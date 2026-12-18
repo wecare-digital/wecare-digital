@@ -81,3 +81,10 @@ Owner decisions: all products ship (G2); Dashboard shipping free, COD off, promo
 - Post-enable: checkout routes answer 401 without a session, service-prices 200, no errors in either log group.
 - Rollback: `aws lambda update-alias --function-name wecare-checkout --name live --function-version 405` and `... wecare-commerce ... 288`.
 - Open: G4, one owner-made purchase verified end to end; webhook secret rotation after the project (owner decision).
+
+## Decision: Magic Checkout OFF (18 Dec 2026)
+Owner: "if no benefit in Magic Checkout, apply normal checkout". Assessed no benefit for the current shop: address is already collected and validated before payment (Magic asks again), delivery is always free, no COD, no coupons, one item per order. Magic added failure points (PIN serviceability) without a gain.
+- `WEBSITE_MAGIC_CHECKOUT_ENABLED` and `WEBSITE_MAGIC_CHECKOUT_PRODUCT_IDS` removed from `wecare-checkout` (live 410 → 411) and `wecare-commerce` (live 293 → 294). Code unchanged; every purchase uses Standard Checkout. Release automation keeps them removed (it merges into the existing environment).
+- Do NOT roll aliases back to 405/288: those predate the legal-acceptance Decimal fix (#3551).
+- Code stays in place and dormant. To turn it back on: set the flag to `true` and the product list on both functions, publish, move `live`.
+- Shipping-info (`/razorpay-shipping-info`) and abandoned-cart (`/razorpay-abandoned-checkout`) endpoints stay deployed but unused; the Razorpay Dashboard Magic settings can be left or cleared.
