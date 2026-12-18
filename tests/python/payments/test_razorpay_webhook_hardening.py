@@ -51,33 +51,38 @@ def stores(monkeypatch):
 
 # ---- dedup fails closed -------------------------------------------------------------------
 
-def test_dedup_failure_raises_instead_of_processing(monkeypatch):
+def _failing_table(monkeypatch, *, on="put_item"):
+    """Replace the REAL dedup table client: the call raises a boto ClientError, as DynamoDB does."""
     import lambda_utils.webhook_dedup as dedup
-
-    def boom(*a, **k):
-        raise RuntimeError("dynamodb unavailable")
-
-    monkeypatch.setattr(dedup, "claim_event_lease", boom)
+    from botocore.exceptions import ClientError
+    class _Table:
+        def put_item(self, **kwargs):
+            if on == "put_item":
+                raise ClientError({"Error": {"Code": "InternalServerError", "Message": "x"}}, "PutItem")
+            raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem")
+        def get_item(self, **kwargs):
+            raise ClientError({"Error": {"Code": "InternalServerError", "Message": "x"}}, "GetItem")
+    monkeypatch.setattr(dedup, "_table", lambda: _Table())
+@pytest.mark.parametrize("on", ["put_item", "get_item"])
+def test_dedup_failure_raises_instead_of_processing(monkeypatch, on):
+    _failing_table(monkeypatch, on=on)
     with pytest.raises(RuntimeError):
         mod._claim_event("pay_T1:payment.captured", "req")
-
-
-def test_dedup_failure_answers_500_and_processes_nothing(monkeypatch, stores):
-    import lambda_utils.webhook_dedup as dedup
-
-    def boom(*a, **k):
-        raise RuntimeError("dynamodb unavailable")
-
+@pytest.mark.parametrize("on", ["put_item", "get_item"])
+def test_dedup_failure_answers_500_and_processes_nothing(monkeypatch, stores, on):
     monkeypatch.undo()  # restore the real _claim_event and signature path, then re-patch narrowly
     monkeypatch.setattr(mod, "_verify_signature", lambda body, sig: True)
-    monkeypatch.setattr(dedup, "claim_event_lease", boom)
+    _failing_table(monkeypatch, on=on)
     handled = []
     monkeypatch.setattr(mod, "_handle_payment_captured", lambda *a, **k: handled.append(1))
     resp = mod.handler(_event(_payload("payment.captured", status="captured")), None)
     assert resp["statusCode"] == 500
     assert handled == []
-
-
+def test_other_dedup_callers_still_fail_open(monkeypatch):
+    import lambda_utils.webhook_dedup as dedup
+    _failing_table(monkeypatch)
+    assert dedup.claim_event_lease("evt-1").claimed is True
+    assert dedup.claim_event("evt-1") is True
 def test_event_without_key_is_still_processed(monkeypatch):
     assert mod._claim_event("", "req") is None
 

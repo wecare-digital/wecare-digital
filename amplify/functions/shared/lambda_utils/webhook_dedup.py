@@ -125,6 +125,8 @@ LEASE_IN_PROGRESS = 'IN_PROGRESS'
 LEASE_PERMANENT = 'PERMANENT'
 
 
+class WebhookDedupUnavailable(RuntimeError):
+    """The dedup table could not be read or written. Raised only to `fail_closed` callers."""
 class LeaseClaim:
     """Result of `claim_event_lease`. `lease_expires_at` identifies the lease for a release."""
 
@@ -170,12 +172,16 @@ def claim_event_with_lease(event_id: Optional[str], source: str = 'razorpay',
 
 def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
                       lease_seconds: int = DEFAULT_LEASE_SECONDS,
-                      ttl_days: int = DEFAULT_TTL_DAYS) -> LeaseClaim:
+                      ttl_days: int = DEFAULT_TTL_DAYS,
+                      fail_closed: bool = False) -> LeaseClaim:
     """`claim_event_with_lease`, but says WHY a delivery may not process.
 
     COMPLETED and PERMANENT are true duplicates. IN_PROGRESS means an unfinished attempt holds
     the lease; a provider that retries non-2xx responses should get a non-2xx so it tries again
-    later instead of treating the event as done. Fails open to CLAIMED, like the bool form.
+    later instead of treating the event as done. Fails open to CLAIMED, like the bool form,
+    unless `fail_closed=True`: then any DynamoDB error other than the expected conditional-check
+    failure raises `WebhookDedupUnavailable` instead of reporting CLAIMED, so a caller on a
+    payment path can answer 5xx and let the provider retry rather than process unguarded.
     """
     if not event_id:
         return LeaseClaim(LEASE_CLAIMED)
@@ -199,11 +205,17 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
     except ClientError as error:
         if error.response.get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
             logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
+
                            % (source, str(error)[:160]))
-            return LeaseClaim(LEASE_CLAIMED)  # fail open
+            if fail_closed:
+                raise WebhookDedupUnavailable(type(error).__name__) from None
+            return LeaseClaim(LEASE_CLAIMED)
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
+
                        % (source, str(error)[:160]))
+        if fail_closed:
+            raise WebhookDedupUnavailable(type(error).__name__) from None
         return LeaseClaim(LEASE_CLAIMED)
 
     # Someone holds it. Salvage only an expired, uncompleted lease.
@@ -211,7 +223,10 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
         existing = _table().get_item(Key={'eventId': str(event_id)}).get('Item') or {}
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
+
                        % (source, str(error)[:160]))
+        if fail_closed:
+            raise WebhookDedupUnavailable(type(error).__name__) from None
         return LeaseClaim(LEASE_CLAIMED)
 
     if existing.get('completedAt'):
@@ -247,11 +262,17 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
             # Another delivery salvaged it first and is processing it now.
             return LeaseClaim(LEASE_IN_PROGRESS)
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
+
                        % (source, str(error)[:160]))
+        if fail_closed:
+            raise WebhookDedupUnavailable(type(error).__name__) from None
         return LeaseClaim(LEASE_CLAIMED)
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
+
                        % (source, str(error)[:160]))
+        if fail_closed:
+            raise WebhookDedupUnavailable(type(error).__name__) from None
         return LeaseClaim(LEASE_CLAIMED)
 
 

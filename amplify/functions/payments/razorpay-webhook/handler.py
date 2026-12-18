@@ -34,7 +34,7 @@ from lambda_utils import payment_status  # monotonic status, one vocabulary, ded
 from lambda_utils.privacy import mask_phone  # a full number must never reach CloudWatch
 # Module scope, matching `invoice-engine`, because `COMMERCE_KEYS_TABLE` below is resolved from
 # it. Import-safe: `order_keys` creates no client and reads no secret at import.
-from lambda_utils.ecommerce import order_keys
+from lambda_utils.ecommerce import order_keys, magic_checkout
 
 logger = get_logger(__name__)
 
@@ -357,12 +357,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # ═══════════════════════════════════════════════════════════
         # PAYMENT EVENTS
         # ═══════════════════════════════════════════════════════════
+        ack_reason = ''
         if event_type == 'payment.captured':
             _handle_payment_captured(event_data, request_id)
         elif event_type == 'payment.authorized':
-            _handle_payment_authorized(event_data, request_id)
+            ack_reason = _handle_payment_authorized(event_data, request_id) or ''
         elif event_type == 'payment.pending':
-            _handle_payment_pending(event_data, request_id)
+            ack_reason = _handle_payment_pending(event_data, request_id) or ''
         elif event_type == 'payment.failed':
             _handle_payment_failed(event_data, request_id)
 
@@ -393,6 +394,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # ═══════════════════════════════════════════════════════════
         elif event_type == 'order.paid':
             _handle_order_paid(event_data, request_id)
+        elif event_type in magic_checkout.MAGIC_ORDER_EVENTS:
+            _handle_magic_order_event(event_type, event_data, request_id)
         elif event_type == 'order.notification.delivered':
             _handle_order_notification(event_type, event_data, request_id)
         elif event_type == 'order.notification.failed':
@@ -481,7 +484,10 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # entirely means every event is reprocessed once the lease lapses.
         _complete_event(razorpay_event_id, request_id)
 
-        return _response(200, {'status': 'ok', 'event': event_type})
+        body = {'status': 'ok', 'event': event_type}
+        if ack_reason:
+            body['reason'] = ack_reason
+        return _response(200, body)
 
     except Exception as e:
         if isinstance(e, json.JSONDecodeError) and lease is None:
@@ -639,7 +645,9 @@ def _claim_event(razorpay_event_id: str, request_id: str):
         return None
     try:
         from lambda_utils.webhook_dedup import claim_event_lease
-        return claim_event_lease(razorpay_event_id, source='razorpay')
+        # fail_closed: the shared helper otherwise swallows every DynamoDB error and reports
+        # CLAIMED, which would make this except block (and the handler's 500 path) unreachable.
+        return claim_event_lease(razorpay_event_id, source='razorpay', fail_closed=True)
     except Exception as e:
         # FAIL CLOSED. This used to return None (process anyway), so a DynamoDB outage on the
         # dedup table let concurrent deliveries and replays run unguarded. Raising lands in the
@@ -1953,6 +1961,54 @@ def _lock_paid_contact(reference_id: str, outcome: Dict, request_id: str) -> boo
         except Exception:  # noqa: BLE001
             pass
         return False
+#: Quarantine category for a Magic capture whose order or payment carried charges we never asked for.
+MAGIC_UNEXPECTED_CHARGES = 'MAGIC_UNEXPECTED_CHARGES'
+#: Quarantine category when Razorpay permanently refuses to return the order of a capture.
+MAGIC_ORDER_UNREADABLE = 'MAGIC_ORDER_UNREADABLE'
+def _magic_capture_gate(payment_id: str, order_id: str, reference_id: str,
+                        request_id: str) -> tuple:
+    """Read the provider's order for a capture. Returns `(clear, customer_details)`.
+    A Magic Checkout order is recognised by Razorpay's own order entity (`line_items_total`),
+    never by the event body. For one, shipping, COD fee, coupon/promotion amounts must all be 0
+    and order amount == line_items_total == payment amount. Otherwise nothing is marked paid: the
+    capture is quarantined (the integrity-failure record the repo already uses) and
+    `magic_checkout_unexpected_charges` is logged with field names only. Standard orders pass
+    through untouched. A transient readback failure RAISES (500, Razorpay retries); a permanent
+    4xx quarantines, because a capture whose order cannot be read cannot be cleared.
+    """
+    if not order_id:
+        return True, {}
+    from lambda_utils.integrations import razorpay_verify
+    try:
+        order = razorpay_verify.order_entity(order_id)
+        if not magic_checkout.is_magic_order(order):
+            return True, {}
+        verified = razorpay_verify.payment_entity(payment_id) if payment_id else {}
+    except Exception as exc:  # noqa: BLE001
+        if getattr(exc, 'permanent', False):
+            logger.error(json.dumps({'event': 'magic_order_readback_permanent',
+                                     'alert': MAGIC_ORDER_UNREADABLE, 'paymentId': payment_id,
+                                     'providerStatus': getattr(exc, 'status', None),
+                                     'requestId': request_id}))
+            _quarantine_unverified_capture(
+                reference_id, payment_id, {'outcome': MAGIC_ORDER_UNREADABLE}, request_id)
+            return False, {}
+        raise
+    reasons = magic_checkout.unexpected_charges(order, verified)
+    if reasons:
+        logger.error(json.dumps({'event': magic_checkout.UNEXPECTED_CHARGES_EVENT,
+                                 'alert': MAGIC_UNEXPECTED_CHARGES, 'paymentId': payment_id,
+                                 'orderId': order_id, 'referenceId': reference_id or None,
+                                 'fields': reasons, 'requestId': request_id}))
+        _quarantine_unverified_capture(
+            reference_id, payment_id, {'outcome': MAGIC_UNEXPECTED_CHARGES}, request_id)
+        return False, {}
+    return True, magic_checkout.contact_details(order, verified)
+def _with_magic_customer(payment: Dict, customer: Dict) -> Dict:
+    """The verified payment entity plus the Magic contact/address, for `_store_payment_record`."""
+    if not customer:
+        return payment
+    return dict(payment, _magicCustomer=customer)
 def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool = False) -> None:
     """Handle payment.captured — the main success event. Store payment + mark invoice paid + trigger invoice.
 
@@ -2092,6 +2148,9 @@ def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool 
     # CTWA purchase attribution. (No verdict sends an ORDER_STATUS: see the block further down.)
     from lambda_utils.ecommerce import order_creation
 
+    magic_clear, magic_customer = _magic_capture_gate(payment_id, order_id, reference_id, request_id)
+    if not magic_clear:
+        return
     outcome = None
     if reference_id:
         outcome = _create_order_for_captured_payment(payment, reference_id, request_id)
@@ -2157,7 +2216,7 @@ def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool 
         # A legacy invoice row is now settled and the claim is backed by it. Record the captured
         # financial state, from the readback the legacy verifier made.
         payment = _verified_capture_entity(payment_id, reference_id, legacy_verified)
-        _store_payment_record(payment, 'captured', request_id)
+        _store_payment_record(_with_magic_customer(payment, magic_customer), 'captured', request_id)
     else:
         # Verified commerce path (ORDER_CREATED / ORDER_ALREADY_EXISTS). The authoritative order
         # already exists via reconcile; the invoice-paid write is a secondary projection. The
@@ -2170,7 +2229,7 @@ def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool 
         except Exception:
             _mark_post_capture_pending(attempt_id, reference_id, payment_id, 'ledger', request_id)
             raise
-        _store_payment_record(payment, 'captured', request_id)
+        _store_payment_record(_with_magic_customer(payment, magic_customer), 'captured', request_id)
         # The ledger now says captured, so an invoice-paid write that FAILS must not be logged
         # and forgotten: mark the attempt for the sweep and fail the delivery so it retries.
         try:
@@ -2510,8 +2569,9 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     """Authenticated readback for a non-capture payment event. The body is only a trigger.
 
     Returns the provider's own payment entity, or {} when Razorpay does not report one of
-    `expected_status` (a string or a tuple of strings; nothing is written). Raises when Razorpay cannot be reached so the delivery
-    is answered 500 and retried, exactly as `payment.failed` does.
+    `expected_status` (a string or a tuple of strings; nothing is written). Raises when Razorpay cannot be reached
+    or answers 5xx/429/401/403 so the delivery is answered 500 and retried, exactly as `payment.failed` does.
+    A PERMANENT 4xx (400/404/410/422) returns `{'_permanent': True}`: callers store nothing and acknowledge.
     """
     payment = event_data.get('payment', {}).get('entity', {})
     payment_id = str(payment.get('id') or '')
@@ -2521,6 +2581,15 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     try:
         entity = razorpay_verify.payment_entity(payment_id)
     except Exception as exc:  # noqa: BLE001 - nothing is written; Razorpay retries the 500
+        if getattr(exc, 'permanent', False):
+            # Razorpay answered 400/404/410/422: the payment does not exist for us or the request
+            # is invalid, and retrying will never change that. A 500 here is retried until
+            # Razorpay disables the webhook. Nothing is stored; acknowledge with a reason.
+            logger.error(json.dumps({'event': f'{event_name}_unverifiable_permanent',
+                                     'alert': 'PAYMENT_EVENT_UNVERIFIABLE', 'paymentId': payment_id,
+                                     'providerStatus': getattr(exc, 'status', None),
+                                     'requestId': request_id}))
+            return {'_permanent': True}
         logger.error(json.dumps({'event': f'{event_name}_unverified',
                                  'alert': 'PAYMENT_EVENT_UNVERIFIED', 'paymentId': payment_id,
                                  'error': type(exc).__name__, 'requestId': request_id}))
@@ -2537,23 +2606,31 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     return entity
 
 
-def _handle_payment_authorized(event_data: Dict, request_id: str) -> None:
+#: Ack reason for an event whose payment Razorpay permanently refuses to read back.
+PERMANENT_READBACK_REASON = 'provider_readback_permanent_4xx'
+def _handle_payment_authorized(event_data: Dict, request_id: str) -> Optional[str]:
     """Handle payment.authorized — authorized but not yet captured. Never settles anything."""
     payment_id = event_data.get('payment', {}).get('entity', {}).get('id', '')
     logger.info(json.dumps({'event': 'payment_authorized', 'paymentId': payment_id, 'requestId': request_id}))
     entity = _confirmed_provider_payment(event_data, 'authorized', 'payment_authorized', request_id)
+    if entity.get('_permanent'):
+        return PERMANENT_READBACK_REASON
     if entity:
         _store_payment_record(entity, 'authorized', request_id)
+    return None
 
 
-def _handle_payment_pending(event_data: Dict, request_id: str) -> None:
+def _handle_payment_pending(event_data: Dict, request_id: str) -> Optional[str]:
     """Handle payment.pending — UPI/bank transfer pending. Never settles anything."""
     payment_id = event_data.get('payment', {}).get('entity', {}).get('id', '')
     logger.info(json.dumps({'event': 'payment_pending', 'paymentId': payment_id, 'requestId': request_id}))
     # An in-flight UPI/bank payment is reported by Razorpay as `pending` or still `created`.
     entity = _confirmed_provider_payment(event_data, ('pending', 'created'), 'payment_pending', request_id)
+    if entity.get('_permanent'):
+        return PERMANENT_READBACK_REASON
     if entity:
         _store_payment_record(entity, 'pending', request_id)
+    return None
 
 
 def _handle_payment_failed(event_data: Dict, request_id: str) -> None:
@@ -2804,6 +2881,11 @@ def _store_payment_record(payment: Dict, status: str, request_id: str) -> None:
         'updatedAt': Decimal(str(int(_time.time()))),
         'requestId': request_id,
     }
+    # Magic Checkout contact + shipping address, from the provider's order readback only. Stored
+    # as one JSON string on the payment row (like `notes`), never logged.
+    magic_customer = payment.get('_magicCustomer')
+    if isinstance(magic_customer, dict) and magic_customer:
+        record['customerDetails'] = json.dumps(magic_customer, default=str)
 
     # The rank makes this write MONOTONIC. It used to be a bare `put_item`, which meant
     # the last delivery won whatever it said - and because a `put_item` replaces the whole
@@ -3853,6 +3935,18 @@ def _handle_order_paid(event_data: Dict, request_id: str) -> None:
     logger.info(json.dumps({'event': 'order_paid', 'orderId': order_id, 'requestId': request_id}))
 
 
+def _handle_magic_order_event(event_type: str, event_data: Dict, request_id: str) -> None:
+    """Magic Checkout order lifecycle (placed / expired / cancelled / failed). Informational.
+    Never marks anything paid and stores nothing: the body is unauthenticated evidence (the
+    signing secret is in public git history) and there is no verified payment to attach customer
+    details to. Payment and address are settled only by the verified `payment.captured` path.
+    Logs ids only: no contact, address or notes.
+    """
+    order = event_data.get('order', {}).get('entity', {}) if isinstance(event_data, dict) else {}
+    logger.info(json.dumps({'event': 'magic_order_event', 'eventType': event_type,
+                            'orderId': str(order.get('id') or '') or None,
+                            'metric': f'MagicOrder.{event_type.split(".", 1)[1]}',
+                            'requestId': request_id}))
 def _handle_order_notification(event_type: str, event_data: Dict, request_id: str) -> None:
     """Handle order notification events (delivered/failed)."""
     order = event_data.get('order', {}).get('entity', {})

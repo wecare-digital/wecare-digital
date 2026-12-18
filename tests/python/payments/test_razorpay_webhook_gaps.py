@@ -40,10 +40,15 @@ def stores(monkeypatch):
 @pytest.mark.parametrize("event_type,status", [("payment.captured", "captured"),
                                                ("payment.authorized", "authorized")])
 def test_dedup_error_answers_500_and_processes_nothing(monkeypatch, event_type, status):
+    # Mocks the real DynamoDB table client (ClientError), not the helper above it: the shared
+    # helper used to swallow this error and report "claimed", so a mock of the helper proved nothing.
     import lambda_utils.webhook_dedup as dedup
-    def boom(*a, **k):
-        raise RuntimeError("dynamodb unavailable")
-    monkeypatch.setattr(dedup, "claim_event_lease", boom)
+    from botocore.exceptions import ClientError
+    class _Table:
+        def put_item(self, **kwargs):
+            raise ClientError({"Error": {"Code": "ProvisionedThroughputExceededException",
+                                         "Message": "slow down"}}, "PutItem")
+    monkeypatch.setattr(dedup, "_table", lambda: _Table())
     monkeypatch.setattr(mod, "_verify_signature", lambda body, sig: True)
     ran = []
     monkeypatch.setattr(mod, "_log_webhook_event", lambda *a, **k: ran.append("log"))
@@ -104,6 +109,9 @@ def test_capture_with_failed_invoice_write_marks_pending_and_fails_delivery(monk
                "verifiedPayment": entity}
     stored, pending = [], []
     monkeypatch.setattr(mod, "dynamodb", _Dynamo())
+    # A standard (non-Magic) order: the Magic charge gate reads the order and lets it through.
+    monkeypatch.setattr(razorpay_verify, "order_entity",
+                        lambda oid: {"id": oid, "amount": 5000, "currency": "INR"})
     monkeypatch.setattr(mod, "_create_order_for_captured_payment", lambda *a, **k: outcome)
     monkeypatch.setattr(mod, "_verified_capture_entity", lambda *a, **k: entity)
     monkeypatch.setattr(mod, "_store_payment_record", lambda e, s, r: stored.append(s))

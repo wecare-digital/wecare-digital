@@ -72,7 +72,21 @@ class RazorpayUnavailable(RuntimeError):
 
     Distinct from "not paid", and the distinction is the whole point: an unreachable provider means
     we do not know, and not knowing must never create an order.
+
+    `status` is the HTTP status when Razorpay answered with an error, else None (transport
+    failure, bad credentials, unexpected entity). `permanent` is True only for a 4xx that retrying
+    cannot fix (the entity does not exist or the request is invalid). 401/403/408/425/429 and
+    every 5xx stay transient: they are our configuration, rate limiting or Razorpay's outage.
     """
+    PERMANENT_STATUSES = frozenset({400, 404, 410, 422})
+
+    def __init__(self, message: str = "", status: Optional[int] = None):
+        super().__init__(message)
+        self.status = status
+
+    @property
+    def permanent(self) -> bool:
+        return self.status in self.PERMANENT_STATUSES
 
 
 def _client():
@@ -108,7 +122,7 @@ def _get(path: str) -> Dict:
     except urllib.error.HTTPError as exc:
         # Status only. The request carried basic auth and Razorpay's error bodies echo request
         # context, so neither belongs in a log or an exception message.
-        raise RazorpayUnavailable(f"Razorpay returned HTTP {exc.code}") from None
+        raise RazorpayUnavailable(f"Razorpay returned HTTP {exc.code}", status=exc.code) from None
     except urllib.error.URLError:
         raise RazorpayUnavailable("Razorpay unreachable") from None
 
@@ -248,6 +262,10 @@ def payment_entity(payment_id: str) -> Dict:
     return _entity("/payments", payment_id)
 
 
+def order_entity(order_id: str) -> Dict:
+    """`GET /orders/{id}`: for a Magic Checkout order also `line_items_total`, `shipping_fee`,
+    `cod_fee`, `promotions` and `customer_details`, as Razorpay records them."""
+    return _entity("/orders", order_id)
 def refund_entity(refund_id: str) -> Dict:
     """`GET /refunds/{id}`: status, amount and payment_id as Razorpay records them."""
     return _entity("/refunds", refund_id)
@@ -324,6 +342,7 @@ __all__ = [
     "payment_is_captured",
     "payment_capture_details",
     "payment_entity",
+    "order_entity",
     "refund_entity",
     "payment_link_entity",
     "dispute_entity",

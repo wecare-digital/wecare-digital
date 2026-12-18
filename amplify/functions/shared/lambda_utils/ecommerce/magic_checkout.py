@@ -125,3 +125,79 @@ class MagicOrderCreator:
         self.variant = VARIANT_MAGIC
         logger.info(json.dumps({"event": "magic_checkout_order_created", "receipt": receipt[:40]}))
         return order
+#: Order-level amounts Razorpay Magic Checkout can add on top of the reviewed total. Our order
+#: never asks for any of them, so each must read back as zero.
+CHARGE_FIELDS = ("shipping_fee", "cod_fee", "coupon_discount", "discount", "promotion_discount")
+#: Magic order lifecycle webhooks. Informational only: none of them is evidence of payment.
+MAGIC_ORDER_EVENTS = frozenset({"order.placed", "order.expired", "order.cancelled",
+                                "order.failed"})
+_ADDRESS_FIELDS = ("name", "line1", "line2", "city", "state", "zipcode", "zip", "country",
+                   "landmark", "tag", "contact")
+_ADDRESS_MAX = 200
+UNEXPECTED_CHARGES_EVENT = "magic_checkout_unexpected_charges"
+def is_magic_order(order: Any) -> bool:
+    """True when the provider's order entity is a Magic Checkout order (carries line_items_total)."""
+    return isinstance(order, dict) and order.get("line_items_total") is not None
+def _paise(value: Any) -> Optional[int]:
+    """Integer paise, treating a missing value as 0 and anything unreadable as None."""
+    if value is None or value == "":
+        return 0
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        return int(value) if value == int(value) else None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+def unexpected_charges(order: Any, payment: Any) -> List[str]:
+    """Reasons a Magic order or payment differs from the single reviewed line; [] when clean.
+    Reads Razorpay's own entities, never the webhook body. Checks that shipping, COD fee and any
+    coupon/discount amount are zero, that no promotion is applied, and that the order amount,
+    `line_items_total` and the payment amount are the same number. Names fields only, never
+    values or customer data, so the result is safe to log. A non-Magic order returns [].
+    """
+    if not is_magic_order(order):
+        return []
+    payment = payment if isinstance(payment, dict) else {}
+    reasons: List[str] = []
+    for source, entity in (("order", order), ("payment", payment)):
+        for field in CHARGE_FIELDS:
+            value = _paise(entity.get(field))
+            if value is None or value != 0:
+                reasons.append(f"{source}.{field}")
+        promotions = entity.get("promotions")
+        if promotions not in (None, "", [], {}):
+            reasons.append(f"{source}.promotions")
+        if entity.get("coupon_code"):
+            reasons.append(f"{source}.coupon_code")
+    total = _paise(order.get("line_items_total"))
+    amounts = (("order.amount", _paise(order.get("amount"))),
+               ("payment.amount", _paise(payment.get("amount"))))
+    for label, amount in amounts:
+        if total is None or amount is None or amount != total:
+            reasons.append(f"{label}!=line_items_total")
+    return reasons
+def _clean(value: Any) -> str:
+    return " ".join(str(value).split())[:_ADDRESS_MAX] if value not in (None, "") else ""
+def contact_details(order: Any, payment: Any = None) -> Dict[str, Any]:
+    """The customer contact and shipping address Magic collected, trimmed to a fixed field set.
+    Source is the provider's order entity (`customer_details`) with the payment's `contact` and
+    `email` as fallback. Returns only non-empty strings, each capped in length; {} when there is
+    nothing. Callers store it, they must not log it.
+    """
+    details = order.get("customer_details") if isinstance(order, dict) else None
+    details = details if isinstance(details, dict) else {}
+    payment = payment if isinstance(payment, dict) else {}
+    out: Dict[str, Any] = {}
+    for key, fallback in (("name", ""), ("email", payment.get("email")),
+                          ("contact", payment.get("contact"))):
+        value = _clean(details.get(key) or fallback)
+        if value:
+            out[key] = value
+    address = details.get("shipping_address")
+    if isinstance(address, dict):
+        kept = {f: _clean(address.get(f)) for f in _ADDRESS_FIELDS if _clean(address.get(f))}
+        if kept:
+            out["shippingAddress"] = kept
+    return out
