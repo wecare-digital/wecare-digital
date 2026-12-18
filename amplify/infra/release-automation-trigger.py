@@ -7,7 +7,14 @@ verbatim as ZipFile code in release-automation.json; change both together.
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
 - CodeBuild release or docs-image build FAILED/FAULT/TIMED_OUT -> one alarm email,
   so a build that dies before auto_release.py can report is still noticed.
+- Reconcile (every 15 minutes) -> start a release only when the newest SUCCEED Amplify
+  job finished after the last SUCCEEDED release build, nothing is running, and the
+  circuit breaker is closed. This recovers events that were dropped or lost.
+- Failure budget: at most MAX_ATTEMPTS automatic attempts per failure fingerprint per
+  UTC day, whatever the commit. A new commit does not reset an identical failure.
 """
+import datetime
+import hashlib
 import os
 import re
 
@@ -22,6 +29,7 @@ TRANSIENT = ("service unavailable", "internalfailure", "internal server error",
              "rate exceeded", "infrastructure failure")
 DETERMINISTIC = ("assertionerror", "release contract", "compilation", "type error",
                  "syntaxerror", "exit code", "command failed", "npm err", "test failed")
+MAX_ATTEMPTS = 3
 TOPIC = os.environ["TOPIC_ARN"]
 amplify = boto3.client("amplify")
 codebuild = boto3.client("codebuild")
@@ -49,9 +57,66 @@ def start_release(reason):
         # build reads the newest successful Amplify job when it starts work.
         print("a release build is already queued; it will pick up the newest commit")
         return
-    build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
-        {"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}])["build"]
+    try:
+        build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
+            {"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}])["build"]
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "AccountLimitExceededException":
+            # The project runs one build at a time. The 15-minute reconcile starts
+            # the release again if this event is not covered by the running build.
+            print("release build limit reached; reconcile will cover", reason)
+            return
+        raise
     print("started", build["id"], reason)
+def fingerprint(text):
+    """Stable id of a failure class: the sorted transient markers found in the text."""
+    hits = sorted(word for word in TRANSIENT if word in text)
+    return hashlib.sha256("|".join(hits).encode()).hexdigest()[:16]
+def budget(fp, purpose, commit, limit=MAX_ATTEMPTS):
+    """Atomic attempt counter per failure fingerprint and UTC day, across commits."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    try:
+        ledger.update_item(
+            TableName=RETRY_TABLE,
+            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{now:%Y-%m-%d}/{purpose}"}},
+            UpdateExpression="ADD attempts :one SET lastSha = :sha, lastAt = :at",
+            ConditionExpression="attribute_not_exists(attempts) OR attempts < :max",
+            ExpressionAttributeValues={":one": {"N": "1"}, ":max": {"N": str(limit)},
+                                       ":sha": {"S": str(commit)}, ":at": {"S": now.isoformat()}},
+        )
+        return True
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            return False
+        raise
+def reconcile():
+    jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
+    done = next((j for j in jobs if j.get("status") == "SUCCEED"), None)
+    if not done:
+        print("no successful Amplify job to reconcile")
+        return
+    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
+    builds = codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
+    if any(b["buildStatus"] == "IN_PROGRESS" for b in builds):
+        print("a release build is running; nothing to reconcile")
+        return
+    if len(builds) >= 3 and all(b["buildStatus"] != "SUCCEEDED" for b in builds[:3]):
+        if budget("circuit-open", "alert", done.get("commitId", ""), limit=1):
+            sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
+                        Message="The last three release builds did not succeed. Automatic "
+                                "reconcile is paused until a release build succeeds.\n"
+                                f"https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/{PROJECT}")
+        print("circuit open; reconcile paused")
+        return
+    covered = [b["endTime"] for b in builds if b["buildStatus"] == "SUCCEEDED" and b.get("endTime")]
+    if covered and done.get("endTime") and max(covered) >= done["endTime"]:
+        print("newest successful Amplify job is already released")
+        return
+    job_id = str(done.get("jobId"))
+    if not budget(f"reconcile-{job_id}", "start", done.get("commitId", "")):
+        print("reconcile budget exhausted for job", job_id)
+        return
+    start_release(f"reconcile job {job_id}")
 
 
 def claim(commit, purpose, job_id):
@@ -100,6 +165,7 @@ def maybe_retry(job_id):
         return
     reasons = " ".join((step.get("statusReason") or "") for step in job.get("steps", [])).lower()
     eligible = any(word in reasons for word in TRANSIENT) and not any(word in reasons for word in DETERMINISTIC)
+    fp = fingerprint(reasons)
     # Some GetJob responses omit jobType entirely. The durable claim, not that
     # optional field, is the authoritative retry budget.
     if not eligible:
@@ -107,6 +173,9 @@ def maybe_retry(job_id):
         return
     if not claim(commit, "retry", job_id):
         alert_amplify(commit, job_id, "Automatic retry budget already consumed.")
+        return
+    if not budget(fp, "retry", commit):
+        alert_amplify(commit, job_id, f"Failure {fp} used {MAX_ATTEMPTS} automatic attempts today; escalating.")
         return
     # Claim before the call, so timeouts, duplicate delivery, and uncertain
     # StartJob outcomes cannot start a second retry for this commit.
@@ -132,3 +201,5 @@ def handler(event, _context):
         alert_build(event.get("detail", {}))
     elif event.get("source") == "schedule":
         start_release("daily")
+    elif event.get("source") == "reconcile":
+        reconcile()
