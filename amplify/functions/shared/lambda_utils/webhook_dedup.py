@@ -128,11 +128,16 @@ LEASE_PERMANENT = 'PERMANENT'
 class LeaseClaim:
     """Result of `claim_event_lease`. `lease_expires_at` identifies the lease for a release."""
 
-    __slots__ = ('state', 'lease_expires_at')
+    __slots__ = ('state', 'lease_expires_at', 'degraded')
 
-    def __init__(self, state: str, lease_expires_at: Optional[int] = None) -> None:
+    def __init__(self, state: str, lease_expires_at: Optional[int] = None,
+                 degraded: bool = False) -> None:
         self.state = state
         self.lease_expires_at = lease_expires_at
+        # True when the dedup store could not be read or written and this CLAIMED is the
+        # fail-open default, not a real claim. `.claimed` is unchanged so bool callers keep
+        # their behaviour; a caller that can be retried (Razorpay) refuses on it instead.
+        self.degraded = degraded
 
     @property
     def claimed(self) -> bool:
@@ -200,11 +205,11 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
         if error.response.get('Error', {}).get('Code') != 'ConditionalCheckFailedException':
             logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
                            % (source, str(error)[:160]))
-            return LeaseClaim(LEASE_CLAIMED)  # fail open
+            return LeaseClaim(LEASE_CLAIMED, degraded=True)  # fail open
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
                        % (source, str(error)[:160]))
-        return LeaseClaim(LEASE_CLAIMED)
+        return LeaseClaim(LEASE_CLAIMED, degraded=True)
 
     # Someone holds it. Salvage only an expired, uncompleted lease.
     try:
@@ -212,7 +217,7 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
                        % (source, str(error)[:160]))
-        return LeaseClaim(LEASE_CLAIMED)
+        return LeaseClaim(LEASE_CLAIMED, degraded=True)
 
     if existing.get('completedAt'):
         logger.info('{"event":"webhook_duplicate_skipped","source":"%s","reason":"completed"}'
@@ -248,11 +253,11 @@ def claim_event_lease(event_id: Optional[str], source: str = 'razorpay',
             return LeaseClaim(LEASE_IN_PROGRESS)
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
                        % (source, str(error)[:160]))
-        return LeaseClaim(LEASE_CLAIMED)
+        return LeaseClaim(LEASE_CLAIMED, degraded=True)
     except Exception as error:  # noqa: BLE001
         logger.warning('{"event":"webhook_dedup_error","source":"%s","error":"%s"}'
                        % (source, str(error)[:160]))
-        return LeaseClaim(LEASE_CLAIMED)
+        return LeaseClaim(LEASE_CLAIMED, degraded=True)
 
 
 def release_event_lease(event_id: Optional[str], lease_expires_at: Optional[int]) -> bool:

@@ -339,6 +339,14 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # held by an unfinished attempt gets 409, so Razorpay keeps retrying instead of treating
         # the event as done: the holder may still be running, or may have died.
         lease = _claim_event(razorpay_event_id, request_id)
+        if lease is not None and getattr(lease, 'degraded', False):
+            # The dedup store is unavailable, so this delivery cannot be guarded against a
+            # concurrent or repeated one. Refuse with 500: Razorpay retries, nothing is lost.
+            logger.error(json.dumps({'event': 'webhook_dedup_unavailable',
+                                     'alert': 'WEBHOOK_DEDUP_UNAVAILABLE',
+                                     'razorpayEventId': razorpay_event_id,
+                                     'requestId': request_id}))
+            return _response(500, {'status': 'retry'})
         if lease is not None and not lease.claimed:
             from lambda_utils.webhook_dedup import LEASE_IN_PROGRESS
             if lease.state == LEASE_IN_PROGRESS:
@@ -633,17 +641,20 @@ def _claim_event(razorpay_event_id: str, request_id: str):
     so a crashed handler gets retried and a successful one is closed permanently. Legacy rows carry
     no lease and stay non-reclaimable, so the 271 entries already in the table are unaffected.
 
-    Still fails open, and that is safer than it used to be: order creation is now guarded by its own
-    conditional markers in `lambda_utils/ecommerce/order_keys`, so processing an event twice
-    converges on one order rather than making two."""
+    When the dedup store is unavailable this returns a `degraded` claim and the caller answers
+    500 (fail closed, Razorpay retries). Order creation is additionally guarded by its own
+    conditional markers in `lambda_utils/ecommerce/order_keys`."""
     if not razorpay_event_id:
         return None
     try:
         from lambda_utils.webhook_dedup import claim_event_lease
         return claim_event_lease(razorpay_event_id, source='razorpay')
     except Exception as e:
-        logger.warning(json.dumps({'event': 'idempotency_check_failed', 'error': str(e), 'requestId': request_id}))
-        return None  # Fail open on check errors — better to process twice than miss
+        logger.warning(json.dumps({'event': 'idempotency_check_failed', 'error': type(e).__name__, 'requestId': request_id}))
+        # Fail CLOSED: the caller answers 500 and Razorpay retries, so nothing is missed and
+        # nothing is processed unguarded.
+        from lambda_utils.webhook_dedup import LEASE_CLAIMED, LeaseClaim
+        return LeaseClaim(LEASE_CLAIMED, degraded=True)
 
 
 def _release_event(razorpay_event_id: str, lease: Any, request_id: str) -> None:
@@ -2493,12 +2504,49 @@ def _resolve_originating_phone(reference_id: str, invoice_item: Dict = None) -> 
 # Verified capture is followed by approved payment-status and paid-invoice templates.
 
 
+#: Razorpay payment statuses at or past authorisation. A `payment.pending` event never records
+#: over one of these, and `payment.authorized` records only an `authorized` provider status.
+_PAST_PENDING_STATUSES = frozenset({'authorized', 'captured', 'refunded', 'failed'})
+
+
+def _confirmed_payment_entity(payment: Dict, event_name: str, accept, request_id: str):
+    """Razorpay's own record for a non-capture event, or None when it no longer applies.
+
+    The webhook body is a trigger, exactly as for `payment.failed`: the stored record is the one
+    `GET /payments/{id}` returns. Unreachable Razorpay writes nothing and raises (500, retried).
+    A provider status the event does not describe (a late `pending` after capture) writes
+    nothing, so an out-of-order delivery can never overwrite a later state.
+    """
+    payment_id = str(payment.get('id', '') or '')
+    if not payment_id:
+        return None
+    from lambda_utils.integrations import razorpay_verify
+    try:
+        entity = razorpay_verify.payment_entity(payment_id)
+    except Exception as exc:  # noqa: BLE001 - nothing is written; Razorpay retries the 500
+        logger.error(json.dumps({'event': f'{event_name}_unverified',
+                                 'alert': 'PAYMENT_EVENT_UNVERIFIED', 'paymentId': payment_id,
+                                 'error': type(exc).__name__, 'requestId': request_id}))
+        raise RuntimeError(f'{event_name} could not be confirmed with Razorpay') from None
+    if not isinstance(entity, dict):
+        entity = {}
+    provider_status = str(entity.get('status') or '')
+    if str(entity.get('id') or '') != payment_id or not accept(provider_status):
+        logger.info(json.dumps({'event': f'{event_name}_superseded', 'paymentId': payment_id,
+                                'providerStatus': provider_status, 'requestId': request_id}))
+        return None
+    return entity
+
+
 def _handle_payment_authorized(event_data: Dict, request_id: str) -> None:
     """Handle payment.authorized — payment authorized but not yet captured."""
     payment = event_data.get('payment', {}).get('entity', {})
     payment_id = payment.get('id', '')
     logger.info(json.dumps({'event': 'payment_authorized', 'paymentId': payment_id, 'requestId': request_id}))
-    _store_payment_record(payment, 'authorized', request_id)
+    entity = _confirmed_payment_entity(payment, 'payment_authorized',
+                                       lambda status: status == 'authorized', request_id)
+    if entity is not None:
+        _store_payment_record(entity, 'authorized', request_id)
 
 
 def _handle_payment_pending(event_data: Dict, request_id: str) -> None:
@@ -2506,7 +2554,11 @@ def _handle_payment_pending(event_data: Dict, request_id: str) -> None:
     payment = event_data.get('payment', {}).get('entity', {})
     payment_id = payment.get('id', '')
     logger.info(json.dumps({'event': 'payment_pending', 'paymentId': payment_id, 'requestId': request_id}))
-    _store_payment_record(payment, 'pending', request_id)
+    entity = _confirmed_payment_entity(payment, 'payment_pending',
+                                       lambda status: bool(status) and status not in _PAST_PENDING_STATUSES,
+                                       request_id)
+    if entity is not None:
+        _store_payment_record(entity, 'pending', request_id)
 
 
 def _handle_payment_failed(event_data: Dict, request_id: str) -> None:

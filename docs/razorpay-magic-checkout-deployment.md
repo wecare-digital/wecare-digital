@@ -1,6 +1,6 @@
 # Razorpay Magic Checkout: deployment report
 
-Status: **code deployed with the flag OFF. Live enablement BLOCKED by gate G1 (and G2/G3 need owner input).** No secret values appear in this document.
+Status: **code deployed with the flag OFF** (#3544, live wecare-checkout v404 / wecare-commerce v287 contain it). G1 is an owner-accepted, time-boxed risk (rotation after the project). Live enablement waits on owner inputs G2-G4. No secret values appear in this document.
 
 ## Summary
 - Website cart prepare can create a Razorpay Magic Checkout order (`line_items_total` + `line_items`, per https://razorpay.com/docs/payments/magic-checkout/web/) and tell the browser to pass `one_click_checkout: true`.
@@ -35,15 +35,15 @@ Live acceptance probe (non-chargeable): one unpaid ₹1 live order with Magic `l
 
 ## Security validation
 - Prices never come from the browser; Magic line validated locally before any request; mismatch → Standard, nothing sent.
-- **G1 FAIL (release blocker):** the active `wecare/razorpay-webhook` signing secret equals a value committed to public git history (commits `92097f8c7`, `8f4329dd1`, `385efe84f`, `fb838fb18`, Jan-Feb 2026); never rotated (last changed 2026-10-01). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
+- **G1 owner-accepted risk (18 Dec 2026), rotate after project completion:** the active `wecare/razorpay-webhook` signing secret equals a value committed to public git history (commits `92097f8c7`, `8f4329dd1`, `385efe84f`, `fb838fb18`, Jan-Feb 2026); never rotated (last changed 2026-10-01). Compensating control: the webhook re-verifies captures with the Razorpay API. Rotation must be coordinated (Razorpay Dashboard + Secrets Manager); not done automatically.
 - API key pair: no history match found.
-- Webhook dedup observations (not changed in this release): fail-open claim on DynamoDB error; `payment.authorized`/`payment.pending` stored without API readback; some post-capture steps log-and-continue. See `/tmp/mc-audit/security.md` in the audit session.
+- Webhook hardening (follow-up PR): the dedup claim now fails CLOSED for the Razorpay webhook (`LeaseClaim.degraded` → HTTP 500, Razorpay retries; bool-form callers unchanged). `payment.authorized` / `payment.pending` now store Razorpay's own `GET /payments/{id}` record and write nothing when the provider status has moved on (a late `pending` can no longer overwrite a captured payment); unreachable Razorpay → 500. Post-capture log-and-continue steps were reviewed and left: they cover analytics and contact lookups only; settlement steps already re-raise. Tests: `tests/python/payments/test_razorpay_webhook_hardening.py` (21, of which 18 fail on the previous code).
 - Deployment ran through release automation (role `wecare-release-automation-build`), not personal credentials.
 
 ## Live enablement gates
 | Gate | State |
 |---|---|
-| G1 webhook secret rotated | **open, blocker** |
+| G1 webhook secret rotated | owner-accepted risk; rotate after project (Dashboard + Secrets Manager together) |
 | G2 owner lists physically shipped product ids (candidates: Partner Merchandise, Partner Kiosk) | open |
 | G3 Dashboard: shipping free/none, COD off, promotion URLs empty, auto-fetch coupons off | open (owner) |
 | G4 one owner-authorised purchase verified end to end | open |
