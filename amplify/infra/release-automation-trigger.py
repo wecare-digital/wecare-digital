@@ -52,14 +52,28 @@ def alert_build(detail):
     print("alerted", project, status, build_id)
 
 
+def recent_builds():
+    """Five newest release builds, newest first. BatchGetBuilds does not promise to keep
+    the request order, so rebuild it from the ListBuildsForProject IDs. A missing record
+    fails closed: incomplete history must never permit an automatic launch."""
+    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
+    if not ids:
+        return []
+    records = {b["id"]: b for b in codebuild.batch_get_builds(ids=ids)["builds"]}
+    if any(i not in records for i in ids):
+        raise RuntimeError("incomplete release build history; refusing automatic launch")
+    return [records[i] for i in ids]
 def circuit_open(builds, why):
     """Three newest release builds finished without success: stop every automatic start.
 
     One alert per incident (keyed by the newest build). Only a successful build,
     started by the owner, closes it."""
-    if len(builds) < 3 or any(b["buildStatus"] in ("SUCCEEDED", "IN_PROGRESS") for b in builds[:3]):
+    # A running build (for example a manual recovery) cannot close an open circuit;
+    # only a build that actually SUCCEEDED does.
+    finished = [b for b in builds if b["buildStatus"] != "IN_PROGRESS"]
+    if len(finished) < 3 or any(b["buildStatus"] == "SUCCEEDED" for b in finished[:3]):
         return False
-    if budget(f"circuit-{builds[0]['id'].split(':')[-1]}", "alert", "", limit=1):
+    if budget(f"circuit-{finished[0]['id'].split(':')[-1]}", "alert", "", limit=1):
         sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
                     Message="The last three release builds did not succeed. Automatic "
                             "release starts are paused until a release build succeeds.\n"
@@ -70,8 +84,7 @@ def circuit_open(builds, why):
 
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 def start_release(reason, commit=""):
-    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
-    builds = codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
+    builds = recent_builds()
     running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
     if running >= 2:
         # One build is releasing and one is already waiting behind it; the waiting
@@ -120,8 +133,7 @@ def reconcile():
     if not done:
         print("no successful Amplify job to reconcile")
         return
-    ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
-    builds = codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
+    builds = recent_builds()
     if any(b["buildStatus"] == "IN_PROGRESS" for b in builds):
         print("a release build is running; nothing to reconcile")
         return

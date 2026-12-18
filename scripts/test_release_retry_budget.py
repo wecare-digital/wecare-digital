@@ -204,6 +204,24 @@ class RetryTests(unittest.TestCase):
         for th in threads: th.join()
         self.assertEqual(len(self.aws.retries), 1)
         self.assertEqual(len(self.aws.alerts), 1)
+    def test_running_recovery_does_not_close_open_circuit(self):
+        failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        self.aws.builds = [{"id": "p:run", "buildStatus": "IN_PROGRESS"}] + failed
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+    def test_batch_response_order_cannot_hide_failed_history(self):
+        failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        self.aws.builds = failed + [{"id": "p:old", "buildStatus": "SUCCEEDED"}]
+        self.aws.batch_get_builds = lambda **kw: {"builds": list(reversed(self.aws.builds))}
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+    def test_incomplete_build_history_fails_closed(self):
+        self.aws.builds = [{"id": f"p:{i}", "buildStatus": "SUCCEEDED"} for i in range(3)]
+        self.aws.batch_get_builds = lambda **kw: {"builds": self.aws.builds[1:]}
+        with self.assertRaises(RuntimeError):
+            self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
     def test_build_limit_error_is_absorbed_not_raised(self):
         self.aws.start_error = "AccountLimitExceededException"
         self.trigger.handler({"source": "schedule"}, None)
