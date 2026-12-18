@@ -131,7 +131,7 @@ try {
 
 // The immutable export's loopback server does not implement Amplify rewrites.
 // Exercise hosting-level 404 and Home handoff only on the pinned live origin.
-if (!snapshot) routes.unshift(...missingPublicPaths(origin, randomUUID(), process.argv.slice(2))
+if (!snapshot) routes.unshift(...missingPublicPaths(origin, randomUUID(), ['/elsewhere/air/', ...process.argv.slice(2)])
   .map(path => ({path, name:'Missing public URL', kind:'missing'})));
 else if (process.argv.length > 2) throw new Error('Historical URL probes require live observation');
 // Isolated QA branch only: retain the complete sitemap inventory validation,
@@ -352,7 +352,7 @@ try {
         // Pin this short hosting check individually as well as the whole run.
         result.handoff.revision = await verifyQaRevision(origin);
         result.status = 'automated-pass';
-        result.notes.push('Real HTTP 404, noindex and exact browser Home handoff; no server redirect.');
+        result.notes.push(result.handoff.strictRetirement ? 'Real HTTP 404, noindex, no HTTP or browser redirect.' : 'Real HTTP 404, noindex and exact browser Home handoff; no server redirect.');
         continue;
       }
       // In the gated case hydration may replace the document before the
@@ -479,7 +479,7 @@ try {
           const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
           if (/^(?:\/atmos\/(?:mattercount|nano-climate)|\/bharat-search\/[^/]+)\/?$/.test(reachedPath) && !pricingDisclosure.test(copy)) result.failures.push('Tool or search policy must disclose applicable charges before authorisation');
           if (/\b(?:free of charge|without (?:charge|payment)|no payment is (?:required|offered|collected)|available free|free use)\b/i.test(copy)) result.failures.push('Unexpected blanket free-access policy wording');
-          if (['/elsewhere/air/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && (!/not currently available/i.test(copy) || !pricingDisclosure.test(copy))) result.failures.push('Unpublished service policy must preserve availability and prior disclosure of charges');
+          if (['/elsewhere/flight/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && (!/not currently available/i.test(copy) || !pricingDisclosure.test(copy))) result.failures.push('Unpublished service policy must preserve availability and prior disclosure of charges');
         }
       }
       if (snapshot) {
@@ -532,7 +532,7 @@ try {
         if(shop.cards.some((c,i)=>c.titleAccent!==borders[i%5]||(c.href&&(c.actionFill!==borders[i%5]||c.actionGlyph!==glyphs[i%5]))))result.failures.push('Shop heading, Open or glyph differs from its five-colour pair');
         const shownSkus=shop.cards.map(c=>c.displaySku).filter(Boolean);
         if(shop.cards.some(c=>{const expected=c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku!==expected||c.displaySku!==expected||(expected&&!/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));})||new Set(shownSkus).size!==shownSkus.length)result.failures.push('Shop visible SKU differs from registered product code or a non-product shows a fabricated reference');
-        if(shop.cards.findIndex(c=>c.href==='/elsewhere/air/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Air must immediately follow Trip');
+        if(shop.cards.findIndex(c=>c.href==='/elsewhere/flight/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Flight must immediately follow Trip');
       }
       if(route.path==='/atmos/mattercount/'){
         const links=await page.locator('.pdp-detail-tools .pdp-tool-link').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href')));

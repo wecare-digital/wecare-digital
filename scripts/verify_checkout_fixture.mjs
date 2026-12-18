@@ -1497,7 +1497,7 @@ async function verifyProductCataloguePrice() {
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='₹456.00');
       assert.equal(await action.isEnabled(),true);
-      sku='Z0E3I1WP';
+      sku='Z17MZGIL';
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
       await page.waitForFunction(()=>document.querySelector('.pbb-price')?.textContent==='Price unavailable');
       assert.equal(await action.isDisabled(),true,'Mismatched catalogue identity cannot enter checkout');

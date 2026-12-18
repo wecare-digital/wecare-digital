@@ -75,10 +75,10 @@
     "totalPayablePaise": 113710
   },
   {
-    "slug": "elsewhere-air",
-    "name": "Elsewhere · Air",
-    "sku": "EAI8M3Q7",
-    "referenceSku": "Z0E3I1WP",
+    "slug": "elsewhere-flight",
+    "name": "Elsewhere · Flight",
+    "sku": "EFL8M3Q7",
+    "referenceSku": "Z17MZGIL",
     "status": "draft",
     "fixedPresetId": null,
     "basePaise": 89900,

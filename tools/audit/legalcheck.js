@@ -159,7 +159,7 @@ function loadTs ( relative ) {
     if ( valid ) ok( `public route policy: ${route}` );
     else bad( `missing public route policy: ${route}` );
   }
-  const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/air', '/elsewhere/rail', '/elsewhere/cruise' ];
+  const draftRoutes = [ '/get-kosh', '/udyam-bids', '/niji-setu/parichay', '/niji-setu/khata', '/elsewhere/flight', '/elsewhere/rail', '/elsewhere/cruise' ];
   for ( const route of draftRoutes ) {
     const policy = productDataPolicyForRoute( route );
     if ( policy?.commerce === false && /not currently available/i.test( rowCopy( policy ) ) && /applicable charges (?:are|will be) disclosed before you authorise a purchase/i.test( rowCopy( policy ) ) ) ok( `unpublished service policy: ${route}` );

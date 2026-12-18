@@ -16,7 +16,14 @@ for(const name of ['llms.txt','llms-full.txt']){
   catch(error){if(error.code==='ENOENT')continue;throw error;}
   throw new Error('Retired discovery artifact found in export: '+name);
 }
+// The removed route must not exist as a static page or a redirect artifact.
+for(const name of ['elsewhere/air','elsewhere/air.html','shop/elsewhere-air','shop/elsewhere-air.html']){
+  try{await lstat(join(dir,name));}
+  catch(error){if(error.code==='ENOENT')continue;throw error;}
+  throw new Error('Retired Flight predecessor artifact found in export: '+name);
+}
 const xml=await readFile(join(dir,'sitemap.xml'),'utf8');
+assert.doesNotMatch(xml,/\/elsewhere\/air(?:\/|<)|\/shop\/elsewhere-air(?:\/|<)/);
 const urls=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)].map(m=>m[1].replaceAll('&amp;','&'));
 const failures=[];
 const origin='https://wecare.digital';

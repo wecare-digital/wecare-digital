@@ -25,7 +25,7 @@ for (const [route, policy] of Object.entries(policies)) {
     for (const link of row.links ?? []) assert.ok(link.label.trim() && /^(?:https:\/\/|mailto:one@wecare\.digital$|\/(?:terms|privacy)\/$)/.test(link.href), route + ': safe policy link');
   }
 }
-for (const route of ['/atmos/mattercount','/atmos/nano-climate','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
+for (const route of ['/atmos/mattercount','/atmos/nano-climate','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/auth','/contact','/privacy','/']) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
 for (const route of Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))) assert.equal(policies[route].commerce, false, route + ': no transaction placeholders');
 assert.deepEqual(policies['/relay-os'].rows.map(row => row.label), ['Third-party services'], 'Relay OS consultation only');
 assert.ok(policies['/relay-os'].commerce && policies['/shop/[slug]'].commerce && !policies['/shop/[slug]'].rows.length, 'Retain product-specific commerce policies; do not add generic catalogue licence rows');
@@ -34,14 +34,14 @@ const fixedFreeCopy = /\b(?:free of charge|without (?:charge|payment)|no payment
 for (const [route, policy] of Object.entries(policies)) assert.doesNotMatch(JSON.stringify(policy), fixedFreeCopy, route + ': no blanket free-access wording');
 for (const file of ['src/content/publicPolicyDetails.ts','src/content/productCommerce.ts']) assert.doesNotMatch(read(file), fixedFreeCopy, file + ': no legacy free-access policy copy');
 const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
-const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise','/blog','/blog/topic/[topic]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
+const offeringRoutes = ['/atmos/mattercount','/atmos/nano-climate','/aastha/panchang','/elsewhere/activities','/vault','/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise','/blog','/blog/topic/[topic]','/post/[slug]',...Object.keys(policies).filter(route => route.startsWith('/bharat-search/'))];
 for (const route of offeringRoutes) assert.match(policies[route].rows.map(row => row.text).join(' '), pricingDisclosure, route + ': disclose charges before authorisation');
-for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/air','/elsewhere/rail','/elsewhere/cruise']) assert.match(policies[route].rows.map(row => row.text).join(' '), /not currently available/i, route + ': preserve unavailable service status');
+for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/parichay','/elsewhere/flight','/elsewhere/rail','/elsewhere/cruise']) assert.match(policies[route].rows.map(row => row.text).join(' '), /not currently available/i, route + ': preserve unavailable service status');
 assert.match(policies['/elsewhere/arogya-yatra'].rows[0].text, /does not confirm a hospital appointment or authorise a payment/i, 'Appointment enquiry does not authorise a charge');
 
 const ui = read('src/components/public/PolicyDetails.tsx');
 assert.ok(ui.includes('productDataPolicyForRoute(pathname, productSlug)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
-assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and redirect-only 404 exception');
+assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and error-document 404 exception');
 for (const [slug, route] of Object.entries(shopPolicyRoutes)) {
   assert.ok(policies[route]?.commerce, slug + ': canonical paid product policy');
   assert.deepEqual(policyForPublicPath('/shop/' + slug + '/'), policies[route]);

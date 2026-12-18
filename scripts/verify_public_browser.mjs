@@ -719,7 +719,7 @@ try {
             assert.ok(cards.every(c=>{const expected=c.displaySku&&c.sku&&c.sku.length!==8?c.displaySku:c.sku||shopDraftSkus.get(c.slug)||null;return c.visibleSku===expected&&c.displaySku===expected&&(!expected||/^[A-Y0-9][A-Z0-9]{7}$/.test(expected));}),name+': every visible SKU is a real registered code, and non-products show none');
             const shownSkus=cards.map(c=>c.displaySku).filter(Boolean);
             assert.equal(new Set(shownSkus).size,shownSkus.length,name+': registered card display codes unique');
-            assert.equal(cards.findIndex(c=>c.href==='/elsewhere/air/'),cards.findIndex(c=>c.href==='/elsewhere/trip/')+1,name+': Air immediately follows Trip');
+            assert.equal(cards.findIndex(c=>c.href==='/elsewhere/flight/'),cards.findIndex(c=>c.href==='/elsewhere/trip/')+1,name+': Flight immediately follows Trip');
             const pricedCards=cards.filter(c=>!c.discovery);
             assert.ok(pricedCards.every(c=>c.sku&&c.displaySku&&/^[A-Y0-9][A-Z0-9]{7}$/.test(c.displaySku)),name+': commerce SKU identity remains available for search');
             assert.equal(new Set(pricedCards.map(c=>c.sku)).size,pricedCards.length,name+': catalogue SKUs are unique');

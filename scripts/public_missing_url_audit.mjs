@@ -5,6 +5,10 @@ import {homeHandoffMatches} from './public_acceptance_contracts.mjs';
  * local static server proves Amplify's HTTP 404 behavior. The caller installs
  * a browser request guard and pins the production revision.
  */
+export function isStrictRetiredPath(path, origin) {
+  return new URL(path, origin).pathname.replace(/\/+$/,'') === '/elsewhere/air';
+}
+
 export async function verifyMissingHome({page, context, origin, path}) {
   const target = new URL(path, origin).href;
   assert.equal(new URL(target).origin, origin.origin);
@@ -17,6 +21,21 @@ export async function verifyMissingHome({page, context, origin, path}) {
     assert.ok(tags.some(tag => /\bname=["']robots["']/i.test(tag) &&
       /\bcontent=["']noindex,\s*follow["']/i.test(tag)), path + ': 404 noindex missing');
   } finally { await raw.dispose(); }
+  if (isStrictRetiredPath(path, origin)) {
+    const head = await context.request.head(target, {maxRedirects:0, timeout:15000});
+    try {
+      assert.equal(head.status(),404,path + ': preserve HEAD 404');
+      assert.ok(!head.headers().location,path + ': no HEAD redirect');
+    } finally { await head.dispose(); }
+    const response = await page.goto(target, {waitUntil:'load',timeout:30000});
+    assert.equal(response?.status(),404,path + ': browser HTTP 404');
+    await page.getByRole('heading',{name:'Page not found',exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(()=>window.next?.router?.isReady===true,{},{timeout:10000});
+    // Observe after hydration, when the generic 404-to-Home effect would run.
+    await page.waitForTimeout(1000);
+    assert.equal(page.url(),target,path + ': must not navigate after hydration');
+    return {http:404,noindex:true,final:page.url(),strictRetirement:true};
+  }
   await Promise.all([
     page.waitForURL(url => homeHandoffMatches(url, origin), {waitUntil:'domcontentloaded', timeout:30000}),
     page.goto(target, {waitUntil:'commit', timeout:30000}).catch(error => {

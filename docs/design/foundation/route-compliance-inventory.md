@@ -31,7 +31,7 @@ Scope: every public route under `src/pages` (Workspace `/ws` and `/workspace` ro
 | `/niji-setu/khata`, `/niji-setu/parichay` | Shared tail | None |
 | `/udyam-bids`, `/get-kosh` | Shared tail | None |
 | `/elsewhere/arogya-yatra`, `/elsewhere/visa`, `/elsewhere/trip` | Embedded | Appointment form and policy column share the 720px measure, including the parent grid; existing knowledge rail remains. Travel conversation uses the wider shared unboxed surface. Map/time widgets retain their roles |
-| `/elsewhere/activities`, `/elsewhere/air`, `/elsewhere/cruise`, `/elsewhere/rail` | Shared tail | None |
+| `/elsewhere/activities`, `/elsewhere/flight`, `/elsewhere/cruise`, `/elsewhere/rail` | Shared tail | None |
 | `/atmos/mattercount`, `/atmos/mattercount/*` (four Green Ledger tools) | Shared tail | Green Ledger forms use `ActionDisclosure` for help and the shared unboxed outer surface at their existing full-content measure |
 | `/atmos/nano-climate` | Shared tail | Inputs follow the form role (18px phones); data-dense measure typography is local. Approved: the first two V6 actions are icon-only Swap buttons (`data-wc-action="icon"`) that inherit the 22px body size (20px at 1280px) but render no text, so the CTA role does not apply; the first text action (Policy details) measures 18px at 390px and 17px at 1280px |
 | `/blog`, `/blog/page/[page]`, `/blog/topic/[topic]`, `/blog/topic/[topic]/page/[page]`, `/post/[slug]` | Shared tail (blog policy copy) | Search field uses public search skin |
