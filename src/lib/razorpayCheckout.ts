@@ -1,5 +1,7 @@
 /** One browser SDK loader for customer website payments. */
 const RAZORPAY_SDK = 'https://checkout.razorpay.com/v1/checkout.js';
+/** Magic Checkout has its own script (one_click_checkout is ignored by checkout.js). */
+const RAZORPAY_MAGIC_SDK = 'https://checkout.razorpay.com/v1/magic-checkout.js';
 
 // Match the existing 15-minute native customer checkout window. This limits
 // the browser session, NOT the provider order's lifetime. A failed/dismissed
@@ -31,6 +33,8 @@ type RazorpayOptions = {
   retry: { enabled: boolean };
   /** Razorpay Magic Checkout. Set only via `magicCheckoutOptions` from the server verdict. */
   one_click_checkout?: boolean;
+  /** Magic Checkout coupon widget. We never offer coupons, so it is always sent as false. */
+  show_coupons?: boolean;
   handler: ( result: RazorpaySuccess ) => void | Promise<void>;
   modal?: { ondismiss?: () => void };
 };
@@ -48,8 +52,8 @@ declare global {
 /** Magic Checkout options from the SERVER's prepare response. The browser never decides: only
  * the exact string 'magic' (sent when the server created a Magic order) opts in; anything else,
  * including absent, keeps Standard Checkout. */
-export function magicCheckoutOptions ( checkoutVariant: unknown ): { one_click_checkout?: true } {
-  return checkoutVariant === 'magic' ? { one_click_checkout: true } : {};
+export function magicCheckoutOptions ( checkoutVariant: unknown ): { one_click_checkout?: true; show_coupons?: false } {
+  return checkoutVariant === 'magic' ? { one_click_checkout: true, show_coupons: false } : {};
 }
 /** Expire only the failed browser session. Never infer provider-order
  * cancellation, clear an attempt, release its slot or discard a late capture. */
@@ -79,13 +83,39 @@ export function clearFailedPaymentWindow ( attempt: string ): void {
   try { if ( failedPaymentWindow( attempt ) ) window.sessionStorage.removeItem( FAILED_WINDOW_KEY ); } catch { /* Presentation only. */ }
 }
 
-let razorpaySdkPromise: Promise<boolean> | null = null;
-export function loadRazorpaySdk (): Promise<boolean> {
+type SdkKind = 'standard' | 'magic';
+const SDK_SRC: Record<SdkKind, string> = { standard: RAZORPAY_SDK, magic: RAZORPAY_MAGIC_SDK };
+const sdkPromises: Partial<Record<SdkKind, Promise<boolean>>> = {};
+/** Which script defined `window.Razorpay` last. Both scripts define it, so the global alone cannot
+ * say whether the Magic build is present. */
+let loadedSdk: SdkKind | null = null;
+/** Loads the browser SDK. Pass the server's `checkoutVariant`: only the exact string 'magic'
+ * loads magic-checkout.js; anything else keeps checkout.js. Each caller gets exactly the build it
+ * asked for: a Standard caller after a Magic payment reloads checkout.js, because
+ * magic-checkout.js would treat its options differently. If magic-checkout.js cannot load, this
+ * falls back to checkout.js; read `loadedRazorpaySdk()` to open the order with matching options. */
+export function loadRazorpaySdk ( checkoutVariant?: unknown ): Promise<boolean> {
+  const kind: SdkKind = checkoutVariant === 'magic' ? 'magic' : 'standard';
+  if ( kind === 'magic' ) {
+    return loadSdk( 'magic' ).then( ready => ready || loadSdk( 'standard' ) );
+  }
+  return loadSdk( 'standard' );
+}
+/** The build that defined `window.Razorpay` last, or null before any load. */
+export function loadedRazorpaySdk (): SdkKind | null {
+  return loadedSdk;
+}
+function loadSdk ( kind: SdkKind ): Promise<boolean> {
   if ( typeof window === 'undefined' ) return Promise.resolve( false );
-  if ( window.Razorpay ) return Promise.resolve( true );
-  if ( razorpaySdkPromise ) return razorpaySdkPromise;
-  razorpaySdkPromise = new Promise<boolean>( resolve => {
-    const existing = document.querySelector<HTMLScriptElement>( `script[src="${ RAZORPAY_SDK }"]` );
+  if ( window.Razorpay && loadedSdk === kind ) return Promise.resolve( true );
+  const pending = sdkPromises[ kind ];
+  if ( pending ) return pending;
+  const src = SDK_SRC[ kind ];
+  const promise = new Promise<boolean>( resolve => {
+    let existing = document.querySelector<HTMLScriptElement>( `script[src="${ src }"]` );
+    // A tag we already ran will not fire 'load' again, and the other build replaced the global.
+    // Drop it and add a fresh tag so the script executes again.
+    if ( existing && loadedSdk !== null ) { existing.remove(); existing = null; }
     const script = existing || document.createElement( 'script' );
     let done = false;
     const finish = ( ready: boolean ) => {
@@ -94,7 +124,8 @@ export function loadRazorpaySdk (): Promise<boolean> {
       window.clearTimeout( timer );
       script.removeEventListener( 'load', loaded );
       script.removeEventListener( 'error', failed );
-      if ( !ready ) script.remove();
+      if ( ready ) loadedSdk = kind;
+      else script.remove();
       resolve( ready );
     };
     const loaded = () => finish( Boolean( window.Razorpay ) );
@@ -103,13 +134,14 @@ export function loadRazorpaySdk (): Promise<boolean> {
     script.addEventListener( 'load', loaded, { once: true } );
     script.addEventListener( 'error', failed, { once: true } );
     if ( !existing ) {
-      script.src = RAZORPAY_SDK;
+      script.src = src;
       script.async = true;
       try { document.head.appendChild( script ); } catch { failed(); }
     }
   } ).then( ready => {
-    razorpaySdkPromise = null;
+    delete sdkPromises[ kind ];
     return ready;
   } );
-  return razorpaySdkPromise;
+  sdkPromises[ kind ] = promise;
+  return promise;
 }

@@ -212,6 +212,47 @@ class RouteAuditContract(unittest.TestCase):
         finally:
             sys.modules.pop(spec.name, None)
 
+    def test_fresh_start_keeps_unpaid_commerce_rows_and_their_contacts(self):
+        import importlib.util
+        import sys
+        from unittest.mock import Mock
+        root = Path(__file__).resolve().parents[1]
+        source = root / "amplify/functions/shared/lambda_utils/fresh_start.py"
+        spec = importlib.util.spec_from_file_location("fresh_start_keep_commerce_fixture", source)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = mod
+        try:
+            spec.loader.exec_module(mod)
+            data = {
+                "DownloadGrantsTable": [{"grantId": {"S": "grant-unpaid-1"}, "contactId": {"S": "contact-grant-fixture"}}],
+                "CartTable": [{"cartId": {"S": "cart-unpaid-1"}, "customerId": {"S": "contact-cart-fixture"}}],
+                "SecureFilesTable": [{"fileId": {"S": "file-unpaid-1"}}],
+                "ServiceRequestsTable": [{"requestId": {"S": "req-unpaid-1"}, "phone": {"S": "+91 98765 43210"}}],
+                "ContactsTable": [{"id": {"S": "contact-grant-fixture"}}, {"id": {"S": "contact-cart-fixture"}},
+                                  {"id": {"S": "contact-phone-fixture"}, "phone": {"S": "919876543210"}},
+                                  {"id": {"S": "contact-unrelated-fixture"}}],
+                "MessagesTable": [{"id": {"S": "m-grant"}, "contactId": {"S": "contact-grant-fixture"}},
+                                  {"id": {"S": "m-other"}, "contactId": {"S": "contact-unrelated-fixture"}}],
+            }
+            store = Mock()
+            store.scan.side_effect = lambda table: data.get(table[len(mod.TABLE_PREFIX):], [])
+            store.key_attrs.side_effect = lambda table: ["id"] if table.endswith(("ContactsTable", "MessagesTable")) else ["k"]
+            store.list_keys.return_value = []
+            # key attrs for commerce rows are irrelevant: they are never deleted
+            plan = mod.build_plan(store)
+            for table in mod.KEPT_COMMERCE_TABLES:
+                self.assertEqual(plan.keep_counts[table], 1, table)
+            for table in mod.COMMERCE_TABLES:
+                self.assertFalse(plan.delete_rows.get(table), table)
+            self.assertFalse(mod.plan_touches_commerce(plan))
+            deleted_contacts = {r["id"]["S"] for r in plan.delete_rows.get("ContactsTable", [])}
+            self.assertEqual(deleted_contacts, {"contact-unrelated-fixture"})
+            self.assertEqual({r["id"]["S"] for r in plan.delete_rows.get("MessagesTable", [])}, {"m-other"})
+            self.assertTrue(mod.apply_plan(store, plan).complete)
+            self.assertEqual(store.delete_item.call_count, 2)
+        finally:
+            sys.modules.pop(spec.name, None)
+
     def test_capture_acknowledgement_is_not_resolution(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "scripts/reconcile_captures.py").read_text()

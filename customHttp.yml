@@ -120,32 +120,62 @@ customHeaders:
       - key: Strict-Transport-Security
         value: max-age=31536000
 
-      # ── Content-Security-Policy, in two headers, deliberately ─────────────────
+      # ── Content-Security-Policy: ENFORCED full policy, plus a stricter Report-Only ──
       #
-      # WHY TWO. A single CSP header is all-or-nothing, and the two halves of a useful
-      # policy here have very different risk. The safe-to-enforce directives ship as
-      # `Content-Security-Policy` and take effect now; the aspirational full policy
-      # ships as `Content-Security-Policy-Report-Only`, which a browser evaluates and
-      # reports on but never blocks. That is the only responsible order on a site that
-      # takes payments.
+      # ENFORCED (promoted from Report-Only after the browser pass below): the policy that was
+      # report-only through the 2026-10 review passes. Verified in Chromium (desktop and phone)
+      # by injecting it as an enforcing header on /, /shop/, /hilos/, /orders/, /contact/,
+      # /blog/, a /post/ article, /atmos/nano-climate/ and /cart/: zero securitypolicyviolation
+      # events, and the Razorpay checkout.js + modal open produced none either.
+      # script-src still needs 'unsafe-inline' and 'unsafe-eval' because the export is static
+      # (no per-request nonce) so this is not XSS protection; it limits which ORIGINS can load
+      # script, frame, connect, image and font resources.
+      # KNOWN CONSEQUENCE: Meta Pixel's own endpoints (fh-118116076e9a4c2a96a99fbb70bea2a0.ecs.
+      # us-west-2.on.aws, vwdb33u4tj1q.cloud.run) and GA4 collection hosts are NOT allowed (see the
+      # third pass below), so enforcement now blocks those beacons in browsers where the Pixel runs.
+      # Add them when the owner confirms they are this business's endpoints.
+      # Cross-Origin-Opener-Policy and HSTS includeSubDomains are deliberately NOT added here:
+      # see the PR description (popup flows unverified; subdomain HTTPS unverified).
       #
-      # WHAT CSP CAN AND CANNOT DO HERE, stated so nobody over-credits it.
-      # next.config.js sets `output: 'export'`, so there is no server to mint a
-      # per-request nonce and Next's hydration bootstrap is an inline <script>. A
-      # `script-src` without 'unsafe-inline' would break every page, and 'unsafe-inline'
-      # defeats most of what script-src is for. So CSP here is NOT meaningful XSS
-      # protection. What it genuinely buys is the three enforced directives below.
-      #
-      # ENFORCED NOW, because none of these can break this site:
-      #   object-src 'none'       there is no <object> or <embed> anywhere in the export
-      #   base-uri 'self'         nothing sets <base>; this stops an injected one
-      #                           re-pointing every relative URL on the page
-      #   frame-ancestors 'self'  clickjacking. Overlaps X-Frame-Options: SAMEORIGIN
-      #                           above, but frame-ancestors is the modern directive and
-      #                           is the one still honoured where XFO is ignored
       - key: Content-Security-Policy
-        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-      # REPORT-ONLY, so this cannot break anything while it is being proved out.
+        value: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          https://checkout.razorpay.com https://api.razorpay.com
+          https://*.plivo.com https://www.googletagmanager.com
+          https://connect.facebook.net https://bzrcdn.openai.com
+          https://maps.googleapis.com;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+          font-src 'self' data: https://fonts.gstatic.com;
+          img-src 'self' data: blob:
+          https://img.icons8.com https://*.cloudfront.net
+          https://www.googletagmanager.com https://www.facebook.com
+          https://maps.googleapis.com https://maps.gstatic.com
+          https://connect.facebook.net;
+          connect-src 'self' https://wecare.digital
+          https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
+          https://*.execute-api.us-east-1.amazonaws.com
+          https://cognito-idp.us-east-1.amazonaws.com
+          https://cognito-identity.us-east-1.amazonaws.com
+          https://api.razorpay.com https://lumberjack.razorpay.com
+          https://*.plivo.com wss://*.plivo.com
+          https://*.cloudfront.net https://www.googletagmanager.com
+          https://www.facebook.com https://api.frankfurter.dev
+          https://maps.googleapis.com https://weather.googleapis.com
+          https://airquality.googleapis.com https://api.open-meteo.com
+          https://*.openai.com;
+          media-src 'self' blob: https://*.cloudfront.net;
+          frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com
+          https://www.googletagmanager.com;
+          worker-src 'self' blob:;
+          manifest-src 'self';
+          object-src 'none';
+          base-uri 'self';
+          frame-ancestors 'self';
+          form-action 'self'
+      # REPORT-ONLY EXPERIMENT: the enforced policy minus 'unsafe-eval' in script-src, to find out
+      # whether any shipped script still needs eval. It cannot break anything.
+      # (History of the origin list follows.)
       #
       # The origin list is derived from the built export rather than guessed: fonts from
       # Google, Razorpay Checkout for payments, the Plivo Browser SDK for the softphone
@@ -214,7 +244,7 @@ customHeaders:
       - key: Content-Security-Policy-Report-Only
         value: >-
           default-src 'self';
-          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          script-src 'self' 'unsafe-inline'
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
@@ -397,7 +427,41 @@ customHeaders:
       - key: Strict-Transport-Security
         value: max-age=31536000
       - key: Content-Security-Policy
-        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        value: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          https://checkout.razorpay.com https://api.razorpay.com
+          https://*.plivo.com https://www.googletagmanager.com
+          https://connect.facebook.net https://bzrcdn.openai.com
+          https://maps.googleapis.com;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+          font-src 'self' data: https://fonts.gstatic.com;
+          img-src 'self' data: blob:
+          https://img.icons8.com https://*.cloudfront.net
+          https://www.googletagmanager.com https://www.facebook.com
+          https://maps.googleapis.com https://maps.gstatic.com
+          https://connect.facebook.net;
+          connect-src 'self' https://wecare.digital
+          https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
+          https://*.execute-api.us-east-1.amazonaws.com
+          https://cognito-idp.us-east-1.amazonaws.com
+          https://cognito-identity.us-east-1.amazonaws.com
+          https://api.razorpay.com https://lumberjack.razorpay.com
+          https://*.plivo.com wss://*.plivo.com
+          https://*.cloudfront.net https://www.googletagmanager.com
+          https://www.facebook.com https://api.frankfurter.dev
+          https://maps.googleapis.com https://weather.googleapis.com
+          https://airquality.googleapis.com https://api.open-meteo.com
+          https://*.openai.com;
+          media-src 'self' blob: https://*.cloudfront.net;
+          frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com
+          https://www.googletagmanager.com;
+          worker-src 'self' blob:;
+          manifest-src 'self';
+          object-src 'none';
+          base-uri 'self';
+          frame-ancestors 'self';
+          form-action 'self'
 
   - pattern: "/nano-climate-globe.html"
     headers:
@@ -414,7 +478,41 @@ customHeaders:
       - key: Strict-Transport-Security
         value: max-age=31536000
       - key: Content-Security-Policy
-        value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+        value: >-
+          default-src 'self';
+          script-src 'self' 'unsafe-inline' 'unsafe-eval'
+          https://checkout.razorpay.com https://api.razorpay.com
+          https://*.plivo.com https://www.googletagmanager.com
+          https://connect.facebook.net https://bzrcdn.openai.com
+          https://maps.googleapis.com;
+          style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+          font-src 'self' data: https://fonts.gstatic.com;
+          img-src 'self' data: blob:
+          https://img.icons8.com https://*.cloudfront.net
+          https://www.googletagmanager.com https://www.facebook.com
+          https://maps.googleapis.com https://maps.gstatic.com
+          https://connect.facebook.net;
+          connect-src 'self' https://wecare.digital
+          https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
+          https://*.execute-api.us-east-1.amazonaws.com
+          https://cognito-idp.us-east-1.amazonaws.com
+          https://cognito-identity.us-east-1.amazonaws.com
+          https://api.razorpay.com https://lumberjack.razorpay.com
+          https://*.plivo.com wss://*.plivo.com
+          https://*.cloudfront.net https://www.googletagmanager.com
+          https://www.facebook.com https://api.frankfurter.dev
+          https://maps.googleapis.com https://weather.googleapis.com
+          https://airquality.googleapis.com https://api.open-meteo.com
+          https://*.openai.com;
+          media-src 'self' blob: https://*.cloudfront.net;
+          frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com
+          https://www.googletagmanager.com;
+          worker-src 'self' blob:;
+          manifest-src 'self';
+          object-src 'none';
+          base-uri 'self';
+          frame-ancestors 'self';
+          form-action 'self'
 
   # ── Stable media ─────────────────────────────────────────────────────────────────
   #

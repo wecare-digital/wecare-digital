@@ -59,7 +59,7 @@ const FreshStartPanel: React.FC = () => {
       <h2 id="fs-title" className="fs-h">Fresh start</h2>
       <p className="fs-p">
         Deletes customer, conversation and WhatsApp media data. Every paid customer, their payments,
-        invoices and orders are kept. Payment, order and invoice records are never deleted here.
+        invoices and orders are kept. Payment, order, invoice, download grant, Vault file, service request and cart records are never deleted here.
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
