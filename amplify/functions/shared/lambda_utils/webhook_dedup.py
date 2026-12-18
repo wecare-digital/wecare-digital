@@ -333,7 +333,7 @@ def complete_event(event_id: Optional[str], ttl_days: int = DEFAULT_TTL_DAYS,
 
     With `lease_id` the write only applies while this caller still holds that lease, so a worker
     whose lease was salvaged cannot close the new holder's attempt. Without it (permanent-claim
-    callers such as message_dedup) the write applies to any existing row. Either way it never
+    callers) the write applies to any existing row. Either way it never
     creates a row: a missing row stays missing.
 
     Never raises. A failure here leaves the lease to expire, which costs one reprocess, and
@@ -357,7 +357,7 @@ def complete_event(event_id: Optional[str], ttl_days: int = DEFAULT_TTL_DAYS,
         )
     except ClientError as error:
         if error.response.get('Error', {}).get('Code') == 'ConditionalCheckFailedException':
-            logger.info('{"event":"webhook_complete_skipped","reason":"lease_not_held"}')
+            logger.warning('{"event":"webhook_complete_skipped","reason":"lease_not_held"}')
             return
         logger.warning('{"event":"webhook_complete_failed","error":"%s"}' % str(error)[:160])
     except Exception as error:  # noqa: BLE001
