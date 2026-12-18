@@ -1,0 +1,6 @@
+# Owner review is requested for policy, release and infrastructure paths.
+* @wecare-digital
+/.github/ @wecare-digital
+/amplify/infra/ @wecare-digital
+/scripts/ @wecare-digital
+/.kiro/steering/ @wecare-digital
