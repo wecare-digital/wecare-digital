@@ -62,7 +62,8 @@ export default function PublicControlShelf({ items, activeTab, onChange, searchL
     const palette = PUBLIC_SHELF_CARD_PALETTE[index % PUBLIC_SHELF_CARD_PALETTE.length];
     return {
       ...item,
-      accessibleLabel: (item.accessibleLabel || item.label) + ' — ' + item.contextLabel,
+      // WCAG 2.5.3: the name must contain the visible text (context label, then label), so only override it when a caller supplies one.
+      accessibleLabel: item.accessibleLabel ? item.contextLabel + ' ' + item.accessibleLabel : undefined,
       shelfStyle: { '--pcs-fill': palette.fill, '--pcs-accent': palette.accent } as React.CSSProperties,
       shelfContent: <>
         <PublicSearchLabel>{item.contextLabel}</PublicSearchLabel>
