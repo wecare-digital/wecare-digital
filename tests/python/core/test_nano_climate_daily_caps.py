@@ -13,6 +13,7 @@ HANDLER = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/
 def mod(monkeypatch):
     monkeypatch.setenv("VAYULOK_DAILY_IP_CAP", "3")
     monkeypatch.setenv("VAYULOK_DAILY_GLOBAL_CAP", "5")
+    monkeypatch.setenv("VAYULOK_RATE_LIMIT_TABLE", "stack-wecare-digital-HourlyRateLimitTable")
     spec = importlib.util.spec_from_file_location("nano_climate_handler_under_test", HANDLER)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
@@ -22,6 +23,10 @@ def mod(monkeypatch):
         def update_item(self, **kw):
             if m.fail:
                 raise RuntimeError("ddb down")
+            if "pk" in kw["Key"]:
+                # Hourly per-IP fail-closed limiter (separate table, key "pk"); always under its limit here.
+                assert kw["TableName"] == "stack-wecare-digital-HourlyRateLimitTable"
+                return {}
             key = kw["Key"]["id"]["S"]
             m.counts[key] = m.counts.get(key, 0) + 1
             assert kw["TableName"] == "stack-wecare-digital-RateLimitTable"
