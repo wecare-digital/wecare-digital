@@ -207,11 +207,6 @@ def website_order_recovery(order_id: str, expected_paise: int) -> Dict:
     order = _entity("/orders", order_id)
     if (type(order.get("amount")) is not int or order["amount"] != expected_paise
             or order.get("currency") != "INR"):
-        if type(order.get("amount")) is not int or order["amount"] != expected_paise:
-            logger.error(json.dumps({
-                "event": "magic_checkout_amount_drift", "site": "order_recovery",
-                "orderId": order_id[:40], "expectedPaise": expected_paise,
-                "orderPaise": order.get("amount") if type(order.get("amount")) is int else None}))
         raise RazorpayUnavailable("website order amount mismatch")
     body = _get(f"/orders/{urllib.parse.quote(order_id, safe='')}/payments")
     items, count = body.get("items"), order.get("attempts")

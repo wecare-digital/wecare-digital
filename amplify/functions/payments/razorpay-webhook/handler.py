@@ -393,8 +393,6 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # ═══════════════════════════════════════════════════════════
         elif event_type == 'order.paid':
             _handle_order_paid(event_data, request_id)
-        elif event_type in ('order.placed', 'order.expired'):
-            _handle_magic_order_event(event_type, event_data, request_id)
         elif event_type == 'order.notification.delivered':
             _handle_order_notification(event_type, event_data, request_id)
         elif event_type == 'order.notification.failed':
@@ -2561,27 +2559,6 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     return entity
 
 
-def _handle_magic_order_event(event_type: str, event_data: Dict, request_id: str) -> None:
-    """order.placed / order.expired (Magic Checkout): logged, nothing written, always 200.
-
-    `order.placed` with a cod payment method is an order we do not take (COD is not offered):
-    it is flagged for a person. Settlement still arrives as payment.captured / order.paid.
-    """
-    order = (event_data.get('order') or {}).get('entity') or {}
-    order_id = str(order.get('id') or '')
-    if event_type == 'order.expired':
-        logger.info(json.dumps({'event': 'razorpay_order_expired', 'orderId': order_id,
-                                'requestId': request_id}))
-        return
-    method = str(order.get('payment_method') or (event_data.get('payment') or {}).get(
-        'entity', {}).get('method') or '').lower()
-    entry = {'event': 'razorpay_order_placed_ignored', 'orderId': order_id,
-             'paymentMethod': method or None, 'requestId': request_id}
-    if method == 'cod':
-        entry['alert'] = 'RAZORPAY_ORDER_PLACED_COD'
-        logger.warning(json.dumps(entry))
-    else:
-        logger.info(json.dumps(entry))
 def _handle_payment_authorized(event_data: Dict, request_id: str) -> None:
     """Handle payment.authorized — authorized but not yet captured. Never settles anything."""
     payment_id = event_data.get('payment', {}).get('entity', {}).get('id', '')

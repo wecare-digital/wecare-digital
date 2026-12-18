@@ -51,7 +51,7 @@ import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/cont
 import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU, SUBSCRIBE_VERSION, SUBSCRIBE_APPROVED_TOTAL_PAISE } from '../../config/subscribe';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow, magicCheckoutOptions, loadedRazorpaySdk } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
 /**
  * THE OPAQUE SQUARE MARK, and it has to be that one. Razorpay composites this logo onto its own
  * modal surface, so it is a renderer we do not control - exactly the case `wecaredigital.png`
@@ -966,8 +966,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         status?: string;
         error?: string;
         paymentAttemptId?: string;
-        /** 'magic' only when the server created a Razorpay Magic Checkout order. */
-        checkoutVariant?: string;
         amountPaise?: number;
         sendUnconfirmed?: boolean;
         message?: string;
@@ -1026,7 +1024,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return recoverPrepared();
         }
 
-        const sdkReady = await loadRazorpaySdk( data.checkoutVariant );
+        const sdkReady = await loadRazorpaySdk();
         // Another tab can change the basket or Vault service intent while
         // prepare or SDK loading is in flight. Never present the old order as
         // payment for the newly selected basket.
@@ -1042,7 +1040,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         clearFailedPaymentWindow( attemptId );
         const razorpay = new window.Razorpay( {
           ...SINGLE_PAYMENT_WINDOW_OPTIONS,
-          ...magicCheckoutOptions( loadedRazorpaySdk() === 'magic' ? data.checkoutVariant : undefined ),
           key: options.keyId,
           amount: options.amountPaise,
           currency: options.currency,

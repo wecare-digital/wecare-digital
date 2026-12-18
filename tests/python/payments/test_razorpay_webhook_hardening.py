@@ -259,26 +259,3 @@ def test_get_network_errors_have_no_status(monkeypatch):
         with pytest.raises(razorpay_verify.RazorpayUnavailable) as ei:
             razorpay_verify.payment_entity("pay_X")
         assert ei.value.status is None
-# ---- Magic Checkout order events -------------------------------------------------------------
-def _order_event(event, method=None):
-    order = {"id": "order_M1", "status": "created"}
-    if method:
-        order["payment_method"] = method
-    return {"event": event, "account_id": "acc_T", "created_at": 1,
-            "payload": {"order": {"entity": order}}}
-@pytest.mark.parametrize("event", ["order.placed", "order.expired"])
-def test_magic_order_events_return_200_and_write_nothing(monkeypatch, stores, caplog, event):
-    monkeypatch.setattr(razorpay_verify, "payment_entity",
-                        lambda *a, **k: pytest.fail("no readback expected"))
-    with caplog.at_level("INFO"):
-        resp = mod.handler(_event(_order_event(event, "upi")), None)
-    assert resp["statusCode"] == 200
-    assert stores == []
-    assert ("razorpay_order_placed_ignored" if event == "order.placed"
-            else "razorpay_order_expired") in caplog.text
-    assert "unhandled" not in caplog.text
-def test_order_placed_cod_is_alerted(monkeypatch, stores, caplog):
-    with caplog.at_level("WARNING"):
-        resp = mod.handler(_event(_order_event("order.placed", "cod")), None)
-    assert resp["statusCode"] == 200 and stores == []
-    assert "RAZORPAY_ORDER_PLACED_COD" in caplog.text
