@@ -1,7 +1,7 @@
 /** Conservative local extraction from labelled invoice fields. Never infer ambiguous dates or count money/meter readings as activity. */
 import {documentDigits} from './documentCandidates.ts';
 import type {QuantityCandidate} from './documentCandidates.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
+import {isIsoDate} from './registry/loader.ts';
 export type DocumentField={page:number;kind:'reference'|'period_start'|'period_end'|'quantity';value:string;passage:string};
 export function labelledFields(pages:readonly string[]):DocumentField[]{
  const fields:DocumentField[]=[];let remaining=30000;

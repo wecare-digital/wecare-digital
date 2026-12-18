@@ -8,7 +8,7 @@ import type {OcrLanguage} from '../../lib/mattercount/localOcr';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
-import GlTable from '../greenLedger/GlTable';
+import GlTable from './GlTable';
 import {fileSha256} from '../../lib/mattercount/caseModel';
 import {documentCandidates,DOCUMENT_MAX_BYTES,DOCUMENT_MAX_PAGES,DOCUMENT_MAX_TEXT} from '../../lib/mattercount/documentCandidates';
 import type {QuantityCandidate} from '../../lib/mattercount/documentCandidates';

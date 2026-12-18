@@ -1,7 +1,7 @@
 /** 2026 per-good certificate planning arithmetic, using documented legal input values. */
-import * as D from '../greenLedger/decimal.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
+import * as D from './decimal.ts';
+import {hashCanonical} from './sha256.ts';
+import {isIsoDate} from './registry/loader.ts';
 import {buildWorkbook} from './workbookExport.ts';
 export const CERTIFICATE_SCHEMA='mattercount-cbam-certificate/1';
 export const CERTIFICATE_SOURCES={

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildScope12Inventory,buildScope12ExportRecord,emptyScope12Form,emptyActivity,REVIEWED_METHOD_AUTO,REVIEWED_METHOD_VERSION} from '../src/lib/greenLedger/scope12.ts';
-import {deriveScope3Quantity} from '../src/lib/greenLedger/scope3Derivations.ts';
+import {buildScope12Inventory,buildScope12ExportRecord,emptyScope12Form,emptyActivity,REVIEWED_METHOD_AUTO,REVIEWED_METHOD_VERSION} from '../src/lib/mattercount/scope12.ts';
+import {deriveScope3Quantity} from '../src/lib/mattercount/scope3Derivations.ts';
 import {buildCorporateReport,emptyCorporateForm,emptyFacility,corporateSource12,corporateCsv,importCorporateReport} from '../src/lib/mattercount/corporateReport.ts';
 import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
 import {documentCandidates} from '../src/lib/mattercount/documentCandidates.ts';
-import {bundleHashOf} from '../src/lib/greenLedger/registry/loader.ts';
+import {bundleHashOf} from '../src/lib/mattercount/registry/loader.ts';
 const factor={id:'SYN-S3-01',version:'1',name:'Synthetic arithmetic only',publisher:'Test fixture',jurisdiction:'TEST',sector:'TEST',activity_type:'scope3/1/material',gas:'CO2e',scope:'3',scope3_category:1,unit_in:'kg',unit_out:'kgCO2e',factor_value:'2.5',factor_unit:'kgCO2e/kg',gwp_basis:'TEST-GWP',calculation_method:'TEST',calculation_method_version:'1',boundary:'Test cradle-to-gate only',geography:'TEST',valid_from:'2026-01-01',valid_to:'2026-12-31',publication_date:'2026-01-01',source_url:'https://example.invalid/test',source_document:'Synthetic fixture',source_locator:'Line 1',licence:'Test only',redistribution_allowed:'yes',commercial_use_allowed:'yes',derivative_use_allowed:'yes',retrieval_date:'2026-01-01',last_reviewed_at:'2026-01-01',review_owner:'Test only',superseded_by:null,uncertainty:null,data_quality:'Synthetic fixture',notes:'Never ship',status:'ACTIVE',synthetic:true};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const diesel={...factor,id:'SYN-DIESEL',scope:'1',scope3_category:null,activity_type:'scope1/stationary_combustion/diesel',unit_in:'litre',unit_out:'kgCO2e',factor_value:'2.5',factor_unit:'kgCO2e/litre',boundary:'Synthetic combustion'};

@@ -5,7 +5,7 @@ import Button from '../ui/Button';
 import ActionLink from '../ui/ActionLink';
 import ContextualFeedback from '../ui/ContextualFeedback';
 import Select from '../ui/Select';
-import GlTable from '../greenLedger/GlTable';
+import GlTable from './GlTable';
 import {getSession,restoreSession} from '../../lib/customerAuth';
 import {fileSha256} from '../../lib/mattercount/caseModel';
 import {rebuildRecord,RECORD_LABELS,MAX_RECORD_BYTES,MAX_RECORD_PDF_BYTES,MAX_RECORD_ATTACHMENTS} from '../../lib/mattercount/recordModel';

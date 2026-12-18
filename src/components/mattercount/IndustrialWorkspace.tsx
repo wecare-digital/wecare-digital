@@ -2,8 +2,8 @@ import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import Checkbox from '../ui/Checkbox';
-import GlTable from '../greenLedger/GlTable';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
+import GlTable from './GlTable';
+import MatterCountStyles from './MatterCountStyles';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {downloadWorkbook} from './downloadWorkbook';
 import {brsrEvidenceWorkbook} from '../../lib/mattercount/brsrEvidence';
@@ -76,7 +76,7 @@ export default function IndustrialWorkspace({profile,initialForm,pending,onClear
  };
  const summary=report?industrialReviewSummary(report):null;
  const siteOptions=[{value:'',label:'Choose included facility'},...form.sites.filter(s=>s.included&&s.name).map(s=>({value:s.name,label:s.name}))];
- return <div className="gl-wrap" data-gl-tool="industrial"><GreenLedgerStyles/>{dialog}<h2>Industrial workspace</h2><p>Maintain organisation and facility records, combine selected environmental reports and prepare supplier declarations. Save and reopen owner-private snapshots in Cases; sharing with other users is not enabled.</p>
+ return <div className="gl-wrap" data-gl-tool="industrial"><MatterCountStyles/>{dialog}<h2>Industrial workspace</h2><p>Maintain organisation and facility records, combine selected environmental reports and prepare supplier declarations. Save and reopen owner-private snapshots in Cases; sharing with other users is not enabled.</p>
  <div className="gl-no-print">{file('workspace','Open industrial workspace JSON')}
  <section className="gl-fieldset" aria-label="Import industrial records" id="mc-industrial-bulk-import"><h3>Bulk import facilities, energy or supplier declarations</h3>
  <p className="gl-hint">Import CSV or XLSX (Excel, up to 2 MB and 500 data rows). Data is read locally in your browser; no upload or cloud save occurs. Import one record type per file. Import facilities before energy or suppliers. All rows must pass validation before anything changes.</p>

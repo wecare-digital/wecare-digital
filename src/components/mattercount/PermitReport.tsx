@@ -1,13 +1,13 @@
 /**
  * Register view for the permit and renewal tracker. Renders the PermitRegister built in
- * src/lib/greenLedger/permits.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
+ * src/lib/mattercount/permits.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
  * The same markup is the print view: see the @media print rules in PermitTracker.tsx.
  */
 import React from 'react';
-import { CSV_TABLES, PERMIT_LIMITS_TEXT, PERMIT_SCHEMA_VERSION, RENEWAL_STATE_TEXT } from '../../lib/greenLedger/permits';
+import { CSV_TABLES, PERMIT_LIMITS_TEXT, PERMIT_SCHEMA_VERSION, RENEWAL_STATE_TEXT } from '../../lib/mattercount/permits';
 import GlTable from './GlTable';
-import type { CsvTable, PermitRegister } from '../../lib/greenLedger/permits';
-import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import type { CsvTable, PermitRegister } from '../../lib/mattercount/permits';
+import { PRODUCT_NAME } from '../../lib/mattercount/productName';
 import Button from '../ui/Button';
 
 const Unknown: React.FC = () => <span className="gl-unknown"><span aria-hidden="true">⚠ </span>UNKNOWN</span>;

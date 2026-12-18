@@ -1,7 +1,7 @@
 /** Mass-based CBAM engineering worksheet. No automatic legal applicability, default factors, or certificate calculation. */
-import * as D from '../greenLedger/decimal.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
+import * as D from './decimal.ts';
+import {isIsoDate} from './registry/loader.ts';
+import {hashCanonical} from './sha256.ts';
 import {buildWorkbook} from './workbookExport.ts';
 export const CBAM_CALC_SCHEMA='mattercount-cbam-calculation/1';
 export const CBAM_RULE_URL='https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32025R2547';

@@ -35,11 +35,11 @@ const required = [
   ['src/components/orders/OrderActionsMenu.tsx', 'window.visualViewport'],
   ['src/components/public/PolicyDetails.tsx', 'summary="Policy details"'],
   ['src/components/ui/ActionDisclosure.tsx', 'data-public-disclosure-chevron=""'],
-  ['src/components/greenLedger/FormFields.tsx', '<ActionDisclosure className="gl-help"'],
+  ['src/components/mattercount/FormFields.tsx', '<ActionDisclosure className="gl-help"'],
   ['src/components/LegalDocument.tsx', 'data-public-disclosure="navigation"'],
   ['src/components/orders/OrderServiceForm.tsx', 'type="file" data-public-file-field=""'],
   ['src/components/orders/DropDocsUploadJourney.tsx', 'type="file" data-public-file-field=""'],
-  ['src/components/greenLedger/GlTable.tsx', 'appearance="public"'],
+  ['src/components/mattercount/GlTable.tsx', 'appearance="public"'],
   ['src/components/ui/IconButton.tsx', "appearance = 'workspace'"],
   ['src/components/ui/Modal.tsx', "appearance = 'workspace'"],
   ['src/components/ui/Modal.tsx', 'aria-labelledby={titleId}'],
@@ -63,7 +63,7 @@ const required = [
 ];
 for (const [path, needle] of required) assert.ok(has(read(path), needle), path + ': missing ' + needle);
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {
-  assert.ok(read('src/components/greenLedger/' + name + '.tsx').includes('data-public-file-field=""'), name + ' does not use shared native file style');
+  assert.ok(read('src/components/mattercount/' + name + '.tsx').includes('data-public-file-field=""'), name + ' does not use shared native file style');
 }
 for (const [file, className] of [
   ['src/components/orders/OrderServiceFrame.tsx', 'osf-frame unified-checkout-container public-auth-task-container'],

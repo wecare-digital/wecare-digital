@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {buildScope3,emptyScope3,emptyScope3Line,SCOPE3_CATEGORIES,availableScope3Factors,exportScope3Csv,exportScope3Json,importScope3} from '../src/lib/greenLedger/scope3.ts';
-import {buildResourceRegister,emptyResourceForm,emptyResourceRow,resourcesCsv,importResources} from '../src/lib/greenLedger/resources.ts';
-import {bundleHashOf,checkBundle} from '../src/lib/greenLedger/registry/loader.ts';
-import {PRODUCTION_BUNDLE} from '../src/lib/greenLedger/registry/productionBundle.ts';
+import {buildScope3,emptyScope3,emptyScope3Line,SCOPE3_CATEGORIES,availableScope3Factors,exportScope3Csv,exportScope3Json,importScope3} from '../src/lib/mattercount/scope3.ts';
+import {buildResourceRegister,emptyResourceForm,emptyResourceRow,resourcesCsv,importResources} from '../src/lib/mattercount/resources.ts';
+import {bundleHashOf,checkBundle} from '../src/lib/mattercount/registry/loader.ts';
+import {PRODUCTION_BUNDLE} from '../src/lib/mattercount/registry/productionBundle.ts';
 const clone=x=>JSON.parse(JSON.stringify(x));
 assert.deepEqual(SCOPE3_CATEGORIES.map(c=>c.id),Array.from({length:15},(_,i)=>i+1));
 assert.equal(checkBundle(PRODUCTION_BUNDLE,'production').length,0);
@@ -45,7 +45,7 @@ const invalid=clone(resource);invalid.rows[0].unit='kg';assert.throws(()=>buildR
 const missing=clone(resource);missing.rows[0].quantity='';assert.ok(buildResourceRegister(missing).missing[0].items.includes('quantity'));assert.ok(resourcesCsv(buildResourceRegister(missing)).includes('UNKNOWN'));
 const rdup=clone(resource);rdup.rows.push({...rdup.rows[0],id:'R2'});assert.equal(buildResourceRegister(rdup).duplicateIds.length,2);
 const stale=clone(register);stale.inputs.rows[0].quantity='12';assert.throws(()=>importResources(JSON.stringify(stale)),/checksum/);
-for(const p of ['src/components/greenLedger/Scope3Inventory.tsx','src/components/greenLedger/ResourceLedger.tsx','src/components/mattercount/MatterCountOverview.tsx']){
+for(const p of ['src/components/mattercount/Scope3Inventory.tsx','src/components/mattercount/ResourceLedger.tsx','src/components/mattercount/MatterCountOverview.tsx']){
   const s=readFileSync(new URL('../'+p,import.meta.url),'utf8');
   assert.doesNotMatch(s,/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB)\s*\(/,p+' local-only contract');
   assert.doesNotMatch(s,/<(?:h1|main)\b/);

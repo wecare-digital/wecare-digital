@@ -1,13 +1,13 @@
 /**
  * Draft data list view for the CBAM supplier pack. Renders the CbamPack built in
- * src/lib/greenLedger/cbam.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
+ * src/lib/mattercount/cbam.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
  * The same markup is the print view: see the @media print rules in CbamPack.tsx.
  */
 import React from 'react';
-import { CBAM_LIMITS_TEXT, CBAM_SCHEMA_VERSION, O3CI_GUIDE, O3CI_PAGE_URL, TEMPLATE_REFERENCE } from '../../lib/greenLedger/cbam';
+import { CBAM_LIMITS_TEXT, CBAM_SCHEMA_VERSION, O3CI_GUIDE, O3CI_PAGE_URL, TEMPLATE_REFERENCE } from '../../lib/mattercount/cbam';
 import GlTable from './GlTable';
-import type { CbamPack, ChecklistItem } from '../../lib/greenLedger/cbam';
-import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import type { CbamPack, ChecklistItem } from '../../lib/mattercount/cbam';
+import { PRODUCT_NAME } from '../../lib/mattercount/productName';
 import Button from '../ui/Button';
 
 const ValueView: React.FC<{ item: ChecklistItem }> = ( { item } ) =>

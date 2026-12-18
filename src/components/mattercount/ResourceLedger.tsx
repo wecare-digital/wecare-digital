@@ -2,13 +2,13 @@ import React from 'react';
 import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
-import GreenLedgerStyles from './GreenLedgerStyles';
+import MatterCountStyles from './MatterCountStyles';
 import GlTable from './GlTable';
-import {buildResourceRegister,emptyResourceForm,emptyResourceRow,importResources,resourcesCsv,RESOURCE_KINDS,RESOURCE_MAX_ROWS} from '../../lib/greenLedger/resources';
+import {buildResourceRegister,emptyResourceForm,emptyResourceRow,importResources,resourcesCsv,RESOURCE_KINDS,RESOURCE_MAX_ROWS} from '../../lib/mattercount/resources';
 import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
-import type {ResourceForm,ResourceRow,ResourceReport} from '../../lib/greenLedger/resources';
-import { useMatterCountConfirm } from '../mattercount/useMatterCountConfirm';
+import type {ResourceForm,ResourceRow,ResourceReport} from '../../lib/mattercount/resources';
+import { useMatterCountConfirm } from './useMatterCountConfirm';
 
 function Field({id,label,value,onChange,max=120,decimal=false}:{id:string;label:string;value:string;onChange:(v:string)=>void;max?:number;decimal?:boolean}) {
   return <div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor={id} className="gl-label">{label}</label><input id={id} type="text" className="gl-input" data-public-form-field="" data-public-neutral-placeholder="" autoComplete="off" maxLength={max} inputMode={decimal?'decimal':'text'} value={value} onChange={e=>onChange(e.target.value)}/></div></div>;
@@ -42,7 +42,7 @@ export default function ResourceLedger({profile,initialForm,onPrepareRecord,onUs
   };
   const clear=async()=>{if(dirty&&!(await askConfirm('Clear current water and waste records?')))return;revision.current++;setForm(emptyResourceForm());setReport(null);setNotice('Register cleared.');setError(false);setDirty(false);};
   React.useEffect(()=>{if(report)heading.current?.focus();else if(error&&notice)feedback.current?.focus();},[report,error,notice]);
-  return <div className="gl-wrap" data-gl-tool="resources">{confirmDialog}<GreenLedgerStyles/>
+  return <div className="gl-wrap" data-gl-tool="resources">{confirmDialog}<MatterCountStyles/>
     <div className="gl-no-print">
       <h2>Water and waste activity register</h2>
       <p>Keep a separate record of water withdrawal, discharge, consumption and reuse, or waste generated and treatment routes. No emission factors, water balance or regulatory conclusions are assumed. Data stays in this tab until you export it.</p>
