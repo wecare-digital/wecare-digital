@@ -39,7 +39,13 @@ class FakeAWS:
         return {"jobSummaries": [{"jobId": self.latest}]}
     def update_item(self, **kw):
         key = kw["Key"]["claim"]["S"]
-        if self.counters.get(key, 0) >= int(kw["ExpressionAttributeValues"][":max"]["N"]):
+        values = kw["ExpressionAttributeValues"]
+        if ":neg" in values:
+            if self.counters.get(key, 0) <= 0:
+                raise FakeClientError("ConditionalCheckFailedException")
+            self.counters[key] -= 1
+            return
+        if self.counters.get(key, 0) >= int(values[":max"]["N"]):
             raise FakeClientError("ConditionalCheckFailedException")
         self.counters[key] = self.counters.get(key, 0) + 1
     def list_builds_for_project(self, **kw):
@@ -146,6 +152,24 @@ class RetryTests(unittest.TestCase):
         for _ in range(6):
             self._reconcile(old)
         self.assertEqual(len(self.aws.started), 3)
+    def test_reconcile_refunds_budget_when_no_build_started(self):
+        old = [{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T00:50:00", "endTime": "2026-01-01T01:00:00"}]
+        self.aws.start_error = "AccountLimitExceededException"
+        for _ in range(3):
+            self._reconcile(old)
+        self.assertEqual(self.aws.started, [])
+        self.assertEqual(sum(self.aws.counters.values()), 0)
+        self.aws.start_error = None
+        self._reconcile(old)
+        self.assertEqual(len(self.aws.started), 1)
+        self.assertEqual(sum(self.aws.counters.values()), 1)
+    def test_reconcile_refunds_when_two_builds_queued_never_below_zero(self):
+        self.aws.done = {"jobId": "7", "status": "SUCCEED", "commitId": COMMIT, "endTime": "2026-01-01T02:00:00"}
+        self.aws.builds = [{"id": "p:a", "buildStatus": "SUCCEEDED"}]
+        with patch.object(self.trigger, "recent_builds", side_effect=[self.aws.builds, [{"buildStatus": "IN_PROGRESS"}] * 2]):
+            self.trigger.handler({"source": "reconcile"}, None)
+        self.assertEqual(sum(self.aws.counters.values()), 0)
+        self.trigger.refund("anything", "start")
     def test_reconcile_skips_released_running_and_open_circuit(self):
         self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00",
                           "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT}]}}])

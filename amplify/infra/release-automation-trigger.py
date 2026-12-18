@@ -90,9 +90,9 @@ def start_release(reason, commit=""):
         # One build is releasing and one is already waiting behind it; the waiting
         # build reads the newest successful Amplify job when it starts work.
         print("a release build is already queued; it will pick up the newest commit")
-        return
+        return False
     if circuit_open(builds, reason):
-        return
+        return False
     try:
         env = [{"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}]
         if SHA_RE.fullmatch(str(commit)):
@@ -103,9 +103,10 @@ def start_release(reason, commit=""):
             # The project runs one build at a time. The 15-minute reconcile starts
             # the release again if this event is not covered by the running build.
             print("release build limit reached; reconcile will cover", reason)
-            return
+            return False
         raise
     print("started", build["id"], reason)
+    return True
 def fingerprint(text):
     """Stable id of a failure class: the sorted transient markers found in the text."""
     hits = sorted(word for word in TRANSIENT if word in text)
@@ -127,6 +128,19 @@ def budget(fp, purpose, commit, limit=MAX_ATTEMPTS):
         if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
             return False
         raise
+def refund(fp, purpose):
+    """Give back one budget unit spent for a start that did not happen. Never below 0."""
+    try:
+        ledger.update_item(
+            TableName=RETRY_TABLE,
+            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{purpose}"}},
+            UpdateExpression="ADD attempts :neg",
+            ConditionExpression="attempts > :zero",
+            ExpressionAttributeValues={":neg": {"N": "-1"}, ":zero": {"N": "0"}},
+        )
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") != "ConditionalCheckFailedException":
+            raise
 def reconcile():
     jobs = amplify.list_jobs(appId=APP, branchName=BRANCH, maxResults=10).get("jobSummaries", [])
     done = next((j for j in jobs if j.get("status") == "SUCCEED"), None)
@@ -159,7 +173,8 @@ def reconcile():
     if not budget(f"reconcile-{key}", "start", done.get("commitId", "")):
         print("reconcile budget exhausted for", key, "(last job", job_id + ")")
         return
-    start_release(f"reconcile job {job_id}", commit)
+    if not start_release(f"reconcile job {job_id}", commit):
+        refund(f"reconcile-{key}", "start")
 
 
 def claim(commit, purpose, job_id):
