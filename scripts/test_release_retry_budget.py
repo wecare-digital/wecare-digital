@@ -21,6 +21,11 @@ class FakeClientError(Exception):
 class FakeAWS:
     def __init__(self):
         self.claims = set()
+        self.counters = {}
+        self.builds = []
+        self.started = []
+        self.start_error = None
+        self.done = None
         self.retries = []
         self.alerts = []
         self.latest = "1"
@@ -29,7 +34,23 @@ class FakeAWS:
         self.status = "FAILED"
 
     def list_jobs(self, **kw):
+        if self.done is not None:
+            return {"jobSummaries": [self.done]}
         return {"jobSummaries": [{"jobId": self.latest}]}
+    def update_item(self, **kw):
+        key = kw["Key"]["claim"]["S"]
+        if self.counters.get(key, 0) >= int(kw["ExpressionAttributeValues"][":max"]["N"]):
+            raise FakeClientError("ConditionalCheckFailedException")
+        self.counters[key] = self.counters.get(key, 0) + 1
+    def list_builds_for_project(self, **kw):
+        return {"ids": [b["id"] for b in self.builds]}
+    def batch_get_builds(self, **kw):
+        return {"builds": self.builds}
+    def start_build(self, **kw):
+        if self.start_error:
+            raise FakeClientError(self.start_error)
+        self.started.append(kw)
+        return {"build": {"id": "p:1"}}
 
     def get_job(self, **kw):
         return {"job": {"summary": {"commitId": self.commit, "status": self.status},
@@ -79,11 +100,51 @@ class RetryTests(unittest.TestCase):
         self.assertEqual(self.aws.retries, [])
         self.assertEqual(len(self.aws.alerts), 1)
 
-    def test_new_commit_owns_new_budget(self):
-        self.trigger.maybe_retry("1")
-        self.aws.commit = "b" * 40
-        self.trigger.maybe_retry("2")
-        self.assertEqual(len(self.aws.retries), 2)
+    def test_new_commit_does_not_reset_identical_failure_budget(self):
+        for i in range(5):
+            self.aws.commit = f"{i:040x}"
+            self.trigger.maybe_retry(self.aws.latest)
+        self.assertEqual(len(self.aws.retries), 3)
+        self.assertGreaterEqual(len(self.aws.alerts), 2)
+    def test_different_failure_fingerprint_has_own_budget(self):
+        for i in range(3):
+            self.aws.commit = f"{i:040x}"
+            self.trigger.maybe_retry(self.aws.latest)
+        self.aws.reason = "throttlingexception"
+        self.aws.commit = "f" * 40
+        self.trigger.maybe_retry(self.aws.latest)
+        self.assertEqual(len(self.aws.retries), 4)
+    def _reconcile(self, builds, end_job="2026-01-01T02:00:00"):
+        self.aws.done = {"jobId": "7", "status": "SUCCEED", "commitId": COMMIT, "endTime": end_job}
+        self.aws.builds = builds
+        self.trigger.handler({"source": "reconcile"}, None)
+    def test_reconcile_starts_missed_release_once_per_budget(self):
+        old = [{"id": "p:a", "buildStatus": "SUCCEEDED", "endTime": "2026-01-01T01:00:00"}]
+        for _ in range(6):
+            self._reconcile(old)
+        self.assertEqual(len(self.aws.started), 3)
+    def test_reconcile_skips_released_running_and_open_circuit(self):
+        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "endTime": "2026-01-01T03:00:00"}])
+        self._reconcile([{"id": "p:b", "buildStatus": "IN_PROGRESS"}])
+        failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
+        self._reconcile(failed)
+        self._reconcile(failed)
+        self.assertEqual(self.aws.started, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+    def test_build_limit_error_is_absorbed_not_raised(self):
+        self.aws.start_error = "AccountLimitExceededException"
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+        self.aws.start_error = "AccessDeniedException"
+        with self.assertRaises(FakeClientError):
+            self.trigger.handler({"source": "schedule"}, None)
+    def test_template_embeds_trigger_and_schedules_reconcile(self):
+        template = json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+        res = template["Resources"]
+        self.assertEqual(res["TriggerFunction"]["Properties"]["Code"]["ZipFile"], SOURCE.read_text())
+        self.assertEqual(res["ReconcileRule"]["Properties"]["ScheduleExpression"], "rate(15 minutes)")
+        self.assertEqual(res["DailyRule"]["Properties"]["ScheduleExpression"], "cron(30 3 * * ? *)")
+        self.assertEqual(res["ReconcilePermission"]["Properties"]["SourceArn"], {"Fn::GetAtt": ["ReconcileRule", "Arn"]})
 
     def test_invalid_or_successful_job_not_retried(self):
         self.aws.commit = ""
