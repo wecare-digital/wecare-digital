@@ -25,7 +25,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "elsewhere-trip": "Trip and itinerary planning",
   "elsewhere-visa": "Visa preparation and tracking",
   "expo-week": "Virtual travel fair and planning",
-  "file-assist": "Case material preparation and submission",
+  "case-submission": "Case material preparation and submission",
   "get-kosh": "Planned prepaid card services",
   "sutra": "Customer and business workflow consultation",
   "guided-resolution": "Guided resolution and coordination",

@@ -98,9 +98,9 @@ const LIVE_PRODUCTS: CatalogSnapshotProduct[] = [
     variants:[{ id:'CGR9N6M4', label:'Standard', inStock:true }],
   },
   {
-    id:'9e51eb4c-00f2-523e-91be-6c9d312adfa7', name:'Clear Closure · Case Submission', slug:'file-assist',
+    id:'9e51eb4c-00f2-523e-91be-6c9d312adfa7', name:'Clear Closure · Case Submission', slug:'case-submission',
     formattedPrice:'₹1,499.00', price:'1499.00', currency:'INR',
-    inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/shop/file-assist/',
+    inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/shop/case-submission/',
     descriptionHtml:'<p>Clear Closure · Case Submission from WECARE.DIGITAL.</p>',
     variants:[{ id:'CCS7K3P8', label:'Standard', inStock:true }],
   },

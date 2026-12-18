@@ -95,7 +95,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
             label: 'Clear Closure',
             children: [
               { label: 'Guided Resolution', href: '/shop/guided-resolution/' },
-              { label: 'Case Submission', href: '/shop/file-assist/' },
+              { label: 'Case Submission', href: '/shop/case-submission/' },
               { label: 'Paperwork', href: '/shop/paperwork/' },
             ],
           },

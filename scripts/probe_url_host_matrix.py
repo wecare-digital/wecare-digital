@@ -57,7 +57,8 @@ MAX_HOPS = 5
 # back in this tuple as of 2026-10-10: the owner restored the catalogue index, so it serves the
 # listing at 200 again rather than 301ing to home. The unslashed `/shop` and `/shop/index.html`
 # get their own rows in `matrix()` asserting they terminate at the slashed `/shop/`, and
-# `/shop/file-assist/` keeps its row asserting a product page still resolves at itself.
+# `/shop/case-submission/` keeps its row asserting a product page still resolves at itself;
+# the retired `/shop/file-assist/` has a row asserting a strict 404 with no redirect.
 PUBLIC_PAGES = (
     "/", "/checkout/", "/orders/", "/blog/", "/contact/", "/checkout/status/",
     "/sutra/", "/aastha/vidhi/", "/aastha/samagri/", "/aastha/panchang/", "/atmos/nano-climate/", "/atmos/mattercount/", "/elsewhere/rail/", "/elsewhere/cruise/", "/elsewhere/arogya-yatra/", "/terms/", "/anew/", "/shop/guided-resolution/", "/shop/",
@@ -157,8 +158,11 @@ def matrix() -> list[dict]:
                      body_contains=('<link rel="canonical" href="https://wecare.digital/shop/"',)))
     # The product page still resolves at itself, proving no /shop/<*> wildcard swept it up - the
     # live counterpart of the no-wildcard assertion in test_url_host_routing_rules.py.
-    rows.append(_row("public", f"{SITE}/shop/file-assist/", 200,
+    rows.append(_row("public", f"{SITE}/shop/case-submission/", 200,
                      "a product page resolves at itself, not caught by any /shop rule",
+                     terminal_url=f"{SITE}/shop/case-submission/"))
+    rows.append(_row("public", f"{SITE}/shop/file-assist/", 404,
+                     "retired legacy slug is a strict 404 (no redirect, no alias)",
                      terminal_url=f"{SITE}/shop/file-assist/"))
 
     # ── passthrough rewrites: the payment-critical rows ─────────────────────────────

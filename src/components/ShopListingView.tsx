@@ -24,7 +24,7 @@ function shopCategory(listing: ShopListing) {
   if(href.startsWith('/atmos/'))return 'Climate tech';
   if(href.startsWith('/elsewhere/')||href==='/expo-week/')return 'Travel';
   if(href.startsWith('/dastavez/'))return 'Documents';
-  if(['guided-resolution','file-assist','paperwork'].includes(listing.slug))return 'Resolution';
+  if(['guided-resolution','case-submission','paperwork'].includes(listing.slug))return 'Resolution';
   if(href.startsWith('/aastha/'))return 'Culture';
   if(href==='/anew/')return 'Reflection';
   if(href.startsWith('/hunar/'))return 'Skills';
