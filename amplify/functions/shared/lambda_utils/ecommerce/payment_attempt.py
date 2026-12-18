@@ -298,6 +298,14 @@ def transition(attempt: Dict[str, Any], to_state: str, *,
 FAILED_LABEL = "Payment failed \u2014 no order created"
 
 
+def _whole(value: Any) -> Any:
+    """An integral Decimal (as read through boto3) as `int`; anything else unchanged."""
+    from decimal import Decimal
+    if isinstance(value, Decimal) and value.is_finite() and value == value.to_integral_value():
+        return int(value)
+    return value
+
+
 def payment_history_entry(attempt: Dict[str, Any], *,
                           order_number: str = "") -> Dict[str, Any]:
     """One row for the customer's **payment** history.
@@ -313,11 +321,15 @@ def payment_history_entry(attempt: Dict[str, Any], *,
     entry = {
         "paymentAttemptId": attempt.get("paymentAttemptId"),
         "referenceId": attempt.get("referenceId"),
-        "amountPaise": attempt.get("amountPaise"),
+        # Whole numbers as JSON numbers: boto3 returns DynamoDB numbers as Decimal, which the
+        # shared encoder (`default=str`) would send as "100". The status page compares
+        # `receipt.totalPaise === attempt.amountPaise`, so a string hid the price breakdown and
+        # the "Continue existing payment" action for every pending website payment.
+        "amountPaise": _whole(attempt.get("amountPaise")),
         "currency": attempt.get("currency", "INR"),
         "status": state,
-        "attemptNumber": attempt.get("attemptNumber", 1),
-        "createdAt": attempt.get("createdAt"),
+        "attemptNumber": _whole(attempt.get("attemptNumber", 1)),
+        "createdAt": _whole(attempt.get("createdAt")),
         "retryOf": attempt.get("retryOf"),
         "orderNumber": order_number if (settled and order_number) else None,
         "label": None if settled else FAILED_LABEL if state in RETRYABLE_STATES else None,
