@@ -135,7 +135,7 @@
     "totalPayablePaise": 113710
   },
   {
-    "slug": "sehat",
+    "slug": "elsewhere-arogya-yatra",
     "name": "Arogya Yatra",
     "sku": "BRX5N8Q3",
     "referenceSku": null,
@@ -225,7 +225,7 @@
     "totalPayablePaise": 246671
   },
   {
-    "slug": "file-assist",
+    "slug": "case-submission",
     "name": "Clear Closure · Case Submission",
     "sku": "CCS7K3P8",
     "referenceSku": null,

@@ -150,7 +150,7 @@
     "status": "active"
   },
   {
-    "slug": "file-assist",
+    "slug": "case-submission",
     "descriptionHtml": "Prepare and submit the material a case needs in an organised, trackable way. Case Submission helps organise and submit materials; acceptance and outcomes remain with the recipient.",
     "priceMinor": 149900,
     "status": "active"
@@ -234,7 +234,7 @@
     "status": "active"
   },
   {
-    "slug": "sehat",
+    "slug": "elsewhere-arogya-yatra",
     "descriptionHtml": "Medical travel planning and appointments with qualified professionals.",
     "priceMinor": 55000,
     "status": "active"

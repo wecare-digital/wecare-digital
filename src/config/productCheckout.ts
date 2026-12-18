@@ -22,7 +22,7 @@ export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
   'dastavez-registration': line( '3ddcc49c-86f4-59e0-b6ec-b5cffee7ea4d', 'dastavez-registration', 'DRG7M4Q9', 'Dastavez · Registration', '₹899.00' ),
   'dastavez-legal-reference': line( '7d7eda2f-943a-5131-852e-32483dda0259', 'dastavez-legal-reference', 'DLR5P8K3', 'Dastavez · Legal Reference', '₹599.00' ),
   'guided-resolution': line( 'c3921ac7-32d5-5852-96b8-434161bb53fd', 'guided-resolution', 'CGR9N6M4', 'Clear Closure · Guided Resolution', '₹1,999.00' ),
-  'file-assist': line( '9e51eb4c-00f2-523e-91be-6c9d312adfa7', 'file-assist', 'CCS7K3P8', 'Clear Closure · Case Submission', '₹1,499.00' ),
+  'case-submission': line( '9e51eb4c-00f2-523e-91be-6c9d312adfa7', 'case-submission', 'CCS7K3P8', 'Clear Closure · Case Submission', '₹1,499.00' ),
   'paperwork': line( '78334b88-160f-5811-9827-d958e50dfcde', 'paperwork', 'CPW5M9Q2', 'Clear Closure · Paperwork', '₹899.00' ),
   'aastha-vidhi': line( '0e0cc8ea-036c-5b57-aec2-8f98e3c2df82', 'aastha-vidhi', 'RPG8N4K6', 'Aastha · Vidhi', '₹399.00' ),
   'aastha-samagri': line( '45af1dfb-fddb-53b0-950c-da703ade9264', 'aastha-samagri', 'RDK6P3M9', 'Aastha · Samagri', '₹899.00' ),
