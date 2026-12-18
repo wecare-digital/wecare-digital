@@ -1,7 +1,8 @@
 """Source of the wecare-release-automation-trigger Lambda. It is embedded
 verbatim as ZipFile code in release-automation.json; change both together.
 
-- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build (circuit breaker applies).
+- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build (circuit breaker applies;
+  the build is started with RELEASE_SHA so coverage can be matched on the exact commit).
 - Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
   commit, only for an explicit transient infrastructure failure; otherwise alert.
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
@@ -67,7 +68,8 @@ def circuit_open(builds, why):
     return True
 
 
-def start_release(reason):
+SHA_RE = re.compile(r"[0-9a-f]{40}")
+def start_release(reason, commit=""):
     ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
     builds = codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
     running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
@@ -79,8 +81,10 @@ def start_release(reason):
     if circuit_open(builds, reason):
         return
     try:
-        build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
-            {"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}])["build"]
+        env = [{"name": "RELEASE_REASON", "value": reason, "type": "PLAINTEXT"}]
+        if SHA_RE.fullmatch(str(commit)):
+            env.append({"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"})
+        build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=env)["build"]
     except ClientError as exc:
         if exc.response.get("Error", {}).get("Code") == "AccountLimitExceededException":
             # The project runs one build at a time. The 15-minute reconcile starts
@@ -123,12 +127,13 @@ def reconcile():
         return
     if circuit_open(builds, "reconcile"):
         return
-    # A build covers the job only if it STARTED after the job finished: the build reads
-    # the newest successful job when it starts, so a build that began earlier and merely
-    # ended later may have released an older revision.
-    covered = [b["startTime"] for b in builds if b["buildStatus"] == "SUCCEEDED" and b.get("startTime")]
-    if covered and done.get("endTime") and max(covered) >= done["endTime"]:
-        print("newest successful Amplify job is already released")
+    # Coverage is exact-SHA only: a SUCCEEDED build counts when it was started for this
+    # job's commit (RELEASE_SHA). Timestamps never prove which revision a build released.
+    commit = str(done.get("commitId") or "").lower()
+    released = {v.get("value") for b in builds if b["buildStatus"] == "SUCCEEDED"
+                for v in b.get("environment", {}).get("environmentVariables", []) if v.get("name") == "RELEASE_SHA"}
+    if SHA_RE.fullmatch(commit) and commit in released:
+        print("newest successful Amplify job is already released", commit)
         return
     job_id = str(done.get("jobId"))
     # Budget per unresolved failure, not per Amplify job: keyed by the last successful
@@ -142,7 +147,7 @@ def reconcile():
     if not budget(f"reconcile-{key}", "start", done.get("commitId", "")):
         print("reconcile budget exhausted for", key, "(last job", job_id + ")")
         return
-    start_release(f"reconcile job {job_id}")
+    start_release(f"reconcile job {job_id}", commit)
 
 
 def claim(commit, purpose, job_id):
@@ -214,13 +219,20 @@ def maybe_retry(job_id):
         raise
 
 
+def job_commit(job_id):
+    try:
+        summary = amplify.get_job(appId=APP, branchName=BRANCH, jobId=str(job_id))["job"]["summary"]
+        return str(summary.get("commitId") or "").lower()
+    except Exception as exc:
+        print("could not read job commit", type(exc).__name__)
+        return ""
 def handler(event, _context):
     if event.get("source") == "aws.amplify":
         detail = event.get("detail", {})
         if detail.get("appId") != APP or detail.get("branchName") != BRANCH:
             return
         if detail.get("jobStatus") == "SUCCEED":
-            start_release(f"amplify job {detail.get('jobId')}")
+            start_release(f"amplify job {detail.get('jobId')}", job_commit(detail.get("jobId")))
         elif detail.get("jobStatus") == "FAILED":
             maybe_retry(detail.get("jobId"))
     elif event.get("source") == "aws.codebuild":
