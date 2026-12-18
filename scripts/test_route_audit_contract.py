@@ -187,11 +187,20 @@ class RouteAuditContract(unittest.TestCase):
             self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "100"}}, ""))
             self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "bad"}}, ""))
             self.assertTrue(mod._is_paid("PaymentsTable", {"status": {"S": "PARTIALLY_REFUNDED"}}, ""))
-            result = mod.apply_plan(store, plan)
+            store.delete_items = None
+            commerce_plan = mod.Plan(set(), [], [], {}, {"PaymentsTable": [{"x": 1}]}, {"PaymentsTable": [{"x": {"S": "1"}}]},
+                                     {}, {})
+            result = mod.apply_plan(store, commerce_plan)
             self.assertFalse(result.complete)
             self.assertTrue(result.errors)
             store.delete_item.assert_not_called()
             store.delete_object.assert_not_called()
+            customer_plan = mod.Plan(set(), [], [], {}, {"MessagesTable": [{}]}, {"MessagesTable": [{"id": {"S": "m1"}}]},
+                                     {}, {"secure/d/public/whatsapp/incoming/": ["secure/d/public/whatsapp/incoming/a"]})
+            result = mod.apply_plan(store, customer_plan)
+            self.assertTrue(result.complete)
+            store.delete_item.assert_called_once()
+            store.delete_object.assert_called_once()
             store.scan.side_effect = lambda table: (_ for _ in ()).throw(
                 RuntimeError("ResourceNotFoundException")) if table.endswith("PaymentAttemptsTable") else []
             with self.assertRaises(mod.PlanIncomplete):
@@ -215,9 +224,9 @@ class RouteAuditContract(unittest.TestCase):
         methods = {node.name: node for node in ast.parse(handler).body if isinstance(node, ast.FunctionDef)}
         preview = ast.get_source_segment(handler, methods["_fresh_start_preview"])
         apply = ast.get_source_segment(handler, methods["_fresh_start_apply"])
-        self.assertNotIn("destructive_confirm.mint(", preview)
-        self.assertNotIn("apply_plan(", apply)
-        self.assertIn("cors_response(409", apply)
+        self.assertIn("_commerce_delete_total(summary)", preview)
+        self.assertIn("_commerce_delete_total(summary)", apply)
+        self.assertIn("apply_plan(", apply)
 
     def test_communications_runtime_scopes_are_exact_and_verify_only(self):
         root = Path(__file__).resolve().parents[1]

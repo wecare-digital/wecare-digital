@@ -6,8 +6,8 @@ Dry run by default: prints what would be kept and deleted, and changes nothing.
     AWS_PROFILE=wecare-prod python scripts/fresh_start_keep_paid.py
     AWS_PROFILE=wecare-prod python scripts/fresh_start_keep_paid.py --apply
 
-Destructive apply and the legacy unconditional restore path are suspended while financial
-records are being reconciled. This command is preview-only. Reviewed recovery is separate.
+This command is preview-only. Run the delete from the workspace "Fresh start" panel (Admin + MFA),
+which only deletes customer, conversation and WhatsApp media rows, never payment records.
 
 `--keep-phone +91XXXXXXXXXX` (repeatable) also keeps an unpaid customer, for example the QA
 number.
@@ -54,14 +54,14 @@ def _print_summary(summary: dict) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--apply", action="store_true", help="suspended: preview-only during financial recovery")
+    parser.add_argument("--apply", action="store_true", help="not supported: use the workspace Fresh start panel")
     parser.add_argument("--keep-phone", action="append", default=[], help="also keep this customer")
     parser.add_argument("--backup-dir", default="", help="legacy option; apply suspended")
     parser.add_argument("--restore", default="", help="legacy restore suspended; use reviewed recovery")
     args = parser.parse_args(argv)
 
     if args.apply:
-        print(f"REFUSED: {fresh_start.FRESH_START_BLOCK_REASON}", file=sys.stderr)
+        print("REFUSED: this script is preview-only. Use the workspace Fresh start panel.", file=sys.stderr)
         return 2
     if args.restore:
         print("REFUSED: historical restores require reviewed conditional recovery; "
@@ -78,7 +78,7 @@ def main(argv=None) -> int:
     summary = plan.summary()
     _print_summary(summary)
 
-    print("\nDRY RUN: nothing was deleted. " + fresh_start.FRESH_START_BLOCK_REASON)
+    print("\nDRY RUN: nothing was deleted.")
     return 0
 
 

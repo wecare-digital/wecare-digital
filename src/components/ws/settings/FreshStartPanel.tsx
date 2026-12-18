@@ -58,8 +58,8 @@ const FreshStartPanel: React.FC = () => {
     <section className="fs" aria-labelledby="fs-title">
       <h2 id="fs-title" className="fs-h">Fresh start</h2>
       <p className="fs-p">
-        Preview the proposed cleanup scope. Financial evidence is retained and destructive execution
-        is suspended while payment records are being reconciled.
+        Deletes customer, conversation and WhatsApp media data. Every paid customer, their payments,
+        invoices and orders are kept. Payment, order and invoice records are never deleted here.
       </p>
 
       { phase !== 'preview' && phase !== 'applying' && (
@@ -85,7 +85,7 @@ const FreshStartPanel: React.FC = () => {
               { key: 'keep', header: 'Keep' },
               { key: 'delete', header: 'Delete', render: ( r: any ) => <span className={ r.delete ? 'fs-del' : '' }>{ r.delete }</span> },
             ] } />
-          <p className="fs-total">Preview candidates: { preview.deleteRowTotal } records and { preview.deleteObjectTotal } files.</p>
+          <p className="fs-total">To delete: { preview.deleteRowTotal } records and { preview.deleteObjectTotal } files.</p>
           { preview.warning && <p className="fs-err">{ preview.warning }</p> }
 
           { !preview.confirmationToken ? (

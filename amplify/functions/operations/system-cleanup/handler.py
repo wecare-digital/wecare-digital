@@ -887,7 +887,7 @@ def _cleanup(event: Dict[str, Any]) -> Dict[str, Any]:
 # scripts/fresh_start_keep_paid.py): every paid customer, their invoices, orders, payments,
 # Vault files and conversation, settlements, and invoice/order number reservations.
 #
-# Historic apply gates (apply is now suspended): Admin on a staff token and an enrolled second factor (handler),
+# Apply gates: Admin on a staff token and an enrolled second factor (handler),
 # a single-use token from GET ?mode=fresh-start bound to this actor, the typed phrase
 # DELETE, a re-plan at apply time that may not protect FEWER customers than the preview
 # showed, and a durable audit row written before the first delete (fails CLOSED).
@@ -914,6 +914,10 @@ def _fresh_start_store() -> 'fresh_start.Boto3Store':
     return fresh_start.Boto3Store(dynamodb_client, s3, BUCKET)
 
 
+def _commerce_delete_total(summary: Dict[str, Any]) -> int:
+    return sum(int((summary['tables'].get(t) or {}).get('delete', 0)) for t in fresh_start.COMMERCE_TABLES)
+
+
 def _fresh_start_preview(event: Dict[str, Any]) -> Dict[str, Any]:
     try:
         plan = fresh_start.build_plan(_fresh_start_store())
@@ -922,13 +926,79 @@ def _fresh_start_preview(event: Dict[str, Any]) -> Dict[str, Any]:
         return cors_response(503, {'error': 'Could not read every table, so nothing can be deleted. Try again.',
                                    'detail': str(exc)}, origin)
     summary = plan.summary()
-    # Do not mint a destructive token while payment evidence is incomplete.
-    return cors_response(200, {**summary, 'confirmationToken': '', 'confirmPhrase': '',
-                               'warning': fresh_start.FRESH_START_BLOCK_REASON}, origin)
+    if _commerce_delete_total(summary):
+        return cors_response(200, {**summary, 'confirmationToken': '', 'confirmPhrase': '',
+                                   'warning': fresh_start.FRESH_START_BLOCK_REASON}, origin)
+    counts = {'deleteRows': summary['deleteRowTotal'], 'deleteObjects': summary['deleteObjectTotal'],
+              'protectedCustomers': summary['protectedCustomerCount']}
+    token = destructive_confirm.mint(FRESH_START_SCOPE, [FRESH_START_SCOPE], counts, _actor(event),
+                                     ttl_seconds=CONFIRM_TOKEN_TTL_SECONDS)
+    body: Dict[str, Any] = {**summary, 'confirmationToken': token or '', 'confirmPhrase': FRESH_START_PHRASE}
+    if token is None:
+        body['warning'] = 'Confirmation store unavailable. Counts are live but nothing can be deleted.'
+    return cors_response(200, body, origin)
 
 
 def _fresh_start_apply(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
-    # Applies to old clients and confirmation tokens too; no provider, DB or
-    # storage mutation is attempted through this route during containment.
-    return cors_response(409, {'error': fresh_start.FRESH_START_BLOCK_REASON,
-                               'success': False, 'complete': False}, origin)
+    try:
+        body = json.loads(event.get('body') or '{}')
+    except Exception:
+        return cors_response(400, {'error': 'Invalid JSON body'}, origin)
+    if str(body.get('confirmPhrase') or '') != FRESH_START_PHRASE:
+        return cors_response(400, {'error': f'Type {FRESH_START_PHRASE} to confirm'}, origin)
+    token = str(body.get('confirmationToken') or '').strip()
+    if not token:
+        return cors_response(400, {'error': 'confirmationToken required. Load the preview first.'}, origin)
+    actor = _actor(event)
+    consumed = destructive_confirm.consume(FRESH_START_SCOPE, token, [FRESH_START_SCOPE], actor=actor)
+    if not consumed.get('ok'):
+        return cors_response(consumed.get('status', 409), {'error': consumed.get('error', 'Confirmation failed')}, origin)
+    preview = consumed.get('counts') or {}
+
+    store = _fresh_start_store()
+    try:
+        plan = fresh_start.build_plan(store)
+    except fresh_start.PlanIncomplete as exc:
+        return cors_response(503, {'error': 'Could not read every table. Nothing was deleted.', 'detail': str(exc)}, origin)
+    summary = plan.summary()
+    if _commerce_delete_total(summary):
+        return cors_response(409, {'error': fresh_start.FRESH_START_BLOCK_REASON}, origin)
+    if summary['protectedCustomerCount'] < int(preview.get('protectedCustomers') or 0):
+        logger.error(json.dumps({'event': 'fresh_start_refused_protection_shrank', 'preview': preview,
+                                 'now': summary['protectedCustomerCount']}))
+        return cors_response(409, {'error': ('Fewer paid customers are protected than the preview showed. '
+                                             'Nothing was deleted. Load the preview again.')}, origin)
+
+    restore_point = int(time.time())
+    log_id = record_audit(
+        action='system.fresh_start', actor=actor, resource_type='system-cleanup',
+        resource_id=FRESH_START_SCOPE,
+        details={'restorePointEpoch': restore_point, 'previewCounts': preview,
+                 'previewActor': consumed.get('actor', ''),
+                 'protectedCustomers': [c['contactId'] for c in summary['protectedCustomers']],
+                 'paidReferences': summary['paidReferences'],
+                 'tables': summary['tables'], 'prefixes': summary['prefixes']},
+    )
+    if not log_id:
+        logger.error(json.dumps({'event': 'fresh_start_refused_audit_unavailable', 'actor': actor}))
+        return cors_response(503, {'error': 'Audit log unavailable. Nothing was deleted.'}, origin)
+
+    time_left = None
+    if context is not None and hasattr(context, 'get_remaining_time_in_millis'):
+        time_left = lambda: context.get_remaining_time_in_millis() / 1000.0  # noqa: E731
+    result = fresh_start.apply_plan(store, plan, time_left=time_left)
+    logger.info(json.dumps({'event': 'system_fresh_start', 'actor': actor, 'auditId': log_id,
+                            'deletedRows': result.deleted_rows, 'deletedObjects': result.deleted_objects,
+                            'errors': len(result.errors), 'complete': result.complete}))
+    return cors_response(200, {
+        'success': not result.errors,
+        'complete': result.complete,
+        'deletedRows': result.deleted_rows,
+        'deletedObjects': result.deleted_objects,
+        'deletedRowTotal': sum(result.deleted_rows.values()),
+        'deletedObjectTotal': sum(result.deleted_objects.values()),
+        'errors': result.errors[:20],
+        'protectedCustomers': summary['protectedCustomers'],
+        'restorePointEpoch': restore_point,
+        'auditId': log_id,
+    }, origin)

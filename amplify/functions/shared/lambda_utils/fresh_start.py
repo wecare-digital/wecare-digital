@@ -43,15 +43,13 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Set,
 
 TABLE_PREFIX = "stack-wecare-digital-"
 
-# Temporary containment, not a user-controlled feature flag. An online scan is
-# not a transactional snapshot of payment/order/customer state. Never apply
-# this cleanup while financial recovery is open and there is no maintenance
-# fence shared by every writer. Re-enable only through a reviewed code change.
+# Money containment: an online scan is not a transactional snapshot of payment/order
+# state, so this cleanup may only delete customer/conversation rows and WhatsApp media.
+# It never deletes a row from COMMERCE_TABLES. If a plan would, apply is refused whole.
 FRESH_START_BLOCK_REASON = (
-    "Fresh start is preview-only while financial records are being reconciled. "
-    "No records or files can be deleted by this operation."
+    "Fresh start can only delete customer, conversation and WhatsApp media data. "
+    "This plan would delete payment, order or invoice records, so nothing was deleted."
 )
-
 #: Money and invoice tables. Paid rows are found here and the protected set is grown here.
 COMMERCE_TABLES = (
     "OrderTable", "InvoicesTable", "InvoiceItemsTable", "InvoiceAssetsTable",
@@ -370,16 +368,35 @@ class ApplyResult:
 def apply_plan(store: Store, plan: Plan, *, table_prefix: str = TABLE_PREFIX,
                time_left: Optional[Callable[[], float]] = None,
                min_seconds_left: float = 20.0) -> ApplyResult:
-    """Fail closed: planning is supported but destructive execution is suspended.
-
-    A future reviewed implementation must fence concurrent payment/order and
-    customer writes, validate a complete immutable plan, and prove recovery
-    before allowing any deletion. Neither the API nor the operator script can
-    override this containment by supplying a confirmation token.
-    """
-    return ApplyResult({}, {}, [FRESH_START_BLOCK_REASON], False)
-
-
+    """Delete what `plan` marked. Each delete is idempotent, so a cut-short run can be
+    re-planned and re-applied. Stops early (complete=False) when `time_left()` runs low.
+    Fails closed, deleting nothing, if the plan holds any COMMERCE_TABLES row."""
+    if any(plan.delete_items.get(t) for t in COMMERCE_TABLES):
+        return ApplyResult({}, {}, [FRESH_START_BLOCK_REASON], False)
+    deleted_rows: Dict[str, int] = {}
+    deleted_objects: Dict[str, int] = {}
+    errors: List[str] = []
+    def out_of_time() -> bool:
+        return time_left is not None and time_left() < min_seconds_left
+    for table, keys in plan.delete_items.items():
+        for key in keys:
+            if out_of_time():
+                return ApplyResult(deleted_rows, deleted_objects, errors, False)
+            try:
+                store.delete_item(table_prefix + table, key)
+                deleted_rows[table] = deleted_rows.get(table, 0) + 1
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{table}: {type(exc).__name__}")
+    for prefix, keys in plan.delete_objects.items():
+        for key in keys:
+            if out_of_time():
+                return ApplyResult(deleted_rows, deleted_objects, errors, False)
+            try:
+                store.delete_object(key)
+                deleted_objects[prefix] = deleted_objects.get(prefix, 0) + 1
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"{prefix}: {type(exc).__name__}")
+    return ApplyResult(deleted_rows, deleted_objects, errors, not errors)
 class Boto3Store:
     """`Store` over boto3 low-level clients. Scans use consistent reads."""
 
