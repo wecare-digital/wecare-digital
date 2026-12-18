@@ -147,7 +147,8 @@ class RetryTests(unittest.TestCase):
             self._reconcile(old)
         self.assertEqual(len(self.aws.started), 3)
     def test_reconcile_skips_released_running_and_open_circuit(self):
-        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00"}])
+        self._reconcile([{"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00",
+                          "environment": {"environmentVariables": [{"name": "RELEASE_SHA", "value": COMMIT}]}}])
         self._reconcile([{"id": "p:b", "buildStatus": "IN_PROGRESS"}])
         failed = [{"id": f"p:{i}", "buildStatus": "FAILED"} for i in range(3)]
         self._reconcile(failed)
@@ -172,6 +173,36 @@ class RetryTests(unittest.TestCase):
         self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
                                                                   "jobStatus": "SUCCEED", "jobId": "9"}}, None)
         self.assertEqual(self.aws.started, [])
+        self.assertEqual(len(self.aws.alerts), 1)
+    def test_timestamp_only_success_does_not_cover_exact_sha(self):
+        later = {"id": "p:a", "buildStatus": "SUCCEEDED", "startTime": "2026-01-01T02:30:00", "endTime": "2026-01-01T03:00:00"}
+        other = dict(later, environment={"environmentVariables": [{"name": "RELEASE_SHA", "value": "b" * 40}]})
+        self._reconcile([later])
+        self._reconcile([other])
+        self.assertEqual(len(self.aws.started), 2)
+        env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
+        self.assertEqual(env["RELEASE_SHA"], COMMIT)
+    def test_amplify_success_start_records_exact_sha(self):
+        self.trigger.handler({"source": "aws.amplify", "detail": {"appId": "test", "branchName": "test",
+                                                                  "jobStatus": "SUCCEED", "jobId": "5"}}, None)
+        env = {e["name"]: e["value"] for e in self.aws.started[0]["environmentVariablesOverride"]}
+        self.assertEqual(env, {"RELEASE_REASON": "amplify job 5", "RELEASE_SHA": COMMIT})
+    def test_concurrent_invocations_claim_once(self):
+        import threading
+        barrier, lock = threading.Barrier(2), threading.Lock()
+        real_get_job, real_put = self.aws.get_job, self.aws.put_item
+        def get_job(**kw):
+            out = real_get_job(**kw)
+            barrier.wait(timeout=5)  # both invocations pass every check before either claims
+            return out
+        def put_item(**kw):
+            with lock:
+                return real_put(**kw)
+        self.aws.get_job, self.aws.put_item = get_job, put_item
+        threads = [threading.Thread(target=self.trigger.maybe_retry, args=("1",)) for _ in range(2)]
+        for th in threads: th.start()
+        for th in threads: th.join()
+        self.assertEqual(len(self.aws.retries), 1)
         self.assertEqual(len(self.aws.alerts), 1)
     def test_build_limit_error_is_absorbed_not_raised(self):
         self.aws.start_error = "AccountLimitExceededException"
