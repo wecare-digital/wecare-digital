@@ -187,7 +187,6 @@ class RouteAuditContract(unittest.TestCase):
             self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "100"}}, ""))
             self.assertTrue(mod._is_paid("PaymentAttemptsTable", {"verifiedCapturedPaise": {"N": "bad"}}, ""))
             self.assertTrue(mod._is_paid("PaymentsTable", {"status": {"S": "PARTIALLY_REFUNDED"}}, ""))
-            store.delete_items = None
             commerce_plan = mod.Plan(set(), [], [], {}, {"PaymentsTable": [{"x": 1}]}, {"PaymentsTable": [{"x": {"S": "1"}}]},
                                      {}, {})
             result = mod.apply_plan(store, commerce_plan)

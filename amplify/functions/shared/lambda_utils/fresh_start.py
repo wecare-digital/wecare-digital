@@ -20,7 +20,7 @@ What is protected (never deleted)
    invoice-engine `_get_next_invoice_number`).
 5. S3 objects whose key carries a protected identifier, or that a protected row references.
 
-Other records are preview candidates only; destructive execution is suspended.
+Payment, order and invoice rows are never deleted: a plan that holds one is refused.
 All financial evidence tables remain protected regardless of current joins. Configuration
 (products, templates, flows, system config, the invoice counter, SEO data, rate limits,
 webhook de-duplication, audit logs) is not in `TARGET_TABLES` and is never touched. The
