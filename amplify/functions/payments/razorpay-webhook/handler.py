@@ -393,6 +393,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         # ═══════════════════════════════════════════════════════════
         elif event_type == 'order.paid':
             _handle_order_paid(event_data, request_id)
+        elif event_type in ('order.placed', 'order.expired'):
+            _handle_magic_order_event(event_type, event_data, request_id)
         elif event_type == 'order.notification.delivered':
             _handle_order_notification(event_type, event_data, request_id)
         elif event_type == 'order.notification.failed':
@@ -616,7 +618,8 @@ def _claim_event(razorpay_event_id: str, request_id: str):
     """Idempotency via the shared WebhookDedup table, as a LEASE rather than a permanent claim.
 
     Returns the `webhook_dedup.LeaseClaim`, or None when the event has no key (process it).
-    If the claim check itself fails this RAISES (fail closed, see below). A claim that is not `claimed` is either a finished
+    If the claim check itself fails this RAISES (fail closed: `claim_event_lease(fail_closed=True)`
+    raises `DedupUnavailable`, which is re-raised here as RuntimeError). A claim that is not `claimed` is either a finished
     event (COMPLETED / PERMANENT) or a lease another attempt still holds (IN_PROGRESS); the
     caller answers those differently.
 
@@ -639,7 +642,7 @@ def _claim_event(razorpay_event_id: str, request_id: str):
         return None
     try:
         from lambda_utils.webhook_dedup import claim_event_lease
-        return claim_event_lease(razorpay_event_id, source='razorpay')
+        return claim_event_lease(razorpay_event_id, source='razorpay', fail_closed=True)
     except Exception as e:
         # FAIL CLOSED. This used to return None (process anyway), so a DynamoDB outage on the
         # dedup table let concurrent deliveries and replays run unguarded. Raising lands in the
@@ -2510,8 +2513,10 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     """Authenticated readback for a non-capture payment event. The body is only a trigger.
 
     Returns the provider's own payment entity, or {} when Razorpay does not report one of
-    `expected_status` (a string or a tuple of strings; nothing is written). Raises when Razorpay cannot be reached so the delivery
-    is answered 500 and retried, exactly as `payment.failed` does.
+    `expected_status` (a string or a tuple of strings; nothing is written). Raises when Razorpay cannot be reached (network, timeout, 429, 5xx) so the
+    delivery is answered 500 and retried. Other 4xx answers return {} after a
+    `RAZORPAY_READBACK_REJECTED` warning: retrying cannot fix them. Uses a 4s timeout;
+    this helper is used only by authorized/pending, `payment.captured` is unaffected.
     """
     payment = event_data.get('payment', {}).get('entity', {})
     payment_id = str(payment.get('id') or '')
@@ -2519,7 +2524,25 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
         return {}
     from lambda_utils.integrations import razorpay_verify
     try:
-        entity = razorpay_verify.payment_entity(payment_id)
+        entity = razorpay_verify.payment_entity(
+            payment_id, timeout=razorpay_verify.WEBHOOK_READBACK_TIMEOUT_SECONDS)
+    except razorpay_verify.RazorpayUnavailable as exc:
+        status = getattr(exc, 'status', None)
+        if status is not None and 400 <= status < 500 and status != 429:
+            # Razorpay answered and refused (bad id, auth, not found). Retrying the same
+            # request cannot change that, so a 500 would only make Razorpay redeliver for
+            # days. Nothing is written; acknowledge and alert.
+            logger.warning(json.dumps({'event': f'{event_name}_readback_rejected',
+                                       'alert': 'RAZORPAY_READBACK_REJECTED',
+                                       'paymentId': payment_id, 'httpStatus': status,
+                                       'requestId': request_id}))
+            return {}
+        # Network error, timeout, 429, 5xx, missing credentials: unknown state, retry.
+        logger.error(json.dumps({'event': f'{event_name}_unverified',
+                                 'alert': 'PAYMENT_EVENT_UNVERIFIED', 'paymentId': payment_id,
+                                 'httpStatus': status, 'error': type(exc).__name__,
+                                 'requestId': request_id}))
+        raise RuntimeError(f'{event_name} could not be confirmed with Razorpay') from None
     except Exception as exc:  # noqa: BLE001 - nothing is written; Razorpay retries the 500
         logger.error(json.dumps({'event': f'{event_name}_unverified',
                                  'alert': 'PAYMENT_EVENT_UNVERIFIED', 'paymentId': payment_id,
@@ -2537,6 +2560,27 @@ def _confirmed_provider_payment(event_data: Dict, expected_status, event_name: s
     return entity
 
 
+def _handle_magic_order_event(event_type: str, event_data: Dict, request_id: str) -> None:
+    """order.placed / order.expired (Magic Checkout): logged, nothing written, always 200.
+
+    `order.placed` with a cod payment method is an order we do not take (COD is not offered):
+    it is flagged for a person. Settlement still arrives as payment.captured / order.paid.
+    """
+    order = (event_data.get('order') or {}).get('entity') or {}
+    order_id = str(order.get('id') or '')
+    if event_type == 'order.expired':
+        logger.info(json.dumps({'event': 'razorpay_order_expired', 'orderId': order_id,
+                                'requestId': request_id}))
+        return
+    method = str(order.get('payment_method') or (event_data.get('payment') or {}).get(
+        'entity', {}).get('method') or '').lower()
+    entry = {'event': 'razorpay_order_placed_ignored', 'orderId': order_id,
+             'paymentMethod': method or None, 'requestId': request_id}
+    if method == 'cod':
+        entry['alert'] = 'RAZORPAY_ORDER_PLACED_COD'
+        logger.warning(json.dumps(entry))
+    else:
+        logger.info(json.dumps(entry))
 def _handle_payment_authorized(event_data: Dict, request_id: str) -> None:
     """Handle payment.authorized — authorized but not yet captured. Never settles anything."""
     payment_id = event_data.get('payment', {}).get('entity', {}).get('id', '')

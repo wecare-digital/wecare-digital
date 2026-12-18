@@ -57,6 +57,8 @@ RAZORPAY_SECRET_ID = os.environ.get("RAZORPAY_SECRET_ID", "wecare/razorpay/api")
 
 API_BASE = "https://api.razorpay.com/v1"
 TIMEOUT_SECONDS = 10
+#: Webhook readbacks (authorized/pending) answer inside Razorpay's ~5s delivery window.
+WEBHOOK_READBACK_TIMEOUT_SECONDS = 4
 
 #: The only status that means the money is ours.
 CAPTURED = "captured"
@@ -72,7 +74,14 @@ class RazorpayUnavailable(RuntimeError):
 
     Distinct from "not paid", and the distinction is the whole point: an unreachable provider means
     we do not know, and not knowing must never create an order.
+
+    `status` is the HTTP status when Razorpay answered with an error, and None for a network
+    failure, timeout or a failure before any request (credentials, malformed entity).
     """
+
+    def __init__(self, message: str = "", status: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.status = status
 
 
 def _client():
@@ -95,7 +104,7 @@ def _credentials() -> Dict[str, str]:
         raise RazorpayUnavailable("required payment credentials unavailable") from None
 
 
-def _get(path: str) -> Dict:
+def _get(path: str, timeout: Optional[float] = None) -> Dict:
     creds = _credentials()
     token = base64.b64encode(
         f"{creds['key_id']}:{creds['key_secret']}".encode("utf-8")).decode("ascii")
@@ -103,13 +112,13 @@ def _get(path: str) -> Dict:
         f"{API_BASE}{path}", method="GET",
         headers={"Authorization": f"Basic {token}"})
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(request, timeout=timeout or TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         # Status only. The request carried basic auth and Razorpay's error bodies echo request
         # context, so neither belongs in a log or an exception message.
-        raise RazorpayUnavailable(f"Razorpay returned HTTP {exc.code}") from None
-    except urllib.error.URLError:
+        raise RazorpayUnavailable(f"Razorpay returned HTTP {exc.code}", status=exc.code) from None
+    except (urllib.error.URLError, OSError):  # URLError, socket timeouts, resets
         raise RazorpayUnavailable("Razorpay unreachable") from None
 
 
@@ -174,11 +183,11 @@ def order_is_paid(order_id: str) -> Tuple[bool, str, int, str]:
     return False, "", 0, ""
 
 
-def _entity(path: str, entity_id: str) -> Dict:
+def _entity(path: str, entity_id: str, timeout: Optional[float] = None) -> Dict:
     """One Razorpay entity by id; refuses an answer naming a different id."""
     if not entity_id:
         raise ValueError("an entity id is required")
-    entity = _get(f"{path}/{urllib.parse.quote(entity_id, safe='')}")
+    entity = _get(f"{path}/{urllib.parse.quote(entity_id, safe='')}", timeout=timeout)
     if str(entity.get("id") or "") != entity_id:
         raise RazorpayUnavailable("provider returned an unexpected entity")
     return entity
@@ -243,9 +252,12 @@ def website_order_recovery(order_id: str, expected_paise: int) -> Dict:
     return {"state": "pending"}
 
 
-def payment_entity(payment_id: str) -> Dict:
-    """The full payment entity from `GET /payments/{id}`, for ledger rows built from evidence."""
-    return _entity("/payments", payment_id)
+def payment_entity(payment_id: str, timeout: Optional[float] = None) -> Dict:
+    """The full payment entity from `GET /payments/{id}`, for ledger rows built from evidence.
+
+    `timeout` overrides TIMEOUT_SECONDS for one call; default behaviour is unchanged.
+    """
+    return _entity("/payments", payment_id, timeout=timeout)
 
 
 def refund_entity(refund_id: str) -> Dict:
