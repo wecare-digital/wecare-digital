@@ -72,3 +72,12 @@ CloudWatch Logs Insights on `/aws/lambda/wecare-checkout` and `/aws/lambda/wecar
 - No shipping-info / promotion endpoints (shipping is free, COD and coupons do not exist).
 - A resumed request key opens Standard options for an existing order (Razorpay accepts these for either order type).
 - No product images in the catalogue; the brand mark is sent as `image_url`.
+
+## Live enablement (18 Dec 2026)
+Owner decisions: all products ship (G2); Dashboard shipping free, COD off, promotion URLs empty, auto-fetch coupons off (G3, owner confirmed); one-time flag change with the session's existing access authorised.
+- `WEBSITE_MAGIC_CHECKOUT_ENABLED=true` and `WEBSITE_MAGIC_CHECKOUT_PRODUCT_IDS` = all 32 `active` ProductsTable ids, set on `wecare-checkout` (live 405 → 406) and `wecare-commerce` (live 288 → 289). Code unchanged (`$LATEST` CodeSha256 == live before publish); env readback verified.
+- Release automation keeps these values: `deploy_all_lambdas.prepare_payment_environment` merges into the existing environment.
+- A product added later is NOT eligible until its id is appended to `WEBSITE_MAGIC_CHECKOUT_PRODUCT_IDS`.
+- Post-enable: checkout routes answer 401 without a session, service-prices 200, no errors in either log group.
+- Rollback: `aws lambda update-alias --function-name wecare-checkout --name live --function-version 405` and `... wecare-commerce ... 288`.
+- Open: G4, one owner-made purchase verified end to end; webhook secret rotation after the project (owner decision).
