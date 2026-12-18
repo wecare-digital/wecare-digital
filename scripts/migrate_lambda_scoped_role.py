@@ -401,8 +401,8 @@ MANIFEST: dict[str, dict] = {
     # AuditLogsTable PutItem (record_audit, fail closed), then _wipe_table. Only CLEANUP_ALLOWLIST tables
     # (RateLimitTable, TemplateAnalyticsTable) pass the guard, so DescribeTable+BatchWriteItem (batch_writer
     # delete) are granted on those two only. Not granted because the code refuses before reaching them:
-    # S3 delete (S3_PREFIX_ALLOWLIST empty), SQS PurgeQueue (SQS_QUEUE_ALLOWLIST empty), fresh-start apply
-    # (suspended: returns 409 without touching anything), any S3 GetObject (fresh_start.get_object_bytes is
+    # S3 delete outside WhatsApp chat media, SQS PurgeQueue (SQS_QUEUE_ALLOWLIST empty),
+    # any S3 GetObject (fresh_start.get_object_bytes is
     # never called by build_plan). Fresh-start preview needs DescribeTable on its 25 target tables.
     # Bucket policy: no Deny names a prefix listed here (the denies are CloudFront-only or other prefixes).
     # Probe only: an API-shaped unauthenticated GET, rejected 401 by require_auth before any data access.
@@ -435,7 +435,19 @@ MANIFEST: dict[str, dict] = {
         {"Sid": "ConfirmationTokens", "Effect": "Allow",
          "Action": ["dynamodb:PutItem", "dynamodb:GetItem", "dynamodb:DeleteItem"],
          "Resource": f"{DDB}SystemConfigTable",
-         "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": ["cleanup_confirm_*"]}}},
+         "Condition": {"ForAllValues:StringLike": {"dynamodb:LeadingKeys": [
+             "cleanup_confirm_*", "fresh-start_confirm_*"]}}},
+        # Fresh start apply: customer/conversation rows and WhatsApp chat media only. No commerce
+        # table and no invoice/receipt/Vault prefix is deletable (the code refuses such plans too).
+        {"Sid": "FreshStartCustomerRows", "Effect": "Allow", "Action": ["dynamodb:DeleteItem"],
+         "Resource": [f"{DDB}{t}" for t in (
+             "ContactsTable", "IdentityClaimsTable", "CustomerSessionsTable", "MessagesTable",
+             "WhatsAppInboundTable", "WhatsAppOutboundTable", "ConversationMetaTable",
+             "ConversationHistoryTable", "MediaFilesTable", "FlowSubmissionTable", "FlowLogTable",
+             "ScheduledMessagesTable")]},
+        {"Sid": "FreshStartChatMedia", "Effect": "Allow", "Action": ["s3:DeleteObject"],
+         "Resource": ["arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/*",
+                      "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/outgoing/*"]},
         {"Sid": "PreviewListPrefixes", "Effect": "Allow", "Action": ["s3:ListBucket"],
          "Resource": "arn:aws:s3:::wecare-digital-get",
          "Condition": {"StringEquals": {"s3:prefix": [
@@ -460,8 +472,8 @@ MANIFEST: dict[str, dict] = {
                 "ContactsTable", "MessagesTable", "PaymentsTable", "CommerceKeys", "AuditLogsTable",
                 "SystemConfigTable", "ShortLinksTable", "InvoicesTable")],
             *[("dynamodb:DeleteItem", f"{DDB}{t}") for t in (
-                "ContactsTable", "RateLimitTable", "TemplateAnalyticsTable", "PaymentsTable", "CommerceKeys",
-                "AuditLogsTable", "ShortLinksTable")],
+                "RateLimitTable", "TemplateAnalyticsTable", "PaymentsTable", "CommerceKeys",
+                "AuditLogsTable", "ShortLinksTable", "OrderTable", "InvoicesTable", "PaymentAttemptsTable")],
             *[("dynamodb:PutItem", f"{DDB}{t}") for t in (
                 "PaymentsTable", "CommerceKeys", "ContactsTable", "MessagesTable", "RateLimitTable")],
             ("dynamodb:UpdateItem", f"{DDB}RateLimitTable"),
@@ -472,10 +484,9 @@ MANIFEST: dict[str, dict] = {
             ("dynamodb:PutItem", f"{DDB}SystemConfigTable",
              [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": ["whatsapp_events_config"],
                "ContextKeyType": "stringList"}]),
-            ("dynamodb:DeleteItem", f"{DDB}SystemConfigTable",
-             [{"ContextKeyName": "dynamodb:LeadingKeys", "ContextKeyValues": ["fresh-start_confirm_x"],
-               "ContextKeyType": "stringList"}]),
-            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/valut/probe"),
+            ("s3:DeleteObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/receipts/probe"),
             ("s3:DeleteObjectVersion", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
             ("s3:GetObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/whatsapp/incoming/probe"),
             ("s3:PutObject", "arn:aws:s3:::wecare-digital-get/secure/d/public/Invoice/customer_invoice/probe"),

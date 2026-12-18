@@ -200,6 +200,11 @@ class RouteAuditContract(unittest.TestCase):
             self.assertTrue(result.complete)
             store.delete_item.assert_called_once()
             store.delete_object.assert_called_once()
+            store.reset_mock()
+            vault_plan = mod.Plan(set(), [], [], {}, {}, {}, {},
+                                  {"secure/d/public/valut/": ["secure/d/public/valut/a.pdf"]})
+            self.assertFalse(mod.apply_plan(store, vault_plan).complete)
+            store.delete_object.assert_not_called()
             store.scan.side_effect = lambda table: (_ for _ in ()).throw(
                 RuntimeError("ResourceNotFoundException")) if table.endswith("PaymentAttemptsTable") else []
             with self.assertRaises(mod.PlanIncomplete):

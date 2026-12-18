@@ -48,7 +48,7 @@ TABLE_PREFIX = "stack-wecare-digital-"
 # It never deletes a row from COMMERCE_TABLES. If a plan would, apply is refused whole.
 FRESH_START_BLOCK_REASON = (
     "Fresh start can only delete customer, conversation and WhatsApp media data. "
-    "This plan would delete payment, order or invoice records, so nothing was deleted."
+    "This plan would delete payment, order, invoice, receipt or Vault records, so nothing was deleted."
 )
 #: Money and invoice tables. Paid rows are found here and the protected set is grown here.
 COMMERCE_TABLES = (
@@ -89,6 +89,12 @@ MEDIA_PREFIXES = (
     "secure/d/public/Invoice/customer_invoice/",
     "secure/d/public/receipts/",
     "secure/d/public/valut/",
+)
+#: The only prefixes whose objects apply may delete. Invoice, receipt and Vault files are
+#: counted in the preview but a plan that would delete any of them is refused whole.
+DELETABLE_MEDIA_PREFIXES = (
+    "secure/d/public/whatsapp/incoming/",
+    "secure/d/public/whatsapp/outgoing/",
 )
 
 PAID_STATES = {"payment_paid", "paid", "captured", "settled", "refunded", "partially_refunded"}
@@ -365,13 +371,20 @@ class ApplyResult:
     complete: bool
 
 
+def plan_touches_commerce(plan: Plan) -> bool:
+    """True if the plan would delete a commerce row or a non-WhatsApp file."""
+    if any(plan.delete_items.get(t) for t in COMMERCE_TABLES):
+        return True
+    return any(keys for p, keys in plan.delete_objects.items() if p not in DELETABLE_MEDIA_PREFIXES)
+
+
 def apply_plan(store: Store, plan: Plan, *, table_prefix: str = TABLE_PREFIX,
                time_left: Optional[Callable[[], float]] = None,
                min_seconds_left: float = 20.0) -> ApplyResult:
     """Delete what `plan` marked. Each delete is idempotent, so a cut-short run can be
     re-planned and re-applied. Stops early (complete=False) when `time_left()` runs low.
     Fails closed, deleting nothing, if the plan holds any COMMERCE_TABLES row."""
-    if any(plan.delete_items.get(t) for t in COMMERCE_TABLES):
+    if plan_touches_commerce(plan):
         return ApplyResult({}, {}, [FRESH_START_BLOCK_REASON], False)
     deleted_rows: Dict[str, int] = {}
     deleted_objects: Dict[str, int] = {}

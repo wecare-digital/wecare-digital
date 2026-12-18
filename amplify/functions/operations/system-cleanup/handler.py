@@ -914,8 +914,18 @@ def _fresh_start_store() -> 'fresh_start.Boto3Store':
     return fresh_start.Boto3Store(dynamodb_client, s3, BUCKET)
 
 
+def _protected_hash(summary: Dict[str, Any]) -> int:
+    """Stable int fingerprint of the protected contact ids (token counts store ints only)."""
+    import hashlib
+    ids = ','.join(sorted(c['contactId'] for c in summary['protectedCustomers']))
+    return int(hashlib.sha256(ids.encode()).hexdigest()[:12], 16) or 1
+
+
 def _commerce_delete_total(summary: Dict[str, Any]) -> int:
-    return sum(int((summary['tables'].get(t) or {}).get('delete', 0)) for t in fresh_start.COMMERCE_TABLES)
+    rows = sum(int((summary['tables'].get(t) or {}).get('delete', 0)) for t in fresh_start.COMMERCE_TABLES)
+    files = sum(int(v.get('delete', 0)) for p, v in summary['prefixes'].items()
+                if p not in fresh_start.DELETABLE_MEDIA_PREFIXES)
+    return rows + files
 
 
 def _fresh_start_preview(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -930,7 +940,8 @@ def _fresh_start_preview(event: Dict[str, Any]) -> Dict[str, Any]:
         return cors_response(200, {**summary, 'confirmationToken': '', 'confirmPhrase': '',
                                    'warning': fresh_start.FRESH_START_BLOCK_REASON}, origin)
     counts = {'deleteRows': summary['deleteRowTotal'], 'deleteObjects': summary['deleteObjectTotal'],
-              'protectedCustomers': summary['protectedCustomerCount']}
+              'protectedCustomers': summary['protectedCustomerCount'],
+              'protectedSetHash': _protected_hash(summary)}
     token = destructive_confirm.mint(FRESH_START_SCOPE, [FRESH_START_SCOPE], counts, _actor(event),
                                      ttl_seconds=CONFIRM_TOKEN_TTL_SECONDS)
     body: Dict[str, Any] = {**summary, 'confirmationToken': token or '', 'confirmPhrase': FRESH_START_PHRASE}
@@ -963,10 +974,12 @@ def _fresh_start_apply(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     summary = plan.summary()
     if _commerce_delete_total(summary):
         return cors_response(409, {'error': fresh_start.FRESH_START_BLOCK_REASON}, origin)
-    if summary['protectedCustomerCount'] < int(preview.get('protectedCustomers') or 0):
+    if summary['protectedCustomerCount'] < int(preview.get('protectedCustomers') or 0) or (
+            int(preview.get('protectedSetHash') or 0) and
+            int(preview.get('protectedSetHash') or 0) != _protected_hash(summary)):
         logger.error(json.dumps({'event': 'fresh_start_refused_protection_shrank', 'preview': preview,
                                  'now': summary['protectedCustomerCount']}))
-        return cors_response(409, {'error': ('Fewer paid customers are protected than the preview showed. '
+        return cors_response(409, {'error': ('The protected paid customers changed since the preview. '
                                              'Nothing was deleted. Load the preview again.')}, origin)
 
     restore_point = int(time.time())
