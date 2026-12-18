@@ -2171,7 +2171,13 @@ def _handle_payment_captured(event_data: Dict, request_id: str, *, resume: bool 
             _mark_post_capture_pending(attempt_id, reference_id, payment_id, 'ledger', request_id)
             raise
         _store_payment_record(payment, 'captured', request_id)
-        _mark_invoice_paid_by_reference(reference_id, request_id, payment_id)
+        # The ledger now says captured, so an invoice-paid write that FAILS must not be logged
+        # and forgotten: mark the attempt for the sweep and fail the delivery so it retries.
+        try:
+            _mark_invoice_paid_by_reference(reference_id, request_id, payment_id, strict=True)
+        except Exception:
+            _mark_post_capture_pending(attempt_id, reference_id, payment_id, 'invoice', request_id)
+            raise
 
     # The capture is durably recorded on both branches. Lock the paying contact (fail-open).
     _lock_paid_contact(reference_id, outcome or {}, request_id)
@@ -2842,7 +2848,7 @@ def _store_payment_record(payment: Dict, status: str, request_id: str) -> None:
         logger.error(json.dumps({'event': 'payment_store_error', 'paymentId': payment_id, 'error': str(e), 'requestId': request_id}))
 
 def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
-                                    payment_id: str = '') -> bool:
+                                    payment_id: str = '', *, strict: bool = False) -> bool:
     """Settle EXACTLY ONE invoice row for `reference_id`, conditionally, or none when ambiguous.
 
     R2 (single-row conditional settlement). This used to loop over every GSI match and mark each
@@ -2867,6 +2873,10 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
     an actually-settled row; a False here lets it release that claim rather than strand the payment
     (see `_handle_payment_captured`). This return value must stay truthful about settlement for that
     reconciliation to be money-safe: never return True unless a paid row exists for this reference.
+    `strict` makes a storage error RAISE instead of returning False. The commerce path uses it:
+    there False also means "no invoice row" (a native checkout has none yet), so only a raise
+    tells a real write failure from that, and a captured ledger row must not sit beside an
+    unpaid invoice with nothing to retry it.
     """
     if not reference_id:
         return False
@@ -2973,6 +2983,8 @@ def _mark_invoice_paid_by_reference(reference_id: str, request_id: str,
             'error': type(e).__name__,
             'requestId': request_id,
         }))
+        if strict:
+            raise
         # A storage error means we cannot confirm a row was settled. Report not-settled so the
         # legacy caller releases its one-time claim rather than stranding the payment.
         return False
