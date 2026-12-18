@@ -1,4 +1,4 @@
-"""Server-side Google Weather, Air Quality and Routes gateway for public VayuLok.
+"""Server-side Google Weather, Air Quality and Routes gateway for public Nano Climate.
 
 The browser key used by Maps JavaScript is intentionally NOT accepted here. Weather, Air Quality and Routes are Google Maps Platform web-service APIs; their credential stays in
 AWS Secrets Manager and is sent to Google in the x-goog-api-key header.
@@ -8,7 +8,7 @@ Public route:
 
 The route exposes a fixed operation allowlist. A caller cannot supply an upstream URL,
 host, HTTP method, API key, field mask, or arbitrary Google request body. Coordinates are
-restricted to the same India bounds as the VayuLok map. Browser Origin is checked before
+restricted to the same India bounds as the Nano Climate map. Browser Origin is checked before
 any secret read or provider request; API Gateway adds a second per-route throttle.
 """
 
@@ -888,7 +888,7 @@ def _dispatch(operation: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
         start = now.replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1)
         # 95h, not 96h: forecast:lookup rejects an exactly-96-hour period with HTTP 400
         # "time period is not supported". 95h still returns ~96 hourly rows. Matches the
-        # browser path in src/components/VayuLokLive.tsx. (Measured: 96h => 400, 95h => 200.)
+        # browser path in src/components/NanoClimateLive.tsx. (Measured: 96h => 400, 95h => 200.)
         end = start + dt.timedelta(hours=95)
         request_body: Dict[str, Any] = {
             "location": {"latitude": lat, "longitude": lng},

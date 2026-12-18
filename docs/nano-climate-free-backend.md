@@ -1,4 +1,5 @@
 # Nano Climate: zero-cost backend options
+> Legacy deployed names (`wecare-vayulok-environment`, `/vayulok/environment`, `VAYULOK_*`, `gcp/vayulok-weather-insights`) are kept as written: legacy deployed name, pending staged migration. See [vayulok-infra-migration-plan-20261218.md](execution/vayulok-infra-migration-plan-20261218.md).
 
 Limits below were read from the providers' pages on 2026-11-29. Re-check before committing to a design, since free tiers change.
 

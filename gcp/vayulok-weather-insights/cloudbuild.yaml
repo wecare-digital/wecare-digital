@@ -1,5 +1,5 @@
 steps:
-  - id: Check VayuLok Weather Insights
+  - id: Check Nano Climate Weather Insights
     name: node:24-alpine
     dir: gcp/vayulok-weather-insights
     entrypoint: node
@@ -14,7 +14,7 @@ steps:
     args:
       - weather-data.test.mjs
 
-  - id: Build VayuLok Weather Insights
+  - id: Build Nano Climate Weather Insights
     name: gcr.io/cloud-builders/docker
     dir: gcp/vayulok-weather-insights
     args:
@@ -24,13 +24,13 @@ steps:
       - asia-south1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wecare-digital:$COMMIT_SHA
       - .
 
-  - id: Push VayuLok Weather Insights
+  - id: Push Nano Climate Weather Insights
     name: gcr.io/cloud-builders/docker
     args:
       - push
       - asia-south1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/wecare-digital:$COMMIT_SHA
 
-  - id: Deploy VayuLok Weather Insights
+  - id: Deploy Nano Climate Weather Insights
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
     args:

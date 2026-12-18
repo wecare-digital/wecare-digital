@@ -7,7 +7,7 @@ const PROJECT = process.env.GOOGLE_CLOUD_PROJECT || process.env.BQ_PROJECT || 'w
 const DATASET = process.env.WEATHER_INSIGHTS_DATASET || 'weather_insights';
 const LOCATION = process.env.BQ_LOCATION || 'US';
 const TABLE_OVERRIDE = process.env.WEATHER_INSIGHTS_TABLE || 'wecaredigitalbw.weather_insights.weather_history_in';
-// Safety first: no VayuLok request may scan more than 1 GiB. Higher environment
+// Safety first: no Nano Climate request may scan more than 1 GiB. Higher environment
 // values cannot silently bypass this absolute ceiling. Both supported ranges use bounded UTC partitions.
 const HARD_MAX_BYTES_PER_QUERY = 1073741824n;
 const GLOBAL_MAX_BYTES_BILLED = String(process.env.BQ_MAX_BYTES_BILLED || '');

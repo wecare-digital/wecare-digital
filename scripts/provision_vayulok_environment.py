@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Provision the server-side VayuLok Weather/Air Quality/Routes gateway.
+"""Provision the server-side Nano Climate Weather/Air Quality/Routes gateway.
 
 This creates the Lambda, a least-privilege execution role, the single public API
 Gateway route, a live alias, per-route throttling, and invocation permission.
