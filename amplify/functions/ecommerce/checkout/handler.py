@@ -1922,6 +1922,48 @@ def _basket_requires_delivery(line_items: Any) -> bool:
     return False
 
 
+def _stamp_checkout_variant(attempt_id: str, identity: customer_auth.CustomerIdentity) -> None:
+    """Record on the attempt that its Razorpay order was created as Magic. Never raises.
+
+    A resumed request key creates no order, so without this the retry would open Standard options
+    on a Magic order. Best effort: a lost write degrades to Standard options, which Razorpay
+    accepts for either order type. Refuses to touch a row another session owns or a paid one.
+    """
+    if not attempt_id:
+        return
+    try:
+        _attempts_table().update_item(
+            Key={"paymentAttemptId": attempt_id},
+            UpdateExpression="SET #variant = :variant",
+            ConditionExpression=("attribute_exists(paymentAttemptId) AND #owner = :owner AND "
+                                 "attribute_not_exists(paidAt)"),
+            ExpressionAttributeNames={"#variant": magic_checkout.ATTEMPT_ATTR,
+                                      "#owner": "customerId"},
+            ExpressionAttributeValues={":variant": magic_checkout.VARIANT_MAGIC,
+                                       ":owner": identity.customer_id})
+    except Exception as error:  # noqa: BLE001 - the payment window must still open
+        if order_keys.is_conditional_failure(error):
+            return
+        logger.warning(json.dumps({"event": "checkout_variant_stamp_failed",
+                                   "error": type(error).__name__}))
+
+
+def _stored_checkout_variant(attempt_id: str, identity: customer_auth.CustomerIdentity) -> str:
+    """The variant recorded on this session's attempt, or ``""``. Never raises."""
+    if not attempt_id:
+        return ""
+    try:
+        row = _attempts_table().get_item(
+            Key={"paymentAttemptId": attempt_id}, ConsistentRead=True).get("Item")
+    except Exception as error:  # noqa: BLE001 - Standard options are always acceptable
+        logger.warning(json.dumps({"event": "checkout_variant_read_failed",
+                                   "error": type(error).__name__}))
+        return ""
+    if not isinstance(row, dict) or row.get("customerId") != identity.customer_id:
+        return ""
+    return magic_checkout.stored_variant(row)
+
+
 def _refresh_attempt_delivery(attempt_id: str, identity: customer_auth.CustomerIdentity,
                               fields: Dict[str, Any]) -> None:
     """Re-stamp the confirmed delivery address on an UNPAID website attempt. Never raises.
@@ -2965,9 +3007,15 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     }
     if prepared.options:
         payload["options"] = prepared.options
-        # Present only when THIS request created a Magic order; absent keeps the body unchanged.
-        if magic_creator.variant:
-            payload["checkoutVariant"] = magic_creator.variant
+        # Present only for a Magic order: created by THIS request, or recorded on the attempt a
+        # resumed request key reopens. Absent keeps the body unchanged.
+        variant = magic_creator.variant
+        if variant:
+            _stamp_checkout_variant(prepared.payment_attempt_id, identity)
+        else:
+            variant = _stored_checkout_variant(prepared.payment_attempt_id, identity)
+        if variant:
+            payload["checkoutVariant"] = variant
     if prepared.reason:
         payload["reason"] = prepared.reason
     if prepared.status == website_checkout.CHECKOUT_AMBIGUOUS:

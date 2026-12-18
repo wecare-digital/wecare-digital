@@ -1026,7 +1026,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           return recoverPrepared();
         }
 
-        const sdkReady = await loadRazorpaySdk();
+        const sdkReady = await loadRazorpaySdk( data.checkoutVariant );
         // Another tab can change the basket or Vault service intent while
         // prepare or SDK loading is in flight. Never present the old order as
         // payment for the newly selected basket.

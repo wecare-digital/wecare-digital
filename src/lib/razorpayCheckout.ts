@@ -1,5 +1,8 @@
 /** One browser SDK loader for customer website payments. */
 const RAZORPAY_SDK = 'https://checkout.razorpay.com/v1/checkout.js';
+/** Razorpay's documented script for Magic Checkout (`one_click_checkout`). Standard orders keep
+ * RAZORPAY_SDK. Both live on checkout.razorpay.com, which script-src already allows. */
+const RAZORPAY_MAGIC_SDK = 'https://checkout.razorpay.com/v1/magic-checkout.js';
 
 // Match the existing 15-minute native customer checkout window. This limits
 // the browser session, NOT the provider order's lifetime. A failed/dismissed
@@ -31,6 +34,8 @@ type RazorpayOptions = {
   retry: { enabled: boolean };
   /** Razorpay Magic Checkout. Set only via `magicCheckoutOptions` from the server verdict. */
   one_click_checkout?: boolean;
+  /** Magic Checkout coupon widget. The site has no coupon programme, so Magic hides it. */
+  show_coupons?: boolean;
   handler: ( result: RazorpaySuccess ) => void | Promise<void>;
   modal?: { ondismiss?: () => void };
 };
@@ -48,8 +53,8 @@ declare global {
 /** Magic Checkout options from the SERVER's prepare response. The browser never decides: only
  * the exact string 'magic' (sent when the server created a Magic order) opts in; anything else,
  * including absent, keeps Standard Checkout. */
-export function magicCheckoutOptions ( checkoutVariant: unknown ): { one_click_checkout?: true } {
-  return checkoutVariant === 'magic' ? { one_click_checkout: true } : {};
+export function magicCheckoutOptions ( checkoutVariant: unknown ): { one_click_checkout?: true; show_coupons?: false } {
+  return checkoutVariant === 'magic' ? { one_click_checkout: true, show_coupons: false } : {};
 }
 /** Expire only the failed browser session. Never infer provider-order
  * cancellation, clear an attempt, release its slot or discard a late capture. */
@@ -80,12 +85,19 @@ export function clearFailedPaymentWindow ( attempt: string ): void {
 }
 
 let razorpaySdkPromise: Promise<boolean> | null = null;
-export function loadRazorpaySdk (): Promise<boolean> {
+let magicSdkPromise: Promise<boolean> | null = null;
+let magicSdkLoaded = false;
+/** Standard Checkout uses checkout.js. Pass the server's `checkoutVariant` to get the Magic
+ * script instead: only the exact string 'magic' selects it. */
+export function loadRazorpaySdk ( checkoutVariant?: unknown ): Promise<boolean> {
   if ( typeof window === 'undefined' ) return Promise.resolve( false );
-  if ( window.Razorpay ) return Promise.resolve( true );
-  if ( razorpaySdkPromise ) return razorpaySdkPromise;
-  razorpaySdkPromise = new Promise<boolean>( resolve => {
-    const existing = document.querySelector<HTMLScriptElement>( `script[src="${ RAZORPAY_SDK }"]` );
+  const magic = checkoutVariant === 'magic';
+  // checkout.js may already have defined window.Razorpay, which says nothing about Magic.
+  if ( magic ? magicSdkLoaded : Boolean( window.Razorpay ) ) return Promise.resolve( true );
+  if ( magic ? magicSdkPromise : razorpaySdkPromise ) return ( magic ? magicSdkPromise : razorpaySdkPromise ) as Promise<boolean>;
+  const src = magic ? RAZORPAY_MAGIC_SDK : RAZORPAY_SDK;
+  const pending = new Promise<boolean>( resolve => {
+    const existing = document.querySelector<HTMLScriptElement>( `script[src="${ src }"]` );
     const script = existing || document.createElement( 'script' );
     let done = false;
     const finish = ( ready: boolean ) => {
@@ -103,13 +115,14 @@ export function loadRazorpaySdk (): Promise<boolean> {
     script.addEventListener( 'load', loaded, { once: true } );
     script.addEventListener( 'error', failed, { once: true } );
     if ( !existing ) {
-      script.src = RAZORPAY_SDK;
+      script.src = src;
       script.async = true;
       try { document.head.appendChild( script ); } catch { failed(); }
     }
   } ).then( ready => {
-    razorpaySdkPromise = null;
+    if ( magic ) { magicSdkPromise = null; magicSdkLoaded = ready; } else razorpaySdkPromise = null;
     return ready;
   } );
-  return razorpaySdkPromise;
+  if ( magic ) magicSdkPromise = pending; else razorpaySdkPromise = pending;
+  return pending;
 }

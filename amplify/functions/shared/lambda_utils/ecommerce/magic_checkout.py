@@ -36,6 +36,10 @@ logger = logging.getLogger(__name__)
 FLAG = "WEBSITE_MAGIC_CHECKOUT_ENABLED"
 PRODUCTS = "WEBSITE_MAGIC_CHECKOUT_PRODUCT_IDS"
 VARIANT_MAGIC = "magic"
+#: Razorpay order `notes` key written ONLY on Magic orders (no PII), and the attempt attribute
+#: that remembers the variant so a resumed request key reopens with the same options.
+NOTE_KEY = "checkout_variant"
+ATTEMPT_ATTR = "checkoutVariant"
 #: Public brand mark; Razorpay documents `image_url` as mandatory for line items.
 IMAGE_URL = "https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg"
 DESCRIPTION = "WECARE.DIGITAL order, price includes GST and fees"
@@ -94,8 +98,8 @@ class MagicOrderCreator:
     """Wraps `razorpay_orders.create_order` with the same keyword signature.
 
     `variant` is ``"magic"`` only after THIS request created a Magic order successfully. A resumed
-    attempt (no create call) reports no variant and the browser opens Standard options, which
-    Razorpay accepts for either order type.
+    attempt (no create call) reports no variant here; the handler then reads the variant stored
+    on the attempt (`stored_variant`) so the browser still opens Magic options.
     """
 
     def __init__(self, create_order: Callable[..., Dict[str, Any]],
@@ -120,8 +124,16 @@ class MagicOrderCreator:
                                            "reason": "line_invalid"}))
         if items is None:
             return self._create(amount_paise=amount_paise, receipt=receipt, notes=notes)
-        order = self._create(amount_paise=amount_paise, receipt=receipt, notes=notes,
+        # Marker for the webhook: Standard orders carry no such key, so their payload is unchanged.
+        marked = dict(notes or {}, **{NOTE_KEY: VARIANT_MAGIC})
+        order = self._create(amount_paise=amount_paise, receipt=receipt, notes=marked,
                              magic_line_items=items)
         self.variant = VARIANT_MAGIC
         logger.info(json.dumps({"event": "magic_checkout_order_created", "receipt": receipt[:40]}))
         return order
+
+def stored_variant(attempt: Any) -> str:
+    """``"magic"`` when the stored attempt row records a Magic order, else ``""``. Never raises."""
+    if isinstance(attempt, dict) and attempt.get(ATTEMPT_ATTR) == VARIANT_MAGIC:
+        return VARIANT_MAGIC
+    return ""
