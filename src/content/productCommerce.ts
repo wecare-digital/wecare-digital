@@ -29,7 +29,7 @@ const PUBLIC_DISPLAY_SKUS: Readonly<Record<string, string>> = Object.fromEntries
 // These are public references only, never inputs to PRODUCT_SKU_BY_SLUG or checkout.
 const BROWSE_PRODUCT_PATHS: Readonly<Record<string,string>> = {
   'atmos-mattercount':'/atmos/mattercount/',
-  'elsewhere-air':'/elsewhere/air/',
+  'elsewhere-flight':'/elsewhere/flight/',
   'elsewhere-rail':'/elsewhere/rail/',
   'elsewhere-cruise':'/elsewhere/cruise/',
   'niji-setu-parichay':'/niji-setu/parichay/',

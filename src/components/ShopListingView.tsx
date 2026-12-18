@@ -43,7 +43,7 @@ function shopCategory(listing: ShopListing) {
 const DISCOVERY_LISTINGS: ShopDisplayListing[] = [
   ...bharatSearchDiscoveryListings(),
   { slug:'atmos-mattercount', name:'MatterCount', blurb:'Explore environmental records, emissions estimates and sustainability tools.', href:'/atmos/mattercount/', discoveryStatus:'Free tool', source:'catalogue' },
-  { slug:'elsewhere-air', name:'Elsewhere · Air', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/air/', discoveryStatus:'Not launched', source:'catalogue' },
+  { slug:'elsewhere-flight', name:'Elsewhere · Flight', blurb:'Flight planning enquiries. Fares and availability depend on the airline.', href:'/elsewhere/flight/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'elsewhere-rail', name:'Elsewhere · Rail', blurb:'Rail journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/rail/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'elsewhere-cruise', name:'Elsewhere · Cruise', blurb:'Cruise journey enquiries. Availability and booking depend on the provider.', href:'/elsewhere/cruise/', discoveryStatus:'Not launched', source:'catalogue' },
   { slug:'niji-setu-parichay', name:'Niji Setu · Parichay', blurb:'Planned digital bio and personal profile tool.', href:'/niji-setu/parichay/', discoveryStatus:'Not launched', source:'catalogue' },

@@ -114,7 +114,7 @@
     "status": "active"
   },
   {
-    "slug": "elsewhere-air",
+    "slug": "elsewhere-flight",
     "descriptionHtml": "Flight planning service fee; excludes fares and third-party bookings.",
     "priceMinor": 89900,
     "status": "draft"

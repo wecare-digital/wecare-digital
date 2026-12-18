@@ -75,7 +75,7 @@ draft_report=_catalogue_check(rows+draft_rows)
 assert draft_report["ok"],draft_report["issues"]
 assert len(draft_report["priceCards"])==38
 assert sum(c["availability"]=="draft" for c in draft_report["priceCards"])==8
-assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-air")["totalPayablePaise"]==113710
+assert next(c for c in draft_report["priceCards"] if c["slug"]=="elsewhere-flight")["totalPayablePaise"]==113710
 
 # Public information stays free; registered commercial drafts now have a staff-only price preview.
 discovery=json.loads((ROOT/"src/content/bharatSearchCatalogue.json").read_text())

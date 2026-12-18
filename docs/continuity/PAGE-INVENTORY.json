@@ -55,8 +55,8 @@
       "group": "services"
     },
     {
-      "path": "/elsewhere/air",
-      "name": "Air",
+      "path": "/elsewhere/flight",
+      "name": "Flight",
       "group": "services"
     },
     {
@@ -332,8 +332,8 @@
       "scope": "public-or-customer-flow"
     },
     {
-      "source": "src/pages/elsewhere/air.tsx",
-      "route": "/elsewhere/air",
+      "source": "src/pages/elsewhere/flight.tsx",
+      "route": "/elsewhere/flight",
       "scope": "public-or-customer-flow"
     },
     {

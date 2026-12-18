@@ -124,11 +124,11 @@ test('every card has a unique eight-character display SKU; browse references can
   assert.throws(()=>validateShelfDisplaySkus([row('a','A','/a/',{sku:'DUPL1234'}),row('b','B','/b/',{sku:'DUPL1234'})]));
 });
 
-test('Air is the next slot after Trip; the five-colour cycle and Contribute reflow',()=>{
-  const links=['visa','trip','air','activities','rail','cruise'].map(s=>({label:s,href:'/elsewhere/'+s+'/'}));
+test('Flight is the next slot after Trip; the five-colour cycle and Contribute reflow',()=>{
+  const links=['visa','trip','flight','activities','rail','cruise'].map(s=>({label:s,href:'/elsewhere/'+s+'/'}));
   const tree=[{sections:[{heading:'Products',links}]}];
   const rows=catalogue.buildPublicShopShelf(tree,[],[],resolve);
-  assert.equal(rows[2].href,'/elsewhere/air/');
+  assert.equal(rows[2].href,'/elsewhere/flight/');
   assert.equal(rows.at(-1).slug,'contribute');
   assert.deepEqual([...catalogue.cataloguePaletteBySlug(rows,[1,2,3,4,5]).values()],[1,2,3,4,5,1,2]);
 });
@@ -145,9 +145,9 @@ test('Shop shows verified registered draft or published SKU, never a fabricated 
   for(const r of register.filter(r=>r.sku.startsWith('Z'))) assert.equal(registeredShopSku(row(r.slug,r.name,'/orders/')),undefined,r.slug);
   assert.equal(registeredShopSku(row('actual','Actual','/actual/',{sku:'PAIDSKU1'})),'PAIDSKU1');
   assert.equal(registeredShopSku(row('legacy','Legacy','/legacy/',{sku:'legacy-long-id',displaySku:'LEGACY01'})),'LEGACY01');
-  assert.equal(registeredShopSku(row('elsewhere-air','Published Air','/air/',{sku:'NEWPAID1'})),'NEWPAID1');
+  assert.equal(registeredShopSku(row('elsewhere-flight','Published Flight','/flight/',{sku:'NEWPAID1'})),'NEWPAID1');
   assert.equal(registeredShopSku(row('unknown','Unknown','/new/')),undefined);
-  assert.throws(()=>validateShelfDisplaySkus([row('elsewhere-air','Air','/air/'),row('other','Other','/other/',{sku:'EAI8M3Q7'})]));
+  assert.throws(()=>validateShelfDisplaySkus([row('elsewhere-flight','Flight','/flight/'),row('other','Other','/other/',{sku:'EFL8M3Q7'})]));
 });
 
 test('eight Bharat Search destinations stay free information tools with registered draft price metadata',()=>{
@@ -218,4 +218,28 @@ test('Shop card descriptions are concise display-only copy for every registered 
     assert.ok(label&&label.length<=50,href);
   }
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'Long catalogue text '.repeat(20)}),'View details and availability');
+});
+
+// The retired product must not survive as a registered SKU, route or pricing alias.
+test('Flight has one canonical draft identity and no legacy catalogue alias',()=>{
+  const rows=JSON.parse(readFileSync(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
+  const drafts=JSON.parse(readFileSync(new URL('./catalogue_drafts_20261207.json',import.meta.url),'utf8')).products;
+  const flight=drafts.filter(d=>d.slug==='elsewhere-flight');
+  assert.equal(flight.length,1);
+  assert.deepEqual(flight[0],{
+    productId:'native:elsewhere-flight',slug:'elsewhere-flight',title:'Elsewhere · Flight',
+    canonicalPath:'/elsewhere/flight/',referenceSku:browseCatalogueSku('/elsewhere/flight/'),
+    sku:'EFL8M3Q7',basePricePaise:89900,expressPaise:4900,
+    description:'Flight planning service fee; excludes fares and third-party bookings.',
+    status:'draft',websiteEnabled:false,metaEnabled:false
+  });
+  const price=rows.find(r=>r.slug==='elsewhere-flight');
+  assert.equal(price?.sku,flight[0].sku);
+  assert.equal(price?.referenceSku,flight[0].referenceSku);
+  assert.equal(price?.name,flight[0].title);
+  assert.equal(registeredShopSku(row('elsewhere-flight','Flight','/elsewhere/flight/')),'EFL8M3Q7');
+  assert.equal(registeredShopSku(row('elsewhere-air','Retired product','/elsewhere/air/')),undefined);
+  assert.equal(shopCatalogueDisplay('elsewhere-air'),undefined);
+  assert.equal(shopCatalogueDisplay('elsewhere-flight')?.status,'draft');
+  assert.doesNotMatch(JSON.stringify([rows,drafts]),/elsewhere-air|\/elsewhere\/air(?:\/|")|Elsewhere · Air|EAI8M3Q7|Z0E3I1WP/);
 });

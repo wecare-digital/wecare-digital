@@ -20,7 +20,7 @@ export function catalogueDisplaySku(row: {href:string;sku?:string;displaySku?:st
  * projected for unpublished products. A published listing wins. */
 const REGISTERED_DRAFT_SKUS: Readonly<Record<string,string>> = {
   ...Object.fromEntries(bharatCatalogue.map(({pageId, sku}) => ['bharat-search-' + pageId, sku])),
-  'atmos-mattercount':'MCT7Q4K2', 'elsewhere-air':'EAI8M3Q7',
+  'atmos-mattercount':'MCT7Q4K2', 'elsewhere-flight':'EFL8M3Q7',
   'elsewhere-rail':'ERL5K8Q2', 'elsewhere-cruise':'ECR9Q4M6',
   'niji-setu-parichay':'NJP7M4Q2', 'niji-setu-khata':'NJK6Q8M3',
   'udyam-bids':'UDB7K4Q9', 'get-kosh':'GTK8M5Q2',

@@ -4,7 +4,7 @@ Owner decision, 14 December 2026.
 
 - Canonical website: https://wecare.digital/. Current public pages resolve normally.
 - WWW: HTTP 302 to the apex Home, dropping path and query. Old subdomains (stack., ritual., hr. and every other name formerly caught by the *.wecare.digital wildcard) are removed from DNS and do not resolve. Existing explicit service hosts (mta-sts, sip, mail/DKIM and verification records) remain untouched.
-- Missing apex public paths: shared HTTP 404 document, then Home in the browser. No individual old-page redirect registry.
+- Missing apex public paths: shared HTTP 404 document, then Home in the browser, except the explicitly retired Elsewhere flight-planning predecessor, which remains on the 404 document without automatic navigation (18 December owner requirement). No individual old-page redirect registry.
 - Keep the six existing Amplify rules and canonical /r/ short links. Active configured codes retain their destinations; unknown, inactive or expired codes go Home. No link records or customer/payment data are deleted.
 - Do not publish the Git source revision as a website asset. Verify deployment through the successful Amplify job and matching private build evidence.
 - All registered public pages (including Orders, GetKosh and UdyamBids) are indexable and listed in the public menu and sitemap. Orders content requires an authenticated customer session; private request, checkout, Vault, staff and error surfaces remain excluded. Public discovery uses the standard sitemap, robots policy and blog RSS only. Retired discovery files follow the generic missing-page response; no specific redirect rule.

@@ -262,8 +262,8 @@
       "qa": "functional acceptance pending"
     },
     {
-      "path": "/elsewhere/air",
-      "name": "Air",
+      "path": "/elsewhere/flight",
+      "name": "Flight",
       "group": "services",
       "sourceRegistered": true,
       "sourceMenuCovered": true,

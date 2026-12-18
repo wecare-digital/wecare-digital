@@ -14,7 +14,7 @@ presets=load("src/content/invoicePresets.json")
 assert len(rows)==41 and len({r["sku"] for r in rows})==41
 assert rows[-1]["slug"]=="contribute"
 slugs=[r["slug"] for r in rows]
-assert slugs.index("elsewhere-air")==slugs.index("elsewhere-trip")+1
+assert slugs.index("elsewhere-flight")==slugs.index("elsewhere-trip")+1
 assert len(drafts)==8 and all(d["status"]=="draft" and d["websiteEnabled"] is False and d["metaEnabled"] is False for d in drafts)
 assert len(registry)==30 and all(r["expressPaise"]==express_policy.expected_express_paise(r["productId"],r["variantId"]) for r in registry)
 parts=("supplyGstPaise","delightPaise","expressPaise","convenienceFeePaise","convenienceGstPaise","totalPayablePaise")

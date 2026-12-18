@@ -19,7 +19,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "dastavez-registration": "Registration paperwork and filing support",
   "drop-docs": "Upload documents for an existing request",
   "elsewhere-activities": "Personalised activity planning",
-  "elsewhere-air": "Flight planning, excluding fares",
+  "elsewhere-flight": "Flight planning, excluding fares",
   "elsewhere-cruise": "Cruise planning, excluding fares",
   "elsewhere-rail": "Rail journey planning, excluding tickets",
   "elsewhere-trip": "Trip and itinerary planning",

@@ -53,7 +53,7 @@ const PUBLIC_EXACT = new Set( [
   '/dastavez/legal-reference',
   '/elsewhere/visa',
   '/elsewhere/trip',
-  '/elsewhere/air',
+  '/elsewhere/flight',
   '/elsewhere/activities',
   '/elsewhere/rail',
   '/elsewhere/cruise',

@@ -91,11 +91,11 @@ const PAGE_POLICY: Readonly<Record<string, PublicPolicyCopy>> = {
     ...MATTERCOUNT_TOOL_POLICY,
     disclaimer: 'MatterCount runs in your browser. Save your own files to keep them. Blank values stay unknown. Reports are estimates or drafts and do not establish regulatory compliance or independent certification.',
   },
-  '/elsewhere/air': {
+  '/elsewhere/flight': {
     shipping: 'Flight planning and any confirmed travel documents follow the agreed arrangements and airline conditions.',
     returns: 'Ticket changes and cancellations depend on the airline fare rules and applicable passenger rights.',
     refunds: 'Any applicable charges are disclosed before you authorise a purchase. Refunds for any separately confirmed booking depend on the disclosed fare terms, recoverable charges and applicable law.',
-    disclaimer: 'Air enquiries do not guarantee flights, fares, seats, schedules or booking availability. A separate confirmed service offer is required before purchase.',
+    disclaimer: 'Flight enquiries do not guarantee flights, fares, seats, schedules or booking availability. A separate confirmed service offer is required before purchase.',
   },
   '/elsewhere/rail': {
     shipping: 'Rail planning and any confirmed ticket or booking arrangements follow the relevant operator\'s delivery and travel conditions.',

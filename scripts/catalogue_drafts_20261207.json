@@ -16,12 +16,12 @@
       "metaEnabled": false
     },
     {
-      "productId": "native:elsewhere-air",
-      "slug": "elsewhere-air",
-      "title": "Elsewhere · Air",
-      "canonicalPath": "/elsewhere/air/",
-      "referenceSku": "Z0E3I1WP",
-      "sku": "EAI8M3Q7",
+      "productId": "native:elsewhere-flight",
+      "slug": "elsewhere-flight",
+      "title": "Elsewhere · Flight",
+      "canonicalPath": "/elsewhere/flight/",
+      "referenceSku": "Z17MZGIL",
+      "sku": "EFL8M3Q7",
       "basePricePaise": 89900,
       "expressPaise": 4900,
       "description": "Flight planning service fee; excludes fares and third-party bookings.",

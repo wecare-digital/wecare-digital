@@ -236,12 +236,20 @@ for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {
 }
 
 // Retired or invalid URLs are silent handoffs, not splash/loading pages.
-// The missing-page handler must be uniform, with no path-specific exception or redirect registry.
+// Preserve the generic Home handoff except the explicitly retired Elsewhere route.
+// It must not be restored as a page, an alias, or an automatic redirect.
 const notFoundSource = fs.readFileSync(path.join(root, 'src/pages/404.tsx'), 'utf8');
 const fallbackEffect = notFoundSource.match(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\[\s*\]\s*\)/);
 const fallbackBody = (fallbackEffect?.[1] || '').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join(' ');
-if (!/^if\s*\(\s*window\.location\.pathname\s*!==\s*'\/'\s*\)\s*window\.location\.replace\(\s*'\/'\s*\)\s*;?$/.test(fallbackBody)) {
-  failures.push('Missing public URLs must use the universal Home handoff without path-specific exceptions');
+if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' ) window.location.replace( '/' );") {
+  failures.push('Missing URL handoff must preserve the strict retired Elsewhere 404 exception');
+}
+const retiredFlightPath = '/elsewhere/air';
+const flightPath = '/elsewhere/flight';
+if (catalogueRoutes.has(retiredFlightPath) || approvedPublicRoutes.has(retiredFlightPath)
+    || publicFileRoutes.has(retiredFlightPath) || publicMenuRoutes.has(retiredFlightPath)
+    || !catalogueRoutes.has(flightPath)) {
+  failures.push('Flight must be the only registered Elsewhere flight-planning route');
 }
 const vaultPage = fs.readFileSync(path.join(root, 'src/pages/vault.tsx'), 'utf8');
 const vaultView = fs.readFileSync(path.join(root, 'src/components/get/GetPage.tsx'), 'utf8');
