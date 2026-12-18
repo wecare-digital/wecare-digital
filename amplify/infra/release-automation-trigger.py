@@ -1,7 +1,7 @@
 """Source of the wecare-release-automation-trigger Lambda. It is embedded
 verbatim as ZipFile code in release-automation.json; change both together.
 
-- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build.
+- Amplify job SUCCEED on wecare.digital -> start the release CodeBuild build (circuit breaker applies).
 - Amplify job FAILED on wecare.digital -> at most one automatic retry per exact
   commit, only for an explicit transient infrastructure failure; otherwise alert.
 - Daily schedule -> start the release build (deploys anything missed, reports drift).
@@ -51,13 +51,32 @@ def alert_build(detail):
     print("alerted", project, status, build_id)
 
 
+def circuit_open(builds, why):
+    """Three newest release builds finished without success: stop every automatic start.
+
+    One alert per incident (keyed by the newest build). Only a successful build,
+    started by the owner, closes it."""
+    if len(builds) < 3 or any(b["buildStatus"] in ("SUCCEEDED", "IN_PROGRESS") for b in builds[:3]):
+        return False
+    if budget(f"circuit-{builds[0]['id'].split(':')[-1]}", "alert", "", limit=1):
+        sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
+                    Message="The last three release builds did not succeed. Automatic "
+                            "release starts are paused until a release build succeeds.\n"
+                            f"https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/{PROJECT}")
+    print("circuit open; automatic release paused:", why)
+    return True
+
+
 def start_release(reason):
     ids = codebuild.list_builds_for_project(projectName=PROJECT, sortOrder="DESCENDING")["ids"][:5]
-    running = sum(b["buildStatus"] == "IN_PROGRESS" for b in codebuild.batch_get_builds(ids=ids)["builds"]) if ids else 0
+    builds = codebuild.batch_get_builds(ids=ids)["builds"] if ids else []
+    running = sum(b["buildStatus"] == "IN_PROGRESS" for b in builds)
     if running >= 2:
         # One build is releasing and one is already waiting behind it; the waiting
         # build reads the newest successful Amplify job when it starts work.
         print("a release build is already queued; it will pick up the newest commit")
+        return
+    if circuit_open(builds, reason):
         return
     try:
         build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=[
@@ -102,21 +121,26 @@ def reconcile():
     if any(b["buildStatus"] == "IN_PROGRESS" for b in builds):
         print("a release build is running; nothing to reconcile")
         return
-    if len(builds) >= 3 and all(b["buildStatus"] != "SUCCEEDED" for b in builds[:3]):
-        if budget(f"circuit-{builds[0]['id'].split(':')[-1]}", "alert", done.get("commitId", ""), limit=1):
-            sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
-                        Message="The last three release builds did not succeed. Automatic "
-                                "reconcile is paused until a release build succeeds.\n"
-                                f"https://us-east-1.console.aws.amazon.com/codesuite/codebuild/projects/{PROJECT}")
-        print("circuit open; reconcile paused")
+    if circuit_open(builds, "reconcile"):
         return
-    covered = [b["endTime"] for b in builds if b["buildStatus"] == "SUCCEEDED" and b.get("endTime")]
+    # A build covers the job only if it STARTED after the job finished: the build reads
+    # the newest successful job when it starts, so a build that began earlier and merely
+    # ended later may have released an older revision.
+    covered = [b["startTime"] for b in builds if b["buildStatus"] == "SUCCEEDED" and b.get("startTime")]
     if covered and done.get("endTime") and max(covered) >= done["endTime"]:
         print("newest successful Amplify job is already released")
         return
     job_id = str(done.get("jobId"))
-    if not budget(f"reconcile-{job_id}", "start", done.get("commitId", "")):
-        print("reconcile budget exhausted for job", job_id)
+    # Budget per unresolved failure, not per Amplify job: keyed by the last successful
+    # build (the incident epoch) and the failed phase of the newest failed build, so a
+    # new job, SHA or day does not reset it. A successful build starts a new incident.
+    last_ok = next((b["id"].split(":")[-1] for b in builds if b["buildStatus"] == "SUCCEEDED"), "none")
+    failed = next((b for b in builds if b["buildStatus"] not in ("SUCCEEDED", "IN_PROGRESS")), None)
+    phase = next((p.get("phaseType") for p in reversed((failed or {}).get("phases", []))
+                  if p.get("phaseStatus") not in (None, "SUCCEEDED")), "none") if failed else "unreleased"
+    key = hashlib.sha256(f"{last_ok}|{phase}".encode()).hexdigest()[:16]
+    if not budget(f"reconcile-{key}", "start", done.get("commitId", "")):
+        print("reconcile budget exhausted for", key, "(last job", job_id + ")")
         return
     start_release(f"reconcile job {job_id}")
 
@@ -177,7 +201,7 @@ def maybe_retry(job_id):
         alert_amplify(commit, job_id, "Automatic retry budget already consumed.")
         return
     if not budget(fp, "retry", commit):
-        alert_amplify(commit, job_id, f"Failure {fp} used {MAX_ATTEMPTS} automatic attempts today; escalating.")
+        alert_amplify(commit, job_id, f"Failure {fp} used {MAX_ATTEMPTS} automatic attempts; budget is permanent until the ledger item is cleared; escalating.")
         return
     # Claim before the call, so timeouts, duplicate delivery, and uncertain
     # StartJob outcomes cannot start a second retry for this commit.
