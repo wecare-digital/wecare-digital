@@ -38,7 +38,7 @@ const OUT = path.join( __dirname, '..', '..', 'out' );
 if ( !fs.existsSync( OUT ) ) { console.error( 'out/ not found - run npm run build' ); process.exit( 2 ); }
 
 const ROUTES = [
-  '/', '/sutra/', '/atmos/nano-climate/', '/contact/', '/terms/', '/privacy/',
+  '/', '/hilos/', '/atmos/nano-climate/', '/contact/', '/terms/', '/privacy/',
   '/orders/', '/elsewhere/arogya-yatra/', '/elsewhere/visa/', '/elsewhere/trip/', '/elsewhere/activities/', '/elsewhere/rail/', '/elsewhere/cruise/', '/atmos/mattercount/',
   '/dastavez/drafting/', '/dastavez/registration/', '/dastavez/legal-reference/',
   '/aastha/panchang/', '/aastha/vidhi/', '/aastha/samagri/', '/expo-week/',

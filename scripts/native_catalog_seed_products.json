@@ -17,9 +17,9 @@
   ],
   "products": [
     {
-      "slug": "sutra",
-      "title": "Sutra by WECARE.DIGITAL",
-      "canonicalPath": "/sutra/",
+      "slug": "hilos",
+      "title": "Hilos by WECARE.DIGITAL",
+      "canonicalPath": "/hilos/",
       "priceMinor": 89900,
       "catalogImageKey": "",
       "variantLabel": "Standard"

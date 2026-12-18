@@ -85,7 +85,7 @@ interface RotatingHeroProps {
    * The page's own styled-jsx still styles it. styled-jsx stamps its scope class at COMPILE
    * time on every lowercase element written inside the tree that holds the <style jsx>,
    * prop expressions included, so markup written inline in `visual={ ... }` keeps the page's
-   * jsx-* class wherever this component renders it (verified in out/sutra/ and
+   * jsx-* class wherever this component renders it (verified in out/hilos/ and
    * out/atmos/nano-climate/: .hero-right and .vl-hero-visual carry their page's hash). A page can
    * retune the split itself with `.<page-root> :global(.rh-split)`, as /atmos/nano-climate/ does.
    */

@@ -16,7 +16,7 @@ assert.equal(evidence.revision,revision);
 const browser=await chromium.launch({headless:true,args:['--disable-background-networking']});
 const report={revision,origin:canonicalOrigin.origin,method:'Controlled anonymous Chromium lab over live HTTPS; external hosts and API/analytics writes blocked. Event Timing samples are not field p75 INP. Route interception disables HTTP cache; live cache response headers are separate evidence.',samples:[],cacheHeaders:{},field:{status:'not measured by this lab'},complete:false};
 const devices=[{name:'desktop',width:1440,height:900,touch:false,rate:1,latency:20,down:2500000},{name:'mobile',width:390,height:844,touch:true,rate:4,latency:80,down:500000}];
-const pages=['/','/shop/','/sutra/'];
+const pages=['/','/shop/','/hilos/'];
 const save=()=>writeFile(join(out,'production-performance.json'),JSON.stringify(report,null,2));
 try{
   for(const d of devices)for(const path of pages)for(let run=0;run<3;run++){

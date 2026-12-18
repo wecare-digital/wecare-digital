@@ -71,7 +71,7 @@ async function run(name,width,fn,settings={}) {
           assert.equal(body.lineItems[0].catalogReference.options.variantId,settings.variantId||'WCTEST1R26');
           await quoteGate;
           if(!profileSaved)return json(route,{error:settings.needsDetails,quote:quote.quote},409);
-          if(settings.variantId==='GOS7K4M2')return json(route,{status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Sutra',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,supplyGstPaise:0,deliveryPaise:0,discountPaise:0,convenienceFeePaise:0,convenienceGstPaise:0,totalPaise:89900}}});
+          if(settings.variantId==='GOS7K4M2')return json(route,{status:'QUOTE_READY',quote:{currency:'INR',items:[{name:'Hilos',quantity:1,unitPricePaise:89900,totalPaise:89900}],charges:{merchandisePaise:89900,supplyGstPaise:0,deliveryPaise:0,discountPaise:0,convenienceFeePaise:0,convenienceGstPaise:0,totalPaise:89900}}});
           if(settings.changedPrice)return json(route,{...quote,quote:{...quote.quote,charges:{...quote.quote.charges,convenienceFeePaise:3,totalPaise:101}}});
           return json(route,quote);
         }
@@ -234,21 +234,21 @@ try{
         await nav.goto(new URL('/shop/',origin).href,{waitUntil:'domcontentloaded'});
         const before=calls.filter(c=>c.action==='profile').length;
         await nav.getByRole('button',{name:'Open navigation',exact:true}).click();
-        await nav.locator('nav[aria-label="Public navigation"]').getByRole('link',{name:'Sutra',exact:true}).click();
-        await nav.waitForURL(url=>url.pathname==='/sutra/');
+        await nav.locator('nav[aria-label="Public navigation"]').getByRole('link',{name:'Hilos',exact:true}).click();
+        await nav.waitForURL(url=>url.pathname==='/hilos/');
         assert.ok(calls.filter(c=>c.action==='profile').length>before,'Menu requires owned profile read');
         assert.equal(calls.filter(c=>c.action==='prepare').length,0);
       } finally { await nav.close(); }
     });
   });
-  await run('Sutra SKU without repeated price',width,async({page,calls,releaseQuote,check})=>{
-    await page.addInitScript(()=>localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId:'2d5dff1a-2542-5839-9c6e-e65d10fcc643',variantId:'GOS7K4M2',ref:'2d5dff1a-2542-5839-9c6e-e65d10fcc643:GOS7K4M2',slug:'sutra',name:'Sutra',formattedPrice:'₹899.00',quantity:1}])));
+  await run('Hilos SKU without repeated price',width,async({page,calls,releaseQuote,check})=>{
+    await page.addInitScript(()=>localStorage.setItem('wecare.cart.v1',JSON.stringify([{productId:'2d5dff1a-2542-5839-9c6e-e65d10fcc643',variantId:'GOS7K4M2',ref:'2d5dff1a-2542-5839-9c6e-e65d10fcc643:GOS7K4M2',slug:'hilos',name:'Hilos',formattedPrice:'₹899.00',quantity:1}])));
     await page.goto(new URL('/checkout/',origin).href,{waitUntil:'domcontentloaded'});
     const row=page.locator('.cart-row');
     await row.waitFor();
     await check('exact item name and SKU, no duplicate price',async()=>{
       assert.equal(await row.count(),1);
-      assert.equal(await row.locator('.cart-name').textContent(),'Sutra');
+      assert.equal(await row.locator('.cart-name').textContent(),'Hilos');
       assert.equal(await row.locator('.cart-sku').textContent(),'SKU: GOS7K4M2');
       assert.equal(await row.locator('.cart-price').count(),0);
       assert.doesNotMatch(await row.textContent(),/₹899|base/i);

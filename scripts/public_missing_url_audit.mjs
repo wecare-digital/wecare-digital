@@ -7,7 +7,7 @@ import {homeHandoffMatches} from './public_acceptance_contracts.mjs';
  */
 export function isStrictRetiredPath(path, origin) {
   const pathname = new URL(path, origin).pathname.replace(/\/+$/,'');
-  return pathname === '/elsewhere/air' || pathname === '/relay-os' || pathname.startsWith('/shop/');
+  return pathname === '/elsewhere/air' || pathname === '/relay-os' || pathname === '/sutra' || pathname.startsWith('/shop/');
 }
 
 export async function verifyMissingHome({page, context, origin, path}) {

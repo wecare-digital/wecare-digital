@@ -25,7 +25,7 @@ USAGE
     python scripts/seed_native_catalog.py                      # dry-run, all products with a price set
     python scripts/seed_native_catalog.py --apply --token JWT  # create the rows
     python scripts/seed_native_catalog.py --apply --activate --token JWT   # create + publish (needs images)
-    python scripts/seed_native_catalog.py --only sutra     # just one product
+    python scripts/seed_native_catalog.py --only hilos     # just one product
 """
 from __future__ import annotations
 

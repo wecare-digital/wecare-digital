@@ -20,7 +20,7 @@ import { shopCardDescription } from '../content/shopCardCopy';
 
 function shopCategory(listing: ShopListing) {
   const href=listing.href;
-  if(href==='/sutra/')return 'Enterprise';
+  if(href==='/hilos/')return 'Enterprise';
   if(href.startsWith('/atmos/'))return 'Climate tech';
   if(href.startsWith('/elsewhere/')||href==='/expo-week/')return 'Travel';
   if(href.startsWith('/dastavez/'))return 'Documents';

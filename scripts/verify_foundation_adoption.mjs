@@ -16,7 +16,7 @@ await verifyQaRevision(snapshotOrigin,revision);
 const output=process.env.PUBLIC_QA_OUTPUT;
 if(output)await mkdir(output,{recursive:true});
 const products=[
-  ['/sutra/','sutra','GOS7K4M2'],
+  ['/hilos/','hilos','GOS7K4M2'],
   ['/elsewhere/visa/','elsewhere-visa','EVS9P4L7'],
   ['/elsewhere/trip/','elsewhere-trip','ETR6M3K8'],
   ['/expo-week/','expo-week','EXP4Q7N5'],

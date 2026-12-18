@@ -324,7 +324,7 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: "public, max-age=0, must-revalidate, s-maxage=31536000"
-  - pattern: "/sutra/**"
+  - pattern: "/hilos/**"
     headers:
       - key: Cache-Control
         value: "public, max-age=0, must-revalidate, s-maxage=31536000"

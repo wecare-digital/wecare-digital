@@ -1,5 +1,5 @@
 /**
- * Sutra public product page
+ * Hilos public product page
  * Customer engagement platform by WECARE.DIGITAL
  */
 
@@ -16,12 +16,12 @@ import { productPolicyCopy } from '../../content/productCommerce';
 import { productCheckoutLine } from '../../config/productCheckout';
 import Button from '../../components/ui/Button';
 
-const SUTRA_POLICY = productPolicyCopy( 'sutra', 'Sutra' );
-const SUTRA_CHECKOUT = productCheckoutLine( 'sutra' );
-const SUTRA_DISPLAY_PRICE = SUTRA_CHECKOUT?.formattedPrice.replace( /\.00$/, '' ) ?? null;
-const SUTRA_SKU = SUTRA_CHECKOUT?.variantId ?? null;
+const HILOS_POLICY = productPolicyCopy( 'hilos', 'Hilos' );
+const HILOS_CHECKOUT = productCheckoutLine( 'hilos' );
+const HILOS_DISPLAY_PRICE = HILOS_CHECKOUT?.formattedPrice.replace( /\.00$/, '' ) ?? null;
+const HILOS_SKU = HILOS_CHECKOUT?.variantId ?? null;
 
-const SutraPage: React.FC = () => {
+const HilosPage: React.FC = () => {
   const [visible, setVisible] = useState<Set<string>>(new Set());
   // False until the reveal effect below has confirmed it can run. While false, .anim
   // sections carry no .is-armed and the CSS shows them in their finished state.
@@ -160,10 +160,10 @@ response = requests.post(
       {/* TITLE, DESCRIPTION, CANONICAL AND THE SHARE PREVIEW ALL COME FROM ONE PAIR OF
           STRINGS NOW. Measured on the built export, this page previously carried THREE
           different titles and THREE different descriptions simultaneously:
-            title                "Sutra by WECARE.DIGITAL - Customer Engagement Platform"
-            og:title             "Sutra - End-user messaging | WECARE.DIGITAL"
-            twitter:title        "Sutra - End-user messaging"
-            description          "Sutra is the customer engagement product in ..."
+            title                "Hilos by WECARE.DIGITAL - Customer Engagement Platform"
+            og:title             "Hilos - End-user messaging | WECARE.DIGITAL"
+            twitter:title        "Hilos - End-user messaging"
+            description          "Hilos is the customer engagement product in ..."
             og:description       "Enterprise WhatsApp Business API platform. Send bulk ..."
             twitter:description  "Enterprise WhatsApp Business API platform. Multi-channel ..."
           Nothing chose between them - whichever a crawler or unfurler read first won, so
@@ -179,9 +179,9 @@ response = requests.post(
           og:locale / twitter:card / twitter:image tags that used to be duplicated here come
           from _app.tsx with identical values. */}
       <PageMeta
-        title="Sutra - End-user messaging"
-        description="Sutra is the end-user messaging product in WECARE.DIGITAL, unifying WhatsApp, SMS, Email, Voice, automation and customer data in one experience."
-        path="/sutra/"
+        title="Hilos - End-user messaging"
+        description="Hilos is the end-user messaging product in WECARE.DIGITAL, unifying WhatsApp, SMS, Email, Voice, automation and customer data in one experience."
+        path="/hilos/"
       />
       <Head>
         {/* No meta keywords: Google Search does not use the tag, and the steering file says not
@@ -198,8 +198,8 @@ response = requests.post(
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Sutra" />
-        <meta name="application-name" content="Sutra" />
+        <meta name="apple-mobile-web-app-title" content="Hilos" />
+        <meta name="application-name" content="Hilos" />
         <meta name="format-detection" content="telephone=no" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         
@@ -232,13 +232,13 @@ response = requests.post(
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "SoftwareApplication",
-          "@id": "https://wecare.digital/sutra/#software",
-          "name": "Sutra by WECARE.DIGITAL",
+          "@id": "https://wecare.digital/hilos/#software",
+          "name": "Hilos by WECARE.DIGITAL",
           "applicationCategory": "BusinessApplication",
           "operatingSystem": "Web Browser",
-          "url": "https://wecare.digital/sutra/",
+          "url": "https://wecare.digital/hilos/",
           "publisher": { "@id": "https://wecare.digital/#organization" },
-          // offers REMOVED - it declared price "0" INR, i.e. that Sutra is free. The
+          // offers REMOVED - it declared price "0" INR, i.e. that Hilos is free. The
           // platform-level node in _app.tsx carried the identical claim on 22 other routes and
           // was removed for the same reason; this was the last copy of it in the export.
           // Not replaced with a number: no price for this product exists anywhere in the
@@ -263,8 +263,8 @@ response = requests.post(
         <RotatingHero
           insideMain
           mobileFoundation
-          ariaLabel="Sutra"
-          badgeLabel="Sutra by WECARE.DIGITAL"
+          ariaLabel="Hilos"
+          badgeLabel="Hilos by WECARE.DIGITAL"
           frame="Run customer conversations across"
           words={ cycleWords }
           sub={ <>One customer layer for messaging, AI agents and automation—connected across every channel.</> }
@@ -380,15 +380,15 @@ response = requests.post(
           </div>
           ) }
         >
-          {/* THE VISIBLE BREADCRUMB mirroring _app.tsx's BreadcrumbList for /sutra/:
-              Home -> 'Sutra' (the exact PUBLIC_PAGE_META name). Rendered as the hero's
+          {/* THE VISIBLE BREADCRUMB mirroring _app.tsx's BreadcrumbList for /hilos/:
+              Home -> 'Hilos' (the exact PUBLIC_PAGE_META name). Rendered as the hero's
               child, directly under the hero copy (RotatingHero owns the single h1), so it
               sits above the .anim sections without being one - it carries no .anim class and
               is outside the reveal observer, so the entrance machinery is untouched. No
               page-level BreadcrumbList is emitted: _app.tsx owns the single one for this
               PUBLIC_PAGE_META route, and the page's own SoftwareApplication JSON-LD is left
               as-is. */}
-          <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Sutra' } ] } />
+          <Breadcrumbs items={ [ { label: 'Home', href: '/' }, { label: 'Hilos' } ] } />
         </RotatingHero>
 
         {/*
@@ -432,14 +432,14 @@ response = requests.post(
                 panel (.api-demo) stays in the RIGHT column, unchanged. The /anew/ page's
                 1-2-3 step pattern is emulated here (visible number + short title + one
                 supporting line); only the PATTERN is borrowed, not Anew's copy or palette.                Everything reuses this page's existing tokens, the existing ₹899 price,
-                SKU GOS7K4M2 (PRODUCT_SKU_BY_SLUG['sutra']), the shared ProductBuyBox
+                SKU GOS7K4M2 (PRODUCT_SKU_BY_SLUG['hilos']), the shared ProductBuyBox
                 checkout entry and the existing demo link. */}
             <div className="api-info api-steps">
               <div className="api-steps-main">
                 {/* Owner-approved heading theme (consulting positioning). Reuses the
                     .api-info h2 type rung. */}
                 <h2>Deploy AI agents to drive enterprise outcomes</h2>
-                <ol className="api-steps-list" aria-label="How Sutra works">
+                <ol className="api-steps-list" aria-label="How Hilos works">
                 <li className="api-step">
                   <span className="api-step-num" aria-hidden="true">1</span>
                   <div className="api-step-body">
@@ -469,19 +469,19 @@ response = requests.post(
                   catalogue item to /checkout/; WhatsApp vs Here is chosen once after cart review. */}
               <div className="api-steps-buy">
                 <ProductBuyBox
-                  slug="sutra"
-                  displayPrice={ SUTRA_DISPLAY_PRICE || undefined }
+                  slug="hilos"
+                  displayPrice={ HILOS_DISPLAY_PRICE || undefined }
                   offerNote="One-time consultation · full deployment separate"
                 />
                 <div className="gos-commerce">
-                  { SUTRA_SKU && (
-                    <p data-wc-no-translate="true"><strong>SKU:</strong> <span className="gos-sku-value">{ SUTRA_SKU }</span></p>
+                  { HILOS_SKU && (
+                    <p data-wc-no-translate="true"><strong>SKU:</strong> <span className="gos-sku-value">{ HILOS_SKU }</span></p>
                   ) }
                   <PolicyDetails
-                    shipping={ SUTRA_POLICY.shipping }
-                    returns={ SUTRA_POLICY.returns }
-                    disclaimer={ SUTRA_POLICY.disclaimer }
-                    refunds={ SUTRA_POLICY.refunds }
+                    shipping={ HILOS_POLICY.shipping }
+                    returns={ HILOS_POLICY.returns }
+                    disclaimer={ HILOS_POLICY.disclaimer }
+                    refunds={ HILOS_POLICY.refunds }
                   />
                 </div>
               </div>
@@ -490,7 +490,7 @@ response = requests.post(
               <div className="api-demo">
                 <div className="code-tabs">
                   {codeExamples.map((c, i) => (
-                    <Button data-wcs="pages-sutra-index" variant={ activeCode === i ? 'primary' : 'secondary' } glyph={ false } key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
+                    <Button data-wcs="pages-hilos-index" variant={ activeCode === i ? 'primary' : 'secondary' } glyph={ false } key={i} aria-pressed={activeCode === i} className={`pp-tab ${activeCode === i ? 'active' : ''}`} onClick={() => setActiveCode(i)}>{c.lang}</Button>
                   ))}
                 </div>
                 <pre className="code-block" dir="ltr" role="region" tabIndex={ 0 } aria-label={ `${codeExamples[activeCode].lang} code example` }>{codeExamples[activeCode].code}</pre>
@@ -519,7 +519,7 @@ response = requests.post(
             touchpoint "OTPs" pill and the capabilities strip, and the dedicated section was not
             needed. The QR lived only in this section and goes with it; the non-payment
             "Open demo in WhatsApp" link remains beneath the API code panel. If the QR is ever
-            wanted back, the verified asset is still at public/images/sutra-whatsapp-qr.svg. */}        {/* The bottom closer section (<section id="gos-closer">) was REMOVED here on owner
+            wanted back, the verified asset is still at public/images/hilos-whatsapp-qr.svg. */}        {/* The bottom closer section (<section id="gos-closer">) was REMOVED here on owner
             instruction. It had been stripped to a single "See it on WhatsApp" WhatsApp pill;
             that duplicate CTA is gone, and the page's only "Open demo in WhatsApp" link now lives
             directly below the large API code panel (.api-wa-link). The .gos-closer* CSS and the
@@ -619,7 +619,7 @@ response = requests.post(
              ~60-70 characters per line and wraps to more lines, which also closes
              part of the height difference against the mockup column. */
           .hero-left p{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0 0 18px;max-width:400px}
-          .hero-left p.hero-sub{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0;max-width:400px}          /* Paid checkout styling is owned by ProductBuyBox -> CheckoutAction. Sutra
+          .hero-left p.hero-sub{font-size:var(--public-body-size);color:var(--public-body);line-height:var(--public-body-leading);letter-spacing:var(--public-body-tracking);font-weight:var(--public-body-weight);margin:0;max-width:400px}          /* Paid checkout styling is owned by ProductBuyBox -> CheckoutAction. Hilos
              keeps no route-local payment CTA style, so it cannot grow a second rail. */
           /* Hero Python panel only. Its demo link moved to the large API editor below. */
           .code-stack{position:absolute;inset-inline-end:0;bottom:24px;width:60%;max-width:340px;display:flex;flex-direction:column;align-items:stretch}
@@ -668,7 +668,7 @@ response = requests.post(
           /* ===== Closing statement (Notion-style display type + motion) ===== */
           /* OTP / Verifications CSS removed with its section (owner instruction). The .gos-otp*
              and .gos-qr* rules are gone; the verified QR asset remains at
-             public/images/sutra-whatsapp-qr.svg if the section is ever reinstated. */
+             public/images/hilos-whatsapp-qr.svg if the section is ever reinstated. */
 
           /* The bottom closer section was REMOVED on owner instruction, so its
              .gos-closer / .gos-closer-buy / .gos-closer-buy .gos-ctas rules are gone with it.
@@ -682,7 +682,7 @@ response = requests.post(
           .gos-sku-value{color:var(--public-muted)}
           .gos-commerce p{margin:0}
           /* The .gos-closer-head rule was REMOVED with the closer heading markup on owner
-             instruction (the "Transform customer engagement with Sutra" h2 is gone). */
+             instruction (the "Transform customer engagement with Hilos" h2 is gone). */
 
           /* Hero Right - Mockup */
           .hero-right{display:flex;justify-content:center}
@@ -1061,14 +1061,14 @@ response = requests.post(
              with centred content, so the box grows without moving the label, and the
              mobile breakpoints below (which raise padding to 14px and 12px) were already
              past 44px and are left untouched. */
-          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s} :global([data-wcs="pages-sutra-index"].pp-tab){display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
+          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s} :global([data-wcs="pages-hilos-index"].pp-tab){display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
           /* Opaque neutral text stays legible on the black editor. Unlike light
              public actions, these tabs own their dark-surface color states. */
-          .pp-tab:hover{color:#fff;background:transparent} :global([data-wcs="pages-sutra-index"].pp-tab:hover){color:#fff;background:transparent}
-          .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none} :global([data-wcs="pages-sutra-index"].pp-tab.active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
-          .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px} :global([data-wcs="pages-sutra-index"].pp-tab:focus-visible){outline:3px solid var(--public-brand-lime);outline-offset:2px}
+          .pp-tab:hover{color:#fff;background:transparent} :global([data-wcs="pages-hilos-index"].pp-tab:hover){color:#fff;background:transparent}
+          .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
+          .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline:3px solid var(--public-brand-lime);outline-offset:2px}
           @media(prefers-reduced-motion:reduce){.pp-tab{transition:none}}
-          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText} :global([data-wcs="pages-sutra-index"].pp-tab.active){background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight} :global([data-wcs="pages-sutra-index"].pp-tab:focus-visible){outline-color:Highlight}}
+          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline-color:Highlight}}
           /* The editor-pane stroke, carried over from the hero's .code-body, where the
              comment calls it the detail that stops a dark panel reading as a flat
              rectangle. It was the last thing separating these two panels visually:
@@ -1457,4 +1457,4 @@ response = requests.post(
   );
 };
 
-export default SutraPage;
+export default HilosPage;

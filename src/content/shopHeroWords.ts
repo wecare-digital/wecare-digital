@@ -5,7 +5,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation.ts';
  * These describe the surface, not additional offers or entitlements.
  */
 const LABELS: Readonly<Partial<Record<string, readonly [string, string, string, string]>>> = {
-  'sutra': ['Channels', 'Workflow', 'Consultation', 'Automation'],
+  'hilos': ['Channels', 'Workflow', 'Consultation', 'Automation'],
   'elsewhere-arogya-yatra': ['Appointments', 'Booking', 'Coordination', 'Care'],
   'elsewhere-visa': ['Preparation', 'Documents', 'Tracking', 'Requirements'],
   'elsewhere-trip': ['Planning', 'Itinerary', 'Travel', 'Stays'],

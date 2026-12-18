@@ -27,7 +27,7 @@ const SHOP_CARD_COPY: ReadonlyMap<string,string> = new Map(Object.entries({
   "expo-week": "Virtual travel fair and planning",
   "case-submission": "Case material preparation and submission",
   "get-kosh": "Planned prepaid card services",
-  "sutra": "Customer and business workflow consultation",
+  "hilos": "Customer and business workflow consultation",
   "guided-resolution": "Guided resolution and coordination",
   "hunar-kaushal": "Learning and skills development",
   "hunar-prastuti": "CV, profile and pitch deck support",
