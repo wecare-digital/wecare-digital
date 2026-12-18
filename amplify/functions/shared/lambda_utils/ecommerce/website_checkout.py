@@ -1379,6 +1379,11 @@ def verify_callback(*,
                               payment_attempt_id=attempt_id, gateway_order_id=stored_order_id)
     if amount_paise != stored_amount or currency != stored_currency:
         # A capture for a different amount/currency than the one we bound must not settle.
+        # Distinct event so a Magic Checkout fee/amount drift is alarmable on its own. Numbers and
+        # ids only; no customer data.
+        logger.error(json.dumps({"event": "magic_checkout_amount_drift", "site": "verify_callback",
+                                 "paymentAttemptId": attempt_id, "expectedPaise": stored_amount,
+                                 "capturedPaise": amount_paise}))
         return CallbackResult(status=CALLBACK_BINDING_MISMATCH,
                               payment_attempt_id=attempt_id, gateway_order_id=stored_order_id)
 

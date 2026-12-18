@@ -286,6 +286,27 @@ def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def fetch_order(order_id: str) -> Dict[str, Any]:
+    """`GET /v1/orders/{id}`: the provider's own record of one order. Read-only.
+    Raises `RazorpayUnavailable` on transport/HTTP errors and when Razorpay answers with a
+    different order id. The caller decides what an unreadable order means.
+    """
+    if not order_id or not str(order_id).startswith("order_"):
+        raise ValueError("a Razorpay order id is required")
+    creds = _credentials()
+    request = urllib.request.Request(
+        f"{ORDERS_ENDPOINT}/{urllib.parse.quote(str(order_id), safe='')}", method="GET",
+        headers={"Authorization": f"Basic {_basic_auth_token(creds)}"})
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            order = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise RazorpayUnavailable(f"Razorpay order read returned HTTP {exc.code}") from None
+    except urllib.error.URLError:
+        raise RazorpayUnavailable("Razorpay unreachable reading an order") from None
+    if not isinstance(order, dict) or str(order.get("id") or "") != str(order_id):
+        raise RazorpayUnavailable("provider returned an unexpected order")
+    return order
 def checkout_signature(order_id: str, payment_id: str) -> str:
     """The HMAC-SHA256 Razorpay documents for the browser Standard Checkout callback.
 
@@ -331,6 +352,7 @@ __all__ = [
     "account_mode",
     "create_order",
     "find_order_by_receipt",
+    "fetch_order",
     "checkout_signature",
     "verify_checkout_signature",
 ]

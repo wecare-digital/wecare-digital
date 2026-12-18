@@ -2785,11 +2785,19 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # Razorpay Magic Checkout: server-decided, flag WEBSITE_MAGIC_CHECKOUT_ENABLED, fail closed.
         # Same signature as create_order; it only adds documented line items that reconcile to
         # the exact amount charged, and falls back to Standard before any request is sent.
+        magic_line = magic_checkout.magic_line(snapshot, website_invoice_lines)
         magic_creator = magic_checkout.MagicOrderCreator(
             razorpay_orders.create_order,
-            magic_checkout.magic_line(snapshot, website_invoice_lines),
+            magic_line,
             razorpay_orders.magic_order_fields,
-            razorpay_orders.RazorpayCreateNotStarted)
+            razorpay_orders.RazorpayCreateNotStarted,
+            fetch_order=razorpay_orders.fetch_order)
+        # Recovery and resume correlate by receipt; the same fee guard applies to a landed order,
+        # so a refused Magic order can never be bound and shown through that route.
+        magic_find = magic_checkout.GuardedOrderLookup(
+            razorpay_orders.find_order_by_receipt, magic_creator,
+            int(snapshot.quote.total_payable_paise), razorpay_orders.fetch_order,
+            eligible=magic_line is not None)
         prepared = website_checkout.prepare_checkout(
             customer_id=identity.customer_id,
             snapshot=snapshot,
@@ -2798,7 +2806,7 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
             now=now,
             keys_table=keys,
             create_order=magic_creator,
-            find_order_by_receipt=razorpay_orders.find_order_by_receipt,
+            find_order_by_receipt=magic_find,
             account_mode_of=razorpay_orders.account_mode,
             initiation_enabled=INITIATION_ENABLED,
             prefill={
@@ -2836,6 +2844,11 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
                      # shape the WhatsApp rail writes.
                      **({'invoiceLines': website_invoice_lines}
                         if website_invoice_lines else {}),
+                     # 'magic' only when the order bound to this attempt is a Magic Checkout
+                     # order (created now, or recovered by receipt). Read at reserve time, after
+                     # the create. `checkoutMode` is untouched.
+                     **({'checkoutVariant': magic_creator.variant}
+                        if magic_creator.variant else {}),
                      # The confirmed delivery address, `{}` for a basket that ships nothing.
                      **delivery_fields)),
             # The read-only attempt store the one-live-payment guard needs. Without it the guard
@@ -2965,9 +2978,11 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     }
     if prepared.options:
         payload["options"] = prepared.options
-        # Present only when THIS request created a Magic order; absent keeps the body unchanged.
-        if magic_creator.variant:
-            payload["checkoutVariant"] = magic_creator.variant
+        # Present only for a Magic order: created or recovered now, or read off the stored attempt on a
+        # resume. Absent keeps the body unchanged.
+        variant = magic_creator.variant or _stored_checkout_variant(prepared)
+        if variant:
+            payload["checkoutVariant"] = variant
     if prepared.reason:
         payload["reason"] = prepared.reason
     if prepared.status == website_checkout.CHECKOUT_AMBIGUOUS:
@@ -2988,6 +3003,24 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
     return cors_response(status_code, payload, origin)
 
 
+def _stored_checkout_variant(prepared) -> str:
+    """'magic' when the stored attempt behind a RESUMED prepare was created as a Magic order.
+    A resume reopens an existing order without calling the creator, so the variant comes from the
+    attempt, and only when that attempt is bound to the very order being returned. Any read
+    problem answers '' (Standard options, which Razorpay accepts for either order type).
+    """
+    if not prepared.payment_attempt_id:
+        return ""
+    try:
+        row = _attempts_table().get_item(
+            Key={"paymentAttemptId": prepared.payment_attempt_id}, ConsistentRead=True).get("Item") or {}
+        if (row.get("checkoutVariant") == magic_checkout.VARIANT_MAGIC
+                and str(row.get("providerOrderId") or "") == str(prepared.gateway_order_id or "")):
+            return magic_checkout.VARIANT_MAGIC
+    except Exception as error:  # noqa: BLE001
+        logger.warning(json.dumps({"event": "magic_checkout_variant_read_failed",
+                                   "error": type(error).__name__}))
+    return ""
 def _load_attempt_via(keys, *, provider_order_id: str = ""):
     """The attempt loader BOTH the signature check and the reconciler use.
 
@@ -3167,6 +3200,13 @@ def _finalize(identity: customer_auth.CustomerIdentity, outcome,
         # `ValueError('verified provider payment id required')`.
         outcome={**outcome.as_dict(), "providerPaymentId": outcome.provider_payment_id},
         verified_captured_paise=verified_captured_paise)
+    # A paid Magic order: keep the address Razorpay collected. Best-effort, never raises, and the
+    # helper logs no customer data.
+    if attempt.get("checkoutVariant") == magic_checkout.VARIANT_MAGIC:
+        magic_checkout.capture_customer_details(
+            orders_table=_orders_table(), order_id=str(getattr(outcome, "order_id", "") or ""),
+            provider_order_id=str(attempt.get("providerOrderId") or ""),
+            fetch_order=razorpay_orders.fetch_order)
     # The basket is paid, so the WhatsApp attribution pointer has stopped describing "the basket
     # this customer is about to pay for". Released HERE because this is the one place in this
     # function that writes a paid order record, and because nothing else consumes the saved cart:
@@ -4756,8 +4796,11 @@ def _resume_checkout(identity, body, origin):
     options = website_checkout._browser_options(
         key_id=key_id, gateway_order_id=binding["gatewayOrderId"], amount_paise=amount,
         currency="INR", prefill={}, payment_attempt_id=aid)
-    return _hardened(cors_response(200, {"status": website_checkout.CHECKOUT_OPTIONS_READY,
-                                         "options": options}, origin))
+    reply = {"status": website_checkout.CHECKOUT_OPTIONS_READY, "options": options}
+    if (owned.get("checkoutVariant") == magic_checkout.VARIANT_MAGIC
+            and str(owned.get("providerOrderId") or "") == binding["gatewayOrderId"]):
+        reply["checkoutVariant"] = magic_checkout.VARIANT_MAGIC
+    return _hardened(cors_response(200, reply, origin))
 
 
 def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
