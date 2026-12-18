@@ -75,7 +75,7 @@
     {
       "productId": "9e51eb4c-00f2-523e-91be-6c9d312adfa7",
       "variantId": "CCS7K3P8",
-      "slug": "file-assist",
+      "slug": "case-submission",
       "basePricePaise": 149900,
       "expressPaise": 4900
     },
@@ -173,7 +173,7 @@
     {
       "productId": "032039ce-c4ec-5d44-8fdb-d4d9ffb91f02",
       "variantId": "BRX5N8Q3",
-      "slug": "sehat",
+      "slug": "elsewhere-arogya-yatra",
       "basePricePaise": 55000,
       "expressPaise": 4900
     },
@@ -206,7 +206,7 @@
       "expressPaise": 4900
     },
     {
-      "productId": "native:vayulok",
+      "productId": "native:atmos-nano-climate",
       "variantId": "e458f22c-bf73-42fe-8b00-9415e3561f59",
       "slug": "vayulok",
       "basePricePaise": 29900,

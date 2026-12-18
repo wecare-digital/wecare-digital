@@ -45,7 +45,7 @@ Read every generated HTML file in the archive; parsed .rp-mark and its .rp-cyc-w
 | /shop/paperwork/ | Documents, Preparation, Format | 3 |
 | /shop/anew/ | Reflection, Perspective, Reading | 3 |
 | /shop/guided-resolution/ | Preparation, Guidance, Coordination | 3 |
-| /shop/file-assist/ | Case materials, Organisation, Submission | 3 |
+| /shop/case-submission/ | Case materials, Organisation, Submission | 3 |
 | /shop/hunar-kaushal/ | Skills, Learning, Practice | 3 |
 | /shop/dastavez-drafting/ | Drafts, Documents, Preparation | 3 |
 | /shop/dastavez-registration/ | Paperwork, Filing, Requirements | 3 |
