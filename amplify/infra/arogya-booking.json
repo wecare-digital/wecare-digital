@@ -1,11 +1,11 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "Arogya Yatra owned drafts and explicitly authorized read-only Apollo catalogue; no always-on compute.",
+  "Description": "Arogya Yatra owned assistance requests; no always-on compute.",
   "Metadata": {
     "AWSToolsMetrics": {
       "AWSAgentToolkit": "aws-cloudformation@3"
     },
-    "com.aws.cloudformation.Context": "Customer Cognito-authenticated drafts and opt-in read-only provider catalogue. Conditional permissions are restricted to the existing session row, one verified Gmail grant, KMS contexts and two exact Secrets Manager ARNs. No provider booking writes, payment capture, scheduler or new resource."
+    "com.aws.cloudformation.Context": "Customer Cognito-authenticated assistance requests. No provider integration, booking writes, payment capture, scheduler or new resource."
   },
   "Parameters": {
     "CodeBucket": {
@@ -13,44 +13,6 @@
     },
     "CodeKey": {
       "Type": "String"
-    },
-    "ApolloRegistryTableName": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^wecare-workspace-mcp$"
-    },
-    "ApolloTokenKeyArn": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^arn:aws:kms:us-east-1:775261844268:key/[a-f0-9-]{36}$"
-    },
-    "ApolloAutomationEnabled": {
-      "Type": "String",
-      "Default": "false",
-      "AllowedValues": [
-        "false",
-        "true"
-      ],
-      "Description": "Enable only after provider-approved service automation and explicit administrator delegation."
-    },
-    "ApolloGmailGrantOwner": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^[a-f0-9]{64}$",
-      "NoEcho": true,
-      "Description": "Exact verified staff OAuth owner hash, selected by an authorized administrator."
-    },
-    "ApolloGoogleOAuthSecretArn": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^arn:aws:secretsmanager:us-east-1:775261844268:secret:wecare/seo/google-oauth-[A-Za-z0-9]+$",
-      "Description": "Existing approved workspace Google OAuth client secret ARN."
-    },
-    "ApolloServiceSecretArn": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^arn:aws:secretsmanager:us-east-1:775261844268:secret:wecare/arogya/apollo-[A-Za-z0-9]+$",
-      "Description": "Exact existing Apollo service credential secret ARN. No credential values in stack parameters."
     }
   },
   "Resources": {
@@ -162,110 +124,6 @@
                   "Resource": {
                     "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-arogya-booking:*"
                   }
-                },
-                {
-                  "Fn::If": [
-                    "ApolloReadEnabled",
-                    {
-                      "Effect": "Allow",
-                      "Action": [
-                        "dynamodb:GetItem",
-                        "dynamodb:UpdateItem"
-                      ],
-                      "Resource": {
-                        "Fn::Sub": "arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ApolloRegistryTableName}"
-                      },
-                      "Condition": {
-                        "ForAllValues:StringEquals": {
-                          "dynamodb:LeadingKeys": [
-                            "arogya:provider:apollo",
-                            {
-                              "Fn::Sub": "connection:${ApolloGmailGrantOwner}:google-gmail-apollo"
-                            }
-                          ]
-                        },
-                        "Null": {
-                          "dynamodb:LeadingKeys": "false"
-                        }
-                      }
-                    },
-                    {
-                      "Ref": "AWS::NoValue"
-                    }
-                  ]
-                },
-                {
-                  "Fn::If": [
-                    "ApolloReadEnabled",
-                    {
-                      "Effect": "Allow",
-                      "Action": [
-                        "kms:Encrypt",
-                        "kms:Decrypt"
-                      ],
-                      "Resource": {
-                        "Ref": "ApolloTokenKeyArn"
-                      },
-                      "Condition": {
-                        "StringEquals": {
-                          "kms:EncryptionContext:purpose": "arogya-provider",
-                          "kms:EncryptionContext:record": "arogya:provider:apollo"
-                        }
-                      }
-                    },
-                    {
-                      "Ref": "AWS::NoValue"
-                    }
-                  ]
-                },
-                {
-                  "Fn::If": [
-                    "ApolloReadEnabled",
-                    {
-                      "Effect": "Allow",
-                      "Action": [
-                        "kms:Encrypt",
-                        "kms:Decrypt"
-                      ],
-                      "Resource": {
-                        "Ref": "ApolloTokenKeyArn"
-                      },
-                      "Condition": {
-                        "StringEquals": {
-                          "kms:EncryptionContext:purpose": "workspace-mcp",
-                          "kms:EncryptionContext:provider": "google-gmail-apollo",
-                          "kms:EncryptionContext:owner": {
-                            "Ref": "ApolloGmailGrantOwner"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "Ref": "AWS::NoValue"
-                    }
-                  ]
-                },
-                {
-                  "Fn::If": [
-                    "ApolloReadEnabled",
-                    {
-                      "Effect": "Allow",
-                      "Action": [
-                        "secretsmanager:GetSecretValue"
-                      ],
-                      "Resource": [
-                        {
-                          "Ref": "ApolloGoogleOAuthSecretArn"
-                        },
-                        {
-                          "Ref": "ApolloServiceSecretArn"
-                        }
-                      ]
-                    },
-                    {
-                      "Ref": "AWS::NoValue"
-                    }
-                  ]
                 }
               ]
             }
@@ -284,13 +142,7 @@
         ],
         "Handler": "handler.handler",
         "MemorySize": 128,
-        "Timeout": {
-          "Fn::If": [
-            "ApolloReadEnabled",
-            60,
-            15
-          ]
-        },
+        "Timeout": 15,
         "ReservedConcurrentExecutions": 2,
         "Role": {
           "Fn::GetAtt": [
@@ -311,61 +163,7 @@
             "AROGYA_BOOKINGS_TABLE": {
               "Ref": "Bookings"
             },
-            "CUSTOMER_POOL_ID": "us-east-1_46ULYuukt",
-            "APOLLO_REGISTRY_TABLE": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloRegistryTableName"
-                },
-                ""
-              ]
-            },
-            "APOLLO_TOKEN_KEY_ARN": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloTokenKeyArn"
-                },
-                ""
-              ]
-            },
-            "APOLLO_AUTOMATION_ENABLED": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloAutomationEnabled"
-                },
-                "false"
-              ]
-            },
-            "APOLLO_GMAIL_GRANT_OWNER": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloGmailGrantOwner"
-                },
-                ""
-              ]
-            },
-            "APOLLO_GOOGLE_OAUTH_SECRET_ARN": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloGoogleOAuthSecretArn"
-                },
-                ""
-              ]
-            },
-            "APOLLO_SERVICE_SECRET_ARN": {
-              "Fn::If": [
-                "ApolloReadEnabled",
-                {
-                  "Ref": "ApolloServiceSecretArn"
-                },
-                ""
-              ]
-            }
+            "CUSTOMER_POOL_ID": "us-east-1_46ULYuukt"
           }
         },
         "TracingConfig": {
@@ -437,161 +235,6 @@
       "Value": {
         "Ref": "Bookings"
       }
-    }
-  },
-  "Conditions": {
-    "ApolloReadEnabled": {
-      "Fn::And": [
-        {
-          "Fn::Equals": [
-            {
-              "Ref": "ApolloAutomationEnabled"
-            },
-            "true"
-          ]
-        },
-        {
-          "Fn::Not": [
-            {
-              "Fn::Equals": [
-                {
-                  "Ref": "ApolloRegistryTableName"
-                },
-                ""
-              ]
-            }
-          ]
-        },
-        {
-          "Fn::Not": [
-            {
-              "Fn::Equals": [
-                {
-                  "Ref": "ApolloTokenKeyArn"
-                },
-                ""
-              ]
-            }
-          ]
-        },
-        {
-          "Fn::Not": [
-            {
-              "Fn::Equals": [
-                {
-                  "Ref": "ApolloGmailGrantOwner"
-                },
-                ""
-              ]
-            }
-          ]
-        },
-        {
-          "Fn::Not": [
-            {
-              "Fn::Equals": [
-                {
-                  "Ref": "ApolloGoogleOAuthSecretArn"
-                },
-                ""
-              ]
-            }
-          ]
-        },
-        {
-          "Fn::Not": [
-            {
-              "Fn::Equals": [
-                {
-                  "Ref": "ApolloServiceSecretArn"
-                },
-                ""
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  },
-  "Rules": {
-    "ApolloActivationRequiresBinding": {
-      "RuleCondition": {
-        "Fn::Equals": [
-          {
-            "Ref": "ApolloAutomationEnabled"
-          },
-          "true"
-        ]
-      },
-      "Assertions": [
-        {
-          "Assert": {
-            "Fn::And": [
-              {
-                "Fn::Not": [
-                  {
-                    "Fn::Equals": [
-                      {
-                        "Ref": "ApolloRegistryTableName"
-                      },
-                      ""
-                    ]
-                  }
-                ]
-              },
-              {
-                "Fn::Not": [
-                  {
-                    "Fn::Equals": [
-                      {
-                        "Ref": "ApolloTokenKeyArn"
-                      },
-                      ""
-                    ]
-                  }
-                ]
-              },
-              {
-                "Fn::Not": [
-                  {
-                    "Fn::Equals": [
-                      {
-                        "Ref": "ApolloGmailGrantOwner"
-                      },
-                      ""
-                    ]
-                  }
-                ]
-              },
-              {
-                "Fn::Not": [
-                  {
-                    "Fn::Equals": [
-                      {
-                        "Ref": "ApolloGoogleOAuthSecretArn"
-                      },
-                      ""
-                    ]
-                  }
-                ]
-              },
-              {
-                "Fn::Not": [
-                  {
-                    "Fn::Equals": [
-                      {
-                        "Ref": "ApolloServiceSecretArn"
-                      },
-                      ""
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          "AssertDescription": "All five provider and authorization inputs are mandatory when automation is enabled."
-        }
-      ]
     }
   }
 }

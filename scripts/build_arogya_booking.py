@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Build and independently verify a provider-disabled Arogya release artifact.
+"""Build and independently verify an Arogya release artifact.
 
 No AWS requests, deployment, credential reads or provider calls are performed.
 The manifest pins the code and CloudFormation template to the checked-out revision.
-Provider activation requires a separate authorized, reviewed infrastructure release.
 """
 import argparse
 import base64
@@ -50,43 +49,35 @@ def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def _check_disabled_template(template):
+def _check_template(template):
     parameters = template['Parameters']
-    if parameters['ApolloAutomationEnabled'].get('Default') != 'false':
-        raise ValueError('Apollo automation must be disabled by default')
-    for name in ('ApolloRegistryTableName', 'ApolloTokenKeyArn',
-                 'ApolloGmailGrantOwner', 'ApolloGoogleOAuthSecretArn', 'ApolloServiceSecretArn'):
-        if parameters[name].get('Default') != '':
-            raise ValueError('Provider configuration must be empty by default')
+    if set(parameters) != {'CodeBucket', 'CodeKey'}:
+        raise ValueError('Unexpected template parameter')
+    for key in ('Conditions', 'Rules'):
+        if key in template:
+            raise ValueError('Unexpected provider gating in template')
     function = template['Resources']['Function']['Properties']
-    env = function['Environment']['Variables']
-    if env['APOLLO_AUTOMATION_ENABLED'] != {
-            'Fn::If': ['ApolloReadEnabled', {'Ref': 'ApolloAutomationEnabled'}, 'false']}:
-        raise ValueError('Provider activation must be explicitly gated')
-    if function['Timeout'] != {'Fn::If': ['ApolloReadEnabled', 60, 15]}:
-        raise ValueError('Unexpected provider-disabled Lambda timeout')
+    if set(function['Environment']['Variables']) != {'AROGYA_BOOKINGS_TABLE', 'CUSTOMER_POOL_ID'}:
+        raise ValueError('Unexpected Lambda environment variable')
+    if function['Timeout'] != 15:
+        raise ValueError('Unexpected Lambda timeout')
     for statement in template['Resources']['Role']['Properties']['Policies'][0]['PolicyDocument']['Statement']:
         if 'Fn::If' in statement:
-            condition, _, disabled = statement['Fn::If']
-            if condition != 'ApolloReadEnabled' or disabled != {'Ref': 'AWS::NoValue'}:
-                raise ValueError('Provider permission is not disabled by default')
-        else:
-            actions = statement['Action']
-            if isinstance(actions, str):
-                actions = [actions]
-            allowed = {'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem',
-                       'dynamodb:Query', 'logs:CreateLogStream', 'logs:PutLogEvents'}
-            if set(actions) - allowed:
-                raise ValueError('Unexpected unconditional runtime permission')
-            resources = statement['Resource']
-            if resources not in ({'Fn::GetAtt': ['Bookings', 'Arn']},
-                                 {'Fn::Sub': 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-arogya-booking:*'}):
-                raise ValueError('Unexpected unconditional runtime resource')
+            raise ValueError('Unexpected conditional runtime permission')
+        actions = statement['Action']
+        if isinstance(actions, str):
+            actions = [actions]
+        allowed = {'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem',
+                   'dynamodb:Query', 'logs:CreateLogStream', 'logs:PutLogEvents'}
+        if set(actions) - allowed:
+            raise ValueError('Unexpected runtime permission')
+        resources = statement['Resource']
+        if resources not in ({'Fn::GetAtt': ['Bookings', 'Arn']},
+                             {'Fn::Sub': 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/wecare-arogya-booking:*'}):
+            raise ValueError('Unexpected runtime resource')
     if set(template['Resources']) != {'Bookings', 'Logs', 'Role', 'Function', 'Url',
                                       'UrlPermission', 'InvokePermission'}:
         raise ValueError('Unexpected infrastructure resource in release')
-
-
 def verify(output, *, expected_commit=None):
     manifest = json.loads((output / 'manifest.json').read_text())
     archive = output / 'arogya-booking.zip'
@@ -105,12 +96,9 @@ def verify(output, *, expected_commit=None):
         raise ValueError('Release artifact checksum mismatch')
     if expected_commit is not None and manifest.get('sourceCommit') != expected_commit:
         raise ValueError('Release artifact was built from a different source revision')
-    if manifest.get('parameters') != {'CodeBucket': BUCKET, 'CodeKey': expected_key,
-            'ApolloAutomationEnabled': 'false', 'ApolloRegistryTableName': '',
-            'ApolloTokenKeyArn': '', 'ApolloGmailGrantOwner': '', 'ApolloGoogleOAuthSecretArn': '',
-            'ApolloServiceSecretArn': ''}:
-        raise ValueError('Release parameters must not activate the provider')
-    _check_disabled_template(json.loads(template.read_bytes()))
+    if manifest.get('parameters') != {'CodeBucket': BUCKET, 'CodeKey': expected_key}:
+        raise ValueError('Unexpected release parameters')
+    _check_template(json.loads(template.read_bytes()))
     with zipfile.ZipFile(archive) as bundle:
         names = bundle.namelist()
         if not REQUIRED_MODULES.issubset(names) or len(names) != len(set(names)):
@@ -153,10 +141,7 @@ def build(output):
         's3Bucket': BUCKET, 's3Key': key, 'codeSha256': base64.b64encode(digest).decode(),
         'sha256': digest.hex(), 'bytes': archive.stat().st_size,
         'templateSha256': _sha(template), 'sourceCommit': commit,
-        'parameters': {'CodeBucket': BUCKET, 'CodeKey': key,
-            'ApolloAutomationEnabled': 'false', 'ApolloRegistryTableName': '',
-            'ApolloTokenKeyArn': '', 'ApolloGmailGrantOwner': '', 'ApolloGoogleOAuthSecretArn': '',
-            'ApolloServiceSecretArn': ''}}
+        'parameters': {'CodeBucket': BUCKET, 'CodeKey': key}}
     (output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     verify(output, expected_commit=manifest['sourceCommit'])
     print(json.dumps(manifest))
