@@ -21,6 +21,7 @@ What is protected (never deleted)
 5. S3 objects whose key carries a protected identifier, or that a protected row references.
 
 Payment, order and invoice rows are never deleted: a plan that holds one is refused.
+The one exception is DownloadGrantsTable: a grant with no paid record behind it is deleted.
 All financial evidence tables remain protected regardless of current joins. Configuration
 (products, templates, flows, system config, the invoice counter, SEO data, rate limits,
 webhook de-duplication, audit logs) is not in `TARGET_TABLES` and is never touched. The
@@ -97,6 +98,11 @@ DELETABLE_MEDIA_PREFIXES = (
     "secure/d/public/whatsapp/outgoing/",
 )
 
+#: Commerce tables whose UNPROTECTED rows may be deleted. A download grant is an access
+#: ticket, not money. A grant that carries any protected identifier (paid order, payment,
+#: invoice, Vault file of a paid item) is kept by the planner like every other row. A grant
+#: left in the delete set has no paid record behind it, so it must not block the rest.
+DELETABLE_COMMERCE_TABLES = frozenset({"DownloadGrantsTable"})
 PAID_STATES = {"payment_paid", "paid", "captured", "settled", "refunded", "partially_refunded"}
 
 #: Attributes whose values identify a customer, payment, invoice, order or file.
@@ -372,9 +378,17 @@ class ApplyResult:
 
 
 def plan_touches_commerce(plan: Plan) -> bool:
-    """True if the plan would delete a commerce row or a non-WhatsApp file."""
-    if any(plan.delete_items.get(t) for t in COMMERCE_TABLES):
-        return True
+    """True if the plan would delete a protected-kind commerce row or a non-WhatsApp file.
+    Unprotected DownloadGrantsTable rows (DELETABLE_COMMERCE_TABLES) do not count."""
+    for table in COMMERCE_TABLES:
+        if not plan.delete_items.get(table):
+            continue
+        if table not in DELETABLE_COMMERCE_TABLES:
+            return True
+        # Defence in depth: a deletable-table row that mentions a protected identifier
+        # must never be deleted, whatever the planner decided.
+        if plan.tokens and any(_mentions(_raw(r), plan.tokens) for r in plan.delete_rows.get(table, [])):
+            return True
     return any(keys for p, keys in plan.delete_objects.items() if p not in DELETABLE_MEDIA_PREFIXES)
 
 

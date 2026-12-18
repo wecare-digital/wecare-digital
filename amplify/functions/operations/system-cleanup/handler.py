@@ -922,7 +922,8 @@ def _protected_hash(summary: Dict[str, Any]) -> int:
 
 
 def _commerce_delete_total(summary: Dict[str, Any]) -> int:
-    rows = sum(int((summary['tables'].get(t) or {}).get('delete', 0)) for t in fresh_start.COMMERCE_TABLES)
+    rows = sum(int((summary['tables'].get(t) or {}).get('delete', 0)) for t in fresh_start.COMMERCE_TABLES
+               if t not in fresh_start.DELETABLE_COMMERCE_TABLES)
     files = sum(int(v.get('delete', 0)) for p, v in summary['prefixes'].items()
                 if p not in fresh_start.DELETABLE_MEDIA_PREFIXES)
     return rows + files

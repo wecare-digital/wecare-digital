@@ -214,6 +214,9 @@ public/vendor/global-workspace.*.css
 .kiro/*
 !.kiro/steering/
 !.kiro/steering/*.md
+# Specs are tracked project documentation (requirements, design, tasks per feature).
+!.kiro/specs/
+!.kiro/specs/**
 .env.omni
 .omni/collector.json
 
