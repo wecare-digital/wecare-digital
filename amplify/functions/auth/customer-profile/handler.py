@@ -968,8 +968,9 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
     # overwriting the history list with an older copy.
     values = {":record": record, ":history": history, ":now": now,
               ":owner": identity_session.customer_id, ":null": None}
-    prior_at = previous.get("acceptedAt") if isinstance(previous, dict) else None
-    if isinstance(prior_at, int):
+    # The stored number is a Decimal when read through boto3; compare on the integral value.
+    prior_at = legal_acceptance.epoch_seconds(previous.get("acceptedAt")) if isinstance(previous, dict) else None
+    if prior_at is not None:
         prior_check = "#a.acceptedAt = :prior"
         values[":prior"] = prior_at
     else:
