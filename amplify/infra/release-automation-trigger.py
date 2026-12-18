@@ -10,8 +10,10 @@ verbatim as ZipFile code in release-automation.json; change both together.
 - Reconcile (every 15 minutes) -> start a release only when the newest SUCCEED Amplify
   job finished after the last SUCCEEDED release build, nothing is running, and the
   circuit breaker is closed. This recovers events that were dropped or lost.
-- Failure budget: at most MAX_ATTEMPTS automatic attempts per failure fingerprint per
-  UTC day, whatever the commit. A new commit does not reset an identical failure.
+- Failure budget: at most MAX_ATTEMPTS automatic attempts per failure fingerprint,
+  whatever the commit and whatever the date. Neither a new commit nor midnight resets
+  it. A different fingerprint has its own budget; clearing an exhausted one is a
+  reviewed manual delete of its RetryLedger item (documented in the runbook).
 """
 import datetime
 import hashlib
@@ -73,12 +75,12 @@ def fingerprint(text):
     hits = sorted(word for word in TRANSIENT if word in text)
     return hashlib.sha256("|".join(hits).encode()).hexdigest()[:16]
 def budget(fp, purpose, commit, limit=MAX_ATTEMPTS):
-    """Atomic attempt counter per failure fingerprint and UTC day, across commits."""
+    """Atomic attempt counter per failure fingerprint, across commits and days."""
     now = datetime.datetime.now(datetime.timezone.utc)
     try:
         ledger.update_item(
             TableName=RETRY_TABLE,
-            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{now:%Y-%m-%d}/{purpose}"}},
+            Key={"claim": {"S": f"{APP}/{BRANCH}/fp/{fp}/{purpose}"}},
             UpdateExpression="ADD attempts :one SET lastSha = :sha, lastAt = :at",
             ConditionExpression="attribute_not_exists(attempts) OR attempts < :max",
             ExpressionAttributeValues={":one": {"N": "1"}, ":max": {"N": str(limit)},
@@ -101,7 +103,7 @@ def reconcile():
         print("a release build is running; nothing to reconcile")
         return
     if len(builds) >= 3 and all(b["buildStatus"] != "SUCCEEDED" for b in builds[:3]):
-        if budget("circuit-open", "alert", done.get("commitId", ""), limit=1):
+        if budget(f"circuit-{builds[0]['id'].split(':')[-1]}", "alert", done.get("commitId", ""), limit=1):
             sns.publish(TopicArn=TOPIC, Subject=f"Release circuit open: {BRANCH}"[:100],
                         Message="The last three release builds did not succeed. Automatic "
                                 "reconcile is paused until a release build succeeds.\n"
