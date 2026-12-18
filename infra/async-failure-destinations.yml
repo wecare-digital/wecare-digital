@@ -79,6 +79,10 @@ Resources:
         - wecare-digital-lambda-role
         - wecare-service-requests-role
         - wecare-whatsapp-analytics-export-role
+        # Also attached by their own role stacks (ManagedPolicyArns); listed so drift detection matches.
+        - wecare-razorpay-webhook-role
+        - wecare-whatsapp-business-api-role
+        - wecare-inbound-whatsapp-role
   # wecare-razorpay-webhook:live <- EventBridge wecare-commerce-customer-links; in-code from wecare-inbound-whatsapp
   OnFailureRazorpayWebhook:
     Type: AWS::Lambda::EventInvokeConfig

@@ -30,6 +30,9 @@ Resources:
       ManagedPolicyArns:
         - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AWSXRayDaemonWriteAccess'
         - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/wecare-async-failure-destinations-send'
+        # Created and attached 1 Dec 2026 (s3:GetObject on secure/d/public/Invoice/customer_invoice/* only);
+        # the policy itself is account-managed, not part of this stack.
+        - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/WecareWebsiteDuesWebhookReceiptRead'
       Policies:
         - PolicyName: razorpay-webhook-runtime
           PolicyDocument:
