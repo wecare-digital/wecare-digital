@@ -1,16 +1,16 @@
 /** Authenticated MatterCount cloud cases. Browser-only tools remain independent.
- * Runtime packages the exact shared greenLedger TypeScript sources, not a second calculator.
+ * Runtime packages the exact shared mattercount TypeScript sources, not a second calculator.
  * All cloud outputs remain customer estimates, not independently reviewed reports.
  */
 import { createHash } from 'node:crypto';
 import { DynamoDBClient, GetItemCommand, PutItemCommand, QueryCommand } from '@aws-sdk/client-dynamodb';
 import { S3Client, PutObjectCommand, GetObjectCommand, GetObjectTaggingCommand } from '@aws-sdk/client-s3';
 import { CognitoIdentityProviderClient, GetUserCommand } from '@aws-sdk/client-cognito-identity-provider';
-import { parseImport, buildExportRecord } from '../../../../src/lib/greenLedger/exports.ts';
-import { inputsHash } from '../../../../src/lib/greenLedger/engine.ts';
-import { buildReport } from '../../../../src/lib/greenLedger/report.ts';
-import { BLANK_EMISSIONS_CONTEXT } from '../../../../src/lib/greenLedger/emissions.ts';
-import { canonicalJson } from '../../../../src/lib/greenLedger/sha256.ts';
+import { parseImport, buildExportRecord } from '../../../../src/lib/mattercount/exports.ts';
+import { inputsHash } from '../../../../src/lib/mattercount/engine.ts';
+import { buildReport } from '../../../../src/lib/mattercount/report.ts';
+import { BLANK_EMISSIONS_CONTEXT } from '../../../../src/lib/mattercount/emissions.ts';
+import { canonicalJson } from '../../../../src/lib/mattercount/sha256.ts';
 import { rebuildRecord, MAX_RECORD_BYTES, MAX_RECORD_ATTACHMENTS } from '../../../../src/lib/mattercount/recordModel.ts';
 
 const db = new DynamoDBClient({});

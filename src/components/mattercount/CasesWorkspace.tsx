@@ -4,7 +4,7 @@
  * Local cases remain open to everyone with no sign-in or network call. The optional private
  * CloudCasesPanel saves explicit snapshots after customer sign-in.
  *
- *  - Every figure is recomputed in the browser from the saved inputs (src/lib/greenLedger).
+ *  - Every figure is recomputed in the browser from the saved inputs (src/lib/mattercount).
  *  - Evidence is an index: file name, SHA-256 of the file, where a value appears and the passage.
  *    The file itself is only read in the browser to compute the checksum. A checksum shows the
  *    bytes are unchanged; it does not show the document is genuine.
@@ -26,11 +26,11 @@ import { MATTERCOUNT_TOOLS } from '../../content/mattercountTools';
 import Button from '../ui/Button';
 import ContextualFeedback from '../ui/ContextualFeedback';
 import Select from '../ui/Select';
-import AssessmentReport from '../greenLedger/AssessmentReport';
-import GlTable from '../greenLedger/GlTable';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
-import { exportCsv, exportFileName, exportJson, MAX_IMPORT_CHARS } from '../../lib/greenLedger/exports';
-import type { ReportModel } from '../../lib/greenLedger/report';
+import AssessmentReport from './AssessmentReport';
+import GlTable from './GlTable';
+import MatterCountStyles from './MatterCountStyles';
+import { exportCsv, exportFileName, exportJson, MAX_IMPORT_CHARS } from '../../lib/mattercount/exports';
+import type { ReportModel } from '../../lib/mattercount/report';
 import {
   CASE_SCHEMA_VERSION, caseFileName, confirmationSummary, FACT_LABELS, FACT_STATES, fileSha256, keyInputs,
   MAX_CASE_FILE_CHARS, MAX_EVIDENCE, MAX_EVIDENCE_FILE_BYTES, MAX_VERSIONS, modelFromRecord, newEvidenceId,
@@ -299,7 +299,7 @@ const CasesWorkspace: React.FC<CasesWorkspaceProps> = ( { onOpenCalculator, pend
 
   return (
     <div className="gl-wrap" data-gl-tool="cases">
-      <GreenLedgerStyles />
+      <MatterCountStyles />
       <section className="gl-intro" aria-labelledby="mc-open-case">
         <h2 id="mc-open-case">Assessment cases</h2>
         { pendingEstimate && (

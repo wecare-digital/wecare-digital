@@ -2,8 +2,8 @@ import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import Checkbox from '../ui/Checkbox';
-import GlTable from '../greenLedger/GlTable';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
+import GlTable from './GlTable';
+import MatterCountStyles from './MatterCountStyles';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {downloadWorkbook} from './downloadWorkbook';
 import {importEstimate} from '../../lib/mattercount/factorEstimate';
@@ -36,7 +36,7 @@ export default function EnvironmentalProgramme({profile,initialForm,pendingEstim
  const open=async(e:React.ChangeEvent<HTMLInputElement>,kind:'estimate'|'programme')=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;const ticket=++rev.current;try{if(f.size>1_000_000)throw Error('Choose JSON up to 1 MB.');const t=await f.text();if(ticket!==rev.current)return;if(kind==='estimate')add(importEstimate(t));else{const r=importProgramme(t);if(await confirm('Replace the current environmental programme?')&&ticket===rev.current){setForm(r.inputs);setReport(r);setNotice('');}}}catch(e){if(ticket===rev.current)setNotice(e instanceof Error?e.message:'Could not open file.');}};
  const file=(id:string,label:string,kind:'estimate'|'programme')=><div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label htmlFor={id} className="gl-label">{label}</label><input id={id} className="gl-file" type="file" accept=".json,application/json" data-public-file-field="" onChange={e=>void open(e,kind)}/></div></div>;
  const groupTable=(label:string,rows:ProgrammeReport['groups'])=><GlTable label={label} data={rows} columns={[{header:'Period or facility',rowHeader:true,render:g=>g.group},{header:'Basis',render:g=>BASIS_NAMES[g.basis]},{header:'Selected rows',render:g=>g.count},{header:'kgCO2e',render:g=>g.value??'UNKNOWN'},{header:'GWP / note',render:g=>(g.gwp?g.gwp+'; ':'')+g.reason},{header:'Intensity',render:g=>g.intensity===null?'UNKNOWN':g.intensity+' kgCO2e / '+form.denominatorUnit}]}/>;
- return <div className="gl-wrap" data-gl-tool="environmental-programme"><GreenLedgerStyles/>{dialog}
+ return <div className="gl-wrap" data-gl-tool="environmental-programme"><MatterCountStyles/>{dialog}
  <h2>Environmental management dashboard</h2><p>Compare selected activity estimates, track environmental improvement actions and organise disclosure evidence. These figures do not replace reviewed inventories.</p>
  <div className="gl-no-print">{file('mc-prog-open','Open programme JSON','programme')}
  <fieldset className="gl-fieldset"><legend>Organisation and reporting period</legend><Button variant="secondary" onClick={async()=>{const t=rev.current;if(await confirm('Copy the current workspace organisation profile?')&&t===rev.current)edit(f=>({...f,organisation:profile.organisation,start:profile.periodStart,end:profile.periodEnd,boundary:profile.boundaryNote}));}}>Use workspace profile</Button>

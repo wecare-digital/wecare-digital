@@ -6,11 +6,11 @@
  * check of each input. Opening a case recomputes every figure from the saved inputs, exactly as
  * the calculator's import does, so a figure stored in the file is never trusted.
  */
-import { BLANK_EMISSIONS_CONTEXT } from '../greenLedger/emissions';
-import { buildExportRecord, parseImport } from '../greenLedger/exports';
-import type { ExportRecord } from '../greenLedger/exports';
-import { buildReport } from '../greenLedger/report';
-import type { ReportModel } from '../greenLedger/report';
+import { BLANK_EMISSIONS_CONTEXT } from './emissions';
+import { buildExportRecord, parseImport } from './exports';
+import type { ExportRecord } from './exports';
+import { buildReport } from './report';
+import type { ReportModel } from './report';
 
 export const CASE_SCHEMA_VERSION = 'mattercount-case/1';
 export const MAX_CASE_FILE_CHARS = 4_000_000;

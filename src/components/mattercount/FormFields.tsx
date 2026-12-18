@@ -7,11 +7,11 @@ import ActionDisclosure from '../ui/ActionDisclosure';
  * Every control has a visible <label>, a "Why do we need this?" disclosure built on native
  * <details>/<summary> (keyboard and screen reader support with no script), and an inline error
  * linked with aria-describedby. Numeric fields start blank: blank is UNKNOWN, 0 is a stated zero.
- * Classes are gl- prefixed; shared screen and print rules live in GreenLedgerStyles.tsx.
+ * Classes are gl- prefixed; shared screen and print rules live in MatterCountStyles.tsx.
  */
 import React from 'react';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
-import type { FieldOption, FieldSpec } from '../../lib/greenLedger/fields';
+import type { FieldOption, FieldSpec } from '../../lib/mattercount/fields';
 
 export const domId = ( key: string ): string => `gl-${ key.replace( /[^a-zA-Z0-9_-]/g, '-' ) }`;
 

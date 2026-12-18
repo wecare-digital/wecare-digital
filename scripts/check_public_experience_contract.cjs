@@ -48,10 +48,10 @@ const required = [
   [read('src/components/cart/CartPage.tsx'), 'className="cart-sku"'],
   [read('src/components/RotatingHero.tsx'), 'font-size:var(--public-hero-size)'],
   [read('src/pages/index.tsx'), 'font-size:var(--public-hero-size)'],
-  [read('src/components/greenLedger/FormFields.tsx'), 'data-public-form-field=""'],
-  [read('src/components/greenLedger/GreenLedgerStyles.tsx'), 'var(--public-content-max)'],
-  [read('src/components/greenLedger/GreenLedgerStyles.tsx'), '@media print'],
-  [read('src/components/greenLedger/GreenLedgerStyles.tsx'), 'var(--public-body-size)'],
+  [read('src/components/mattercount/FormFields.tsx'), 'data-public-form-field=""'],
+  [read('src/components/mattercount/MatterCountStyles.tsx'), 'var(--public-content-max)'],
+  [read('src/components/mattercount/MatterCountStyles.tsx'), '@media print'],
+  [read('src/components/mattercount/MatterCountStyles.tsx'), 'var(--public-body-size)'],
   [read('src/components/ElsewhereTravelAssistant.tsx'), '<textarea data-public-form-field=""'],
   [read('src/components/public/AppointmentPlanner.tsx'), 'data-public-action=""'],
   [read('src/components/workspace/platform/PublicDesignReference.tsx'), 'Submit Request form foundation'],
@@ -65,8 +65,8 @@ const required = [
 for (const [source, needle] of required) assert.ok(has(source, needle), 'Public experience contract: ' + needle);
 assert.ok(!read('src/components/cart/CartPage.tsx').includes('<p className="cart-price"'), 'Cart rows must not repeat the price breakdown');
 for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) {
-  const source = read('src/components/greenLedger/' + name + '.tsx');
-  assert.ok(has(source, '<GreenLedgerStyles />') && !source.includes('<style jsx global>'), name + ' duplicated calculator stylesheet');
+  const source = read('src/components/mattercount/' + name + '.tsx');
+  assert.ok(has(source, '<MatterCountStyles />') && !source.includes('<style jsx global>'), name + ' duplicated calculator stylesheet');
 }
 assert.ok(!forms.includes('Customer task forms share an opaque tint') && !forms.includes('Continuous checkout detail editor:'), 'No legacy per-route boxed field override');
 assert.ok(!theme.split('/* Stay Connected dock')[0].includes('background: var(--public-brand-lime); }'), 'Retired bright browse button override; explicit dock role is independent');
@@ -143,7 +143,7 @@ assert.ok(has(frameCss,'[data-public-task-frame="checking"]::before{border:2px s
 assert.ok(has(read('src/components/SearchModal.tsx'),'aria-busy={ retrieving }'),'Workspace search exposes real retrieval without a task frame');
 for(const file of ['src/components/workspace/service/RequestWorkspace.tsx','src/components/workspace/service/WebsiteDropDocsOrders.tsx','src/components/workspace/whatsapp/subscribe-settings.tsx']) assert.ok(has(read(file),'data-public-task-frame='),file+': shared transactional form coverage');
 require('./check_foundation_section_inventory.cjs').check();
-for(const file of ['src/components/cart/CartPage.tsx','src/components/cart/CheckoutActive.tsx','src/components/cart/CheckoutDue.tsx','src/components/cart/CheckoutRequest.tsx','src/pages/checkout/index.tsx','src/pages/checkout/status.tsx','src/components/CheckoutProfile.tsx','src/components/LegalAcceptanceStep.tsx','src/components/orders/OrderServiceFrame.tsx','src/components/orders/SubmitRequestForm.tsx','src/components/orders/SubmitRequestJourney.tsx','src/components/orders/OrderInvoiceChooser.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx','src/components/orders/RequestApplication.tsx','src/components/orders/DropDocsUploadJourney.tsx','src/components/public/AppointmentPlanner.tsx','src/components/ElsewhereTravelAssistant.tsx','src/components/ws/customers/CustomerEditor.tsx','src/components/workspace/pay/PaymentCustomerEditor.tsx','src/components/workspace/pay/VaultWorkbench.tsx','src/components/ws/collect/VaultPanel.tsx','src/components/ws/inbox/InboxView.tsx',...['EnergyCalculator','Scope12Inventory','PermitTracker','CbamPack'].map(name=>'src/components/greenLedger/'+name+'.tsx')]) assert.ok(has(read(file),'data-public-task-frame='),file+': approved section perimeter adoption');
+for(const file of ['src/components/cart/CartPage.tsx','src/components/cart/CheckoutActive.tsx','src/components/cart/CheckoutDue.tsx','src/components/cart/CheckoutRequest.tsx','src/pages/checkout/index.tsx','src/pages/checkout/status.tsx','src/components/CheckoutProfile.tsx','src/components/LegalAcceptanceStep.tsx','src/components/orders/OrderServiceFrame.tsx','src/components/orders/SubmitRequestForm.tsx','src/components/orders/SubmitRequestJourney.tsx','src/components/orders/OrderInvoiceChooser.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx','src/components/orders/RequestApplication.tsx','src/components/orders/DropDocsUploadJourney.tsx','src/components/public/AppointmentPlanner.tsx','src/components/ElsewhereTravelAssistant.tsx','src/components/ws/customers/CustomerEditor.tsx','src/components/workspace/pay/PaymentCustomerEditor.tsx','src/components/workspace/pay/VaultWorkbench.tsx','src/components/ws/collect/VaultPanel.tsx','src/components/ws/inbox/InboxView.tsx',...['EnergyCalculator','Scope12Inventory','PermitTracker','CbamPack'].map(name=>'src/components/mattercount/'+name+'.tsx')]) assert.ok(has(read(file),'data-public-task-frame='),file+': approved section perimeter adoption');
 for(const file of ['src/components/Header.tsx','src/components/SearchModal.tsx','src/components/public/PublicControlShelf.tsx','src/pages/post/[slug].tsx']){
  const search=read(file);for(const role of ['data-public-search-results','data-public-search-result-title','data-public-search-result-detail','data-public-search-result-row','data-public-search-result-status','data-public-search-result-layout','SearchResultCopy'])assert.ok(search.includes(role),file+': shared search role '+role);
 }
@@ -162,7 +162,7 @@ const travelLayout = read('src/components/ElsewhereTravelAssistant.tsx');
 assert.match(travelLayout, /className="eta-shell public-unboxed-layout"/);
 assert.match(travelLayout, /width:min\(var\(--public-travel-measure\),100%\)/);
 assert.doesNotMatch(travelLayout, /\.eta-shell\s*\{[^}]*(?:box-shadow:|background:|border-radius:|border:|padding:)/, 'No travel outer card skin');
-for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) assert.ok(read('src/components/greenLedger/'+name+'.tsx').includes('gl-form gl-no-print public-unboxed-layout'), name + ': wide form uses common unboxed surface');
+for (const name of ['EnergyCalculator','CbamPack','PermitTracker','Scope12Inventory']) assert.ok(read('src/components/mattercount/'+name+'.tsx').includes('gl-form gl-no-print public-unboxed-layout'), name + ': wide form uses common unboxed surface');
 assert.match(forms, /\.cart-auth-action,\.co-auth-action,\.sr-action\) \{[^}]*min-height:var\(--public-cta-height\)/);
 assert.match(forms, /\.cart-pay-website,\.cart-profile-payment-actions \.checkout-profile-primary\)\{[^}]*min-block-size:var\(--public-cta-height\)/);
 assert.ok((sharedHero.match(/<RotatingPill key=/g) || []).length === 2 && has(sharedHero, '<BrandBadge label={ eyebrowLabel } publisher />') && !sharedHero.includes('setPhase'), 'All shared hero layouts retain the common rotating pill and canonical brand badge');

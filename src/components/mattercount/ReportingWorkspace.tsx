@@ -2,11 +2,11 @@ import React from 'react';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Select from '../ui/Select';
-import GlTable from '../greenLedger/GlTable';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
-import {buildScope12ExportRecord} from '../../lib/greenLedger/scope12';
-import type {Scope12Inventory} from '../../lib/greenLedger/scope12';
-import type {Scope3Report,Boundary} from '../../lib/greenLedger/scope3';
+import GlTable from './GlTable';
+import MatterCountStyles from './MatterCountStyles';
+import {buildScope12ExportRecord} from '../../lib/mattercount/scope12';
+import type {Scope12Inventory} from '../../lib/mattercount/scope12';
+import type {Scope3Report,Boundary} from '../../lib/mattercount/scope3';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
 import {buildCorporateReport,corporateSource12,corporateSource3,importCorporateReport,corporateCsv,emptyCorporateForm,emptyFacility,MAX_CORPORATE_SOURCES,CORPORATE_BASES} from '../../lib/mattercount/corporateReport';
 import type {CorporateForm,CorporateReport,CorporateBasis,Facility,SiteDecision} from '../../lib/mattercount/corporateReport';
@@ -52,7 +52,7 @@ export default function ReportingWorkspace({profile,scope12,scope3,initialForm,o
  const build=()=>{try{const r=buildCorporateReport(form);setReport(r);setError(false);setNotice('Consolidation rebuilt. Review all UNKNOWN results and coverage notes.');}catch(e){setReport(null);failure(e);}};
  React.useEffect(()=>{if(report)heading.current?.focus();},[report]);
  const input=(id:string,label:string,kind:'scope12'|'scope3'|'corporate')=><div className="gl-field"><div className="public-outlined-field" data-public-integrated-field=""><label className="gl-label" htmlFor={id}>{label}</label><input id={id} type="file" accept=".json,application/json" className="gl-file" data-public-file-field="" onChange={e=>void read(e,kind)}/></div></div>;
- return <div className="gl-wrap" data-gl-tool="corporate">{confirmDialog}<GreenLedgerStyles/>
+ return <div className="gl-wrap" data-gl-tool="corporate">{confirmDialog}<MatterCountStyles/>
  <div className="gl-no-print"><h2>Organisation, facilities and reporting</h2><p>Build a consolidated evidence-backed draft from explicit source inventories. Scope 1, Scope 2 location and market, and Scope 3 are kept separate. The tool never turns unknown or non-applicable sources into zero.</p>
  {input('mc-corp-file','Open a saved consolidated report (JSON)','corporate')}
  <fieldset className="gl-fieldset"><legend>1. Reporting boundary</legend>

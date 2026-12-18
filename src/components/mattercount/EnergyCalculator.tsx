@@ -3,10 +3,10 @@
  *
  * - No login, email, payment, cookies or storage. State lives in memory. The only way data
  *   leaves the page is a file the user chooses to download.
- * - No network call is made by this component or by src/lib/greenLedger. scripts/check_green_ledger_ui.mjs
+ * - No network call is made by this component or by src/lib/mattercount. scripts/check_green_ledger_ui.mjs
  *   fails the build if fetch, XMLHttpRequest, localStorage, sessionStorage, indexedDB, sendBeacon or
  *   document.cookie appear in either place.
- * - All figures come from the deterministic engine in src/lib/greenLedger. This file lays out the
+ * - All figures come from the deterministic engine in src/lib/mattercount. This file lays out the
  *   form and the report and adds no numbers.
  * - Blank is UNKNOWN and 0 is a stated zero, so no numeric field has a default value.
  *
@@ -17,17 +17,17 @@
 import React from 'react';
 import Button from '../ui/Button';
 import ActionDisclosure from '../ui/ActionDisclosure';
-import { BLANK_EMISSIONS_CONTEXT } from '../../lib/greenLedger/emissions';
-import { buildReport, labelForFieldId } from '../../lib/greenLedger/report';
-import type { ReportModel } from '../../lib/greenLedger/report';
-import { exportCsv, exportFileName, exportJson, MAX_IMPORT_CHARS, parseImport } from '../../lib/greenLedger/exports';
-import { emptyForm, emptyLine, formToInput, inputToForm, nextLineId, parseSteps } from '../../lib/greenLedger/form';
-import type { FormState, LineForm } from '../../lib/greenLedger/form';
-import { ELECTRIC_UNIT_OPTIONS, LINE_FIELDS, PROJECT_FIELDS, SENSITIVITY_FIELDS, UNIT_OPTIONS } from '../../lib/greenLedger/fields';
-import type { FieldOption, FieldSpec } from '../../lib/greenLedger/fields';
+import { BLANK_EMISSIONS_CONTEXT } from '../../lib/mattercount/emissions';
+import { buildReport, labelForFieldId } from '../../lib/mattercount/report';
+import type { ReportModel } from '../../lib/mattercount/report';
+import { exportCsv, exportFileName, exportJson, MAX_IMPORT_CHARS, parseImport } from '../../lib/mattercount/exports';
+import { emptyForm, emptyLine, formToInput, inputToForm, nextLineId, parseSteps } from '../../lib/mattercount/form';
+import type { FormState, LineForm } from '../../lib/mattercount/form';
+import { ELECTRIC_UNIT_OPTIONS, LINE_FIELDS, PROJECT_FIELDS, SENSITIVITY_FIELDS, UNIT_OPTIONS } from '../../lib/mattercount/fields';
+import type { FieldOption, FieldSpec } from '../../lib/mattercount/fields';
 import AssessmentReport from './AssessmentReport';
 import { CheckboxField, domId, SelectField, TextField } from './FormFields';
-import GreenLedgerStyles from './GreenLedgerStyles';
+import MatterCountStyles from './MatterCountStyles';
 
 const MAX_UI_LINES = 20;
 
@@ -302,7 +302,7 @@ const EnergyCalculator: React.FC<{ onPrepareCase?: ( report: ReportModel ) => vo
         />
       ) : null }
 
-      <GreenLedgerStyles />
+      <MatterCountStyles />
     </div>
   );
 };

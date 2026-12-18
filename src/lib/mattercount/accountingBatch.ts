@@ -1,13 +1,13 @@
 import {buildEstimate,proposeExactFactor} from './factorEstimate.ts';
 import {scope12Draft,scope3Draft} from './estimateHandoff.ts';
-import type {Scope12Form} from '../greenLedger/scope12.ts';
-import type {Scope3Form} from '../greenLedger/scope3.ts';
-import {scopeOf} from '../greenLedger/scope12Fields.ts';
+import type {Scope12Form} from './scope12.ts';
+import type {Scope3Form} from './scope3.ts';
+import {scopeOf} from './scope12Fields.ts';
 import {sourceFromEstimate,MAX_PROGRAMME_ITEMS} from './environmentalProgramme.ts';
 import type {ProgrammeForm,ProgrammeSource} from './environmentalProgramme.ts';
 import {supplierDraft,buildIndustrial} from './industrialWorkspace.ts';
 import type {IndustrialForm} from './industrialWorkspace.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
+import {hashCanonical} from './sha256.ts';
 export type BatchSource={kind:'scope12';form:Scope12Form}|{kind:'scope3';form:Scope3Form}|{kind:'supplier';form:IndustrialForm};
 export function prepareScopeBatch(source:BatchSource){
  const size=source.kind==='supplier'?source.form.suppliers.length:source.form.lines.length;

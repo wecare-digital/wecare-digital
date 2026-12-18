@@ -1,14 +1,14 @@
 /** Explicit memory-only handoff. Never turns activity data into a reviewed inventory result. */
 import {blankEstimate,blankLine,UNITS} from './factorEstimate.ts';
 import type {EstimateForm,EstimateLine} from './factorEstimate.ts';
-import type {Scope12Form,ActivityRow} from '../greenLedger/scope12.ts';
-import type {Scope3Form,Scope3Line} from '../greenLedger/scope3.ts';
-import {scopeOf} from '../greenLedger/scope12Fields.ts';
+import type {Scope12Form,ActivityRow} from './scope12.ts';
+import type {Scope3Form,Scope3Line} from './scope3.ts';
+import {scopeOf} from './scope12Fields.ts';
 import {documentDigits} from './documentCandidates.ts';
 import {activityHint,uniqueDocumentField} from './invoiceFields.ts';
 import type {DocumentField} from './invoiceFields.ts';
 import type {QuantityCandidate} from './documentCandidates.ts';
-import {isDecimalText,parseDecimal,isNegative,toString} from '../greenLedger/decimal.ts';
+import {isDecimalText,parseDecimal,isNegative,toString} from './decimal.ts';
 
 export const asEstimateUnit=(v:string):EstimateLine['unit']=>UNITS.includes(v as typeof UNITS[number])?v as EstimateLine['unit']:'';
 export function scope12Draft(form:Scope12Form,r:ActivityRow):EstimateForm{

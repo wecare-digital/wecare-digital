@@ -1,4 +1,4 @@
-import * as D from '../greenLedger/decimal.ts';
+import * as D from './decimal.ts';
 import {buildWorkbook} from './workbookExport.ts';
 import {buildIndustrial} from './industrialWorkspace.ts';
 import {buildCorporateReport} from './corporateReport.ts';

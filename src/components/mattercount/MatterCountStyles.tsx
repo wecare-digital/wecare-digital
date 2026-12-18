@@ -3,7 +3,7 @@ import React from 'react';
 /** Shared MatterCount screen and print rules. Mounted only by calculator tools.
  * Report-specific palette and print behavior remain independent of field paint.
  */
-export default function GreenLedgerStyles() {
+export default function MatterCountStyles() {
   return <style jsx global>{`
         .gl-page{
           --gl-forest:var(--public-brand-green);

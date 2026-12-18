@@ -1,11 +1,11 @@
 // Release-time evidence gate. A checked-in assertion does not substitute for the actual independent review.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {hashCanonical} from '../src/lib/greenLedger/sha256.ts';
-import {checkBundle} from '../src/lib/greenLedger/registry/loader.ts';
+import {hashCanonical} from '../src/lib/mattercount/sha256.ts';
+import {checkBundle} from '../src/lib/mattercount/registry/loader.ts';
 const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
-const bundle=read('src/lib/greenLedger/registry/bundle.json');
-const approvals=read('src/lib/greenLedger/registry/approvals.json');
+const bundle=read('src/lib/mattercount/registry/bundle.json');
+const approvals=read('src/lib/mattercount/registry/approvals.json');
 assert.deepEqual(checkBundle(bundle,'production'),[]);
 assert.equal(approvals.schema,'mattercount-factor-approvals/1');
 assert.ok(Array.isArray(approvals.entries));

@@ -1,12 +1,12 @@
 /**
  * Report view for the energy assessment. Renders the ReportModel built in
- * src/lib/greenLedger/report.ts; it adds no figures or wording of its own beyond headings.
+ * src/lib/mattercount/report.ts; it adds no figures or wording of its own beyond headings.
  * UNKNOWN and NOT ACHIEVED are words with a symbol, never colour alone.
  * The same markup is the print view: see the @media print rules in EnergyCalculator.tsx.
  */
 import React from 'react';
 import GlTable from './GlTable';
-import type { Cell, ReportModel, TextRow } from '../../lib/greenLedger/report';
+import type { Cell, ReportModel, TextRow } from '../../lib/mattercount/report';
 import Button from '../ui/Button';
 
 const CellView: React.FC<{ cell: Cell }> = ( { cell } ) => {

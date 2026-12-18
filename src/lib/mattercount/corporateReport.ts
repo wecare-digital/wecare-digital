@@ -1,14 +1,14 @@
 /** Consolidate explicitly selected facility inventories. No implicit cross-scope sum or unreviewed factor. */
-import * as D from '../greenLedger/decimal.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
-import {csvCell} from '../greenLedger/exports.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
-import {PRODUCTION_BUNDLE} from '../greenLedger/registry/productionBundle.ts';
-import type {RegistryBundle} from '../greenLedger/registry/types.ts';
-import {buildScope12Inventory,parseScope12Import,SCOPE12_SCHEMA_VERSION} from '../greenLedger/scope12.ts';
-import type {Scope12Form,Scope12Inventory,Basis} from '../greenLedger/scope12.ts';
-import {buildScope3,normaliseScope3,BOUNDARIES} from '../greenLedger/scope3.ts';
-import type {Scope3Form,Scope3Report,Boundary} from '../greenLedger/scope3.ts';
+import * as D from './decimal.ts';
+import {hashCanonical} from './sha256.ts';
+import {csvCell} from './exports.ts';
+import {isIsoDate} from './registry/loader.ts';
+import {PRODUCTION_BUNDLE} from './registry/productionBundle.ts';
+import type {RegistryBundle} from './registry/types.ts';
+import {buildScope12Inventory,parseScope12Import,SCOPE12_SCHEMA_VERSION} from './scope12.ts';
+import type {Scope12Form,Scope12Inventory,Basis} from './scope12.ts';
+import {buildScope3,normaliseScope3,BOUNDARIES} from './scope3.ts';
+import type {Scope3Form,Scope3Report,Boundary} from './scope3.ts';
 import type {MatterCountProfile} from './workspaceProfile.ts';
 
 export const CORPORATE_SCHEMA='mattercount-corporate/1';
