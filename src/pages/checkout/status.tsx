@@ -18,7 +18,7 @@ import { vaultCheckoutReturnFor, forgetVaultCheckoutReturn } from '../../lib/vau
 import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, failedPaymentWindow, clearFailedPaymentWindow, magicCheckoutOptions } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, failedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const CHECKOUT_STATUS_URL = `${ API_BASE }/ecommerce/checkout/status`;
@@ -119,7 +119,7 @@ export default function CheckoutStatus (): React.ReactElement {
         setResumeNote( 'Your payment is still being checked. Please check the status again.' );
         return;
       }
-      if ( !await loadRazorpaySdk( data.checkoutVariant ) || !window.Razorpay || !current() ) {
+      if ( !await loadRazorpaySdk() || !window.Razorpay || !current() ) {
         setResumeNote( 'The payment window is unavailable. Please try again later.' );
         return;
       }
@@ -128,7 +128,6 @@ export default function CheckoutStatus (): React.ReactElement {
       setWindowExpired( false );
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
-        ...magicCheckoutOptions( data.checkoutVariant ),
         key: options.keyId, amount: options.amountPaise, currency: 'INR', order_id: options.orderId,
         name: 'WECARE.DIGITAL', description: 'Continue your existing payment',
         theme: { color: '#1a3a2a' },

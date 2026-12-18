@@ -66,7 +66,7 @@ import os
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -147,45 +147,8 @@ def _basic_auth_token(creds: Dict[str, str]) -> str:
         f"{creds['key_id']}:{creds['key_secret']}".encode("utf-8")).decode("ascii")
 
 
-#: Fields Razorpay documents as mandatory on every Magic Checkout line item.
-MAGIC_LINE_TEXT_FIELDS = ("sku", "variant_id", "name", "description", "image_url")
-MAGIC_LINE_PAISE_FIELDS = ("price", "offer_price", "quantity")
-
-
-def magic_order_fields(line_items: Any, amount_paise: int) -> Dict[str, Any]:
-    """`{"line_items_total", "line_items"}` for a Magic Checkout order, or RazorpayCreateNotStarted.
-
-    Pure and local: raises before any request exists, so a refusal is never ambiguous.
-    """
-    if not isinstance(line_items, list) or not line_items:
-        raise RazorpayCreateNotStarted("magic line items missing")
-    clean, total = [], 0
-    for line in line_items:
-        if not isinstance(line, dict):
-            raise RazorpayCreateNotStarted("magic line item malformed")
-        item: Dict[str, Any] = {}
-        for field in MAGIC_LINE_TEXT_FIELDS:
-            value = str(line.get(field) or "").strip()
-            if not value:
-                raise RazorpayCreateNotStarted("magic line item field missing")
-            item[field] = value[:255]
-        for field in MAGIC_LINE_PAISE_FIELDS:
-            value = line.get(field)
-            if isinstance(value, bool) or type(value) is not int or value <= 0:
-                raise RazorpayCreateNotStarted("magic line item amount invalid")
-            item[field] = value
-        if item["offer_price"] > item["price"]:
-            raise RazorpayCreateNotStarted("magic line item offer above price")
-        total += item["offer_price"] * item["quantity"]
-        clean.append(item)
-    if total != amount_paise:
-        raise RazorpayCreateNotStarted("magic line items do not reconcile to the order amount")
-    return {"line_items_total": total, "line_items": clean}
-
-
 def create_order(*, amount_paise: int, receipt: str,
-                 notes: Optional[Dict[str, Any]] = None,
-                 magic_line_items: Optional[list] = None) -> Dict[str, Any]:
+                 notes: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Create one INR Razorpay order with partial payment DISABLED. Returns the order record.
 
     `amount_paise` must be a strictly positive integer number of minor units — the website path
@@ -201,13 +164,6 @@ def create_order(*, amount_paise: int, receipt: str,
     On any transport error, HTTP error, or timeout this raises `RazorpayUnavailable` — which the
     caller must treat as AMBIGUOUS (see the class docstring), never as a clean failure that
     licenses a second create.
-
-    `magic_line_items` (optional) makes this a Razorpay Magic Checkout order: it adds the
-    documented `line_items_total` and `line_items`. It is validated here, BEFORE any request is
-    built, and must reconcile exactly: sum(offer_price * quantity) == `amount_paise`, so Magic
-    Checkout can never present or charge a total other than the reviewed one. A mismatch raises
-    `RazorpayCreateNotStarted` (provably nothing sent). When omitted the payload is byte-identical
-    to the Standard Checkout order.
     """
     if isinstance(amount_paise, bool) or type(amount_paise) is not int:
         raise ValueError("amount_paise must be an int of minor units")
@@ -221,17 +177,14 @@ def create_order(*, amount_paise: int, receipt: str,
     except RazorpayUnavailable:
         # No Orders API request has been constructed or sent.
         raise RazorpayCreateNotStarted("required payment credentials unavailable") from None
-    order_body: Dict[str, Any] = {
+    payload = json.dumps({
         "amount": int(amount_paise),
         "currency": "INR",
         "receipt": receipt[:RECEIPT_MAX_LENGTH],
         # Disabled for this release. A customer must pay the full reviewed total or nothing.
         "partial_payment": False,
         "notes": dict(notes or {}),
-    }
-    if magic_line_items is not None:
-        order_body.update(magic_order_fields(magic_line_items, amount_paise))
-    payload = json.dumps(order_body).encode("utf-8")
+    }).encode("utf-8")
 
     request = urllib.request.Request(
         ORDERS_ENDPOINT, data=payload, method="POST",
@@ -251,11 +204,8 @@ def create_order(*, amount_paise: int, receipt: str,
     return order
 
 
-def find_orders_by_receipt(receipt: str) -> List[Dict[str, Any]]:
-    """Every order for a receipt, in the provider's order. The Magic fee-guard fallback can leave a
-    refused Magic order and a Standard order on one receipt; `find_order_by_receipt` is the first.
-
-    Look up an order we previously (maybe) created, by its receipt. For AMBIGUITY recovery.
+def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
+    """Look up an order we previously (maybe) created, by its receipt. For AMBIGUITY recovery.
 
     When `create_order` raised `RazorpayUnavailable` (a timeout, or a save failure after a possible
     create), the caller must not blindly create a second payable order. The receipt is minted by us
@@ -268,7 +218,7 @@ def find_orders_by_receipt(receipt: str) -> List[Dict[str, Any]]:
     undocumented Orders-API idempotency; this is an explicit correlation query.
     """
     if not receipt:
-        return []
+        return None
     creds = _credentials()
     query = urllib.parse.urlencode({"receipt": receipt[:RECEIPT_MAX_LENGTH]})
     request = urllib.request.Request(
@@ -282,41 +232,13 @@ def find_orders_by_receipt(receipt: str) -> List[Dict[str, Any]]:
     except urllib.error.URLError:
         raise RazorpayUnavailable("Razorpay unreachable looking up an order by receipt") from None
 
-    found: List[Dict[str, Any]] = []
     for order in payload.get("items", []) or []:
         if str(order.get("receipt") or "") == receipt[:RECEIPT_MAX_LENGTH]:
             order["key_id"] = creds["key_id"]
-            found.append(order)
-    return found
+            return order
+    return None
 
 
-def find_order_by_receipt(receipt: str) -> Optional[Dict[str, Any]]:
-    """The first order for `receipt` (see `find_orders_by_receipt`), or None."""
-    found = find_orders_by_receipt(receipt)
-    return found[0] if found else None
-
-
-def fetch_order(order_id: str) -> Dict[str, Any]:
-    """`GET /v1/orders/{id}`: the provider's own record of one order. Read-only.
-    Raises `RazorpayUnavailable` on transport/HTTP errors and when Razorpay answers with a
-    different order id. The caller decides what an unreadable order means.
-    """
-    if not order_id or not str(order_id).startswith("order_"):
-        raise ValueError("a Razorpay order id is required")
-    creds = _credentials()
-    request = urllib.request.Request(
-        f"{ORDERS_ENDPOINT}/{urllib.parse.quote(str(order_id), safe='')}", method="GET",
-        headers={"Authorization": f"Basic {_basic_auth_token(creds)}"})
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-            order = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise RazorpayUnavailable(f"Razorpay order read returned HTTP {exc.code}") from None
-    except urllib.error.URLError:
-        raise RazorpayUnavailable("Razorpay unreachable reading an order") from None
-    if not isinstance(order, dict) or str(order.get("id") or "") != str(order_id):
-        raise RazorpayUnavailable("provider returned an unexpected order")
-    return order
 def checkout_signature(order_id: str, payment_id: str) -> str:
     """The HMAC-SHA256 Razorpay documents for the browser Standard Checkout callback.
 
@@ -362,7 +284,6 @@ __all__ = [
     "account_mode",
     "create_order",
     "find_order_by_receipt",
-    "fetch_order",
     "checkout_signature",
     "verify_checkout_signature",
 ]
