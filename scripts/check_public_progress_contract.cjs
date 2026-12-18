@@ -17,7 +17,7 @@ const pager=read('src/components/Pager.tsx');
 assert.ok(has(pager, '<PublicProgressIndicator') && has(pager, '<details className="pager-picker">') && has(pager, 'href={ hrefFor( n ) }'));
 assert.ok(has(pager, "rel={ n === page - 1 ? 'prev' : n === page + 1 ? 'next'"));
 assert.ok(!pager.includes('className="pager-arrow"'));
-for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['VayuLokForecastRail','vl-forecast-arrow'],['VayuLokTimeSlider','aria-label="Previous reading"'],['VayuLokMapLayerControl','type="range"']]) {
+for(const [name,forbidden] of [['ProductBlogPanel','className="pbp-arrow"'],['NanoClimateForecastRail','vl-forecast-arrow'],['NanoClimateTimeSlider','aria-label="Previous reading"'],['NanoClimateMapLayerControl','type="range"']]) {
   const source=read('src/components/'+name+'.tsx');
   if(name!=='ShopListingView') assert.ok(has(source, '<PublicProgressSlider'),name);
   assert.ok(!source.includes(forbidden),name+' redundant control');
@@ -34,7 +34,7 @@ assert.ok(has(shop, 'PUBLIC_SHELF_CARD_PALETTE') && has(shop, 'cardPaletteBySlug
 assert.match(shop,/\.shop-card-mark\{[^}]*background:transparent/,'Header mark sits directly on the card base');
 assert.ok(has(shop, '--wc-action-fill:var(--shop-card-accent,var(--public-brand-lime));') && has(shop, '--wc-action-hover:var(--shop-card-accent,var(--public-brand-lime));') && has(shop, '--wc-action-glyph-fill:var(--shop-card-glyph-fill,var(--public-action-primary-glyph-fill));') && has(shop, 'height:3px;margin-top:4px;border-radius:999px;background:var(--shop-card-accent,var(--public-brand-lime))'),'Shop Open and title accent use their matching five-colour pair through V6 tokens');
 assert.ok(has(shop, 'flex-direction:column;gap:8px;padding:min(14px,var(--public-shelf-card-padding));') && has(shop, 'font-size:var(--public-supporting-size);font-weight:var(--public-body-weight);line-height:1.3'),'Shop alone restores compact content spacing without clipping');
-for(const name of ['VayuLokClimateClock','VayuLokLive','VayuLokReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
+for(const name of ['NanoClimateClimateClock','NanoClimateLive','NanoClimateReferenceTimeline']) assert.ok(read('src/components/'+name+'.tsx').includes('<PublicProgressIndicator'),name);
 
 const blog=read('src/components/BlogIndexView.tsx');
 const palette=read('src/lib/publicHeroRotation.ts');

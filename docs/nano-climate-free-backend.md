@@ -6,7 +6,7 @@ Limits below were read from the providers' pages on 2026-11-29. Re-check before 
 
 | Part | Used for | Cost exposure |
 |---|---|---|
-| Google Weather and Air Quality APIs, called through Lambda `wecare-vayulok-environment` and from `public/vayulok-globe.html` | Current, forecast, history, alerts | Billed per request by Google Maps Platform (free monthly allowance per SKU not re-verified here) |
+| Google Weather and Air Quality APIs, called through Lambda `wecare-vayulok-environment` and from `public/nano-climate-globe.html` | Current, forecast, history, alerts | Billed per request by Google Maps Platform (free monthly allowance per SKU not re-verified here) |
 | Google Routes API via the same Lambda | Drive route check | Billed per request |
 | Cloud Run + BigQuery in `gcp/vayulok-weather-insights` | 30-day modelled history | BigQuery bytes scanned, Cloud Run |
 | API Gateway `POST /vayulok/environment` (2 rps, burst 4) | Public entry point | API Gateway free tier is 12 months for new accounts only ([pricing](https://aws.amazon.com/api-gateway/pricing/)); this account is past that |
@@ -38,7 +38,7 @@ Google remains the only source in this list with India NAQI and minute-fresh now
 1. Remove the leftover live settings for the retired solar and research sources (see `docs/nano-climate-environment-data.md`).
 2. Add the proxy and the Open-Meteo adapter behind the existing `/vayulok/environment` contract (`air_current`, `weather_current`) and run it beside Google for a week; compare values for Delhi, Kolkata, Bengaluru.
 3. Add a client fallback to the proxy when the Google key is missing or a call fails (the CSP already allows `api.open-meteo.com`, but route it through the proxy to cache and hide any key).
-4. Move forecast and history operations, then the globe tiles' per-city readings in `public/vayulok-globe.html`.
+4. Move forecast and history operations, then the globe tiles' per-city readings in `public/nano-climate-globe.html`.
 5. Disable the Google Weather and Air Quality APIs and the Cloud Run service once parity is accepted. Keep Google Maps JS and Places for the map and search, which this plan does not replace.
 
 ## Decision needed

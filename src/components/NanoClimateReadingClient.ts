@@ -1,5 +1,5 @@
 import { API_BASE } from '../config/constants';
-import type { PlaceState } from './VayuLokLive.types';
+import type { PlaceState } from './NanoClimateLive.types';
 
 export type ReadingOperation = 'air_current' | 'weather_current' | 'air_forecast' | 'weather_hourly' | 'weather_daily' | 'weather_alerts' | 'air_history' | 'weather_history' | 'pollen_forecast';
 export type WeatherForecastHours = 24 | 48 | 72 | 96 | 240;
@@ -72,7 +72,7 @@ async function dispatchReading( operation: ReadingOperation, payload: ReturnType
 type PendingReading = { controller: AbortController; promise: Promise<Response>; subscribers: number };
 const pendingReadings = new Map<string, PendingReading>();
 
-export function fetchVayuLokReading( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, signal: AbortSignal, options: ReadingOptions = {} ): Promise<Response> {
+export function fetchNanoClimateReading( operation: ReadingOperation, place: Pick<PlaceState, 'lat' | 'lng' | 'regionCode'>, signal: AbortSignal, options: ReadingOptions = {} ): Promise<Response> {
   if ( signal.aborted ) return Promise.reject( new DOMException( 'Reading request cancelled', 'AbortError' ) );
   const payload = readingPayload( operation, place, options );
   const key = JSON.stringify( payload );

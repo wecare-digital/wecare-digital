@@ -1,7 +1,7 @@
 /**
- * Pure helpers, constant tables, and module-level configuration for VayuLokLive.
+ * Pure helpers, constant tables, and module-level configuration for NanoClimateLive.
  *
- * These were extracted VERBATIM from src/components/VayuLokLive.tsx as part of a pure
+ * These were extracted VERBATIM from src/components/NanoClimateLive.tsx as part of a pure
  * structural refactor (no behaviour change). Every function here is a pure, top-level
  * function with no dependency on component state; the constants are build-time values.
  */
@@ -21,7 +21,7 @@ import type {
   Sev,
   WeatherHour,
   WeatherState,
-} from './VayuLokLive.types';
+} from './NanoClimateLive.types';
 
 // A literal coordinate selection remains usable when autocomplete/geocoding is
 // unavailable. Do not infer a city, country or AQI index from coordinates.

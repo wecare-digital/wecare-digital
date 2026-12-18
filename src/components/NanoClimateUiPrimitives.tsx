@@ -4,31 +4,31 @@ function joinClassNames( ...parts: Array<string | false | null | undefined> ) {
   return parts.filter( Boolean ).join( ' ' );
 }
 
-export const VayuLokCompactPill = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-  function VayuLokCompactPill( { className, type = 'button', ...props }, ref ) {
+export const NanoClimateCompactPill = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  function NanoClimateCompactPill( { className, type = 'button', ...props }, ref ) {
     return <button ref={ ref } type={ type } className={ joinClassNames( 'vl-ui-compact-pill', className ) } { ...props } />;
   }
 );
 
-export const VayuLokHorizontalRail = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  function VayuLokHorizontalRail( { className, ...props }, ref ) {
+export const NanoClimateHorizontalRail = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+  function NanoClimateHorizontalRail( { className, ...props }, ref ) {
     return <div ref={ ref } className={ joinClassNames( 'vl-ui-horizontal-rail', className ) } { ...props } />;
   }
 );
 
-export const VayuLokDataCard = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-  function VayuLokDataCard( { className, type = 'button', ...props }, ref ) {
+export const NanoClimateDataCard = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  function NanoClimateDataCard( { className, type = 'button', ...props }, ref ) {
     return <button ref={ ref } type={ type } className={ joinClassNames( 'vl-ui-data-card', className ) } { ...props } />;
   }
 );
 
-export const VayuLokIconAction = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-  function VayuLokIconAction( { className, type = 'button', ...props }, ref ) {
+export const NanoClimateIconAction = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
+  function NanoClimateIconAction( { className, type = 'button', ...props }, ref ) {
     return <button ref={ ref } type={ type } className={ joinClassNames( 'vl-ui-icon-action', className ) } { ...props } />;
   }
 );
 
-export function VayuLokSectionHeading( { className, ...props }: React.HTMLAttributes<HTMLHeadingElement> ) {
+export function NanoClimateSectionHeading( { className, ...props }: React.HTMLAttributes<HTMLHeadingElement> ) {
   return <h4 className={ joinClassNames( 'vl-ui-section-heading', className ) } { ...props } />;
 }
 
@@ -38,7 +38,7 @@ interface FreshnessStampProps extends React.HTMLAttributes<HTMLSpanElement> {
   text: string;
 }
 
-export function VayuLokFreshnessStamp( { className, iconClassName, iconPath, text, ...props }: FreshnessStampProps ) {
+export function NanoClimateFreshnessStamp( { className, iconClassName, iconPath, text, ...props }: FreshnessStampProps ) {
   return (
     <span className={ joinClassNames( 'vl-ui-freshness-stamp', className ) } { ...props }>
       <svg className={ joinClassNames( 'vl-ui-freshness-icon', iconClassName ) } viewBox="0 -960 960 960" aria-hidden="true">
@@ -49,11 +49,11 @@ export function VayuLokFreshnessStamp( { className, iconClassName, iconPath, tex
   );
 }
 
-export function VayuLokUiStyles() {
+export function NanoClimateUiStyles() {
   return (
     <style jsx global>{`
       /* min-height: the 44px tap floor at every width - the steering file's 44x44 covers mouse
-         and pen too, and tools/browser/devicecheck.js asserts it on VayuLok's live app. */
+         and pen too, and tools/browser/devicecheck.js asserts it on Nano Climate's live app. */
       .vl-ui-compact-pill{
         min-height:var(--tap-min,44px);padding:0 10px;border:1px solid var(--hair,var(--public-hairline));
         border-radius:var(--public-control-radius);background:var(--public-control-surface);color:var(--green,var(--public-brand-green));

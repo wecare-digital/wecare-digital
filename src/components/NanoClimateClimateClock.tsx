@@ -1,7 +1,7 @@
 import React from 'react';
 import { PublicProgressIndicator } from './PublicProgress';
-import type { ClimateClockSnapshot } from './VayuLokLive.types';
-import { formatLocationClock, formatLocationDate, moonPhaseLabel, locationDateTimeInput } from './VayuLokLive.helpers';
+import type { ClimateClockSnapshot } from './NanoClimateLive.types';
+import { formatLocationClock, formatLocationDate, moonPhaseLabel, locationDateTimeInput } from './NanoClimateLive.helpers';
 
 // The diagram represents elapsed daylight, not astronomical solar elevation.
 // The protected text rectangle is separated from the entire marker trajectory.
@@ -33,7 +33,7 @@ const MOON_PHASES: Record<string, string> = {
 };
 
 /** The selected place's returned daily forecast supplies the sun events; no extra API call. */
-export default function VayuLokClimateClock( { data }: { data: ClimateClockSnapshot | null } ) {
+export default function NanoClimateClimateClock( { data }: { data: ClimateClockSnapshot | null } ) {
   const now = data?.now;
   const zone = data?.timeZoneId;
   // An invalid timezone must not silently present UTC as the selected local time.

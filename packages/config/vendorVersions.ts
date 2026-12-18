@@ -178,7 +178,7 @@ export const META_AUTH_TEMPLATE: VendorVersion = {
  * succeed in production, and until it is, Google answers `API_KEY_HTTP_REFERRER_BLOCKED`.
  * `_google_status_problem` in that handler exists so that refusal is reported as a 502
  * diagnosis rather than as an empty address list. Tracked in
- * `docs/vayulok-live-deploy.md`, not here.
+ * `docs/nano-climate-live-deploy.md`, not here.
  */
 export const GOOGLE_PLACES: VendorVersion = {
   name: 'Google Places',
