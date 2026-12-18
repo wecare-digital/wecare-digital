@@ -110,7 +110,7 @@ const NanoClimatePage: React.FC = () => {
           description is the wrong place to promise an unbuilt feature. Solar is left out on
           the same caution. Add them here when they are real. */}
       <MetaCatalogView
-        productId="native:atmos-nano-climate"
+        productId="native:vayulok"
         variantId="e458f22c-bf73-42fe-8b00-9415e3561f59"
         name="Nano Climate"
         value={ 299 }
