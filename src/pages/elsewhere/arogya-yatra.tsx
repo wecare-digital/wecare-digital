@@ -15,7 +15,7 @@ const AROGYA_YATRA_POLICY = productPolicyCopy( 'elsewhere-arogya-yatra', 'Arogya
 export default function ArogyaYatraPage (): React.ReactElement {
   return <>
     <PageMeta title="Arogya Yatra — hospital requests and medical travel"
-      description="Request hospital appointment assistance with Arogya Yatra by WECARE.DIGITAL. Choose Apollo, another hospital or help choosing, with medical travel coordination subject to confirmation."
+      description="Request hospital appointment assistance with Arogya Yatra by WECARE.DIGITAL. Name your preferred hospital or ask for help choosing, with medical travel coordination subject to confirmation."
       path="/elsewhere/arogya-yatra/" />
     <RotatingHero mobileFoundation ariaLabel="Arogya Yatra" badgeLabel="Arogya Yatra by WECARE.DIGITAL"
       frame="Arogya Yatra" words={ CYCLE_WORDS }
