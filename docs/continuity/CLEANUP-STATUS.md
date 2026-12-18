@@ -59,3 +59,10 @@ Result: 72 functions, 798 published versions, 798 kept, 0 candidates, so no dele
 - Tracked tree: 1,832 files / 30580800 bytes before; 1,831 files / 30,556,936 bytes after (file contents, excluding .git).
 ## Remote branch v18 — 2026-12-16
 `origin/v18` tip `cf37e37e868f7c6ad30253b3bf651e27cdd2d57c`: superseded by #3400 (refs/pull/3400/head). No open PR uses it as head or base. Delete the remote branch after this PR merges; the SHA above allows recreation.
+
+### 18 Dec 2026 — remote branch cleanup (V18 #3427)
+Deleted three remote branches whose PRs were closed and whose content is already on `wecare.digital`. Backup bundle: `/Users/wecaredigital/wecare-aws/rollback/v18-branch-cleanup-20261218.bundle` (verified; tips in `v18-branch-cleanup-20261218.tips.txt`).
+- `codex/deadline-search-20261217` `7238e1fc3c517e0ed15177dd376fca1949126311` (PR #3437 closed): the single request deadline, no write replay and Idempotency-Key handling are on main in `src/api/core.ts` via #3434.
+- `security/service-api-f003-prep` `613d1c07ffef08fec86d1ca7ca415231c5e24071` (PR #3447 closed): superseded by #3469; its finding is kept in BLOCKERS.md.
+- `security/scoped-roles-comms-messaging5` `21d92053dff2d2bfc04ff0f16e5b90121a988027` (PR #3432 closed): all five manifest entries are on main via #3435.
+Kept: `security/scoped-roles-final` (checked out in worktree `wt-iam`; delete after that worktree is released), `chore/greenledger-to-mattercount` (open PR #3480), `feat/sutra-identity-migration` (open PR #3481, uncommitted local work in the main checkout).

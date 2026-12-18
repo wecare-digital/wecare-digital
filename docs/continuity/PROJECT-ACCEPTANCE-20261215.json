@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
   "commonReleaseEvidence": {
-    "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
-    "amplifyJob": 1563,
-    "cloudQaBuild": 54,
+    "revision": "c499b75c4ba62600796038d7a78cdc1e558ec004",
+    "amplifyJob": 1582,
+    "cloudQaBuild": 57,
     "checks": "12/12",
     "publicHttp": "39/39",
     "anonymousBrowser": "38/38",
     "isolatedFixtures": 209,
-    "scope": "12 standard checks passed on exact production #1563. Anonymous route smoke, public snapshot and isolated provider-free fixtures only.",
-    "backendRelease": 496,
-    "verifiedAt": "2026-12-16T23:22:26.064Z",
-    "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
+    "scope": "12 standard checks passed on exact production #1582 (QA_PREFLIGHT PASS/MATCH, 12/12 OTel spans). Anonymous route smoke, public snapshot and isolated provider-free fixtures (9 website-auth + 200 ownership/legal/checkout/payment/request) only.",
+    "backendRelease": 512,
+    "verifiedAt": "2026-12-18T02:47:07.313Z",
+    "reference": "wecare-cloud-qa:d69ef4c9-416c-4c6f-b896-4276fa0ed914",
     "scopedManifestFindings": {
       "high": 0,
       "critical": 0
     },
-    "completedAt": "2026-12-16T23:22:26.064Z"
+    "completedAt": "2026-12-18T02:47:07.313Z"
   },
   "projects": [
     {
@@ -57,6 +57,13 @@
           "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
           "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
           "scope": "Production #1563, backend #496 and QA #54 passed. Recovery and authorized journeys remain separate."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "c499b75c4ba62600796038d7a78cdc1e558ec004",
+          "reference": "wecare-cloud-qa:d69ef4c9-416c-4c6f-b896-4276fa0ed914",
+          "scope": "Production #1582, backend release #512 (51+9 functions unchanged, 0 failed) and QA #57 passed. Recovery, authorized journeys and devices remain separate."
         }
       ],
       "nextAction": "Verify recovery against the retained release artifact"
@@ -298,6 +305,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "src/pages/checkout/index.tsx; src/pages/checkout/status.tsx; src/pages/orders.tsx",
           "scope": "Shared checkout session/route recovery retained. Financial reconciliation and authorized sandbox replay unresolved."
+        },
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "revision": "e172daef236b2d26d031abf36c280737c89f0920",
+          "reference": "wecare-cloud-qa-validation:20423829-dce6-4778-805d-d19c7b95f7ef",
+          "scope": "Dedicated F004/F005 Chromium synthetic journeys on exact #1565 passed (SYNTHETIC_REQUEST_PASS, no fixture failures). Provider-free only; authorized session, sandbox and reconciliation remain open."
         }
       ],
       "nextAction": "Reconcile five captured payments before sandbox replay"
@@ -326,6 +340,13 @@
           "revision": "e9e7b4151ee801d0d125b8a0469b9e05c22b6697",
           "reference": "src/pages/orders/request.tsx; src/pages/checkout/status.tsx",
           "scope": "Reviewed request and checkout-return source. F004/F005 synthetic fixed; approved session and exact no-duplicate-write acceptance still open."
+        },
+        {
+          "gate": "synthetic",
+          "result": "PARTIAL",
+          "revision": "e172daef236b2d26d031abf36c280737c89f0920",
+          "reference": "wecare-cloud-qa-validation:20423829-dce6-4778-805d-d19c7b95f7ef",
+          "scope": "Dedicated F004/F005 Chromium synthetic journeys on exact #1565 passed (SYNTHETIC_REQUEST_PASS, no fixture failures). Provider-free only; authorized session, sandbox and reconciliation remain open."
         }
       ],
       "nextAction": "Verify authorized submission and recovery after timeout"
@@ -1195,6 +1216,13 @@
           "revision": "4885ba52a2f52045ebe494dccecd7ec6352edb7a",
           "reference": "wecare-cloud-qa:3cb1fb6f-2a12-425c-9b3b-43d867ed4d20",
           "scope": "Production #1563, backend #496 and QA #54 passed. Recovery and authorized journeys remain separate."
+        },
+        {
+          "gate": "exact-release",
+          "result": "PASS",
+          "revision": "c499b75c4ba62600796038d7a78cdc1e558ec004",
+          "reference": "wecare-cloud-qa:d69ef4c9-416c-4c6f-b896-4276fa0ed914",
+          "scope": "Production #1582, backend release #512 (51+9 functions unchanged, 0 failed) and QA #57 passed. Recovery, authorized journeys and devices remain separate."
         }
       ],
       "nextAction": "Complete authorized journeys and physical device acceptance"
