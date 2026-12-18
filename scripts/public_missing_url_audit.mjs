@@ -6,7 +6,8 @@ import {homeHandoffMatches} from './public_acceptance_contracts.mjs';
  * a browser request guard and pins the production revision.
  */
 export function isStrictRetiredPath(path, origin) {
-  return new URL(path, origin).pathname.replace(/\/+$/,'') === '/elsewhere/air';
+  const pathname = new URL(path, origin).pathname.replace(/\/+$/,'');
+  return pathname === '/elsewhere/air' || pathname.startsWith('/shop/');
 }
 
 export async function verifyMissingHome({page, context, origin, path}) {

@@ -63,7 +63,7 @@ import MetaCatalogView from '../../components/MetaCatalogView';
 - describes the web app on this page, which is free to use and takes no payment. Putting ₹299
 - here would mark up a price this page neither shows nor charges.
  */
-function vayulokJsonLd(): Record<string, unknown>[] {
+function nanoClimateJsonLd(): Record<string, unknown>[] {
   return [
     {
       '@context': 'https://schema.org',
@@ -87,7 +87,7 @@ function vayulokJsonLd(): Record<string, unknown>[] {
 // The development flag enables location-data safeguards only. The shared hero is unconditional.
 const atlasEnabled = process.env.NEXT_PUBLIC_NANO_CLIMATE_ATLAS === 'true';
 
-const VayuLokPage: React.FC = () => {
+const NanoClimatePage: React.FC = () => {
   const [ clockData, setClockData ] = React.useState<ClimateClockSnapshot | null>( null );
 
   // One fixed word list: air and weather appear together, so there is no mode.
@@ -119,7 +119,7 @@ const VayuLokPage: React.FC = () => {
         title="Nano Climate — Bharat air and weather | WECARE.DIGITAL"
         description="Nano Climate by WECARE.DIGITAL: air quality and weather together for a chosen location, with a forecast, pollen where available, history, daylight times and detailed readings."
         path="/atmos/nano-climate/"
-        jsonLd={ vayulokJsonLd() }
+        jsonLd={ nanoClimateJsonLd() }
       />
 
       <main className="vl-page">
@@ -171,4 +171,4 @@ const VayuLokPage: React.FC = () => {
   );
 };
 
-export default VayuLokPage;
+export default NanoClimatePage;

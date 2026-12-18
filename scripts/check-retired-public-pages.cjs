@@ -185,14 +185,14 @@ if (!shopSource.includes('.filter( raw => !isServicesRow( raw ) )')) {
 const shopDetails = fs.readFileSync(path.join(root, 'src/pages/shop/[slug].tsx'), 'utf8');
 if (!shopDetails.includes('paths: SHOP_DETAIL_PRODUCTS.map(')
     || !shopSource.includes('SHOP_DETAIL_PRODUCTS = SHOP_PRODUCTS.filter(')
-    || !shopSource.includes('!RETIRED_SHOP_DETAIL_SLUGS.has( product.slug )')
+    || !shopSource.includes("product.canonicalPath === '/shop/' + product.slug + '/'")
     || !shopDetails.includes('SHOP_DETAIL_PRODUCTS.find(')) {
   failures.push('Dynamic Shop page generation must use the filtered SHOP_DETAIL_PRODUCTS');
 }
-const detailExcluded = shopSource.match(/const RETIRED_SHOP_DETAIL_SLUGS\s*=\s*new Set\s*\(\s*\[([\s\S]*?)\]\s*\)/);
-const blockedDetails = new Set([...(detailExcluded?.[1] || '').matchAll(/'([a-z0-9-]+)'/g)].map(match => match[1]));
-for (const slug of ['aastha-vidhi', 'aastha-samagri', 'aastha-panchang', 'sehat']) {
-  if (!blockedDetails.has(slug)) failures.push('Dynamic Shop may republish retired product alias: ' + slug);
+// This enforces canonical-only exports for every catalogue refresh, not an
+// incomplete list of previous aliases. Product rows remain available for orders.
+if (exists('src/content/shopProductDataPolicyRoutes.json')) {
+  failures.push('Retired Shop alias policy mapping has reappeared');
 }
 const listingGenerator = fs.readFileSync(path.join(root, 'scripts/generate_shop_listings.py'), 'utf8');
 if (!listingGenerator.includes('"/orders/" if slug in ORDER_HUB_SERVICE_SLUGS')) {
@@ -241,8 +241,8 @@ for (const slug of ACTIVE_ORDER_SERVICE_SLUGS) {
 const notFoundSource = fs.readFileSync(path.join(root, 'src/pages/404.tsx'), 'utf8');
 const fallbackEffect = notFoundSource.match(/useEffect\s*\(\s*\(\s*\)\s*=>\s*\{([\s\S]*?)\}\s*,\s*\[\s*\]\s*\)/);
 const fallbackBody = (fallbackEffect?.[1] || '').split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join(' ');
-if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' ) window.location.replace( '/' );") {
-  failures.push('Missing URL handoff must preserve the strict retired Elsewhere 404 exception');
+if (fallbackBody !== "const pathname = window.location.pathname.replace( /\\/+$/, '' ) || '/'; if ( pathname !== '/' && pathname !== '/elsewhere/air' && !pathname.startsWith( '/shop/' ) ) window.location.replace( '/' );") {
+  failures.push('Missing URL handoff must preserve the strict retired Elsewhere and missing Shop detail 404 exceptions');
 }
 const retiredFlightPath = '/elsewhere/air';
 const flightPath = '/elsewhere/flight';

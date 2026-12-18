@@ -9,10 +9,10 @@ import HospitalAssistanceKnowledge from '../../components/public/HospitalAssista
 import { productPolicyCopy } from '../../content/productCommerce';
 
 const CYCLE_WORDS = homeHeroWords( ['appointments', 'coordination', 'journeys', 'care'] );
-const SEHAT_POLICY = productPolicyCopy( 'sehat', 'Arogya Yatra' );
+const AROGYA_YATRA_POLICY = productPolicyCopy( 'sehat', 'Arogya Yatra' );
 
 /** Any-hospital assistance intake. Hospital acceptance follows team review. */
-export default function SehatPage (): React.ReactElement {
+export default function ArogyaYatraPage (): React.ReactElement {
   return <>
     <PageMeta title="Arogya Yatra — hospital requests and medical travel"
       description="Request hospital appointment assistance with Arogya Yatra by WECARE.DIGITAL. Choose Apollo, another hospital or help choosing, with medical travel coordination subject to confirmation."
@@ -25,8 +25,8 @@ export default function SehatPage (): React.ReactElement {
         <div className="ay-form"><AppointmentAccess /></div>
         <HospitalAssistanceKnowledge />
       </section>
-      <div className="ay-policies"><PolicyDetails shipping={ SEHAT_POLICY.shipping } returns={ SEHAT_POLICY.returns }
-        refunds={ SEHAT_POLICY.refunds } disclaimer={ SEHAT_POLICY.disclaimer } /></div>
+      <div className="ay-policies"><PolicyDetails shipping={ AROGYA_YATRA_POLICY.shipping } returns={ AROGYA_YATRA_POLICY.returns }
+        refunds={ AROGYA_YATRA_POLICY.refunds } disclaimer={ AROGYA_YATRA_POLICY.disclaimer } /></div>
       <style jsx>{`
         .ay-layout{display:grid;grid-template-columns:minmax(0,var(--public-task-measure)) minmax(0,340px);gap:48px;align-items:start;max-width:100%;min-width:0}
         .ay-form{min-width:0}

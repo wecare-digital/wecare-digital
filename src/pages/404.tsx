@@ -7,11 +7,11 @@ import BrandBadge from '../components/BrandBadge';
 const NotFound: React.FC = () => {
   useEffect( () => {
     // Most missing public pages hand visitors back to Home. The retired
-    // Elsewhere product must remain a real 404 with no browser redirect.
+    // Elsewhere product and missing Shop detail URLs remain real 404s with no browser redirect.
     // Use a full document navigation: a static 404 may have no matching Next route.
     // The root guard avoids a redirect loop if the homepage itself ever fails.
     const pathname = window.location.pathname.replace( /\/+$/, '' ) || '/';
-    if ( pathname !== '/' && pathname !== '/elsewhere/air' ) window.location.replace( '/' );
+    if ( pathname !== '/' && pathname !== '/elsewhere/air' && !pathname.startsWith( '/shop/' ) ) window.location.replace( '/' );
   }, [] );
 
   // Amplify still serves this document with HTTP 404 for missing URLs.

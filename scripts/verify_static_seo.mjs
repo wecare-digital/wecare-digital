@@ -4,7 +4,7 @@
  * private page access or customer data. Build with the repository's npm build.
  */
 import assert from 'node:assert/strict';
-import {readFile,writeFile,lstat,stat} from 'node:fs/promises';
+import {readFile,writeFile,lstat,stat,readdir} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {isPublicRoute,isIndexableHtml} from './public-sitemap-policy.mjs';
@@ -77,6 +77,26 @@ for(const url of urls){
 for(const route of registered){
   const url=origin+(route==='/'?'/':route+'/');
   if(!seen.has(url)) failures.push({url,errors:['registered public page missing from sitemap']});
+}
+// Verify the whole Shop export, even HTML excluded from the sitemap. A
+// duplicate with a canonical tag to another page used to pass the sitemap
+// check; now every emitted Shop detail must be self-canonical and listed.
+for (const entry of await readdir(join(dir,'shop'),{withFileTypes:true})) {
+  if (entry.isFile() && entry.name.endsWith('.html') && entry.name !== 'index.html') {
+    failures.push({url:origin+'/shop/'+entry.name,errors:['unexpected Shop HTML export']});
+    continue;
+  }
+  if (!entry.isDirectory()) continue;
+  const route='/shop/'+entry.name;
+  try {
+    const html=await readFile(join(dir,'shop',entry.name,'index.html'),'utf8');
+    if (!isIndexableHtml(html,route) || !seen.has(origin+route+'/')) {
+      failures.push({url:origin+route+'/',errors:['duplicate or unregistered Shop detail export']});
+    }
+  } catch (error) {
+    if (error.code!=='ENOENT') throw error;
+    failures.push({url:origin+route+'/',errors:['unexpected Shop export directory']});
+  }
 }
 for(const path of ['/auth/','/checkout/','/checkout/status/','/checkout/success/','/orders/request/']){
   if(seen.has(origin+path)) failures.push({url:origin+path,errors:['private page in sitemap']});

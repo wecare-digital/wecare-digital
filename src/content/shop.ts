@@ -222,13 +222,11 @@ export const SHOP_PRODUCTS: ShopProduct[] = VISIBLE
   .map( project )
   .sort( ( a, b ) => a.name.localeCompare( b.name ) );
 
-// Aastha specialist pages are canonical; do not generate duplicate Shop detail pages.
-const RETIRED_SHOP_DETAIL_SLUGS = new Set( [
-  'aastha-vidhi', 'aastha-samagri', 'aastha-panchang',
-  'sehat', // canonical Arogya Yatra page only; no ordinary product checkout
-] );
+// A catalogue identity is not a second public page. Export only the explicit
+// canonical Shop destinations; dedicated pages stay on their registered route.
+// Missing or malformed canonical paths fail closed rather than inventing an alias.
 export const SHOP_DETAIL_PRODUCTS = SHOP_PRODUCTS.filter(
-  product => !RETIRED_SHOP_DETAIL_SLUGS.has( product.slug ),
+  product => product.canonicalPath === '/shop/' + product.slug + '/',
 );
 
 /**
