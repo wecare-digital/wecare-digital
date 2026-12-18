@@ -39,7 +39,7 @@ class NetworkGuardContract(unittest.TestCase):
                 self.assertTrue(all(x.startswith(("translate:", "comprehend:")) for x in entries))
         self.assertEqual(actions, {"translate:ListLanguages", "translate:TranslateText",
                                   "comprehend:DetectDominantLanguage", "dynamodb:GetItem",
-                                  "dynamodb:PutItem", "secretsmanager:GetSecretValue",
+                                  "dynamodb:PutItem", "dynamodb:UpdateItem", "secretsmanager:GetSecretValue",
                                   "kms:Decrypt", "logs:CreateLogGroup", "logs:CreateLogStream",
                                   "logs:PutLogEvents"})
         self.assertEqual(next(s for s in statements if s["Action"] == "secretsmanager:GetSecretValue")["Resource"], secret)
