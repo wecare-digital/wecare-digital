@@ -145,7 +145,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 // owns its own line and the h1's line count is independent of which word is showing -
 // measured constant for every word at all 21 viewports from 320 to 1920, and again
 // through a live rotation. Do not make the pill inline to save a line: the two sibling
-// surfaces that do that, /atmos/nano-climate/ and /sutra/, both reflow at narrow widths.
+// surfaces that do that, /atmos/nano-climate/ and /hilos/, both reflow at narrow widths.
 //
 // Home owns the four words and the shared four-slot palette. No new hues.
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
@@ -337,7 +337,7 @@ const HomePage: React.FC = () => {
                   are" carries the meaning without naming any channel.
                   Naming SMS, email and phone while omitting WhatsApp was the one option
                   ruled out - in India that reads as an oversight rather than a choice.
-                  THIS IS SPECIFIC TO THE HOME PAGE. /sutra/ is deliberately
+                  THIS IS SPECIFIC TO THE HOME PAGE. /hilos/ is deliberately
                   WhatsApp-led and its hero still rotates the four channels; do not
                   propagate this edit there. The floating WhatsApp support button stays on
                   every public page including this one - it is a way to reach us, not a
@@ -447,7 +447,7 @@ const HomePage: React.FC = () => {
            comment on purpose: it sits inside a style jsx template literal, where one
            stray backtick ends the literal and once produced 520 tsc errors.)
            NOTE this is not yet what .kiro/steering/grahak-os-design.md (retired 2026-10-09, af7858fa) says. The contract
-           specifies clamp(32px,4.2vw,54px), which exists on /sutra/ and nowhere else;
+           specifies clamp(32px,4.2vw,54px), which exists on /hilos/ and nowhere else;
            reconciling the two is an owner decision, and typecheck.js reports the gap. */
         .home-flow-title{
           font-size:var(--public-section-size);font-weight:var(--public-section-weight);line-height:var(--public-section-leading);
@@ -579,7 +579,7 @@ const HomePage: React.FC = () => {
         }
 
         /* The font stack is declared here, not inherited. This is the same stack .page
-           declares on /sutra/, and the declaration is unchanged.
+           declares on /hilos/, and the declaration is unchanged.
            THE REASON RECORDED HERE WAS WRONG AND IS CORRECTED, not deleted - it claimed a
            dependency that would have made removing an import look dangerous. It said the
            page rendered in Inter "only because @aws-amplify/ui-react's styles.css sets a

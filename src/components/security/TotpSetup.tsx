@@ -33,7 +33,7 @@
  * ---------------------------------------------------------------------------
  * Owner asked for this screen to match the new home-page design, so every value
  * below is quoted from .kiro/steering/grahak-os-design.md (retired 2026-10-09, af7858fa) and from
- * src/pages/sutra/index.tsx - nothing is approximated:
+ * src/pages/hilos/index.tsx - nothing is approximated:
  *
  *   card heading   22px / 700 / lh 1.27 / ls -.25px / #000        (.capability-card h3)
  *   body, ONE level 20px / 400 / lh 1.4 / ls -.125px / rgba(0,0,0,.898)

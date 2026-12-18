@@ -129,7 +129,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
             <li className="pdp-point" key={ point.heading }>
               <span className="pdp-point-n">{ i + 1 }</span>
               <div>
-                {/* h3, NOT a strong. This is the same defect fixed on /sutra/ for its six
+                {/* h3, NOT a strong. This is the same defect fixed on /hilos/ for its six
                     capability cards, and the same fix - see the note beside .pp-strip-title
                     there. Measured before this change: every one of the fourteen routes this
                     component renders had an outline of exactly H1 + H2, so the three points

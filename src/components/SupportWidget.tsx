@@ -350,7 +350,7 @@ const SupportWidget: React.FC = () => {
    *
    * This used to fall through to `.page` / `main`, and on a public page the header and footer
    * are SIBLINGS of main, not children. Measured across twelve public routes: the root
-   * resolved to `main` on eleven and `.page` on /sutra/, and `root.contains(header)` was
+   * resolved to `main` on eleven and `.page` on /hilos/, and `root.contains(header)` was
    * false on all twelve. So the body of every page translated while the navigation menu and
    * the whole footer stayed in English - which is exactly what a visitor notices, because the
    * menu is the thing they need in order to go anywhere else.

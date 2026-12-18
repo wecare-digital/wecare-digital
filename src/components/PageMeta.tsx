@@ -3,7 +3,7 @@
  *
  * WHY THIS EXISTS. Public pages each declared the same three-line Head by hand:
  * a <title>, a <meta name="description">, and a keyed canonical. None of them declared
- * og: or twitter: tags, and only /sutra/ does. Everything else therefore inherited the
+ * og: or twitter: tags, and only /hilos/ does. Everything else therefore inherited the
  * SITEWIDE share preview from _app.tsx, which means /contact/, /terms/, /privacy/,
  * /orders/, /atmos/nano-climate/ and the product pages shared ONE og:title and
  * ONE og:description between them - measured on the built export, multiple routes previewed
@@ -17,7 +17,7 @@
  *
  * THE og: KEYS ARE LOAD-BEARING. next/head de-duplicates meta by `name`, `httpEquiv`,
  * `charSet` and `itemProp` - `property` is NOT on that list, so two og:title tags coexist
- * where two twitter:title tags collapse to one. /sutra/ shipped two of every og tag
+ * where two twitter:title tags collapse to one. /hilos/ shipped two of every og tag
  * for exactly this reason until matching keys were added on both sides. The keys here must
  * stay character-identical to the ones in src/pages/_app.tsx, or these tags will be added
  * alongside the sitewide ones instead of replacing them. Verify with:

@@ -61,7 +61,7 @@ MAX_HOPS = 5
 # the retired `/shop/file-assist/` has a row asserting a strict 404 with no redirect.
 PUBLIC_PAGES = (
     "/", "/checkout/", "/orders/", "/blog/", "/contact/", "/checkout/status/",
-    "/sutra/", "/aastha/vidhi/", "/aastha/samagri/", "/aastha/panchang/", "/atmos/nano-climate/", "/atmos/mattercount/", "/elsewhere/rail/", "/elsewhere/cruise/", "/elsewhere/arogya-yatra/", "/terms/", "/anew/", "/shop/guided-resolution/", "/shop/",
+    "/hilos/", "/aastha/vidhi/", "/aastha/samagri/", "/aastha/panchang/", "/atmos/nano-climate/", "/atmos/mattercount/", "/elsewhere/rail/", "/elsewhere/cruise/", "/elsewhere/arogya-yatra/", "/terms/", "/anew/", "/shop/guided-resolution/", "/shop/",
 )
 
 

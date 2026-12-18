@@ -71,9 +71,9 @@
       "description": "Check the status of an order, delivery, request or booking."
     },
     {
-      "path": "/sutra",
+      "path": "/hilos",
       "group": "platform",
-      "name": "Sutra",
+      "name": "Hilos",
       "description": "End-user messaging across WhatsApp, SMS, Email and Voice."
     },
     {

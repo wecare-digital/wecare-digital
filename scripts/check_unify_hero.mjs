@@ -58,7 +58,7 @@ test('Nano Climate: five capability words and the Home colour sequence (cycled, 
   assert.deepEqual(colours(words),[...paint,paint[0]]);
 });
 const shop={
-  'sutra':['Channels','Workflow','Consultation','Automation'],
+  'hilos':['Channels','Workflow','Consultation','Automation'],
   'elsewhere-arogya-yatra':['Appointments','Booking','Coordination','Care'],
   'elsewhere-visa':['Preparation','Documents','Tracking','Requirements'],
   'elsewhere-trip':['Planning','Itinerary','Travel','Stays'],
