@@ -22,7 +22,7 @@ import { rupeesFromFormattedPrice, trackMetaAddToCart, trackMetaViewContent } fr
 /**
  * /shop/<slug>/ - one page per catalogue item.
  *
- * getStaticPaths enumerates the approved public detail subset of the snapshot; renamed product aliases are excluded.
+ * getStaticPaths enumerates only products whose explicit canonical destination is their Shop route.
  * `fallback: false` because next.config.js sets `output: 'export'`: there is no server to render an
  * eighth slug on demand, and a request for one gets the export's 404.
  *
@@ -183,7 +183,6 @@ const ShopProductPage: React.FC<ShopProductPageProps> = ( { product } ) => {
                 <p className="shopd-sku" data-wc-no-translate="true"><strong>SKU:</strong> <span className="shopd-sku-value">{ sku }</span></p>
               ) }
               <PolicyDetails
-                productSlug={ product.slug }
                 shipping={ policy.shipping }
                 returns={ policy.returns }
                 refunds={ policy.refunds }

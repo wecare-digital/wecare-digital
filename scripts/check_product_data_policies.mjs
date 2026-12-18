@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { policyForPublicPath, shopPolicyRoutes } from './product_policy_expectations.mjs';
+import { policyForPublicPath } from './product_policy_expectations.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,11 +40,15 @@ for (const route of ['/get-kosh','/udyam-bids','/niji-setu/khata','/niji-setu/pa
 assert.match(policies['/elsewhere/arogya-yatra'].rows[0].text, /does not confirm a hospital appointment or authorise a payment/i, 'Appointment enquiry does not authorise a charge');
 
 const ui = read('src/components/public/PolicyDetails.tsx');
-assert.ok(ui.includes('productDataPolicyForRoute(pathname, productSlug)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
+assert.ok(ui.includes('productDataPolicyForRoute(pathname)') && ui.includes('const baseRows = commerce ?') && ui.includes('...contextualRows'), 'Shared row selection and conditional commerce');
 assert.ok(!policies['/404'] && policies['/'].rows.some(row => row.label === 'Applicable policies'), 'Home policy and error-document 404 exception');
-for (const [slug, route] of Object.entries(shopPolicyRoutes)) {
-  assert.ok(policies[route]?.commerce, slug + ': canonical paid product policy');
-  assert.deepEqual(policyForPublicPath('/shop/' + slug + '/'), policies[route]);
+// Dedicated pages retain their specific policies. Canonical Shop-only pages use
+// the dynamic commerce policy; no alternate URL mapping survives.
+for (const route of ['/relay-os','/elsewhere/visa','/elsewhere/trip','/expo-week',
+  '/dastavez/drafting','/dastavez/registration','/dastavez/legal-reference',
+  '/aastha/vidhi','/aastha/samagri','/anew','/hunar/kaushal','/hunar/prastuti']) {
+  assert.ok(policies[route]?.commerce, route + ': canonical paid product policy');
+  assert.deepEqual(policyForPublicPath(route), policies[route]);
 }
 assert.deepEqual(policyForPublicPath('/shop/guided-resolution/'), policies['/shop/[slug]']);
 assert.deepEqual(policyForPublicPath('/blog/topic/example/'), policies['/blog/topic/[topic]']);

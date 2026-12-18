@@ -243,3 +243,23 @@ test('Flight has one canonical draft identity and no legacy catalogue alias',()=
   assert.equal(shopCatalogueDisplay('elsewhere-flight')?.status,'draft');
   assert.doesNotMatch(JSON.stringify([rows,drafts]),/elsewhere-air|\/elsewhere\/air(?:\/|")|Elsewhere · Air|EAI8M3Q7|Z0E3I1WP/);
 });
+
+// Execute the exact production projection; every standalone Shop detail must
+// have its own explicit canonical destination. Rows with dedicated pages
+// remain in the catalogue for prices/cart, but cannot acquire duplicate URLs.
+test('only canonical Shop products receive standalone detail exports', async () => {
+  const { build } = await import('esbuild');
+  const result = await build({entryPoints:['src/content/shop.ts'],bundle:true,platform:'node',format:'esm',write:false,logLevel:'silent'});
+  const {SHOP_PRODUCTS, SHOP_DETAIL_PRODUCTS, shopRoutePath, KNOWN_CATALOGUE_PRODUCT_IDS} =
+    await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+  const expected = SHOP_PRODUCTS.filter(product => product.canonicalPath === shopRoutePath(product));
+  assert.deepEqual(SHOP_DETAIL_PRODUCTS.map(shopRoutePath).sort(), expected.map(shopRoutePath).sort());
+  assert.ok(SHOP_DETAIL_PRODUCTS.length > 0 && SHOP_PRODUCTS.length > SHOP_DETAIL_PRODUCTS.length);
+  for (const product of SHOP_PRODUCTS.filter(product => product.canonicalPath !== shopRoutePath(product))) {
+    assert.ok(!SHOP_DETAIL_PRODUCTS.some(detail => detail.id === product.id), product.name + ': no duplicate detail');
+    assert.ok(KNOWN_CATALOGUE_PRODUCT_IDS.has(product.id.toLowerCase()), product.name + ': preserve commerce identity');
+  }
+  const menuSource = readFileSync('src/lib/publicNavigation.ts','utf8');
+  const menuShopLinks = [...menuSource.matchAll(/href:\s*'\/shop\/([a-z0-9-]+)\/'/g)].map(m => m[1]);
+  assert.deepEqual(SHOP_DETAIL_PRODUCTS.map(product => product.slug).sort(), [...new Set(menuShopLinks)].sort(), 'Only actual menu Shop destinations should render');
+});

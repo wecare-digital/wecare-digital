@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 export const productDataPolicies = read('../src/content/productDataPolicies.json');
-export const shopPolicyRoutes = read('../src/content/shopProductDataPolicyRoutes.json');
 
 // Resolve the URL the browser actually reached, including signed-out redirects
 // and generated catalogue/editorial pages, not the originally requested URL.
@@ -10,7 +9,7 @@ export function policyForPublicPath(pathname) {
   if (path === '/') return undefined; // Home retains its registry entry, but renders no disclosure.
   if (Object.hasOwn(productDataPolicies, path)) return productDataPolicies[path];
   const shop = path.match(/^\/shop\/([^/]+)$/);
-  if (shop) return productDataPolicies[Object.hasOwn(shopPolicyRoutes, shop[1]) ? shopPolicyRoutes[shop[1]] : '/shop/[slug]'];
+  if (shop) return productDataPolicies['/shop/[slug]'];
   if (/^\/post\/[^/]+$/.test(path)) return productDataPolicies['/post/[slug]'];
   if (/^\/blog\/topic\/[^/]+$/.test(path)) return productDataPolicies['/blog/topic/[topic]'];
   return undefined;
