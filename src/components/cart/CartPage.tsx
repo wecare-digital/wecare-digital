@@ -52,6 +52,7 @@ import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU, SUBSCRIBE_VERSION, SUBSCRIBE_APPRO
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
+import { CustomCheckoutModal, customCheckoutSelected } from '../../lib/razorpayCustomCheckout';
 /**
  * THE OPAQUE SQUARE MARK, and it has to be that one. Razorpay composites this logo onto its own
  * modal surface, so it is a renderer we do not control - exactly the case `wecaredigital.png`
@@ -966,6 +967,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         status?: string;
         error?: string;
         paymentAttemptId?: string;
+        /** 'custom' only when the server enables Razorpay Custom Checkout (WEBSITE_CUSTOM_CHECKOUT_ENABLED). */
+        checkoutUi?: string;
         amountPaise?: number;
         sendUnconfirmed?: boolean;
         message?: string;
@@ -1038,7 +1041,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         const attemptId = String( data.paymentAttemptId );
         let failedWindow = false;
         clearFailedPaymentWindow( attemptId );
-        const razorpay = new window.Razorpay( {
+        // Server-decided: Custom Checkout (our own method screen, razorpay.js) or the Standard
+        // modal. Same options, same handler/ondismiss/payment.failed contract either way.
+        const RazorpayModal = customCheckoutSelected( data.checkoutUi ) ? CustomCheckoutModal : window.Razorpay;
+        const razorpay = new RazorpayModal( {
           ...SINGLE_PAYMENT_WINDOW_OPTIONS,
           key: options.keyId,
           amount: options.amountPaise,

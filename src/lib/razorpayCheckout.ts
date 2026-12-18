@@ -15,7 +15,7 @@ export type RazorpaySuccess = {
   razorpay_signature: string;
 };
 
-type RazorpayOptions = {
+export type RazorpayOptions = {
   key: string;
   amount: number;
   currency: string;
