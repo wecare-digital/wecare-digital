@@ -24,7 +24,7 @@ jobs:
       NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD: 'true'
     steps:
       # GitHub's synthetic merge commit, no secrets, no persisted credentials.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
