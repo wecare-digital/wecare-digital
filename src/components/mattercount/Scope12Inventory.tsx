@@ -5,7 +5,7 @@
  *   is a file the user chooses to download.
  * - Every quantity, period, evidence note and instrument detail is typed by the user. A blank entry is UNKNOWN, never zero.
  * - No emission factor is registered in this version. Every emission figure and total is therefore UNKNOWN with a reason.
- *   The page computes nothing itself: figures come only from src/lib/greenLedger/scope12.ts and the registry.
+ *   The page computes nothing itself: figures come only from src/lib/mattercount/scope12.ts and the registry.
  * - scripts/check_green_ledger_ui.mjs fails the build if network or storage APIs appear in this file.
  *
  * STYLES: every class is gl- prefixed and scoped under .gl-page. They repeat the CBAM pack rules because
@@ -30,17 +30,17 @@ import {
   nextLineId,
   parseScope12Import,
   scope12FileName,
-} from '../../lib/greenLedger/scope12';
-import type { CsvTable, Scope12Error, Scope12Form, Scope12Inventory } from '../../lib/greenLedger/scope12';
-import { ACTIVITY_FIELDS, CONTEXT_FIELDS } from '../../lib/greenLedger/scope12Fields';
-import { MAX_IMPORT_CHARS } from '../../lib/greenLedger/exports';
-import type { FieldSpec } from '../../lib/greenLedger/fields';
+} from '../../lib/mattercount/scope12';
+import type { CsvTable, Scope12Error, Scope12Form, Scope12Inventory } from '../../lib/mattercount/scope12';
+import { ACTIVITY_FIELDS, CONTEXT_FIELDS } from '../../lib/mattercount/scope12Fields';
+import { MAX_IMPORT_CHARS } from '../../lib/mattercount/exports';
+import type { FieldSpec } from '../../lib/mattercount/fields';
 import Scope12Report from './Scope12Report';
 import { domId, SelectField, TextField } from './FormFields';
-import GreenLedgerStyles from './GreenLedgerStyles';
+import MatterCountStyles from './MatterCountStyles';
 import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
-import { useMatterCountConfirm } from '../mattercount/useMatterCountConfirm';
+import { useMatterCountConfirm } from './useMatterCountConfirm';
 
 const download = ( name: string, mime: string, text: string ): void => {
   const url = URL.createObjectURL( new Blob( [ text ], { type: `${ mime };charset=utf-8` } ) );
@@ -236,7 +236,7 @@ const Scope12Tool: React.FC<Props> = ( { initialForm, onReport, profile, onPrepa
       ) : null }
 
       {inv&&onPrepareRecord&&<div className="gl-actions gl-no-print"><Button variant="primary" onClick={()=>onPrepareRecord(buildScope12ExportRecord(inv))}>Prepare private save</Button></div>}
-      <GreenLedgerStyles />
+      <MatterCountStyles />
     </div>
   );
 };

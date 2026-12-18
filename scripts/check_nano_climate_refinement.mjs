@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 // World time, currency and route were retired; the tools section keeps only the history offer.
 const source = readFileSync('src/components/NanoClimateLive.tsx', 'utf8');
-const globe = readFileSync('public/vayulok-globe.html', 'utf8');
+const globe = readFileSync('public/nano-climate-globe.html', 'utf8');
 const localSource = readFileSync('src/components/NanoClimateLocalCities.ts', 'utf8');
 const localRows = JSON.parse(localSource.split('const LOCAL_CITIES = ')[1].split(' as const;')[0]);
 const globeRows = [...globe.matchAll(/\{id:'([^']+)',\s+name:'([^']+)',\s+lat:\s*([-\d.]+),\s+lon:\s*([-\d.]+),\s+timeZone:'([^']+)'/g)];

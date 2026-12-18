@@ -1,8 +1,8 @@
 // Offline UI checks for the MatterCount energy calculator (no browser needed).
 //
 // What it covers:
-//   1. Privacy and determinism: no network, storage, cookie or clock APIs in src/lib/greenLedger,
-//      src/components/greenLedger and the page (comments are stripped first).
+//   1. Privacy and determinism: no network, storage, cookie or clock APIs in src/lib/mattercount,
+//      src/components/mattercount and the page (comments are stripped first).
 //   2. Wording: no em or en dashes in the feature files, no banned words in rendered text.
 //   3. Forms: every control has a visible label and a "Why do we need this?" disclosure,
 //      ids are unique, and no numeric control has a default value of 0.
@@ -43,7 +43,7 @@ const walk = (dir) =>
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
 
-const SOURCE_DIRS = ['src/lib/greenLedger', 'src/components/greenLedger', 'src/pages/atmos/mattercount'];
+const SOURCE_DIRS = ['src/lib/mattercount', 'src/components/mattercount', 'src/pages/atmos/mattercount'];
 const PAGE = 'src/pages/atmos/mattercount.tsx';
 const SOURCE_FILES = [...SOURCE_DIRS.flatMap(walk).filter((f) => /\.(ts|tsx)$/.test(f)), PAGE];
 const TEXT_FILES = [
@@ -70,7 +70,7 @@ check('no network or storage APIs in feature code', () => {
 });
 check('library does not read the clock or random numbers', () => {
   for (const [f, code] of stripped) {
-    if (f.startsWith('src/lib/greenLedger')) {
+    if (f.startsWith('src/lib/mattercount')) {
       const m = FORBIDDEN_CLOCK.exec(code);
       ok(m === null, `${f} uses ${m && m[0]}`);
     }
@@ -91,15 +91,15 @@ check('no em or en dashes in feature files', () => {
 });
 
 // ------------------------------------------------------------------ 3, 4, 6. static source checks
-const calc = readFileSync('src/components/greenLedger/EnergyCalculator.tsx', 'utf8');
+const calc = readFileSync('src/components/mattercount/EnergyCalculator.tsx', 'utf8');
 const page = readFileSync(PAGE, 'utf8');
-const report = readFileSync('src/components/greenLedger/AssessmentReport.tsx', 'utf8');
+const report = readFileSync('src/components/mattercount/AssessmentReport.tsx', 'utf8');
 
 check('one MatterCount page owns navigation, heading and metadata', () => {
   ok((stripped.get(PAGE).match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
   ok(/<Tabs\b/.test(page) && /role="tabpanel"/.test(page), 'page must use a tablist and accessible panels');
   ok(/<PageMeta\b/.test(page), 'page must use PageMeta');
-  for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')]]) {
+  for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/mattercount/FormFields.tsx', 'utf8')]]) {
     ok(!/<h1\b/.test(src), `${name} must not add an h1`);
     ok(!/<main\b/.test(src), `${name} must not add a main`);
   }
@@ -119,15 +119,15 @@ check('error summary and report heading receive focus', () => {
   ok(/summaryRef\.current\?\.focus\(\)/.test(calc), 'summaryRef must be focused after a failed run');
   ok(/reportHeadingRef\.current\?\.focus\(\)/.test(calc), 'report heading must be focused after a run');
   ok(/aria-live="polite"/.test(calc), 'a polite live region is needed for status messages');
-  ok(/aria-describedby/.test(readFileSync('src/components/greenLedger/FormFields.tsx', 'utf8')), 'errors must be linked with aria-describedby');
+  ok(/aria-describedby/.test(readFileSync('src/components/mattercount/FormFields.tsx', 'utf8')), 'errors must be linked with aria-describedby');
 });
 
-const sharedStyleSource = readFileSync('src/components/greenLedger/GreenLedgerStyles.tsx', 'utf8');
+const sharedStyleSource = readFileSync('src/components/mattercount/MatterCountStyles.tsx', 'utf8');
 const css = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
 check('all four tools mount the shared screen and print styles', () => {
   for (const name of ['EnergyCalculator', 'CbamPack', 'PermitTracker', 'Scope12Inventory']) {
-    const source = readFileSync('src/components/greenLedger/' + name + '.tsx', 'utf8');
-    ok(source.includes('<GreenLedgerStyles />') && !source.includes('<style jsx global>'), name + ' must use the shared stylesheet');
+    const source = readFileSync('src/components/mattercount/' + name + '.tsx', 'utf8');
+    ok(source.includes('<MatterCountStyles />') && !source.includes('<style jsx global>'), name + ' must use the shared stylesheet');
   }
 });
 check('page styles are gl- scoped', () => {
@@ -236,23 +236,23 @@ try {
   writeFileSync(
     entry,
     [
-      `export { default as EnergyCalculator } from '${rel('src/components/greenLedger/EnergyCalculator.tsx')}';`,
-      `export { default as AssessmentReport } from '${rel('src/components/greenLedger/AssessmentReport.tsx')}';`,
-      `export { buildReport, findBannedWords, reportStrings, LIMITS_TEXT } from '${rel('src/lib/greenLedger/report.ts')}';`,
-      `export { exportCsv, exportJson } from '${rel('src/lib/greenLedger/exports.ts')}';`,
-      `export { default as CbamPack } from '${rel('src/components/greenLedger/CbamPack.tsx')}';`,
-      `export { default as CbamReport } from '${rel('src/components/greenLedger/CbamReport.tsx')}';`,
-      `export * as cbam from '${rel('src/lib/greenLedger/cbam.ts')}';`,
-      `export * as cbamFields from '${rel('src/lib/greenLedger/cbamFields.ts')}';`,
-      `export { default as PermitTracker } from '${rel('src/components/greenLedger/PermitTracker.tsx')}';`,
-      `export { default as PermitReport } from '${rel('src/components/greenLedger/PermitReport.tsx')}';`,
-      `export * as permits from '${rel('src/lib/greenLedger/permits.ts')}';`,
-      `export * as permitFields from '${rel('src/lib/greenLedger/permitFields.ts')}';`,
-      `export { default as Scope12Inventory } from '${rel('src/components/greenLedger/Scope12Inventory.tsx')}';`,
-      `export { default as Scope12Report } from '${rel('src/components/greenLedger/Scope12Report.tsx')}';`,
-      `export * as scope12 from '${rel('src/lib/greenLedger/scope12.ts')}';`,
-      `export * as scope12Fields from '${rel('src/lib/greenLedger/scope12Fields.ts')}';`,
-      `export * as fields from '${rel('src/lib/greenLedger/fields.ts')}';`,
+      `export { default as EnergyCalculator } from '${rel('src/components/mattercount/EnergyCalculator.tsx')}';`,
+      `export { default as AssessmentReport } from '${rel('src/components/mattercount/AssessmentReport.tsx')}';`,
+      `export { buildReport, findBannedWords, reportStrings, LIMITS_TEXT } from '${rel('src/lib/mattercount/report.ts')}';`,
+      `export { exportCsv, exportJson } from '${rel('src/lib/mattercount/exports.ts')}';`,
+      `export { default as CbamPack } from '${rel('src/components/mattercount/CbamPack.tsx')}';`,
+      `export { default as CbamReport } from '${rel('src/components/mattercount/CbamReport.tsx')}';`,
+      `export * as cbam from '${rel('src/lib/mattercount/cbam.ts')}';`,
+      `export * as cbamFields from '${rel('src/lib/mattercount/cbamFields.ts')}';`,
+      `export { default as PermitTracker } from '${rel('src/components/mattercount/PermitTracker.tsx')}';`,
+      `export { default as PermitReport } from '${rel('src/components/mattercount/PermitReport.tsx')}';`,
+      `export * as permits from '${rel('src/lib/mattercount/permits.ts')}';`,
+      `export * as permitFields from '${rel('src/lib/mattercount/permitFields.ts')}';`,
+      `export { default as Scope12Inventory } from '${rel('src/components/mattercount/Scope12Inventory.tsx')}';`,
+      `export { default as Scope12Report } from '${rel('src/components/mattercount/Scope12Report.tsx')}';`,
+      `export * as scope12 from '${rel('src/lib/mattercount/scope12.ts')}';`,
+      `export * as scope12Fields from '${rel('src/lib/mattercount/scope12Fields.ts')}';`,
+      `export * as fields from '${rel('src/lib/mattercount/fields.ts')}';`,
       '',
     ].join('\n'),
   );
@@ -393,14 +393,14 @@ try {
 
   // ---------------------------------------------------------------- CBAM supplier pack
   const cbamForm = renderToStaticMarkup(React.createElement(m.CbamPack));
-  const cbamSrc = readFileSync('src/components/greenLedger/CbamPack.tsx', 'utf8');
+  const cbamSrc = readFileSync('src/components/mattercount/CbamPack.tsx', 'utf8');
   const cbamCtl = [...cbamForm.matchAll(/<(input|select|textarea)\b[^>]*>|<button\b[^>]*role="combobox"[^>]*>/g)].map((x) => x[0]);
   const cbamLabelFors = new Set([...cbamForm.matchAll(/<label\b[^>]*\bfor="([^"]+)"/g)].map((x) => x[1]));
   const cbamIds = [...cbamForm.matchAll(/\bid="([^"]+)"/g)].map((x) => x[1]);
 
   check('cbam tab components do not add another h1 or main', () => {
     for (const f of ['CbamPack', 'CbamReport']) {
-      const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
+      const src = readFileSync(`src/components/mattercount/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
     }
   });
@@ -500,7 +500,7 @@ try {
   });
 
   // ---------------------------------------------------------------- permit and renewal tracker
-  const permitSrc = readFileSync('src/components/greenLedger/PermitTracker.tsx', 'utf8');
+  const permitSrc = readFileSync('src/components/mattercount/PermitTracker.tsx', 'utf8');
   const blankRows = m.permits.emptyPermitForm();
   blankRows.permits = [m.permits.emptyPermit('P1')];
   blankRows.conditions = [m.permits.emptyCondition('C1')];
@@ -516,7 +516,7 @@ try {
 
   check('permit tab components do not add another h1 or main', () => {
     for (const f of ['PermitTracker', 'PermitReport']) {
-      const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
+      const src = readFileSync(`src/components/mattercount/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
     }
   });
@@ -632,7 +632,7 @@ try {
     ok(/BEGIN:VEVENT/.test(ics) && !/https?:|ATTACH|URL[:;]|EXPIRY|End date of permit/i.test(ics), 'calendar file must hold planned events without expiry or links');
   });
   // ---------------------------------------------------------------- Scope 1 and 2 inventory
-  const s12Src = readFileSync('src/components/greenLedger/Scope12Inventory.tsx', 'utf8');
+  const s12Src = readFileSync('src/components/mattercount/Scope12Inventory.tsx', 'utf8');
   const s12Blank = m.scope12.emptyScope12Form();
   s12Blank.lines = [m.scope12.emptyActivity('L1')];
   const s12Form = renderToStaticMarkup(React.createElement(m.Scope12Inventory, { initialForm: s12Blank }));
@@ -643,7 +643,7 @@ try {
 
   check('scope 1 and 2 tab components do not add another h1 or main', () => {
     for (const f of ['Scope12Inventory', 'Scope12Report']) {
-      const src = readFileSync(`src/components/greenLedger/${f}.tsx`, 'utf8');
+      const src = readFileSync(`src/components/mattercount/${f}.tsx`, 'utf8');
       ok(!/<h1\b/.test(src) && !/<main\b/.test(src), `${f} must not add an h1 or main`);
     }
   });

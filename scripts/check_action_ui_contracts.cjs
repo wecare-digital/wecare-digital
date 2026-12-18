@@ -543,9 +543,9 @@ assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/,
 const contact = read('src/components/ContactLocation.tsx');
 assert.match(contact, /<ContextualFeedback kind="processing" title="Loading map…" \/>/, 'Map loading uses shared feedback');
 assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
-const greenFields = read('src/components/greenLedger/FormFields.tsx');
+const greenFields = read('src/components/mattercount/FormFields.tsx');
 assert.equal((greenFields.match(/<ActionDisclosure className="gl-help" summary="Why do we need this\?" size="sm">/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
-for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+for (const path of ['src/components/mattercount/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
   assert.match(read(path), /<(Checkbox|ConsentField)\b/, 'Shared native checkbox: '+path);
 }
 const actionTypeCss = read('src/styles/public-button-theme.css');
@@ -596,7 +596,7 @@ for (const file of ['src/components/public/ClosingBand.tsx', 'src/components/ord
 }
 
 // Consolidation: known ordinary V6 consumers must use the real component, not a local native copy.
-for (const file of ["src/components/greenLedger/CbamPack.tsx","src/components/greenLedger/EnergyCalculator.tsx","src/components/greenLedger/PermitTracker.tsx","src/components/greenLedger/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
+for (const file of ["src/components/mattercount/CbamPack.tsx","src/components/mattercount/EnergyCalculator.tsx","src/components/mattercount/PermitTracker.tsx","src/components/mattercount/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
   const source = read(file);
   assert.match(source, /<Button\b/, 'Shared ordinary actions: '+file);
   assert.doesNotMatch(source, /<button(?=\s)(?:(?!<\/button>)[\s\S])*?data-wc-action="(?:primary|secondary|quiet|danger)"\s+data-wc-action-arrow=""/, 'No ordinary local V6 action: '+file);

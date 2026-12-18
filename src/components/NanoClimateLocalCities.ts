@@ -1,6 +1,6 @@
 import type { PlaceState, SearchResult } from './NanoClimateLive.types';
 
-// Coordinates and time zones from the existing public/vayulok-globe.html CITIES
+// Coordinates and time zones from the existing public/nano-climate-globe.html CITIES
 // registry, not Google search results. CI checks exact registry synchronization.
 // Deliberately a small curated index, not an address or pincode database.
 const LOCAL_CITIES = [

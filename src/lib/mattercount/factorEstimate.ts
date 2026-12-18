@@ -1,7 +1,7 @@
 /** Local factor arithmetic. No dependency on the reviewed registry and no corporate import. */
-import * as D from '../greenLedger/decimal.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
+import * as D from './decimal.ts';
+import {hashCanonical} from './sha256.ts';
+import {isIsoDate} from './registry/loader.ts';
 
 export const ESTIMATE_SCHEMA='mattercount-factor-estimate/1';
 export const ESTIMATE_LIMIT=100;

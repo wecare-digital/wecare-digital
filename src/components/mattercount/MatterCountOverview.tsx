@@ -2,15 +2,15 @@ import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
-import type {Boundary} from '../../lib/greenLedger/scope3';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
-import GlTable from '../greenLedger/GlTable';
-import { FACTOR_SOURCE_CANDIDATES } from '../../lib/greenLedger/registry/sourceCandidates';
+import type {Boundary} from '../../lib/mattercount/scope3';
+import MatterCountStyles from './MatterCountStyles';
+import GlTable from './GlTable';
+import { FACTOR_SOURCE_CANDIDATES } from '../../lib/mattercount/registry/sourceCandidates';
 import {PREVIEW_FACTORS} from '../../lib/mattercount/factorEstimate';
-import { PRODUCTION_BUNDLE } from '../../lib/greenLedger/registry/productionBundle';
-import { availableScope3Factors } from '../../lib/greenLedger/scope3';
-import type { Scope3Report } from '../../lib/greenLedger/scope3';
-import type { Scope12Inventory } from '../../lib/greenLedger/scope12';
+import { PRODUCTION_BUNDLE } from '../../lib/mattercount/registry/productionBundle';
+import { availableScope3Factors } from '../../lib/mattercount/scope3';
+import type { Scope3Report } from '../../lib/mattercount/scope3';
+import type { Scope12Inventory } from '../../lib/mattercount/scope12';
 
 type Tool = 'energy-calculator'|'permit-tracker'|'scope-1-2-inventory'|'cbam-supplier-pack'|'cases'|'scope-3-inventory'|'methods'|'resources'|'reports'|'estimates'|'management'|'cbam-calculation'|'industrial';
 export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChange}:{onOpen:(id:Tool)=>void;scope12:Scope12Inventory|null;scope3:Scope3Report|null;profile:MatterCountProfile;onProfileChange:(p:MatterCountProfile)=>void}) {
@@ -19,7 +19,7 @@ export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChan
   const market=scope12?.totals.find(t=>t.basis==='scope2_market');
   const amount=(v:string|null|undefined,u:string|null|undefined)=>v==null?'UNKNOWN':v+' '+(u??'');
   return <div className="gl-wrap" data-gl-tool="overview">
-    <GreenLedgerStyles/>
+    <MatterCountStyles/>
     <h2>Environmental accounting workspace</h2>
     <p>Collect activity data, review missing records and build traceable environmental assessments. Start without signing in. Sign in only when saving or opening private cloud records.</p>
     <p className="gl-hint">Draft results from this tab only. Scope 1, 2 and 3 are not combined here. Confirm matching organisation, period, boundary and methods before using any figures together.</p>
@@ -52,7 +52,7 @@ export function MatterCountOverview({onOpen,scope12,scope3,profile,onProfileChan
 export function MatterCountMethods() {
   const entries=PRODUCTION_BUNDLE.entries;
   return <div className="gl-wrap" data-gl-tool="methods">
-    <GreenLedgerStyles/>
+    <MatterCountStyles/>
     <h2>Methods and emission factors</h2>
     <p>Registry version {PRODUCTION_BUNDLE.bundleVersion}. Every calculation must match an authorised factor, activity, unit, geography, period and greenhouse gas basis.</p>
     <p><strong>{entries.length}</strong> registered entries; <strong>{availableScope3Factors().length}</strong> selectable Scope 3 factors.</p>

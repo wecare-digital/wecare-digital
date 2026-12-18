@@ -1,14 +1,14 @@
 /**
  * Inventory view for the Scope 1 and 2 inventory. Renders the Scope12Inventory built in
- * src/lib/greenLedger/scope12.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
+ * src/lib/mattercount/scope12.ts and adds no figures. UNKNOWN is a word with a symbol, never colour alone.
  * The same markup is the print view: see the @media print rules in Scope12Inventory.tsx.
  */
 import React from 'react';
-import { BASIS_TEXT, CSV_TABLES, SCOPE12_LIMITS_TEXT, SCOPE12_SCHEMA_VERSION } from '../../lib/greenLedger/scope12';
-import type { CsvTable, Scope12Inventory } from '../../lib/greenLedger/scope12';
+import { BASIS_TEXT, CSV_TABLES, SCOPE12_LIMITS_TEXT, SCOPE12_SCHEMA_VERSION } from '../../lib/mattercount/scope12';
+import type { CsvTable, Scope12Inventory } from '../../lib/mattercount/scope12';
 import GlTable from './GlTable';
-import { CATEGORY_OPTIONS, EVIDENCE_OPTIONS } from '../../lib/greenLedger/scope12Fields';
-import { PRODUCT_NAME } from '../../lib/greenLedger/productName';
+import { CATEGORY_OPTIONS, EVIDENCE_OPTIONS } from '../../lib/mattercount/scope12Fields';
+import { PRODUCT_NAME } from '../../lib/mattercount/productName';
 import Button from '../ui/Button';
 
 const Unknown: React.FC = () => <span className="gl-unknown"><span aria-hidden="true">⚠ </span>UNKNOWN</span>;

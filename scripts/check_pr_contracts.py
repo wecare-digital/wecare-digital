@@ -49,7 +49,7 @@ PRODUCT_CHECKS = {
 PRODUCT_PATHS = {
     "mattercount": (
         "src/pages/atmos/mattercount.tsx", "src/components/mattercount/",
-        "src/lib/mattercount/", "src/lib/greenLedger/",
+        "src/lib/mattercount/", "src/lib/mattercount/",
         "src/content/mattercountTools.ts",
     ),
     "climate": (
@@ -218,7 +218,7 @@ def self_test() -> None:
     assert classify([]) == {"full"}
     assert classify(["src/pages/aastha/vidhi.tsx"]) == {"public-product"}
     assert classify(["src/components/NanoClimateLive.helpers.ts"]) == {"climate"}
-    assert classify(["src/lib/greenLedger/scope3.ts"]) == {"mattercount"}
+    assert classify(["src/lib/mattercount/scope3.ts"]) == {"mattercount"}
     assert classify(["src/pages/blog/index.tsx", "src/pages/bharat-search/ip.tsx"]) == {"blog", "bharat"}
     assert classify(["src/pages/aastha/vidhi.tsx", "src/pages/_app.tsx"]) == {"full"}
     assert classify(["amplify/functions/auth/website-auth/handler.py"]) == {"full"}

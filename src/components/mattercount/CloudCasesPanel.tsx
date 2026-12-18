@@ -4,7 +4,7 @@ import Button from '../ui/Button';
 import ActionLink from '../ui/ActionLink';
 import ContextualFeedback from '../ui/ContextualFeedback';
 import Select from '../ui/Select';
-import GlTable from '../greenLedger/GlTable';
+import GlTable from './GlTable';
 import { getSession, restoreSession } from '../../lib/customerAuth';
 import { parseCaseFile, caseFileName, fileSha256 } from '../../lib/mattercount/caseModel';
 import type { CaseFile, EvidenceRow } from '../../lib/mattercount/caseModel';

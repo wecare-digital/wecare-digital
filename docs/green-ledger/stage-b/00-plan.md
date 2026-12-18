@@ -55,7 +55,7 @@ Files needing a new route entry, mirroring `/atmos/green-ledger`:
 | `src/components/workspace/seo/Tools.tsx` | Line 16 lists `/atmos/green-ledger`; add the new path if that list is the set of tracked public pages (check during FEAT-003) |
 | `src/pages/atmos/green-ledger.tsx` or `src/content/productChildren.ts` | One truthful link to the calculator |
 | `src/components/Header.tsx` | Line 98 has the Green Ledger menu item. No change planned; menu changes need owner approval |
-| `customHttp.yml` | No change. Nano Climate has `no-store` patterns because of VayuLok iframe caching; Green Ledger has none, so the general `/atmos/**` rules apply |
+| `customHttp.yml` | No change. Nano Climate has `no-store` patterns because of Nano Climate iframe caching; Green Ledger has none, so the general `/atmos/**` rules apply |
 | `amplify.yml` | No change. Only Nano Climate stages a Lambda package; this feature has no backend |
 
 ## 5. Files to add or modify

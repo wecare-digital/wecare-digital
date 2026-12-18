@@ -1,7 +1,7 @@
 import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
-import {ACTIVITY_DERIVATIONS,deriveScope3Quantity} from '../../lib/greenLedger/scope3Derivations';
+import {ACTIVITY_DERIVATIONS,deriveScope3Quantity} from '../../lib/mattercount/scope3Derivations';
 export default function Scope3QuantityHelper({category,id,onApply}:{category:number;id:string;onApply:(v:{value:string;unit:string;trace:string})=>void}){
  const methods=ACTIVITY_DERIVATIONS.filter(m=>(m.categories as readonly number[]).includes(category));
  const [methodId,setMethodId]=React.useState('');

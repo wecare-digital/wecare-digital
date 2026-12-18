@@ -59,7 +59,7 @@ test('Nano Climate: five capability words and the Home colour sequence (cycled, 
 });
 const shop={
   'sutra':['Channels','Workflow','Consultation','Automation'],
-  'sehat':['Appointments','Booking','Coordination','Care'],
+  'elsewhere-arogya-yatra':['Appointments','Booking','Coordination','Care'],
   'elsewhere-visa':['Preparation','Documents','Tracking','Requirements'],
   'elsewhere-trip':['Planning','Itinerary','Travel','Stays'],
   'expo-week':['Destinations','Discovery','Expo access','Experiences'],
@@ -67,7 +67,7 @@ const shop={
   'dastavez-registration':['Paperwork','Filing','Requirements','Status'],
   'dastavez-legal-reference':['Research','References','Context','Sources'],
   'guided-resolution':['Preparation','Guidance','Coordination','Support'],
-  'file-assist':['Case materials','Organisation','Submission','Requirements'],
+  'case-submission':['Case materials','Organisation','Submission','Requirements'],
   'paperwork':['Documents','Preparation','Format','Delivery'],
   'anew':['Reflection','Perspective','Reading','Clarity'],
   'hunar-kaushal':['Skills','Learning','Practice','Progress'],

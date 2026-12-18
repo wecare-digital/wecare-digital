@@ -31,13 +31,13 @@ const NanoClimateApprovedGlobe: React.FC<NanoClimateApprovedGlobeProps> = ( {
   // Supplying it here restores live Air/Weather data inside the iframe without putting
   // the key in page copy; browser keys are public-by-design and restricted by referrer.
   const src = useMemo( () => {
-    const base = `/vayulok-globe.html?v=${encodeURIComponent( GLOBE_ASSET_VERSION )}`;
+    const base = `/nano-climate-globe.html?v=${encodeURIComponent( GLOBE_ASSET_VERSION )}`;
     return MAPS_KEY ? `${base}#key=${encodeURIComponent( MAPS_KEY )}` : base;
   }, [] );
 
   useEffect( () => {
     const onMessage = ( event: MessageEvent ) => {
-      if ( event.origin !== window.location.origin || event.data?.source !== 'vayulok-globe' ) return;
+      if ( event.origin !== window.location.origin || event.data?.source !== 'nano-climate-globe' ) return;
       if ( event.data?.type === 'mode' && ( event.data.mode === 'air' || event.data.mode === 'weather' ) ) {
         frameModeRef.current = event.data.mode;
         onModeChange?.( event.data.mode );
@@ -64,7 +64,7 @@ const NanoClimateApprovedGlobe: React.FC<NanoClimateApprovedGlobeProps> = ( {
     if ( frameModeRef.current === mode ) return;
     frameModeRef.current = mode;
     frameRef.current?.contentWindow?.postMessage(
-      { source: 'vayulok-page', type: 'mode', mode },
+      { source: 'nano-climate-page', type: 'mode', mode },
       window.location.origin,
     );
   }, [ mode ] );
@@ -73,7 +73,7 @@ const NanoClimateApprovedGlobe: React.FC<NanoClimateApprovedGlobeProps> = ( {
     const syncViewport = () => {
       frameRef.current?.contentWindow?.postMessage(
         {
-          source: 'vayulok-page',
+          source: 'nano-climate-page',
           type: 'viewport',
           mobile: window.matchMedia( '(max-width: 767px)' ).matches,
         },
@@ -98,12 +98,12 @@ const NanoClimateApprovedGlobe: React.FC<NanoClimateApprovedGlobeProps> = ( {
           // A message posted before load arrives before the frame's listener exists, so always resend.
           frameModeRef.current = mode;
           frameRef.current?.contentWindow?.postMessage(
-            { source: 'vayulok-page', type: 'mode', mode },
+            { source: 'nano-climate-page', type: 'mode', mode },
             window.location.origin,
           );
           frameRef.current?.contentWindow?.postMessage(
             {
-              source: 'vayulok-page',
+              source: 'nano-climate-page',
               type: 'viewport',
               mobile: window.matchMedia( '(max-width: 767px)' ).matches,
             },

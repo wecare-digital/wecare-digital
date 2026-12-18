@@ -58,7 +58,7 @@ Baselines live in `config/foundation-legacy-ratchet.json`. The script is listed 
 
 ### Remaining other items
 
-- Search: `TemplateSender.tsx` media-library search now uses `WorkspaceSearchField`, which forwards its existing Enter handler and input props. `ws/WsShell.tsx` and `SearchModal.tsx` retain their composite keyboard/result behavior and use the canonical search marker without local duplicate paint. `workspace/messaging/Search.tsx`, public Header, Blog and VayuLok use the same skin directly. The new adoption assertions and the scan audit cover settings, invoices, customer selection, Vault, shipments, subscriptions and SEO filters too.
+- Search: `TemplateSender.tsx` media-library search now uses `WorkspaceSearchField`, which forwards its existing Enter handler and input props. `ws/WsShell.tsx` and `SearchModal.tsx` retain their composite keyboard/result behavior and use the canonical search marker without local duplicate paint. `workspace/messaging/Search.tsx`, public Header, Blog and Nano Climate use the same skin directly. The new adoption assertions and the scan audit cover settings, invoices, customer selection, Vault, shipments, subscriptions and SEO filters too.
 - Local toggle/switch class names (8), decision per class (the ninth, `schedule-toggle` in `TemplateSender`, was a label around a checkbox for an on/off setting and now uses the shared `Switch`; the Automation rule On/Off control `au-toggle` also moved to `Switch`):
   - `rp-toggle` (`RotatingPill`): headline animation pause control, an a11y motion control with no visible label. Kept; `Switch` would add visible wording.
   - `ws-sidebar-toggle` (`WsShell`): sidebar collapse disclosure (aria-expanded), now `IconButton`. Not a setting.
@@ -108,7 +108,7 @@ Earlier Chromium screenshots were rendered from a temporary fixture page using t
 | `src/components/TemplateSender.tsx` | 1 | Place autocomplete option row |
 | `src/components/RotatingPill.tsx` | 1 | Headline animation pause overlay (a11y motion control) |
 | `src/components/WorkspaceShell.tsx` | 1 | Profile scrim (tabIndex -1 overlay) |
-| `src/components/VayuLok*.tsx` | 7 | Specialist scientific controls (units in two places, pollutant info, Air/Weather choices). The location copy action, session alert toggle and compare retry moved to `IconButton` and `Button` |
+| `src/components/NanoClimate*.tsx` | 7 | Specialist scientific controls (units in two places, pollutant info, Air/Weather choices). The location copy action, session alert toggle and compare retry moved to `IconButton` and `Button` |
 | `src/pages/workspace/engage/inbox/index.tsx` | 5 | Conversation rows, template and quick-reply rows, emoji grid cells, unlabelled media remove glyph (`✕`). The original markup (baseline 0ef924902) has no aria-label or title, so an `IconButton` would need a new accessible name; documented bare |
 | `src/components/workspace/channels/Sms.tsx`, `Voice.tsx` | 2 | Unlabelled recipient tag remove glyph. The original markup has no aria-label or title, so it stays bare until an accessible name is approved |
 | `src/components/workspace/customers/ManageData.tsx` | 2 | Whole customer rows |
@@ -205,7 +205,7 @@ The existing master gallery and foundation remain authoritative; no parallel gal
 | Data and navigation | Table, PolicyTable, Pagination, Breadcrumbs, Header, Footer, WorkspaceShell, WsShell | Already shared foundations; preserve sorting, responsive data layouts, menu destinations, approved dock/navigation exceptions. |
 | Cards, badges and dashboards | ShopListingView, ProductPage, ProductBuyBox, BlogIndexView, WorkspaceMetricGrid, WorkspaceDataRegion, wa/badges | Preserve the approved five-colour shop, distinct report/status/quality colours and role-specific data surfaces. Local composite card and badge census remains. |
 | Loading and progress | EmptyState, DataLoading, Spinner, Skeleton, PublicProgressIndicator, PublicProgressSlider | Shared; retain loading, progress and empty/error semantics, scientific scales and motion. |
-| Specialist and service journeys | VayuLok, Green Ledger, ElsewhereTravelAssistant, WorkflowTerminal, Checkout, Orders, Vault, AppointmentPlanner, Workspace messaging and payments | Use existing primitives for ordinary controls. Preserve scientific controls, provider UX, protected actions and layouts. Audit remaining local controls and authenticated routes before declaring complete. |
+| Specialist and service journeys | Nano Climate, Green Ledger, ElsewhereTravelAssistant, WorkflowTerminal, Checkout, Orders, Vault, AppointmentPlanner, Workspace messaging and payments | Use existing primitives for ordinary controls. Preserve scientific controls, provider UX, protected actions and layouts. Audit remaining local controls and authenticated routes before declaring complete. |
 
 The actual changes in this batch are the field/picker foundation and reviewed native form/upload callers, not a wholesale repaint of approved components. The source inventory and existing ratchet remain the record of legacy exceptions. Device, screen-reader and authenticated browser acceptance are separate from CI and Amplify deployment.
 

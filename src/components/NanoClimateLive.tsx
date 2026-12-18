@@ -706,7 +706,7 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
       google?: { maps?: Record<string, unknown> & {
         importLibrary?: ( name: string ) => Promise<Record<string, unknown>>;
       } };
-      __wecareVayuLokMapReady?: () => void;
+      __wecareNanoClimateMapReady?: () => void;
     };
 
     let cancelled = false;
@@ -916,14 +916,14 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
     script.id = ID;
     script.async = true;
     script.dataset.wcMapsBootstrap = 'loading';
-    const CALLBACK = '__wecareVayuLokMapReady';
+    const CALLBACK = '__wecareNanoClimateMapReady';
     // The callback belongs to the script, not the component's effect; a route
     // remount can reuse the same in-flight loader without a stale React update.
     const ready = () => { script.dataset.wcMapsBootstrap = 'ready'; };
-    w.__wecareVayuLokMapReady = ready;
+    w.__wecareNanoClimateMapReady = ready;
     script.addEventListener( 'error', () => {
       script.dataset.wcMapsBootstrap = 'failed';
-      if ( w.__wecareVayuLokMapReady === ready ) delete w.__wecareVayuLokMapReady;
+      if ( w.__wecareNanoClimateMapReady === ready ) delete w.__wecareNanoClimateMapReady;
     }, { once: true } );
     observedScript = script;
     script.addEventListener( 'error', onScriptError );

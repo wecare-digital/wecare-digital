@@ -6,12 +6,12 @@ import type { RebuiltRecord } from '../../lib/mattercount/recordModel';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import GlTable from './GlTable';
-import GreenLedgerStyles from './GreenLedgerStyles';
-import { availableScope3Factors, buildScope3, emptyScope3, emptyScope3Line, exportScope3Csv, exportScope3Json, importScope3, SCOPE3_CATEGORIES, SCOPE3_MAX_IMPORT, SCOPE3_MAX_LINES } from '../../lib/greenLedger/scope3';
+import MatterCountStyles from './MatterCountStyles';
+import { availableScope3Factors, buildScope3, emptyScope3, emptyScope3Line, exportScope3Csv, exportScope3Json, importScope3, SCOPE3_CATEGORIES, SCOPE3_MAX_IMPORT, SCOPE3_MAX_LINES } from '../../lib/mattercount/scope3';
 import { hasMatterCountProfile } from '../../lib/mattercount/workspaceProfile';
 import type {MatterCountProfile} from '../../lib/mattercount/workspaceProfile';
-import type { Boundary, CategoryState, EvidenceState, Scope3Form, Scope3Line, Scope3Report } from '../../lib/greenLedger/scope3';
-import { useMatterCountConfirm } from '../mattercount/useMatterCountConfirm';
+import type { Boundary, CategoryState, EvidenceState, Scope3Form, Scope3Line, Scope3Report } from '../../lib/mattercount/scope3';
+import { useMatterCountConfirm } from './useMatterCountConfirm';
 
 const categoryOptions=SCOPE3_CATEGORIES.map(c=>({value:String(c.id),label:c.id+'. '+c.name}));
 const states=[{value:'unassessed',label:'Not assessed'},{value:'included',label:'Included: relevant sources recorded'},{value:'not_applicable',label:'Not applicable'},{value:'excluded',label:'Excluded: explain why'}];
@@ -91,7 +91,7 @@ export default function Scope3Inventory({initialForm,onReport,profile,onPrepareR
   }
   const knownCategories=form.categories.filter(c=>c.state!=='unassessed').length;
   return <div className="gl-wrap" data-gl-tool="scope3">{confirmDialog}
-    <GreenLedgerStyles/>
+    <MatterCountStyles/>
     <div className="gl-no-print">
       <h2>Scope 3 value chain inventory</h2>
       <p>Review all 15 categories, add activity and supporting records, then calculate where an approved factor applies. This is a draft screening inventory, not a complete or independently reviewed footprint.</p>

@@ -399,7 +399,7 @@ customHeaders:
       - key: Content-Security-Policy
         value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 
-  - pattern: "/vayulok-globe.html"
+  - pattern: "/nano-climate-globe.html"
     headers:
       - key: Cache-Control
         value: "no-store, max-age=0, must-revalidate"

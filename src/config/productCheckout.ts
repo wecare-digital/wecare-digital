@@ -14,7 +14,7 @@ const line = (
 /** Ordinary products. Request services and Contribute use their dedicated guarded checkout paths. */
 export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
   'sutra': line( '2d5dff1a-2542-5839-9c6e-e65d10fcc643', 'sutra', 'GOS7K4M2', 'Sutra', '₹899.00' ),
-  // Arogya Yatra (sehat) requires a dedicated, owned appointment checkout; never add it as an ordinary line.
+  // Arogya Yatra (elsewhere-arogya-yatra) requires a dedicated, owned appointment checkout; never add it as an ordinary line.
   'elsewhere-visa': line( 'f74ed861-5945-5893-a0cc-02024511687a', 'elsewhere-visa', 'EVS9P4L7', 'Elsewhere · Visa', '₹899.00' ),
   'elsewhere-trip': line( '619ac1ba-159e-5811-b1b7-98131020cd03', 'elsewhere-trip', 'ETR6M3K8', 'Elsewhere · Trip', '₹899.00' ),
   'expo-week': line( '331e83ee-384e-5f4e-b348-e205990ba546', 'expo-week', 'EXP4Q7N5', 'Expo Week', '₹899.00' ),
@@ -22,7 +22,7 @@ export const PRODUCT_CHECKOUT: Readonly<Record<string, ProductCheckoutLine>> = {
   'dastavez-registration': line( '3ddcc49c-86f4-59e0-b6ec-b5cffee7ea4d', 'dastavez-registration', 'DRG7M4Q9', 'Dastavez · Registration', '₹899.00' ),
   'dastavez-legal-reference': line( '7d7eda2f-943a-5131-852e-32483dda0259', 'dastavez-legal-reference', 'DLR5P8K3', 'Dastavez · Legal Reference', '₹599.00' ),
   'guided-resolution': line( 'c3921ac7-32d5-5852-96b8-434161bb53fd', 'guided-resolution', 'CGR9N6M4', 'Clear Closure · Guided Resolution', '₹1,999.00' ),
-  'file-assist': line( '9e51eb4c-00f2-523e-91be-6c9d312adfa7', 'file-assist', 'CCS7K3P8', 'Clear Closure · Case Submission', '₹1,499.00' ),
+  'case-submission': line( '9e51eb4c-00f2-523e-91be-6c9d312adfa7', 'case-submission', 'CCS7K3P8', 'Clear Closure · Case Submission', '₹1,499.00' ),
   'paperwork': line( '78334b88-160f-5811-9827-d958e50dfcde', 'paperwork', 'CPW5M9Q2', 'Clear Closure · Paperwork', '₹899.00' ),
   'aastha-vidhi': line( '0e0cc8ea-036c-5b57-aec2-8f98e3c2df82', 'aastha-vidhi', 'RPG8N4K6', 'Aastha · Vidhi', '₹399.00' ),
   'aastha-samagri': line( '45af1dfb-fddb-53b0-950c-da703ade9264', 'aastha-samagri', 'RDK6P3M9', 'Aastha · Samagri', '₹899.00' ),

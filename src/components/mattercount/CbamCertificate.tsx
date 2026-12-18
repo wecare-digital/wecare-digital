@@ -2,7 +2,7 @@ import React from 'react';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
 import Checkbox from '../ui/Checkbox';
-import GlTable from '../greenLedger/GlTable';
+import GlTable from './GlTable';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {downloadWorkbook} from './downloadWorkbook';
 import {blankCertificate,buildCertificate,importCertificate,certificateWorkbook,CERTIFICATE_SOURCES,CBAM_MASS_SECTORS,SECTOR_NAMES,DEFAULT_ROW_HEADER,lookupDefault2026} from '../../lib/mattercount/cbamCertificate';
