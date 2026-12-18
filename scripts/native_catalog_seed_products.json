@@ -17,9 +17,9 @@
   ],
   "products": [
     {
-      "slug": "grahak-os",
-      "title": "Relay OS by WECARE.DIGITAL",
-      "canonicalPath": "/relay-os/",
+      "slug": "sutra",
+      "title": "Sutra by WECARE.DIGITAL",
+      "canonicalPath": "/sutra/",
       "priceMinor": 89900,
       "catalogImageKey": "",
       "variantLabel": "Standard"

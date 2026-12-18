@@ -89,7 +89,7 @@ for (const [path, eyebrow] of expected) {
   else routes.push({path: url, name: path.slice(1).replaceAll('/', '-'), eyebrow});
 }
 const selectedRoutes = normalizedRoute ? routes.filter(route => (route.path.replace(/\/+$/, '') || '/') === normalizedRoute)
-  : menuOnly ? routes.filter(route => ['/', '/relay-os/', '/shop/', '/terms/'].includes(route.path))
+  : menuOnly ? routes.filter(route => ['/', '/sutra/', '/shop/', '/terms/'].includes(route.path))
   : interactionsOnly ? routes.filter(route => route.path === '/' || route.path === '/shop/' || route.input) : routes;
 assert.ok(selectedRoutes.length, 'No registered QA route matches ' + normalizedRoute);
 const focusedDevices = [

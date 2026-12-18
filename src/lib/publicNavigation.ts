@@ -57,7 +57,7 @@ export const PUBLIC_NAV_COLUMNS: NavColumn[] = [
       {
         heading: 'Products',
         links: [
-          { label: 'Relay OS', href: '/relay-os/', match: '/relay-os', searchTerms: [ 'messaging', 'customer engagement', 'WhatsApp', 'SMS', 'RCS', 'email', 'voice' ] },
+          { label: 'Sutra', href: '/sutra/', match: '/sutra', searchTerms: [ 'messaging', 'customer engagement', 'WhatsApp', 'SMS', 'RCS', 'email', 'voice' ] },
           {
             label: 'Atmos',
             searchTerms: [ 'environment', 'climate', 'sustainability' ],

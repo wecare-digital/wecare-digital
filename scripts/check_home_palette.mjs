@@ -122,7 +122,7 @@ const sharedInkFiles = [
   'src/styles/flex-layout.css',
   'src/styles/workspace.css',
   'src/pages/post/[slug].tsx',
-  'src/pages/relay-os/index.tsx',
+  'src/pages/sutra/index.tsx',
   'src/components/seo/InstructionsContent.tsx',
   'src/components/get/GetPage.tsx',
   'src/components/ElsewhereTravelAssistant.tsx',

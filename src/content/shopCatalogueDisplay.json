@@ -162,8 +162,8 @@
     "status": "draft"
   },
   {
-    "slug": "grahak-os",
-    "descriptionHtml": "Customer journeys and business workflows in one operating layer. Your purchase covers one Relay OS consultation; deployment, integrations and third-party platform or messaging charges are separate unless included in writing.",
+    "slug": "sutra",
+    "descriptionHtml": "Customer journeys and business workflows in one operating layer. Your purchase covers one Sutra consultation; deployment, integrations and third-party platform or messaging charges are separate unless included in writing.",
     "priceMinor": 89900,
     "status": "active"
   },

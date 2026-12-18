@@ -769,9 +769,9 @@
     ],
     "footer": "We may verify your identity or authority before acting on a request. Your statutory rights remain unaffected."
   },
-  "/relay-os": {
+  "/sutra": {
     "commerce": true,
-    "delivery": "The purchase covers one Relay OS consultation. Implementation, configuration, platform subscriptions and third-party charges are separate unless expressly included in your confirmed service.",
+    "delivery": "The purchase covers one Sutra consultation. Implementation, configuration, platform subscriptions and third-party charges are separate unless expressly included in your confirmed service.",
     "rows": [
       {
         "label": "Third-party services",

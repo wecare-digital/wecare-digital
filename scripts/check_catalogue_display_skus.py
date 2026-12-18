@@ -44,7 +44,7 @@ for x in plan:
 assert "listing.displaySku || listing.sku" in (ROOT / "src/components/ShopListingView.tsx").read_text()
 print("PASS: eight-character display SKUs, collision guards, canonical identities preserved")
 
-assert sorted(["contribute","future-z","grahak-os","future-a"], key=snapshot_order_key) == ["grahak-os","future-a","future-z","contribute"]
+assert sorted(["contribute","future-z","sutra","future-a"], key=snapshot_order_key) == ["sutra","future-a","future-z","contribute"]
 try:
     build([{"id":"test-order","slug":"submit-request","status":"active","websiteEnabled":True,"variants":[{"sku":"ORDTEST1","priceMinor":100}]}])
 except ProjectionError as exc:

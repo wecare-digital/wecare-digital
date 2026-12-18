@@ -63,8 +63,8 @@ ENCODED_GATED_PROBE_KEY = "secure/"
 ENCODED_GATED_PROBE_PATH = "secur%65/"
 # Catalog deploy tree: an existing object that must not be served over /get. Catalog
 # artwork is public only through the catalog-media API.
-CATALOG_DEPLOY_PROBE_KEY = "secure/d/public/catalog-deploy/catalog/products/grahak-os-v4-4096.png"
-CATALOG_MEDIA_PROBE_URL = "https://wecare.digital/api/catalog-media/grahak-os-v4-4096.png"
+CATALOG_DEPLOY_PROBE_KEY = "secure/d/public/catalog-deploy/catalog/products/sutra-v4-4096.png"
+CATALOG_MEDIA_PROBE_URL = "https://wecare.digital/api/catalog-media/sutra-v4-4096.png"
 # The source the associated edge version must contain, byte for byte.
 EDGE_SOURCE = Path(__file__).resolve().parents[1] / "amplify/functions/edge/get-miss-redirect/handler.py"
 

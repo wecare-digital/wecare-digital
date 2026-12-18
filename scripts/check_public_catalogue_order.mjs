@@ -207,7 +207,7 @@ test('Shop card descriptions are concise display-only copy for every registered 
     assert.ok(shopCardDescription(r).length<=SHOP_CARD_DESCRIPTION_MAX,r.slug);
     assert.equal(r.discoveryStatus,'Free tool');
   }
-  assert.equal(shopCardDescription({slug:'grahak-os',href:'/relay-os/',blurb:''}),'Customer and business workflow consultation');
+  assert.equal(shopCardDescription({slug:'sutra',href:'/sutra/',blurb:''}),'Customer and business workflow consultation');
   assert.equal(shopCardDescription({slug:'niji-setu',href:'/shop/',blurb:'Private QR bridge'}),'Currently unavailable');
   assert.equal(shopCardDescription({slug:'browse:/orders/',href:'/orders/',blurb:''}),'View your order history');
   assert.equal(shopCardDescription({slug:'new',href:'/new/',blurb:'New service'}),'New service');

@@ -145,7 +145,7 @@ function loadTs ( relative ) {
     } else bad( `missing or misleading tool pricing policy: ${route}` );
   }
   const home = productDataPolicyForRoute( '/' );
-  if ( publicPolicyDetailsForRoute( '/' ) === null && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/relay-os' ) === null ) ok( 'Home disclosure excluded; policy registry and embedded exclusions preserved' );
+  if ( publicPolicyDetailsForRoute( '/' ) === null && home?.commerce === false && home.rows.length === 1 && home.rows[0].label === 'Applicable policies' && home.rows[0].links?.map( link => link.href ).join( ',' ) === '/terms/,/privacy/' && publicPolicyDetailsForRoute( '/sutra' ) === null ) ok( 'Home disclosure excluded; policy registry and embedded exclusions preserved' );
   else bad( 'unexpected Home disclosure, missing legal registry or duplicate embedded policy disclosure' );
   const { pages } = require( path.join( REPO, 'config/public-pages.json' ) );
   for ( const { path: route } of pages ) {

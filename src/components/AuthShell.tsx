@@ -161,7 +161,7 @@ const authTheme: Theme = {
     // *different file* from the Inter that _app loads from Google Fonts at
     // 400;500;600;700;800, and if a variable build ever resolves locally on a
     // visitor's machine the card would render in it while every other surface did
-    // not. Same list, same order as grahak-os/index.tsx .page.
+    // not. Same list, same order as sutra/index.tsx .page.
     fonts: {
       default: {
         variable: { value: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" },

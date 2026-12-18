@@ -21,7 +21,7 @@ What it found on 2026-09-23, before it existed
 
 Comments are stripped before matching
 -------------------------------------
-`src/pages/relay-os/index.tsx` names all five retired colours in comments that explain
+`src/pages/sutra/index.tsx` names all five retired colours in comments that explain
 why each was retired — that is the documentation working, not a violation. Reporting it
 would be reporting the record of the fix as the defect, which is a mistake this
 repository's tests have had to correct three times now.
@@ -166,9 +166,9 @@ PUBLIC_TOKEN_CONSUMERS = {
     SRC / "components/Header.tsx": ("--public-content-max", "--public-brand-green"),
     SRC / "components/HeaderCart.tsx": ("--public-brand-green", "--public-brand-lime"),
     SRC / "components/Footer.tsx": ("--public-content-max", "--public-muted"),
-    # Relay OS delegates its paid checkout action to ProductBuyBox -> CheckoutAction,
+    # Sutra delegates its paid checkout action to ProductBuyBox -> CheckoutAction,
     # so route-local mobile CTA typography is no longer part of this page's contract.
-    SRC / "pages/relay-os/index.tsx": (
+    SRC / "pages/sutra/index.tsx": (
         "--public-section-size", "--public-body-size", "--public-card-size", "--public-content-max",
         "--public-mobile-section-size", "--public-mobile-card-size",
         "--public-mobile-page-gutter", "--public-mobile-section-gap",
