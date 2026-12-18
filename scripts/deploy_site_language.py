@@ -159,6 +159,9 @@ def deploy_lambda(zip_bytes: bytes) -> str:
         # .kiro/steering/secret-handling.md (retired; now .kiro/steering/00-common.md).
         "SITE_LANGUAGE_GOOGLE_SECRET": GOOGLE_SECRET_NAME,
         "SITE_LANGUAGE_TRANSLATE_PROVIDER": TRANSLATE_PROVIDER,
+        # Daily spend caps (global 5000 / per-IP 200 per UTC day by default). The
+        # role grant dynamodb:UpdateItem on the RateLimit table is in role_policy().
+        "SITE_LANGUAGE_DAILY_CAP_ENFORCE": "true",
     }
 
     try:
