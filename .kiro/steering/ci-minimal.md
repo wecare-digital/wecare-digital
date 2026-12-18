@@ -14,6 +14,7 @@ The owner wants fast CI. Every agent working in this repo must follow these rule
 - Full provider-free release contracts still run before every Amplify production build. No production build or browser suite is duplicated in routine PR CI. Do not remove a safety assertion simply to obtain a passing result.
 - scripts/check_ci_minimal.cjs enforces the new CI policy. Changes to CI policy require manual review. Do not maintain a historical public URL registry; current registration and synthetic missing-page probes are the authority.
 - Before independent backend production publishing, run the complete release suite against the exact release revision and follow the existing deployment approval path.
+- GitHub Actions in workflows must be pinned to full 40-character commit SHAs with the version in a trailing comment (for example `actions/checkout@<sha> # v7`). Do not use mutable tags. scripts/check_ci_minimal.cjs enforces this.
 
 ## Do not hold or block PRs
 - Do not add the `do-not-merge` label and do not keep PRs as drafts to stop auto-merge. Branches named `qa/...` are skipped by auto-merge, so do not use a `qa/` branch for work that should ship.
