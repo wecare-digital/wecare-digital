@@ -104,6 +104,22 @@
       "severity": "HIGH",
       "expires": "2027-01-16",
       "evidence": "Debian security tracker 2026-12-17: bookworm status open, no fixed version"
+    },
+    {
+      "cve": "CVE-2026-154739",
+      "package": "sqlite3",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+      "severity": "HIGH",
+      "expires": "2027-01-16",
+      "evidence": "Debian security tracker 2026-12-18: bookworm 3.40.1-2+deb12u2 vulnerable, unstable unfixed (no fixed version)"
+    },
+    {
+      "cve": "CVE-2026-154740",
+      "package": "sqlite3",
+      "base_image": "sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+      "severity": "HIGH",
+      "expires": "2027-01-16",
+      "evidence": "Debian security tracker 2026-12-18: bookworm 3.40.1-2+deb12u2 vulnerable, unstable unfixed (no fixed version)"
     }
   ]
 }
