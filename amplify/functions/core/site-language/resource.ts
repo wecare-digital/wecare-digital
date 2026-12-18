@@ -21,6 +21,8 @@
  *   kms:Decrypt (translation secret key via Secrets Manager only)
  *   dynamodb:GetItem
  *   dynamodb:PutItem
+ *   dynamodb:UpdateItem on stack-wecare-digital-RateLimitTable (daily caps;
+ *     required before SITE_LANGUAGE_DAILY_CAP_ENFORCE=true)
  *
  * Cache table:
  *   stack-wecare-digital-SiteLanguageCache

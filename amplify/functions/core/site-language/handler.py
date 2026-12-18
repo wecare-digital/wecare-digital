@@ -47,6 +47,7 @@ import hashlib
 import html
 import json
 import logging
+import datetime as dt
 import os
 import time
 import urllib.error
@@ -558,6 +559,99 @@ def _is_indian(voice: Dict[str, Any]) -> bool:
     return any(str(code).lower().endswith("-in") for code in codes)
 
 
+# Daily spend caps on the billed translate route (fail closed), modelled on
+# wecare-vayulok-environment. Counters are atomic UpdateItem ADDs on rows in the
+# shared RateLimit table (partition key `id`; TTL attribute `lastUpdatedAt`).
+# Unit is one translate request. Worst case per request is MAX_TOTAL_BYTES
+# (30,000 chars, about $0.60 at Google's $20/M), so the default global cap bounds
+# a day's abuse to roughly 5,000 x $0.60; the per-IP default stops one source from
+# using more than 4% of it. Real page translations are far smaller and mostly cached.
+#
+# Enforcement is opt-in via SITE_LANGUAGE_DAILY_CAP_ENFORCE=true because the
+# execution role needs dynamodb:UpdateItem on the RateLimit table (see
+# scripts/deploy_site_language.py). Enabling it before that grant exists would
+# make every translation return 503.
+DAILY_CAP_TABLE = os.environ.get("SITE_LANGUAGE_DAILY_CAP_TABLE", "stack-wecare-digital-RateLimitTable")
+COUNTER_TTL_SECONDS = 3 * 24 * 60 * 60
+_ddb_client = None
+
+
+def _cap(name: str, default: int) -> int:
+    try:
+        value = int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default  # 0 or less means default, never unlimited
+
+
+def _cap_enforced() -> bool:
+    return os.environ.get("SITE_LANGUAGE_DAILY_CAP_ENFORCE", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+class SpendCapExceeded(Exception):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("daily cap exceeded")
+        self.retry_after = retry_after
+
+
+class SpendCapUnavailable(Exception):
+    pass
+
+
+def _source_ip(event: Dict[str, Any]) -> str:
+    http = (event.get("requestContext") or {}).get("http") or {}
+    return str(http.get("sourceIp") or "unknown")[:64]
+
+
+def _bump(counter_id: str, now: int) -> int:
+    global _ddb_client
+    if _ddb_client is None:
+        _ddb_client = boto3.client("dynamodb", region_name=REGION)
+    expires = str(now + COUNTER_TTL_SECONDS)
+    resp = _ddb_client.update_item(
+        TableName=DAILY_CAP_TABLE,
+        Key={"id": {"S": counter_id}},
+        UpdateExpression=(
+            "SET messageCount = if_not_exists(messageCount, :zero) + :one, "
+            "channel = :ch, lastUpdatedAt = :exp, expiresAt = :exp"
+        ),
+        ExpressionAttributeValues={
+            ":zero": {"N": "0"},
+            ":one": {"N": "1"},
+            ":ch": {"S": "site-language"},
+            ":exp": {"N": expires},
+        },
+        ReturnValues="UPDATED_NEW",
+    )
+    return int(resp["Attributes"]["messageCount"]["N"])
+
+
+def _enforce_daily_caps(event: Dict[str, Any]) -> None:
+    """Count this request against the global and per-IP per-UTC-day caps.
+
+    Raises SpendCapExceeded past a cap and SpendCapUnavailable when the counter
+    cannot be written (fail closed: no provider spend without a count).
+    """
+    if not _cap_enforced():
+        return
+    ip_cap = _cap("SITE_LANGUAGE_DAILY_IP_CAP", 200)
+    global_cap = _cap("SITE_LANGUAGE_DAILY_GLOBAL_CAP", 5000)
+    now = int(time.time())
+    day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y%m%d")
+    retry_after = 86400 - (now % 86400)
+    try:
+        # Global first: a request refused by the global cap does not use IP budget.
+        if _bump(f"site-language:global:{day}", now) > global_cap:
+            raise SpendCapExceeded(retry_after)
+        if _bump(f"site-language:ip:{_source_ip(event)}:{day}", now) > ip_cap:
+            raise SpendCapExceeded(retry_after)
+    except SpendCapExceeded:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        logger.error('{"event":"site_language_cap_unavailable","error_type":"%s"}', type(exc).__name__)
+        raise SpendCapUnavailable() from None
+
+
 def _handle_translate(event: Dict[str, Any]) -> Dict[str, Any]:
     body = _body(event)
     texts = _validate_texts(body.get("texts"))
@@ -572,6 +666,7 @@ def _handle_translate(event: Dict[str, Any]) -> Dict[str, Any]:
     if source != "auto" and source not in supported:
         raise ValueError("unsupported sourceLanguage")
 
+    _enforce_daily_caps(event)
     rows, provider = _translate_texts(texts, target, source)
 
     return _response(
@@ -631,6 +726,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return _response(event, 404, {"error": "Not found"})
     except ValueError as exc:
         return _response(event, 400, {"error": str(exc)})
+    except SpendCapExceeded as exc:
+        response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
+    except SpendCapUnavailable:
+        return _response(event, 503, {"error": "cap_unavailable"})
     except Exception as exc:
         logger.exception("site-language failure")
         return _response(event, 500, {"error": "Language service unavailable"})
