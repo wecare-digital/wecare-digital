@@ -163,28 +163,6 @@ def test_creator_ambiguous_failure_propagates_and_reports_no_variant():
 
 # ── runtime fee guard ──────────────────────────────────────────────────────────
 FIELDS = {k: v for k, v in line().items() if k not in ("price", "offer_price", "quantity")}
-@pytest.mark.parametrize("over,reason", [
-    ({"amount": 7100}, "amount_mismatch"),
-    ({"line_items_total": 6900}, "line_items_total_mismatch"),
-    ({"shipping_fee": 4900}, "shipping_fee_nonzero"),
-    ({"cod_fee": 5000}, "cod_fee_nonzero"),
-])
-def test_fee_guard_refuses_and_never_creates_a_second_order(over, reason, caplog):
-    create = MagicMock(return_value=_good_order(7000, **over))
-    c, _ = _creator(FIELDS, create=create)
-    with caplog.at_level("ERROR"):
-        with pytest.raises(magic_checkout.MagicFeeGuardRefused) as refused:
-            c(amount_paise=7000, receipt="WD-PAY-1", notes={})
-    assert refused.value.reason == reason
-    assert create.call_count == 1               # no retry, no Standard fallback order
-    assert c.variant == ""                      # the browser is never told 'magic'
-    assert c.refused_order_ids == {"order_X"}
-    event = json.loads(next(r.message for r in caplog.records
-                            if "magic_checkout_fee_guard_refused" in r.message))
-    assert event["reason"] == reason and event["orderId"] == "order_X"
-    assert not isinstance(refused.value, ro.RazorpayCreateNotStarted)  # slot stays fenced
-
-
 def test_fee_guard_accepts_absent_or_zero_fees():
     for fees in ({}, {"shipping_fee": 0}, {"cod_fee": None}):
         order = {"id": "order_X", "key_id": "k", "amount": 7000, "line_items_total": 7000, **fees}
@@ -201,25 +179,11 @@ def test_fee_guard_fetches_when_create_response_omits_fields():
     assert c.variant == "magic"
 
 
-@pytest.mark.parametrize("fetch", [
-    MagicMock(return_value=_good_order(7000, shipping_fee=100)),
-    MagicMock(return_value=_good_order(7000, id="order_OTHER")),
-    MagicMock(side_effect=ro.RazorpayUnavailable("down")),
-    None,
-])
-def test_fee_guard_fails_closed_when_fields_cannot_be_confirmed(fetch):
-    create = MagicMock(return_value={"id": "order_X", "key_id": "k"})
-    c, _ = _creator(FIELDS, create=create, fetch_order=fetch)
-    with pytest.raises(magic_checkout.MagicFeeGuardRefused):
-        c(amount_paise=7000, receipt="R", notes={})
-    assert create.call_count == 1 and c.variant == ""
-
-
 def test_receipt_lookup_never_returns_a_refused_order():
-    create = MagicMock(return_value=_good_order(7000, cod_fee=5000))
+    create = MagicMock(side_effect=lambda **kw: _good_order(7000, cod_fee=5000)
+                       if "magic_line_items" in kw else _std())
     c, _ = _creator(FIELDS, create=create)
-    with pytest.raises(magic_checkout.MagicFeeGuardRefused):
-        c(amount_paise=7000, receipt="R", notes={})
+    assert c(amount_paise=7000, receipt="R", notes={})["id"] == "order_S"
     lookup = magic_checkout.GuardedOrderLookup(
         lambda receipt: _good_order(7000), c, 7000, None, eligible=True)
     assert lookup("R") is None                  # same id as the refused order
@@ -395,3 +359,152 @@ def test_stored_variant_read_failure_falls_back_to_standard(checkout, monkeypatc
     monkeypatch.setattr(checkout, "_attempts_table", boom)
     prepared = SimpleNamespace(payment_attempt_id="A1", gateway_order_id="order_X")
     assert checkout._stored_checkout_variant(prepared) == ""
+# ── fee-guard refusal falls back to Standard in the same request (no slot lockout) ─────────────
+from copy import deepcopy
+from threading import Lock
+from botocore.exceptions import ClientError
+from lambda_utils.ecommerce import customer_checkout_slot as slot
+from lambda_utils.ecommerce import website_checkout as wc
+class _Keys:
+    """Minimal DynamoDB double for the customer slot row (conditional put/update, strong read)."""
+    def __init__(self):
+        self.rows, self.lock = {}, Lock()
+    def get_item(self, *, Key, ConsistentRead):
+        return {"Item": deepcopy(self.rows.get(Key["orderId"], {}))}
+    def _conflict(self):
+        return ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "Write")
+    def put_item(self, *, Item, ConditionExpression, ExpressionAttributeValues=None,
+                 ExpressionAttributeNames=None):
+        old = self.rows.get(Item["orderId"])
+        if "attribute_not_exists(orderId)" == ConditionExpression:
+            ok = old is None
+        else:
+            v = ExpressionAttributeValues
+            ok = bool(old and (old["customerId"], old["paymentAttemptId"], old["phase"]) ==
+                      (v[":owner"], v[":prior"], v[":phase"]))
+        if not ok:
+            raise self._conflict()
+        self.rows[Item["orderId"]] = deepcopy(Item)
+    def update_item(self, *, Key, UpdateExpression, ConditionExpression,
+                    ExpressionAttributeNames, ExpressionAttributeValues):
+        v, row = ExpressionAttributeValues, self.rows.get(Key["orderId"])
+        if not row or (row["paymentAttemptId"], row["requestKey"], row["phase"]) != (
+                v[":attempt"], v[":key"], v[":before"]):
+            raise self._conflict()
+        row["phase"] = v[":after"]
+class _Attempts:
+    def __init__(self):
+        self.rows = {}
+    def get_item(self, *, Key, ConsistentRead):
+        return {"Item": deepcopy(self.rows.get(Key["paymentAttemptId"], {}))}
+class _Harness:
+    """Runs the real `prepare_checkout` + real customer slot; stubs only the rows around them."""
+    def __init__(self, monkeypatch):
+        self.keys, self.attempts, self.bound = _Keys(), _Attempts(), []
+        self.n = 0
+        monkeypatch.setattr(wc, "basket_hash", lambda d: "b")
+        monkeypatch.setattr(wc, "narrow_basket_hash", lambda d: "n")
+        monkeypatch.setattr(wc, "_live_cart_payment", lambda **k: wc._CartGuard())
+        monkeypatch.setattr(wc.order_keys, "reserve_checkout_request_key",
+                            lambda *a, **k: ({}, True))
+        monkeypatch.setattr(wc, "_reference_and_create_right",
+                            lambda *a, reference_id, **k: (reference_id, True))
+        def bind(*, order, attempt_id, customer_id, **k):
+            self.bound.append(order["id"])
+            self.attempts.rows[attempt_id] = {
+                "paymentAttemptId": attempt_id, "customerId": customer_id,
+                "checkoutMode": "WEBSITE_RAZORPAY_STANDARD"}
+            return wc.PreparedCheckout(status=wc.CHECKOUT_OPTIONS_READY,
+                                       payment_attempt_id=attempt_id, gateway_order_id=order["id"])
+        monkeypatch.setattr(wc, "_bind_and_ready", bind)
+    def prepare(self, create, find=lambda r: None):
+        self.n += 1
+        snap = SimpleNamespace(
+            customer_id="cust1", cart_id="", snapshot_hash="h", frozen_data={}, is_expired=lambda n: False,
+            matches=lambda h: True, quote=SimpleNamespace(
+                currency="INR", is_payable=True,
+                as_payable_money=lambda: SimpleNamespace(paise=7000)))
+        monkeypatch_fp = wc.intent_fingerprint
+        wc.intent_fingerprint = lambda s: "fp"
+        try:
+            return wc.prepare_checkout(
+                customer_id="cust1", snapshot=snap, presented_snapshot_hash="h",
+                request_key="rk%d" % self.n, now=1000, keys_table=self.keys,
+                attempts_table=self.attempts, create_order=create, find_order_by_receipt=find,
+                account_mode_of=lambda k: "live", initiation_enabled=True,
+                allocate_reference=lambda a, p: "WD-PAY-%d" % self.n)
+        finally:
+            wc.intent_fingerprint = monkeypatch_fp
+    def phase(self):
+        return self.keys.rows[slot.PREFIX + "cust1"]["phase"]
+def _std(order_id="order_S"):
+    return {"id": order_id, "key_id": "rzp_live_x", "amount": 7000}
+@pytest.mark.parametrize("bad", [
+    _good_order(7000, shipping_fee=4900), _good_order(7000, cod_fee=5000),
+    _good_order(7000, amount=7100), _good_order(7000, line_items_total=6900)])
+def test_definite_refusal_falls_back_to_standard_and_never_binds_the_refused_order(
+        monkeypatch, caplog, bad):
+    h = _Harness(monkeypatch)
+    calls = []
+    def create(**kw):
+        calls.append(kw)
+        return dict(bad) if "magic_line_items" in kw else _std()
+    c, _ = _creator(FIELDS, create=create)
+    with caplog.at_level("INFO"):
+        got = h.prepare(c)
+    assert got.status == wc.CHECKOUT_OPTIONS_READY and got.gateway_order_id == "order_S"
+    assert h.bound == ["order_S"] and "order_X" not in (got.gateway_order_id, *h.bound)
+    assert "magic_line_items" in calls[0] and "magic_line_items" not in calls[1]
+    assert calls[0]["receipt"] == calls[1]["receipt"] and c.variant == ""
+    assert c.refused_order_ids == {"order_X"}
+    text = "\n".join(r.message for r in caplog.records)
+    assert "magic_checkout_fee_guard_refused" in text and "magic_checkout_fallback_standard" in text
+    assert h.attempts.rows and h.phase() == slot.POST_STARTED  # an attempt row exists for it
+def test_slot_is_reusable_after_refusal_when_the_standard_create_is_not_started(monkeypatch):
+    h = _Harness(monkeypatch)
+    def create(**kw):
+        if "magic_line_items" in kw:
+            return _good_order(7000, shipping_fee=4900)
+        raise ro.RazorpayCreateNotStarted("no POST sent")
+    c, _ = _creator(FIELDS, create=create)
+    assert h.prepare(c).status == wc.CHECKOUT_AMBIGUOUS
+    assert h.phase() == slot.CLOSED                      # released, not stuck at POST_STARTED
+    c2, _ = _creator(None, create=lambda **kw: _std("order_S2"))
+    assert h.prepare(c2).gateway_order_id == "order_S2"  # the customer is not locked out
+@pytest.mark.parametrize("fetch", [
+    MagicMock(side_effect=ro.RazorpayUnavailable("down")),
+    MagicMock(return_value=_good_order(7000, id="order_OTHER")), None])
+def test_unknown_fetch_failure_retries_once_then_falls_back_without_stranding_the_slot(
+        monkeypatch, fetch):
+    h = _Harness(monkeypatch)
+    def create(**kw):
+        return {"id": "order_X", "key_id": "k"} if "magic_line_items" in kw else _std()
+    c, _ = _creator(FIELDS, create=create, fetch_order=fetch)
+    got = h.prepare(c)
+    assert got.gateway_order_id == "order_S" and h.bound == ["order_S"]
+    assert h.attempts.rows                               # POST_STARTED always has an attempt
+    if fetch is not None:
+        assert fetch.call_count == 2                     # the create-time read plus one retry
+def test_unknown_then_readable_retry_keeps_magic():
+    fetch = MagicMock(side_effect=[ro.RazorpayUnavailable("blip"), _good_order(7000)])
+    c, _ = _creator(FIELDS, create=MagicMock(return_value={"id": "order_X", "key_id": "k"}),
+                    fetch_order=fetch)
+    assert c(amount_paise=7000, receipt="R", notes={})["id"] == "order_X"
+    assert c.variant == "magic" and not c.refused_order_ids
+def test_recovery_skips_refused_magic_order_and_binds_the_standard_one():
+    c, _ = _creator(FIELDS)
+    refused = _good_order(7000, shipping_fee=4900)
+    lookup = magic_checkout.GuardedOrderLookup(
+        lambda r: refused, c, 7000, MagicMock(return_value=_std()), eligible=True,
+        find_all=lambda r: [refused, _std()])
+    assert lookup("R")["id"] == "order_S" and c.variant == ""
+def test_standard_order_on_recovery_is_never_refused():
+    c, _ = _creator(FIELDS)
+    # Razorpay lists zero/empty Magic fields on a Standard order; presence of the key is not Magic.
+    listed = dict(_std(), line_items_total=0, line_items=[], shipping_fee=0, cod_fee=0)
+    for fetch in (None, MagicMock(side_effect=ro.RazorpayUnavailable("down"))):
+        lookup = magic_checkout.GuardedOrderLookup(lambda r: listed, c, 7000, fetch, eligible=True)
+        assert lookup("R") is listed
+    assert c.variant == "" and not c.refused_order_ids
+    assert not magic_checkout.is_magic_order(listed)
+    assert magic_checkout.is_magic_order(_good_order(7000))
