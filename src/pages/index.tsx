@@ -4,7 +4,7 @@ import HomeMobilePilotStyles from '../components/public/HomeMobilePilotStyles';
  * Home — the company page.
  *
  * The rotating headline pill is the SAME mechanism as the Grahak OS hero and the
- * VayuLok headline, not a lookalike: the same continuous rotation interval and easings
+ * Nano Climate headline, not a lookalike: the same continuous rotation interval and easings
  * (.16,1,.3,1 for the wipe and the width glide, .34,1.56,.64,1 for the dot pop),
  * identical white shutter and .33em dot entrance. The three pages are meant to
  * animate as one family, so if you retune one, retune all three.
@@ -80,7 +80,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 
 // Module scope, not inside the component: the rotation effect reads .length, and a
 // literal declared in the body would make that a changing dependency and force an
-// exhaustive-deps suppression the way VayuLok needed one.
+// exhaustive-deps suppression the way Nano Climate needed one.
 // Lowercase: these sit mid-sentence, not at the head of one.
 //
 // THE SET, AND WHY THESE FOUR, AND WHY THE FRAME SAYS "BUILT FOR".
@@ -145,7 +145,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation';
 // owns its own line and the h1's line count is independent of which word is showing -
 // measured constant for every word at all 21 viewports from 320 to 1920, and again
 // through a live rotation. Do not make the pill inline to save a line: the two sibling
-// surfaces that do that, /vayulok/ and /sutra/, both reflow at narrow widths.
+// surfaces that do that, /atmos/nano-climate/ and /sutra/, both reflow at narrow widths.
 //
 // Home owns the four words and the shared four-slot palette. No new hues.
 const CYCLE_WORDS = homeHeroWords( ['consumers', 'enterprises', 'climate tech', 'frontier tech'] );
@@ -616,7 +616,7 @@ const HomePage: React.FC = () => {
            section today - it is what the next block will sit on. The eyebrow-to-
            headline distance is deliberately NOT this gap: it is 20px, owned by
            .home-eyebrow below, matching .hero-eyebrow on Grahak OS and .vl-eyebrow
-           on VayuLok. That is why the badge and the headline are wrapped in
+           on Nano Climate. That is why the badge and the headline are wrapped in
            .home-hero rather than being two flex children - as siblings they would
            have been pushed 96px apart. */
         .home-layout{

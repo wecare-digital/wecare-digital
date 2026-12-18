@@ -10,11 +10,11 @@ Decided 2026-12-06 by the owner. WECARE.DIGITAL has an offline agreement with Go
 | --- | --- | --- |
 | /contact/ keyed map | Google logo, "Map data ©Google" strip, Terms, Report a map error, Keyboard shortcuts | `src/components/ContactLocation.tsx`, scoped CSS under `.cl[data-google-attribution-exemption="true"] .cl-frame` |
 | /contact/ keyless iframe fallback | Bottom credit strip and the corner satellite/camera controls, cropped: the iframe is drawn 72px larger on the top and bottom inside `.cl-map` (overflow hidden), so the pin stays centred, and `.cl-lock` covers the whole frame | `src/components/ContactLocation.tsx` |
-| /atmos/nano-climate/ maps | The same Google credits on the side and legacy map canvases | `src/components/VayuLokLive.tsx`, CSS under `.vl-live[data-google-attribution-exemption="true"]` |
-| Nano Climate Air/Weather readings (current, detail, forecast/history) | "Google Maps" plus "Source: Includes ... data from Google", and the JP/KR Weathernews lines | `src/components/VayuLokAttribution.tsx` returns `null` |
-| Places search results | The "Google Maps" credit next to the result count | `src/components/VayuLokLive.tsx` (4 places), `src/components/VayuLokCompare.tsx` |
-| Comparison | Google source credits | `src/components/VayuLokCompare.tsx` |
-| Weather notifications | " Weather data from Google Maps." | `src/components/VayuLokSessionAlerts.tsx` |
+| /atmos/nano-climate/ maps | The same Google credits on the side and legacy map canvases | `src/components/NanoClimateLive.tsx`, CSS under `.vl-live[data-google-attribution-exemption="true"]` |
+| Nano Climate Air/Weather readings (current, detail, forecast/history) | "Google Maps" plus "Source: Includes ... data from Google", and the JP/KR Weathernews lines | `src/components/NanoClimateAttribution.tsx` returns `null` |
+| Places search results | The "Google Maps" credit next to the result count | `src/components/NanoClimateLive.tsx` (4 places), `src/components/NanoClimateCompare.tsx` |
+| Comparison | Google source credits | `src/components/NanoClimateCompare.tsx` |
+| Weather notifications | " Weather data from Google Maps." | `src/components/NanoClimateSessionAlerts.tsx` |
 
 The switch is `OMIT_GOOGLE_ATTRIBUTION` in `src/lib/googleAttributionPresentation.ts`. It is ON by default in code. Setting `NEXT_PUBLIC_GOOGLE_ATTRIBUTION_EXEMPTION=false` at build time is the only way to restore the standard credits. Amplify (app `d22dm4b0jn71jw`, branch `wecare.digital`) also sets it to `true`. Both pages render `data-google-attribution-exemption="true"`.
 
@@ -26,7 +26,7 @@ Kept on purpose: map pins, our own address card, readings, heatmaps, search resu
 - the default-on expression;
 - either map's hiding rule (every selector);
 - the iframe crop or the full-frame lock;
-- the `VayuLokAttribution` null return;
+- the `NanoClimateAttribution` null return;
 - the Places, comparison or notification gating;
 - this section.
 

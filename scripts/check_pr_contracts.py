@@ -49,7 +49,7 @@ PRODUCT_CHECKS = {
 PRODUCT_PATHS = {
     "mattercount": (
         "src/pages/atmos/mattercount.tsx", "src/components/mattercount/",
-        "src/lib/mattercount/", "src/lib/greenLedger/",
+        "src/lib/mattercount/", "src/lib/mattercount/",
         "src/content/mattercountTools.ts",
     ),
     "climate": (
@@ -120,7 +120,7 @@ def note_only(path: str) -> bool:
 
 def product_for(path: str) -> str | None:
     # File prefixes have a deliberate extension boundary.
-    if re.fullmatch(r"src/components/VayuLok[A-Za-z0-9.]*\.(?:ts|tsx)", path):
+    if re.fullmatch(r"src/components/NanoClimate[A-Za-z0-9.]*\.(?:ts|tsx)", path):
         return "climate"
     if re.fullmatch(r"src/lib/nanoClimate[A-Za-z0-9]*\.ts", path):
         return "climate"
@@ -217,8 +217,8 @@ def self_test() -> None:
     assert classify(["docs/continuity/notes.py"]) == {"full"}
     assert classify([]) == {"full"}
     assert classify(["src/pages/aastha/vidhi.tsx"]) == {"public-product"}
-    assert classify(["src/components/VayuLokLive.helpers.ts"]) == {"climate"}
-    assert classify(["src/lib/greenLedger/scope3.ts"]) == {"mattercount"}
+    assert classify(["src/components/NanoClimateLive.helpers.ts"]) == {"climate"}
+    assert classify(["src/lib/mattercount/scope3.ts"]) == {"mattercount"}
     assert classify(["src/pages/blog/index.tsx", "src/pages/bharat-search/ip.tsx"]) == {"blog", "bharat"}
     assert classify(["src/pages/aastha/vidhi.tsx", "src/pages/_app.tsx"]) == {"full"}
     assert classify(["amplify/functions/auth/website-auth/handler.py"]) == {"full"}

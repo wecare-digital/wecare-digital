@@ -104,7 +104,7 @@ const required = [
     "width:var(--tap-min);height:var(--tap-min);border-radius:50%"
   ],
   [
-    "src/components/VayuLokUiPrimitives.tsx",
+    "src/components/NanoClimateUiPrimitives.tsx",
     ".vl-ui-compact-pill:focus-visible,.vl-ui-data-card:focus-visible,.vl-ui-icon-action:focus-visible"
   ],
   [
@@ -116,35 +116,35 @@ const required = [
     "--nc-weather-surface:var(--public-weather-surface)"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "font-size:var(--public-reading-size);font-variant-numeric:tabular-nums"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "data-public-state=\"loading\""
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "background:var(--public-skeleton-surface)"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "airDial.segments[i].color"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "#6ba557 0 20%,#d4cc48 20% 40%"
   ],
   [
-    "src/components/VayuLokCompare.tsx",
+    "src/components/NanoClimateCompare.tsx",
     "var(--public-measure-large-size)"
   ],
   [
-    "src/components/VayuLokClimateClock.tsx",
+    "src/components/NanoClimateClimateClock.tsx",
     "border-radius:var(--public-feature-radius)"
   ],
   [
-    "src/components/VayuLokReferenceTimeline.tsx",
+    "src/components/NanoClimateReferenceTimeline.tsx",
     "button[aria-pressed=true]{background:var(--public-brand-lime);border:1px solid var(--public-brand-green);box-shadow:none}"
   ],
   [
@@ -172,7 +172,7 @@ const forbidden = [
     "--nc-card-radius:19px"
   ],
   [
-    "src/components/VayuLokLive.tsx",
+    "src/components/NanoClimateLive.tsx",
     "background:linear-gradient(145deg,#fff,#fbfcf6)"
   ]
 ];

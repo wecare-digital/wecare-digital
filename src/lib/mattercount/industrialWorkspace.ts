@@ -1,10 +1,10 @@
 /** Owner-scoped industrial reporting workspace; input records are rebuilt, never trusted totals. */
-import * as D from '../greenLedger/decimal.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
-import {BOUNDARIES} from '../greenLedger/scope3.ts';
-import {buildResourceRegister} from '../greenLedger/resources.ts';
-import type {ResourceForm,ResourceReport} from '../greenLedger/resources.ts';
+import * as D from './decimal.ts';
+import {hashCanonical} from './sha256.ts';
+import {isIsoDate} from './registry/loader.ts';
+import {BOUNDARIES} from './scope3.ts';
+import {buildResourceRegister} from './resources.ts';
+import type {ResourceForm,ResourceReport} from './resources.ts';
 import {buildCorporateReport} from './corporateReport.ts';
 import type {CorporateForm,CorporateReport} from './corporateReport.ts';
 import {buildProgramme,BASIS_NAMES} from './environmentalProgramme.ts';

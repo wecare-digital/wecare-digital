@@ -143,11 +143,11 @@ for (const file of publicPageFiles) {
 }
 
 // Unlike Next page source, public/*.html is served directly even if nothing
-// links to it. Only the existing verification and embedded VayuLok page are
+// links to it. Only the existing verification and embedded Nano Climate page are
 // permitted. A new HTML file needs an explicit review/exception.
 const ALLOWED_PUBLIC_HTML = new Set([
   'public/google907ae7b9233a31c5.html',
-  'public/vayulok-globe.html',
+  'public/nano-climate-globe.html',
 ]);
 for (const file of listFiles('public').filter(file => /\.html?$/i.test(file))) {
   if (!ALLOWED_PUBLIC_HTML.has(file)) {
@@ -363,6 +363,13 @@ if (!workspaceRouteExists(partnerPath)
   failures.push('Tenant-scoped partner account route/redirect/allowlist drift');
 }
 
+// Arogya Yatra's legacy product slug must not be reintroduced; its public URL stays /elsewhere/arogya-yatra.
+for (const file of ['src/content/catalogSnapshot.ts', 'src/content/shopProducts.ts', 'src/content/productCommerce.ts', 'src/content/shopCardCopy.ts',
+  'src/content/shopHeroWords.ts', 'src/content/shopCatalogueDisplay.json', 'src/content/cataloguePricing20261207.json',
+  'scripts/native_catalog_seed_products.json', 'scripts/shop_express_register_20261207.json', 'src/pages/elsewhere/arogya-yatra.tsx']) {
+  if (/['"]sehat['"]/i.test(fs.readFileSync(path.join(root, file), 'utf8'))) failures.push('Legacy Arogya Yatra slug "sehat" reintroduced in ' + file);
+}
+if (!catalogueRoutes.has('/elsewhere/arogya-yatra')) failures.push('Arogya Yatra public route /elsewhere/arogya-yatra must stay registered');
 if (failures.length) {
   console.error('Retired public page guard FAILED:\n' + failures.map(x => ' - ' + x).join('\n'));
   process.exit(1);

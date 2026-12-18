@@ -38,6 +38,12 @@ updates:
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(dev-deps)"
+    # Capacitor majors move every @capacitor/* package and the native android/ios
+    # projects together and need a local native build, so they are not bumped one
+    # package at a time (#3492 left the CLI on 9 with the runtime on 8).
+    ignore:
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         applies-to: version-updates
@@ -48,7 +54,7 @@ updates:
           - "patch"
 
   # Two small Node packages that have a package.json but no dependencies today:
-  # the static-export audit scripts and the VayuLok weather-insights service.
+  # the static-export audit scripts and the Nano Climate weather-insights service.
   # Listed so that a dependency added later is tracked from the start.
   - package-ecosystem: "npm"
     directories:
@@ -118,10 +124,15 @@ updates:
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 2
+    # Stay on the pinned Python 3.12 base: scan-allowlist.json is keyed to the
+    # pinned base image digest, and a Python minor change needs a Playwright build test.
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     commit-message:
       prefix: "chore(docker)"
 
-  # Base image of the VayuLok weather-insights Cloud Run service. cloudbuild.yaml
+  # Base image of the Nano Climate weather-insights Cloud Run service. cloudbuild.yaml
   # in the same folder runs its check step on the same node image, and nothing
   # here updates that file, so move it to the same tag when merging a bump.
   - package-ecosystem: "docker"
@@ -134,7 +145,7 @@ updates:
 
   # GitHub Actions used by the workflows. Without this the action majors silently age;
   # they were four majors behind (checkout v4 vs v7) before this entry existed.
-  # The workflows pin each action to its major tag (`actions/checkout@v6`), not to a
+  # The workflows pin each action to its major tag (`actions/checkout@v7`), not to a
   # commit SHA; Dependabot opens a PR when a new major is released.
   - package-ecosystem: "github-actions"
     directory: "/"

@@ -6,7 +6,7 @@ import { homeHeroWords } from '../lib/publicHeroRotation.ts';
  */
 const LABELS: Readonly<Partial<Record<string, readonly [string, string, string, string]>>> = {
   'sutra': ['Channels', 'Workflow', 'Consultation', 'Automation'],
-  'sehat': ['Appointments', 'Booking', 'Coordination', 'Care'],
+  'elsewhere-arogya-yatra': ['Appointments', 'Booking', 'Coordination', 'Care'],
   'elsewhere-visa': ['Preparation', 'Documents', 'Tracking', 'Requirements'],
   'elsewhere-trip': ['Planning', 'Itinerary', 'Travel', 'Stays'],
   'expo-week': ['Destinations', 'Discovery', 'Expo access', 'Experiences'],

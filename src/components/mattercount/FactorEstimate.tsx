@@ -2,8 +2,8 @@ import React from 'react';
 import Button from '../ui/Button';
 import Checkbox from '../ui/Checkbox';
 import Select from '../ui/Select';
-import GlTable from '../greenLedger/GlTable';
-import GreenLedgerStyles from '../greenLedger/GreenLedgerStyles';
+import GlTable from './GlTable';
+import MatterCountStyles from './MatterCountStyles';
 import {useMatterCountConfirm} from './useMatterCountConfirm';
 import {estimateWorkbook} from '../../lib/mattercount/workbookExport';
 import {downloadWorkbook} from './downloadWorkbook';
@@ -43,7 +43,7 @@ export default function FactorEstimate({initialForm,pendingForm,onClearPending,o
  const add=()=>{let id='L'+next.current++;while(form.lines.some(l=>l.id===id))id='L'+next.current++;edit(f=>({...f,lines:[...f.lines,blankLine(id)],coverageConfirmed:false}));};
  const product=form.mode!=='activity';
  const fields=[['activity','Activity description',120],['quantity','Activity quantity',40],['geography','Activity geography (e.g. IN, GB)',40],['evidence','Quantity evidence / reference',300],['factorValue','Emission factor value',40],['factorGeography','Factor geography',40],['validFrom','Factor valid from (YYYY-MM-DD)',10],['validTo','Factor valid to (YYYY-MM-DD)',10],['source','Publisher, dataset and version',300],['sourceUrl','Source HTTPS URL',500],['locator','Source table / row / locator',300],['gwp','GWP basis (or CO2 only)',120],['boundary','Factor boundary',500],['rights','Reuse terms / authority reference',300],['allocation','Allocation (%)',40],['allocationNote','Allocation explanation',300]] as const;
- return <div className="gl-wrap" data-gl-tool="factor-estimate"><GreenLedgerStyles/>{dialog}
+ return <div className="gl-wrap" data-gl-tool="factor-estimate"><MatterCountStyles/>{dialog}
  <h2>Emission estimates and product footprints</h2><p>Calculate from published or customer-entered factors. Results remain separate from reviewed inventories.</p>
  <div className="gl-no-print">
  {pendingForm&&<fieldset className="gl-fieldset"><legend>Activity ready to calculate</legend><p>Use the copied activity quantity and evidence. Choose a compatible source and complete the missing details before calculating.</p><div className="gl-actions"><Button variant="primary" onClick={async()=>{const v=rev.current;if(await confirm('Replace the current estimate with this activity?')&&v===rev.current){edit(()=>pendingForm);onClearPending?.();}}}>Use selected activity</Button><Button variant="secondary" onClick={onClearPending}>Dismiss</Button></div></fieldset>}

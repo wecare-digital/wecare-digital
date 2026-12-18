@@ -1,9 +1,9 @@
 /** Rebuild supported inventory exports from their validated inputs on both client and server. */
-import {SCOPE12_SCHEMA_VERSION,parseScope12Import,buildScope12Inventory,buildScope12ExportRecord} from '../greenLedger/scope12.ts';
-import {SCOPE3_SCHEMA,importScope3} from '../greenLedger/scope3.ts';
-import {RESOURCE_SCHEMA,importResources} from '../greenLedger/resources.ts';
-import {LEGACY_PERMIT_SCHEMA_VERSION,PERMIT_SCHEMA_VERSION,parsePermitImport,buildPermitRegister,buildPermitExportRecord} from '../greenLedger/permits.ts';
-import {CBAM_SCHEMA_VERSION,parseCbamImport,buildCbamPack,buildCbamExportRecord} from '../greenLedger/cbam.ts';
+import {SCOPE12_SCHEMA_VERSION,parseScope12Import,buildScope12Inventory,buildScope12ExportRecord} from './scope12.ts';
+import {SCOPE3_SCHEMA,importScope3} from './scope3.ts';
+import {RESOURCE_SCHEMA,importResources} from './resources.ts';
+import {LEGACY_PERMIT_SCHEMA_VERSION,PERMIT_SCHEMA_VERSION,parsePermitImport,buildPermitRegister,buildPermitExportRecord} from './permits.ts';
+import {CBAM_SCHEMA_VERSION,parseCbamImport,buildCbamPack,buildCbamExportRecord} from './cbam.ts';
 import {CORPORATE_SCHEMA,importCorporateReport} from './corporateReport.ts';
 import {ESTIMATE_SCHEMA,importEstimate} from './factorEstimate.ts';
 import {PROGRAMME_SCHEMA,importProgramme} from './environmentalProgramme.ts';

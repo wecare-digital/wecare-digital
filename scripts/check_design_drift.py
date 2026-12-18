@@ -191,7 +191,7 @@ PUBLIC_TOKEN_CONSUMERS = {
     # Dynamic shop pages delegate the compact paid action to CheckoutAction; the page
     # itself owns body/card typography, not the shared action's geometry.
     SRC / "pages/shop/[slug].tsx": ("--public-body-size", "--public-card-size"),
-    SRC / "components/VayuLokLive.tsx": ("--public-bg", "--public-brand-lime", "--public-hairline"),
+    SRC / "components/NanoClimateLive.tsx": ("--public-bg", "--public-brand-lime", "--public-hairline"),
 }
 
 

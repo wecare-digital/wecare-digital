@@ -5,7 +5,7 @@ import ActionLink from '../ui/ActionLink';
 import ActionDisclosure from '../ui/ActionDisclosure';
 import Table from '../ui/Table';
 
-const price = catalogue.find(item=>item.slug==='vayulok')!;
+const price = catalogue.find(item=>item.slug==='atmos-nano-climate')!;
 const subscribeNever=()=>()=>{};
 const serverLastCompleteDay=()=>'';
 const clientLastCompleteDay=()=>new Date(Date.now()-86400000).toISOString().slice(0,10);

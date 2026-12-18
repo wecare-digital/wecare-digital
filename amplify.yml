@@ -131,7 +131,7 @@ frontend:
       - .npm/**/*
       # .next/cache REMOVED 2026-10-03. It holds Next's incremental compiler cache,
       # and a stale restore was serving OLD compiled output for changed files: a fix
-      # committed to src/components/VayuLokLive.tsx (the map's waitForHost init) never
+      # committed to src/components/NanoClimateLive.tsx (the map's waitForHost init) never
       # reached production across many builds while edits to other files did, because
       # Next reused the cached chunk for the "unchanged" file. Dropping this cache
       # forces a full recompile every build (slower, but correct), ending the

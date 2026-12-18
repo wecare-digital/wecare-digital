@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {rebuildRecord,RECORD_KINDS} from '../src/lib/mattercount/recordModel.ts';
-import {emptyScope12Form,buildScope12Inventory,buildScope12ExportRecord} from '../src/lib/greenLedger/scope12.ts';
-import {emptyScope3,buildScope3} from '../src/lib/greenLedger/scope3.ts';
-import {emptyResourceForm,buildResourceRegister} from '../src/lib/greenLedger/resources.ts';
-import {hashCanonical} from '../src/lib/greenLedger/sha256.ts';
-import {emptyPermit,emptyPermitForm,buildPermitRegister,buildPermitExportRecord} from '../src/lib/greenLedger/permits.ts';
-import {emptyCbamForm,buildCbamPack,buildCbamExportRecord} from '../src/lib/greenLedger/cbam.ts';
+import {emptyScope12Form,buildScope12Inventory,buildScope12ExportRecord} from '../src/lib/mattercount/scope12.ts';
+import {emptyScope3,buildScope3} from '../src/lib/mattercount/scope3.ts';
+import {emptyResourceForm,buildResourceRegister} from '../src/lib/mattercount/resources.ts';
+import {hashCanonical} from '../src/lib/mattercount/sha256.ts';
+import {emptyPermit,emptyPermitForm,buildPermitRegister,buildPermitExportRecord} from '../src/lib/mattercount/permits.ts';
+import {emptyCbamForm,buildCbamPack,buildCbamExportRecord} from '../src/lib/mattercount/cbam.ts';
 const t='2026-01-01T00:00:00.000Z';
 const records=[
   buildScope12ExportRecord(buildScope12Inventory(emptyScope12Form(),t)),

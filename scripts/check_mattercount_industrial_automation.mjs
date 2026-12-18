@@ -5,7 +5,7 @@ import {documentDraft} from '../src/lib/mattercount/estimateHandoff.ts';
 import {documentCandidates} from '../src/lib/mattercount/documentCandidates.ts';
 import {prepareScopeBatch,appendScopeBatch,confirmProgrammeSource} from '../src/lib/mattercount/accountingBatch.ts';
 import {blankProgramme,buildProgramme} from '../src/lib/mattercount/environmentalProgramme.ts';
-import {emptyScope12Form,emptyActivity} from '../src/lib/greenLedger/scope12.ts';
+import {emptyScope12Form,emptyActivity} from '../src/lib/mattercount/scope12.ts';
 const p=PREVIEW_FACTORS.find(p=>p.id==='global-ncv-diesel-2026');assert.ok(p);
 const f={...blankEstimate(),subject:'SYN',start:'2026-04-01',end:'2026-04-30',boundary:'SYN fuel combustion',rightsConfirmed:true,lines:[{...blankLine('L1'),...p.fields,quantity:'10',unit:'GJ (net CV)',geography:'IN',evidence:'SYN metered energy'}]};
 assert.equal(buildEstimate(f).totalKg,'741');assert.equal(buildEstimate(f).outputUnit,'kgCO2');

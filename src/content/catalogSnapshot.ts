@@ -42,7 +42,7 @@ const LIVE_PRODUCTS: CatalogSnapshotProduct[] = [
     variants:[{ id:'GOS7K4M2', label:'Standard', inStock:true }],
   },
   {
-    id:'032039ce-c4ec-5d44-8fdb-d4d9ffb91f02', name:'Arogya Yatra', slug:'sehat',
+    id:'032039ce-c4ec-5d44-8fdb-d4d9ffb91f02', name:'Arogya Yatra', slug:'elsewhere-arogya-yatra',
     formattedPrice:'₹550.00', price:'550.00', currency:'INR',
     inStock:true, visible:true, websiteEnabled:true, metaEnabled:false, canonicalPath:'/elsewhere/arogya-yatra/',
     descriptionHtml:'<p>Appointments with qualified professionals.</p>',

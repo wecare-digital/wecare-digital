@@ -1,7 +1,7 @@
 /** Environmental management draft. Selected calculation estimates never enter reviewed corporate totals. */
-import * as D from '../greenLedger/decimal.ts';
-import {isIsoDate} from '../greenLedger/registry/loader.ts';
-import {hashCanonical} from '../greenLedger/sha256.ts';
+import * as D from './decimal.ts';
+import {isIsoDate} from './registry/loader.ts';
+import {hashCanonical} from './sha256.ts';
 import {buildEstimate} from './factorEstimate.ts';
 import type {EstimateForm,EstimateReport} from './factorEstimate.ts';
 import {buildWorkbook} from './workbookExport.ts';

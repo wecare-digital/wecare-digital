@@ -85,7 +85,7 @@ assert.match(read("src/components/AddressFields.tsx"), /data-public-integrated-f
 assert.match(read("src/pages/auth.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/components/CheckoutProfile.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/components/AddressFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
-assert.match(read("src/components/greenLedger/FormFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
+assert.match(read("src/components/mattercount/FormFields.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/components/orders/SubmitRequestForm.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/components/workspace/platform/PublicDesignReference.tsx"), /FieldFeedbackFrame/, 'Shared real field feedback');
 assert.match(read("src/styles/public-interactions.css"), /\[data-field-feedback-frame\]/, 'Shared real field feedback');
@@ -115,7 +115,7 @@ for (const file of ['src/components/SearchModal.tsx', 'src/components/ws/WsShell
   }
 }
 
-const climateWorld = read('src/components/VayuLokLive.tsx');
+const climateWorld = read('src/components/NanoClimateLive.tsx');
 assert.ok(!climateWorld.includes('vl-live-world') && !climateWorld.includes('World time'), 'World time search fields are retired');
 const locationField = read('src/components/ui/SearchableLocationField.tsx');
 assert.ok(has(locationField, 'data-public-search-field={ size }') && has(locationField, '<PublicSearchLabel>{ label }</PublicSearchLabel>'), 'Shared location field keeps the integrated label');

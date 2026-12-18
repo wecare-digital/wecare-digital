@@ -331,7 +331,7 @@ const publicScreens = [
   'src/components/ProductBlogPanel.tsx',
   'src/components/ElsewhereTravelAssistant.tsx',
   'src/components/ProductBuyBox.tsx',
-  'src/components/VayuLokLive.tsx',
+  'src/components/NanoClimateLive.tsx',
   'src/components/SupportWidget.tsx',
   'src/lib/whatsappBasket.ts',
   'src/lib/serviceRequests.ts',
@@ -468,11 +468,11 @@ for (const file of publicSourceFiles) {
 // The status must continue to distinguish zero results from unavailable service.
 assert.match(read('src/components/ProductBlogPanel.tsx'), /filtered\.length === 0[\s\S]*?No matching posts\./,
   'Blog no-results feedback must remain factual rather than reporting a failed request');
-assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'no-results'[^\n]*0 results/,
+assert.match(read('src/components/NanoClimateLive.tsx'), /searchStatus === 'no-results'[^\n]*0 results/,
   'Place search must keep no-results distinct from service unavailability');
-assert.match(read('src/components/VayuLokLive.tsx'), /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/,
+assert.match(read('src/components/NanoClimateLive.tsx'), /searchStatus === 'unavailable'[^\n]*publicActionText\( 'blocked' \)/,
   'Unavailable search must use the shared blocked notice');
-assert.doesNotMatch(read('src/components/VayuLokLive.tsx'), /className="vl-live-route-unavailable"|const checkRoute =/,
+assert.doesNotMatch(read('src/components/NanoClimateLive.tsx'), /className="vl-live-route-unavailable"|const checkRoute =/,
   'Retired route tool must not render or make requests');
 
 
@@ -543,9 +543,9 @@ assert.doesNotMatch(read('src/pages/checkout/status.tsx'), /@keyframes co-spin/,
 const contact = read('src/components/ContactLocation.tsx');
 assert.match(contact, /<ContextualFeedback kind="processing" title="Loading map…" \/>/, 'Map loading uses shared feedback');
 assert.match(contact, /<ContextualFeedback kind="info" title="Map could not load\. Trying the basic map\." \/>/, 'Map fallback uses shared feedback with the original message');
-const greenFields = read('src/components/greenLedger/FormFields.tsx');
+const greenFields = read('src/components/mattercount/FormFields.tsx');
 assert.equal((greenFields.match(/<ActionDisclosure className="gl-help" summary="Why do we need this\?" size="sm">/g)||[]).length, 2, 'Green Ledger help uses compact shared disclosure');
-for (const path of ['src/components/greenLedger/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+for (const path of ['src/components/mattercount/FormFields.tsx','src/components/public/AppointmentPlanner.tsx','src/components/orders/WebsiteNonpaymentJourney.tsx']) {
   assert.match(read(path), /<(Checkbox|ConsentField)\b/, 'Shared native checkbox: '+path);
 }
 const actionTypeCss = read('src/styles/public-button-theme.css');
@@ -574,7 +574,7 @@ assert.match(locationField, /<PublicSearchLabel>\{ label \}<\/PublicSearchLabel>
 assert.match(locationField, /<PublicSearchAccessories /, 'Shared clear and voice accessories');
 assert.doesNotMatch(locationField, /<style jsx/, 'Location field styles live in form-controls.css, not a scoped block');
 assert.match(read('src/styles/form-controls.css'), /:where\(\.ui-location-panel\)/, 'Location field base styles are global and zero-specificity');
-const climateLive = read('src/components/VayuLokLive.tsx');
+const climateLive = read('src/components/NanoClimateLive.tsx');
 assert.equal((climateLive.match(/<SearchableLocationField\b/g) || []).length, 0, 'World time From and To fields are retired; Nano Climate has one location search');
 assert.doesNotMatch(climateLive, /className="vl-live-utility-results"/, 'No local copy of the location suggestion list');
 const sharedSwitchSource = read('src/components/ui/Switch.tsx');
@@ -596,7 +596,7 @@ for (const file of ['src/components/public/ClosingBand.tsx', 'src/components/ord
 }
 
 // Consolidation: known ordinary V6 consumers must use the real component, not a local native copy.
-for (const file of ["src/components/greenLedger/CbamPack.tsx","src/components/greenLedger/EnergyCalculator.tsx","src/components/greenLedger/PermitTracker.tsx","src/components/greenLedger/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
+for (const file of ["src/components/mattercount/CbamPack.tsx","src/components/mattercount/EnergyCalculator.tsx","src/components/mattercount/PermitTracker.tsx","src/components/mattercount/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
   const source = read(file);
   assert.match(source, /<Button\b/, 'Shared ordinary actions: '+file);
   assert.doesNotMatch(source, /<button(?=\s)(?:(?!<\/button>)[\s\S])*?data-wc-action="(?:primary|secondary|quiet|danger)"\s+data-wc-action-arrow=""/, 'No ordinary local V6 action: '+file);

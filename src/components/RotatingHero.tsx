@@ -20,7 +20,7 @@ import RotatingPill from './RotatingPill';
  * the mega menu, where a renderLink() helper left the rules behind and every row fell
  * through to a global - so it is worth being exact about.
  *
- * Contact, Terms, Privacy, Orders, the product pages, Grahak OS and VayuLok
+ * Contact, Terms, Privacy, Orders, the product pages, Grahak OS and Nano Climate
  * all use this. Home keeps its own headline (home-head) around the shared RotatingPill,
  * and `node tools/browser/animcheck.js` asserts that every rotating surface shares the
  * same computed transitions so the family cannot silently drift apart. Measured
@@ -80,14 +80,14 @@ interface RotatingHeroProps {
   /**
    * Optional visual beside the copy. By default it is the right-hand hero column above
    * 1024px and stacks under the copy at 1024px and below. That breakpoint is a default, not a
-   * rule: /vayulok/ keeps its globe beside the copy down to 861px (see the end of this note).
+   * rule: /atmos/nano-climate/ keeps its globe beside the copy down to 861px (see the end of this note).
    *
    * The page's own styled-jsx still styles it. styled-jsx stamps its scope class at COMPILE
    * time on every lowercase element written inside the tree that holds the <style jsx>,
    * prop expressions included, so markup written inline in `visual={ ... }` keeps the page's
    * jsx-* class wherever this component renders it (verified in out/sutra/ and
-   * out/vayulok/: .hero-right and .vl-hero-visual carry their page's hash). A page can
-   * retune the split itself with `.<page-root> :global(.rh-split)`, as /vayulok/ does.
+   * out/atmos/nano-climate/: .hero-right and .vl-hero-visual carry their page's hash). A page can
+   * retune the split itself with `.<page-root> :global(.rh-split)`, as /atmos/nano-climate/ does.
    */
   visual?: React.ReactNode;
   /** Optional route-specific surface immediately after the hero block and before normal page content. */
@@ -233,7 +233,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorat
 
         /* Hero h1 rung: 600, LIGHTER than the 700 section level. That inversion is
            notion's and is intentional - the same guard sits on Home's .home-head, and
-           Grahak OS and VayuLok use this rule. Do not "correct" it. */
+           Grahak OS and Nano Climate use this rule. Do not "correct" it. */
         .rh-head{
           font-size:var(--public-hero-size);font-weight:var(--public-hero-weight);line-height:var(--public-hero-leading);
           /* TRACKING IN em, NOT px. A fixed px value against a fluid clamp() font means the

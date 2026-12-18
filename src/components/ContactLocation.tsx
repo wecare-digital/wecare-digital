@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { mapScriptAction } from './VayuLokMapLifecycle';
+import { mapScriptAction } from './NanoClimateMapLifecycle';
 import { OMIT_GOOGLE_ATTRIBUTION } from '../lib/googleAttributionPresentation';
 import Button from './ui/Button';
 import ActionLink from './ui/ActionLink';
@@ -117,7 +117,7 @@ const IST_ZONE = 'Asia/Kolkata';
  * This is a commercial site, so this call should not stay here indefinitely. Two clean exits,
  * both better than the status quo: take their commercial plan, or proxy it through a Lambda
  * behind wecare.digital/api using the Google Weather key the owner already holds - which is
- * also how it stops being a third-party request from our own page. VayuLok is already the
+ * also how it stops being a third-party request from our own page. Nano Climate is already the
  * weather product, so that endpoint arguably ought to exist anyway.
  *
  * IT FAILS INVISIBLY ON PURPOSE. If the request errors, times out or the shape changes, the

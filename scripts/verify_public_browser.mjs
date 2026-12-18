@@ -691,7 +691,7 @@ try {
               let expected=null;
               if(row&&c.displaySku){
                 const money=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(row.priceMinor/100);
-                const label=row.status==='draft'?'Draft price':c.slug==='vayulok'?'Report price':c.slug==='contribute'?'Total':'Price';
+                const label=row.status==='draft'?'Draft price':c.slug==='atmos-nano-climate'?'Report price':c.slug==='contribute'?'Total':'Price';
                 expected=row.priceMinor===0?'Free':label+': '+money+(row.status==='draft'?' · Not for sale':'');
               }
               assert.equal(c.price,expected,name+': correct display-only catalogue price for '+c.slug);

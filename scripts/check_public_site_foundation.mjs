@@ -37,7 +37,7 @@ test('all existing continuous shelves use the common controller and shared typog
 });
 
 test('calculator, appointment and Vault equivalent headings and controls use public roles', () => {
-  const calculator = read('src/components/greenLedger/GreenLedgerStyles.tsx');
+  const calculator = read('src/components/mattercount/MatterCountStyles.tsx');
   const planner = read('src/components/public/AppointmentPlanner.module.css');
   const vault = read('src/components/get/GetPage.tsx');
   assert.ok(has(calculator, 'padding:calc(var(--public-hero-section-gap) - var(--public-page-bottom)) var(--public-responsive-gutter) var(--public-page-bottom)'));

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {blankEstimate,blankLine,buildEstimate,importEstimate,reviewDossier,PREVIEW_FACTORS,ESTIMATE_SCHEMA} from '../src/lib/mattercount/factorEstimate.ts';
 import {rebuildRecord} from '../src/lib/mattercount/recordModel.ts';
-import {PRODUCTION_BUNDLE} from '../src/lib/greenLedger/registry/productionBundle.ts';
+import {PRODUCTION_BUNDLE} from '../src/lib/mattercount/registry/productionBundle.ts';
 const make=(i=0)=>({...blankEstimate(),subject:'Illustrative UK activity',start:'2026-01-01',end:'2026-12-31',boundary:'Example only',rightsConfirmed:true,lines:[{...blankLine('L1'),...PREVIEW_FACTORS[i].fields,quantity:'1000',unit:PREVIEW_FACTORS[i].fields.factorUnit,geography:'GB',evidence:'Example activity quantity'}]});
 const copy=x=>JSON.parse(JSON.stringify(x));
 const r=buildEstimate(make());assert.equal(r.totalKg,'182.31');assert.equal(r.outputUnit,'kgCO2e');
@@ -26,6 +26,6 @@ const panel=readFileSync(new URL('../src/components/mattercount/CloudRecordsPane
 for(const [start,end] of [['const usePending=','const openInTool='],['const openInTool=','const pickAttachments=']]){const block=panel.slice(panel.indexOf(start),panel.indexOf(end));assert.match(block,/const serial=epoch\.current,access=token\.current;check\(access\)/);assert.match(block,/await confirm[\s\S]+if\(serial!==epoch\.current\)return;check\(access\)/);}
 
 import {scope12Draft,scope3Draft,documentDraft} from '../src/lib/mattercount/estimateHandoff.ts';
-import {emptyActivity,emptyScope12Form} from '../src/lib/greenLedger/scope12.ts';
-import {emptyScope3,emptyScope3Line} from '../src/lib/greenLedger/scope3.ts';
+import {emptyActivity,emptyScope12Form} from '../src/lib/mattercount/scope12.ts';
+import {emptyScope3,emptyScope3Line} from '../src/lib/mattercount/scope3.ts';
 const af=emptyScope12Form();af.context.organisation='SYN org';af.context.geography='IN';const al={...emptyActivity('L1'),quantity:'123',unit:'litre',energy_type:'diesel',data_source:'Invoice',category:'stationary_combustion'};assert.equal(scope12Draft(af,al).lines[0].quantity,'123');assert.equal(scope12Draft(af,al).rightsConfirmed,false);const sf=emptyScope3();const sl={...emptyScope3Line('L1',4,sf.context),quantity:'12',unit:'tonne-km',geography:'IN'};assert.equal(scope3Draft(sf,sl).lines[0].unit,'tonne-km');const pdf=documentDraft({page:1,raw:'1,23,456.25',unit:'kWh',passage:'Consumption'},'a'.repeat(64));assert.equal(pdf.lines[0].quantity,'123456.25');assert.throws(()=>documentDraft({page:1,raw:'12,34',unit:'kWh',passage:'bad'},'a'.repeat(64)));assert.throws(()=>documentDraft({page:1,raw:'100',unit:'kgCO2e',passage:'not activity'},'a'.repeat(64)));

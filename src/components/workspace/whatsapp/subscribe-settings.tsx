@@ -385,6 +385,7 @@ export default function SubscribeSettings () {
         { history.map( row => <div key={ row.code }>
           Submissions filed as <code>{ row.code }</code>{ row.code !== CONTRACT.flowCode ? ' (before the canonical code)' : '' }: { row.total ?? `unavailable (${row.error})` }
         </div> ) }
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href={ FLOW_HUB_LINK }>Open Flow Hub for submissions, journeys and logs</a>
       </div>
       <FlowFunnel flowCode={ CONTRACT.flowCode } days={ 7 } />

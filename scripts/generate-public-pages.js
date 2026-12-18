@@ -81,9 +81,9 @@ const STRUCTURAL = [
   { path: '/sutra', group: 'platform' },
   { path: '/atmos/nano-climate', group: 'platform' },
   { path: '/atmos/mattercount', group: 'platform' },
-  // Sehat is a service with its own page file rather than a products.ts entry, so it has
+  // Arogya Yatra is a service with its own page file rather than a products.ts entry, so it has
   // to be named. Its description is in PUBLIC_PAGE_META and is load-bearing: the owner
-  // corrected it once because it read as a pharmacy, which Sehat is not.
+  // corrected it once because it read as a pharmacy, which Arogya Yatra is not.
   // Nested family children are public service pages but are intentionally not entries in
   // PRODUCTS: putting them there would turn each child into a top-level Shop catalogue card.
   { path: '/elsewhere/visa', group: 'services' },
