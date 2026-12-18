@@ -106,7 +106,7 @@ const POLICY_OVERRIDES: Readonly<Record<string, Partial<ProductPolicyCopy>>> = {
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Guided Resolution provides preparation and coordination support. A settlement or other outcome is not guaranteed.',
   },
-  'file-assist': {
+  'case-submission': {
     shipping: 'Case materials are prepared and submitted according to the agreed service scope and recipient requirements.',
     returns: 'Change-of-mind returns may be limited once service work begins or a digital deliverable is supplied. Statutory remedies for deficient or misdescribed services remain available.',
     disclaimer: 'Case Submission helps organise and submit materials. Acceptance and decisions remain with the recipient.',
