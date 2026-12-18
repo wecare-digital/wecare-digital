@@ -24,5 +24,6 @@ test('page has no Air/Weather mode state and passes no mode to the hero or live 
 test('Nano Climate hero contains no visible catalogue SKU', () => {
   const page = readFileSync(new URL('../src/pages/atmos/nano-climate.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(page, /vl-product-sku|productDisplaySku\s*\(/);
-  assert.match(page, /productId="native:atmos-nano-climate"/, 'preserve analytics identity');
+  // native:vayulok is the live ProductsTable key and Meta retailer_id input; change only with a staged id migration.
+  assert.match(page, /productId="native:vayulok"/, 'preserve analytics identity (live catalogue id)');
 });
