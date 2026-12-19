@@ -35,6 +35,7 @@ CANONICAL_FLOWS = {
     'shipments':      ('1804165164183485', 'PUBLISHED', 'WD-F006-Track-Shipping'),
     # F008 published in Meta on 2026-11-01; explicit authenticated website send only,
     # no keyword, post-payment or automatic referred-person outreach.
+    'flight_search':  ('2283776075514691', 'DRAFT', 'WD-F009-Flight'),
     'referral':       ('1933489271340286', 'PUBLISHED', 'WD-F008- Referal'),
     'leave_review':   ('993862443003108',  'PUBLISHED', 'WD-F002-LEAVE-REVIEW'),
     # Vault: website CTA + ₹49 catalog delivery, no Flow.
@@ -163,6 +164,20 @@ CANONICAL_CONTRACTS = {
         'wabaId': '2094615664435155',
         'tokenPrefix': 'referral',
         'defaultKeywords': (),  # Never trigger from a WhatsApp keyword.
+        'legacyFlowCodes': (),
+    },
+    'flight_search': {
+        'flowNumber': 'F009',
+        'flowCode': 'WD-F009-FLIGHT',
+        'label': 'Flight search',
+        'flowType': 'flight_search',
+        'entryMode': 'keyword_interactive',
+        'entryTemplateName': '',
+        'requiresPayment': False,
+        'submissionPrefix': 'WD-FLT',
+        'wabaId': '2094615664435155',
+        'tokenPrefix': 'flight_search',
+        'defaultKeywords': ('flight',),
         'legacyFlowCodes': (),
     },
     'leave_review': {

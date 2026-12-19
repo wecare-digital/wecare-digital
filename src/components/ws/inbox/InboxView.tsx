@@ -388,6 +388,12 @@ const InboxView: React.FC = () => {
                     <div className={ `ib-bubble ${ outbound ? 'out' : 'in' } ${ m.isRevoked ? 'revoked' : '' }` }>
                       { m.isRevoked ? (
                         <span className="ib-revoked">Message deleted</span>
+                      ) : m.flowCode === 'WD-F009-FLIGHT' ? (
+                        <div className="ib-body" style={ { overflowWrap: 'anywhere' } }>
+                          <strong>Flight search · { m.flowReference }</strong>
+                          { m.flowAnswers?.map( row => <div key={ row.question }>{ row.question } · { row.answer }</div> ) }
+                          <a href="/ws/operations/communications?view=manage&section=flow-responses&flow=F009">View flight responses</a>
+                        </div>
                       ) : m.content ? (
                         <span className="ib-body">{ m.content }</span>
                       ) : (

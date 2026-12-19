@@ -70,6 +70,10 @@ export const CANONICAL_FLOWS: Record<string, CanonicalFlow> = {
     capability: 'shipments', label: 'Shipments',
     flowId: '1804165164183485', status: 'PUBLISHED', metaName: 'WD-F006-Track-Shipping',
   },
+  flight_search: {
+    capability: 'flight_search', label: 'Flight search',
+    flowId: '2283776075514691', status: 'DRAFT', metaName: 'WD-F009-Flight',
+  },
   // F008 published in Meta on 2026-11-01. Authenticated customer-initiated send only;
   // no keyword, post-payment or automatic referred-person outreach.
   referral: {
@@ -178,6 +182,20 @@ export const CANONICAL_CONTRACTS: Record<string, CanonicalContract> = {
     wabaId: '2094615664435155',
     tokenPrefix: 'referral',
     defaultKeywords: [],
+    legacyFlowCodes: [],
+  },
+  flight_search: {
+    flowNumber: 'F009',
+    flowCode: 'WD-F009-FLIGHT',
+    label: 'Flight search',
+    flowType: 'flight_search',
+    entryMode: 'keyword_interactive',
+    entryTemplateName: '',
+    requiresPayment: false,
+    submissionPrefix: 'WD-FLT',
+    wabaId: '2094615664435155',
+    tokenPrefix: 'flight_search',
+    defaultKeywords: [ 'flight' ],
     legacyFlowCodes: [],
   },
   leave_review: {

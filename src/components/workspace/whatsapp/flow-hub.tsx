@@ -71,7 +71,9 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
   // Submissions state
   const [ submissions, setSubmissions ] = useState<api.FlowSubmissionItem[]>( [] );
   const [ subsLoading, setSubsLoading ] = useState( false );
-  const [ subsFlowFilter, setSubsFlowFilter ] = useState( '' );
+  const [ subsFlowFilter, setSubsFlowFilter ] = useState( () =>
+    typeof window !== 'undefined' && new URLSearchParams( window.location.search ).get( 'flow' ) === 'F009'
+      ? CANONICAL_CONTRACTS.flight_search.flowCode : '' );
   const [ subsStatusFilter, setSubsStatusFilter ] = useState( '' );
   const [ subsPaymentFilter, setSubsPaymentFilter ] = useState( '' );
   const [ expandedSub, setExpandedSub ] = useState<string | null>( null );
@@ -470,6 +472,8 @@ function FlowHubPageBody ( { embedded, responsesOnly = false }: FlowHubProps ) {
                               { websiteRequest && <dl style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
                                 { websiteRequest.fields.map( field => <div key={ field.label }><dt><b>{ field.label }</b></dt><dd style={ { margin: 0, whiteSpace: 'pre-wrap' } }>{ field.value }</dd></div> ) }
                               </dl> }
+                              { s.flowCode === CANONICAL_CONTRACTS.flight_search.flowCode &&
+                                <FlightDetails raw={ s.formData } /> }
                               { referral && <div style={ { marginTop: 10, display: 'grid', gap: 6, overflowWrap: 'anywhere' } }>
                                 <div><b>Their name:</b> { referral.name }</div>
                                 <div><b>WhatsApp number:</b> <MaskedPhone value={ referral.whatsapp } allowReveal={ role === 'Admin' } /></div>
@@ -686,3 +690,19 @@ const FlowHubPage: React.FC<FlowHubProps> = ( props ) => (
 );
 
 export default FlowHubPage;
+
+
+function FlightDetails ( { raw }: { raw: unknown } ) {
+  if ( typeof raw !== 'string' || raw.length > 4096 ) return null;
+  try {
+    const form = JSON.parse( raw );
+    if ( typeof form?.searchUrl !== 'string' ||
+      !/^https:\/\/wecare\.digital\/elsewhere\/flight\/\?s=[orm]~[A-Z0-9_-]+~[0-9.]+~[EPBF]$/.test( form.searchUrl ) ) return null;
+    return <div style={ { overflowWrap: 'anywhere' } }>
+      <strong>{ String( form.trip ) } · { String( form.cabin ) }</strong>
+      <p>{ String( form.itinerary ) }</p>
+      <p>Adults { String( form.adults ) } · Children { String( form.children ) } · Lap infants { String( form.infants ) } · Seated infants { String( form.infant_seats ) }</p>
+      <a href={ form.searchUrl } target="_blank" rel="noreferrer">Check live flights</a>
+    </div>;
+  } catch { return null; }
+}
