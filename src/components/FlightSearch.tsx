@@ -118,7 +118,22 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
-function OfferCard( { offer, airlines }: { offer: Offer; airlines: Record<string, string> } ) {
+/** Same shape #3657's POST /travel/click validates; a missing or odd id means no beacon. */
+const TFL_ID = /^[A-Za-z0-9-]{8,64}$/;
+/** Fire-and-forget deep-link click log: search id and the offer clicked, nothing about the visitor. */
+function logClick( tflId: string | undefined, offer: Offer ) {
+  const price = offer.fare?.itinerary_price?.total_fare;
+  const currency = offer.fare?.currency;
+  if ( !tflId || !TFL_ID.test( tflId ) || !offer.merchant || !currency || typeof price !== 'number' || !Number.isFinite( price ) ) return;
+  const body = JSON.stringify( { tflId, merchant: offer.merchant, price, currency } );
+  const url = `${ API_BASE }/travel/click`;
+  try {
+    // text/plain keeps the beacon a simple request (no preflight); the Lambda parses the JSON body.
+    if ( navigator.sendBeacon?.( url, new Blob( [ body ], { type: 'text/plain;charset=UTF-8' } ) ) ) return;
+    void fetch( url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' } } ).catch( () => undefined );
+  } catch { /* logging must never block the airline link */ }
+}
+function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record<string, string>; tflId?: string } ) {
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
   return (
     <li className="flight-offer">
@@ -148,7 +163,7 @@ function OfferCard( { offer, airlines }: { offer: Offer; airlines: Record<string
         <strong>{ money( offer.fare?.itinerary_price?.total_fare, offer.fare?.currency ) }</strong>
         <small>Total, all travellers · { name( offer.merchant ) }</small>
         { offer.deep_link && /^https:\/\//i.test( offer.deep_link )
-          ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer">View on { name( offer.merchant ) || 'airline site' }</a>
+          ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer" onClick={ () => logClick( tflId, offer ) }>View on { name( offer.merchant ) || 'airline site' }</a>
           : <small>No booking link for this offer</small> }
       </div>
       <style jsx>{`
@@ -243,7 +258,7 @@ export default function FlightSearch() {
         return fail( response.status === 400 && body.error ? String( body.error ) : 'Search failed. Flight search is unavailable, try again.' );
       }
       const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
-      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Search failed. Check your connection and try again.' );
@@ -338,9 +353,9 @@ export default function FlightSearch() {
         <div className="flight-main">
           <div className="flight-sort"><Select label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } /></div>
           { offers.length
-            ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
-          <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
         </div>
       </div> }
       <style jsx>{`
