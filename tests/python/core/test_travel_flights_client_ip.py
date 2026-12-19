@@ -89,6 +89,13 @@ def test_unknown_aws_peer_warns_without_xff_value(tf, caplog):
         assert tf._client_ip(ev("3.99.99.99", "203.0.113.55")) == "3.99.99.99"
     text = " ".join(r.getMessage() for r in caplog.records)
     assert "travel_unknown_proxy_peer" in text and "203.0.113.55" not in text
+    assert '"xff_entries":1' in text
+
+
+def test_cloudfront_64_252_peer_counts_as_aws_looking(tf, caplog):
+    with caplog.at_level(logging.WARNING):
+        tf._client_ip(ev("64.252.66.17", "203.0.113.55, 198.51.100.9"))
+    assert '"xff_entries":2' in " ".join(r.getMessage() for r in caplog.records)
 
 
 def test_no_warning_without_xff_or_for_non_aws_peer(tf, caplog):
