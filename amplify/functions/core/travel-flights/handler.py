@@ -107,7 +107,35 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):  # noqa: D401
         return None
 _opener = urllib.request.build_opener(_NoRedirect)
+def _emf(metric: str, value: float = 1, unit: str = "Count") -> None:
+    """One CloudWatch embedded-metric line on stdout (namespace WECARE/Travel, no dimensions)."""
+    print(json.dumps({
+        "_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
+            "Namespace": "WECARE/Travel", "Dimensions": [[]], "Metrics": [{"Name": metric, "Unit": unit}]}]},
+        metric: value,
+    }), flush=True)
+_route: Dict[str, str] = {"name": ""}  # the travel route being served, for upstream log lines
+def _log_upstream(path_and_query: str, status: int, started: float, body: Any) -> None:
+    """One structured line per upstream call. Path name only: no query values, key or IP."""
+    line: Dict[str, Any] = {
+        "event": "travel_upstream", "route": _route["name"], "upstream": path_and_query.split("?", 1)[0],
+        "status": status, "latency_ms": int((time.monotonic() - started) * 1000),
+    }
+    request_id = body.get("request_id") if isinstance(body, dict) else None
+    if isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
+        line["request_id"] = request_id
+    logger.info(json.dumps(line))
+    _emf("UpstreamCalls")
+    if 400 <= status < 500:
+        _emf("Upstream4xx")
+    elif status >= 500:
+        _emf("Upstream5xx")
 def _get(path_and_query: str, timeout: Optional[float] = None) -> Tuple[int, Any]:
+    started = time.monotonic()
+    status, body = _get_raw(path_and_query, timeout)
+    _log_upstream(path_and_query, status, started, body)
+    return status, body
+def _get_raw(path_and_query: str, timeout: Optional[float] = None) -> Tuple[int, Any]:
     if not GATEWAY.startswith("https://"):
         raise RuntimeError("AMADEUS_GATEWAY_URL must be https")
     request = urllib.request.Request(
@@ -198,6 +226,7 @@ def _places(event: Dict[str, Any]) -> Dict[str, Any]:
     key = _cache_key(query)
     cached = PLACES_CACHE.get(key)
     if cached is not None:
+        _emf("CacheHits")
         return _response(event, 200, {"places": cached}, cache="public, max-age=300")
     status, body = _get("/v1/reference-data/locations?" + query)
     if status != 200:
@@ -586,7 +615,9 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
         # IP first: a caller already over its own cap must not drain the global budget.
         if _bump(f"travel-flights:ip:{_source_ip(event)}:{day}", now) > ip_cap:
             raise SpendCapExceeded(retry_after)
-        if _bump(f"travel-flights:global:{day}", now) > global_cap:
+        used = _bump(f"travel-flights:global:{day}", now)
+        _emf("GlobalCapUsed", round(100.0 * used / global_cap, 1), "Percent")
+        if used > global_cap:
             raise SpendCapExceeded(retry_after)
     except SpendCapExceeded:
         raise
@@ -643,7 +674,8 @@ def _nearest_airports(event: Dict[str, Any]) -> Dict[str, Any]:
         address = item.get("address") or {}
         distance = item.get("distance") or {}
         airports.append({
-            "id": item.get("id"),
+            # The airports endpoint documents no `id`; the IATA code identifies the airport.
+            "id": item.get("iataCode"),
             "iataCode": item.get("iataCode"),
             "name": item.get("name"),
             "cityName": address.get("cityName"),
@@ -655,12 +687,14 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     params = _query(event)
     query = _flight_query(params)
     tfl_id = _tfl_id(params)
+    _emf("Searches")
     _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
     # A hit still counted against the burst window above, so the cache cannot be used to
     # search without limit; it skips only the daily-cap bump and the billed upstream call.
     key = _cache_key(query)
     cached = FLIGHTS_CACHE.get(key)
     if cached is not None:
+        _emf("CacheHits")
         return _response(event, 200, {**cached, "tflId": tfl_id})
     _enforce_daily_caps(event)
     status, body = _get("/api/v3/search/?" + query + "&tfl_id=" + tfl_id)
@@ -694,13 +728,6 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     FLIGHTS_CACHE.put(key, reply)
     return _response(event, 200, {**reply, "tflId": tfl_id})
 # ---- /travel/click (deep-link click beacon) --------------------------------------------
-def _emf(metric: str, value: float = 1) -> None:
-    """One CloudWatch embedded-metric line on stdout (namespace WECARE/Travel, no dimensions)."""
-    print(json.dumps({
-        "_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
-            "Namespace": "WECARE/Travel", "Dimensions": [[]], "Metrics": [{"Name": metric, "Unit": "Count"}]}]},
-        metric: value,
-    }), flush=True)
 def _click(event: Dict[str, Any]) -> Dict[str, Any]:
     raw = event.get("body") or ""
     if event.get("isBase64Encoded"):
@@ -741,6 +768,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or ""
     if method == "OPTIONS":
         return _response(event, 200, {})
+    _route["name"] = path.rsplit("/travel/", 1)[-1][:40] if "/travel/" in path else ""
     try:
         if method == "POST" and path.endswith("/travel/click"):
             if not _origin_allowed(event):
@@ -763,11 +791,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     except BadRequest as exc:
         return _response(event, 400, {"error": str(exc)})
     except SpendCapExceeded as exc:
+        _emf("CapHits")
         response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return response
     except RateLimited as exc:
+        _emf("RateLimited")
         response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
