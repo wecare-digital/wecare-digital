@@ -90,6 +90,28 @@ class CheckReleaseTests(unittest.TestCase):
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_release(COMMIT, read=reader(runs=runs))
 
+    def test_cancelled_run_superseded_by_later_success_is_ignored(self):
+        runs = [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z"),
+                check_run(id=2, started_at="2026-12-19T13:21:27Z")]
+        self.assertEqual(gate.check_release(COMMIT, read=reader(runs=runs))["checkRunId"], 2)
+
+    def test_cancelled_run_without_later_success_still_blocks(self):
+        for runs in (
+            [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z")],
+            [check_run(id=1, started_at="2026-12-19T13:19:05Z"),
+             check_run(id=2, conclusion="cancelled", started_at="2026-12-19T13:21:27Z")],
+            [check_run(id=1, conclusion="cancelled", started_at="2026-12-19T13:19:05Z"),
+             check_run(id=2, status="in_progress", conclusion=None, started_at="2026-12-19T13:21:27Z")],
+        ):
+            with self.assertRaises((gate.ReleaseGateError, gate.PendingEvidenceError)):
+                gate.check_release(COMMIT, read=reader(runs=runs))
+
+    def test_failure_is_never_superseded_by_a_later_success(self):
+        runs = [check_run(id=1, conclusion="failure", started_at="2026-12-19T13:19:05Z"),
+                check_run(id=2, started_at="2026-12-19T13:21:27Z")]
+        with self.assertRaises(gate.ReleaseGateError):
+            gate.check_release(COMMIT, read=reader(runs=runs))
+
     def test_stale_or_unmerged_commits_block(self):
         cases = {
             "direct push, no PR": [],
