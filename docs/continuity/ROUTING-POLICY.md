@@ -43,3 +43,9 @@ The [16-loop execution register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-exe
 4. Verify WWW Home forwarding and canonical short-link behavior with a small smoke check, not a historical URL crawl.
 
 Keep historical audit records as evidence, not instructions to revive old routes.
+
+## WS migration candidate following PR #3728
+
+Use /ws as the staff entry point for new work. Staff can open full panels from Settings under /ws/operations. The authenticated shell resolves group membership before mounting a page. Partner sessions redirect to /ws/account with a fallback link. Staff retain self-view access under PR #3732. Unknown roles receive a denial with sign-out. Server and tenant checks remain mandatory. Preserve /workspace during acceptance, including its installed manifest ID. The candidate changes only the manifest start URL.
+
+Use [the route ledger](../../architecture/ws-migration.md) for navigation query vectors, acceptance and rollback. Run node scripts/test_ws_migration.mjs --export after the full build and python3 scripts/test_ws_partner_routes.py offline. Do not retire the legacy panel source files, change callback destinations or claim role parity based on these checks.
