@@ -10,6 +10,8 @@ import InboxView from '../../../components/ws/inbox/InboxView';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { canUseFullWsEditor, shouldShowFullWsEditor } from '../../../lib/wsInboxEditorMode';
 
+import {shouldShowWsTasks} from '../../../lib/wsTaskView';
+const Tasks = dynamic(() => import('../../workspace/task'), {ssr:false});
 const FullInbox = dynamic(() => import('../../workspace/engage/inbox'), { ssr: false });
 
 interface PageProps { signOut?: () => void; user?: any; }
@@ -20,6 +22,7 @@ const WsInbox: React.FC<PageProps> = ({ signOut, user }) => {
   const canUseEditor = canUseFullWsEditor(role, loading);
   // A rich-editor session starts with a deliberate recipient selection. Exact
   // contact links never silently fall back to a different editor or recipient.
+  const showTasks = shouldShowWsTasks(role, loading, router.isReady, router.query);
   const showEditor = shouldShowFullWsEditor(role, loading, router.isReady, router.query);
 
   return (
@@ -27,10 +30,11 @@ const WsInbox: React.FC<PageProps> = ({ signOut, user }) => {
       <SEO title="Inbox" description="WECARE workspace inbox." noindex />
       <WsShell active="inbox" user={user} signOut={signOut}>
         {canUseEditor && <nav aria-label="Inbox mode" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBlockEnd: 16 }}>
-          <Link href="/ws/inbox" aria-current={!showEditor ? 'page' : undefined}>Conversations</Link>
+          <Link href="/ws/inbox" aria-current={!showEditor && !showTasks ? 'page' : undefined}>Conversations</Link>
           <Link href="/ws/inbox?editor=full" aria-current={showEditor ? 'page' : undefined}>Full message editor</Link>
+          <Link href="/ws/inbox?view=tasks" aria-current={showTasks ? 'page' : undefined}>Tasks</Link>
         </nav>}
-        {showEditor ? <FullInbox user={user} embedded channel="whatsapp" /> : <InboxView />}
+        {showTasks ? <Tasks wsMode /> : showEditor ? <FullInbox user={user} embedded channel="whatsapp" /> : <InboxView />}
       </WsShell>
     </>
   );

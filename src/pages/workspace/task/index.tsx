@@ -30,6 +30,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import {wsInboxContactPath} from '../../../lib/wsContactRoute';
 import SEO from '../../../components/SEO';
 import Button from '../../../components/ui/Button';
 import Select, { type SelectOption } from '../../../components/ui/Select';
@@ -42,7 +43,7 @@ import Table from '../../../components/ui/Table';
    to its widest option, and an assignee name is as wide as the longest person. */
 const ASSIGNEE_SELECT_STYLE: React.CSSProperties = { width: 220 };
 
-interface PageProps { signOut?: () => void; user?: any; }
+interface PageProps { signOut?: () => void; user?: any; wsMode?: boolean; }
 
 type Status = 'open' | 'pending' | 'resolved';
 
@@ -60,7 +61,7 @@ const STATUS_PAINT: Record<Status, { bg: string; fg: string }> = {
 
 const UNASSIGNED = '__unassigned__';
 
-const TasksPage: React.FC<PageProps> = () => {
+const TasksPage: React.FC<PageProps> = ({wsMode=false}) => {
   const { toast, feedback } = useInlineNotice();
   const [ rows, setRows ] = useState<api.ConversationMeta[]>( [] );
   const [ names, setNames ] = useState<Record<string, string>>( {} );
@@ -147,6 +148,10 @@ const TasksPage: React.FC<PageProps> = () => {
   }, [ savingId, toast ] );
 
   const label = ( id: string ) => names[ id ] || id;
+  const conversationLink = (id: string, className: string) => {
+    const href = wsMode ? wsInboxContactPath(id) : `/workspace/engage/inbox?contact=${encodeURIComponent(id)}`;
+    return href ? <Link href={href} className={className}>{label(id)}</Link> : <span className={className}>{label(id)}</span>;
+  };
   const when = ( ts?: number ) => ts
     ? new Date( ts ).toLocaleDateString( 'en-IN', {
       day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' } )
@@ -155,11 +160,11 @@ const TasksPage: React.FC<PageProps> = () => {
   return (
     <>
       { feedback }
-      <SEO
+      {!wsMode && <SEO
         title="Tasks"
         description="The team work queue: conversations by status and assignee."
         noindex
-      />
+      /> }
       <div className="tk-page">
         <div className="tk-inner">
           <header className="tk-head">
@@ -219,8 +224,7 @@ const TasksPage: React.FC<PageProps> = () => {
               : 'Nothing matches these filters.' }
             columns={ [
               { key: 'conversation', header: 'Conversation', render: ( r: any ) => (
-                <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
-                  className="tk-link">{ label( r.conversationId ) }</Link>
+                conversationLink(r.conversationId, 'tk-link')
               ) },
               { key: 'status', header: 'Status', render: ( r: any ) => { const paint = STATUS_PAINT[ r.status as keyof typeof STATUS_PAINT ] || STATUS_PAINT.open; return <span className="tk-badge" style={ { background: paint.bg, color: paint.fg } }>{ r.status }</span>; } },
               { key: 'assignee', header: 'Assignee', render: ( r: any ) => <span className="tk-who">{ r.assignee?.trim() || <span className="tk-muted">Unassigned</span> }</span> },
@@ -257,8 +261,7 @@ const TasksPage: React.FC<PageProps> = () => {
               return (
                 <article className="tk-mobile-card" key={ `mobile-${r.conversationId}` }>
                   <div className="tk-mobile-card-head">
-                    <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
-                      className="tk-mobile-title">{ label( r.conversationId ) }</Link>
+                    {conversationLink(r.conversationId, 'tk-mobile-title')}
                     <span className="tk-badge" style={ { background: paint.bg, color: paint.fg } }>
                       { r.status }
                     </span>
