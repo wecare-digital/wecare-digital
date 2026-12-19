@@ -124,7 +124,7 @@ export default function SubmitRequestForm ( {
   const canPay = Boolean( price && noteValid && existingValid && pickupValid && !starting && !waiting && !received && !quoteUnavailable );
   const draft = !received && !starting && !waiting;
   const title = received ? ( isPickup ? 'Pickup request received' : isAmendment ? 'Amendment received' : 'Request received' )
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? ( windowExpired ? 'Payment window expired' : 'Confirming payment' ) : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Verifying payment' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -139,7 +139,7 @@ export default function SubmitRequestForm ( {
   };
 
   return (
-    <section className="sr-form unified-checkout-container public-auth-task-container" data-public-task-frame={ starting || saving || recoveryBusy || (pending && !windowExpired && !onCheckPayment) ? 'checking' : 'idle' } aria-labelledby={ id + '-heading' }>
+    <section className="sr-form unified-checkout-container public-auth-task-container" data-public-task-frame={ starting || saving || recoveryBusy || pending ? 'checking' : 'idle' } aria-labelledby={ id + '-heading' }>
       <div className="sr-mark" aria-hidden="true">
         <svg className={ FILLED_NAV_ICON_LABELS.has( config.title ) ? 'sr-service-icon sr-service-icon-fill' : 'sr-service-icon' }
           viewBox={ navIconViewBox( config.title ) } aria-hidden="true" focusable="false">
@@ -207,7 +207,7 @@ export default function SubmitRequestForm ( {
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
             : 'Request expired.' }</p> }
       </> }
-      { pending && <p className="sr-copy">{ windowExpired ? 'Payment failed. No request is created until payment is verified. We are checking the original payment automatically.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p> }
+      { pending && <p className="sr-copy">Please do not pay again.</p> }
       { saving && <p className="sr-copy" role="status">Payment received. We are saving your request. Do not pay again.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
@@ -225,9 +225,7 @@ export default function SubmitRequestForm ( {
         </>
           : starting ? <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" loading={ true } disabled>Preparing payment…</Button>
             : waiting ? <>
-                { pending && resumeAvailable && onResume && <Button type="button" className="sr-action auth-action" variant="secondary" disabled={ recoveryBusy } onClick={ onResume }>{ recoveryBusy ? 'Checking existing payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
-                { onCheckPayment && <Button type="button" className="sr-action auth-action" variant="secondary" disabled={ recoveryBusy } onClick={ onCheckPayment }>Check payment status</Button> }
-                <Button type="button" className="sr-action auth-action" variant="ghost" data-public-action-kind="quiet" onClick={ onDone }>Back to orders</Button>
+                <Button type="button" className="sr-action auth-action" variant="ghost" data-public-action-kind="quiet" onClick={ onDone }>Done</Button>
               </>
               : <>
                 { quoteUnavailable ? <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onReview }>Try again</Button>

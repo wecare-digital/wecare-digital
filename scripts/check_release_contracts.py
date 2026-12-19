@@ -13,6 +13,7 @@ CHECKS = (
     "check_home_fallback.cjs",
     "check_public_sitemap_policy.mjs",
     "check_action_ui_contracts.cjs",
+    "check_payment_no_manual_recovery.cjs",
     "check_contextual_feedback.cjs",
     "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",

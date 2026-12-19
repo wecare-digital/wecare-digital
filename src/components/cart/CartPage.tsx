@@ -41,7 +41,7 @@ import { SERVICE_PRODUCT_IDS, SERVICE_CHOICES } from '../../config/services';
 import type { CartItem, CheckoutLineItem } from '../../lib/cart';
 import type { ShopProduct } from '../../content/shop';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
-import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY, resolveCheckoutRoute } from '../../lib/checkoutRoute';
+import { checkoutStatusHref, validCheckoutAttemptId, CHECKOUT_RECOVERY, CHECKOUT_NOTICE_KEY, resolveCheckoutRoute } from '../../lib/checkoutRoute';
 // The WhatsApp catalogue hand-off. The page owns WHEN to claim; the module owns HOW, so the
 // request shape has one definition. See `src/lib/whatsappBasket.ts`.
 import {
@@ -52,7 +52,8 @@ import { CONTRIBUTION_CHOICES, CONTRIBUTION_PRODUCT_ID } from '../../config/cont
 import { SUBSCRIBE_PRODUCT_ID, SUBSCRIBE_SKU, SUBSCRIBE_VERSION, SUBSCRIBE_APPROVED_TOTAL_PAISE } from '../../config/subscribe';
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { colors } from '../../lib/design-tokens';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
+import { formatPaiseINR } from '../../lib/money';
 import { CustomCheckoutModal, customCheckoutSelected } from '../../lib/razorpayCustomCheckout';
 /**
  * THE OPAQUE SQUARE MARK, and it has to be that one. Razorpay composites this logo onto its own
@@ -1167,10 +1168,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         expireOnPaymentFailure( razorpay, () => {
           if ( railTerminalRef.current ) return;
           failedWindow = true;
-          rememberFailedPaymentWindow( attemptId );
           modalOpenRef.current = false;
           setModalOpen( false );
-          setNotice( { kind: 'error', message: 'Payment window expired. Checking the original payment.' } );
           goToCheckoutStatus( attemptId, reviewedBasket );
         } );
         setPendingAttempt( { id: attemptId, basket: reviewedBasket } );
@@ -1917,6 +1916,32 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   }, [] );
 
   const isEmpty = ready && !cartUnavailable && !contributionSelectionError && items.length === 0;
+  // A closed or failed provider window never needs a manual check: the attempt is read automatically.
+  useEffect( () => {
+    if ( pendingAttempt && !modalOpen && !railTerminal ) goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket );
+  }, [ pendingAttempt, modalOpen, railTerminal ] );
+  // The status screen leaves this one-shot hint only after the server confirmed retry is safe.
+  useEffect( () => {
+    try {
+      const hint = window.sessionStorage.getItem( CHECKOUT_NOTICE_KEY );
+      if ( hint ) { window.sessionStorage.removeItem( CHECKOUT_NOTICE_KEY ); setNotice( { kind: 'quiet', message: hint } ); }
+    } catch { /* Presentation only. */ }
+  }, [] );
+  // An empty basket with an unfinished payment on the account is routed to its automatic verification.
+  useEffect( () => {
+    if ( !isEmpty ) return undefined;
+    const session = getSession();
+    if ( !session ) return undefined;
+    const controller = new AbortController();
+    void fetch( ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status', {
+      method: 'POST', cache: 'no-store', signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
+      body: JSON.stringify( { action: 'active-checkout' } ),
+    } ).then( r => r.ok ? r.json() : null ).then( data => {
+      if ( data && data.state === 'active' ) void Router.replace( CHECKOUT_RECOVERY, undefined, { shallow: true } );
+    } ).catch( () => undefined );
+    return () => controller.abort();
+  }, [ isEmpty ] );
   const hasContribution = items.some( isContributionItem );
   const contributionOnly = items.length === 1 && hasContribution;
   const contributionNeedsReview = hasContribution && ( !contributionOnly || items[0].quantity !== 1 );
@@ -2012,7 +2037,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           {isEmpty && (
             <div className="cart-empty">
               <p className="cart-body">Your cart is empty.</p>
-              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href="/shop/">Shop</Link><Link className="cart-auth-action" data-wc-action="secondary" href="/checkout/?active=1">Payment status</Link></div>
+              <div className="cart-actions"><Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href="/shop/">Shop</Link></div>
               { basketClaimLine }
             </div>
           )}
@@ -2262,8 +2287,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
               ) }
               { ( railTerminal || ( !editorActive && ( quoteReady || checkingSavedDetails || busy || modalOpen || pendingAttempt ) ) ) && <div className="cart-actions" role="group" aria-label="Payment">
                 { railTerminal
-                  ? <Link className="cart-auth-action cart-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href="/orders/">Orders</Link>
+                  ? <p className="cart-status" role="status" aria-live="polite">Verifying payment. Please do not pay again.</p>
                   : <>
+                    <Link className="cart-auth-action" data-wc-action="secondary" href="/shop/">Cancel</Link>
                     <Button
                       className="cart-auth-action cart-auth-primary cart-pay-website" variant="primary"
                       ref={ checkoutButton }
@@ -2272,14 +2298,11 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                       disabled={ busy || modalOpen || !quoteReady || Boolean( pendingAttempt ) }
                       loading={ busy || modalOpen || checkingSavedDetails }
                     >
-                      { pendingAttempt ? 'Confirming payment' : checkingSavedDetails ? 'Checking details…' : modalOpen ? 'Payment window open' : busy ? 'Checking payment…' : paymentBlocked ? 'Try again' : 'Checkout' }
+                      { pendingAttempt ? 'Confirming payment' : checkingSavedDetails ? 'Checking details…' : modalOpen ? 'Payment window open' : busy ? 'Checking payment…' : paymentBlocked ? 'Try again' : quote ? `Pay ${ formatPaiseINR( quote.charges.totalPaise, quote.currency ) }` : 'Pay' }
                     </Button>
                     <p className="cart-legal-line" data-checkout-legal-line="">By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>{ LEGAL_DOCUMENTS.terms.label }</a> and <a href={ LEGAL_DOCUMENTS.privacy.href }>{ LEGAL_DOCUMENTS.privacy.label }</a>.</p>
                   </> }
               </div> }
-              { pendingAttempt && !modalOpen && !railTerminal && (
-                <div className="cart-actions"><Button className="cart-auth-action" variant="secondary" type="button" disabled={ busy } onClick={ () => goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket ) }>Check payment status</Button></div>
-              ) }
               </div>
               </div>
             </>

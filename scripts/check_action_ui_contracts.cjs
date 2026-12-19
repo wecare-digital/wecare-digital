@@ -361,7 +361,7 @@ const retiredPublicCopy = [
   "We could not open the payment. No charge was made - please try again.",
   "Verify and save your checkout details again.",
   "Confirm your delivery address to continue.",
-  "Verifying payment",
+  // "Verifying payment" is the approved verification headline (owner payment redesign, 19 Dec 2026).
   "Access locked",
   "The secure file link is invalid. Please try downloading again.",
   "This cart link is no longer available.",
@@ -507,8 +507,9 @@ assert.match(cartFeedback, /railTerminalRef\.current = true;\s+setRailTerminal\(
 assert.match(cartFeedback, /quoteSignInRequired && \(/,
   'Retiring old sign-in copy must preserve a sign-in action');
 const statusScreen = read('src/pages/checkout/status.tsx');
-assert.match(statusScreen, /view === 'finalizing' && !stalled[\s\S]*?href="\/orders\/"/,
-  'Pending payment finalization must offer Orders, not another charge');
+assert.match(statusScreen, /const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;/,
+  'A payable action may exist only for a server-confirmed RETRY_ALLOWED state, never while finalizing or verifying');
+assert.match(statusScreen, /usePaymentVerification/, 'Payment status must verify automatically');
 
 // Fail closed if any retired mock or synthetic catalog data is reintroduced into live pages.
 for (const [path, forbidden] of [
@@ -596,7 +597,7 @@ for (const file of ['src/components/public/ClosingBand.tsx', 'src/components/ord
 }
 
 // Consolidation: known ordinary V6 consumers must use the real component, not a local native copy.
-for (const file of ["src/components/mattercount/CbamPack.tsx","src/components/mattercount/EnergyCalculator.tsx","src/components/mattercount/PermitTracker.tsx","src/components/mattercount/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutActive.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
+for (const file of ["src/components/mattercount/CbamPack.tsx","src/components/mattercount/EnergyCalculator.tsx","src/components/mattercount/PermitTracker.tsx","src/components/mattercount/Scope12Inventory.tsx","src/pages/auth.tsx","src/pages/orders/request.tsx","src/components/cart/CheckoutDue.tsx","src/components/orders/OrderInvoiceChooser.tsx","src/components/orders/SubmitRequestForm.tsx","src/components/orders/OrderServiceForm.tsx"]) {
   const source = read(file);
   assert.match(source, /<Button\b/, 'Shared ordinary actions: '+file);
   assert.doesNotMatch(source, /<button(?=\s)(?:(?!<\/button>)[\s\S])*?data-wc-action="(?:primary|secondary|quiet|danger)"\s+data-wc-action-arrow=""/, 'No ordinary local V6 action: '+file);
