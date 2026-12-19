@@ -10,6 +10,7 @@ import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
+import PlanTripCard from './flight/PlanTripCard';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -392,6 +393,7 @@ export default function FlightSearch() {
             ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <PlanTripCard />
         </div>
       </div> }
       <style jsx>{`

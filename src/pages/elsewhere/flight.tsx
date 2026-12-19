@@ -1,5 +1,6 @@
 import React from 'react';
 import FlightSearch from '../../components/FlightSearch';
+import { PLAN_TRIP_ANCHOR } from '../../components/flight/PlanTripCard';
 import ProductBuyBox from '../../components/ProductBuyBox';
 import ProductPage from '../../components/ProductPage';
 import { breadcrumbTrail } from '../../content/breadcrumbTrails';
@@ -13,7 +14,7 @@ const FlightPage: React.FC = () => (
     afterHero={ <FlightSearch /> }
     wideAfterHero
     hideExplainer
-    belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
+    belowCta={ <div id={ PLAN_TRIP_ANCHOR }><ProductBuyBox slug={ child.product.slug } /></div> }
     crumbs={ breadcrumbTrail( '/elsewhere/flight' ) }
   />
 );
