@@ -63,6 +63,13 @@ class DeployTravelShareTest(unittest.TestCase):
         self.assertIn("no AWS call is made", result.stdout)
         self.assertNotIn("AWS CALL", result.stdout + result.stderr)
 
+    def test_dry_run_redacts_template_name(self):
+        output = io.StringIO()
+        with mock.patch.dict(os.environ, {"TRAVEL_SHARE_TEMPLATE": "private_template_name"}), redirect_stdout(output):
+            d.print_plan(None)
+        self.assertNotIn("private_template_name", output.getvalue())
+        self.assertIn("TRAVEL_SHARE_TEMPLATE", output.getvalue())
+
     def test_rollback_is_documented_in_the_script(self):
         text = (ROOT / "scripts/deploy_travel_share.py").read_text()
         for needle in ("--disable", "update-alias", "--dry-run", "rollback"):
