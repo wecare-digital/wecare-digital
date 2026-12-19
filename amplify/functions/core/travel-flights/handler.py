@@ -16,6 +16,7 @@ Only handler.py is packaged, so HTTP goes through urllib from the standard libra
 import hashlib
 import json
 import logging
+from collections import OrderedDict
 import os
 import re
 import time
@@ -140,6 +141,38 @@ def _int(params: Dict[str, str], name: str, default: int, low: int, high: int) -
     return int(raw)
 
 
+# ---- short in-memory caches (per container, never persisted) ---------------------------
+# Owner rule: prices are not written to DynamoDB or anywhere persistent. These dicts live only
+# in one warm Lambda container and vanish with it.
+class _TTLCache:
+    """Small LRU with a fixed TTL. Not thread-safe; a Lambda container runs one request at a time."""
+    def __init__(self, ttl_seconds: float, max_entries: int) -> None:
+        self.ttl = ttl_seconds
+        self.max_entries = max_entries
+        self._items: "OrderedDict[str, Tuple[float, Any]]" = OrderedDict()
+    def get(self, key: str) -> Any:
+        item = self._items.get(key)
+        if item is None:
+            return None
+        stored_at, value = item
+        if time.time() - stored_at >= self.ttl:
+            del self._items[key]
+            return None
+        self._items.move_to_end(key)
+        return value
+    def put(self, key: str, value: Any) -> None:
+        self._items[key] = (time.time(), value)
+        self._items.move_to_end(key)
+        while len(self._items) > self.max_entries:
+            self._items.popitem(last=False)
+    def __len__(self) -> int:
+        return len(self._items)
+FLIGHTS_CACHE = _TTLCache(60, 200)
+PLACES_CACHE = _TTLCache(24 * 60 * 60, 2000)
+def _cache_key(query: str) -> str:
+    """The upstream query, parameters sorted, without tfl_id (a per-search id, not a filter)."""
+    parts = [p for p in query.split("&") if p and not p.startswith("tfl_id=")]
+    return "&".join(sorted(parts))
 # ---- /travel/places -------------------------------------------------------------------
 
 def _places(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,6 +190,10 @@ def _places(event: Dict[str, Any]) -> Dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z]{2}", country):
             raise BadRequest("countryCode must be 2 letters")
         query += f"&countryCode={country}"
+    key = _cache_key(query)
+    cached = PLACES_CACHE.get(key)
+    if cached is not None:
+        return _response(event, 200, {"places": cached}, cache="public, max-age=300")
     status, body = _get("/v1/reference-data/locations?" + query)
     if status != 200:
         logger.warning("places upstream status=%s", status)
@@ -173,6 +210,7 @@ def _places(event: Dict[str, Any]) -> Dict[str, Any]:
             "cityName": address.get("cityName"),
             "countryName": address.get("countryName"),
         })
+    PLACES_CACHE.put(key, places)
     return _response(event, 200, {"places": places}, cache="public, max-age=300")
 
 
@@ -542,8 +580,15 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     query = _flight_query(_query(event))
     _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
+    # A hit still counted against the burst window above, so the cache cannot be used to
+    # search without limit; it skips only the daily-cap bump and the billed upstream call.
+    key = _cache_key(query)
+    cached = FLIGHTS_CACHE.get(key)
+    if cached is not None:
+        return _response(event, 200, cached)
     _enforce_daily_caps(event)
     status, body = _get("/api/v3/search/?" + query)
+    fetched_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if status == 429:
         busy = _response(event, 429, {"error": "busy"})
         busy["headers"]["Retry-After"] = "5"
@@ -561,14 +606,17 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
     results, found = _trim_results(body.get("results", []))
-    return _response(event, 200, {
+    reply = {
         "results": results,
         "counts": {"shown": len(results), "total": found},  # kept: FlightSearch reads this
         "shown": len(results),
         "total": found,
         "airlines": _airline_names(results),
         "errors": body.get("errors", {}),
-    })
+        "fetchedAt": fetched_at,
+    }
+    FLIGHTS_CACHE.put(key, reply)
+    return _response(event, 200, reply)
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
