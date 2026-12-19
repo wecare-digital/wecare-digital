@@ -565,3 +565,52 @@ Local only, no AWS writes. `WEBSITE_CUSTOM_CHECKOUT_ENABLED` unchanged, Magic Ch
 | Admin fields intentionally not framed | ACCEPTED (by design) | Search boxes using the shared search skin (`Search.tsx`, `WsShell.tsx`, `PublicDesignReference.tsx` search), inline table-cell editors (customers list, Cost rates, connected-accounts top-up), repeated template button rows with `aria-label`, chat composers marked `data-ui-raw` (inbox), the lime specimen mock-ups in `DesignReference.tsx`, and the public-form samples in `PublicDesignReference.tsx` that use `data-public-form-field`. |
 | Gates | VERIFIED_PASS | `npm run typecheck` clean; `npm run lint` 220 warnings (cap 224); `check_release_contracts.py` no failures; `pytest tests/python` and `pytest scripts/test_*.py` pass; `npm run qa:public-design` pass on the committed tree; `npm run build` pass with no generated diff. |
 | Not done | UNVERIFIED / NOT RUN | Persisted `pay-click` row in the live table (needs a real paid journey or owner-approved read). Native device and WebView checks. |
+
+
+## 24. Final integration, cleanup, AWS read-only audit and gates, 19 Dec 2026 ~09:45-10:05 UTC
+Branch `final/engineering-continuation`, rebased on `origin/wecare.digital` `f8c867eac` (#3710). No push, deploy or AWS write was made. Numbering note: upstream already used sections 20 and 21 (#3710 and earlier), so the branch sections written in parallel were renumbered 22 (re-baseline, 22.6 Kiro repair verification) and 23 (checkout, legal acceptance, forms). Their content is unchanged. Where section 22 and 23 text says "section 20" or "section 21" it refers to the content now numbered 22 and 23.
+
+### 24.1 Integrated gates on the final branch (Node v24.24.0, `wc-venv`)
+| Command | Exit | Result |
+| --- | --- | --- |
+| `npm ci` | 0 | |
+| `npm run typecheck` | 0 | |
+| `npm run lint` | 0 | 0 errors, 220 warnings, cap 224 unchanged |
+| `npm run build` | 0 | no generated-file diff in `git status` |
+| `python3 scripts/check_release_contracts.py` | 0 | `failures: []` |
+| `pytest tests/python` | 0 | all pass |
+| `pytest scripts/test_*.py` | 0 | all pass on this Linux sandbox. The two macOS-only failures recorded in section 21 (BSD `wc` padding, bash 3.2) do not occur here. |
+| `npm run qa:public-design` | 0 | Playwright, Chromium and axe from `/projects/sandbox/qa-tools`, linked into `node_modules` for the run and removed afterwards. Covers phone, fold, tablet, desktop, 4k, rtl and forced-colors viewports. Evidence directory is in `/tmp` and not persisted. |
+| Native device and WebView tests | NOT RUN | No device. |
+| Signed-in checkout and paid journey in a browser | NOT RUN | No QA credentials, no paid order. `verify_payment_status_behaviour.mjs` (34/34) and `verify_custom_checkout_adapter.mjs` (24/24) from section 23 were run before the rebase onto `f8c867eac`, not re-run on the final head. |
+| Live Kiro conflict repair in this session | BLOCKED | No `KIRO_API_KEY`. Earlier live evidence (PR #3698/#3696, #3646) stands. Owner key needed. |
+
+### 24.2 Cleanup
+`git ls-files`: 1,937 tracked files. `scripts/audit_script_references.cjs` exit 0, listing 20 zero-reference non-operational scripts as human-review. `knip@6.56.2` reports 184 unused files and `depcheck@1.4.7` reports three unused dependencies (`@capacitor/android`, `@capacitor/haptics`, `@capacitor/ios`, all consumed by the native projects). Within `src/`, knip flags `CheckoutRequest.tsx`, `NanoClimateSessionAlerts.tsx`, `Pager.tsx`, `PillButton.tsx`, `SettingsGear.tsx`, `ActionNotificationProvider.tsx`, `useCustomerMenuQuickSend.ts`, `customerMenuNotices.ts` and `orderPage.ts`. Every one is still read by a contract or check script (for example `check_action_ui_contracts.cjs`, `check_contextual_feedback.cjs`, `checkout_release_check.py` for `orderPage.ts`), and `packages/config/vendorVersions.ts` is used by `scripts/check-versions.ts`. Nothing was deleted: no item had zero references plus no contract, legal, financial, security, deployment or rollback value. This matches `CLEANUP-STATUS.md` passes 5 to 7. No new plan or runbook document was added.
+
+### 24.3 AWS read-only audit (account 775261844268, us-east-1)
+| Area | Verdict | Evidence |
+| --- | --- | --- |
+| Travel alerts discrepancy | DISCREPANCY, AWAITING OWNER CONFIRMATION | Re-verified at ~09:55 UTC. `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` and `-run` have LastModified 09:10:01Z to 09:10:27Z and `TRAVEL_ALERTS_ENABLED=true`. EventBridge `wecare-travel-alerts-daily` is ENABLED, `cron(30 3 * * ? *)`. Six `/travel/alerts*` routes (`POST /travel/alerts`, `GET /travel/alerts/status`, `GET` and `POST /travel/alerts/confirm`, `GET` and `POST /travel/alerts/unsubscribe`) point at the unaliased functions. Lambda metrics for the week: subscribe 7, confirm 2, unsubscribe 1, run 1 invocations, 0 errors. This contradicts the earlier "nothing deployed" claim. Not changed, owner to confirm under the deployment lock. |
+| New table PITR | FINDING | `stack-wecare-digital-TravelAlerts` has PITR DISABLED. The other 80 of 81 DynamoDB tables have PITR ENABLED. Enabling it is AWAITING AUTHORIZATION. |
+| Lambda, 12 to 19 Dec | VERIFIED | 80 functions. Errors 0 on every function that had invocations except `wecare-release-automation-trigger` (474 invocations, 28 errors, 2 throttles, memory 128 MB, timeout 60 s): FINDING, cause not investigated. `wecare-email-verification`, `wecare-checkout`, `wecare-customer-invoice`, `wecare-invoice-engine` and `wecare-service-requests` show no metric datapoints in the window. Large volumes: `wecare-blog-public` 551,516, `wecare-whatsapp-business-api` 7,367, `wecare-razorpay-webhook` 2,178, `wecare-scheduled-messages` 2,152, all 0 errors, 0 throttles. |
+| Webhook delivery | VERIFIED for Lambda side | Razorpay webhook Lambda 2,178 invocations, 0 errors. WhatsApp business API Lambda 7,367 invocations, 0 errors. Provider-side delivery dashboards were not read. |
+| API Gateway `zllr9lrg7j` | FINDING (known design) | Authorizers: `mattercount-customer-jwt`, `workspace-mcp-staff` (both JWT). Of 373 routes, 1 has JWT and 372 have NONE, so authentication is enforced inside the Lambdas. Stage `prod` default throttling 100 rps, burst 200, detailed metrics off. |
+| S3 | VERIFIED | Three buckets (`cdk-hnb659fds-assets-...`, `wecare-digital-get`, `wecare-digital-mta-sts`): encryption on (KMS, AES256, AES256), all four public-access-block settings true, lifecycle rules 2, 8 and 1. |
+| AWS Backup | PARTIAL | 1 backup plan exists. Coverage per table was not mapped in this pass. |
+| IAM Access Analyzer | PARTIAL | Analyzer `wecare.digital` ACTIVE. Findings were not listed in this pass. |
+| Security Hub | NOT ENABLED | Account is not subscribed to Security Hub CSPM. Enabling is AWAITING AUTHORIZATION and has a cost. |
+| Cost Explorer, 1 to 19 Dec vs 12 Nov to 30 Nov (same 19 days) | BLOCKED (retryable) | `GetCostAndUsage`, `GetCostForecast` and `ListExports` all returned rate-limit errors after repeated tries with back-off. No figure is invented. The requested method stays: gross `UnblendedCost` excluding record types Credit and Refund, credits and refunds queried separately, forecast separate. |
+| Budgets | VERIFIED (unchanged) | `wecare-all-services-before-credits` actual $243.07, forecast $310.70. `wecare-monthly-gross` actual $120.49, forecast $194.57. These are budget figures, not the Cost Explorer comparison. |
+| Realized savings | None claimed | No cost change was made in this pass. Estimated opportunities remain those in `FINOPS-20261215.md`, unvalidated. |
+| Billing export | UNVERIFIED | The export list call was rate limited. |
+
+### 24.4 Write actions AWAITING AUTHORIZATION
+1. Decide whether the live travel alerts stack stays (owner), and if not, disable the `wecare-travel-alerts-daily` rule.
+2. Enable PITR on `stack-wecare-digital-TravelAlerts`.
+3. Alias the four travel alerts functions to `live` and repoint the integrations, if the stack stays.
+4. Investigate `wecare-release-automation-trigger` errors (read-only first: CloudWatch Logs).
+5. A15 to A19 from earlier sections (unchanged, still under the deployment lock).
+
+### 24.5 Branches (local, nothing pushed)
+`final/engineering-continuation` contains the Kiro harness tests, the checkout and legal acceptance work and the register sections above. Source branches `chore/register-rebaseline-20261219`, `fix/kiro-repair-live-verification` and `fix/checkout-forms-final` are fully included by cherry-pick. `preserve/travel-pr6-dates` is preserved and deliberately not merged (alternative 11 month window design).
