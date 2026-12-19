@@ -69,6 +69,7 @@ CHECKS = (
     "check_flight_merchant_errors.mjs",
     "check_flight_nearest.mjs",
     "check_flight_ask.mjs",
+    "check_flight_alerts.mjs",
     "check_production_data_safety.cjs",
     "check_whatsapp_typing_contract.cjs",
     "check_payflow_release_safety.cjs",
