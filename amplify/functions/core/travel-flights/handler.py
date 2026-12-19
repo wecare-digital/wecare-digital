@@ -593,6 +593,64 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
     except Exception as exc:  # noqa: BLE001
         logger.error('{"event":"travel_flights_cap_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
+# ---- /travel/nearest-airports ---------------------------------------------------------
+COORD = re.compile(r"^-?[0-9]{1,3}(\.[0-9]{1,10})?$")
+NEAREST_RADIUS_KM = 100  # never 0: radius=0 returns no airports
+def _coordinate(params: Dict[str, str], name: str, limit: float) -> float:
+    raw = params.get(name, "")
+    if not COORD.match(raw):
+        raise BadRequest(f"{name} must be a decimal number")
+    value = float(raw)
+    if not math.isfinite(value) or not -limit <= value <= limit:
+        raise BadRequest(f"{name} must be between {-limit:g} and {limit:g}")
+    return value
+def _enforce_nearest_cap(event: Dict[str, Any]) -> None:
+    """Daily per-IP cap on the nearest-airports lookup (fail closed), separate from flights."""
+    if not _cap_enforced():
+        return
+    cap = _cap("TRAVEL_NEAREST_DAILY_IP_CAP", 50)
+    now = int(time.time())
+    day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y%m%d")
+    try:
+        count = _bump(f"travel-nearest:ip:{_source_ip(event)}:{day}", now)
+    except Exception as exc:  # noqa: BLE001
+        logger.error('{"event":"travel_nearest_cap_unavailable","error_type":"%s"}', type(exc).__name__)
+        raise SpendCapUnavailable() from None
+    if count > cap:
+        raise SpendCapExceeded(86400 - (now % 86400))
+def _nearest_airports(event: Dict[str, Any]) -> Dict[str, Any]:
+    params = _query(event)
+    lat = _coordinate(params, "lat", 90)
+    lon = _coordinate(params, "lon", 180)
+    _enforce_ip_rate_limit(event, "travel-nearest")
+    _enforce_nearest_cap(event)
+    # Parameters exactly as the nearest-airports skill documents. Coordinates are never logged.
+    query = (f"latitude={lat:.6f}&longitude={lon:.6f}&radius={NEAREST_RADIUS_KM}"
+             "&sort=distance&page%5Blimit%5D=5")
+    status, body = _get("/v1/reference-data/locations/airports?" + query)
+    if status == 429:
+        busy = _response(event, 429, {"error": "busy"})
+        busy["headers"]["Retry-After"] = "5"
+        busy["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return busy
+    if status != 200:
+        logger.warning("nearest upstream status=%s", status)
+        return _response(event, 502, {"error": "nearest_unavailable"})
+    airports = []
+    for item in body.get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        address = item.get("address") or {}
+        distance = item.get("distance") or {}
+        airports.append({
+            "id": item.get("id"),
+            "iataCode": item.get("iataCode"),
+            "name": item.get("name"),
+            "cityName": address.get("cityName"),
+            "countryName": address.get("countryName"),
+            "distanceKm": distance.get("value") if distance.get("unit", "KM") == "KM" else None,
+        })
+    return _response(event, 200, {"airports": airports})
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     params = _query(event)
     query = _flight_query(params)
@@ -696,6 +754,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 logger.warning("travel refused: origin not allowed")
                 return _response(event, 403, {"error": "Not allowed from this origin"})
             return _places(event) if path.endswith("/places") else _flights(event)
+        if path.endswith("/travel/nearest-airports"):
+            if not _origin_allowed(event):
+                logger.warning("travel refused: origin not allowed")
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            return _nearest_airports(event)
         return _response(event, 404, {"error": "Not found"})
     except BadRequest as exc:
         return _response(event, 400, {"error": str(exc)})
