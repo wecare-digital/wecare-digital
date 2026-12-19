@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Deterministic guards for the Auto-merge conflict-repair job (stdlib only).
+
+The semantic merge is done by an approved coding agent inside .github/workflows/auto-merge.yml.
+This script decides whether the agent may run, bounds retries, and verifies the agent's output.
+It never talks to GitHub and never needs credentials.
+
+  plan    --pr N --comments FILE   read unmerged paths from `git diff --name-only --diff-filter=U`,
+                                   print JSON {fingerprint, files, attempts, action, reason}
+  verify  --files-json FILE        check the working tree after the agent ran; exit 1 on failure
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+
+MAX_ATTEMPTS = 3
+MARKER = "<!-- auto-repair:"
+# Financial, security, identity, infrastructure and dependency paths are never repaired by an agent.
+ESCALATE = re.compile(
+    r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
+    r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
+    r"|^scripts/(check_|auto_release|provision_|recover_)"
+    r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy",
+    re.I)
+MARKER_RE = re.compile(r"^(<<<<<<< |=======$|>>>>>>> )", re.M)
+
+
+def sh(*args):
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+
+
+def fingerprint(pr, files):
+    return hashlib.sha256((str(pr) + "|" + "|".join(sorted(files))).encode()).hexdigest()[:16]
+
+
+def count_attempts(comments, fp):
+    return sum(1 for body in comments if f"{MARKER}{fp} " in body or f"{MARKER}{fp}-->" in body)
+
+
+def decide(pr, files, comments):
+    fp = fingerprint(pr, files)
+    attempts = count_attempts(comments, fp)
+    if not files:
+        return dict(fingerprint=fp, files=files, attempts=attempts, action="none", reason="no conflicts")
+    risky = [f for f in files if ESCALATE.search(f)]
+    if risky:
+        return dict(fingerprint=fp, files=files, attempts=attempts, action="escalate",
+                    reason="protected paths need a person: " + ", ".join(risky[:10]))
+    if attempts >= MAX_ATTEMPTS:
+        return dict(fingerprint=fp, files=files, attempts=attempts, action="escalate",
+                    reason=f"{attempts} corrective attempts already made for this conflict")
+    return dict(fingerprint=fp, files=files, attempts=attempts, action="repair", reason="eligible")
+
+
+def unmerged():
+    return [l for l in sh("git", "diff", "--name-only", "--diff-filter=U").splitlines() if l]
+
+
+def verify(allowed):
+    """The agent may only edit the conflicted files, and must leave no conflict markers."""
+    allowed = set(allowed)
+    problems = []
+    changed = set(sh("git", "diff", "--name-only").splitlines())  # worktree vs index
+    changed |= set(sh("git", "ls-files", "--others", "--exclude-standard").splitlines())
+    for f in sorted(changed - allowed):
+        problems.append(f"edited a file outside the conflict set: {f}")
+    for f in sorted(allowed):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                text = fh.read()
+        except (OSError, UnicodeDecodeError) as exc:
+            problems.append(f"{f}: unreadable ({exc})")
+            continue
+        if MARKER_RE.search(text):
+            problems.append(f"{f}: conflict markers remain")
+    return problems
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan")
+    p.add_argument("--pr", required=True)
+    p.add_argument("--comments", required=True, help="JSON list of comment bodies")
+    v = sub.add_parser("verify")
+    v.add_argument("--files-json", required=True)
+    a = ap.parse_args()
+    if a.cmd == "plan":
+        with open(a.comments) as fh:
+            comments = json.load(fh)
+        print(json.dumps(decide(a.pr, unmerged(), comments)))
+        return 0
+    with open(a.files_json) as fh:
+        problems = verify(json.load(fh))
+    for line in problems:
+        print("VERIFY FAILED:", line, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

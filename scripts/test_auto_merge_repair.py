@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Tests for scripts/auto_merge_repair.py using throwaway git repositories; no network."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import auto_merge_repair as r
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+
+
+class DecideTest(unittest.TestCase):
+    def test_no_conflicts(self):
+        self.assertEqual(r.decide(1, [], [])["action"], "none")
+
+    def test_ordinary_files_repair(self):
+        d = r.decide(1, ["src/components/Foo.tsx", "docs/a.md"], [])
+        self.assertEqual(d["action"], "repair")
+
+    def test_protected_paths_escalate(self):
+        for f in ["amplify/functions/ecommerce/checkout/handler.py", "src/lib/paymentState.ts",
+                  ".github/workflows/ci.yml", "package-lock.json", "scripts/check_ci_minimal.cjs",
+                  "src/lib/razorpayWebhook.ts", "src/pages/checkout/status.tsx", "amplify.yml"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "escalate", f)
+
+    def test_attempt_budget_is_per_fingerprint(self):
+        files = ["src/a.ts"]
+        fp = r.fingerprint(7, files)
+        marks = [f"x {r.MARKER}{fp} attempt=1-->"] * 3
+        self.assertEqual(r.decide(7, files, marks)["action"], "escalate")
+        self.assertEqual(r.decide(7, files, marks[:2])["action"], "repair")
+        other = [f"x {r.MARKER}{r.fingerprint(7, ['src/b.ts'])} attempt=1-->"] * 3
+        self.assertEqual(r.decide(7, files, other)["action"], "repair")
+
+    def test_fingerprint_ignores_order_but_not_pr(self):
+        self.assertEqual(r.fingerprint(1, ["b", "a"]), r.fingerprint(1, ["a", "b"]))
+        self.assertNotEqual(r.fingerprint(1, ["a"]), r.fingerprint(2, ["a"]))
+
+
+class VerifyTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.d = self.tmp.name
+        self.old = os.getcwd()
+        git(self.d, "init", "-q", "-b", "main")
+        git(self.d, "config", "user.email", "t@t")
+        git(self.d, "config", "user.name", "t")
+        open(os.path.join(self.d, "a.txt"), "w").write("base\n")
+        open(os.path.join(self.d, "b.txt"), "w").write("keep\n")
+        git(self.d, "add", ".")
+        git(self.d, "commit", "-qm", "base")
+        git(self.d, "checkout", "-qb", "pr")
+        open(os.path.join(self.d, "a.txt"), "w").write("pr side\n")
+        git(self.d, "commit", "-qam", "pr")
+        git(self.d, "checkout", "-q", "main")
+        open(os.path.join(self.d, "a.txt"), "w").write("main side\n")
+        git(self.d, "commit", "-qam", "main")
+        git(self.d, "checkout", "-q", "pr")
+        subprocess.run(["git", "merge", "--no-commit", "main"], cwd=self.d, capture_output=True)
+        os.chdir(self.d)
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.tmp.cleanup()
+
+    def test_conflict_is_detected_and_markers_fail(self):
+        self.assertEqual(r.unmerged(), ["a.txt"])
+        self.assertTrue(any("conflict markers" in p for p in r.verify(["a.txt"])))
+
+    def test_clean_resolution_passes(self):
+        open("a.txt", "w").write("pr side and main side\n")
+        self.assertEqual(r.verify(["a.txt"]), [])
+
+    def test_edit_outside_conflict_set_fails(self):
+        open("a.txt", "w").write("resolved\n")
+        open("b.txt", "w").write("tampered\n")
+        self.assertTrue(any("b.txt" in p for p in r.verify(["a.txt"])))
+
+    def test_new_untracked_file_fails(self):
+        open("a.txt", "w").write("resolved\n")
+        open("evil.sh", "w").write("x\n")
+        self.assertTrue(any("evil.sh" in p for p in r.verify(["a.txt"])))
+
+
+if __name__ == "__main__":
+    unittest.main()
