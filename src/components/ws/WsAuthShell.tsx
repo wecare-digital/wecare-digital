@@ -9,11 +9,12 @@
  * continues rendering through its existing WsShell.
  */
 import type React from 'react';
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Button from '../ui/Button';
 import { useUserRole } from '../../hooks/useUserRole';
-import { getWsStaffAccess, LEGACY_PARTNER_ACCOUNT_PATH } from '../../lib/wsStaffAccess';
+import { getWsRouteAccess, PARTNER_WS_HOME } from '../../lib/wsStaffAccess';
 import '../../lib/amplifyConfig';
 import { Authenticator, ThemeProvider, type Theme, useAuthenticator } from '@aws-amplify/ui-react';
 import Header from '../Header';
@@ -105,15 +106,21 @@ const WsAuthGate: React.FC<{ children: React.ReactNode }> = ( { children } ) => 
 
 // Resolve the Cognito role before invoking the protected route renderer. Never
 // mount staff navigation, data loaders or widgets for Partner/unknown sessions.
-// The legacy tenant-scoped route remains the compatibility destination until
-// its replacement has passed positive and negative tenant acceptance.
+// Partners may render only the canonical tenant-scoped account. The legacy
+// route remains available for rollback until tenant acceptance is verified.
 function WsStaffAccessGate({ render, signOut }: {
   render: () => React.ReactNode;
   signOut: () => void;
 }) {
   const { role, loading } = useUserRole();
-  const access = getWsStaffAccess(role, loading);
-  if (access === 'staff') return <>{render()}</>;
+  const router = useRouter();
+  const access = getWsRouteAccess(role, loading, router.pathname);
+  useEffect(() => {
+    if (router.isReady && access === 'partner-redirect') {
+      void router.replace(PARTNER_WS_HOME).catch(() => { /* keep the explicit account link available */ });
+    }
+  }, [access, router]);
+  if (access === 'staff' || access === 'partner') return <>{render()}</>;
 
   return (
     <main className="wsauth-shell ws-notion-auth" aria-label="Workspace access">
@@ -121,11 +128,11 @@ function WsStaffAccessGate({ render, signOut }: {
       <div className="wsauth-login-main">
         <div className="wsauth-form">
           {access === 'loading' ? <p role="status">Checking workspace access…</p> :
-            access === 'partner' ? (
+            access === 'partner-redirect' ? (
               <>
                 <h1>Partner account</h1>
                 <p>Open your own WhatsApp account. Staff workspace tools are restricted.</p>
-                <Link href={LEGACY_PARTNER_ACCOUNT_PATH}>Open my account</Link>
+                <Link href={PARTNER_WS_HOME}>Open my account</Link>
               </>
             ) : <p role="alert">Staff access could not be verified. Sign out and try again, or contact your administrator.</p>}
           <Button variant="secondary" onClick={signOut}>Sign out</Button>

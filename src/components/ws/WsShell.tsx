@@ -16,7 +16,8 @@
  */
 import React, { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/router';
-import { useUserRole, PARTNER_WS_HOME } from '../../hooks/useUserRole';
+import { useUserRole } from '../../hooks/useUserRole';
+import { getWsRouteAccess, PARTNER_WS_HOME } from '../../lib/wsStaffAccess';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import Link from 'next/link';
@@ -153,17 +154,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
   /* Deny by default. Staff-wide content mounts only for a resolved staff role; a Partner is sent to
      their own tenant-scoped account and an unknown identity sees nothing. This is a UX guard: every
      API still enforces authorization server-side. */
-  const isStaff = role === 'Admin' || role === 'Operator' || role === 'Viewer';
-  const isPartner = role === 'Partner';
-  const gate: 'checking' | 'staff' | 'partner' | 'partner-redirect' | 'denied' =
-    roleLoading ? 'checking'
-      : isStaff ? 'staff'
-        : isPartner ? ( active === 'account' ? 'partner' : 'partner-redirect' )
-          : 'denied';
+  const gate = getWsRouteAccess(role, roleLoading, router.pathname);
   useEffect( () => {
-    if ( gate === 'partner-redirect' ) void router.replace( PARTNER_WS_HOME );
+    if ( router.isReady && gate === 'partner-redirect' ) void router.replace( PARTNER_WS_HOME ).catch(() => { /* account link remains available */ });
   }, [ gate, router ] );
-  const navItems = isPartner ? PARTNER_NAV_ITEMS : NAV_ITEMS;
+  const navItems = gate === 'staff' ? NAV_ITEMS : gate === 'partner' || gate === 'partner-redirect' ? PARTNER_NAV_ITEMS : [];
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarCollapsed, getServerSidebarCollapsed);
   const [navQuery, setNavQuery] = useState('');
   /* Local section finder only: never imply this queries customer messages,
@@ -186,7 +181,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
       <aside id="ws-sidebar" className="ws-sidebar" aria-label="Workspace sidebar">
         <div className="ws-sidebar-brand">
           <Link
-            href="/ws"
+            href={ gate === 'partner' || gate === 'partner-redirect' ? PARTNER_WS_HOME : '/ws' }
             className="ws-brand-side"
             aria-label="WECARE.DIGITAL workspace home"
             title={ collapsed ? 'WECARE.DIGITAL — Home' : undefined }
@@ -279,9 +274,9 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
       {/* Only business-page content remains on the right; no extra header/footer. */}
       <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
         <div className="ws-content"><ActionFeedbackSlot />
-          { gate === 'checking' && <p role="status">Checking access…</p> }
+          { gate === 'loading' && <p role="status">Checking access…</p> }
           { gate === 'denied' && <p role="alert">Access restricted. This workspace is for WECARE.DIGITAL staff and partner accounts.</p> }
-          { gate === 'partner-redirect' && <p role="status">Opening your account…</p> }
+          { gate === 'partner-redirect' && <p role="status">Opening your account… <Link href={PARTNER_WS_HOME}>Open my account</Link></p> }
           { ( gate === 'staff' || gate === 'partner' ) && children }
         </div>
       </main>

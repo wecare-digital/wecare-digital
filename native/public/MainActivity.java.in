@@ -27,6 +27,7 @@ public final class MainActivity extends Activity {
   private boolean publicPath(Uri u) {
     String p = u.getPath();
     return p != null && !p.equals("/workspace") && !p.startsWith("/workspace/")
+      && !p.equals("/ws") && !p.startsWith("/ws/")
       && !p.equals("/admin") && !p.startsWith("/admin/");
   }
   @Override public void onCreate(Bundle state) {

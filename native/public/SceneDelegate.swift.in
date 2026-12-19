@@ -12,6 +12,7 @@ final class PublicOriginController: UIViewController, WKNavigationDelegate {
           && (url.port ?? 443) == (origin.port ?? 443)
           && url.user == nil && url.password == nil
           && p != "/workspace" && !p.hasPrefix("/workspace/")
+          && p != "/ws" && !p.hasPrefix("/ws/")
           && p != "/admin" && !p.hasPrefix("/admin/")
     }
     override func viewDidLoad() {

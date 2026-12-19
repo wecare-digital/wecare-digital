@@ -11,12 +11,14 @@ import React from 'react';
 import SEO from '../../components/SEO';
 import WsShell from '../../components/ws/WsShell';
 import MyAccount from '../../components/workspace/whatsapp/my-account';
+import Button from '../../components/ui/Button';
 export default function WsAccount( { signOut, user }: { signOut?: () => void; user?: unknown } ) {
   return (
     <>
       <SEO title="My account" description="Your WECARE.DIGITAL partner account." noindex />
       <WsShell active="account" user={ user } signOut={ signOut }>
         <MyAccount embedded />
+        <Button variant="secondary" onClick={() => signOut?.()} disabled={!signOut}>Sign out</Button>
       </WsShell>
     </>
   );
