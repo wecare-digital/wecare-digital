@@ -82,3 +82,38 @@ def test_rate_limit_beyond_budget_fails_closed():
         raise gate.RateLimitedError(500)
     with pytest.raises(gate.RateLimitedError):
         gate.wait_for_release(COMMIT, 10, read=read, sleep=lambda s: None)
+
+
+@pytest.mark.parametrize("case", ["replaced", "newer_cancel", "failure", "missing", "foreign",
+                                  "pending", "other_branch", "truncated", "other_head", "other_workflow", "wrong_path", "limited"])
+def test_only_superseded_ci_cancellation_can_be_ignored(case):
+    branch = "fix/example"
+    pull = pr(head={"sha": HEAD, "ref": branch, "repo": {"full_name": gate.REPO}})
+    first = "failure" if case == "failure" else "cancelled"
+    checks = [run(id=12, check_suite={"id": 102}),
+              run(id=11, conclusion=first, check_suite={"id": 101})]
+    common = dict(path=".github/workflows/ci.yml", event="pull_request", head_sha=HEAD, head_branch=branch, workflow_id=9,
+                  head_repository={"full_name": gate.REPO}, status="completed")
+    old = dict(common, check_suite_id=101, run_number=1, conclusion=first)
+    new = dict(common, check_suite_id=102, run_number=2, conclusion="success")
+    old.update({"wrong_path": {"path": ".github/workflows/other.yml"},
+                "newer_cancel": {"run_number": 3}, "foreign": {"head_repository": {}},
+                "other_branch": {"head_branch": "elsewhere"}, "other_head": {"head_sha": "d" * 40},
+                "other_workflow": {"workflow_id": 8}}.get(case, {}))
+    if case == "pending":
+        new["status"] = "in_progress"
+
+    def read(path, base):
+        if path.startswith("/actions/runs?"):
+            if case == "limited":
+                raise gate.RateLimitedError()
+            return {"workflow_runs": [new] if case == "missing" else [new, old], "total_count": 2}
+        if "/pulls" in path:
+            return [pull]
+        return {"check_runs": checks, "total_count": 3 if case == "truncated" else 2}
+
+    if case == "replaced":
+        assert gate.check_release(COMMIT, read=read)["checkRunId"] == 12
+    else:
+        with pytest.raises(gate.ReleaseGateError):
+            gate.check_release(COMMIT, read=read)
