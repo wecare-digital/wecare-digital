@@ -261,3 +261,16 @@ Failed builds a7adfb38 and c2c9e7e8:
 - Sticky `rc=1` (`amplify/infra/release-automation.json` buildspec): round 1 failure set `rc=1` and later successful rounds never cleared it, so c2c9e7e8 ended FAILED although rounds 2 and 3 released cleanly. Each round now sets `rc` from its own result; a newer exact commit that releases cleanly carries every older change, and the last round decides the build status. A failed final round, or a repeat of the same commit after a failure, still fails the build. The CloudFormation stack needs an owner-approved update to apply the new buildspec.
 
 Tests: `scripts/test_release_package_scope.py` (closure rules, payment group whole, unrelated edit changes no non-payment package, shared edit still fans out, every package still validates, buildspec loop exit codes run in bash). All fail when the two source changes are reverted.
+
+## 16. Security, FinOps and repair audit (branch `chore/security-finops-audit`, base `origin/wecare.digital` 54bbe16d2)
+
+Read-only AWS (account 775261844268). Full detail: `docs/audit/2026-12-security-finops-repair-audit.md`; root key plan: `docs/runbooks/ROOT-ACCESS-KEY-RETIREMENT.md`.
+
+| Sub-priority | Status | Evidence |
+| --- | --- | --- |
+| P1 root access key | VERIFIED dependency; retirement NEEDS-OWNER-ACTION | Credential report: key active, last used 2026-12-19 via `aws-mcp`. CloudTrail: 310 root-key events in 3 days including Lambda deploy calls |
+| P1 IAM users and MFA | VERIFIED; NEEDS-OWNER-ACTION | 4 users: `wecare-admin` admin key idle 72 days, `wecare-user` dormant admin, `wecare-xacct-reader` empty, `asterisk-ivr-service` key 65 days. Root MFA on |
+| P1 secrets | VERIFIED inventory; rotation NEEDS-OWNER-ACTION | 20 active in us-east-1 (plus 1 scheduled for deletion), 0 rotation enabled, 3 with exposure tags. `scripts/secrets_rotation_report.py` added |
+| P4 FinOps | PARTIAL; Cost Explorer BLOCKED (retryable) | Budgets $243.07 and $120.49 actual. 51 CodeBuild builds on 18 Dec. All 93 log groups have retention |
+| P5 repair | VERIFIED; gap FIXED | PR #3615 comments show plan, marker, isolated agent, CI, closed unmerged. `ESCALATE` widened for supply-chain and infra files, tests added |
+| P5 hygiene | VERIFIED listing; NEEDS-OWNER-ACTION | Two merged autopilot branches deletable on approval; 102 zero-reference scripts listed, none deleted |
