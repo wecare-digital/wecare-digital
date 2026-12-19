@@ -14,7 +14,7 @@ Meta is the authority on whether a template is APPROVED. This module is the auth
 template each business step uses and what components that step must supply. Senders still prove
 approval with a live readback before a money-path send; nothing here can enable a send on its own.
 
-The WABA1 live set has 15 approved `en` templates as of 2026-11-01. The retired Vault offer has no current Meta approval.
+The WABA1 live set has 16 approved `en` templates (15 as of 2026-11-01, plus the flight search summary). The retired Vault offer has no current Meta approval.
 `scripts/check_whatsapp_template_payloads_live.py` builds each send with
 the production code and checks it against these live definitions:
 
@@ -128,6 +128,10 @@ REQUEST_PICKUP_FLOW = Template(name="pickup_request_flow", language="en", catego
 TRACK_SHIPPING_FLOW = Template(name="track_ship_flow", language="en", category="UTILITY",
                                header="image", buttons=("flow",))
 
+#: "Send these results to WhatsApp" (`core/travel-share`). Body: route, dates, travellers, cabin.
+#: Sent by an internal invoke of the business API to the visitor's own verified number.
+FLIGHT_SEARCH_SUMMARY = Template(name="wecare_flight_search_summary_v1", language="en",
+                                 category="UTILITY", buttons=("url",))
 SERVICE_FLOW_TEMPLATES: Mapping[str, Template] = {
     "SUBMIT_REQUEST": SUBMIT_REQUEST_FLOW,
     "REQUEST_AMENDMENT": REQUEST_AMENDMENT_FLOW,
@@ -139,7 +143,7 @@ SERVICE_FLOW_TEMPLATES: Mapping[str, Template] = {
 ALL: Tuple[Template, ...] = (
     PAY, INVOICE, ORDER_STATUS, OTP, LEAVE_REVIEW, REFERRAL, DOWNLOAD, LOCATION_PIN, PDF_DOWNLOAD, PROFILE_DETAILS,
     SUBMIT_REQUEST_FLOW, REQUEST_AMENDMENT_FLOW, DROP_DOCS_FLOW, REQUEST_PICKUP_FLOW,
-    TRACK_SHIPPING_FLOW,
+    TRACK_SHIPPING_FLOW, FLIGHT_SEARCH_SUMMARY,
 )
 
 #: Meta-approved WABA1 / en template-version IDs, verified 2026-10-30. These
@@ -161,6 +165,7 @@ APPROVED_TEMPLATE_IDS: Mapping[str, str] = {
     "wecare_default_invoice_image_template": "1782246473079550",
     "wecare_order_status_v3": "1754227779211208",
     "wecare_otp": "1292079089453029",
+    "wecare_flight_search_summary_v1": "1642790467072674",
 }
 
 
