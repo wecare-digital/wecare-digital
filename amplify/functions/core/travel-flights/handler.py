@@ -37,6 +37,7 @@ ALLOWED_ORIGINS = {
     o.strip() for o in os.environ.get("TRAVEL_ALLOWED_ORIGINS", "https://wecare.digital").split(",") if o.strip()
 }
 
+MAX_OFFERS_DEFAULT, MAX_OFFERS_LOW, MAX_OFFERS_HIGH = 150, 10, 500
 secrets_client = boto3.client("secretsmanager", region_name=REGION)
 _key_cache: Dict[str, Any] = {"key": ""}
 
@@ -255,6 +256,45 @@ def _flight_query(params: Dict[str, str]) -> str:
     return "&".join(parts)
 
 
+def _max_offers() -> int:
+    """Offers returned to the browser; env TRAVEL_MAX_OFFERS, clamped to 10..500, default 150."""
+    try:
+        value = int(os.environ.get("TRAVEL_MAX_OFFERS", MAX_OFFERS_DEFAULT))
+    except (TypeError, ValueError):
+        return MAX_OFFERS_DEFAULT
+    return max(MAX_OFFERS_LOW, min(MAX_OFFERS_HIGH, value))
+def _pick(source: Any, keys: Tuple[str, ...]) -> Dict[str, Any]:
+    source = source if isinstance(source, dict) else {}
+    return {k: source[k] for k in keys if k in source and source[k] is not None}
+def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
+    out = _pick(flight, (
+        "marketing_airline", "operating_airline", "operating_airline_type", "flight_number",
+        "departs_at", "arrives_at", "duration",
+    ))
+    for side in ("origin", "destination"):
+        if isinstance(flight.get(side), dict):
+            out[side] = _pick(flight[side], ("airport", "terminal"))
+    infos = flight.get("booking_infos")
+    if isinstance(infos, list):
+        out["booking_infos"] = [_pick(info, ("travel_class",)) for info in infos]
+    return out
+def _project_offer(offer: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep only what src/components/FlightSearch.tsx reads, in the shape the API returns."""
+    out: Dict[str, Any] = _pick(offer, ("merchant", "deep_link"))
+    out["bounds"] = [
+        {**_pick(bound, ("duration",)),
+         "flights": [_project_flight(f) for f in bound.get("flights") or [] if isinstance(f, dict)]}
+        for bound in offer.get("bounds") or [] if isinstance(bound, dict)
+    ]
+    fare = offer.get("fare") if isinstance(offer.get("fare"), dict) else {}
+    projected_fare = _pick(fare, ("currency",))
+    if isinstance(fare.get("itinerary_price"), dict):
+        projected_fare["itinerary_price"] = _pick(fare["itinerary_price"], ("total_fare", "tax"))
+    out["fare"] = projected_fare
+    return out
+def _total_fare(offer: Dict[str, Any]) -> float:
+    value = ((offer.get("fare") or {}).get("itinerary_price") or {}).get("total_fare")
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else float("inf")
 def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
     codes = set()
     for result in results:
@@ -370,11 +410,15 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
         if status == 400 and detail:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
-    results = body.get("results", [])
+    raw = [r for r in body.get("results", []) if isinstance(r, dict)]
+    projected = [_project_offer(r) for r in raw]
+    projected.sort(key=_total_fare)  # stable: ties keep upstream order; unpriced offers last
+    shown = projected[:_max_offers()]
     return _response(event, 200, {
-        "results": results,
-        "airlines": _airline_names(results),
+        "results": shown,
+        "airlines": _airline_names(shown),
         "errors": body.get("errors", {}),
+        "counts": {"total": len(projected), "shown": len(shown)},
     })
 
 

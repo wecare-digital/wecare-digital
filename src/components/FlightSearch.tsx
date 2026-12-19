@@ -112,6 +112,11 @@ function PlaceField( { label, value, onPick }: { label: string; value: Place | n
   );
 }
 
+function validCounts( c: unknown ): SearchReply[ 'counts' ] {
+  const o = c as { total?: unknown; shown?: unknown } | null;
+  return o && Number.isFinite( o.total ) && Number.isFinite( o.shown ) ? { total: o.total as number, shown: o.shown as number } : undefined;
+}
+
 function OfferCard( { offer, airlines }: { offer: Offer; airlines: Record<string, string> } ) {
   const name = ( c?: string ) => ( c && airlines[ c.toUpperCase() ] ) || c || '';
   return (
@@ -226,7 +231,7 @@ export default function FlightSearch() {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
       if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
-      setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {} } ); setState( 'done' );
+      setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts: validCounts( body.counts ) } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Flight search is unavailable. Try again.' );
@@ -312,6 +317,7 @@ export default function FlightSearch() {
         { state === 'error' && <p role="alert">{ message }</p> }
         { state === 'done' && priced.length === 0 && <p>No flights found for this search. Try other dates or airports.</p> }
         { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers</p> }
+        { state === 'done' && priced.length > 0 && reply?.counts && reply.counts.shown < reply.counts.total && <p>Showing { reply.counts.shown } of { reply.counts.total } offers</p> }
       </div>
       { state === 'done' && priced.length > 0 && <div className="flight-body">
         <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ setFilters } resultCount={ offers.length } />
