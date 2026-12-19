@@ -20,6 +20,8 @@ from collections import OrderedDict
 import os
 import re
 import time
+import math
+import uuid
 import datetime as dt
 import ipaddress
 import urllib.error
@@ -52,6 +54,9 @@ DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 CURRENCY = re.compile(r"^[A-Za-z]{3}$")
 LOCALE = re.compile(r"^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8}){0,3}$")
 MERCHANT = re.compile(r"^[A-Z0-9]{2,3}$")
+TFL_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+LANDING_PAGES = {"passenger_details", "search_results", "home_page"}
+CLICK_MAX_BODY_BYTES = 1024
 CLASSES = {"FIRST", "BUSINESS", "ECONOMY", "PREMIUM_ECONOMY"}
 KEYWORD_ALLOWED = re.compile(r"[^A-Za-z0-9 '\"()/:.\-]")
 
@@ -83,7 +88,7 @@ def _response(event: Dict[str, Any], status: int, body: Any, cache: str = "no-st
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": _cors_origin(event),
             "Access-Control-Allow-Headers": "Content-Type, X-Wecare-Client",
-            "Access-Control-Allow-Methods": "GET,OPTIONS",
+            "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
             "Vary": "Origin",
             "Cache-Control": cache,
         },
@@ -296,7 +301,17 @@ def _flight_query(params: Dict[str, str]) -> str:
             parts.append(f"{name}={','.join(codes)}")
     if params.get("platform") in ("mobile", "web"):
         parts.append(f"platform={params['platform']}")
+    landing = os.environ.get("TRAVEL_LANDING_PAGE", "search_results").strip()
+    parts.append(f"preferred_landing_page={landing if landing in LANDING_PAGES else 'search_results'}")
     return "&".join(parts)
+def _tfl_id(params: Dict[str, str]) -> str:
+    """The caller's search id, or a fresh uuid4 when none was sent."""
+    value = params.get("tfl_id", "")
+    if not value:
+        return str(uuid.uuid4())
+    if not TFL_ID.match(value):
+        raise BadRequest("invalid tfl_id")
+    return value
 
 
 def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
@@ -533,20 +548,21 @@ def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
         ReturnValues="UPDATED_NEW",
     )
     return int(resp["Attributes"]["messageCount"]["N"])
-def _enforce_ip_rate_limit(event: Dict[str, Any]) -> None:
+def _enforce_ip_rate_limit(event: Dict[str, Any], scope: str = "travel-flights",
+                           limit_env: str = "TRAVEL_IP_PER_MINUTE", default_limit: int = 10) -> None:
     """Per-IP fixed one-minute window on the billed route, so one client cannot use up the API Gateway
     throttle (a global backstop) for everyone. Fail closed like the daily caps. A fixed window allows up
     to twice the limit across a minute boundary; that is accepted for a counter this cheap.
     """
     if not _cap_enforced():
         return
-    limit = _cap("TRAVEL_IP_PER_MINUTE", 10)
+    limit = _cap(limit_env, default_limit)
     now = int(time.time())
     # Key is hashed so the table holds no addresses; the window index is part of the key and
     # the row expires on its own, so only UpdateItem is needed (pattern of otp_throttle.py).
     digest = hashlib.sha256(_source_ip(event).encode("utf-8")).hexdigest()[:32]
     try:
-        count = _bump(f"travel-flights:ipmin:{digest}:{now // 60}", now, 600)
+        count = _bump(f"{scope}:ipmin:{digest}:{now // 60}", now, 600)
     except Exception as exc:  # noqa: BLE001
         logger.error('{"event":"travel_flights_rate_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
@@ -578,16 +594,18 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
         logger.error('{"event":"travel_flights_cap_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
-    query = _flight_query(_query(event))
+    params = _query(event)
+    query = _flight_query(params)
+    tfl_id = _tfl_id(params)
     _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
     # A hit still counted against the burst window above, so the cache cannot be used to
     # search without limit; it skips only the daily-cap bump and the billed upstream call.
     key = _cache_key(query)
     cached = FLIGHTS_CACHE.get(key)
     if cached is not None:
-        return _response(event, 200, cached)
+        return _response(event, 200, {**cached, "tflId": tfl_id})
     _enforce_daily_caps(event)
-    status, body = _get("/api/v3/search/?" + query)
+    status, body = _get("/api/v3/search/?" + query + "&tfl_id=" + tfl_id)
     fetched_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if status == 429:
         busy = _response(event, 429, {"error": "busy"})
@@ -616,7 +634,48 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
         "fetchedAt": fetched_at,
     }
     FLIGHTS_CACHE.put(key, reply)
-    return _response(event, 200, reply)
+    return _response(event, 200, {**reply, "tflId": tfl_id})
+# ---- /travel/click (deep-link click beacon) --------------------------------------------
+def _emf(metric: str, value: float = 1) -> None:
+    """One CloudWatch embedded-metric line on stdout (namespace WECARE/Travel, no dimensions)."""
+    print(json.dumps({
+        "_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
+            "Namespace": "WECARE/Travel", "Dimensions": [[]], "Metrics": [{"Name": metric, "Unit": "Count"}]}]},
+        metric: value,
+    }), flush=True)
+def _click(event: Dict[str, Any]) -> Dict[str, Any]:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        import base64
+        try:
+            raw = base64.b64decode(raw, validate=True).decode("utf-8")
+        except Exception:
+            raise BadRequest("invalid body")
+    if len(raw.encode("utf-8")) > CLICK_MAX_BODY_BYTES:
+        return _response(event, 413, {"error": "body_too_large"})
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise BadRequest("body must be JSON")
+    if not isinstance(data, dict):
+        raise BadRequest("body must be a JSON object")
+    tfl_id, merchant, price, currency = (data.get(k) for k in ("tflId", "merchant", "price", "currency"))
+    if not isinstance(tfl_id, str) or not TFL_ID.match(tfl_id):
+        raise BadRequest("invalid tflId")
+    if not isinstance(merchant, str) or not MERCHANT.match(merchant):
+        raise BadRequest("invalid merchant")
+    if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price < 0:
+        raise BadRequest("invalid price")
+    if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
+        raise BadRequest("invalid currency")
+    _enforce_ip_rate_limit(event, "travel-click", "TRAVEL_CLICKS_PER_MINUTE", 60)
+    # No IP, user agent or other personal data: only the search id and the offer clicked.
+    logger.info(json.dumps({"event": "travel_deeplink_click", "tflId": tfl_id, "merchant": merchant,
+                            "price": price, "currency": currency}))
+    _emf("DeepLinkClicks")
+    response = _response(event, 204, {})
+    response["body"] = ""
+    return response
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
@@ -625,6 +684,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     if method == "OPTIONS":
         return _response(event, 200, {})
     try:
+        if method == "POST" and path.endswith("/travel/click"):
+            if not _origin_allowed(event):
+                logger.warning("travel refused: origin not allowed")
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            return _click(event)
         if method != "GET":
             return _response(event, 404, {"error": "Not found"})
         if path.endswith("/travel/places") or path.endswith("/travel/flights"):

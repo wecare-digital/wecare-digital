@@ -52,7 +52,7 @@ def test_thousand_offers_stay_under_a_megabyte_with_envelope(mod, monkeypatch):
     assert reply["statusCode"] == 200
     assert len(reply["body"].encode()) < 1_000_000
     body = json.loads(reply["body"])
-    assert set(body) == {"results", "airlines", "errors", "shown", "total", "counts", "fetchedAt"}
+    assert set(body) == {"results", "airlines", "errors", "shown", "total", "counts", "fetchedAt", "tflId"}
     assert body["shown"] == 150 and body["total"] == 1003
     assert body["counts"] == {"shown": 150, "total": 1003}
     assert body["airlines"] == {"BA": "British Airways"}
