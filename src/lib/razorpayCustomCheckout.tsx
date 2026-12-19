@@ -22,7 +22,7 @@ import { Capacitor } from '@capacitor/core';
 import { colors } from './design-tokens';
 import Button from '../components/ui/Button';
 import IconButton from '../components/ui/IconButton';
-import { loadRazorpaySdk, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
+import { loadRazorpaySdk, swapRazorpayGlobal, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
 
 const CUSTOM_SDK = 'https://checkout.razorpay.com/v1/razorpay.js';
 const READY_TIMEOUT_MS = 5000;
@@ -52,7 +52,7 @@ export function loadRazorpayCustomSdk (): Promise<CustomCtor | null> {
   if ( typeof window === 'undefined' ) return Promise.resolve( null );
   if ( customCtor ) return Promise.resolve( customCtor );
   if ( customPromise ) return customPromise;
-  customPromise = new Promise<CustomCtor | null>( resolve => {
+  customPromise = swapRazorpayGlobal( () => new Promise<CustomCtor | null>( resolve => {
     const previous = window.Razorpay;
     const hadPrevious = 'Razorpay' in window;
     const script = document.createElement( 'script' );
@@ -79,14 +79,18 @@ export function loadRazorpayCustomSdk (): Promise<CustomCtor | null> {
     script.src = CUSTOM_SDK;
     script.async = true;
     try { document.head.appendChild( script ); } catch { finish( null ); }
-  } ).then( ctor => { customPromise = null; return ctor; } );
+  } ) ).then( ctor => { customPromise = null; return ctor; } );
   return customPromise;
 }
 
 function isMobile (): boolean {
   try {
-    return /Android|iPhone|iPad|iPod/i.test( navigator.userAgent )
-      || window.matchMedia( '(pointer: coarse)' ).matches;
+    // Phones and tablets only. A touchscreen laptop is a desktop: it gets the QR flow.
+    const hint = ( navigator as { userAgentData?: { mobile?: boolean } } ).userAgentData?.mobile;
+    if ( hint === true ) return true;
+    if ( /Android|iPhone|iPad|iPod/i.test( navigator.userAgent ) ) return true;
+    // iPadOS reports a Macintosh user agent.
+    return /Macintosh/.test( navigator.userAgent ) && navigator.maxTouchPoints > 1;
   } catch { return false; }
 }
 
@@ -231,7 +235,8 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
 
   useEffect( () => {
     let alive = true;
-    const fallback = window.setTimeout( () => { if ( alive && !rzpRef.current?.methods ) settle( onUseStandard ); }, READY_TIMEOUT_MS );
+    let ready = false;
+    const fallback = window.setTimeout( () => { if ( alive && !ready ) settle( onUseStandard ); }, READY_TIMEOUT_MS );
     // The 15-minute window, same as SINGLE_PAYMENT_WINDOW_OPTIONS.timeout on the Standard modal.
     const windowTimer = window.setTimeout( () => settle( onDismiss ), options.timeout * 1000 );
     void loadRazorpayCustomSdk().then( Ctor => {
@@ -250,10 +255,13 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
         }
       } );
       rzp.on( 'payment.error', payload => settle( () => onFailed( payload ) ) );
-      rzp.once( 'ready', () => {
-        if ( !alive ) return;
+      rzp.once( 'ready', payload => {
+        if ( !alive || settledRef.current ) return;
+        ready = true;
         window.clearTimeout( fallback );
-        const read = readMethods( rzp.methods );
+        // Documented: the methods arrive as `response.methods` on 'ready'.
+        const fromEvent = payload && typeof payload === 'object' ? ( payload as { methods?: unknown } ).methods : undefined;
+        const read = readMethods( fromEvent ?? rzp.methods );
         if ( !read.upi && !read.netbanking.length && !read.wallet.length ) { settle( onUseStandard ); return; }
         setMethods( read );
         if ( read.upi && mobile && rzp.getSupportedUpiIntentApps ) {
