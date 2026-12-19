@@ -11,6 +11,8 @@ const FlightPage: React.FC = () => (
     product={ child.product }
     canonicalPath={ child.path }
     afterHero={ <FlightSearch /> }
+    wideAfterHero
+    hideExplainer
     belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
     crumbs={ breadcrumbTrail( '/elsewhere/flight' ) }
   />
