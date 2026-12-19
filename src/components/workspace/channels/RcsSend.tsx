@@ -125,7 +125,7 @@ const RcsSendPageBody: React.FC<PageProps> = ( { embedded } ) => {
             ) : (
                 <div style={ { marginBottom: 12 } }>
                     <label data-public-integrated-field=""><span style={ { display: 'block', fontWeight: 500, marginBottom: 4 } }>Message Text *</span>
-                    <textarea value={ text } onChange={ e => setText( e.target.value ) } placeholder="Enter RCS message..." rows={ 4 } style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 6 } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                    <textarea value={ text } onChange={ e => setText( e.target.value ) } placeholder="Enter RCS message..." rows={ 4 } style={ { width: '100%', padding: '8px 12px' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
                     <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 4 } }>{ text.length }/2500 characters</div>
                 </div>
             ) }

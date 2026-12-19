@@ -81,7 +81,7 @@ const FlowPublishChecklist: React.FC<PageProps> = ( { signOut, user, embedded = 
                     <WabaSelector value={ wabaId } onChange={ setWabaId } />
                     <label style={ { flex: 1, minWidth: 220 } } data-public-integrated-field="">
                         <span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', display: 'block', marginBottom: 4 } }>Flow ID</span>
-                        <input value={ flowId } onChange={ e => setFlowId( e.target.value ) } placeholder="1234567890" style={ { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" />
+                        <input type="text" value={ flowId } onChange={ e => setFlowId( e.target.value ) } placeholder="1234567890" style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" />
                     </label>
                     <Button variant="primary" size="sm" onClick={ load } disabled={ loading }>{ loading ? 'Loading…' : 'Load flow' }</Button>
                 </div>
