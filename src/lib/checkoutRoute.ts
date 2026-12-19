@@ -6,6 +6,9 @@ import { selectedDueInvoiceFromHash, selectedOrderNumberFromHash, paidOrderServi
 export const CHECKOUT_PATH = '/checkout/';
 export const CHECKOUT_RECOVERY = '/checkout/?active=1';
 export const CHECKOUT_STATUS_RETURN = 'wecare.checkout.statusReturn';
+/** One-shot hint read by the cart page: the earlier payment is confirmed unpaid, so Pay is ordinary again. */
+export const CHECKOUT_NOTICE_KEY = 'wecare.checkout.notice';
+export const RETRY_NOTICE = 'Payment not completed. You can safely try again.';
 
 export type CheckoutRoute =
   | { kind: 'review'; explicit: boolean }

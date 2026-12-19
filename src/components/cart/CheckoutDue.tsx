@@ -12,7 +12,7 @@ import { fetchDueInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import RotatingHero from '../RotatingHero';
 import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { CHECKOUT_REQUEST_HERO } from '../../content/checkoutHero';
-import { useAutomaticPaymentRead } from '../../hooks/useAutomaticPaymentRead';
+import { usePaymentVerification } from '../../hooks/usePaymentVerification';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 const lines = [ [ 'subtotal', 'Items Subtotal' ], [ 'discount', 'Discount' ], [ 'shipping', 'Shipping' ], [ 'handling', 'Handling' ], [ 'tax', 'Tax' ], [ 'convenienceFee', 'Convenience fee (including tax)' ] ] as const;
@@ -49,7 +49,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
   const [ progress, setProgress ] = useState<Progress | null>( null );
   const [ note, setNote ] = useState( '' );
   const [ busy, setBusy ] = useState( false );
-  const [ windowExpired, setWindowExpired ] = useState( false );
+  const [ slow, setSlow ] = useState( false );
   const [ revision, setRevision ] = useState( 0 );
   useEffect( () => {
     if ( state === 'signed-out' ) window.location.replace( requestPage ? requestSignInHref( { action: 'review-pay', invoice: invoiceId } ) : '/auth?return=' + ( dueCheckoutHref( invoiceId ) || '/checkout/' ) );
@@ -59,6 +59,8 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
   const callback = useRef( false );
   const statusRead = useRef( 0 );
   const settled = useRef( false );
+  const progressRef = useRef<Progress | null>( null );
+  useEffect( () => { progressRef.current = progress; }, [ progress ] );
 
   const call = useCallback( async ( action: string, fields: Record<string, unknown> = {} ) => {
     let session = getSession() || await restoreSession();
@@ -87,7 +89,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       setProgress( { amountPaise: data.amountPaise, resumeAvailable: false, invoiceNumber: data.invoiceNumber,
         receiptAvailable: data.receiptAvailable === true, slotReleased: data.slotReleased === true } );
       setState( 'paid' );
-      setWindowExpired( false );
+      setSlow( false );
       setNote( '' );
       return true;
     }
@@ -108,11 +110,10 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       if ( result.ok && apply( result.data, expected ) ) return;
       if ( settled.current ) return;
       setProgress( prior => prior ? { ...prior, resumeAvailable: false } : null );
-      setNote( 'Your existing payment could not be confirmed. Please do not pay again.' );
+      // Unconfirmed is not unpaid. Keep verifying automatically.
     } catch ( error ) {
       if ( !mounted.current || read !== statusRead.current || settled.current ) return;
       if ( error instanceof Error && error.message === 'SESSION_EXPIRED' ) setState( 'signed-out' );
-      else setNote( 'Payment status is unavailable. Check again before paying.' );
     }
   }, [ apply, call ] );
 
@@ -143,8 +144,33 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
     return () => { current = false; mounted.current = false; };
   }, [ invoiceId, revision, call, apply ] );
 
-  const automaticReadExpired = useAutomaticPaymentRead( state === 'pending', invoiceId, () => {
-    if ( !operation.current && !callback.current && !settled.current ) return checkStatus( progress?.amountPaise );
+  usePaymentVerification( {
+    enabled: state === 'pending', context: invoiceId,
+    read: async () => {
+      if ( operation.current || callback.current || settled.current ) return settled.current;
+      await checkStatus( progress?.amountPaise );
+      return settled.current;
+    },
+    onWindowEnd: () => setSlow( true ),
+  } );
+  // A recorded payment whose receipt is still being prepared completes automatically.
+  usePaymentVerification( {
+    enabled: state === 'paid' && !!progress && !progress.receiptAvailable, context: invoiceId + ':receipt',
+    read: async () => {
+      if ( operation.current || callback.current ) return false;
+      try {
+        const result = await call( 'customer-dues-payment-complete' );
+        if ( result.ok && apply( result.data, progress?.amountPaise ) ) return progressRef.current?.receiptAvailable === true;
+      } catch { /* Receipt preparation is independent of the payment. */ }
+      return false;
+    },
+    onWindowEnd: () => undefined,
+  } );
+  // A transient verification failure of the invoice itself retries without a button.
+  usePaymentVerification( {
+    enabled: state === 'error', context: invoiceId + ':review', activeMs: 20000, totalMs: 60000,
+    read: async () => { setRevision( n => n + 1 ); return false; },
+    onWindowEnd: () => undefined,
   } );
 
   const pay = async ( resume: boolean ) => {
@@ -178,12 +204,11 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
         return;
       }
       if ( !await loadRazorpaySdk() || !window.Razorpay || !mounted.current ) {
-        setNote( 'Payment window unavailable. Continue the existing payment after checking its status.' );
+        setNote( 'Payment window unavailable. Please try again shortly.' );
         await checkStatus( amount );
         return;
       }
       let failureReadStarted = false;
-      setWindowExpired( false );
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, order_id: options.orderId, amount, currency: 'INR',
@@ -216,23 +241,12 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       expireOnPaymentFailure( gateway, () => {
         if ( !mounted.current || callback.current || settled.current ) return;
         failureReadStarted = true;
-        setWindowExpired( true );
         void checkStatus( amount ).finally( release );
       } );
       gateway.open();
       opened = true;
     } catch { await checkStatus( amount ); }
     finally { if ( !opened ) release(); }
-  };
-
-  const complete = async () => {
-    if ( operation.current || callback.current || state !== 'paid' || !progress ) return;
-    operation.current = true; setBusy( true );
-    try {
-      const result = await call( 'customer-dues-payment-complete' );
-      if ( !result.ok || !apply( result.data, progress.amountPaise ) ) setNote( 'Your payment is recorded. Receipt preparation is still pending.' );
-    } catch { if ( mounted.current ) setNote( 'Your payment is recorded. Check receipt again later.' ); }
-    finally { operation.current = false; if ( mounted.current ) setBusy( false ); }
   };
 
   const download = async () => {
@@ -245,7 +259,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       if ( !mounted.current ) return;
       if ( result.kind === 'ok' ) triggerDownload( result.url );
       else if ( result.kind === 'expired' ) setState( 'signed-out' );
-      else setNote( 'Could not download the original invoice. Check again later.' );
+      else setNote( 'Your receipt is not ready yet.' );
     } catch { if ( mounted.current ) setNote( 'Invoice download unavailable.' ); }
     finally { operation.current = false; if ( mounted.current ) setBusy( false ); }
   };
@@ -255,28 +269,43 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" data-public-task-frame={ state === 'loading' || busy ? 'checking' : 'idle' } aria-busy={ state === 'loading' }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <p role="status">Opening sign in…</p> }
-        { state === 'error' && <><p role="alert">This invoice could not be verified.</p><Button type="button" className="checkout-action" variant="secondary" onClick={ () => { setState( 'loading' ); setRevision( n => n + 1 ); } }>Check again</Button></> }
+        { state === 'error' && <p role="status">This invoice could not be verified yet. We will keep trying.</p> }
         { state === 'ready' && review && <>
+          <h2>Payment</h2>
           <p>Invoice <strong data-wc-no-translate>{ review.invoiceNumber }</strong></p>
-          { review.breakdownPaise && <dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl> }
-          <p>Amount payable <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
-          { review.paymentAvailable ? <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</Button>
-            : <p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice needs payment reconciliation. Do not start another payment for it.' : 'Online payment is not available for this invoice yet.' }</p> }
+          { review.breakdownPaise && <details><summary>Price breakdown</summary><dl>{ lines.map( ( [ field, label ] ) => <div key={ field }><dt>{ label }</dt><dd>{ field === 'discount' && review.breakdownPaise![field] > 0 ? '−' : '' }{ formatPaiseINR( review.breakdownPaise![field], 'INR' ) }</dd></div> ) }</dl></details> }
+          <p>Total payable <strong>{ formatPaiseINR( review.amountPaise, 'INR' ) }</strong></p>
+          { review.paymentAvailable ? <div className="due-actions">
+              <Link className="checkout-action" data-wc-action="secondary" href="/orders/">Cancel</Link>
+              <Button className="checkout-action" variant="primary" type="button" disabled={ busy } onClick={ () => { void pay( false ); } }>Pay { formatPaiseINR( review.amountPaise, 'INR' ) }</Button>
+            </div>
+            : <><p role="status">{ review.collectionState === 'REVIEW_REQUIRED' ? 'This invoice is being reconciled. Please do not pay again.' : 'Online payment is not available for this invoice yet.' }</p>
+              <Link className="checkout-action" data-wc-action="secondary" href="/orders/">Cancel</Link></> }
         </> }
-        { state === 'pending' && <><h2>{ windowExpired ? 'Payment window expired' : 'Confirming payment' }</h2><p>{ windowExpired ? 'Payment failed. Your original outstanding invoice remains payable. We are checking the payment outcome.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
-          { progress && <p>Payment amount <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
-          { progress?.resumeAvailable && <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
-          { automaticReadExpired && <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void checkStatus( progress?.amountPaise ); } }>Check payment status</Button> }
+        { state === 'pending' && progress && progress.resumeAvailable && <>
+          <h2>Payment</h2><p role="status">Payment not completed. You can safely try again.</p>
+          <p>Total payable <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
+          <div className="due-actions">
+            <Link className="checkout-action" data-wc-action="secondary" href="/orders/">Cancel</Link>
+            <Button className="checkout-action" variant="primary" type="button" disabled={ busy } onClick={ () => { void pay( true ); } }>Pay { formatPaiseINR( progress.amountPaise, 'INR' ) }</Button>
+          </div>
         </> }
-        { state === 'paid' && progress && <><h2>Original invoice paid</h2><p>Invoice <strong data-wc-no-translate>{ progress.invoiceNumber }</strong></p>
-          <p>Amount paid <strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
-          { progress.receiptAvailable ? <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void download(); } }>Download invoice</Button>
-            : <><p>Your payment is recorded. We are preparing the original invoice receipt.</p><Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void complete(); } }>Check receipt</Button></> }
+        { state === 'pending' && !( progress && progress.resumeAvailable ) && <>
+          <h2>{ slow ? 'Payment pending' : 'Verifying payment' }</h2>
+          { progress && <p><strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
+          <p role="status" aria-live="polite">{ slow ? 'Your bank has not confirmed yet. Please do not pay again. We will update this invoice automatically.' : 'Please do not pay again.' }</p>
+        </> }
+        { state === 'paid' && progress && <><h2>Payment successful</h2>
+          <p><strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>
+          { !progress.receiptAvailable && <p role="status">Your receipt is being prepared. Please do not pay again.</p> }
+          <div className="due-actions">
+            { progress.receiptAvailable && <Button className="checkout-action" variant="secondary" type="button" disabled={ busy } onClick={ () => { void download(); } }>Receipt</Button> }
+            <Link className="checkout-action" data-wc-action="primary" href="/orders/">Done</Link>
+          </div>
         </> }
         { note && <p role="status">{ note }</p> }
-        <Link className="checkout-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">Back to orders</Link>
       </section>
     </RotatingHero>
-    <style jsx>{`section{overflow-wrap:anywhere;display:grid;gap:12px;min-width:0} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap} p,h2{margin:0}.due-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}`}</style>
+    <style jsx>{`section{overflow-wrap:anywhere;display:grid;gap:12px;min-width:0} dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0} dd{margin:0;white-space:nowrap} p,h2{margin:0}.due-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}details summary{cursor:pointer;padding:6px 0}.due-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}`}</style>
   </>;
 }

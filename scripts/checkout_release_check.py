@@ -461,11 +461,10 @@ def check_orders_history_source():
         failures.append('orders: links must resolve only to /orders/')
     if (re.search(r'router\.replace\(\s*orderPagePath\(', checkout_status) or
             '<CheckoutStatus' not in source('src/pages/checkout/index.tsx') or
-            '<CheckoutReceipt quote={ receipt } paid' not in checkout_status or
-            not re.search(r'href=\{\s*orderPagePath\(', checkout_status) or
+            re.search(r'View orders|Check payment status|Continue existing payment|Check again|orderPagePath', checkout_status) or
             re.search(r"sessionStorage\.setItem\(\s*['\"]wecare\.pendingOrderView", checkout_status) or
             re.search(r'[?&]o=', checkout_status)):
-        failures.append('orders: checkout must retain inline receipt and offer history without selecting an order')
+        failures.append('orders: payment status must not select an order or offer manual recovery or history actions')
     if re.search(r'\bOrderDetail\b|/orders/\$\{|[?&]o=', actions):
         failures.append('orders: More actions must not open individual-order details')
 
