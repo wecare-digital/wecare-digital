@@ -247,7 +247,7 @@ export default function FlightSearch() {
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
       <h2 id="flight-search-title">Search flights</h2>
-      <form onSubmit={ submit } noValidate>
+      <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
         <div role="radiogroup" aria-label="Trip type" className="flight-trips">
           { TRIPS.map( t => <Button type="button" variant="bare" key={ t.key } role="radio" aria-checked={ trip === t.key } data-active={ trip === t.key ? 'true' : undefined } onClick={ () => chooseTrip( t.key ) }>{ t.label }</Button> ) }
         </div>
