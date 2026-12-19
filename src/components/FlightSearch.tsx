@@ -152,7 +152,7 @@ function OfferCard( { offer, airlines }: { offer: Offer; airlines: Record<string
       <div className="flight-offer-price">
         <strong>{ money( offer.fare?.itinerary_price?.total_fare, offer.fare?.currency ) }</strong>
         <small>Total, all travellers · { name( offer.merchant ) }</small>
-        { offer.deep_link
+        { offer.deep_link && /^https:\/\//i.test( offer.deep_link )
           ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer">View on { name( offer.merchant ) || 'airline site' }</a>
           : <small>No booking link for this offer</small> }
       </div>
