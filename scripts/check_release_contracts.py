@@ -66,6 +66,7 @@ CHECKS = (
     "check_home_mobile_pilot.mjs",
     "check_public_initial_metrics.mjs",
     "check_cart_badge.mjs",
+    "check_flight_merchant_errors.mjs",
     "check_production_data_safety.cjs",
     "check_whatsapp_typing_contract.cjs",
     "check_payflow_release_safety.cjs",
