@@ -42,7 +42,7 @@ const WEBHOOK_FIELDS = [
 ];
 
 const card: React.CSSProperties = { background: '#fff', border: '1px solid #e5e5e5', borderRadius: 8, padding: 16, marginBottom: 16 };
-const input: React.CSSProperties = { width: '100%', padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
+const input: React.CSSProperties = { width: '100%', padding: '8px 10px', marginTop: 4, marginBottom: 10, fontSize: 'var(--text-md)' };
 const label: React.CSSProperties = { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444' };
 
 const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } ) => {
@@ -167,7 +167,7 @@ const BsuidConsole: React.FC<PageProps> = ( { signOut, user, embedded = false } 
                 <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Parent BSUID account</h3>
                 <p style={ { fontSize: 'var(--text-xs)', color: '#777' } }>For managed businesses with multiple portfolios enrolled in a parent BSUID account.</p>
                 <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span style={ label }>Business Portfolio ID</span>
-                <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ businessId } onChange={ e => setBusinessId( e.target.value ) } placeholder="Business ID" /></label>
+                <input type="text" data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ businessId } onChange={ e => setBusinessId( e.target.value ) } placeholder="Business ID" /></label>
                 <Button variant="secondary" size="sm" disabled={ parentBusy } onClick={ loadParent }>{ parentBusy ? 'Loading…' : 'Get parent BSUID account' }</Button>
                 { parentResult && (
                     <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
