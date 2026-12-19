@@ -12,12 +12,18 @@
  *   - Vault: the private-file + paid-access half of the same proven money surface (upload-init no
  *     retry, full server quote breakdown, expectedTotalPaise, Express always ₹49).
  *
- * MONEY SAFETY: every read and mutation routes through src/api/collect.ts, src/api/vault.ts and
- * the src/api/client.ts helpers. No new endpoints and no bare fetch() to the payments/secure-files
+ * The additional records, framework and restricted administration views reuse the existing
+ * components and endpoints. MONEY SAFETY: no new money computation or provider path. No new endpoints and no bare fetch() to the payments/secure-files
  * API are introduced here. All amounts are server-owned; the frontend never computes a price.
  */
 import React from 'react';
 import { useRouter } from 'next/router';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useUserRole } from '../../../hooks/useUserRole';
+import { resolveWsCollectView, canAccessWsCollectView, resolveWsPaymentSection } from '../../../lib/wsCollectAccess';
+import InvoiceRecords from '../../../components/workspace/pay/InvoiceRecords';
+import GstExports from '../../../components/workspace/pay/GstExports';
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import CollectCreatePanel from '../../../components/ws/collect/CollectCreatePanel';
@@ -29,17 +35,28 @@ import type { WsCollectPreview } from '../../../components/ws/collect/preview';
 
 interface PageProps { signOut?: () => void; user?: any; }
 
-type Tab = 'create' | 'log' | 'vault';
+type Tab = ReturnType<typeof resolveWsCollectView>;
+const PaymentFramework = dynamic(() => import('../../../components/workspace/pay/PaymentFramework'), { ssr: false });
+const VaultDeliveryTiming = dynamic(() => import('../../../components/workspace/pay/VaultDeliveryTiming'), { ssr: false });
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'create', label: 'Create' },
   { id: 'log', label: 'Log' },
   { id: 'vault', label: 'Vault' },
+  { id: 'records', label: 'Invoice records' },
+  { id: 'framework', label: 'Messages & timing' },
+  { id: 'gst', label: 'GST exports' },
+  { id: 'timing', label: 'Vault delay' },
 ];
 
 const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
   const router = useRouter();
-  const [ tab, setTab ] = React.useState<Tab>( 'create' );
+  const { role, loading } = useUserRole();
+  const tab = resolveWsCollectView(router.query.view);
+  const section = resolveWsPaymentSection(router.query.section);
+  const permitted = router.isReady && canAccessWsCollectView(role, loading, tab);
+  const previewTab = tab === 'create' || tab === 'log' || tab === 'vault';
+  const visibleTabs = router.isReady ? TABS.filter(item => canAccessWsCollectView(role, loading, item.id)) : [];
   const [ preview, setPreview ] = React.useState<WsCollectPreview | null>( null );
   const [ previewError, setPreviewError ] = React.useState( '' );
   // Bump on any create/send so the Log/Vault lists re-read fresh server evidence.
@@ -48,17 +65,15 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
   const onPreview = React.useCallback( ( value: WsCollectPreview | null ) => { setPreviewError( '' ); setPreview( value ); }, [] );
   const changed = React.useCallback( () => setRevision( n => n + 1 ), [] );
 
-  const switchTab = ( next: Tab ) => { setTab( next ); setPreview( null ); setPreviewError( '' ); };
-  const linkedView = router.query.view;
-  // Apply a deep link once per (ready, view) change; adjusting state while rendering avoids an effect.
-  const linkKey = router.isReady ? String(linkedView) : '';
-  const [ appliedLink, setAppliedLink ] = React.useState( '' );
-  if (linkKey !== appliedLink) {
-    setAppliedLink(linkKey);
-    if (router.isReady && (linkedView === 'vault' || linkedView === 'log')) {
-      setTab(linkedView); setPreview(null); setPreviewError('');
-    }
+  const [previousTab, setPreviousTab] = React.useState<Tab>(tab);
+  if (previousTab !== tab) {
+    setPreviousTab(tab); setPreview(null); setPreviewError('');
   }
+  const switchTab = (next: string) => {
+    if (next !== tab && visibleTabs.some(item => item.id === next)) {
+      void router.push({ pathname: '/ws/collect', query: { view: next } }, undefined, { shallow: true, scroll: false });
+    }
+  };
 
   return (
     <>
@@ -71,16 +86,26 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
             <p className="wsc-sub">Custom invoices, payment and receipt evidence, and the private Vault — all amounts are server-owned.</p>
           </header>
 
-          <Tabs className="wsc-tabs" items={ TABS } activeTab={ tab } onChange={ id => switchTab( id as Tab ) } />
+          <Tabs className="wsc-tabs" ariaLabel="Collect sections" items={ visibleTabs.map(item => ({ ...item, tabId: `collect-tab-${item.id}`, panelId: "collect-panel" })) } activeTab={ tab } onChange={ switchTab } />
 
-          <div className="wsc-grid">
-            <div className="wsc-panel" role="tabpanel">
-              { tab === 'create' && <CollectCreatePanel onPreview={ onPreview } onCreated={ changed } /> }
-              { tab === 'log' && <CollectLogPanel revision={ revision } onPreview={ onPreview } /> }
-              { tab === 'vault' && <VaultPanel revision={ revision } onPreview={ onPreview } onChanged={ changed } /> }
+          <div className={ previewTab && permitted ? "wsc-grid" : "wsc-single" }>
+            <div className="wsc-panel" role={ permitted ? "tabpanel" : undefined } id="collect-panel" aria-labelledby={ permitted ? `collect-tab-${tab}` : undefined }>
+              { !permitted && <p role={ loading || !router.isReady ? "status" : "alert" }>{ loading || !router.isReady ? "Checking access…" : "Access to this payment tool is restricted." }</p> }
+              { permitted && tab === "records" && <InvoiceRecords embedded user={user} signOut={signOut} /> }
+              { permitted && tab === "gst" && <GstExports /> }
+              { permitted && tab === "timing" && <VaultDeliveryTiming backHref="/ws/collect?view=vault" /> }
+              { permitted && tab === "framework" && <>
+                <nav aria-label="Payment message framework" className="wsc-framework-links">
+                  {(["collect", "vault", "contribute"] as const).map(value => <Link key={value} aria-current={section === value ? "page" : undefined} href={{pathname:"/ws/collect", query:{view:"framework",section:value}}}>{value === "collect" ? "Collect" : value === "vault" ? "Vault" : "Contribute"}</Link>)}
+                </nav>
+                <PaymentFramework section={section} timingHref="/ws/collect?view=timing" />
+              </> }
+              { permitted && tab === 'create' && <CollectCreatePanel onPreview={ onPreview } onCreated={ changed } /> }
+              { permitted && tab === 'log' && <CollectLogPanel revision={ revision } onPreview={ onPreview } /> }
+              { permitted && tab === 'vault' && <VaultPanel revision={ revision } onPreview={ onPreview } onChanged={ changed } /> }
             </div>
 
-            <aside className="wsc-preview" aria-label="Invoice and file preview">
+            { previewTab && permitted && <aside className="wsc-preview" aria-label="Invoice and file preview">
               <p className="wsc-preview-eyebrow">Preview</p>
               <h2 className="wsc-preview-title">{ preview?.type === 'invoice' ? 'Saved invoice preview' : tab === 'vault' ? 'File & payment preview' : 'Invoice image preview' }</h2>
               { preview ? (
@@ -95,7 +120,7 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
               ) : (
                 <p className="wsc-preview-empty">The server-rendered invoice image or selected private file appears here. No invoice image is shown before the server produces it.</p>
               ) }
-            </aside>
+            </aside> }
           </div>
         </section>
 
@@ -131,7 +156,11 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
           .wsc-tab:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
           .wsc-grid{ display:grid; gap:16px; grid-template-columns:minmax(0,1fr); min-width:0; }
-          .wsc-panel{ min-width:0; }
+          .wsc-panel,.wsc-single{ min-width:0; }
+          .wsc-framework-links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+          .wsc-framework-links :global(a){display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;color:var(--text-primary);text-decoration:none;}
+          .wsc-framework-links :global(a[aria-current="page"]){background:var(--bg-secondary);font-weight:700;}
+          .wsc-framework-links :global(a:focus-visible){outline:2px solid var(--accent);outline-offset:2px;}
 
           .wsc-preview{
             min-width:0; align-self:start;
