@@ -38,3 +38,5 @@ for (const bg of ['surface', 'public-action-secondary-fill', 'lime']) for (const
   assert.ok((luminance(token(bg)) + 0.05) / (luminance(token(fg)) + 0.05) >= 4.5, bg + ' / ' + fg + ' contrast');
 }
 console.log('WS light Inbox/editor: ' + checks + ' role/query cases, light surface and existing editor source contracts passed.');
+
+await import('./check_light_conditional_surfaces.mjs');

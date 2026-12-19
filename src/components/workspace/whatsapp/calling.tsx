@@ -1732,7 +1732,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 <div style={ { display: 'flex', gap: '16px', alignItems: 'flex-start' } }>
                   <div style={ {
                     width: '32px', height: '32px', borderRadius: '50%', flexShrink: 0,
-                    background: step.done ? 'var(--accent)' : 'var(--border)', color: step.done ? '#fff' : 'var(--text-muted)',
+                    background: step.done ? 'var(--lime)' : 'var(--border)', color: step.done ? 'var(--accent)' : 'var(--text-muted)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 'var(--text-md)', fontWeight: 700,
                   } }>
