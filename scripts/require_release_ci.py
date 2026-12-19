@@ -148,9 +148,29 @@ def check_amplify(commit: str, *, client=None) -> dict:
     if job.get("status") != "SUCCEED":
         raise ReleaseGateError(f"Amplify job {job['jobId']} for {commit[:12]} ended {job.get('status')}")
     return {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
+def check_protected_ancestry(commit: str, root: Path, *, run=subprocess.run) -> dict:
+    """Return evidence that `commit` is on the protected branch, read over Git (not the rate-limited API).
+
+    Branch protection on BRANCH (admins included) only admits pull requests whose head passed CHECK,
+    so a commit reachable from the branch tip went through that gate."""
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ReleaseGateError("A full lowercase Git commit SHA is required")
+    def git(*args):
+        return run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120)
+    fetched = git("fetch", "--quiet", "--no-tags", f"https://github.com/{REPO}.git", f"refs/heads/{BRANCH}")
+    if fetched.returncode != 0:
+        raise ReleaseGateError("Could not fetch the protected branch to verify ancestry")
+    tip = git("rev-parse", "FETCH_HEAD").stdout.strip()
+    if not re.fullmatch("[0-9a-f]{40}", tip):
+        raise ReleaseGateError("Protected branch tip is not a commit")
+    if git("merge-base", "--is-ancestor", commit, tip).returncode != 0:
+        raise ReleaseGateError(f"Commit {commit[:12]} is not on the protected branch {BRANCH}")
+    return {"commit": commit, "branch": BRANCH, "ci": "protected-branch-ancestry",
+            "apiCheck": "rate-limited", "branchTip": tip}
 def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.sleep,
                      require_amplify: bool = False, amplify=check_amplify,
-                     clock=time.monotonic) -> dict:
+                     clock=time.monotonic, ancestry_root: Path | None = None,
+                     ancestry=check_protected_ancestry) -> dict:
     """Wait up to wait_seconds for rate limits and pending evidence, then return exact evidence
     or raise. Failed, stale, missing-PR and API-error results block immediately."""
     deadline = clock() + wait_seconds
@@ -165,6 +185,12 @@ def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.s
         except PendingEvidenceError as exc:
             blocked, delay = exc, 30
         if clock() + delay > deadline:
+            if isinstance(blocked, RateLimitedError) and ancestry_root is not None:
+                # Only a rate limit falls back; failed, pending or missing evidence still blocks.
+                evidence = ancestry(commit, ancestry_root)
+                if require_amplify:
+                    evidence = {**evidence, **amplify(commit)}
+                return evidence
             raise blocked
         sleep(delay)
 def clean_checkout_commit(root: Path) -> str:
