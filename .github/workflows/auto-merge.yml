@@ -10,7 +10,11 @@ name: Auto-merge
 # - A sweep every 15 minutes merges anything a completed CI run missed.
 # - Every push to wecare.digital (and each sweep) updates open PR branches that are behind it,
 #   so CI re-tests them on the new base and they merge without a person. PRs with real merge
-#   conflicts cannot be resolved automatically and get a comment once.
+#   conflicts get a comment once, then (when vars.CONFLICT_REPAIR_ENABLED is 'true') a bounded
+#   repair request: scripts/pr_conflict_repair.py fingerprints the defect, allows 3 attempts per
+#   unchanged defect, holds a lock, respects do-not-merge and escalates sensitive paths with the
+#   conflict-needs-owner label. The workflow never resolves conflicts itself; it dispatches
+#   "conflict-repair" to the approved coding-agent hook, which works in an isolated worktree.
 # Never execute PR code with the PAT.
 on:
   push:
@@ -111,4 +115,65 @@ jobs:
                 echo "::warning::#$number could not merge (conflict or protection); see the gh error above."
               fi
             fi
+          done
+  repair:
+    name: Request conflict repair
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Trusted code only: the base branch. PR heads are fetched as data, never executed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: wecare.digital
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Repair conflicting PRs
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REPAIR_ENABLED: ${{ vars.CONFLICT_REPAIR_ENABLED }}
+        run: |
+          set -euo pipefail
+          if [ "$REPAIR_ENABLED" != true ]; then
+            echo "Conflict repair is disabled (set vars.CONFLICT_REPAIR_ENABLED=true to enable)."
+            exit 0
+          fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::AUTOMERGE_TOKEN is unavailable."
+            exit 1
+          fi
+          repo="$GITHUB_REPOSITORY"
+          git fetch --no-tags origin wecare.digital
+          gh pr list --repo "$repo" --base wecare.digital --state open --limit 100 \
+            --json number,mergeStateStatus,isCrossRepository --jq '.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY") | .number' |
+          while read -r number; do
+            pr="$(gh pr view "$number" --repo "$repo" --json headRefOid,headRefName,labels,isCrossRepository)"
+            comments="$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" --jq '.[].body' | jq -Rs '[.]')"
+            git fetch --no-tags origin "refs/pull/$number/head:refs/remotes/pr/$number"
+            fetched="$(git rev-parse "refs/remotes/pr/$number")"
+            live="$(gh pr view "$number" --repo "$repo" --json headRefOid --jq .headRefOid)"
+            if [ "$fetched" != "$live" ]; then echo "#$number: head moved; skipped"; continue; fi
+            result="$(python3 scripts/pr_conflict_repair.py --pr-json "$pr" --comments-json "$comments" \
+              --base-ref origin/wecare.digital --head-ref "$fetched" --live-head-sha "$live")"
+            action="$(jq -r .action <<<"$result")"
+            fp="$(jq -r '.fingerprint // ""' <<<"$result")"
+            echo "#$number: $action ($(jq -r .reason <<<"$result"))"
+            case "$action" in
+              escalate)
+                gh label create conflict-needs-owner --repo "$repo" --color B60205 \
+                  --description "Merge conflict needs the owner" 2>/dev/null || true
+                gh pr edit "$number" --repo "$repo" --add-label conflict-needs-owner
+                gh pr comment "$number" --repo "$repo" --body "Auto-merge: merge conflict needs the owner ($(jq -r .reason <<<"$result")). Files: $(jq -r '.files | join(", ")' <<<"$result"). Automatic repair is stopped for this defect."
+                ;;
+              repair)
+                # Marker comment is the durable attempt count and the lock.
+                gh pr comment "$number" --repo "$repo" --body "Auto-merge: conflict repair attempt $(jq -r .attempt <<<"$result") of 3 requested for defect $fp. $(jq -r .marker <<<"$result")"
+                gh api "repos/$repo/dispatches" -f event_type=conflict-repair \
+                  -f "client_payload[pr]=$number" -f "client_payload[head_sha]=$live" \
+                  -f "client_payload[merge_base]=$(jq -r .merge_base <<<"$result")" \
+                  -f "client_payload[fingerprint]=$fp" -f "client_payload[strategy]=manual-semantic-merge"
+                ;;
+            esac
           done

@@ -55,4 +55,15 @@ CodeBuild `wecare-cloud-qa` runs at 09:00 IST. Check the latest build each morni
 | Rollback of frontend or Lambda alias | On-call, tell the owner |
 | Anything outside us-east-1 or any credential work | Owner, explicit request only |
 
+## 7. Merge conflict repair
+
+`auto-merge.yml` job `repair` handles open same-repo PRs in `DIRTY` state. It is off unless the repository variable `CONFLICT_REPAIR_ENABLED` is `true`.
+
+- The decision logic is `scripts/pr_conflict_repair.py`. It never resolves conflicts. It dispatches the `conflict-repair` event (payload: PR, head SHA, merge base, fingerprint) to the approved coding-agent hook, which must resolve in an isolated worktree and push to the PR branch.
+- A defect fingerprint is the merge base, PR head SHA and conflicted file list. Each request posts a PR comment with a `conflict-repair` marker holding the fingerprint, attempt number and a 30 minute lock. Max 3 attempts per unchanged fingerprint, then the PR gets the `conflict-needs-owner` label.
+- Skipped: `do-not-merge` label, forks, QA branches, PRs whose head moved since listing, PRs already labelled `conflict-needs-owner`.
+- Escalated straight to the owner: conflicts in payments, ecommerce, auth, IAM, `amplify/infra`, `.github/`, CI policy scripts, steering, secrets, lock files, and legal or privacy files.
+- Blanket `ours` or `theirs` resolution is refused. A repair PR that changes CI policy is still merged manually by the owner.
+- To retry after exhaustion: resolve by hand, or remove the `conflict-needs-owner` label after the head SHA changes.
+
 CI carries no test steps by owner decision. Do not add test steps or opt-out features to pass a release.
