@@ -9,7 +9,7 @@
  * Exit 0 only if every scenario passes. Prints one JSON line per scenario.
  */
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
@@ -22,6 +22,9 @@ const root = resolve( args.find( a => !a.startsWith( '--' ) && a !== chromiumAt 
 const work = await mkdtemp( join( tmpdir(), 'wc-custom-checkout-' ) );
 const stub = join( work, 'capacitor-stub.js' );
 await writeFile( stub, 'export const Capacitor = { isNativePlatform: () => false };\n' );
+// The canonical Select/Popover subscribe to the Next router; a bare page has none.
+const routerStub = join( work, 'next-router-stub.js' );
+await writeFile( routerStub, 'const Router = { events: { on () {}, off () {} }, pathname: \'/\', push () {}, replace () {} };\nexport default Router;\nexport const useRouter = () => Router;\n' );
 const entry = join( work, 'entry.tsx' );
 await writeFile( entry, `import { CustomCheckoutModal, customCheckoutSelected } from ${ JSON.stringify( join( root, 'src/lib/razorpayCustomCheckout.tsx' ) ) };
 import { loadRazorpaySdk } from ${ JSON.stringify( join( root, 'src/lib/razorpayCheckout.ts' ) ) };
@@ -29,10 +32,15 @@ Object.assign( window, { CustomCheckoutModal, customCheckoutSelected, loadRazorp
 ` );
 const bundled = await build( {
   entryPoints: [ entry ], bundle: true, write: false, format: 'iife', platform: 'browser',
-  jsx: 'automatic', alias: { '@capacitor/core': stub }, loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
+  jsx: 'automatic', alias: { '@capacitor/core': stub, 'next/router': routerStub }, loader: { '.css': 'empty', '.svg': 'empty', '.png': 'empty' },
   define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent', nodePaths: [ join( root, 'node_modules' ) ],
 } );
 const app = bundled.outputFiles[ 0 ].text;
+// The repo's own stylesheets, in app order, for the styled-layout scenarios.
+const css = ( await Promise.all( [ 'tokens', 'form-controls', 'button', 'public-button-theme', 'public-commerce-foundation' ]
+  .map( name => readFile( join( root, 'src/styles', name + '.css' ), 'utf8' ) ) ) ).join( '\n' );
+const shots = process.env.CHECKOUT_SHOTS_DIR;
+if ( shots ) await mkdir( shots, { recursive: true } );
 
 // checkout.js stub: records constructions and opens; never opens anything real.
 const STANDARD = `window.Razorpay = class StandardStub {
@@ -66,7 +74,7 @@ const WIN_TOUCH = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 const browser = await chromium.launch( chromiumAt ? { executablePath: chromiumAt } : {} );
 const results = [];
 
-async function scenario ( name, { viewport, ua = DESKTOP, touch = false, customDelayMs = 0, outcome = 'success', prefill = { email: 'qa@example.com', contact: '+919999999999' } }, body ) {
+async function scenario ( name, { styled = false, viewport, ua = DESKTOP, touch = false, customDelayMs = 0, outcome = 'success', prefill = { email: 'qa@example.com', contact: '+919999999999' } }, body ) {
   const context = await browser.newContext( { userAgent: ua, hasTouch: touch, isMobile: ua === ANDROID, ...( viewport ? { viewport } : {} ) } );
   const page = await context.newPage();
   const requests = [];
@@ -83,6 +91,7 @@ async function scenario ( name, { viewport, ua = DESKTOP, touch = false, customD
   } );
   await page.goto( 'https://qa.invalid/' );
   await page.addScriptTag( { content: app } );
+  if ( styled ) await page.addStyleTag( { content: css } );
   await page.evaluate( ( { outcome, prefill } ) => {
     window.__outcome = outcome;
     window.__events = [];
@@ -115,7 +124,8 @@ await scenario( 'desktop: methods from ready payload render; netbanking pays the
   await dialog( page ).getByRole( 'radio', { name: 'Net banking' } ).waitFor( { timeout: 4000 } );
   await dialog( page ).getByRole( 'radio', { name: 'Net banking' } ).check();
   assert.equal( await page.evaluate( () => window.__std ), undefined, 'Standard must not open when Custom is ready' );
-  await dialog( page ).getByLabel( 'Bank', { exact: true } ).selectOption( 'HDFC' );
+  await dialog( page ).getByRole( 'combobox', { name: 'Bank' } ).or( dialog( page ).getByRole( 'button', { name: /Bank/ } ) ).first().click();
+  await page.getByRole( 'option', { name: 'HDFC Bank' } ).click();
   await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__events.length > 0, null, { timeout: 3000 } );
   const created = await page.evaluate( () => window.__created );
@@ -214,6 +224,40 @@ for ( const width of [ 320, 360, 390, 768, 1024, 1440 ] ) {
   } );
 }
 
+for ( const width of [ 320, 360, 390, 768, 1024, 1440 ] ) {
+  await scenario( `styled: Cancel and Pay share one row and nothing overflows at ${ width }px`, { styled: true, viewport: { width, height: 800 } }, async page => {
+    const d = dialog( page );
+    await d.getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+    for ( const name of [ 'UPI QR code', 'Net banking', 'Wallet' ] ) {
+      await d.getByRole( 'radio', { name } ).check();
+      const m = await page.evaluate( () => {
+        const root = document.querySelector( '[data-razorpay-custom-checkout] [role="dialog"]' );
+        const [ cancel, pay ] = [ ...root.querySelectorAll( '.wc-custom-checkout__actions > *' ) ].map( el => el.getBoundingClientRect() );
+        return { doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, dialog: root.scrollWidth - root.clientWidth,
+          sameRow: Math.abs( cancel.top - pay.top ) < 1 && cancel.right <= pay.left + 0.5, widths: [ Math.round( cancel.width ), Math.round( pay.width ) ],
+          images: root.querySelectorAll( 'img' ).length, rawSelects: root.querySelectorAll( 'select' ).length, radios: root.querySelectorAll( 'input[type=radio]:not([hidden])' ).length > 0 };
+      } );
+      assert.equal( m.doc, 0, `${ name } page overflow` );
+      assert.equal( m.dialog, 0, `${ name } dialog overflow` );
+      assert.equal( m.sameRow, true, `${ name }: Cancel/Pay must stay side by side ${ JSON.stringify( m.widths ) }` );
+      assert.equal( m.images, 0, 'no optional branding image' );
+      assert.equal( m.rawSelects, 0, 'canonical Select only' );
+      if ( shots && name === 'Net banking' ) await page.screenshot( { path: join( shots, `custom-checkout-${ width }.png` ) } );
+    }
+  } );
+}
+await scenario( 'styled: Escape closes an open Bank list without cancelling checkout', { styled: true, viewport: { width: 390, height: 800 } }, async page => {
+  const d = dialog( page );
+  await d.getByRole( 'radio', { name: 'Net banking' } ).check();
+  await d.getByRole( 'combobox', { name: 'Bank' } ).or( d.getByRole( 'button', { name: /Bank/ } ) ).first().click();
+  await page.getByRole( 'option', { name: 'HDFC Bank' } ).waitFor();
+  await page.keyboard.press( 'Escape' );
+  await page.waitForTimeout( 200 );
+  assert.deepEqual( await events( page ), [], 'Escape on the list must not dismiss checkout' );
+  await page.keyboard.press( 'Escape' );
+  await page.waitForFunction( () => window.__events.length === 1, null, { timeout: 2000 } );
+  assert.deepEqual( await events( page ), [ [ 'dismiss' ] ] );
+} );
 await scenario( 'missing email: Standard directly, razorpay.js never requested', { prefill: { contact: '+919999999999' } }, async ( page, requests ) => {
   await page.waitForFunction( () => window.__stdOpen === 1, null, { timeout: 3000 } );
   assert.equal( requests.includes( 'https://checkout.razorpay.com/v1/razorpay.js' ), false );

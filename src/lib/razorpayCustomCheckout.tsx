@@ -21,6 +21,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import Button from '../components/ui/Button';
 import Radio from '../components/ui/Radio';
+import Select from '../components/ui/Select';
 import { loadRazorpaySdk, swapRazorpayGlobal, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
 
 const CUSTOM_SDK = 'https://checkout.razorpay.com/v1/razorpay.js';
@@ -305,7 +306,11 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
   };
 
   useEffect( () => {
-    const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) cancel(); };
+    // An open canonical Select owns Escape (it closes the list); only a bare Escape cancels.
+    const onKey = ( e: KeyboardEvent ) => {
+      if ( e.key !== 'Escape' || e.defaultPrevented || document.querySelector( '[data-ui-popover]' ) ) return;
+      cancel();
+    };
     window.addEventListener( 'keydown', onKey );
     return () => window.removeEventListener( 'keydown', onKey );
   } );
@@ -334,7 +339,6 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
       <section role="dialog" aria-modal="true" aria-labelledby="rzp-custom-title" aria-busy={ !methods || waiting }
         className="wc-custom-checkout__dialog">
         <header className="wc-custom-checkout__header">
-          { options.image && <img src={ options.image } alt="" width={ 32 } height={ 32 } className="wc-custom-checkout__logo" /> }
           <div className="wc-custom-checkout__heading">
             <h2 id="rzp-custom-title" className="wc-custom-checkout__title">{ options.name }</h2>
           </div>
@@ -356,16 +360,12 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
                 </label>
               ) ) }
               { picked === 'netbanking' && (
-                <select aria-label="Bank" className="wc-custom-checkout__select" value={ bank } onChange={ e => setBank( e.target.value ) }>
-                  <option value="">Choose your bank</option>
-                  { methods.netbanking.map( ( [ code, name ] ) => <option key={ code } value={ code }>{ name }</option> ) }
-                </select>
+                <Select ariaLabel="Bank" layer="overlay" className="wc-custom-checkout__select" value={ bank } onChange={ setBank }
+                  placeholder="Choose your bank" options={ methods.netbanking.map( ( [ code, name ] ) => ( { value: code, label: name } ) ) } />
               ) }
               { picked === 'wallet' && (
-                <select aria-label="Wallet" className="wc-custom-checkout__select" value={ wallet } onChange={ e => setWallet( e.target.value ) }>
-                  <option value="">Choose a wallet</option>
-                  { methods.wallet.map( w => <option key={ w } value={ w }>{ w }</option> ) }
-                </select>
+                <Select ariaLabel="Wallet" layer="overlay" className="wc-custom-checkout__select" value={ wallet } onChange={ setWallet }
+                  placeholder="Choose a wallet" options={ methods.wallet.map( w => ( { value: w, label: w } ) ) } />
               ) }
             </fieldset>
           ) }
