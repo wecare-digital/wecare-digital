@@ -17,7 +17,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 
 const CANONICAL = {
-  pathname: '/workspace/communications',
+  pathname: '/ws/operations/communications',
   query: { view: 'manage', section: 'links' },
 } as const;
 
@@ -32,7 +32,7 @@ const ShortLinks: React.FC = () => {
     <div className="content-mode" style={ { padding: 40, textAlign: 'center', color: 'var(--text-muted)' } }>
       <p>Short links now live in Communications → Manage → Links.</p>
       <p>
-        <Link href="/workspace/communications?view=manage&section=links">Open Short links →</Link>
+        <Link href="/ws/operations/communications?view=manage&section=links">Open Short links →</Link>
       </p>
     </div>
   );

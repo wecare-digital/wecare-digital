@@ -21,7 +21,7 @@ assert.match(inbox, /background:var\(--lime\); color:var\(--text\); cursor:point
 const page = read('src/pages/ws/inbox/index.tsx');
 assert.ok(page.includes('showEditor ? <FullInbox user={user} embedded channel="whatsapp" /> : <InboxView />'));
 assert.ok(page.includes('shouldShowFullWsEditor(role, loading, router.isReady, router.query)'));
-const full = read('src/pages/workspace/engage/inbox/index.tsx');
+const full = read('src/panels/workspace/engage/inbox/index.tsx');
 assert.ok(full.includes('history.messages.filter(m => m.contactId === exactContactId)'));
 for (const feature of ['LocationSendComposer','ContactMessageComposer','TemplateSender','openTts','handleMediaSelect','setComposer( \'pay\' )','quickReplies']) assert.ok(full.includes(feature), feature);
 const template = read('src/components/TemplateSender.tsx');

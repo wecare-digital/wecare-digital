@@ -50,7 +50,7 @@ assert.equal(typeof sendTypingIndicator, 'function');
 // Execute the actual effect, not a parallel reimplementation of its guards.
 // A changed/refactored effect must keep these behavioral cases or update this
 // extraction to the new production owner.
-const inbox = read('src/pages/workspace/engage/inbox/index.tsx');
+const inbox = read('src/panels/workspace/engage/inbox/index.tsx');
 const effectStart = inbox.indexOf('// Native WhatsApp typing indicator + read receipt while composing');
 const effectEnd = inbox.indexOf('    const content = (', effectStart);
 assert.ok(effectStart >= 0 && effectEnd > effectStart, 'Typing effect owner is missing');

@@ -776,18 +776,19 @@ def handler(event, context):
     if method == 'OPTIONS':
         return options_response(origin)
 
-    # Customer self-view (any authenticated user): only their own tenant
-    if '/partners/me' in path:
+    # Keep profile and messages distinct, including stage-prefixed requests.
+    # Invalid subpaths must not reach the generic tenant GET/DELETE fallback.
+    _, marker, resource = path.rstrip('/').partition('/partners/')
+    if marker and resource.split('/', 1)[0] in ('me', 'messages'):
+        if resource not in ('me', 'messages'):
+            return cors_response(404, {'error': 'Not found'}, origin)
+        if method != 'GET':
+            return cors_response(405, {'error': 'Method not allowed'}, origin)
         auth = require_auth(event)
         if auth is not None:
             return auth
-        return _do_me(event, origin)
-
-    # Tenant-scoped messages (auth): customer=own WABA, admin=?wabaId=
-    if '/partners/messages' in path:
-        auth = require_auth(event)
-        if auth is not None:
-            return auth
+        if resource == 'me':
+            return _do_me(event, origin)
         return _do_messages(event, origin)
 
     # Partner send (auth): admin=any WABA, customer=own WABA. Wallet-gated.
