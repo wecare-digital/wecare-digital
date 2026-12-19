@@ -1,4 +1,4 @@
-c# Design: "Send these results to WhatsApp" for /elsewhere/flight (PR11)
+# Design: "Send these results to WhatsApp" for /elsewhere/flight (PR11)
 
 Status: research only. No runtime code, no AWS calls, no template invented. The owner decides the items under "Decisions needed" before any build.
 
