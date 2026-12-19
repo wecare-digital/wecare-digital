@@ -56,7 +56,7 @@ CI runs only named pytest files (`ci.yml`, "Customer alert regression tests" and
 | Item | Result | Evidence |
 |---|---|---|
 | `.kiro/steering` | VERIFIED: one file | `.kiro/steering/aws-agent-toolkit.md:1-57` (AWS guidance, secret safety: do not call `get-secret-value`, `:51-56`; "labels unverified" rule `:26-28`) |
-| `.kiro/specs` | VERIFIED: two specs, each `requirements.md`, `design.md`, `tasks.md` | `.kiro/specs/customer-alerts-sinch/`, `.kiro/specs/sinch-service-alerts/`; style example `sinch-service-alerts/requirements.md:1-12` (numbered acceptance requirements, "Do not deploy without explicit owner approval") |
+| `.kiro/specs` | VERIFIED at the time of the audit: two specs (`sinch-service-alerts` has since been removed as a superseded stub), each `requirements.md`, `design.md`, `tasks.md` | `.kiro/specs/customer-alerts-sinch/`; style example `customer-alerts-sinch/requirements.md` (numbered acceptance requirements, "Do not deploy without explicit owner approval") |
 | `.kiro/hooks`, `.kiroignore` | NOT FOUND | `ls .kiro` shows `specs`, `steering` only |
 | Nano Climate docs | VERIFIED | `docs/nano-climate-{atlas,diagnosis,environment-data,free-backend}.md` (22, 32, 147, 46 lines) |
 | Execution docs | VERIFIED | `docs/execution/*.md` (23 files), including `public-page-compatibility-standard.md` |

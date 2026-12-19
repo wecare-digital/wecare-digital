@@ -82,7 +82,7 @@ Method: for each of the 113 tracked Markdown files and 462 files under `scripts/
 | `docs/continuity/CLEANUP-STATUS.md` | 1 | KEEP | This record. |
 | `docs/green-ledger/stage-b/*` (19) | 19 | KEEP | `check_green_ledger_ui.mjs:52` walks the directory dynamically, so per-file basename counts of 0 are not zero consumers. |
 | `docs/green-ledger/stage-a/*` (21) | 21 | ARCHIVE (kept) | Research and specification inputs; stage-a is cited by `.kiro/specs/green-ledger` and stage-b docs. Unique research with no replacement. |
-| `.kiro/specs/*` | 9 | UNVERIFIED (kept) | `customer-alerts-sinch` and `sinch-service-alerts` are referenced only by the V13 register and `01-repo-audit.md`. Owner decision needed on whether these specs are retired. |
+| `.kiro/specs/*` | 6 | RESOLVED | `sinch-service-alerts` was a 43-line stub superseded by `customer-alerts-sinch` (264 lines, same feature) and was removed in the repository consolidation pass; `customer-alerts-sinch` and `green-ledger` are kept. |
 | `docs/audit/*` | 4 | KEEP | Read by `check_action_ui_contracts.cjs` and design inventories (pass 4). |
 | `docs/design/foundation/*`, `docs/unify/*` | 19 | KEEP | `check_public_experience_contract.cjs:217` reads `route-compliance-inventory.md`; `check_public_design_reference.cjs`, `ReferenceSpecimens.tsx` read samples. Zero-basename files (`acceptance/checklist.md`, `product-data-governance.md`, `unified-hero-geography.md`) are the approved design standard and per-release acceptance checklist, so they are consumed by people, not code. |
 | `docs/execution/*.md` | 5 | KEEP | Dated execution plans and registers (S3 consolidation, GET reconciliation, VAYULOK plan, V6 registers, catalogue hygiene plan). Several contain "not applied" plans and root-use records. |
