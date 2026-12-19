@@ -189,18 +189,12 @@ const CtwaAdsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } )
                         <Select ariaLabel="Ad account" value={ acct } onChange={ v => setAcct( v ) }
                             options={ accountOptions } style={ SELECT_LAYOUT } />
                     </div>
-                    <label data-public-integrated-field="">
-                        <span style={ label }>Facebook Page</span>
-                        { /* DELIBERATELY STILL NATIVE - design section 5.2, "sites that are not controlled
-                             today". It is unconditionally disabled, supplies neither value nor onChange,
-                             and only displays the Pages it was handed, so there is no value contract to
-                             preserve and migrating it would mean inventing one. Layer 1 already skinned
-                             its closed state, which is the whole visible win. */ }
-                        <select style={ input } disabled>
-                            { pages.map( p => <option key={ p.id } value={ p.id }>{ p.name }</option> ) }
-                            { pages.length === 0 && <option>No pages</option> }
-                        </select>
-                    </label>
+                    <div>
+                        <label style={ label }>Facebook Page</label>
+                        { /* Display-only: always disabled, no value contract, lists the Pages it was handed. */ }
+                        <Select ariaLabel="Facebook Page" value={ pages[ 0 ]?.id ?? '' } onChange={ () => {} } disabled
+                            options={ pages.length ? pages.map( p => ( { value: p.id, label: p.name } ) ) : [ { value: '', label: 'No pages' } ] } style={ SELECT_LAYOUT } />
+                    </div>
                 </div>
                 <Button onClick={ loadAccountsPages } disabled={ busy !== '' }>{ busy === 'meta' ? 'Loading…' : 'Refresh assets' }</Button>
             </div>

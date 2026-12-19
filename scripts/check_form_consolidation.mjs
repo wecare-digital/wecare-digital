@@ -10,12 +10,6 @@ import { join, relative } from 'node:path';
 
 const root = new URL( '..', import.meta.url ).pathname;
 const EXEMPT = new Map( [
-  // Checkout payment forms are owned by the checkout workstream.
-  [ 'src/lib/razorpayCustomCheckout.tsx', 'checkout payment form' ],
-  [ 'src/components/workspace/pay/UnifiedPaymentWorkspace.tsx', 'payment form' ],
-  [ 'src/components/workspace/pay/ItemPaymentProcess.tsx', 'payment form' ],
-  // Unconditionally disabled display-only list with no value contract (see the comment at the site).
-  [ 'src/components/workspace/whatsapp/ctwa-ads.tsx', 'disabled display-only select' ],
 ] );
 const TYPES = 'date|time|datetime-local|month|week|color|radio|checkbox';
 const RAW = new RegExp( `<select[\\s>]|<input\\b[^>]*?\\btype=\\{?["'](?:${ TYPES })["']`, 'g' );
