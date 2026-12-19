@@ -496,6 +496,100 @@ def _iter_dir(root: Path) -> Iterable[Path]:
         yield path
 
 
+#: The nine payment functions keep the whole shared tree: they release together and a missing
+#: module there costs money. wecare-inbound-whatsapp is a short-commerce receiver whose package
+#: contents scripts/check_short_commerce_packages.py pins even where its handler does not import them.
+FULL_SHARED_FUNCTIONS = frozenset({
+    "wecare-checkout", "wecare-commerce", "wecare-razorpay-webhook",
+    "wecare-invoice-engine", "wecare-payments-read", "wecare-secure-files",
+    "wecare-whatsapp-business-api", "wecare-customer-invoice", "wecare-billing",
+    "wecare-inbound-whatsapp",
+})
+
+
+def _imported_names(tree: ast.AST, package: str) -> Tuple[set, bool]:
+    """Dotted module names a tree imports (every candidate for ``from m import x``), and
+    whether it loads modules dynamically (importlib, __import__, or a dotted-name string)."""
+    names: set = set()
+    dynamic = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                parts = package.split(".") if package else []
+                base = parts[:max(len(parts) - (node.level - 1), 0)]
+                module = ".".join(base + ([node.module] if node.module else []))
+            else:
+                module = node.module or ""
+            names.add(module)
+            names.update(f"{module}.{alias.name}" for alias in node.names)
+        elif isinstance(node, ast.Call):
+            func = node.func
+            called = getattr(func, "attr", getattr(func, "id", ""))
+            dynamic = dynamic or called in {"import_module", "__import__"}
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            # A module path held in a string can be imported or patched by name at runtime.
+            dynamic = dynamic or bool(re.fullmatch(r"(?:lambda_utils)(?:\.\w+)+", node.value))
+    return names, dynamic
+
+
+def shared_closure(own: Dict[str, bytes], shared: Dict[str, bytes],
+                   static_kb: Optional[bytes]) -> Dict[str, bytes]:
+    """The part of lambda_utils (and static_knowledge_base) this package can import.
+
+    Walks every import, including lazy ones inside functions, from the package's own files
+    through lambda_utils. Parent packages come with their children because Python runs their
+    ``__init__``. Any dynamic import keeps the whole tree, so the result is never smaller than
+    what the code can reach. An unrelated lambda_utils edit therefore leaves this package, its
+    CodeSha256 and its alias untouched.
+    """
+    modules: Dict[str, str] = {}
+    for arcname in shared:
+        dotted = arcname[:-3].replace("/", ".")
+        modules[dotted.removesuffix(".__init__")] = arcname
+    keep: set = set()
+    pending: List[str] = []
+    wants_kb = False
+
+    def want(names: Iterable[str]) -> None:
+        nonlocal wants_kb
+        for name in names:
+            parts = name.split(".")
+            wants_kb = wants_kb or parts[0] == "static_knowledge_base"
+            for end in range(1, len(parts) + 1):
+                dotted = ".".join(parts[:end])
+                if dotted in modules and dotted not in keep:
+                    keep.add(dotted)
+                    pending.append(dotted)
+
+    def scan(arcname: str, source: bytes, package: str) -> bool:
+        try:
+            names, dynamic = _imported_names(ast.parse(source.decode("utf-8")), package)
+        except (SyntaxError, UnicodeDecodeError):
+            return True  # validate() reports it; keep everything meanwhile
+        want(names)
+        return dynamic
+
+    dynamic = False
+    for arcname, source in own.items():
+        if arcname.endswith(".py"):
+            dynamic = scan(arcname, source, "") or dynamic
+    while pending and not dynamic:
+        dotted = pending.pop()
+        arcname = modules[dotted]
+        package = dotted if arcname.endswith("__init__.py") else dotted.rpartition(".")[0]
+        dynamic = scan(arcname, shared[arcname], package) or dynamic
+    if dynamic:
+        result = dict(shared)
+        wants_kb = True
+    else:
+        result = {modules[dotted]: shared[modules[dotted]] for dotted in keep}
+    if wants_kb and static_kb is not None:
+        result["static_knowledge_base.py"] = static_kb
+    return result
+
+
 def build_zip(spec: Spec, *, functions_root: Optional[Path] = None) -> Tuple[bytes, Dict[str, bytes]]:
     """Return (zip bytes, {arcname: content}). Deterministic."""
     members: Dict[str, bytes] = {}
@@ -512,13 +606,12 @@ def build_zip(spec: Spec, *, functions_root: Optional[Path] = None) -> Tuple[byt
     if not spec.standalone:
         if not lambda_utils.is_dir():
             raise FileNotFoundError(f"missing {lambda_utils}")
+        shared: Dict[str, bytes] = {}
         for path in _iter_dir(lambda_utils):
             if path.suffix == ".py":
-                members[f"lambda_utils/{path.relative_to(lambda_utils).as_posix()}"] = path.read_bytes()
-        if len(members) - 1 < 3:
-            raise RuntimeError(f"lambda_utils looks incomplete ({len(members) - 1} files)")
-        if static_kb.exists():
-            members["static_knowledge_base.py"] = static_kb.read_bytes()
+                shared[f"lambda_utils/{path.relative_to(lambda_utils).as_posix()}"] = path.read_bytes()
+        if len(shared) < 3:
+            raise RuntimeError(f"lambda_utils looks incomplete ({len(shared)} files)")
 
         modules = source / "modules"
         if modules.is_dir():
@@ -550,6 +643,14 @@ def build_zip(spec: Spec, *, functions_root: Optional[Path] = None) -> Tuple[byt
             if not extra.is_file():
                 raise FileNotFoundError(f"missing external file: {extra}")
             members[dest_rel] = extra.read_bytes()
+
+        static_kb_bytes = static_kb.read_bytes() if static_kb.exists() else None
+        if spec.name in FULL_SHARED_FUNCTIONS:
+            members.update(shared)
+            if static_kb_bytes is not None:
+                members["static_knowledge_base.py"] = static_kb_bytes
+        else:
+            members.update(shared_closure(members, shared, static_kb_bytes))
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as archive:

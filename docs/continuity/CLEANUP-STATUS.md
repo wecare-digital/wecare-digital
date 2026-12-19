@@ -82,7 +82,7 @@ Method: for each of the 113 tracked Markdown files and 462 files under `scripts/
 | `docs/continuity/CLEANUP-STATUS.md` | 1 | KEEP | This record. |
 | `docs/green-ledger/stage-b/*` (19) | 19 | KEEP | `check_green_ledger_ui.mjs:52` walks the directory dynamically, so per-file basename counts of 0 are not zero consumers. |
 | `docs/green-ledger/stage-a/*` (21) | 21 | ARCHIVE (kept) | Research and specification inputs; stage-a is cited by `.kiro/specs/green-ledger` and stage-b docs. Unique research with no replacement. |
-| `.kiro/specs/*` | 9 | UNVERIFIED (kept) | `customer-alerts-sinch` and `sinch-service-alerts` are referenced only by the V13 register and `01-repo-audit.md`. Owner decision needed on whether these specs are retired. |
+| `.kiro/specs/*` | 6 | RESOLVED | `sinch-service-alerts` was a 43-line stub superseded by `customer-alerts-sinch` (264 lines, same feature) and was removed in the repository consolidation pass; `customer-alerts-sinch` and `green-ledger` are kept. |
 | `docs/audit/*` | 4 | KEEP | Read by `check_action_ui_contracts.cjs` and design inventories (pass 4). |
 | `docs/design/foundation/*`, `docs/unify/*` | 19 | KEEP | `check_public_experience_contract.cjs:217` reads `route-compliance-inventory.md`; `check_public_design_reference.cjs`, `ReferenceSpecimens.tsx` read samples. Zero-basename files (`acceptance/checklist.md`, `product-data-governance.md`, `unified-hero-geography.md`) are the approved design standard and per-release acceptance checklist, so they are consumed by people, not code. |
 | `docs/execution/*.md` | 5 | KEEP | Dated execution plans and registers (S3 consolidation, GET reconciliation, VAYULOK plan, V6 registers, catalogue hygiene plan). Several contain "not applied" plans and root-use records. |
@@ -96,3 +96,11 @@ Consolidation: no unique fact needed moving, because every superseded-looking pr
 Branch report (read-only, no deletions): local branches `wecare.digital` plus the three `autopilot/*` branches created by this task; remote only `origin/wecare.digital`; no stashes. Nothing obsolete to delete. The `security/scoped-roles-final` branch listed above is no longer on the remote.
 
 `.gitignore`: reviewed, no change. It already covers `tsconfig.tsbuildinfo`, build output, env files (with the `.env*.example` negation) and CI-generated requirements files, and `check_gitignore_safety.cjs` protects `.github/` and `.kiro/steering/`. No tracked junk (`.DS_Store`, `.orig`, `.bak`, logs, `tsbuildinfo`) exists.
+## 2026-12-19 repository pass 5
+Audit of all 1,879 tracked files (120 Markdown, 468 scripts, 2 workflows, 16 dependencies + 9 devDependencies).
+- Removed `docs/nano-climate-ui-suggestions.md`: unreferenced in source, CI, workflows, package scripts, `amplify.yml`, CodeBuild templates, tests and docs; an unscheduled suggestion list that includes retired tools (World time, Currency). The implemented parts live in code; the live design rules are in `docs/nano-climate-atlas.md` and `docs/nano-climate-environment-data.md`.
+- Scripts: 468 total, 371 wired, 71 operational, 26 zero-reference. All 26 kept: each is a read-only audit, guarded operator tool, offline test or security sweep (`local_secret_sweep.py`, `clean_shell_history.py`, `preview_selective_erasure.py`, `secrets_access_matrix.py`, the `iam-*.json` live-policy snapshots). No duplicates by content hash.
+- Dependencies: every runtime and dev dependency has a source, config, Gradle or Swift Package reference. `@capacitor/haptics` and `@capacitor/ios` are native-linked; `@typescript/native` is the pinned TypeScript 7 alias documented in `packages/config/vendorVersions.ts`; `@types/react-dom` types `react-dom`. None removed, lockfile unchanged.
+- Workflows: only `ci.yml` and `auto-merge.yml`, both required by `check_ci_minimal.cjs`. Kept.
+- Content-hash duplicates are only Android/iOS platform asset slots required by the native projects. Kept. No tracked empty folders.
+- Zero-reference Markdown kept: continuity and rollback records, green-ledger stage-a/b evidence, `tools/cloud-qa/*` backup and recovery runbooks, architecture release notes, `docs/execution/*` registers.
