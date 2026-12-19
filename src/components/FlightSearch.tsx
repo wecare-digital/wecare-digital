@@ -239,13 +239,14 @@ export default function FlightSearch() {
           if ( body.error === 'rate_limited' ) return fail( Number.isFinite( wait ) && wait > 0 && wait <= 60 ? `Too many searches. Wait ${ Math.ceil( wait ) } seconds and try again.` : 'Too many searches. Wait a minute and try again.' );
           return fail( `Search is busy. Try again in ${ minutes === 1 ? 'a minute' : `${ minutes } minutes` }.` );
         }
-        return fail( response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
+        if ( response.status === 503 && body.error === 'cap_unavailable' ) return fail( 'Flight search is paused for a moment. Try again shortly.' );
+        return fail( response.status === 400 && body.error ? String( body.error ) : 'Search failed. Flight search is unavailable, try again.' );
       }
       const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
-      fail( 'Flight search is unavailable. Try again.' );
+      fail( 'Search failed. Check your connection and try again.' );
     }
   };
   const current = (): Snapshot => ( { trip, legs, returnDate, adults, children, infants, infantSeats, cabin, currency } );
