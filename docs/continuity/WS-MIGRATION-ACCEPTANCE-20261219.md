@@ -45,11 +45,36 @@ Evidence: each row maps to its corresponding `src/pages/workspace/**/*.tsx`; WS 
 | P2 | `src/styles/workspace.css`, `src/styles/workspace-shell.css`, `src/pages/_app.tsx`: legacy bundle still consumed by legacy routes. | Track CSS/bundle bytes and render performance at identical revision/environment; eliminate styles only with zero runtime consumers. No metric claimed before measured. |
 | P3 | `docs/design/foundation/component-inventory.md` and existing design sample archive. | Keep one current reference and evidence provenance; reconcile old docs and remove only proven-unused files after rollback window. |
 
+## 16-loop execution register
+
+Fresh baseline: `dab7540bce024c4c5989ea78fc93c3ab8cf97829` (PR #3731, current default branch at audit). Prior PRs #3728, #3729 and #3731 merged; GitHub PR CI for #3729 and #3731 passed. No exact live Amplify revision or authenticated fixture results verified in this slice.
+
+| Loop | Scope | Current state / next gate |
+| --- | --- | --- |
+| 01 | Authentication and roles | PARTIAL — reconcile outer/inner Partner route policies; local contract passed 146 policy cases, 16 source assertions and 20 legacy routes reconciled; approved user/tenant browser acceptance and exact deployment pending |
+| 02 | Navigation and routing | PARTIAL — nine committed WS routes; legacy deep links remain until verified target parity; public native boundary hardened in candidate |
+| 03 | Customers and CRM | PARTIAL — existing WS list; action and deep-link parity pending |
+| 04 | Inbox and communications | PARTIAL — remaining channel management, team actions and composer parity pending |
+| 05 | Commerce | PARTIAL — product editor and search parity pending |
+| 06 | Collect, payment, Vault | PARTIAL — ledger/defaults/timing and financial fixture parity pending |
+| 07 | Requests and services | PARTIAL — shared RequestWorkspace, service controls pending |
+| 08 | Administration | PARTIAL — Partner route exists; automation, publishing, platform, tasks and access parity pending |
+| 09 | Design foundation | PARTIAL — canonical tokens retained; style consumer audit pending |
+| 10 | Component consolidation | PARTIAL — existing primitives retained; parity and visual checks pending |
+| 11 | Public shared design | PARTIAL — existing public design scope retained; responsive and accessibility evidence pending |
+| 12 | Design Reference | PARTIAL — canonical source merged #3728; browser and actual release verification pending |
+| 13 | Legacy retirement | BLOCKED — no deletion until all capability/role/deep-link parity and rollback acceptance |
+| 14 | AWS and API audit | BLOCKED — AWS reconnect and approved staged auth fixtures needed; no infra changes |
+| 15 | Comprehensive QA | PARTIAL — focused local policy contract; candidate CI, static export, browser/device, performance and authorization pending |
+| 16 | Final production audit | BLOCKED — exact deployed release and all prior acceptance gates required |
+
+No loop has full production certification. The register distinguishes source/CI evidence from live acceptance. Do not reclassify a blocked loop based on a merge alone.
+
 ## Acceptance status
 
 - Source inventory: complete for committed legacy page files at baseline, not an exhaustive runtime caller or backend authorization audit.
 - Shared component design baseline: existing token and UI foundations retained; no global restyling or token duplication.
-- Merged source: canonical Design Reference; staged: staff role gate and provider-free policy contract.
+- Merged source: canonical Design Reference (#3728), outer staff gate (#3729), inner shell gate and Partner account (#3731). Fresh review of `dab7540bce024c4c5989ea78fc93c3ab8cf97829` found the outer gate still blocked `/ws/account`; this slice reconciles both gates against the same exact route decision. Legacy Partner account remains a rollback path.
 - Pending: all capability parity rows, authenticated role/tenant tests, complete API/caller inventory, full build and static hosting, browser/physical device checks, performance measurements, actual Amplify release and rollback.
 - No production mutation, customer data access, live payment or outbound messages performed. No legacy route removed. Keep current PWA id/start_url until parity.
 
