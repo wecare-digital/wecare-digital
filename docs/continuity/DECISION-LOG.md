@@ -14,3 +14,4 @@
 | 2026-12-18 | Remove Razorpay Magic Checkout; Standard Checkout for all purchases; Custom Checkout for cart behind server flag (off) | Owner |
 | 2026-12-18 | Delete 46 of 123 CloudWatch alarms (kept payment, DLQ, backup, API 5xx, WhatsApp, vault); 77 remain; pre-delete definitions backed up in S3 (see alarm backup below); the 46 definitions were removed from the repo provisioning scripts so a manual run cannot recreate them | Owner |
 | 2026-12-18 | Schedule deletion of KMS key 95369e23 (deletion 2026-12-25) | Owner |
+| 2026-12-19 | V13: consolidate into one register (V13-MASTER-REGISTER-20261219.md) rather than new audit files; payment matrix verdicts withheld because the 37-item list is not on disk; AWS probes read-only | V13 directive, no fabrication |

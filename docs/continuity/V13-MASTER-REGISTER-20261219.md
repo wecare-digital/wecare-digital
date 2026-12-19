@@ -1,0 +1,125 @@
+# V13 master register, 19 Dec 2026
+
+Status vocabulary (directive section 21): VERIFIED_PASS, VERIFIED_FAIL, UNVERIFIED, BLOCKED, SUPERSEDED, DEFERRED, NOT AVAILABLE. Baseline gate results are in [TEST-RESULTS.md](TEST-RESULTS.md) (FEAT-001, commit 1cb9f8c6c). This file extends the existing continuity records; it does not replace [BLOCKERS.md](BLOCKERS.md), [V10-STATUS-20261218.md](V10-STATUS-20261218.md) or [DECISION-LOG.md](DECISION-LOG.md). All AWS calls were read-only. No secret value, token or environment value other than `WEBSITE_CUSTOM_CHECKOUT_ENABLED` was read or recorded.
+
+## 1. Session and path consolidation
+
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Repo `.kiro/specs` | VERIFIED_PASS (present) | `customer-alerts-sinch`, `green-ledger`, `sinch-service-alerts`, each with requirements, design, tasks. Content not re-audited here. |
+| Repo `.kiro/steering` | VERIFIED_PASS (present) | `aws-agent-toolkit.md`, `ci-minimal.md`, `google-attribution-hidden.md` |
+| `/projects/.kiro` | VERIFIED_PASS (present) | Directories: cloud-cache, enterprise-management, identities, keys, powers, sandbox-curl, sandbox-state, session-index, session-leases, session-relationships, sessions, settings, web-session, workspace-roots. Contents of identities, keys and web-session were not opened. One session directory exists in `sessions/`; prior Kiro session history is NOT AVAILABLE. |
+| `/Users/wecare-aws/*`, `/tmp/wd-full` | NOT AVAILABLE | Paths do not exist in this sandbox. Local evidence there is UNVERIFIED. |
+| Commits 4608f4ae0e, 4b8edc2 | UNVERIFIED | Not objects in this clone. PR #3564 merge 885bb3b83 is an ancestor of HEAD. |
+| V10 file (75 tables), V9 directive | NOT AVAILABLE | Not on disk. The 37-item payment matrix and the V9-32/V9-33 definitions below depend on them. |
+
+## 2. AWS identity and read-only probes (account 775261844268, us-east-1)
+
+| Probe | Verdict | Result |
+| --- | --- | --- |
+| `sts get-caller-identity` | VERIFIED_PASS | Account 775261844268; principal type assumed-role `KiroAgentSandboxRole` (session name omitted). Role policy not inspected, so least-privilege status is UNVERIFIED. |
+| `secretsmanager list-secrets` (metadata) | VERIFIED_PASS | 19 secrets, see section 5. Values not requested. |
+| `lambda get-function-configuration` flag | VERIFIED_PASS | `wecare-checkout` `$LATEST` and alias `live` (v416): `WEBSITE_CUSTOM_CHECKOUT_ENABLED` is unset (None), so Custom Checkout is OFF. |
+| Lambda aliases | VERIFIED_PASS | `wecare-checkout`: live 416, short-commerce-rc-off 289, short-commerce-stage 289. `wecare-razorpay-webhook`: live 360. `wecare-razorpay-shipping-info`: live 1. `wecare-razorpay-abandoned-checkout`: live 3. |
+| Lambda function count | VERIFIED_PASS | 73 functions listed (two pages: 50 + 23). Earlier notes said 72 in the migration scope; the one-function difference is UNVERIFIED. |
+| `amplify list-jobs` (app d22dm4b0jn71jw, branch wecare.digital) | VERIFIED_PASS | 1641 RUNNING (ac83ac985), 1640 SUCCEED (3b886205d, the #3578 merge), 1639 SUCCEED (489708bb5, #3576). 1641 outcome UNVERIFIED. |
+| `cloudwatch describe-alarms` | VERIFIED_PASS | 77 metric alarms (50 + 27), 0 composite, 0 in ALARM. Matches the 19 Dec record of 77. |
+| `dynamodb list-tables` | VERIFIED_PASS | 79 tables. Matches the 19 Dec record. |
+| `ce get-cost-and-usage` (billing) | BLOCKED | `LimitExceededException: Rate limit exceeded` after retries, twice. Permission is not shown to be denied; retry later. Cost figures remain those in [FINOPS-20261215.md](FINOPS-20261215.md). |
+
+## 3. MCP configuration inventory
+
+File `/projects/.kiro/settings/mcp.json` (names and auth mode only). One server: `tool-server`, URL transport on loopback `http://127.0.0.1:8080/mcp`. No `headers`, `env` or auth keys are present, so auth mode is none (local loopback). No plaintext token found. Finding: none. `permissions.yaml` exists beside it and was not interpreted. The loopback server availability is UNVERIFIED.
+
+## 4. Provider connectivity register
+
+No provider call was made (no sends, charges, refunds or replays). Connectivity is therefore UNVERIFIED for every provider; the only evidence is that a credential record exists.
+
+| Provider | Credential record (section 5) | Verdict | Missing dependency |
+| --- | --- | --- | --- |
+| Razorpay | `wecare/razorpay/api`, `wecare/razorpay-webhook` | UNVERIFIED | Approved test transaction and owner approval |
+| Meta / WhatsApp Business | `wecare/meta-system-user-token`, `wecare/meta/payments` | UNVERIFIED | Approved test recipient |
+| Sinch (RCS, SMS, portal) | `wecare/sinch/rcs`, `wecare/sinch/sms`, `wecare/sinch-portal/*` | UNVERIFIED | Approved test recipient; SMS egress retired by owner decision (14 Dec) |
+| Plivo | `wecare/plivo/api`, `wecare/plivo-answer` | UNVERIFIED | Approved test call/recipient |
+| Google (Ads, Cloud, Maps, SEO OAuth) | `wecare/google/*`, `wecare/google-maps`, `wecare/seo/google-oauth` | UNVERIFIED | Provider read-only token check not run |
+| Bing | `wecare/bing/api` | UNVERIFIED | Provider check not run |
+| GitHub code scanning, Dependabot alerts | n/a | BLOCKED | HTTP 403 on both APIs (TEST-RESULTS.md) |
+
+## 5. Secrets register (names and metadata only)
+
+No secret has `RotationEnabled` true or a `LastRotatedDate`. Rotation is an accepted exception (section 9). Dates are LastChangedDate (UTC).
+
+| Name | Last changed |
+| --- | --- |
+| wecare/flow-private-key | 2026-02-23 |
+| wecare/sinch/rcs | 2026-05-05 |
+| wecare/agent-connector-token | 2026-07-20 |
+| wecare/bing/api | 2026-09-18 |
+| wecare/backup/recovery-passphrase | 2026-09-19 |
+| wecare/seo/google-oauth | 2026-09-19 |
+| wecare/plivo-answer | 2026-09-19 |
+| wecare/meta-system-user-token | 2026-09-30 |
+| wecare/razorpay-webhook | 2026-09-30 |
+| wecare/plivo/api | 2026-09-30 |
+| wecare/razorpay/api | 2026-10-02 |
+| wecare/google/ads | 2026-10-03 |
+| wecare/google/cloud | 2026-10-03 |
+| wecare/otp/pepper | 2026-10-03 |
+| wecare/google-maps | 2026-10-14 |
+| wecare/meta/payments | 2026-10-15 |
+| wecare/sinch-portal/sms-traffic-analyzer | 2026-11-29 |
+| wecare/sinch-portal/acl-console | 2026-11-29 |
+| wecare/sinch/sms | 2026-11-29 |
+
+## 6. Payment test matrix (37 items)
+
+The 37-item matrix definition is NOT AVAILABLE: no file in the repository, `.kiro`, or the task folder lists it (the V9/V10 source files are not on disk). Mapping 37 unnamed items to tests would be fabrication, so no per-item verdict is given. Items stay UNVERIFIED until the list is supplied.
+
+What exists: payment-related pytest files, all run in FEAT-001 as part of 241 passed on Python 3.11 (CI uses 3.14, so 3.14 is UNVERIFIED). Each file below is VERIFIED_PASS for the behaviour its tests assert, in mocked, provider-free form only.
+
+| Test file | Tests | Behaviour covered |
+| --- | --- | --- |
+| tests/python/payments/test_checkout_ui_flag.py | 6 | Flag `true` selects Custom, any other value is Standard, `qa` mode only for the internal QA cart |
+| tests/python/payments/test_razorpay_webhook_hardening.py | 20 | Signature check, unsigned and mismatched deliveries, duplicate acknowledgement, storage failure returns 500, secret unavailable |
+| tests/python/payments/test_webhook_dedup_concurrency.py | 17 | Lease claim, salvage, stale worker, fail-closed dedup |
+| tests/python/payments/test_razorpay_webhook_gaps.py | 9 | Authorized and pending states, late event cannot overwrite captured, provider outage answers 500 |
+| tests/python/payments/test_razorpay_abandoned_checkout.py | 7 | Abandoned checkout handling |
+| tests/python/payments/test_razorpay_shipping_info.py | 5 | Serviceable PIN, multiple addresses |
+| tests/python/payments/test_payment_history_entry_numbers.py | 2 | History entry numbering |
+| tests/python/legal/test_checkout_legal_gate.py | 11 | Legal acceptance gate on prepare |
+| tests/python/ecommerce/test_website_nonpayment.py, test_website_pickup.py | 12, 8 | Non-payment and pickup flows |
+
+Not covered by any test in this repo and therefore UNVERIFIED: a live card settlement, refund, capture and replay against Razorpay, signature verification with the live secret, and any Custom Checkout browser journey. These need owner approval (section 10).
+
+## 7. Magic Checkout, Custom Checkout
+
+- Magic Checkout retirement: SUPERSEDED. Owner decision 18 Dec 2026 removed it; Standard Checkout serves all purchases. Old Magic verification item P0-5 is SUPERSEDED, not open.
+- Custom Checkout implementation: present in source (`amplify/functions/shared/lambda_utils/ecommerce/checkout_ui.py`, QA canary mode from #3578), tests VERIFIED_PASS (section 6).
+- Custom Checkout activation: OFF. Live read-back on 19 Dec shows `WEBSITE_CUSTOM_CHECKOUT_ENABLED` unset on `$LATEST` and on alias `live` (v416) of `wecare-checkout`. Activation (`true` or `qa`) needs owner approval and a controlled QA cart; no activation was made.
+
+## 8. V9-32 and V9-33
+
+- V9-32 (dry-run needs): the item text is NOT AVAILABLE on disk. Generic prerequisites from existing records, stated as needs and not as results: a named approved test recipient or card, owner approval, and an exact-SHA deployed release. Verdict UNVERIFIED.
+- V9-33 (device limitation): the item text is NOT AVAILABLE. Known limitation from existing records: this sandbox has no physical Android or iOS device, so native device journeys are BLOCKED here. Apple Team ID and Android SHA-256 are still owner-supplied placeholders (SESSION-HANDOFF.md).
+
+## 9. Accepted exceptions (do not reopen; owner decisions)
+
+wecare-user admin without MFA; no account password policy; Sinch RCS signing posture; Security Hub off; Lightsail voice bot; deferred non-root access; credential rotation and revocation; history rewrite; me-south-1 opted out (not a decision). Source: SESSION-HANDOFF.md, BLOCKERS.md. No change made in V13.
+
+## 10. Consolidated approval register
+
+| ID | Approval needed | From | Blocks | Status |
+| --- | --- | --- | --- | --- |
+| A1 | One controlled live settlement with real card and refund path | Owner | Payment matrix live rows, Custom Checkout activation | DEFERRED |
+| A2 | Set `WEBSITE_CUSTOM_CHECKOUT_ENABLED` to `qa` or `true` | Owner | Custom Checkout journeys | DEFERRED |
+| A3 | Approved staff and customer test accounts and recipients | Owner | Auth, provider and CRM acceptance | BLOCKED |
+| A4 | Deploy bulk dispatch and set `BULK_DISPATCH_APPROVED=true` for an approved send test | Owner | Bulk job acceptance | DEFERRED |
+| A5 | Financial recovery of five captures (INR 353.44) | Authorized operator | Financial closure | BLOCKED |
+| A6 | `POST /vayulok/environment` spend cap | Owner | Vayulok | DEFERRED |
+| A7 | docs-scraper CVE option (accept, compare, Debian 13) | Owner | Scraper image gate | DEFERRED |
+| A8 | KMS key 95369e23 deletion on 2026-12-25 (cancel before then if wrong) | Owner | None if intended | DEFERRED |
+| A9 | Apple Team ID and Android SHA-256 | Owner | Native app link files | BLOCKED |
+| A10 | V10 file (75 tables), V9 directive and 37-item matrix | Owner | Matrix, V9-32, V9-33 | BLOCKED |
+| A11 | Billing read access or retry after rate limit | Owner/operator | Cost verification | BLOCKED |
+| A12 | GitHub code-scanning and Dependabot read access | Owner | Alert counts | BLOCKED |
+| A13 | Lint warning baseline: 225 now vs seven recorded | Owner | Lint baseline claim | UNVERIFIED |

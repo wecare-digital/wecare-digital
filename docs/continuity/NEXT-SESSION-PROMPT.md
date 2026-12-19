@@ -40,3 +40,6 @@ See [V10-STATUS-20261218.md](V10-STATUS-20261218.md). Accepted exceptions (root 
 
 ## Superseded 19 Dec 2026
 For current state read [V10-STATUS-20261218.md](V10-STATUS-20261218.md) (checkpoint 19 Dec). Magic Checkout is removed; Standard Checkout is live; Custom Checkout is off. Sutra became Hilos (/hilos/); Relay OS is retired. 77 CloudWatch alarms remain, all OK (46 deleted by owner order; backup `s3://wecare-digital-get/secure/d/internal/audit/cloudwatch-alarms/backup-2026-12-19-all-123-alarms.json`, version HQ83oFskRKHRWswWYaDFhamw4YVMOD50). Do not recreate them: the repo scripts no longer define them. The ESG pilot is retired. Apollo/arogya-yatra booking is removed (#3531) and KMS key 95369e23 is PendingDeletion (2026-12-25). CSP is enforced (#3555); GA4 hosts added in #3572. Release automation uses a fingerprint budget and exact-SHA coverage (#3523, #3527, deployed 18 Dec). Hilos (/hilos/) replaces Sutra; Relay OS, Sutra and grahak-os routes return 404.
+
+## V13 pointer, 19 Dec 2026
+Start from [V13-MASTER-REGISTER-20261219.md](V13-MASTER-REGISTER-20261219.md). Next actions: obtain the V10 file, V9 directive and 37-item matrix (A10); retry the billing read; resolve approvals A1 to A13 once with the owner. Do not make AWS writes, captures, refunds or replays without owner approval.

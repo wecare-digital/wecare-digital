@@ -191,3 +191,10 @@ Contacts now resolve a complete Meta BSUID through the active `bsuid-index` (exa
 - **Retired slashless routes:** a protected exception, unchanged (see DRIFT-RECONCILIATION-20261218.md). The Amplify `trailingSlash` redirect runs before custom rules, so a hosting-rule fix is not possible.
 - **Cost Explorer about $0:** credits, not missing data. December to 18 Dec: Usage $86.97, FlatRateSubscription $116.13, Support $26.10, Credit −$229.20. Top gross usage: Amplify $36.98, CodeBuild $19.57, CloudWatch $5.16, S3 $4.51, Secrets Manager $4.44. Use gross Usage, not net, for FinOps.
 - **Android `assetlinks.json`:** still a placeholder. The real value is the SHA-256 of the Play App Signing certificate (Play Console > App integrity). The repo has no keystore, by design. iOS AASA was deferred by the owner.
+
+## V13 additions, 19 Dec 2026 (details in [V13-MASTER-REGISTER-20261219.md](V13-MASTER-REGISTER-20261219.md))
+- BLOCKED: billing read (`ce get-cost-and-usage` returned LimitExceededException twice; permission not shown denied).
+- BLOCKED: GitHub code-scanning and Dependabot alert APIs (HTTP 403).
+- BLOCKED: 37-item payment matrix, V9-32 and V9-33 text, V10 75-table file (not on disk).
+- UNVERIFIED: provider connectivity (no provider calls made); lint baseline (225 warnings vs seven recorded).
+- Custom Checkout is OFF live (`WEBSITE_CUSTOM_CHECKOUT_ENABLED` unset on `$LATEST` and `live` v416).
