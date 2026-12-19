@@ -388,4 +388,5 @@ def handler(event: Any, context: Any) -> Dict[str, Any]:
         return {"status": "ok", **run(deadline_ok=(lambda: left() > 90_000) if left else (lambda: True))}
     except Exception as exc:  # noqa: BLE001
         _log("travel_alerts_error", error_type=type(exc).__name__)
-        raise
+    # Keep Lambda failure and retry semantics without exposing the original exception.
+    raise RuntimeError("Travel alert run failed")

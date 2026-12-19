@@ -440,6 +440,24 @@ def _offer(total, currency="INR"):
     return {"results": [{"fare": {"currency": currency, "itinerary_price": {"total_fare": total}}}], "errors": {}}
 
 
+def test_runner_failure_keeps_private_data_out_of_runtime_logs(run, monkeypatch, caplog, capsys):
+    import traceback
+
+    def fail(**kwargs):
+        raise ValueError("visitor@example.com +12025550123 private itinerary")
+
+    monkeypatch.setattr(run, "run", fail)
+    with pytest.raises(RuntimeError, match="^Travel alert run failed$") as caught:
+        run.handler({}, None)
+
+    output = capsys.readouterr()
+    logged = caplog.text + output.out + output.err + "".join(traceback.format_exception(caught.value))
+    assert "travel_alerts_error" in logged and "ValueError" in logged
+    assert caught.value.__context__ is None
+    for private in ("visitor@example.com", "+12025550123", "private itinerary"):
+        assert private not in logged
+
+
 def test_runner_is_a_no_op_with_the_flag_off(run, monkeypatch):
     monkeypatch.delenv("TRAVEL_ALERTS_ENABLED")
     assert run.handler({}, None) == {"status": "disabled"}
