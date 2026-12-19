@@ -19,10 +19,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
-import { colors } from './design-tokens';
 import Button from '../components/ui/Button';
 import IconButton from '../components/ui/IconButton';
-import { loadRazorpaySdk, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
+import { loadRazorpaySdk, swapRazorpayGlobal, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
 
 const CUSTOM_SDK = 'https://checkout.razorpay.com/v1/razorpay.js';
 const READY_TIMEOUT_MS = 5000;
@@ -52,7 +51,7 @@ export function loadRazorpayCustomSdk (): Promise<CustomCtor | null> {
   if ( typeof window === 'undefined' ) return Promise.resolve( null );
   if ( customCtor ) return Promise.resolve( customCtor );
   if ( customPromise ) return customPromise;
-  customPromise = new Promise<CustomCtor | null>( resolve => {
+  customPromise = swapRazorpayGlobal( () => new Promise<CustomCtor | null>( resolve => {
     const previous = window.Razorpay;
     const hadPrevious = 'Razorpay' in window;
     const script = document.createElement( 'script' );
@@ -79,14 +78,18 @@ export function loadRazorpayCustomSdk (): Promise<CustomCtor | null> {
     script.src = CUSTOM_SDK;
     script.async = true;
     try { document.head.appendChild( script ); } catch { finish( null ); }
-  } ).then( ctor => { customPromise = null; return ctor; } );
+  } ) ).then( ctor => { customPromise = null; return ctor; } );
   return customPromise;
 }
 
 function isMobile (): boolean {
   try {
-    return /Android|iPhone|iPad|iPod/i.test( navigator.userAgent )
-      || window.matchMedia( '(pointer: coarse)' ).matches;
+    // Phones and tablets only. A touchscreen laptop is a desktop: it gets the QR flow.
+    const hint = ( navigator as { userAgentData?: { mobile?: boolean } } ).userAgentData?.mobile;
+    if ( hint === true ) return true;
+    if ( /Android|iPhone|iPad|iPod/i.test( navigator.userAgent ) ) return true;
+    // iPadOS reports a Macintosh user agent.
+    return /Macintosh/.test( navigator.userAgent ) && navigator.maxTouchPoints > 1;
   } catch { return false; }
 }
 
@@ -231,7 +234,8 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
 
   useEffect( () => {
     let alive = true;
-    const fallback = window.setTimeout( () => { if ( alive && !rzpRef.current?.methods ) settle( onUseStandard ); }, READY_TIMEOUT_MS );
+    let ready = false;
+    const fallback = window.setTimeout( () => { if ( alive && !ready ) settle( onUseStandard ); }, READY_TIMEOUT_MS );
     // The 15-minute window, same as SINGLE_PAYMENT_WINDOW_OPTIONS.timeout on the Standard modal.
     const windowTimer = window.setTimeout( () => settle( onDismiss ), options.timeout * 1000 );
     void loadRazorpayCustomSdk().then( Ctor => {
@@ -250,10 +254,13 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
         }
       } );
       rzp.on( 'payment.error', payload => settle( () => onFailed( payload ) ) );
-      rzp.once( 'ready', () => {
-        if ( !alive ) return;
+      rzp.once( 'ready', payload => {
+        if ( !alive || settledRef.current ) return;
+        ready = true;
         window.clearTimeout( fallback );
-        const read = readMethods( rzp.methods );
+        // Documented: the methods arrive as `response.methods` on 'ready'.
+        const fromEvent = payload && typeof payload === 'object' ? ( payload as { methods?: unknown } ).methods : undefined;
+        const read = readMethods( fromEvent ?? rzp.methods );
         if ( !read.upi && !read.netbanking.length && !read.wallet.length ) { settle( onUseStandard ); return; }
         setMethods( read );
         if ( read.upi && mobile && rzp.getSupportedUpiIntentApps ) {
@@ -302,37 +309,31 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
     return () => window.removeEventListener( 'keydown', onKey );
   } );
 
-  const select: React.CSSProperties = { minHeight: 44, borderRadius: 10, border: '1px solid #c9d1c9', padding: '8px 10px', width: '100%' };
-
   return (
-    <div role="presentation" style={ { position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 2147483000,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 } }>
+    <div role="presentation" className="wc-custom-checkout">
       <section role="dialog" aria-modal="true" aria-labelledby="rzp-custom-title" aria-busy={ !methods || waiting }
-        style={ { background: '#fff', borderRadius: 16, width: '100%', maxWidth: 420, maxHeight: '90vh', overflowY: 'auto',
-          boxShadow: '0 12px 40px rgba(0,0,0,.25)' } }>
-        <header style={ { background: colors.primary, color: '#fff', padding: '16px 18px', borderRadius: '16px 16px 0 0',
-          display: 'flex', alignItems: 'center', gap: 12 } }>
-          { options.image && <img src={ options.image } alt="" width={ 32 } height={ 32 } style={ { borderRadius: 8, background: '#fff' } } /> }
-          <div style={ { flex: 1 } }>
-            <h2 id="rzp-custom-title" style={ { margin: 0, fontSize: 16 } }>{ options.name }</h2>
-            <div style={ { fontSize: 14, opacity: .9 } }>Pay { rupees( options.amount ) }</div>
+        className="wc-custom-checkout__dialog">
+        <header className="wc-custom-checkout__header">
+          { options.image && <img src={ options.image } alt="" width={ 32 } height={ 32 } className="wc-custom-checkout__logo" /> }
+          <div className="wc-custom-checkout__heading">
+            <h2 id="rzp-custom-title" className="wc-custom-checkout__title">{ options.name }</h2>
+            <p className="wc-custom-checkout__amount">Pay { rupees( options.amount ) }</p>
           </div>
-          <IconButton icon="close" ariaLabel="Cancel payment" variant="ghost" appearance="public" onClick={ cancel }
-            style={ { color: '#fff', minWidth: 44, minHeight: 44 } } />
+          <IconButton icon="close" ariaLabel="Cancel payment" variant="ghost" appearance="public" onClick={ cancel } />
         </header>
-        <div style={ { padding: 18, display: 'grid', gap: 14 } }>
-          { !methods && <p role="status" style={ { margin: 0 } }>Loading payment options…</p> }
+        <div className="wc-custom-checkout__body">
+          { !methods && <p role="status" className="wc-custom-checkout__text">Loading payment options…</p> }
           { waiting && (
-            <div role="status" style={ { display: 'grid', gap: 10 } }>
-              <p style={ { margin: 0 } }>Complete the payment in the window or app that opened. Keep this page open.</p>
+            <div role="status" className="wc-custom-checkout__group">
+              <p className="wc-custom-checkout__text">Complete the payment in the window or app that opened. Keep this page open.</p>
               <Button variant="secondary" icon="close" onClick={ cancel }>Cancel payment</Button>
             </div>
           ) }
           { methods && !waiting && (
             <>
               { methods.upi && (
-                <fieldset style={ { border: 0, padding: 0, margin: 0, display: 'grid', gap: 8 } }>
-                  <legend style={ { fontWeight: 700, marginBottom: 6 } }>UPI</legend>
+                <fieldset className="wc-custom-checkout__group">
+                  <legend className="wc-custom-checkout__label">UPI</legend>
                   { mobile && upiApps.map( ( app, i ) => (
                     <Button key={ app } ref={ i === 0 ? firstRef : undefined } variant="secondary"
                       onClick={ () => pay( { method: 'upi' }, { app } ) }>{ UPI_APP_LABELS[app] }</Button>
@@ -341,13 +342,13 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
                     <Button ref={ firstRef } variant="secondary"
                       onClick={ () => pay( { method: 'upi', upi: { qr: true, timeout: 10 } } ) }>Scan a UPI QR code</Button>
                   ) }
-                  { mobile && !upiApps.length && <p style={ { margin: 0, fontSize: 14 } }>No UPI app found on this device. Use another method below.</p> }
+                  { mobile && !upiApps.length && <p className="wc-custom-checkout__text">No UPI app found on this device. Use another method below.</p> }
                 </fieldset>
               ) }
               { methods.netbanking.length > 0 && (
-                <div style={ { display: 'grid', gap: 8 } }>
-                  <label htmlFor="rzp-custom-bank" style={ { fontWeight: 700 } }>Netbanking</label>
-                  <select id="rzp-custom-bank" style={ select } value={ bank } onChange={ e => setBank( e.target.value ) }>
+                <div className="wc-custom-checkout__group">
+                  <label htmlFor="rzp-custom-bank" className="wc-custom-checkout__label">Netbanking</label>
+                  <select id="rzp-custom-bank" className="wc-custom-checkout__select" value={ bank } onChange={ e => setBank( e.target.value ) }>
                     <option value="">Choose your bank</option>
                     { methods.netbanking.map( ( [ code, name ] ) => <option key={ code } value={ code }>{ name }</option> ) }
                   </select>
@@ -356,9 +357,9 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
                 </div>
               ) }
               { methods.wallet.length > 0 && (
-                <div style={ { display: 'grid', gap: 8 } }>
-                  <label htmlFor="rzp-custom-wallet" style={ { fontWeight: 700 } }>Wallet</label>
-                  <select id="rzp-custom-wallet" style={ select } value={ wallet } onChange={ e => setWallet( e.target.value ) }>
+                <div className="wc-custom-checkout__group">
+                  <label htmlFor="rzp-custom-wallet" className="wc-custom-checkout__label">Wallet</label>
+                  <select id="rzp-custom-wallet" className="wc-custom-checkout__select" value={ wallet } onChange={ e => setWallet( e.target.value ) }>
                     <option value="">Choose a wallet</option>
                     { methods.wallet.map( w => <option key={ w } value={ w }>{ w }</option> ) }
                   </select>
@@ -367,8 +368,8 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
                 </div>
               ) }
               <Button variant="secondary" onClick={ () => settle( onUseStandard ) }>Card and other methods</Button>
-              { message && <p role="alert" style={ { margin: 0, color: '#962e2e' } }>{ message }</p> }
-              <p style={ { margin: 0, fontSize: 12, color: '#55605a' } }>Payments are processed securely by Razorpay.</p>
+              { message && <p role="alert" className="wc-custom-checkout__alert">{ message }</p> }
+              <p className="wc-custom-checkout__note">Payments are processed securely by Razorpay.</p>
             </>
           ) }
         </div>

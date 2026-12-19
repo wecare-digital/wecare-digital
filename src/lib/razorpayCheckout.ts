@@ -71,13 +71,28 @@ export function clearFailedPaymentWindow ( attempt: string ): void {
   try { if ( failedPaymentWindow( attempt ) ) window.sessionStorage.removeItem( FAILED_WINDOW_KEY ); } catch { /* Presentation only. */ }
 }
 
+/** Serialises every swap of `window.Razorpay`. checkout.js and razorpay.js (Custom Checkout) both
+ * define the global, and the Custom loader removes it while razorpay.js loads, so a Standard load
+ * must wait for that swap to finish instead of mistaking the gap for "checkout.js not loaded". */
+let razorpayGlobalSwap: Promise<unknown> = Promise.resolve();
+export function swapRazorpayGlobal<T> ( work: () => Promise<T> ): Promise<T> {
+  const run = razorpayGlobalSwap.then( work, work );
+  razorpayGlobalSwap = run.catch( () => undefined );
+  return run;
+}
+
 let razorpaySdkPromise: Promise<boolean> | null = null;
 export function loadRazorpaySdk (): Promise<boolean> {
   if ( typeof window === 'undefined' ) return Promise.resolve( false );
+  return razorpayGlobalSwap.then( loadStandardSdk, loadStandardSdk );
+}
+function loadStandardSdk (): Promise<boolean> {
   if ( window.Razorpay ) return Promise.resolve( true );
   if ( razorpaySdkPromise ) return razorpaySdkPromise;
   razorpaySdkPromise = new Promise<boolean>( resolve => {
-    const existing = document.querySelector<HTMLScriptElement>( `script[src="${ RAZORPAY_SDK }"]` );
+    let existing = document.querySelector<HTMLScriptElement>( `script[src="${ RAZORPAY_SDK }"]` );
+    // A tag that already ran will not fire 'load' again; without the global it must be re-added.
+    if ( existing && existing.dataset.wcLoaded === '1' ) { existing.remove(); existing = null; }
     const script = existing || document.createElement( 'script' );
     let done = false;
     const finish = ( ready: boolean ) => {
@@ -89,7 +104,7 @@ export function loadRazorpaySdk (): Promise<boolean> {
       if ( !ready ) script.remove();
       resolve( ready );
     };
-    const loaded = () => finish( Boolean( window.Razorpay ) );
+    const loaded = () => { script.dataset.wcLoaded = '1'; finish( Boolean( window.Razorpay ) ); };
     const failed = () => finish( false );
     const timer = window.setTimeout( failed, 12000 );
     script.addEventListener( 'load', loaded, { once: true } );

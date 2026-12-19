@@ -428,7 +428,7 @@ def _refuse_claim(rows: Any, phone: str, reason: str, identity_session: Any) -> 
     # watches, and it exists for the refusals that leave NO staff surface at all: a
     # `SESSION_SIDE_REFUSALS` reason marks no contact, so an `UNVERIFIED_PHONE` dead end would
     # otherwise be a permanent 409 visible from nowhere.
-    # `scripts/provision_identity_claim_alarms.py` turns this line into a metric and an alarm.
+    # The alarm and its provisioner were removed by owner decision (18 Dec 2026); the log line remains.
     logger.warning(json.dumps({"event": "identity_claim_refused", "reason": reason,
                                "markedRows": len(marked)}))
     if reason in SESSION_SIDE_REFUSALS:
