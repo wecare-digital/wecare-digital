@@ -31,6 +31,17 @@ const cart = read('src/components/cart/CartPage.tsx');
 assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, 'const recorded = await recordLegalAcceptance( session.accessToken );'), 'Cart records acceptance through the shared action on refusal');
 assert.ok(has(cart, "if ( recorded.kind === 'ok' && recorded.accepted )\n          outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );"), 'Cart re-posts prepare once only after a recorded acceptance');
 assert.ok(has(cart, 'By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>') && has(cart, '<a href={ LEGAL_DOCUMENTS.privacy.href }>'), 'Checkout states Terms and Privacy beside the pay action');
+// Every other gated payment entry (Drop Docs, paid request services) states the same line and
+// records acceptance only after the server's refusal on the customer's explicit Checkout click.
+const legalLine = read('src/components/cart/CheckoutLegalLine.tsx');
+assert.ok(has(legalLine, 'By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>') && has(legalLine, '<a href={ LEGAL_DOCUMENTS.privacy.href }>'), 'Shared pay line names both documents');
+const dropDocs = read('src/components/orders/DropDocsUploadJourney.tsx');
+const requestForm = read('src/components/orders/SubmitRequestForm.tsx');
+const requestJourney = read('src/components/orders/SubmitRequestJourney.tsx');
+assert.ok(has(dropDocs, '<CheckoutLegalLine') && has(requestForm, '<CheckoutLegalLine'), 'Drop Docs and paid request services show the line beside Checkout');
+for (const [name, source] of [['Drop Docs', dropDocs], ['Paid requests', requestJourney]])
+  assert.ok(has(source, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(source, 'recordLegalAcceptance('), name + ' records acceptance only after the server refusal');
+assert.doesNotMatch(dropDocs + requestJourney, /readLegalAcceptance|recordLegalAcceptance\( [a-zA-Z.]+ \);\s*\n\s*useEffect/, 'No acceptance is recorded on load');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
 assert.doesNotMatch(acceptance, /PrivacyNotice|data-legal-privacy-notice/, 'Do not render a standalone privacy notice');
 assert.ok(has(acceptance, 'LEGAL_DOCUMENTS.terms.href') && has(acceptance, 'LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');

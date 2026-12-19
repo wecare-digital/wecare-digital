@@ -9,10 +9,13 @@ import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote'
 import { acceptedFile, metadata, parseUploadStatus, uploadTarget, F003_CONTRACT,
   MAX_DOCS, MAX_FILE_BYTES, MAX_TOTAL_BYTES, type DocumentMetadata, type UploadStatus } from '../../lib/dropDocsUpload';
 import Button from '../ui/Button';
+import CheckoutLegalLine from '../cart/CheckoutLegalLine';
+import { recordLegalAcceptance } from '../../lib/legalAcceptance';
+import { RETRY_NOTICE } from '../../lib/checkoutRoute';
 
 const ENDPOINT = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout';
 type Row = { id: number; name: string; file?: File };
-type Payment = { state: 'idle' | 'pending' | 'saving' | 'received'; orderNumber: string; amountPaise?: number; paymentAttemptId?: string; canSubmitAnother?: boolean };
+type Payment = { state: 'idle' | 'pending' | 'saving' | 'received'; orderNumber: string; amountPaise?: number; paymentAttemptId?: string; canSubmitAnother?: boolean; resumeAvailable?: boolean };
 type Options = { keyId: string; orderId: string; amountPaise: number; currency: 'INR'; paymentAttemptId: string };
 function paymentFrom ( raw: unknown, orderNumber: string ): Payment {
   if ( !raw || typeof raw !== 'object' ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
@@ -206,7 +209,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       setStatus( current );
       if ( !current.readyForPayment ) {
         setRetryScan( true );
-        setMessage( 'Files are awaiting security verification. Check again after a minute.' );
+        setMessage( 'Files are awaiting security verification. Try again after a minute.' );
         return;
       }
       const reviewed = await call( 'drop-docs-web-quote', base );
@@ -243,12 +246,29 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
         expectedTotalPaise: receipt!.charges.totalPaise } : resume
         ? { action: 'drop-docs-web-resume', paymentAttemptId: payment!.paymentAttemptId }
         : { action: 'drop-docs-web-payment-status' };
-      const response = await fetch( ENDPOINT, {
+      const send = () => fetch( ENDPOINT, {
         method: 'POST', cache: 'no-store', signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify( { ...fields, orderNumber } ),
       } );
+      let response = await send();
       if ( signal.aborted ) return;
+      // Paying is the explicit action beside the Terms and Privacy line. The server refuses
+      // prepare until the current versions are recorded, and that refusal precedes every write,
+      // so record once through the shared action and re-post once.
+      if ( prepare && response.status === 409 && ( await response.clone().json().catch( () => null ) )?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
+        const recorded = await recordLegalAcceptance( token );
+        if ( signal.aborted ) return;
+        if ( recorded.kind === 'ok' && recorded.accepted ) response = await send();
+        else {
+          paymentStarted.current = false; setPaymentUncertain( false );
+          if ( recorded.kind === 'expired' ) { expired.current(); return; }
+          setMessage( recorded.kind === 'stale' ? 'Our Terms were updated. Refresh the page, then choose Checkout again. Nothing was charged.'
+            : 'Could not continue to payment. Please try again. Nothing was charged.' );
+          return;
+        }
+        if ( signal.aborted ) return;
+      }
       if ( response.status === 401 ) { expired.current(); return; }
       if ( !response.ok ) throw new UploadError( 'PAYMENT_STATUS_UNAVAILABLE' );
       const raw = await response.json();
@@ -266,7 +286,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       const options = optionsFrom( raw.options, p );
       if ( !options ) return;
       if ( !await loadRazorpaySdk() || signal.aborted || !window.Razorpay ) {
-        setMessage( 'Payment is reserved. Continue the existing payment when ready.' ); return;
+        setMessage( 'Payment window unavailable. Please try again shortly.' ); return;
       }
       const refreshExisting = async () => {
         if ( signal.aborted ) return;
@@ -352,13 +372,18 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     () => checkPayment(),
   );
 
-  if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields" data-public-task-frame={ busy || gatewayBusy || (!automaticReadExpired && !windowExpired && (paymentUncertain || payment?.state === 'pending' || payment?.state === 'saving')) ? 'checking' : 'idle' }>
-    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Verifying payment' }</h3>
+  // The server read the same provider order back and reports that no payment exists on it.
+  const retry = payment?.state === 'pending' && payment.resumeAvailable === true && !!payment.paymentAttemptId && !paymentUncertain;
+  if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields" data-public-task-frame={ busy || gatewayBusy || (!retry && !automaticReadExpired && !windowExpired && (paymentUncertain || payment?.state === 'pending' || payment?.state === 'saving')) ? 'checking' : 'idle' }>
+    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : retry ? 'Payment' : 'Verifying payment' }</h3>
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
-    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order.' : 'Please do not pay again.' }</p>
+    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order.' : retry ? RETRY_NOTICE : 'Please do not pay again.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
-      <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Done</Button>
+      { retry ? <>
+        <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Cancel</Button>
+        <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>Pay { formatPaiseINR( payment!.amountPaise!, 'INR' ) }</Button>
+      </> : <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Done</Button> }
     </div>
   </div>;
   if ( !ready ) return <>{ preview }</>;
@@ -399,6 +424,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     </div> }
     { message && <p role="status" className="osf-notice">{ message }</p> }
     { receipt && <CheckoutReceipt quote={ receipt } itemSku="RDD9P3M7" requestSummary /> }
+    { receipt && <CheckoutLegalLine className="osf-copy" /> }
     <div className="osf-actions">
       { !receipt && <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || ( !locked && !valid ) } onClick={ () => { void run(); } }>{ busy ? 'Checking documents…' : retryScan ? 'Retry / check verification' : 'Upload & review' }</Button> }
       { receipt && <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || !paymentAvailable } onClick={ () => { void checkPayment( false, true ); } }>Checkout</Button> }
