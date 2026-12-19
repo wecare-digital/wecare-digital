@@ -3,6 +3,7 @@ import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../ui/Button';
+import Select from '../../ui/Select';
 import { formatDateTime } from '../../../lib/formatting';
 
 /**
@@ -133,10 +134,10 @@ const ConsentPanel: React.FC<Props> = ( { contactId } ) => {
       <div className="cp-record">
         <strong>Record new evidence</strong>
         <div className="cp-form">
-          <label data-public-integrated-field=""><span>Channel</span><select value={ channel } onChange={ e => setChannel( e.target.value as api.ConsentChannel ) }>{ CHANNELS.map( c => <option key={ c } value={ c }>{ c }</option> ) }</select></label>
-          <label data-public-integrated-field=""><span>State</span><select value={ state } onChange={ e => setState( e.target.value as api.ConsentState ) }>{ STATES.map( s => <option key={ s } value={ s }>{ STATE_LABEL[ s ] }</option> ) }</select></label>
-          <label data-public-integrated-field=""><span>Purpose</span><select value={ purpose } onChange={ e => setPurpose( e.target.value as api.ConsentPurpose ) }>{ PURPOSES.map( p => <option key={ p } value={ p }>{ p }</option> ) }</select></label>
-          <label data-public-integrated-field=""><span>Source</span><select value={ source } onChange={ e => setSource( e.target.value ) }>{ SOURCES.map( s => <option key={ s } value={ s }>{ s }</option> ) }</select></label>
+          <Select label="Channel" value={ channel } onChange={ v => setChannel( v as api.ConsentChannel ) } options={ CHANNELS.map( c => ( { value: c, label: c } ) ) } />
+          <Select label="State" value={ state } onChange={ v => setState( v as api.ConsentState ) } options={ STATES.map( c => ( { value: c, label: STATE_LABEL[ c ] } ) ) } />
+          <Select label="Purpose" value={ purpose } onChange={ v => setPurpose( v as api.ConsentPurpose ) } options={ PURPOSES.map( c => ( { value: c, label: c } ) ) } />
+          <Select label="Source" value={ source } onChange={ v => setSource( v ) } options={ SOURCES.map( c => ( { value: c, label: c } ) ) } />
           <label className="cp-ref" data-public-integrated-field=""><span>Evidence reference</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ reference } placeholder="form id, message id, ticket…" onChange={ e => setReference( e.target.value ) } /></label>
         </div>
         <Button data-wcs="components-workspace-customers-consentpanel" variant="secondary" size="sm" glyph={ false } className="cp-btn" onClick={ record } disabled={ saving || !contactId }>{ saving ? 'Recording…' : 'Record evidence' }</Button>
