@@ -360,3 +360,10 @@ Total **$243.07**. Kiro $122.58, AWS Amplify $40.94, AWS Business Support+ $26.1
 
 ### 18.6 Post-merge verification of this PR
 Recorded in the PR description and the hand-off message, because this file cannot name its own merge commit before it exists.
+
+### 17a. Follow-up evidence, 19 Dec 2026 ~08:00 UTC
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Amplify | VERIFIED_PASS | Jobs 1682-1685 SUCCEED (1685 on `57098fb8a`, ended 07:57:52); 1686 RUNNING on `7c1342511`. |
+| Persisted legal acceptance | PARTIAL | Aggregate-only scan of `stack-wecare-digital-ContactsTable` (5 items): 1 row carries `legalAcceptance`, accepted 2026-12-18 13:37:41 UTC, before the `pay-click` frontend went live (Amplify #1666 ended 2026-12-19 05:03:57), so it has no `acceptanceMethod` (legacy shape by design). No record written after the deploy exists yet, so a persisted `pay-click` value is still UNVERIFIED. It needs a real customer click; none was fabricated. |
+| Live browser sweep | VERIFIED_PASS for load and overflow | Chromium against production: `/`, `/checkout/`, `/shop/`, `/contact/`, `/elsewhere/flight/`, `/checkout/status/` at 320, 360, 390, 768, 1024 and 1440 px: 36 page loads, HTTP 200, no horizontal overflow, no page errors. One `/contact/` load at 390 px timed out waiting for network idle and passed three retries. The side-by-side Cancel/Pay row on a live retry state was not exercised (needs a real failed payment). |
