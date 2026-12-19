@@ -127,6 +127,15 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         </ul>
                         <p style={ { color: C.text2, marginBlock: space[3] } }>Verification: this audit records source findings, not live browser, assistive technology or production results. Run the existing public design reference QA and exact-release checks before marking a rollout complete.</p>
                     </section>
+                    <section aria-labelledby="ws-inbox-colors" style={{ marginBlockEnd: 32, color: 'var(--text)' }}>
+                        <h2 id="ws-inbox-colors">Inbox and message editors</h2>
+                        <p>Incoming messages use white; sent messages use the shared secondary lime fill. Forest-green text and readable timestamps remain visible; direction is also conveyed by alignment. Send controls use lime. The full editor uses the existing WhatsApp provider workflows for Admin and Operator only.</p>
+                        <div style={{ display: 'grid', gap: 8, maxWidth: 520 }}>
+                            <div style={{ justifySelf: 'start', padding: 12, border: '1px solid var(--border)', borderRadius: 14, background: 'var(--surface)' }}>Can you share an update?<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>Received · 10:00</div></div>
+                            <div style={{ justifySelf: 'end', padding: 12, border: '1px solid var(--border)', borderRadius: 14, background: 'var(--public-action-secondary-fill)' }}>Your request is being reviewed.<div style={{ color: 'var(--text-muted)', fontSize: 12 }}>Sent · 10:01</div></div>
+                        </div>
+                        <p>Provider-free example. Verify authenticated editor states and narrow-screen behavior before retiring the legacy route.</p>
+                    </section>
                     <div id="master-reference-specimens" style={ { minWidth: 0, maxWidth: '100%', scrollMarginBlockStart: '112px' } }><ReferenceSpecimens /></div>
                     <div id="master-public-components" style={ { marginBottom: 56 } }><PublicDesignReference /></div>
                     <div id="master-workspace-catalog">
@@ -136,34 +145,34 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>1. Color Palette</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Canonical forest ink and lime on white. Values are read from generated design tokens.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Light surfaces only: white or tonal lime; forest green for text, icons and focus, not filled surfaces. Values are read from generated design tokens.</p>
 
                         <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 150px), 1fr))', gap: 12 } }>
                             { [
-                                { name: 'Primary', hex: colors.primary, fg: colors.white },
-                                { name: 'Primary Hover', hex: colors.primaryHover, fg: colors.white },
+                                { name: 'Primary', hex: colors.primary, fg: colors.text },
+                                { name: 'Primary Hover', hex: colors.primaryHover, fg: colors.text },
                                 { name: 'Lime', hex: colors.lime, fg: colors.primary },
                                 { name: 'Lime Hover', hex: colors.limeHover, fg: colors.primary },
                                 { name: 'White', hex: colors.white, fg: colors.primary },
                                 { name: 'BG Secondary', hex: colors.bgSecondary, fg: colors.primary },
                                 { name: 'BG Hover', hex: colors.bgHover, fg: colors.primary },
-                                { name: 'Text Primary', hex: colors.text, fg: colors.white },
-                                { name: 'Text Secondary', hex: colors.textSecondary, fg: colors.white },
-                                { name: 'Text Muted', hex: colors.textMuted, fg: colors.white },
+                                { name: 'Text Primary', hex: colors.text, fg: colors.text },
+                                { name: 'Text Secondary', hex: colors.textSecondary, fg: colors.text },
+                                { name: 'Text Muted', hex: colors.textMuted, fg: colors.text },
                                 { name: 'Border', hex: colors.border, fg: colors.primary },
                                 { name: 'Border Dark', hex: colors.borderDark, fg: colors.primary },
-                                { name: 'Danger', hex: colors.danger, fg: colors.white },
+                                { name: 'Danger', hex: colors.danger, fg: colors.text },
                                 { name: 'Danger Light', hex: colors.dangerLight, fg: colors.danger },
                             ].map( ( c, i ) => (
                                 <div key={ i } style={ { textAlign: 'center' } }>
-                                    <div style={ { width: '100%', height: 72, borderRadius: radius.lg, background: c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.fg, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}` } }>{ c.hex }</div>
+                                    <div style={ { width: '100%', height: 72, borderRadius: radius.lg, background: c.hex === colors.text || c.hex === colors.primaryHover || c.hex === colors.textSecondary || c.hex === colors.textMuted || c.hex === colors.danger ? colors.white : c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.hex === colors.text || c.hex === colors.primaryHover || c.hex === colors.textSecondary || c.hex === colors.textMuted || c.hex === colors.danger ? c.hex : c.fg, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}` } }>{ c.hex }</div>
                                     <div style={ { marginTop: 6, fontSize: 12, fontWeight: 600, color: C.primary } }>{ c.name }</div>
                                 </div>
                             ) ) }
                         </div>
 
                         <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13, color: C.danger } }>
-                            <strong>Rules:</strong> Primary for text/borders/active. Lime for CTAs/active tabs/accent borders. White for backgrounds. Danger only for errors/destructive. Use CSS variables from <code style={ { background: C.border, padding: '1px 4px', borderRadius: 3 } }>tokens.css</code>.
+                            <strong>Rules:</strong> Forest ink for text, icons and focus; lime or soft lime for active controls. White and soft lime for backgrounds. Danger only for errors/destructive. Use CSS variables from <code style={ { background: C.border, padding: '1px 4px', borderRadius: 3 } }>tokens.css</code>.
                         </div>
                     </section>
 
@@ -401,8 +410,8 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <Tabs variant="sub" items={[{id:'all',label:'All'},{id:'sent',label:'Sent'},{id:'received',label:'Received'}]} activeTab={sampleSubTab} onChange={setSampleSubTab} />
                         <div role="tabpanel" id={'tabpanel-'+sampleSubTab}>Selected: {sampleSubTab}</div>
 
-                        <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.3 Sidebar Navigation (Dark)</h3>
-                        <div style={ { background: C.primary, borderRadius: 16, padding: 16, maxWidth: 260 } }>
+                        <h3 style={ { fontSize: 15, fontWeight: 600, margin: '24px 0 12px' } }>8.3 Sidebar Navigation (Light)</h3>
+                        <div style={ { background: C.white, border: '1px solid ' + C.border, borderRadius: 16, padding: 16, maxWidth: 260 } }>
                             { [
                                 { label: 'Dashboard', active: true },
                                 { label: 'Messages', active: false },
@@ -411,7 +420,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { label: 'Store', active: false },
                                 { label: 'SEO', active: false },
                             ].map( ( item, i ) => (
-                                <div key={ i } style={ { padding: '10px 14px', borderRadius: 8, background: item.active ? 'rgba(209,244,112,0.3)' : 'transparent', borderLeft: item.active ? `3px solid ${C.lime}` : '3px solid transparent', color: item.active ? '#fff' : 'rgba(255,255,255,0.6)', fontSize: 14, fontWeight: item.active ? 500 : 400, marginBottom: 2, cursor: 'pointer' } }>{ item.label }</div>
+                                <div key={ i } style={ { padding: '10px 14px', borderRadius: 8, background: item.active ? 'rgba(209,244,112,0.3)' : 'transparent', borderLeft: item.active ? `3px solid ${C.lime}` : '3px solid transparent', color: item.active ? C.text : C.text2, fontSize: 14, fontWeight: item.active ? 500 : 400, marginBottom: 2, cursor: 'pointer' } }>{ item.label }</div>
                             ) ) }
                         </div>
 
@@ -755,10 +764,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 15, fontWeight: 600 } }>FAB Button</h4>
                                 <div style={ { display: 'flex', alignItems: 'center', gap: 16 } }>
-                                    <div style={ { width: 56, height: 56, borderRadius: '50%', background: C.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', cursor: 'pointer' } }>
+                                    <div style={ { width: 56, height: 56, borderRadius: '50%', background: C.lime, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.2)', cursor: 'pointer' } }>
                                         <span style={ { fontSize: 24 } }>🤖</span>
                                     </div>
-                                    <div style={ { fontSize: 13, color: C.text2 } }>56px circle, black ink bg, bottom-right fixed, z-index 9999. Hover: scale(1.05).</div>
+                                    <div style={ { fontSize: 13, color: C.text2 } }>56px circle, lime fill, bottom-right fixed, z-index 9999. Hover: scale(1.05).</div>
                                 </div>
                             </div>
                             <div className="inner-card">
@@ -811,7 +820,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>Bar Chart</h4>
                                 <div style={ { display: 'flex', alignItems: 'flex-end', gap: 8, height: 100 } }>
                                     { [ 60, 80, 45, 90, 70, 55, 85 ].map( ( h, i ) => (
-                                        <div key={ i } style={ { flex: 1, height: `${h}%`, background: C.primary, borderRadius: '4px 4px 0 0', transition: 'height 0.3s' } } />
+                                        <div key={ i } style={ { flex: 1, height: `${h}%`, background: C.lime, borderRadius: '4px 4px 0 0', transition: 'height 0.3s' } } />
                                     ) ) }
                                 </div>
                                 <div style={ { display: 'flex', justifyContent: 'space-between', marginTop: 6, fontSize: 10, color: C.textMuted } }>
@@ -820,7 +829,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             </div>
                             <div className="inner-card" style={ { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' } }>
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>Donut Chart</h4>
-                                <div style={ { width: 100, height: 100, borderRadius: '50%', background: `conic-gradient(${C.primary} 0% 72%, ${C.lime} 72% 88%, #e5e7eb 88% 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' } }>
+                                <div style={ { width: 100, height: 100, borderRadius: '50%', background: `conic-gradient(${C.lime} 0% 72%, var(--public-action-secondary-fill) 72% 88%, #e5e7eb 88% 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' } }>
                                     <div style={ { width: 60, height: 60, borderRadius: '50%', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, fontWeight: 700 } }>72%</div>
                                 </div>
                             </div>
@@ -829,7 +838,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { [ { label: 'WhatsApp', pct: 85 }, { label: 'SMS', pct: 45 }, { label: 'Email', pct: 62 } ].map( ( p, i ) => (
                                     <div key={ i } style={ { marginBottom: 12 } }>
                                         <div style={ { display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 } }><span>{ p.label }</span><span style={ { fontWeight: 600 } }>{ p.pct }%</span></div>
-                                        <div style={ { height: 8, background: '#f3f4f6', borderRadius: 4 } }><div style={ { height: '100%', width: `${p.pct}%`, background: C.primary, borderRadius: 4 } } /></div>
+                                        <div style={ { height: 8, background: '#f3f4f6', borderRadius: 4 } }><div style={ { height: '100%', width: `${p.pct}%`, background: C.lime, borderRadius: 4 } } /></div>
                                     </div>
                                 ) ) }
                             </div>
@@ -1124,7 +1133,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <div style={ { fontSize: 14, fontWeight: 600, marginBottom: 8 } }>Payment Request</div>
                                         <div style={ { fontSize: 13, color: C.text2, marginBottom: 4 } }>Service Request #SR-001</div>
                                         <div style={ { fontSize: 20, fontWeight: 700, color: C.primary, marginBottom: 12 } }>₹ 499.00</div>
-                                        <div style={ { background: C.primary, color: '#fff', textAlign: 'center', padding: '10px', borderRadius: 8, fontSize: 13, fontWeight: 600 } }>Pay Now →</div>
+                                        <div style={ { background: C.lime, color: C.text, textAlign: 'center', padding: '10px', borderRadius: 8, fontSize: 13, fontWeight: 600 } }>Pay Now →</div>
                                     </div>
                                 </div>
                             </div>
@@ -1237,11 +1246,11 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* JSON Preview Block */ }
                             <div className="inner-card">
                                 <h4 style={ { margin: '0 0 12px', fontSize: 14, fontWeight: 600 } }>JSON / Code Preview</h4>
-                                <div style={ { background: '#1a1a1a', borderRadius: 8, padding: 12, position: 'relative' } }>
-                                    <Button variant="secondary" glyph={ false } style={ { position: 'absolute', top: 8, right: 8, background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: 4, padding: '4px 8px', color: '#9ca3af', fontSize: 11, cursor: 'pointer' } }>Copy</Button>
-                                    <pre style={ { margin: 0, fontSize: 11, color: '#e5e7eb', fontFamily: 'monospace', whiteSpace: 'pre-wrap' } }>{ `{\n  "type": "list",\n  "header": "Menu",\n  "sections": [...]\n}` }</pre>
+                                <div style={ { background: C.bg2, border: '1px solid ' + C.border, borderRadius: 8, padding: 12, position: 'relative' } }>
+                                    <Button variant="secondary" glyph={ false } style={ { position: 'absolute', top: 8, right: 8, background: C.white, border: '1px solid ' + C.border, borderRadius: 4, padding: '4px 8px', color: C.text, fontSize: 11, cursor: 'pointer' } }>Copy</Button>
+                                    <pre style={ { margin: 0, fontSize: 11, color: C.text, fontFamily: 'monospace', whiteSpace: 'pre-wrap' } }>{ `{\n  "type": "list",\n  "header": "Menu",\n  "sections": [...]\n}` }</pre>
                                 </div>
-                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Dark bg #1a1a1a, 8px radius, monospace 11px. Copy button top-right.</div>
+                                <div style={ { fontSize: 11, color: C.text2, marginTop: 8 } }>Light neutral surface, 8px radius, monospace 11px. Copy button top-right.</div>
                             </div>
 
                             {/* Mode Toggle (Segmented Control) */ }

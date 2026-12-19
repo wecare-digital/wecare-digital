@@ -640,8 +640,8 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
     const thread = useMemo( () => {
         if ( !selected ) return [];
         return mergeInboxMessages(
-            exactContactId && !history.legacy ? [] : messages.filter( m => inboxConversationKey( m ) === selected ),
-            history.messages,
+            exactContactId && !history.legacy ? [] : messages.filter( m => exactContactId ? m.contactId === exactContactId : inboxConversationKey( m ) === selected ),
+            exactContactId ? history.messages.filter(m => m.contactId === exactContactId) : [],
         )
             .filter( m => channelFilter === 'ALL' || ( m.channel || 'whatsapp' ).toLowerCase() === channelFilter )
             .filter( m => wabaFilter === 'ALL' || messageWabaId( m ) === wabaFilter )
@@ -875,12 +875,12 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         setSending( true );
         try
         {
-            const r = await api.sendWhatsAppTTS( { contactId, messageText: text, voiceId: ttsVoice, languageCode: ttsLang, engine: ttsEngine, phoneNumberId: selectedWaba } );
+            const r = await api.sendWhatsAppTTS( { contactId, messageText: text, voiceId: ttsVoice, languageCode: ttsLang, engine: ttsEngine, phoneNumberId: sendWaba } );
             if ( r ) { setComposer( null ); setTtsText( '' ); setReplyText( '' ); toast.success( 'Voice note sent' ); setTimeout( loadData, 800 ); }
             else toast.error( 'Voice note failed' );
         } catch { toast.error( 'Voice note failed' ); }
         finally { setSending( false ); }
-    }, [ ttsText, ttsVoice, ttsLang, ttsEngine, replyTarget, selectedWaba, toast, loadData ] );
+    }, [ ttsText, ttsVoice, ttsLang, ttsEngine, replyTarget, sendWaba, toast, loadData ] );
 
     const updatePayItem = ( i: number, field: 'name' | 'amount' | 'quantity' | 'gstRate', val: string ) =>
         setPayItems( p => p.map( ( it, idx ) => idx === i ? { ...it, [ field ]: val } : it ) );
@@ -1601,13 +1601,13 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                     <div className="ui-modal">
                         { feedback }
                         { composer === 'location' && (
-                            <LocationSendComposer contactId={ replyTarget.contactId } phoneNumberId={ selectedWaba }
+                            <LocationSendComposer contactId={ replyTarget.contactId } phoneNumberId={ sendWaba }
                                 onClose={ () => setComposer( null ) }
                                 onSent={ () => { setComposer( null ); toast.success( 'Location sent' ); setTimeout( loadData, 800 ); } }
                                 onError={ ( m: string ) => toast.error( m ) } />
                         ) }
                         { composer === 'contact' && (
-                            <ContactMessageComposer contactId={ replyTarget.contactId } phoneNumberId={ selectedWaba }
+                            <ContactMessageComposer contactId={ replyTarget.contactId } phoneNumberId={ sendWaba }
                                 onClose={ () => setComposer( null ) }
                                 onSent={ () => { setComposer( null ); toast.success( 'Contact card sent' ); setTimeout( loadData, 800 ); } }
                                 onError={ ( m: string ) => toast.error( m ) } />
@@ -1737,7 +1737,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                 <TemplateSender
                     contactId={ replyTarget.contactId || undefined }
                     contactName={ selectedConv?.name || '' }
-                    phoneNumberId={ selectedWaba }
+                    phoneNumberId={ sendWaba }
                     recipientPhone={ !replyTarget.contactId ? ( replyTarget.phone || undefined ) : undefined }
                     customerPhone={ replyTarget.phone || undefined }
                     enableManualRecipient
@@ -1775,7 +1775,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-thread-head { padding: 8px 10px; border-bottom: 1px solid ${colors.border}; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
         .ui-back { display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; font-size: var(--h4); cursor: pointer; flex-shrink: 0; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-back){ display: none; align-items: center; justify-content: center; width: 44px; height: 44px; min-width:44px; min-height:44px; border: 1px solid ${colors.border}; border-radius: 8px; background: #fff; color: ${colors.primary}; font-size: var(--h4); cursor: pointer; flex-shrink: 0; }
         .ui-thread-name { font-weight: 700; font-size: var(--text-md); color: ${colors.text}; }
-        .ui-avatar { width: 38px; height: 38px; border-radius: 50%; background: ${colors.primary}; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: 700; flex-shrink: 0; }
+        .ui-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--lime); color: var(--text); display: inline-flex; align-items: center; justify-content: center; font-size: var(--text-sm); font-weight: 700; flex-shrink: 0; }
         .ui-thread-id { display: flex; flex: 1 1 170px; flex-direction: column; min-width: 0; }
         .ui-thread-sub { font-size: var(--text-xs); color: ${colors.textMuted}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ui-id-chip { display: inline-block; margin-left: 6px; font-size: var(--text-xs); font-weight: 600; color: ${colors.primary}; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 9999px; padding: 1px 7px; cursor: help; }
@@ -1783,7 +1783,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-icon-btn:hover { background: ${colors.bgHover}; border-color: ${colors.primary}; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-btn:hover){ background: ${colors.bgHover}; border-color: ${colors.primary}; }
         .ui-icon-danger { color: #1f2937; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-danger){ color: #1f2937; }
         .ui-icon-danger:hover { background: #f5f5f5; border-color: #1f2937; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-icon-danger:hover){ background: #f5f5f5; border-color: #1f2937; }
-        .ui-unread-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: ${colors.primary}; margin-right: 6px; vertical-align: middle; }
+        .ui-unread-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); border:1px solid var(--border-dark); margin-right: 6px; vertical-align: middle; }
         .ui-conv.unread .ui-conv-name { font-weight: 800; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv.unread) .ui-conv-name{ font-weight: 800; }
         .ui-conv.unread { background: #f7fee7; } :global([data-wcs="pages-workspace-engage-inbox-index"].ui-conv.unread){ background: #f7fee7; }
         /* The six .ui-cat-* rules were here. They styled only the removed product picker,
@@ -1805,13 +1805,13 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
         .ui-note-by { font-size: var(--text-xs); color: ${colors.textMuted}; margin-top: 2px; }
         .ui-note-add { display: flex; gap: 8px; }
         .ui-note-input { flex: 1; padding: 7px 10px; border: 1px solid ${colors.border}; border-radius: 8px; font-size: var(--text-sm); }
-        .ui-note-btn { min-height:44px; padding: 8px 14px; background: ${colors.primary}; color: #fff; border: none; border-radius: 8px; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
+        .ui-note-btn { min-height:44px; padding: 8px 14px; background: var(--lime); color: var(--text); border: none; border-radius: 8px; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
         .ui-note-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .ui-thread-body { flex: 1; overflow-y: auto; scroll-behavior: smooth; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: ${colors.bgSecondary}; min-height: 0; }
         .ui-msg { display: flex; }
         .ui-msg.out { justify-content: flex-end; }
         .ui-msg-bubble { max-width: min(90%, 760px); min-width: 0; box-sizing: border-box; background: #fff; border: 1px solid ${colors.border}; border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
-        .ui-msg.out .ui-msg-bubble { background: ${colors.lime}; border-color: ${colors.lime}; }
+        .ui-msg.out .ui-msg-bubble { background: var(--public-action-secondary-fill); border-color: var(--border); }
         .ui-msg-text { font-size: var(--text-md); color: ${colors.text}; white-space: pre-wrap; word-break: break-word; }
         /* Keep customer data accessible without stealing the viewport on every thread open. */
         .ui-customer-profile { flex: 0 0 auto; margin: 5px 10px; border: 1px solid ${colors.border}; border-radius: 8px; background: ${colors.bgSecondary}; overflow: hidden; }

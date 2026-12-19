@@ -539,18 +539,19 @@ const InboxView: React.FC = () => {
         .ib-bubble.in{
           background:var(--surface,#fff); color:var(--text,#1a1a1a);
           border:1px solid var(--border,#e5e7eb);
-          border-bottom-left-radius:var(--radius-sm,6px);
+          border-end-start-radius:var(--radius-sm,6px);
         }
         .ib-bubble.out{
-          background:var(--accent,#1a1a1a); color:#fff;
-          border-bottom-right-radius:var(--radius-sm,6px);
+          background:var(--public-action-secondary-fill); color:var(--text);
+          border:1px solid var(--border);
+          border-end-end-radius:var(--radius-sm,6px);
         }
-        .ib-bubble.revoked{ opacity:0.85; }
+        .ib-bubble.revoked{ border-style:dashed; }
         .ib-body{ overflow-wrap:anywhere; white-space:pre-wrap; }
         .ib-body-muted{ color:var(--text-muted,#6b7280); font-style:italic; }
-        .ib-bubble.out .ib-body-muted{ color:rgba(255,255,255,0.75); }
-        .ib-revoked{ font-style:italic; opacity:0.8; }
-        .ib-time{ font-size:11px; opacity:0.7; }
+         .ib-bubble.out .ib-body-muted{ color:var(--text-muted); }
+        .ib-revoked{ font-style:italic; color:var(--text-muted); }
+        .ib-time{ font-size:12px; color:var(--text-muted); }
 
         .ib-readonly{
           margin:0; padding:12px; font-size:13px; color:var(--text-muted,#6b7280);
@@ -574,14 +575,14 @@ const InboxView: React.FC = () => {
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          background:var(--lime); color:var(--text); cursor:pointer;
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          background:var(--lime); color:var(--text); cursor:pointer;
         }
-        .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ opacity:0.5; cursor:not-allowed; }
+        .ib-composer-send:disabled{ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; }
         .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         /* ======================================================================
