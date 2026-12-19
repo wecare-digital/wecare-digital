@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { API_BASE } from '../config/constants';
 import SearchableLocationField, { type LocationSearchStatus } from './ui/SearchableLocationField';
 import DateField from './ui/DateField';
+import { alignDates, maxBookingDate, minForNext } from './flight/dateWindow';
 import Select, { type SelectOption } from './ui/Select';
 import Radio from './ui/Radio';
 import Button from './ui/Button';
@@ -196,7 +197,18 @@ export default function FlightSearch() {
   const [ askNote, setAskNote ] = useState( '' );
   const abort = useRef<AbortController | null>( null );
   const min = today();
-  const patchLeg = ( i: number, patch: Partial<Leg> ) => setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : leg ) );
+  const max = maxBookingDate( min );
+  const patchLeg = ( i: number, patch: Partial<Leg> ) => {
+    const merged = legs.map( ( leg, n ) => n === i ? { ...leg, ...patch } : leg );
+    if ( 'date' in patch && trip === 'multi' ) {
+      const dates = alignDates( merged.map( leg => leg.date ), min, max );
+      setLegs( merged.map( ( leg, n ) => ( { ...leg, date: dates[ n ] } ) ) );
+    } else {
+      setLegs( merged );
+      if ( 'date' in patch && i === 0 && trip === 'return' && returnDate ) setReturnDate( alignDates( [ merged[ 0 ].date, returnDate ], min, max )[ 1 ] );
+    }
+  };
+  const changeReturn = ( value: string ) => setReturnDate( alignDates( [ legs[ 0 ]?.date ?? '', value ], min, max )[ 1 ] );
   const chooseTrip = ( next: TripType ) => { setTrip( next ); setLegs( list => next === 'multi' ? ( list.length > 1 ? list : [ list[ 0 ], { ...blankLeg(), from: list[ 0 ]?.to ?? null } ] ) : [ list[ 0 ] ] ); };
   const fail = ( text: string ) => { setState( 'error' ); setMessage( text ); };
 
@@ -212,6 +224,7 @@ export default function FlightSearch() {
     }
     if ( origins.some( ( o, i ) => o.replace( '+', '' ) === destinations[ i ].replace( '+', '' ) ) ) return fail( 'Departure and destination must differ.' );
     if ( dates.some( ( d, i ) => i > 0 && d < dates[ i - 1 ] ) ) return fail( 'Dates must be in order.' );
+    if ( dates.some( d => d > max ) ) return fail( 'That date is outside the airline booking window. Choose an earlier date.' );
     if ( Number( snap.adults ) + Number( snap.children ) < 1 ) return fail( 'Add at least one adult or child.' );
     if ( Number( snap.infants ) + Number( snap.infantSeats ) > Number( snap.adults ) ) return fail( 'Each infant needs an adult.' );
     if ( Number( snap.adults ) + Number( snap.children ) + Number( snap.infantSeats ) > 9 ) return fail( 'A search covers at most 9 seated travellers.' );
@@ -304,8 +317,8 @@ export default function FlightSearch() {
           <div className="flight-leg" key={ i }>
             <PlaceField label={ trip === 'multi' ? `From (flight ${ i + 1 })` : 'From' } value={ leg.from } onPick={ place => patchLeg( i, { from: place } ) } />
             <PlaceField label={ trip === 'multi' ? `To (flight ${ i + 1 })` : 'To' } value={ leg.to } onPick={ place => patchLeg( i, { to: place } ) } />
-            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } required onChange={ value => patchLeg( i, { date: value } ) } />
-            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } required onChange={ setReturnDate } /> }
+            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? minForNext( min, legs[ i - 1 ].date ) : min } max={ max } required onChange={ value => patchLeg( i, { date: value } ) } />
+            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ minForNext( min, leg.date ) } max={ max } required onChange={ changeReturn } /> }
             { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) }>Remove flight { i + 1 }</Button> }
           </div>
         ) ) }
