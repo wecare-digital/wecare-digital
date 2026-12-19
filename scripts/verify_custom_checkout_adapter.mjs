@@ -112,10 +112,11 @@ const events = page => page.evaluate( () => window.__events );
 const dialog = page => page.locator( '[data-razorpay-custom-checkout] [role="dialog"]' );
 
 await scenario( 'desktop: methods from ready payload render; netbanking pays the server order', {}, async page => {
-  await dialog( page ).getByLabel( 'Netbanking' ).waitFor( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'radio', { name: 'Net banking' } ).waitFor( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'radio', { name: 'Net banking' } ).check();
   assert.equal( await page.evaluate( () => window.__std ), undefined, 'Standard must not open when Custom is ready' );
-  await dialog( page ).getByLabel( 'Netbanking' ).selectOption( 'HDFC' );
-  await dialog( page ).getByRole( 'button', { name: 'Pay with netbanking' } ).click();
+  await dialog( page ).getByLabel( 'Bank', { exact: true } ).selectOption( 'HDFC' );
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__events.length > 0, null, { timeout: 3000 } );
   const created = await page.evaluate( () => window.__created );
   assert.equal( created.length, 1 );
@@ -125,9 +126,10 @@ await scenario( 'desktop: methods from ready payload render; netbanking pays the
 } );
 
 await scenario( 'desktop: UPI is the QR redirect flow, no card or VPA field', {}, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).waitFor( { timeout: 4000 } );
-  assert.equal( await dialog( page ).locator( 'input' ).count(), 0, 'no text inputs (no card number, CVV, expiry or VPA)' );
-  await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).click();
+  await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+  assert.equal( await dialog( page ).locator( 'input:not([type=radio])' ).count(), 0, 'no text inputs (no card number, CVV, expiry or VPA)' );
+  await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).check();
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__events.length > 0, null, { timeout: 3000 } );
   const created = await page.evaluate( () => window.__created );
   assert.deepEqual( created[0].data.upi, { qr: true, timeout: 10 } );
@@ -135,22 +137,24 @@ await scenario( 'desktop: UPI is the QR redirect flow, no card or VPA field', {}
 } );
 
 await scenario( 'touchscreen laptop is treated as desktop (QR, not app list)', { ua: WIN_TOUCH, touch: true }, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).waitFor( { timeout: 4000 } );
-  assert.equal( await dialog( page ).getByRole( 'button', { name: 'Google Pay' } ).count(), 0 );
+  await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+  assert.equal( await dialog( page ).getByRole( 'radio', { name: 'Google Pay' } ).count(), 0 );
 } );
 
 await scenario( 'android: UPI intent app list; unknown codes dropped; app passed to createPayment', { ua: ANDROID }, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Google Pay' } ).waitFor( { timeout: 4000 } );
-  assert.equal( await dialog( page ).getByRole( 'button', { name: 'PhonePe' } ).count(), 1 );
-  assert.equal( await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).count(), 0 );
-  await dialog( page ).getByRole( 'button', { name: 'Google Pay' } ).click();
+  await dialog( page ).getByRole( 'radio', { name: 'Google Pay' } ).waitFor( { timeout: 4000 } );
+  assert.equal( await dialog( page ).getByRole( 'radio', { name: 'PhonePe' } ).count(), 1 );
+  assert.equal( await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).count(), 0 );
+  await dialog( page ).getByRole( 'radio', { name: 'Google Pay' } ).check();
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__events.length > 0, null, { timeout: 3000 } );
   const created = await page.evaluate( () => window.__created );
   assert.deepEqual( created[0].extra, { app: 'gpay' } );
 } );
 
 await scenario( 'payment.error becomes exactly one payment.failed; no handler, no second payment', { outcome: 'error' }, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).click( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).check( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__events.length > 0, null, { timeout: 3000 } );
   await page.waitForTimeout( 200 );
   const ev = await events( page );
@@ -160,15 +164,17 @@ await scenario( 'payment.error becomes exactly one payment.failed; no handler, n
 } );
 
 await scenario( 'cancel while waiting emits payment.cancel and dismisses once', { outcome: 'pending' }, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Scan a UPI QR code' } ).click( { timeout: 4000 } );
-  await dialog( page ).getByRole( 'button', { name: 'Cancel payment' } ).first().click();
+  await dialog( page ).getByRole( 'radio', { name: 'UPI QR code' } ).check( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
+  await dialog( page ).getByRole( 'button', { name: 'Cancel' } ).first().click();
   await page.waitForTimeout( 200 );
   assert.deepEqual( await events( page ), [ [ 'dismiss' ] ] );
   assert.deepEqual( await page.evaluate( () => window.__emitted ), [ 'payment.cancel' ] );
 } );
 
 await scenario( 'card fallback opens Standard with the same order, no new payable order', {}, async page => {
-  await dialog( page ).getByRole( 'button', { name: 'Card and other methods' } ).click( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'radio', { name: 'Card and other methods' } ).check( { timeout: 4000 } );
+  await dialog( page ).getByRole( 'button', { name: /^Pay/ } ).click();
   await page.waitForFunction( () => window.__stdOpen === 1, null, { timeout: 3000 } );
   const o = await page.evaluate( () => ( { order: window.__stdOptions.order_id, amount: window.__stdOptions.amount, created: window.__created } ) );
   assert.deepEqual( o, { order: 'order_QA1', amount: 100, created: undefined } );
