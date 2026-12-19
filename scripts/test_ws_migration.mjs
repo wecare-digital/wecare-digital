@@ -1,3 +1,4 @@
+import { wsOperationHref } from '../src/lib/wsOperationHref.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -48,5 +49,20 @@ if (process.argv.includes('--export')) test('all WS pages exported and excluded 
     assert.match(html, /name="robots" content="noindex/);
     assert.ok(html.includes('"page":"' + path + '"'), path);
     assert.ok(!sitemap.includes('.digital' + path + '/<'), path);
+  }
+});
+
+test('operation links preserve raw record parameters and fragments only on reviewed routes', () => {
+  const suffix = '?search=A%2BB%20%23&tag=a&tag=b#invoice';
+  const source = '/ws/operations/service';
+  for (const key of ['commerce', 'service', 'payments', 'communications', 'engage/channels']) {
+    const dest = '/ws/operations/' + key.replace('/', '-');
+    assert.ok(routes.includes(dest));
+    const link = '/workspace/' + key + '/' + suffix;
+    assert.equal(wsOperationHref(source, link), dest + suffix);
+    assert.equal(wsOperationHref('/workspace/service', link), link);
+  }
+  for (const url of ['/workspace/payments/other', '/workspace/access', '/workspace/payments-old', 'https://example.invalid/workspace/service']) {
+    assert.equal(wsOperationHref(source, url), url);
   }
 });

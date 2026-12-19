@@ -1,3 +1,4 @@
+import { wsOperationHref } from '../../../../lib/wsOperationHref';
 import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Inbox — conversation-grouped view across ALL channels.
@@ -1430,7 +1431,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     { replyChannel === 'voice' ? (
                                         <div className="ui-reply-voice">
                                             <span>This is a call — reply by calling back.</span>
-                                            <Link href={ chMeta( 'voice' ).reply } className="ui-reply-link">Open Voice →</Link>
+                                            <Link href={ wsOperationHref(router.pathname, chMeta( 'voice' ).reply) } className="ui-reply-link">Open Voice →</Link>
                                         </div>
                                     ) : (
                                         <>

@@ -1,3 +1,4 @@
+import { wsOperationHref } from '../../../lib/wsOperationHref';
 import WorkspaceSearchField from '../../../components/ui/WorkspaceSearchField';
 import Select from '../../../components/ui/Select';
 /**
@@ -594,7 +595,7 @@ const Customers: React.FC<PageProps> = () => {
     setShowEditModal(false);
     setEditingContact(null);
     resetForm();
-    void router.push({ pathname: '/workspace/payments', query: { view: 'collect', customer: customerKey } });
+    void router.push({ pathname: wsOperationHref(router.pathname, '/workspace/payments'), query: { view: 'collect', customer: customerKey } });
   };
 
   const restoreExistingDuplicate = async () => {

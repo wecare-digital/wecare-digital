@@ -14,6 +14,7 @@
  * Prices are read-only previews; no generic staff invoice here can open a
  * private Vault file, upload a document, or issue a pickup request.
  */
+import { wsOperationHref } from '../../../lib/wsOperationHref';
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -161,8 +162,8 @@ export default function ServicePage({ signOut, user }: PageProps) {
     const destination = oldTab === 'ledger'
       ? '/workspace/payments?view=ledger&ledger=vault'
       : '/workspace/payments?view=vault';
-    void router.replace(destination);
-  }, [router.isReady, router.query.view, router.query.tab]);
+    void router.replace(wsOperationHref(router.pathname, destination));
+  }, [router, router.isReady, router.query.view, router.query.tab]);
 
   React.useEffect(() => {
     let alive = true;
@@ -186,7 +187,7 @@ export default function ServicePage({ signOut, user }: PageProps) {
     return (
       <ServicePriceOverview
         slug={slug} label={config.label} summary={config.summary}
-        fulfilment={config.fulfilment} actions={config.actions}
+        fulfilment={config.fulfilment} actions={config.actions.map(action => ({ ...action, href: wsOperationHref(router.pathname, action.href) }))}
         price={prices[slug]} loading={loadingPrices}
         warning={'warning' in config ? config.warning : undefined}
       />
@@ -228,8 +229,8 @@ export default function ServicePage({ signOut, user }: PageProps) {
           <p>New catalog contributions use the shared commerce payment and invoice records.
             Legacy standalone contributions are provider-verified payments with no order or
             GST invoice. They must not be counted as paid request-service invoices.</p>
-          <Link href="/workspace/payments?view=ledger&ledger=invoices">Open all invoice records</Link>
-          <Link href="/workspace/payments?view=ledger&ledger=activity">Open payment activity</Link>
+          <Link href={wsOperationHref(router.pathname, '/workspace/payments?view=ledger&ledger=invoices')}>Open all invoice records</Link>
+          <Link href={wsOperationHref(router.pathname, '/workspace/payments?view=ledger&ledger=activity')}>Open payment activity</Link>
         </section>
       );
       return <Contribute workspaceView="display" />;

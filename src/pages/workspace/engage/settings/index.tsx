@@ -1,4 +1,6 @@
+import { useRouter } from 'next/router';
 /** Channel Settings — sender identities and per-channel configuration. */
+import { wsOperationHref } from '../../../../lib/wsOperationHref';
 import React from 'react';
 import Link from 'next/link';
 import PageHeader from '../../../../components/PageHeader';
@@ -9,6 +11,7 @@ import { WHATSAPP_PHONES } from '../../../../config/constants';
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
 const SettingsPage: React.FC<PageProps> = ( { embedded } ) => {
+    const router = useRouter();
     const senders = [
         { ch: 'WhatsApp', id: `${WHATSAPP_PHONES.primary.name} · ${WHATSAPP_PHONES.primary.display}`, cfg: '/workspace/communications?view=manage&section=whatsapp' },
         { ch: 'WhatsApp', id: `${WHATSAPP_PHONES.secondary.name} · ${WHATSAPP_PHONES.secondary.display}`, cfg: '/workspace/communications?view=manage&section=whatsapp' },
@@ -34,7 +37,7 @@ const SettingsPage: React.FC<PageProps> = ( { embedded } ) => {
                 <div className="st-section">Sender identities</div>
                 <div className="st-senders">
                     { senders.map( ( s, i ) => (
-                        <Link key={ i } href={ s.cfg } className="st-sender">
+                        <Link key={ i } href={ wsOperationHref(router.pathname, s.cfg) } className="st-sender">
                             <span className="st-sender-ch">{ s.ch }</span>
                             <span className="st-sender-id">{ s.id }</span>
                         </Link>
@@ -44,7 +47,7 @@ const SettingsPage: React.FC<PageProps> = ( { embedded } ) => {
                 <div className="st-section">Per-channel configuration</div>
                 <div className="st-configs">
                     { configs.map( c => (
-                        <Link key={ c.href + c.label } href={ c.href } className="st-config">
+                        <Link key={ c.href + c.label } href={ wsOperationHref(router.pathname, c.href) } className="st-config">
                             <span className="st-config-label">{ c.label }</span>
                             <p className="st-config-desc">{ c.desc }</p>
                         </Link>
