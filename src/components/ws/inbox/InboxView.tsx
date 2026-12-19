@@ -28,6 +28,7 @@ import React from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { exactWsContactRows, parseWsContactId, wsCustomerRecordPath } from '../../../lib/wsContactRoute';
+import { formats, formatSelection, previewParts } from './messageFormat';
 import type { Message, ConversationMeta } from '../../../api/client';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -121,6 +122,18 @@ const InboxView: React.FC = () => {
   const [draftState, setDraftState] = React.useState<{ key: string | null; text: string }>({ key: null, text: '' });
   const draft = draftState.key === selected ? draftState.text : '';
   if (draftState.key !== selected) setDraftState({ key: selected, text: '' });
+  const editor = React.useRef<HTMLTextAreaElement>( null );
+  const [ preview, setPreview ] = React.useState( false );
+  const applyFormat = ( mark: string ) => {
+    const field = editor.current;
+    if ( !field ) return;
+    const next = formatSelection( field.value, field.selectionStart, field.selectionEnd, mark );
+    setDraftState({ key: selected, text: next.text });
+    field.focus();
+    requestAnimationFrame( () => {
+      if ( field.value === next.text ) field.setSelectionRange( next.start, next.end );
+    } );
+  };
   const [ sending, setSending ] = React.useState( false );
   const [ deletingMessageId, setDeletingMessageId ] = React.useState<string | null>( null );
 
@@ -387,7 +400,7 @@ const InboxView: React.FC = () => {
                         { m.channel !== selectedConv.channel ? ` · ${ CHANNEL_LABEL[ m.channel ] }` : '' }
                       </span>
                       { !!m.id && !( meta?.tags || [] ).includes( 'retention-hold' ) && (
-                        <Button data-wcs="components-ws-inbox-inboxview" variant="danger" size="sm" className="ib-ghost" disabled={ !!deletingMessageId }
+                        <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } size="sm" className="ib-ghost ib-delete" disabled={ !!deletingMessageId }
                           title="Delete stored local message; provider copies may remain"
                           onClick={ () => void deleteStoredMessage( m ) }>
                           { deletingMessageId === m.id ? 'Deleting…' : 'Delete message' }
@@ -406,16 +419,31 @@ const InboxView: React.FC = () => {
                 className="ib-composer" data-public-task-frame={ sending ? 'checking' : 'idle' } data-public-task-frame-inset="inside" data-public-task-frame-spacing="roomy"
                 onSubmit={ e => { e.preventDefault(); void send(); } }
               >
-                <input
+                <div className="ib-tools" role="group" aria-label="WhatsApp formatting">
+                  { formats.map( ( { name, mark, label, tag: Tag } ) => (
+                    <Button key={ name } data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } type="button"
+                      className="ib-tool" aria-label={ name } title={ name } disabled={ sending }
+                      onClick={ () => applyFormat( mark ) }><Tag>{ label }</Tag></Button>
+                  ) ) }
+                  <Button data-wcs="components-ws-inbox-inboxview" variant="ghost" glyph={ false } type="button"
+                    className="ib-tool" aria-pressed={ preview } onClick={ () => setPreview( !preview ) }>Preview</Button>
+                </div>
+                <textarea
                   data-ui-raw=""
-                  type="text"
+                  ref={ editor }
+                  rows={ 3 }
                   className="ib-composer-input"
-                  placeholder="Type a message"
+                  placeholder="Write a WhatsApp message"
                   value={ draft }
                   onChange={ e => setDraftState({ key: selected, text: e.target.value }) }
                   disabled={ sending }
                   aria-label="Message"
                 />
+                { preview && <div className="ib-preview" data-wc-no-translate="true">
+                  <strong>Message preview</strong>
+                  <div>{ draft.trim() ? previewParts( draft.trim() ).map( ( { tag: Tag, text }, i ) =>
+                    <Tag key={ i }>{ text }</Tag> ) : 'Start typing to preview your message.' }</div>
+                </div> }
                 <IconButton data-wcs="components-ws-inbox-inboxview" type="submit" className="ib-composer-send" disabled={ sending || !draft.trim() } ariaLabel="Send">
                   <SendGlyph />
                 </IconButton>
@@ -433,6 +461,12 @@ const InboxView: React.FC = () => {
 
       <style jsx>{`
         .ib{
+          color-scheme:light;
+          --danger:#a64e43; --danger-bg:#fff5f1;
+          --text:#347252; --text-muted:#526e60; --accent:#347252;
+          --surface:#fff; --bg-hover:#edf9ef; --bg-secondary:#f6fbf7;
+          --border:#cce5d4; --lime:#dcf7ca; --lime-tint:#eefbe8;
+          color:var(--text); background:var(--surface);
           width:100%;
           min-width:0;
           display:grid;
@@ -444,41 +478,41 @@ const InboxView: React.FC = () => {
         .ib-ghost{
           min-height:var(--tap-min,44px); padding:8px 14px; box-sizing:border-box;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
-          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          background:var(--surface,#fff); color:var(--text);
           font:inherit; font-weight:600; font-size:14px; cursor:pointer;
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost){
           min-height:var(--tap-min,44px); padding:8px 14px; box-sizing:border-box;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
-          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          background:var(--surface,#fff); color:var(--text);
           font:inherit; font-weight:600; font-size:14px; cursor:pointer;
         }
         .ib-ghost:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost:hover){ background:var(--bg-hover,#f5f5f5); }
-        .ib-ghost:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .ib-ghost:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-ghost:focus-visible){ outline:2px solid var(--accent); outline-offset:2px; }
 
-        .ib-note{ margin:0; font-size:14px; color:var(--text-muted,#6b7280); }
+        .ib-note{ margin:0; font-size:14px; color:var(--text-muted); }
         .ib-error{
           display:grid; gap:10px; justify-items:start; padding:12px;
-          border:1px solid var(--danger,#374151); border-radius:var(--radius-lg,12px);
+          border:1px solid var(--danger); border-radius:var(--radius-lg,12px);
           background:var(--danger-bg,#f5f5f5);
         }
-        .ib-error p{ margin:0; font-size:14px; color:var(--danger,#374151); }
+        .ib-error p{ margin:0; font-size:14px; color:var(--danger); }
 
         /* ---- LIST pane ---- */
         .ib-list-pane{ min-width:0; display:grid; gap:14px; align-content:start; }
         .ib-head{ display:grid; gap:12px; }
         .ib-titleblock{ display:grid; gap:4px; }
-        .ib-eyebrow{ margin:0; font-size:11px; color:var(--text-muted,#6b7280); }
-        .ib-title{ margin:0; font-size:24px; font-weight:700; letter-spacing:-0.5px; color:var(--text,#1a1a1a); }
+        .ib-eyebrow{ margin:0; font-size:11px; color:var(--text-muted); }
+        .ib-title{ margin:0; font-size:24px; font-weight:700; letter-spacing:-0.5px; color:var(--text); }
         .ib-search{
           display:flex; align-items:center; gap:8px;
           min-height:var(--tap-min,44px); padding:0 14px; box-sizing:border-box;
           border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-full,9999px);
           background:var(--surface,#fff);
         }
-        .ib-search-icon{ display:inline-flex; color:var(--text-muted,#6b7280); flex:0 0 auto; }
+        .ib-search-icon{ display:inline-flex; color:var(--text-muted); flex:0 0 auto; }
         .ib-search-input{
           flex:1 1 auto; min-width:0; border:0; outline:none; background:transparent;
-          font:inherit; font-size:16px; color:var(--text,#1a1a1a);
+          font:inherit; font-size:16px; color:var(--text);
         }
 
         .ib-list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
@@ -494,37 +528,37 @@ const InboxView: React.FC = () => {
           background:var(--surface,#fff); text-align:left; cursor:pointer; font:inherit;
         }
         .ib-row:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-row:hover){ background:var(--bg-hover,#f5f5f5); }
-        .ib-row.active{ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); } :global([data-wcs="components-ws-inbox-inboxview"].ib-row.active){ border-color:var(--accent,#1a1a1a); background:var(--lime-tint,rgba(209,244,112,0.22)); }
-        .ib-row:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-row:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
+        .ib-row.active{ border-color:var(--accent); background:var(--lime-tint,rgba(209,244,112,0.22)); } :global([data-wcs="components-ws-inbox-inboxview"].ib-row.active){ border-color:var(--accent); background:var(--lime-tint,rgba(209,244,112,0.22)); }
+        .ib-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-row:focus-visible){ outline:2px solid var(--accent); outline-offset:-2px; }
         .ib-avatar{
           flex:0 0 auto; width:40px; height:40px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
-          background:var(--lime,#d1f470); color:var(--accent,#1a1a1a);
+          background:var(--lime,#d1f470); color:var(--accent);
           font-weight:700; font-size:13px;
         }
         .ib-rowmeta{ min-width:0; flex:1 1 auto; display:grid; gap:3px; }
         .ib-rowtop{ display:flex; align-items:baseline; gap:8px; min-width:0; }
         .ib-rowname{
-          flex:1 1 auto; min-width:0; font-weight:700; font-size:15px; color:var(--text,#1a1a1a);
+          flex:1 1 auto; min-width:0; font-weight:700; font-size:15px; color:var(--text);
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
-        .ib-rowtime{ flex:0 0 auto; font-size:12px; color:var(--text-muted,#6b7280); }
+        .ib-rowtime{ flex:0 0 auto; font-size:12px; color:var(--text-muted); }
         .ib-rowbottom{ display:flex; align-items:center; gap:8px; min-width:0; }
         .ib-rowpreview{
-          flex:1 1 auto; min-width:0; font-size:13px; color:var(--text-muted,#6b7280);
+          flex:1 1 auto; min-width:0; font-size:13px; color:var(--text-muted);
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
         .ib-rowchannel{
           flex:0 0 auto; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.4px;
           padding:2px 7px; border-radius:var(--radius-full,9999px);
-          background:var(--bg-hover,#f5f5f5); color:var(--text-muted,#6b7280);
+          background:var(--bg-hover,#f5f5f5); color:var(--text-muted);
         }
 
         /* ---- THREAD pane ---- */
         .ib-thread-pane{ min-width:0; display:none; }
         .ib-empty{
           min-height:220px; display:flex; align-items:center; justify-content:center;
-          color:var(--text-muted,#6b7280); font-size:14px; text-align:center;
+          color:var(--text-muted); font-size:14px; text-align:center;
         }
         .ib-thead{
           display:flex; align-items:center; gap:10px; min-width:0;
@@ -534,28 +568,28 @@ const InboxView: React.FC = () => {
         .ib-back{
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border:0; background:transparent; color:var(--text,#1a1a1a); cursor:pointer;
+          border:0; background:transparent; color:var(--text); cursor:pointer;
           border-radius:var(--radius-lg,12px);
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-back){
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border:0; background:transparent; color:var(--text,#1a1a1a); cursor:pointer;
+          border:0; background:transparent; color:var(--text); cursor:pointer;
           border-radius:var(--radius-lg,12px);
         }
         .ib-back:hover{ background:var(--bg-hover,#f5f5f5); } :global([data-wcs="components-ws-inbox-inboxview"].ib-back:hover){ background:var(--bg-hover,#f5f5f5); }
-        .ib-back:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-back:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:-2px; }
+        .ib-back:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-back:focus-visible){ outline:2px solid var(--accent); outline-offset:-2px; }
         .ib-thead-avatar{
           flex:0 0 auto; width:38px; height:38px; border-radius:var(--radius-full,9999px);
           display:inline-flex; align-items:center; justify-content:center;
-          background:var(--lime,#d1f470); color:var(--accent,#1a1a1a);
+          background:var(--lime,#d1f470); color:var(--accent);
           font-weight:700; font-size:13px;
         }
         .ib-thead-meta{ min-width:0; display:grid; gap:1px; }
         .ib-thead-name{
-          font-weight:700; font-size:16px; color:var(--text,#1a1a1a);
+          font-weight:700; font-size:16px; color:var(--text);
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
-        .ib-thead-sub{ font-size:12px; color:var(--text-muted,#6b7280); text-transform:capitalize; }
+        .ib-thead-sub{ font-size:12px; color:var(--text-muted); text-transform:capitalize; }
 
         .ib-bubbles{ display:grid; gap:8px; padding:4px 0 12px; min-width:0; }
         .ib-bubblerow{ display:flex; min-width:0; }
@@ -568,52 +602,68 @@ const InboxView: React.FC = () => {
           font-size:15px; line-height:1.4;
         }
         .ib-bubble.in{
-          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          background:var(--surface,#fff); color:var(--text);
           border:1px solid var(--border,#e5e7eb);
           border-bottom-left-radius:var(--radius-sm,6px);
         }
         .ib-bubble.out{
-          background:var(--accent,#1a1a1a); color:#fff;
+          background:#e3f8e7; color:var(--text); border:1px solid var(--border);
           border-bottom-right-radius:var(--radius-sm,6px);
         }
-        .ib-bubble.revoked{ opacity:0.85; }
+        .ib-bubble.revoked{ color:var(--text-muted); }
         .ib-body{ overflow-wrap:anywhere; white-space:pre-wrap; }
-        .ib-body-muted{ color:var(--text-muted,#6b7280); font-style:italic; }
-        .ib-bubble.out .ib-body-muted{ color:rgba(255,255,255,0.75); }
-        .ib-revoked{ font-style:italic; opacity:0.8; }
-        .ib-time{ font-size:11px; opacity:0.7; }
+        .ib-body-muted{ color:var(--text-muted); font-style:italic; }
+        .ib-bubble.out .ib-body-muted{ color:var(--text-muted); }
+        .ib-revoked{ font-style:italic; }
+        .ib-time{ font-size:12px; color:var(--text-muted); }
 
         .ib-readonly{
-          margin:0; padding:12px; font-size:13px; color:var(--text-muted,#6b7280);
+          margin:0; padding:12px; font-size:13px; color:var(--text-muted);
           border:1px dashed var(--border,#e5e7eb); border-radius:var(--radius-lg,12px);
           background:var(--bg-secondary,#f9fafb);
         }
 
         .ib-composer{
-          display:flex; align-items:center; gap:8px; min-width:0;
-          padding-top:4px;
+          display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; min-width:0;
+          align-items:center; padding-top:4px; background:var(--surface);
         }
+        .ib :global(.ib-ghost.ib-delete){ color:var(--danger); background:var(--danger-bg); }
+        .ib-tools{ display:flex; flex-wrap:wrap; gap:4px; grid-column:1/-1; }
+        .ib-tools :global(.ib-tool){
+          min-height:40px; min-width:40px; padding:6px 9px; cursor:pointer;
+          font:inherit; font-size:14px; color:var(--text); background:#f2faf3;
+          border:1px solid var(--border); border-radius:10px;
+        }
+        .ib-tools :global(.ib-tool:hover), .ib-tools :global(.ib-tool[aria-pressed=true]){ background:var(--lime); }
+        .ib-tools :global(.ib-tool:focus-visible), .ib-composer-input:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+        .ib-preview{
+          grid-column:1/-1; grid-row:3; padding:12px; border-radius:12px;
+          background:#e3f8e7; color:var(--text); white-space:pre-wrap; overflow-wrap:anywhere;
+        }
+        .ib-preview :global(strong){ font-weight:700; }
+        .ib-preview :global(code), .ib-tools :global(code){ background:transparent; color:inherit; }
         .ib-composer-input{
+          resize:vertical; width:100%;
           flex:1 1 auto; min-width:0;
           min-height:var(--tap-min,44px); padding:10px 14px; box-sizing:border-box;
-          border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-full,9999px);
-          background:var(--surface,#fff); color:var(--text,#1a1a1a);
+          border:1px solid var(--border,#e5e7eb); border-radius:14px;
+          background:var(--surface,#fff); color:var(--text);
           font:inherit; font-size:16px;
         }
-        .ib-composer-input:focus-visible{ outline:none; border-color:var(--lime,#d1f470); box-shadow:var(--focus-ring,0 0 0 2px rgba(209,244,112,0.35)); }
+
         .ib-composer-send{
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          border-radius:var(--radius-full,9999px);
+          background:#e3f8e7; color:var(--text); border:1px solid var(--border); cursor:pointer;
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          border-radius:var(--radius-full,9999px);
+          background:#e3f8e7; color:var(--text); border:1px solid var(--border); cursor:pointer;
         }
         .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ opacity:0.5; cursor:not-allowed; }
-        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
+        .ib-composer-send:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent); outline-offset:2px; }
 
         /* ======================================================================
          * MOBILE master/detail swap: show the list OR the thread, full-screen.
