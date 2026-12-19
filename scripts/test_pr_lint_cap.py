@@ -48,5 +48,24 @@ class LintCapTests(unittest.TestCase):
             self.lint(report(0, 0, code=2))
 
 
+class BaseMovedTests(unittest.TestCase):
+    BASE = "a" * 40
+
+    def test_stale_base_fails_with_base_moved_message(self):
+        with patch.object(pr.subprocess, "check_output", return_value="b" * 40 + "\n"):
+            with self.assertRaises(ValueError) as ctx:
+                pr.changes(self.BASE)
+        self.assertIn("base moved", str(ctx.exception))
+
+    def test_non_sha_base_is_rejected(self):
+        with self.assertRaises(ValueError):
+            pr.changes("main")
+
+    def test_exact_parent_still_diffs(self):
+        outputs = [self.BASE + "\n", b"a.txt\0b.txt\0"]
+        with patch.object(pr.subprocess, "check_output", side_effect=outputs):
+            self.assertEqual(pr.changes(self.BASE), ["a.txt", "b.txt"])
+
+
 if __name__ == "__main__":
     unittest.main()

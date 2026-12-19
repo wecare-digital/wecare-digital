@@ -662,7 +662,7 @@ def test_flag_is_false_unless_asked_and_the_pepper_is_not_in_confirm(deploy):
 
 def test_policies_are_scoped(deploy):
     for key in deploy.FUNCTIONS:
-        policy = deploy.role_policy(key, {deploy.PEPPER_SECRET_ID: "arn:aws:kms:us-east-1:775261844268:key/abc"})
+        policy = deploy.role_policy(key, {deploy.PEPPER_SM_NAME: "arn:aws:kms:us-east-1:775261844268:key/abc"})
         for st in policy["Statement"]:
             actions = st["Action"] if isinstance(st["Action"], list) else [st["Action"]]
             resources = st["Resource"] if isinstance(st["Resource"], list) else [st["Resource"]]
