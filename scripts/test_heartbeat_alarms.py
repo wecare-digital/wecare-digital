@@ -20,7 +20,7 @@ def fake_boto(cw, events=None, scheduler=None):
 class HeartbeatAlarmTests(unittest.TestCase):
     def test_every_alarm_is_a_heartbeat(self):
         alarms = hb.planned_alarms()
-        self.assertEqual(len(alarms), 13)
+        self.assertEqual(len(alarms), 6)
         names = [a["AlarmName"] for a in alarms]
         self.assertEqual(len(names), len(set(names)))
         for a in alarms:
@@ -45,16 +45,9 @@ class HeartbeatAlarmTests(unittest.TestCase):
 
     def test_metric_per_target_type(self):
         by = {a["AlarmName"]: a for a in hb.planned_alarms()}
-        r = by["wecare-heartbeat-release-automation-reconcile"]
+        r = by["wecare-heartbeat-media-cleanup-daily"]
         self.assertEqual((r["Namespace"], r["MetricName"]), ("AWS/Events", "Invocations"))
-        self.assertEqual(r["Dimensions"], [{"Name": "RuleName", "Value": "wecare-release-automation-reconcile"}])
-        q = by["wecare-heartbeat-cloud-qa-daily"]
-        self.assertEqual((q["Namespace"], q["MetricName"]), ("AWS/CodeBuild", "Builds"))
-        self.assertEqual(q["Dimensions"], [{"Name": "ProjectName", "Value": "wecare-cloud-qa"}])
-        s = by["wecare-heartbeat-seo-freshness-daily"]
-        self.assertEqual((s["Namespace"], s["MetricName"]), ("AWS/Scheduler", "InvocationAttemptCount"))
-        ret = by["wecare-heartbeat-cloudwatch-retention-enforcer"]
-        self.assertTrue(ret["Dimensions"][0]["Value"].startswith("wecare-cloudwatch-retention-enfor-"))
+        self.assertEqual(r["Dimensions"], [{"Name": "RuleName", "Value": "wecare-media-cleanup-daily"}])
 
     def test_dry_run_default_writes_nothing(self):
         cw = MagicMock()
@@ -96,8 +89,7 @@ class HeartbeatAlarmTests(unittest.TestCase):
         found = hb.unmonitored_schedules(events, scheduler)
         self.assertIn("rule wecare-new-job (rate(1 day))", found)
         self.assertIn("schedule default/other", found)
-        self.assertTrue(any("group default has 2 schedules" in f for f in found))
-        self.assertEqual(len(found), 3)
+        self.assertEqual(len(found), 2)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ Safe default is dry-run. --apply creates/updates only:
 - exporter log retention;
 - four Glue external tables;
 - 400-day S3 analytics retention;
-- two exporter failure alarms;
+- one exporter failure alarm (EventBridge FailedInvocations; the Lambda Errors alarm was removed by owner decision);
 - hourly EventBridge trigger when the exporter Lambda already exists.
 
 Lambda code is released through the repository's explicit operational deployment path; GitHub Actions are retired.
@@ -226,7 +226,6 @@ def apply() -> dict:
     s3.put_bucket_lifecycle_configuration(Bucket=BUCKET,LifecycleConfiguration={"Rules":rules})
 
     for alarm,namespace,metric,dims in [
-        ("wecare-whatsapp-analytics-export-errors","AWS/Lambda","Errors",[{"Name":"FunctionName","Value":FUNCTION}]),
         ("wecare-whatsapp-analytics-eventbridge-failures","AWS/Events","FailedInvocations",[{"Name":"RuleName","Value":RULE}]),
     ]:
         cw.put_metric_alarm(AlarmName=alarm,Namespace=namespace,MetricName=metric,Dimensions=dims,
