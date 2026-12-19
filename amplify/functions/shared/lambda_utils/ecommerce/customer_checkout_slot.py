@@ -18,6 +18,10 @@ PRE_POST_SECONDS = 120
 HISTORICAL_ORDER_IDS = 'historicalProviderOrderIds'
 HISTORICAL_REFERENCE_IDS = 'historicalReferenceIds'
 DUE_HOLD = 'websiteDueCollectionAttemptId'
+# Stamped on an UNPAID website attempt whose provider order was created while Razorpay Magic
+# Checkout was live (removed in #3564), and only after a provider readback proved the order has
+# no paid or authorized payment. The attempt keeps its status, so a late capture still settles.
+MAGIC_SUPERSEDED = 'magicCheckoutSupersededAt'
 # Presence is the fence, including malformed or empty migration metadata.
 _NO_HISTORICAL_HOLD = (' AND attribute_not_exists(historicalProviderOrderIds)'
                        ' AND attribute_not_exists(historicalReferenceIds)'
@@ -127,7 +131,11 @@ def _current(keys, attempts, owner, now):
     stale_pre_post = (row['phase'] == RESERVED and not attempt
                       and isinstance(reserved, (int, Decimal)) and not isinstance(reserved, bool)
                       and 0 < reserved <= now - PRE_POST_SECONDS)
-    replaceable = bool(_paid(attempt) or (row['phase'] == CLOSED and not attempt) or stale_pre_post)
+    superseded = bool(attempt and row['phase'] == POST_STARTED
+                      and attempt.get('status') == 'PAYMENT_PENDING'
+                      and _positive_paise(attempt.get(MAGIC_SUPERSEDED)) is not None)
+    replaceable = bool(_paid(attempt) or (row['phase'] == CLOSED and not attempt) or stale_pre_post
+                       or superseded)
     return row, attempt, replaceable
 
 

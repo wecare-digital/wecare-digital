@@ -2782,6 +2782,16 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # records; both snapshots come from `_native_quote`, so the shape is identical). The
         # helper is guarded so this display data can never refuse a checkout.
         website_invoice_lines = _website_invoice_lines(snapshot)
+        # An unpaid order created under the retired Magic Checkout is not resumed: its slot is
+        # released after a provider readback and a fresh Standard order is created below. A
+        # request key that already names that order is answered INTENT_CHANGED, which
+        # `CartPage.tsx` answers by rotating the key once.
+        if INITIATION_ENABLED:
+            superseded = _supersede_magic_era_attempt(identity, keys, _attempts_table())
+            if superseded and str((order_keys.resolve_checkout_request_key(
+                    keys, customer_id=identity.customer_id, request_key=request_key) or {}
+                    ).get("paymentAttemptId") or "") == superseded:
+                raise website_checkout.CheckoutRejected("INTENT_CHANGED")
         prepared = website_checkout.prepare_checkout(
             customer_id=identity.customer_id,
             snapshot=snapshot,
@@ -4670,6 +4680,72 @@ def _resume_binding(keys, slot_row, attempt, *, allow_f003=False):
     return binding
 
 
+#: 2026-12-18T14:37:06Z, the merge of #3564 that removed Razorpay Magic Checkout (owner
+#: decision). A website order created before it may carry Magic line items, and Razorpay renders
+#: the Magic one-click UI for any order that has them, so such an order is never re-opened.
+MAGIC_CHECKOUT_RETIRED_AT = 1797604626
+def _magic_era_attempt(attempt) -> bool:
+    """True for a website cart attempt whose provider order may be a Magic Checkout order.
+    The stored `checkoutVariant: "magic"` marker is preferred; an attempt without one is judged
+    by `createdAt` against MAGIC_CHECKOUT_RETIRED_AT. Service journeys never used Magic.
+    """
+    if (not isinstance(attempt, dict)
+            or attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
+            or attempt.get("singleOrderService") is True):
+        return False
+    if attempt.get("checkoutVariant") == "magic":
+        return True
+    if order_channel.canonical(attempt.get("channel")) != order_channel.CHANNEL_WEBSITE:
+        return False
+    created = finalization.integer_paise(attempt.get("createdAt"))
+    return bool(created) and 0 < created < MAGIC_CHECKOUT_RETIRED_AT
+def _supersede_magic_era_attempt(identity, keys, attempts) -> str:
+    """Release the account payment slot held by an unpaid Magic-era website order.
+    Returns the superseded attempt id, or "" when nothing was released. Released ONLY after the
+    same provider readback explicit resume uses (`website_order_recovery`) answers `retry`: the
+    order has no captured or authorized payment and the full amount is still due. Any other
+    answer, a mismatch, or an outage keeps the existing in-flight refusal. The attempt keeps
+    PAYMENT_PENDING and its gateway binding, so a late capture of the old order still settles
+    through the webhook and is never hidden. Never raises.
+    """
+    try:
+        now = int(time.time())
+        row, current = customer_checkout_slot.active(
+            keys, attempts, customer_id=identity.customer_id, now=now)
+        if (not current or not _magic_era_attempt(current)
+                or current.get("status") != payment_attempt.PAYMENT_PENDING
+                or current.get(customer_checkout_slot.MAGIC_SUPERSEDED)):
+            return ""
+        binding = _resume_binding(keys, row, current)
+        if not binding:
+            return ""
+        key_id = razorpay_orders.public_key_id()
+        if (binding["accountKeyId"] != key_id
+                or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
+            return ""
+        amount = finalization.integer_paise(current["amountPaise"])
+        if razorpay_verify.website_order_recovery(
+                binding["gatewayOrderId"], amount).get("state") != "retry":
+            return ""
+        aid = current["paymentAttemptId"]
+        attempts.update_item(
+            Key={"paymentAttemptId": aid},
+            UpdateExpression="SET #superseded = :now",
+            ConditionExpression=(
+                "customerId = :owner AND providerOrderId = :gateway AND #status = :pending AND "
+                "attribute_not_exists(paidAt) AND attribute_not_exists(verifiedProviderPaymentId) AND "
+                "attribute_not_exists(verifiedCapturedPaise) AND attribute_not_exists(finalizationStage)"),
+            ExpressionAttributeNames={"#superseded": customer_checkout_slot.MAGIC_SUPERSEDED,
+                                      "#status": "status"},
+            ExpressionAttributeValues={":now": now, ":owner": identity.customer_id,
+                                       ":gateway": binding["gatewayOrderId"],
+                                       ":pending": payment_attempt.PAYMENT_PENDING})
+        logger.info(json.dumps({"event": "website_magic_era_attempt_superseded"}))
+        return aid
+    except Exception as error:  # noqa: BLE001 - the existing refusal is the safe answer
+        logger.warning(json.dumps({"event": "website_magic_era_supersede_unavailable",
+                                   "error": type(error).__name__}))
+        return ""
 def _automatic_website_capture(identity, keys, attempts, owned, origin, *, allow_f003=False):
     """Provider readback for the same immutable active attempt; never reopen checkout."""
     from lambda_utils.ecommerce import website_payment_recheck
@@ -4724,7 +4800,8 @@ def _resume_checkout(identity, body, origin):
         return pending()
     binding = _resume_binding(keys, row, current)
     receipt = _attempt_receipt(current)
-    if not binding or not receipt:
+    if not binding or not receipt or _magic_era_attempt(current):
+        # A Magic-era order is never re-opened; the next cart prepare supersedes it.
         return pending()
     key_id = razorpay_orders.public_key_id()
     if (binding["accountKeyId"] != key_id
@@ -4842,7 +4919,8 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
                 and owned.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE):
             slot_row, current = customer_checkout_slot.active(
                 _keys_table(), _attempts_table(), customer_id=identity.customer_id, now=int(time.time()))
-            if current.get("paymentAttemptId") == attempt_id and _resume_binding(_keys_table(), slot_row, current):
+            if (current.get("paymentAttemptId") == attempt_id and not _magic_era_attempt(current)
+                    and _resume_binding(_keys_table(), slot_row, current)):
                 entry["resumeAvailable"] = True
     except Exception as error:
         logger.warning(json.dumps({"event": "checkout_review_unavailable", "error": type(error).__name__}))
