@@ -27,6 +27,7 @@ export function parseSearchToken( raw: string | null | undefined ): LinkedSearch
   if ( !text || text.length > 200 ) return null;
   const parts = text.split( '~' );
   if ( parts.length !== 4 ) return null;
+  if ( !Object.hasOwn( TRIPS, parts[ 0 ] ) || !Object.hasOwn( CABINS, parts[ 3 ] ) ) return null;
   const trip = TRIPS[ parts[ 0 ] ];
   const cabin = CABINS[ parts[ 3 ] ];
   const pax = parts[ 2 ].split( '.' ).map( n => ( /^[0-9]$/.test( n ) ? Number( n ) : NaN ) );
@@ -35,11 +36,13 @@ export function parseSearchToken( raw: string | null | undefined ): LinkedSearch
   for ( const item of parts[ 1 ].split( '_' ) ) {
     const m = LEG.exec( item );
     if ( !m || m[ 1 ].toUpperCase() === m[ 2 ].toUpperCase() || !realDate( m[ 3 ], m[ 4 ], m[ 5 ] ) ) return null;
-    legs.push( { from: place( m[ 1 ] ), to: place( m[ 2 ] ), date: `${ m[ 3 ] }-${ m[ 4 ] }-${ m[ 5 ] }` } );
+    const date = `${ m[ 3 ] }-${ m[ 4 ] }-${ m[ 5 ] }`;
+    if ( legs.length && date < legs[ legs.length - 1 ].date ) return null;
+    legs.push( { from: place( m[ 1 ] ), to: place( m[ 2 ] ), date } );
   }
   if ( !legs.length || legs.length > 6 ) return null;
   if ( trip === 'oneway' && legs.length !== 1 ) return null;
-  if ( trip === 'return' && legs.length !== 2 ) return null;
+  if ( trip === 'return' && ( legs.length !== 2 || legs[ 1 ].from !== legs[ 0 ].to || legs[ 1 ].to !== legs[ 0 ].from ) ) return null;
   if ( trip === 'multi' && legs.length < 2 ) return null;
   const [ adults, children, infants, infantSeats ] = pax;
   if ( adults + children < 1 || adults + children + infantSeats > 9 || infants + infantSeats > adults ) return null;

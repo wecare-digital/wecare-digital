@@ -36,3 +36,11 @@ test('past dates are detected, today is still valid', () => {
   assert.equal(datesStillValid(s, '2027-01-23'), false);
   assert.equal(datesStillValid(s, '2026-12-19'), true);
 });
+test('return links reject inherited keys, reversed dates and mismatched airports', () => {
+  const token = 'r~lcy-DEL-20280229_DEL-lcy-20280301~1.0.0.0~E';
+  assert.equal(parseSearchToken(token).legs[0].from, 'LCY+');
+  for (const [part, replacement] of [
+    ['r~', 'constructor~'], ['~E', '~__proto__'], ['DEL', 'DE1'],
+    ['20280301', '20280228'], ['_DEL', '_BOM'], ['-lcy-', '-LCY-'],
+  ]) assert.equal(parseSearchToken(token.replace(part, replacement)), null, replacement);
+});
