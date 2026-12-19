@@ -1,7 +1,7 @@
 import Checkbox from '../../components/ui/Checkbox';
 import Radio from '../ui/Radio';
 import Select from '../ui/Select';
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import Router from 'next/router';
 import { usePaymentVerification } from '../../hooks/usePaymentVerification';
 import { CHECKOUT_RECOVERY } from '../../lib/checkoutRoute';
@@ -39,6 +39,10 @@ export default function Application({
   const [quote, setQuote] = useState<Quote>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // True only while the visible message reports a failed action, so fields are not marked invalid by progress text.
+  const [failed, setFailed] = useState(false);
+  const uid = useId();
+  const statusId = uid + '-status';
   const [payment, setPayment] = useState('');
   const gatewayOpen = useRef(false);
   // A pending payment is verified automatically with read-only status reads. There is no
@@ -68,6 +72,7 @@ export default function Application({
     setBusy(true);
     setQuote(undefined);
     setMessage('');
+    setFailed(false);
     try {
       const send = () => fetch(endpoint, {
         method: 'POST',
@@ -96,6 +101,7 @@ export default function Application({
         else {
           // Nothing was charged: return to the payable form with the quote still shown.
           setQuote(quote);
+          setFailed(true);
           setMessage(
             recorded.kind === 'expired'
               ? 'Your session has expired. Sign in again to continue. Nothing was charged.'
@@ -193,6 +199,7 @@ export default function Application({
         );
       }
     } catch {
+      setFailed(true);
       setMessage(
         'Could not confirm this action. Check the fields and reopen the form to load the latest saved version.',
       );
@@ -234,12 +241,21 @@ export default function Application({
           const change = (v: string | boolean) => {
             setAnswers(answers.map((a, j) => (i === j ? v : a)));
             setMessage('');
+            setFailed(false);
             setQuote(undefined);
           };
+          const fieldId = uid + '-f' + i;
+          const fieldState = {
+            'aria-invalid': failed && f.required && (answers[i] === '' || answers[i] === false) ? true : undefined,
+            'aria-describedby': message ? statusId : undefined,
+          };
           const props = {
+            id: fieldId,
             required: f.required,
             value: String(answers[i]),
-            onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+            'data-public-ui': '',
+            ...fieldState,
+            onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
               change(e.target.value),
           };
           if (f.type === 'radio')
@@ -259,46 +275,56 @@ export default function Application({
                 ))}
               </fieldset>
             );
-          return (
-            <div key={i} className="osf-field">
-              <label>
-                {f.label}
-                {f.required ? ' *' : ''}
-                {f.type === 'textarea' ? (
-                  <textarea {...props} maxLength={2000} />
-                ) : f.type === 'document' ? (
-                  <Select
-                    ariaLabel={f.label}
-                    required={f.required}
-                    value={String(answers[i])}
-                    onChange={change}
-                    placeholder="Choose an approved Drop Docs file"
-                    options={[{ value: '', label: 'Choose an approved Drop Docs file' }, ...Object.entries(documents).map(([id, name]) => ({ value: id, label: name }))]}
-                  />
-                ) : f.type === 'select' ? (
-                  <Select
-                    ariaLabel={f.label}
-                    required={f.required}
-                    value={String(answers[i])}
-                    onChange={change}
-                    placeholder="Choose"
-                    options={[{ value: '', label: 'Choose' }, ...f.options.map((x) => ({ value: x, label: x }))]}
-                  />
-                ) : typeof answers[i] === 'boolean' ? (
+          const choice = f.type === 'document' || f.type === 'select';
+          if (choice)
+            return (
+              <div key={i} className="osf-field">
+                <Select
+                  id={fieldId}
+                  label={f.label + (f.required ? ' *' : '')}
+                  required={f.required}
+                  invalid={fieldState['aria-invalid']}
+                  describedBy={fieldState['aria-describedby']}
+                  value={String(answers[i])}
+                  onChange={change}
+                  placeholder={f.type === 'document' ? 'Choose an approved Drop Docs file' : 'Choose'}
+                  options={[
+                    { value: '', label: f.type === 'document' ? 'Choose an approved Drop Docs file' : 'Choose' },
+                    ...(f.type === 'document'
+                      ? Object.entries(documents).map(([id, name]) => ({ value: id, label: name }))
+                      : f.options.map((x) => ({ value: x, label: x }))),
+                  ]}
+                />
+              </div>
+            );
+          if (typeof answers[i] === 'boolean' && f.type !== 'textarea')
+            return (
+              <div key={i} className="osf-field">
+                <label>
+                  {f.label}
+                  {f.required ? ' *' : ''}
                   <Checkbox
                     required={f.required}
                     checked={Boolean(answers[i])}
                     onChange={(e) => change(e.target.checked)}
+                    {...fieldState}
                   />
+                </label>
+              </div>
+            );
+          return (
+            <div key={i} className="osf-field">
+              <div data-public-integrated-field="">
+                <label htmlFor={fieldId}>
+                  {f.label}
+                  {f.required ? ' *' : ''}
+                </label>
+                {f.type === 'textarea' ? (
+                  <textarea {...props} maxLength={2000} />
                 ) : (
-                  <input
-                    {...props}
-                    type={f.type}
-                    step={f.type === 'number' ? 'any' : undefined}
-                    maxLength={250}
-                  />
+                  <input {...props} type={f.type} step={f.type === 'number' ? 'any' : undefined} maxLength={250} />
                 )}
-              </label>
+              </div>
             </div>
           );
         })}
@@ -332,7 +358,7 @@ export default function Application({
             <CheckoutLegalLine className="osf-copy" />
           </div>
         )}
-        <p role="status">{message}</p>
+        <p id={statusId} role={failed ? 'alert' : 'status'}>{message}</p>
       </fieldset>
     </form>
   );
