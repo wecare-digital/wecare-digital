@@ -42,6 +42,40 @@ class DecideTest(unittest.TestCase):
         self.assertNotEqual(r.fingerprint(1, ["a"]), r.fingerprint(2, ["a"]))
 
 
+class ResetAndPathsTest(unittest.TestCase):
+    def test_more_protected_paths(self):
+        for f in ["amplify/functions/payouts/handler.py", "src/lib/refundPolicy.ts", "src/components/WhatsAppInbox.tsx",
+                  "ops/runbook.py", "lambda/x.py", "docs/runbooks/ONCALL-RELEASE-RUNBOOK.md", "template.yaml",
+                  "src/lib/messaging.ts", "scripts/deploy_stack.py"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "escalate", f)
+        for f in ["src/components/Footer.tsx", "docs/continuity/CANARY-REPAIR.md", "src/pages/shop/index.tsx"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "repair", f)
+
+    def test_trusted_reset_restores_budget(self):
+        files = ["src/a.ts"]
+        fp = r.fingerprint(3, files)
+        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "NONE"}
+        reset = {"body": "/auto-repair-reset", "authorAssociation": "OWNER"}
+        self.assertEqual(r.decide(3, files, [att, att, att])["action"], "escalate")
+        self.assertEqual(r.decide(3, files, [att, att, att, reset])["action"], "repair")
+        self.assertEqual(r.decide(3, files, [att, att, att, reset])["attempts"], 0)
+        self.assertEqual(r.decide(3, files, [att, att, att, reset, att, att, att])["action"], "escalate")
+
+    def test_untrusted_reset_is_ignored(self):
+        files = ["src/a.ts"]
+        fp = r.fingerprint(3, files)
+        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "NONE"}
+        fake = {"body": "/auto-repair-reset", "authorAssociation": "NONE"}
+        self.assertEqual(r.decide(3, files, [att, att, att, fake])["action"], "escalate")
+
+    def test_escalation_comment_is_once_per_reset_window(self):
+        fp = r.fingerprint(3, ["package.json"])
+        esc = {"body": f"x <!-- auto-escalated:{fp} -->", "authorAssociation": "NONE"}
+        reset = {"body": "/auto-repair-reset", "authorAssociation": "MEMBER"}
+        self.assertTrue(r.decide(3, ["package.json"], [esc])["escalated"])
+        self.assertFalse(r.decide(3, ["package.json"], [esc, reset])["escalated"])
+
+
 class VerifyTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

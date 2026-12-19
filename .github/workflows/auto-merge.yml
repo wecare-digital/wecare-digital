@@ -133,7 +133,7 @@ jobs:
                  and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | first // empty' /tmp/prs.json)"
           if [ -z "$pr" ]; then echo "No conflicting PR."; echo "number=" >> "$GITHUB_OUTPUT"; exit 0; fi
           number="$(jq -r .number <<<"$pr")"
-          gh pr view "$number" --repo "$REPO" --json comments --jq '[.comments[].body]' > /tmp/comments.json
+          gh pr view "$number" --repo "$REPO" --json comments --jq '[.comments[] | {body, authorAssociation}]' > /tmp/comments.json
           { echo "number=$number"; echo "branch=$(jq -r .headRefName <<<"$pr")"; echo "head=$(jq -r .headRefOid <<<"$pr")"; } >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.pick.outputs.number != ''
@@ -168,10 +168,10 @@ jobs:
           REASON: ${{ steps.plan.outputs.reason }}
         run: |
           set -euo pipefail
-          if jq -e --arg m "<!-- auto-escalated:$FP -->" 'any(.[]; contains($m))' /tmp/comments.json >/dev/null; then
+          if [ "$(jq -r '.escalated // false' /tmp/plan.json)" = true ]; then
             echo "Already escalated."; exit 0
           fi
-          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $REASON. Merge the base into this branch; it merges automatically once CI passes. <!-- auto-escalated:$FP -->"
+          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $REASON. Merge the base into this branch; it merges automatically once CI passes. To let the agent try again, a repository owner or collaborator comments /auto-repair-reset on its own line. <!-- auto-escalated:$FP -->"
       - name: Record repair attempt
         if: steps.plan.outputs.action == 'repair'
         env:
