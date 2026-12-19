@@ -360,11 +360,11 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
                 </label>
               ) ) }
               { picked === 'netbanking' && (
-                <Select ariaLabel="Bank" layer="overlay" className="wc-custom-checkout__select" value={ bank } onChange={ setBank }
+                <Select label="Bank" layer="overlay" className="wc-custom-checkout__select" value={ bank } onChange={ setBank }
                   placeholder="Choose your bank" options={ methods.netbanking.map( ( [ code, name ] ) => ( { value: code, label: name } ) ) } />
               ) }
               { picked === 'wallet' && (
-                <Select ariaLabel="Wallet" layer="overlay" className="wc-custom-checkout__select" value={ wallet } onChange={ setWallet }
+                <Select label="Wallet" layer="overlay" className="wc-custom-checkout__select" value={ wallet } onChange={ setWallet }
                   placeholder="Choose a wallet" options={ methods.wallet.map( w => ( { value: w, label: w } ) ) } />
               ) }
             </fieldset>

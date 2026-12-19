@@ -6,6 +6,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { glyphs } from '../lib/iconGlyphs';
+import Button from './ui/Button';
 
 interface Props {
   children: ReactNode;
@@ -87,8 +88,8 @@ class ErrorBoundary extends Component<Props, State> {
               </details>
             )}
             <div style={styles.buttons}>
-              <button style={styles.primaryBtn} onClick={this.handleReload}>Refresh</button>
-              <button style={styles.secondaryBtn} onClick={this.handleGoHome}>Home</button>
+              <Button variant="primary" onClick={this.handleReload}>Refresh</Button>
+              <Button variant="secondary" onClick={this.handleGoHome}>Home</Button>
             </div>
           </div>
         </div>
@@ -109,8 +110,6 @@ const styles: Record<string, React.CSSProperties> = {
   summary: { cursor: 'pointer', fontWeight: 500, color: '#333' },
   errorText: { fontSize: '12px', color: '#c00', overflow: 'auto', maxHeight: '200px', marginTop: '12px', whiteSpace: 'pre-wrap', wordBreak: 'break-word' },
   buttons: { display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' },
-  primaryBtn: { padding: '12px 24px', backgroundColor: '#1a1a1a', color: '#fff', border: 'none', borderRadius: '13px', cursor: 'pointer', fontSize: '14px', fontWeight: 500, minHeight: '44px' },
-  secondaryBtn: { padding: '12px 24px', backgroundColor: '#fff', color: '#1a1a1a', border: '1.5px solid #1a1a1a', borderRadius: '13px', cursor: 'pointer', fontSize: '14px', fontWeight: 500, minHeight: '44px' },
 };
 
 export default ErrorBoundary;

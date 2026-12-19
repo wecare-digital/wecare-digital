@@ -304,7 +304,6 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
                       maxLength={promptOpts.maxLength ?? 500}
                       aria-describedby={promptHelper ? PROMPT_HELPER_ID : undefined}
                       autoFocus
-                      style={{ resize: 'vertical' }}
                     />
                   ) : (
                     <input
