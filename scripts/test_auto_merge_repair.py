@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests for scripts/auto_merge_repair.py using throwaway git repositories; no network."""
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -300,5 +302,171 @@ class WorkflowShapeTest(unittest.TestCase):
         out = subprocess.run(["jq", "-c", ann.group(1)], capture_output=True, text=True, check=True,
                              input=json.dumps([{"message": "base moved: a b"}, {"message": "other"}]))
         self.assertEqual(out.stdout.strip(), "1")
+class RepairHarnessTest(unittest.TestCase):
+    """End to end harness: a temporary bare repository as origin, real merge conflicts, the real guard CLI.
+
+    STUB AGENT, NOT LIVE KIRO EVIDENCE. stub_agent() stands in for `kiro-cli chat` only to exercise the
+    orchestration around it (plan, stage, verify, commit, plain push). No GitHub or deployment credential
+    is used or needed; the guard CLI is run with a scrubbed environment."""
+    GUARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "auto_merge_repair.py")
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        t = self.tmp.name
+        self.origin = os.path.join(t, "origin.git")
+        git(t, "init", "-q", "--bare", "-b", "wecare.digital", self.origin)
+        self.work = os.path.join(t, "work")
+        git(t, "clone", "-q", self.origin, self.work)
+        for k, v in (("user.email", "t@t"), ("user.name", "t")):
+            git(self.work, "config", k, v)
+        self.write(self.work, "docs/a.md", "base\n")
+        self.write(self.work, "src/lib/paymentState.ts", "base\n")
+        self.write(self.work, "keep.txt", "keep\n")
+        git(self.work, "add", "."); git(self.work, "commit", "-qm", "base"); git(self.work, "push", "-q", "origin", "wecare.digital")
+        git(self.work, "checkout", "-qb", "feature")
+        self.write(self.work, "docs/a.md", "pr side\n")
+        self.write(self.work, "src/lib/paymentState.ts", "pr side\n")
+        git(self.work, "commit", "-qam", "pr"); git(self.work, "push", "-q", "origin", "feature")
+        self.head = git(self.work, "rev-parse", "HEAD").strip()
+        git(self.work, "checkout", "-q", "wecare.digital")
+        self.write(self.work, "docs/a.md", "main side\n")
+        self.write(self.work, "src/lib/paymentState.ts", "main side\n")
+        git(self.work, "commit", "-qam", "main"); git(self.work, "push", "-q", "origin", "wecare.digital")
+        self.base = git(self.work, "rev-parse", "HEAD").strip()
+        git(self.work, "checkout", "-q", "--detach", self.head)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @staticmethod
+    def write(root, rel, text):
+        full = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def guard(self, *args, cwd=None):
+        env = {"PATH": os.environ["PATH"], "HOME": self.tmp.name, "AUTOMERGE_TOKEN": "SENTINEL-NOT-A-SECRET"}
+        return subprocess.run([sys.executable, self.GUARD, *args], cwd=cwd or self.work, env=env, capture_output=True, text=True)
+
+    def trial_merge(self, cwd=None):
+        subprocess.run(["git", "merge", "--no-commit", "--no-ff", self.base], cwd=cwd or self.work, capture_output=True)
+
+    def plan(self, comments=None, pr=9):
+        cj = os.path.join(self.tmp.name, "comments.json")
+        with open(cj, "w") as fh:
+            json.dump(comments or [], fh)
+        res = self.guard("plan", "--pr", str(pr), "--comments", cj)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn("SENTINEL", res.stdout + res.stderr)
+        return json.loads(res.stdout)
+
+    def stub_agent(self, files, text="merged\n", extra=None):
+        out = os.path.join(self.tmp.name, "resolved")
+        shutil.rmtree(out, ignore_errors=True)
+        for f in files:
+            self.write(out, f, text)
+        for f in extra or []:
+            self.write(out, f, "extra\n")
+        fj = os.path.join(self.tmp.name, "files.json")
+        with open(fj, "w") as fh:
+            json.dump(files, fh)
+        return fj, out
+
+    def test_detect_repair_and_plain_push(self):
+        # Make the PR side identical to main for the protected file, so only docs/a.md conflicts.
+        git(self.work, "checkout", "-q", "-B", "t", self.head)
+        git(self.work, "rm", "-q", "-f", "src/lib/paymentState.ts"); git(self.work, "commit", "-qm", "drop")
+        git(self.work, "checkout", "-q", self.base, "--", "src/lib/paymentState.ts"); git(self.work, "commit", "-qm", "same as main")
+        head = git(self.work, "rev-parse", "HEAD").strip()
+        self.trial_merge()
+        plan = self.plan()
+        self.assertEqual((plan["action"], plan["files"]), ("repair", ["docs/a.md"]))
+        fj, out = self.stub_agent(plan["files"], "pr side and main side\n")
+        self.assertEqual(self.guard("stage", "--files-json", fj, "--src", out).returncode, 0)
+        self.assertEqual(self.guard("verify", "--files-json", fj).returncode, 0)
+        git(self.work, "add", "--", "docs/a.md")
+        git(self.work, "-c", "core.hooksPath=/dev/null", "commit", "--no-verify", "-qm", "repair")
+        self.assertEqual(git(self.work, "rev-parse", "HEAD^1").strip(), head)
+        self.assertEqual(git(self.work, "rev-parse", "HEAD^2").strip(), self.base)
+        git(self.work, "push", "-q", "origin", "HEAD:refs/heads/feature")
+        self.assertEqual(git(self.origin, "rev-parse", "feature").strip(), git(self.work, "rev-parse", "HEAD").strip())
+        self.assertEqual(git(self.origin, "rev-parse", "wecare.digital").strip(), self.base)
+
+    def test_protected_conflict_escalates_and_agent_is_not_run(self):
+        self.trial_merge()
+        plan = self.plan()
+        self.assertEqual(sorted(plan["files"]), ["docs/a.md", "src/lib/paymentState.ts"])
+        self.assertEqual(plan["action"], "escalate")
+        self.assertIn("paymentState", plan["reason"])
+
+    def test_retry_exhaustion_uses_durable_markers(self):
+        fp = r.fingerprint(9, ["docs/a.md"])
+        marks = [{"body": f"Auto-merge: attempt {i} {r.MARKER}{fp} attempt={i}-->", "authorAssociation": "OWNER"} for i in (1, 2, 3)]
+        git(self.work, "checkout", "-q", "-B", "t", self.head)
+        git(self.work, "checkout", "-q", self.base, "--", "src/lib/paymentState.ts"); git(self.work, "commit", "-qm", "same")
+        self.trial_merge()
+        self.assertEqual(self.plan(marks[:2])["action"], "repair")
+        self.assertEqual(self.plan(marks)["action"], "escalate")
+        self.assertEqual(self.plan(marks)["attempts"], 3)
+
+    def test_agent_output_failures_are_rejected(self):
+        self.trial_merge()
+        files = ["docs/a.md", "src/lib/paymentState.ts"]
+        # malformed: markers left in place
+        fj, out = self.stub_agent(files, "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n")
+        self.assertEqual(self.guard("stage", "--files-json", fj, "--src", out).returncode, 0)
+        res = self.guard("verify", "--files-json", fj)
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("conflict markers remain", res.stderr)
+        # agent failure: produced nothing
+        fj, out = self.stub_agent([])
+        with open(fj, "w") as fh:
+            json.dump(files, fh)
+        res = self.guard("stage", "--files-json", fj, "--src", out)
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("missing", res.stderr)
+        # unrelated file in the artifact
+        fj, out = self.stub_agent(files, extra=["keep.txt"])
+        res = self.guard("stage", "--files-json", fj, "--src", out)
+        self.assertEqual(res.returncode, 1)
+        self.assertIn("outside the conflict set", res.stderr)
+        # unrelated file edited in the worktree
+        self.write(self.work, "keep.txt", "tampered\n")
+        res = self.guard("verify", "--files-json", fj)
+        self.assertIn("keep.txt", res.stderr)
+
+    def test_timeout_fails_the_step_without_artifact(self):
+        res = subprocess.run(["bash", "-c", "set -euo pipefail; timeout 1 sleep 5; echo reached"], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 124)
+        self.assertNotIn("reached", res.stdout)
+
+    def test_stale_head_and_concurrent_update_are_never_forced(self):
+        other = os.path.join(self.tmp.name, "other")
+        git(self.tmp.name, "clone", "-q", "-b", "feature", self.origin, other)
+        for k, v in (("user.email", "t@t"), ("user.name", "t")):
+            git(other, "config", k, v)
+        self.write(other, "docs/b.md", "someone else\n")
+        git(other, "add", "."); git(other, "commit", "-qm", "concurrent"); git(other, "push", "-q", "origin", "feature")
+        concurrent = git(self.origin, "rev-parse", "feature").strip()
+        self.trial_merge()
+        self.write(self.work, "docs/a.md", "m\n"); self.write(self.work, "src/lib/paymentState.ts", "m\n")
+        git(self.work, "add", "."); git(self.work, "commit", "-qm", "repair")
+        res = subprocess.run(["git", "push", "origin", "HEAD:refs/heads/feature"], cwd=self.work, capture_output=True, text=True)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertEqual(git(self.origin, "rev-parse", "feature").strip(), concurrent)
+
+    def test_agent_job_never_holds_the_push_token(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        agent = text.split("  repair-agent:")[1].split("  repair-push:")[0]
+        self.assertNotIn("AUTOMERGE_TOKEN", agent)
+        self.assertNotIn("GITHUB_TOKEN", agent)
+        self.assertIn("persist-credentials: false", agent)
+        self.assertIn("timeout 20m kiro-cli", agent)
+        push = text.split("  repair-push:")[1]
+        self.assertIn("Required CI runs on it", push)
+
+
 if __name__ == "__main__":
     unittest.main()

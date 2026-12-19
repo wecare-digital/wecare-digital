@@ -529,3 +529,25 @@ DISCREPANCY to confirm with the owner: section 19 and #3683 say travel alerts we
 - Travel alerts discrepancy above.
 - `refactor/forms-admin-workspace-20261219` PR state, open PRs #3703 and #3706 not reviewed here.
 - Playwright QA run needs the separate QA environment.
+
+### 20.6 Kiro conflict repair verification by execution (FEAT-002)
+Evidence classes: LIVE = real `kiro-cli` on GitHub Actions (earlier rows above, PR #3698/#3696, #3646). STUB = local harness `RepairHarnessTest` in `scripts/test_auto_merge_repair.py`: temporary bare repo as origin, real merge conflicts, the real guard CLI, a stub agent standing in for `kiro-cli`. STUB rows are NOT live Kiro evidence; they test orchestration only. No GitHub or deployment credential was used. The guard CLI ran with a scrubbed environment plus a sentinel `AUTOMERGE_TOKEN` that never appeared in its output.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Install `kiro-cli` 3.13.0 headlessly | PASS (install only) | `cli.kiro.dev/install` SHA-256 matches the workflow pin `a8bce4c6...`; `bash install --version 3.13.0` into a temporary HOME; `kiro-cli --version` prints 3.13.0; `chat --help` lists `--v2`, `--no-interactive`, `--trust-tools`. |
+| Live Kiro run in this session | BLOCKED | Component: `kiro-cli chat --v2 --no-interactive --trust-tools=fs_read "..."`. Error: `Not logged in. Set the KIRO_API_KEY environment variable or run kiro-cli login first.` Needed: owner-provided `KIRO_API_KEY` (the repo secret is not readable here). Next: provide it for a one-off run, or rely on the LIVE rows above. Not marked passed. |
+| Detection and successful repair | PASS (STUB) | Conflict in `docs/a.md` planned as `repair`, staged, verified, merge commit has parents PR head and planned base, plain push moved only the PR branch; `wecare.digital` unchanged. |
+| Protected-path enforcement and escalation | PASS (STUB; unit tests too) | Real conflict in `src/lib/paymentState.ts` plans `escalate` with the path in the reason; the agent is not run. |
+| Retry exhaustion, durable tracking | PASS (STUB) | Two owner markers keep `repair`; three give `escalate`, attempts 3. Marker is written before the agent runs (workflow text). |
+| Stale head and concurrent update | PASS (STUB) | After a concurrent push to the PR branch, the plain push is rejected and the remote head is unchanged. The workflow also compares the live head before pushing. |
+| Non-force push only | PASS | Exactly one `git push` in the workflow, no `--force`, `+HEAD`, `--mirror`, `--delete` (existing test). |
+| Agent failure, malformed output, unrelated files | PASS (STUB) | Missing output, leftover markers, extra file in artifact, and an edited unrelated file are each rejected with exit 1. |
+| Timeout | PASS (shell semantics only) | `timeout` returns 124 under `set -euo pipefail`, so no artifact is produced; step uses `timeout 20m`, job 30 minutes. A live timeout was not forced. |
+| Blocked-candidate starvation | PASS (existing tests, workflow text) | Every candidate is planned, no cap, marker-write failure `continue`s to the next PR. Not injected live. |
+| Required CI after repair | PASS by design, not exercised here | Push uses `AUTOMERGE_TOKEN` (not `GITHUB_TOKEN`), so workflows trigger; observed live in the PR #3696 row above. |
+| Agent cannot read deployment credentials or push | PASS (workflow text) | The `repair-agent` job contains neither `AUTOMERGE_TOKEN` nor `GITHUB_TOKEN`, checks out with `persist-credentials: false`, and has `contents: read`. Its only secret is `KIRO_API_KEY`. |
+| Push to `wecare.digital` | PASS by design | Refspec is `HEAD:refs/heads/$BRANCH` where `$BRANCH` is a same-repo PR head ref; the base branch cannot be a PR head. |
+| Defects found | None | 0 defects demonstrated, so `scripts/auto_merge_repair.py` and `auto-merge.yml` are unchanged. Tests: `scripts/test_auto_merge_repair.py` and `scripts/test_pr_lint_cap.py` pass; `check_ci_minimal.cjs` passes. |
+
+Branch check (read-only): `refactor/forms-admin-workspace-20261219` was merged as PR #3707 at 2026-12-19T09:16Z. PRs #3703 and #3706 remain unreviewed here.
