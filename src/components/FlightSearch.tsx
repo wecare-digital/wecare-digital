@@ -439,7 +439,7 @@ export default function FlightSearch() {
           { TRIPS.map( t => <label key={ t.key } className="flight-trip"><Radio name="flight-trip" value={ t.key } checked={ trip === t.key } onChange={ () => chooseTrip( t.key ) } /> { t.label }</label> ) }
         </fieldset>
         <div className="flight-locate">
-          <Button type="button" variant="secondary" size="sm" glyph={ false } ariaLabel="Use my location" disabled={ locating } onClick={ useMyLocation }><Icon d={ ICON.pin } />{ locating ? 'Locating…' : 'Near me' }</Button>
+          <Button type="button" variant="secondary" size="sm" glyph={ false } ariaLabel={ locating ? 'Locating…' : 'Near me — use my location' } disabled={ locating } onClick={ useMyLocation }><Icon d={ ICON.pin } />{ locating ? 'Locating…' : 'Near me' }</Button>
           <span role="status" aria-live="polite" className="flight-locate-note">
             { locateIssue && issueText( locateIssue ) }
             { !locateIssue && nearby.length > 0 && <StatusBadge tone="success">{ nearbyLabel( nearby[ 0 ] ) }{ nearby[ 0 ].distanceKm !== null && ` · ${ distanceText( nearby[ 0 ].distanceKm ) }` }</StatusBadge> }

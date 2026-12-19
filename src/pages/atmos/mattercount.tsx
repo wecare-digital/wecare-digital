@@ -47,7 +47,6 @@ const TABS = ORDERED_TOOLS.map( tool => ( {
   contextLabel: TOOL_CONTEXT[tool.id],
   description: tool.description,
   keywords: [tool.label, ...(tool.id === 'scope-1-2-inventory' ? ['carbon', 'greenhouse gas', 'direct emissions', 'electricity'] : tool.id === 'scope-3-inventory' ? ['carbon', 'greenhouse gas', 'supply chain', 'value chain'] : tool.id === 'cbam-calculation' || tool.id === 'cbam-supplier-pack' ? ['carbon', 'border adjustment', 'embedded emissions'] : [])],
-  accessibleLabel: tool.label.toLowerCase().includes( tool.tab.toLowerCase() ) ? tool.label : `${ tool.tab }: ${ tool.label }`,
   tabId: 'mc-tab-' + tool.id,
   panelId: 'mc-panel-' + tool.id,
   icon: <span className="pcs-material" aria-hidden="true">{ symbol( tool.icon ) }</span>,

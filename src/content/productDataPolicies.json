@@ -546,6 +546,10 @@
     "delivery": "Flight planning is supplied digitally under the agreed service scope. The service fee excludes fares and third-party bookings.",
     "rows": [
       {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
+      {
         "label": "Service scope",
         "text": "The service fee covers flight planning only. It excludes fares and third-party bookings and does not reserve a ticket or seat."
       },
@@ -608,6 +612,10 @@
     "delivery": "Cruise planning is supplied digitally under the agreed service scope. The service fee excludes fares.",
     "rows": [
       {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
+      {
         "label": "Service scope",
         "text": "The service fee covers cruise planning only. It excludes fares and does not confirm a booking."
       },
@@ -622,6 +630,10 @@
     "commerce": true,
     "delivery": "Rail journey planning is supplied digitally under the agreed service scope. The service fee excludes tickets.",
     "rows": [
+      {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
       {
         "label": "Service scope",
         "text": "The service fee covers rail journey planning only. It excludes tickets and does not confirm a reservation."
@@ -671,6 +683,10 @@
     "delivery": "GetKosh is supplied under the agreed service scope. The fee is a service fee only.",
     "rows": [
       {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
+      {
         "label": "Service fee",
         "text": "The fee is a service fee only. It is not stored value or a card balance, and card issuance, activation, loading and payment services are not part of it."
       }
@@ -698,6 +714,10 @@
     "delivery": "The invoice creation service is supplied digitally under the agreed service scope.",
     "rows": [
       {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
+      {
         "label": "Important information",
         "text": "Invoice preparation does not constitute professional tax or accounting advice. Verify invoice details and applicable tax requirements."
       }
@@ -707,6 +727,10 @@
     "commerce": true,
     "delivery": "The digital profile service is supplied digitally under the agreed service scope.",
     "rows": [
+      {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
       {
         "label": "Your information",
         "text": "Share personal information only with the recipients you intend to see it."
@@ -846,6 +870,10 @@
     "commerce": true,
     "delivery": "Tender discovery is supplied digitally under the agreed service scope.",
     "rows": [
+      {
+        "label": "Availability and charges",
+        "text": "Service availability depends on the scope of your request. Any applicable charges are disclosed before you authorise a purchase."
+      },
       {
         "label": "Tender information",
         "text": "Eligibility and award decisions are determined by the issuing authority. WECARE.DIGITAL does not guarantee tender outcomes."
