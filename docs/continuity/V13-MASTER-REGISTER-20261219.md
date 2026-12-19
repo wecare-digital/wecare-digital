@@ -429,3 +429,12 @@ The two `.github` branches change workflows, so they are manual-merge. They merg
 - Native simulators and device tests.
 - Kiro credential (live planner run).
 - Checkout payment status panels for CANCELLED and RETRY_ALLOWED (#3686) were not exercised in the browser pass here. They were covered by `verify_payment_status_behaviour.mjs` in section 14.
+## 20. Live Kiro repair, baseline correction and branch reconciliation, 19 Dec 2026 ~09:10 UTC
+Read-only except this PR. Account 775261844268, us-east-1. The briefed baseline (HEAD `54bbe16d2`, 0 open PRs, 1 branch) was stale: at read time HEAD was `750ec8bcd` (#3696), PR #3699 was open and 3 remote branches existed (`wecare.digital`, `fix/codeql-clear-text-logging-2`, `travel/pr6-dates`).
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Kiro conflict repair, injected live test | VERIFIED_PASS | Owner-authorized docs-only PRs #3698 (A) and #3696 (B) both appended to `docs/continuity/CLEANUP-STATUS.md`. A merged first (`8cfe53d57`); B then conflicted. Auto-merge commented "attempt 1 of 3" (marker `auto-repair:7a901d8cca8e8fac attempt=1`), the agent runner resolved it, and github-actions[bot] pushed a normal merge commit `84919c9c1` (parent `c3c04b83c` and base; no force push) changing one file. Required CI ran on the repaired head and B merged as `750ec8bcd`. Both lines were kept. |
+| Kiro repair, failure paths | VERIFIED_PASS (observed earlier, section 17) | Real PR #3646: three durable attempt markers, push job failed closed on remaining conflict markers, planner escalated after attempt 3. Protected-path, stale-head and guard behaviour: 28 and 39 unit tests (#3655, #3659); not injected live. |
+| Test lines | Removed by this PR | The two "Live repair test" lines in `CLEANUP-STATUS.md`. |
+| Local branches | VERIFIED_PASS (preserved) | Every local branch in both clones is bundled in `~/wecare-preserved/branches-*-20261219.bundle`. By diff-apply test against origin, 10 branches are fully landed; the rest are superseded by differently-shaped merged work (checkout, forms, release gate) or belong to the separate travel flight programme (`travel/*`, `flight-share-whatsapp`, `feat/flight-live-search`, `pr12a`), which another session owns. Nothing deleted. |
+| Not done | UNVERIFIED / AWAITING AUTHORIZATION | Native device and WebView tests (NOT RUN, no device). Persisted `pay-click` record (needs a real paid journey or owner-approved table read). Admin form remainder. A15-A19 AWS changes under the deployment lock. |
