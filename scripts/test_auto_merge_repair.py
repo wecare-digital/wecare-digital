@@ -31,10 +31,10 @@ class DecideTest(unittest.TestCase):
     def test_attempt_budget_is_per_fingerprint(self):
         files = ["src/a.ts"]
         fp = r.fingerprint(7, files)
-        marks = [f"x {r.MARKER}{fp} attempt=1-->"] * 3
+        marks = [{"body": f"x {r.MARKER}{fp} attempt=1-->", "authorAssociation": "OWNER"}] * 3
         self.assertEqual(r.decide(7, files, marks)["action"], "escalate")
         self.assertEqual(r.decide(7, files, marks[:2])["action"], "repair")
-        other = [f"x {r.MARKER}{r.fingerprint(7, ['src/b.ts'])} attempt=1-->"] * 3
+        other = [{"body": f"x {r.MARKER}{r.fingerprint(7, ['src/b.ts'])} attempt=1-->", "authorAssociation": "OWNER"}] * 3
         self.assertEqual(r.decide(7, files, other)["action"], "repair")
 
     def test_fingerprint_ignores_order_but_not_pr(self):
@@ -54,7 +54,7 @@ class ResetAndPathsTest(unittest.TestCase):
     def test_trusted_reset_restores_budget(self):
         files = ["src/a.ts"]
         fp = r.fingerprint(3, files)
-        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "NONE"}
+        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "OWNER"}
         reset = {"body": "/auto-repair-reset", "authorAssociation": "OWNER"}
         self.assertEqual(r.decide(3, files, [att, att, att])["action"], "escalate")
         self.assertEqual(r.decide(3, files, [att, att, att, reset])["action"], "repair")
@@ -64,16 +64,64 @@ class ResetAndPathsTest(unittest.TestCase):
     def test_untrusted_reset_is_ignored(self):
         files = ["src/a.ts"]
         fp = r.fingerprint(3, files)
-        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "NONE"}
+        att = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "OWNER"}
         fake = {"body": "/auto-repair-reset", "authorAssociation": "NONE"}
         self.assertEqual(r.decide(3, files, [att, att, att, fake])["action"], "escalate")
 
     def test_escalation_comment_is_once_per_reset_window(self):
         fp = r.fingerprint(3, ["package.json"])
-        esc = {"body": f"x <!-- auto-escalated:{fp} -->", "authorAssociation": "NONE"}
+        esc = {"body": f"x <!-- auto-escalated:{fp} -->", "authorAssociation": "OWNER"}
         reset = {"body": "/auto-repair-reset", "authorAssociation": "MEMBER"}
         self.assertTrue(r.decide(3, ["package.json"], [esc])["escalated"])
         self.assertFalse(r.decide(3, ["package.json"], [esc, reset])["escalated"])
+
+
+    def test_untrusted_markers_cannot_exhaust_or_suppress(self):
+        files = ["src/a.ts"]
+        fp = r.fingerprint(3, files)
+        forged = {"body": f"{r.MARKER}{fp} attempt=1-->", "authorAssociation": "NONE"}
+        self.assertEqual(r.decide(3, files, [forged] * 5)["action"], "repair")
+        self.assertEqual(r.decide(3, files, [forged] * 5)["attempts"], 0)
+        efp = r.fingerprint(3, ["package.json"])
+        fake_esc = {"body": f"<!-- auto-escalated:{efp} -->", "authorAssociation": "CONTRIBUTOR"}
+        self.assertFalse(r.decide(3, ["package.json"], [fake_esc])["escalated"])
+        self.assertEqual(r.decide(3, files, [f"{r.MARKER}{fp} attempt=1-->"] * 3)["action"], "repair")
+
+
+class StageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = os.getcwd()
+        self.src = os.path.join(self.tmp.name, "src")
+        self.wt = os.path.join(self.tmp.name, "wt")
+        os.makedirs(os.path.join(self.src, "d"))
+        os.makedirs(os.path.join(self.wt, "d"))
+        open(os.path.join(self.wt, "d", "a.txt"), "w").write("conflicted\n")
+        open(os.path.join(self.src, "d", "a.txt"), "w").write("resolved\n")
+        os.chdir(self.wt)
+
+    def tearDown(self):
+        os.chdir(self.old)
+        self.tmp.cleanup()
+
+    def test_exact_set_is_copied(self):
+        self.assertEqual(r.stage(["d/a.txt"], self.src), [])
+        self.assertEqual(open("d/a.txt").read(), "resolved\n")
+
+    def test_extra_file_is_refused_and_nothing_copied(self):
+        open(os.path.join(self.src, ".git_hooks_pre-commit"), "w").write("x\n")
+        self.assertTrue(any("outside the conflict set" in p for p in r.stage(["d/a.txt"], self.src)))
+        self.assertEqual(open("d/a.txt").read(), "conflicted\n")
+
+    def test_symlink_is_refused(self):
+        os.remove(os.path.join(self.src, "d", "a.txt"))
+        os.symlink("/etc/passwd", os.path.join(self.src, "d", "a.txt"))
+        self.assertTrue(any("symlink" in p for p in r.stage(["d/a.txt"], self.src)))
+
+    def test_missing_and_unsafe_paths(self):
+        self.assertTrue(any("missing" in p for p in r.stage(["d/a.txt", "d/b.txt"], self.src)))
+        for bad in ["../x", "/etc/x", ".git/config"]:
+            self.assertTrue(r.stage([bad], self.src), bad)
 
 
 class VerifyTest(unittest.TestCase):
