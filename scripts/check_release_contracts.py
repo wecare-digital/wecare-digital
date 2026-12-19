@@ -49,6 +49,7 @@ CHECKS = (
     "check_neutral_status_contract.cjs",
     "check_public_design_reference.cjs",
     "check_ws_staff_access.mjs",
+    "check_ws_order_links.mjs",
     "check_public_experience_contract.cjs",
     "check_closing_band_motion.mjs",
     "check_public_customer_actions.cjs",

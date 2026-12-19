@@ -17,6 +17,12 @@ interface Entry {
   path: (id: string, hint?: string) => string;
 }
 const enc = encodeURIComponent;
+/** Canonical WS Orders deep link for WS-owned callers. The global staff registry
+ * stays on legacy destinations until each record type passes migration parity. */
+export function wsOrderRecordPath(reference: string | null | undefined): string | null {
+  if (typeof reference !== 'string' || !reference.trim()) return null;
+  return `/ws/commerce?view=orders&search=${enc(reference)}`;
+}
 const REGISTRY: Record<RecordType, Entry> = {
   contact: { audience: 'staff', path: id => `/workspace/customers?contact=${enc(id)}` },
   message: { audience: 'staff', path: id => `/workspace/communications?view=inbox&contact=${enc(id)}` },
