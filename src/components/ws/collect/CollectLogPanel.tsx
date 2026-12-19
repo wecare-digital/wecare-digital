@@ -299,7 +299,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
           text-decoration:none; cursor:pointer;
         }
         .cl-btn:disabled{ opacity:.45; cursor:default; } :global([data-wcs="components-ws-collect-collectlogpanel"].cl-btn:disabled){ opacity:.45; cursor:default; }
-        .cl-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); } :global([data-wcs="components-ws-collect-collectlogpanel"].cl-primary){ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); }
+        .cl-primary{ background:var(--lime); color:var(--text); border-color:var(--accent,#1a1a1a); } :global([data-wcs="components-ws-collect-collectlogpanel"].cl-primary){ background:var(--lime); color:var(--text); border-color:var(--accent,#1a1a1a); }
         .cl-reconcile{ justify-self:start; margin-top:4px; } :global([data-wcs="components-ws-collect-collectlogpanel"].cl-reconcile){ justify-self:start; margin-top:4px; }
         .cl-notice{ font-size:12px; line-height:1.6; color:var(--text,#1a1a1a); background:var(--bg-secondary,#f9fafb); border:1px solid var(--border,#e5e7eb); border-radius:var(--radius-md,8px); padding:12px; margin:0; }
         .cl-empty{ font-size:13px; color:var(--text-muted,#6b7280); margin:0; }

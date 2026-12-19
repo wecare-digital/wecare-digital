@@ -240,7 +240,7 @@ export const ConfirmProvider: React.FC<{ children: ReactNode }> = ({ children })
             backdropPress.current = false;
           }}
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)',
+            position: 'fixed', inset: 0, background: 'var(--ui-light-scrim)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             zIndex: 10000, padding: 'max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px))', boxSizing: 'border-box',
           }}

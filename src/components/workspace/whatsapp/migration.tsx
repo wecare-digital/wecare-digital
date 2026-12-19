@@ -268,12 +268,12 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
 
       {/* Migration Log */}
       {logs.length > 0 && (
-        <div style={{ background: '#000', borderRadius: 10, padding: 16, marginBottom: 20 }}>
+        <div style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)', borderRadius: 10, padding: 16, marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: '#9ca3af' }}>Migration Log</span>
+            <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text-muted)' }}>Migration Log</span>
             <Button variant="ghost" size="sm" onClick={() => setLogs([])}>Clear</Button>
           </div>
-          <div style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)', color: 'var(--lime)', maxHeight: 200, overflowY: 'auto' }}>
+          <div style={{ fontFamily: 'monospace', fontSize: 'var(--text-xs)', color: 'var(--text)', maxHeight: 200, overflowY: 'auto' }}>
             {logs.map((l, i) => <div key={i}>{l}</div>)}
           </div>
         </div>

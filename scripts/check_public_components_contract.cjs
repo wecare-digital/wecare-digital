@@ -105,3 +105,5 @@ assert.ok(has(read('src/components/ui/ActionDisclosure.tsx'), 'data-public-discl
 const dropDocs = read('src/components/orders/DropDocsUploadJourney.tsx');
 assert.ok(has(dropDocs, 'aria-label="Documents submitted for checking"') && has(dropDocs, 'aria-label="Documents security verified"') && has(dropDocs, 'status?.documents.filter( d => d.verified ).length'), 'Document meters reflect actual upload acknowledgements and server verification');
 assert.ok(!read('src/components/Header.tsx').includes('transition:opacity .2s,transform .2s,visibility 0s'), 'No fading navigation panel');
+
+require('./check_light_surface_contract.cjs');

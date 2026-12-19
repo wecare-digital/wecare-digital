@@ -174,8 +174,8 @@
 
 .btn-danger:active:not(:disabled) {
   transform: scale(0.98);
-  background: #374151;
-  color: #ffffff;
+  background: var(--danger-light);
+  color: var(--text);
   border-color: #374151;
 }
 

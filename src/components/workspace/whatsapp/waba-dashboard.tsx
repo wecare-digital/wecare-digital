@@ -1004,8 +1004,8 @@ const WABADashboard: React.FC<PageProps> = ({ signOut, user, embedded = false })
         }
 
         .sns-btn.subscribe {
-          background: var(--accent);
-          color: var(--lime);
+          background: var(--lime);
+          color: var(--text);
         }
 
         .sns-btn.subscribe:hover:not(:disabled) {
