@@ -438,3 +438,17 @@ Read-only except this PR. Account 775261844268, us-east-1. The briefed baseline 
 | Test lines | Removed by this PR | The two "Live repair test" lines in `CLEANUP-STATUS.md`. |
 | Local branches | VERIFIED_PASS (preserved) | Every local branch in both clones is bundled in `~/wecare-preserved/branches-*-20261219.bundle`. By diff-apply test against origin, 10 branches are fully landed; the rest are superseded by differently-shaped merged work (checkout, forms, release gate) or belong to the separate travel flight programme (`travel/*`, `flight-share-whatsapp`, `feat/flight-live-search`, `pr12a`), which another session owns. Nothing deleted. |
 | Not done | UNVERIFIED / AWAITING AUTHORIZATION | Native device and WebView tests (NOT RUN, no device). Persisted `pay-click` record (needs a real paid journey or owner-approved table read). Admin form remainder. A15-A19 AWS changes under the deployment lock. |
+## 21. Final gates and release chain, 19 Dec 2026 ~09:30 UTC
+Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requirements-ci.txt). Chain read against head `03fa0ffa4`, which was still building, so it is a snapshot.
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| `tsc --noEmit` | VERIFIED_PASS | exit 0 |
+| `eslint .` | VERIFIED_PASS | 0 errors, 220 warnings, cap 224 unchanged |
+| `scripts/check_release_contracts.py` | VERIFIED_PASS | exit 0 |
+| `pytest tests/python` | VERIFIED_PASS | exit 0 |
+| `pytest scripts/test_*.py` | PARTIAL | 2 failures in `test_release_package_scope.py`, both local-only: `test_plain_string_secret` expects `child: 12` but BSD `wc` pads (`child:       12`); `test_round_loop_exit_code_in_bash` fails under macOS bash 3.2 (no newer bash installed, so unconfirmed on bash 5). These tests are not wired into CI. Not marked passed; no test changed. |
+| Forms | VERIFIED_PASS (merged) | #3706 emptied the `check_form_consolidation.mjs` exemption list; any new raw select, date, time, radio or checkbox now fails the guard. |
+| Lambda live | VERIFIED_PASS | checkout v423 and commerce v306 share hash `1MCCQXhV...Kdo=`, equal to `$LATEST`; customer-profile v127 hash equals `$LATEST`; no alias routing config; `WEBSITE_CUSTOM_CHECKOUT_ENABLED` absent on all three. |
+| API Gateway `zllr9lrg7j` | FINDING | Of 78 integrations listed, 75 end in `:live`. `wecare-travel-alerts-confirm`, `-subscribe`, `-unsubscribe` are unqualified (travel programme, new). Unqualified is by design only for seo-tools, docs-scraper and mattercount, so this needs the travel owner to decide. |
+| Amplify | IN FLIGHT | 1697 SUCCEED (`4cb35387f`); 1698 (`22f2d561e`) RUNNING and 1699 (`03fa0ffa4`) PENDING at read. Live pages `/`, `/checkout/`, `/contact/`, `/auth/` 200, Last-Modified 09:21:13 GMT. |
+| Still open | AWAITING AUTHORIZATION / NOT RUN | Native device and WebView tests (no device). Persisted `pay-click` record (needs a paid journey or owner-approved table read). A15-A19 AWS changes under the deployment lock. Restore run, Cost Explorer re-comparison and the exact chain for the final head. |
