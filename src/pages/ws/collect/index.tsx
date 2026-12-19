@@ -62,7 +62,7 @@ const WsCollect: React.FC<PageProps> = ( { signOut, user } ) => {
   // Bump on any create/send so the Log/Vault lists re-read fresh server evidence.
   const [ revision, setRevision ] = React.useState( 0 );
 
-  const onPreview = React.useCallback( ( value: WsCollectPreview | null ) => { setPreviewError( '' ); setPreview( value ); }, [] );
+  const onPreview = React.useCallback( ( value: WsCollectPreview | null ) => { setPreviewError( '' ); setPreview( value ); }, [setPreviewError, setPreview] );
   const changed = React.useCallback( () => setRevision( n => n + 1 ), [] );
 
   const [previousTab, setPreviousTab] = React.useState<Tab>(tab);
