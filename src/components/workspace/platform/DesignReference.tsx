@@ -1,7 +1,7 @@
 /**
  * Design Reference — WECARE.DIGITAL
  * Public component gallery and the existing complete Workspace design reference.
- * URL: /workspace/design-reference
+ * URL: /workspace/platform?view=design-reference
  * 
  * Shows EVERYTHING: colors, typography, spacing, buttons, inputs, cards,
  * tables, tabs, badges, toasts, empty states, loading, modals, icons,
@@ -28,7 +28,7 @@ import Pagination from '../../ui/Pagination';
 import WorkspaceMetricGrid from '../../ui/WorkspaceMetricGrid';
 import Layout from '../../../components/Layout';
 import SEO from '../../../components/SEO';
-import { C, status as STATUS } from '../../../lib/design-tokens';
+import { C, status as STATUS, colors, space, radius, fontSize } from '../../../lib/design-tokens';
 import Radio from '../../ui/Radio';
 import Checkbox from '../../ui/Checkbox';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
@@ -84,7 +84,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                         <div style={ { marginTop: 16, display: 'flex', gap: 8, flexWrap: 'wrap' } }>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.lime, color: C.primary, fontSize: 12, fontWeight: 600 } }>v4.1</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>39 Workspace sections</span>
-                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>WCAG 2.1 AA</span>
+                            <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>WCAG 2.1 AA target</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>Mobile-First</span>
                             <span style={ { padding: '4px 12px', borderRadius: 20, background: C.bg2, color: C.text2, fontSize: 12, fontWeight: 500 } }>Single Source of Truth</span>
                         </div>
@@ -94,10 +94,32 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     </div>
 
                     <nav aria-label="Design reference sections" style={ { marginBottom: 32, display: 'flex', gap: 16, flexWrap: 'wrap' } }>
+                        <a href="#master-design-audit">Shared design audit</a>
                         <a href="#master-reference-specimens">Reference specimens</a>
                         <a href="#master-public-components">Public components</a>
                         <a href="#master-workspace-catalog">Workspace catalog</a>
                     </nav>
+                    <section id="master-design-audit" aria-labelledby="master-design-audit-title" style={ { minWidth: 0, scrollMarginBlockStart: 112, marginBottom: space[12], padding: space[4], border: `1px solid ${C.border}`, borderRadius: radius.btn, background: C.white, color: C.text, overflowWrap: 'anywhere' } }>
+                        <h2 id="master-design-audit-title" style={ { margin: 0, fontSize: fontSize.h2, color: C.primary } }>Shared design audit</h2>
+                        <p style={ { color: C.text2, marginBlock: space[3] } }>19 December 2026 · Source review. Recommendations are not approved rollout or deployed acceptance. Keep the existing Home forest/lime identity, dense Workspace roles and owner-approved exceptions.</p>
+                        <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Priority improvements</h3>
+                        <ol style={ { paddingInlineStart: space[5], display: 'grid', gap: space[3] } }>
+                            <li><strong>High — Tokens and reference accuracy.</strong> The legacy Workspace palette displayed black ink and old grey fills despite the canonical forest and lime tokens. The palette below now reads generated tokens. Migrate remaining hardcoded presentation role values incrementally; keep intentional data severity colors.</li>
+                            <li><strong>High — Shared actions and feedback.</strong> Reuse V6 Button, IconButton and ActionLink, V7 contextual result feedback and confirmed outcomes. Retain the documented 48px Stay connected dock exception and specialist native controls.</li>
+                            <li><strong>High — Share design.</strong> Keep the global PublicShare dock and canonical public URLs with allowlisted public tab IDs. Offer a readable, selectable clean link when Clipboard is unavailable or denied; distinguish native-share cancellation from a genuine failure, and restore focus on dismissal. Review explicit URL overrides for the same public-only policy. Preserve the WhatsApp picker and square summary preview.</li>
+                            <li><strong>High — Keyboard and responsive behavior.</strong> Check 280, 320, 390, 768 and 1280px, narrow embedded panes, 200% zoom, RTL, long translations, reduced motion and forced colors. Verify focus order, Escape, overlay clamping and touch targets rather than shrinking controls.</li>
+                            <li><strong>Medium — Forms, containers and density.</strong> Reuse V4/V5 integrated labels and search, V8 selections, the shared task frame and existing public/Workspace size roles. Preserve specialist editors, consent, validation and truthful pending states.</li>
+                            <li><strong>Medium — Overlays and data.</strong> Reconcile remaining legacy overlay bands and card/status consumers. Reuse V9 dialogs, V10 Table/Pagination and V15 data regions; keep partial, stale and unavailable distinct from genuine empty results.</li>
+                        </ol>
+                        <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Share acceptance checklist</h3>
+                        <ul style={ { paddingInlineStart: space[5], display: 'grid', gap: space[2] } }>
+                            <li>Keep the approved three circular Contribute, Subscribe and Share actions, with 48px targets and real accessible names.</li>
+                            <li>Share only the public canonical URL and validated mode/tool/tab/state where supported; discard unrelated query values and fragments. Never expose customer or staff data.</li>
+                            <li>Test WhatsApp handoff, successful and denied copy, unavailable Clipboard, native-share support, user cancellation and actual failure; show one truthful contextual result with recovery.</li>
+                            <li>Check menu anchors, logical direction, focus restoration, long labels and reflow; no provider calls or sharing actions from this reference.</li>
+                        </ul>
+                        <p style={ { color: C.text2, marginBlock: space[3] } }>Verification: this audit records source findings, not live browser, assistive technology or production results. Run the existing public design reference QA and exact-release checks before marking a rollout complete.</p>
+                    </section>
                     <div id="master-reference-specimens" style={ { minWidth: 0, maxWidth: '100%', scrollMarginBlockStart: '112px' } }><ReferenceSpecimens /></div>
                     <div id="master-public-components" style={ { marginBottom: 56 } }><PublicDesignReference /></div>
                     <div id="master-workspace-catalog">
@@ -107,34 +129,34 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
           ═══════════════════════════════════════════════════════════════ */}
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>1. Color Palette</h2>
-                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Lime + black ink on white. Minimal, professional, high contrast.</p>
+                        <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Canonical forest ink and lime on white. Values are read from generated design tokens.</p>
 
-                        <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 } }>
+                        <div style={ { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 150px), 1fr))', gap: 12 } }>
                             { [
-                                { name: 'Primary', hex: '#1a1a1a', fg: '#fff' },
-                                { name: 'Primary Hover', hex: '#1a1a1a', fg: '#fff' },
-                                { name: 'Lime', hex: '#d1f470', fg: '#1a1a1a' },
-                                { name: 'Lime Hover', hex: '#c5e866', fg: '#1a1a1a' },
-                                { name: 'White', hex: '#ffffff', fg: '#1a1a1a' },
-                                { name: 'BG Secondary', hex: '#f9fafb', fg: '#1a1a1a' },
-                                { name: 'BG Hover', hex: '#f5f5f5', fg: '#1a1a1a' },
-                                { name: 'Text Primary', hex: '#1a1a1a', fg: '#fff' },
-                                { name: 'Text Secondary', hex: '#6b7280', fg: '#fff' },
-                                { name: 'Text Muted', hex: '#9ca3af', fg: '#1a1a1a' },
-                                { name: 'Border', hex: '#e5e7eb', fg: '#1a1a1a' },
-                                { name: 'Border Dark', hex: '#d1d5db', fg: '#1a1a1a' },
-                                { name: 'Danger', hex: '#374151', fg: '#fff' },
-                                { name: 'Danger Light', hex: '#f5f5f5', fg: '#374151' },
+                                { name: 'Primary', hex: colors.primary, fg: colors.white },
+                                { name: 'Primary Hover', hex: colors.primaryHover, fg: colors.white },
+                                { name: 'Lime', hex: colors.lime, fg: colors.primary },
+                                { name: 'Lime Hover', hex: colors.limeHover, fg: colors.primary },
+                                { name: 'White', hex: colors.white, fg: colors.primary },
+                                { name: 'BG Secondary', hex: colors.bgSecondary, fg: colors.primary },
+                                { name: 'BG Hover', hex: colors.bgHover, fg: colors.primary },
+                                { name: 'Text Primary', hex: colors.text, fg: colors.white },
+                                { name: 'Text Secondary', hex: colors.textSecondary, fg: colors.white },
+                                { name: 'Text Muted', hex: colors.textMuted, fg: colors.white },
+                                { name: 'Border', hex: colors.border, fg: colors.primary },
+                                { name: 'Border Dark', hex: colors.borderDark, fg: colors.primary },
+                                { name: 'Danger', hex: colors.danger, fg: colors.white },
+                                { name: 'Danger Light', hex: colors.dangerLight, fg: colors.danger },
                             ].map( ( c, i ) => (
                                 <div key={ i } style={ { textAlign: 'center' } }>
-                                    <div style={ { width: '100%', height: 72, borderRadius: 12, background: c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.fg, fontSize: 11, fontWeight: 600, border: '1px solid #e5e7eb' } }>{ c.hex }</div>
-                                    <div style={ { marginTop: 6, fontSize: 12, fontWeight: 600, color: '#1a1a1a' } }>{ c.name }</div>
+                                    <div style={ { width: '100%', height: 72, borderRadius: radius.lg, background: c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.fg, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}` } }>{ c.hex }</div>
+                                    <div style={ { marginTop: 6, fontSize: 12, fontWeight: 600, color: C.primary } }>{ c.name }</div>
                                 </div>
                             ) ) }
                         </div>
 
-                        <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13, color: '#374151' } }>
-                            <strong>Rules:</strong> Primary for text/borders/active. Lime for CTAs/active tabs/accent borders. White for backgrounds. Danger only for errors/destructive. Use CSS variables from <code style={ { background: '#e5e7eb', padding: '1px 4px', borderRadius: 3 } }>tokens.css</code>.
+                        <div style={ { marginTop: 16, background: C.bg2, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '12px 16px', fontSize: 13, color: C.danger } }>
+                            <strong>Rules:</strong> Primary for text/borders/active. Lime for CTAs/active tabs/accent borders. White for backgrounds. Danger only for errors/destructive. Use CSS variables from <code style={ { background: C.border, padding: '1px 4px', borderRadius: 3 } }>tokens.css</code>.
                         </div>
                     </section>
 
@@ -1464,10 +1486,10 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <div>
                                 <strong style={ { fontSize: 13, display: 'block', marginBottom: 8 } }>Colors</strong>
                                 <div style={ { fontSize: 12, lineHeight: 2, color: '#374151' } }>
-                                    Primary: #1a1a1a<br />
-                                    Lime: #d1f470<br />
-                                    Danger: #374151<br />
-                                    BG: #fff / #f9fafb
+                                    Primary: { colors.primary }<br />
+                                    Lime: { colors.lime }<br />
+                                    Danger: { colors.danger }<br />
+                                    BG: { colors.bg } / { colors.bgSecondary }
                                 </div>
                             </div>
                             <div>
