@@ -76,8 +76,8 @@ updates:
   # individually-broken PRs. Read the header of requirements-dev.txt before
   # merging - this file does NOT define the Lambda runtime.
   #
-  # This entry also covers requirements-ci.in and requirements-ci.txt (no CI
-  # installs them since CI was removed on 2026-12-01): Dependabot reads every
+  # This entry also covers requirements-ci.in and requirements-ci.txt (only
+  # .github/workflows/ci.yml installs requirements-ci.txt, hash-pinned): Dependabot reads every
   # requirements*.txt and *.in file in the directory, and a second pip entry for
   # "/" would be rejected. requirements-ci.txt is pip-compile output.
   - package-ecosystem: "pip"
