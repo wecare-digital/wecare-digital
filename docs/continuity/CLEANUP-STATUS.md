@@ -66,3 +66,33 @@ Deleted three remote branches whose PRs were closed and whose content is already
 - `security/service-api-f003-prep` `613d1c07ffef08fec86d1ca7ca415231c5e24071` (PR #3447 closed): superseded by #3469; its finding is kept in BLOCKERS.md.
 - `security/scoped-roles-comms-messaging5` `21d92053dff2d2bfc04ff0f16e5b90121a988027` (PR #3432 closed): all five manifest entries are on main via #3435.
 Kept: `security/scoped-roles-final` (checked out in worktree `wt-iam`; delete after that worktree is released), `chore/greenledger-to-mattercount` (open PR #3480), `feat/sutra-identity-migration` (open PR #3481, uncommitted local work in the main checkout).
+
+## 2026-12-19 evidence-based repository audit (autopilot/cleanup)
+Method: for each of the 113 tracked Markdown files and 462 files under `scripts/`, `git grep -F` for the path, basename and stem across the whole tree (src, scripts, tests, `.github/workflows`, `package.json`, `amplify.yml`, `customHttp.yml`, docs, `.kiro`), then a separate search for dynamic consumers (directory walks, path concatenation). Classes: KEEP, CONSOLIDATE, REFACTOR, DELETE, ARCHIVE, UNVERIFIED. Result: 0 DELETE. No file was removed in this pass.
+
+| Area | Files | Class | Consumer or reason evidence |
+|---|---:|---|---|
+| `SECURITY.md`, `.kiro/steering/*` | 4 | KEEP (protected) | Policy and agent rules; `check_gitignore_safety.cjs` probes `.kiro/steering`. |
+| `docs/runbooks/*` | 2 | KEEP (protected) | On-call and release runbooks; rollback procedure. |
+| `docs/continuity/BLOCKERS.md`, `TEST-RESULTS.md`, `DECISION-LOG.md`, `MASTER-PLAN.md`, `SESSION-HANDOFF.md`, `V13-MASTER-REGISTER-20261219.md` | 6 | KEEP | Active gates and register; cross-linked; `check_pr_contracts.py` classifies `docs/continuity/` paths. |
+| `docs/continuity/NEXT-SESSION-PROMPT.md` | 1 | KEEP | Linked from BLOCKERS, PENDING-AUDIT-20261215, V10-STATUS, CLEANUP-STATUS. |
+| `docs/continuity/V10-STATUS-20261218.md` | 1 | KEEP | Referenced by `customHttp.yml:651` (Apple Team ID), BLOCKERS, NEXT-SESSION-PROMPT, SESSION-HANDOFF, register. |
+| `docs/continuity/PENDING-AUDIT-20261215.md`, `PENDING-AUDIT-20261216.md` | 2 | ARCHIVE (kept) | Linked from BLOCKERS and each other. They are the only copy of read-only provider evidence including the five Razorpay captures totalling INR 353.44 (lines 82 and 167 of the 15 Dec file). Financial evidence: not deletable. |
+| `docs/continuity/DRIFT-RECONCILIATION-20261218.md`, `FINOPS-20261215.md`, `ROUTING-POLICY.md` | 3 | KEEP | DRIFT is cited by BLOCKERS and V10-STATUS. ROUTING-POLICY is the stated 404-to-Home policy and is linked from this file. FINOPS holds cost evidence. |
+| `docs/continuity/CLEANUP-STATUS.md` | 1 | KEEP | This record. |
+| `docs/green-ledger/stage-b/*` (19) | 19 | KEEP | `check_green_ledger_ui.mjs:52` walks the directory dynamically, so per-file basename counts of 0 are not zero consumers. |
+| `docs/green-ledger/stage-a/*` (21) | 21 | ARCHIVE (kept) | Research and specification inputs; stage-a is cited by `.kiro/specs/green-ledger` and stage-b docs. Unique research with no replacement. |
+| `.kiro/specs/*` | 9 | UNVERIFIED (kept) | `customer-alerts-sinch` and `sinch-service-alerts` are referenced only by the V13 register and `01-repo-audit.md`. Owner decision needed on whether these specs are retired. |
+| `docs/audit/*` | 4 | KEEP | Read by `check_action_ui_contracts.cjs` and design inventories (pass 4). |
+| `docs/design/foundation/*`, `docs/unify/*` | 19 | KEEP | `check_public_experience_contract.cjs:217` reads `route-compliance-inventory.md`; `check_public_design_reference.cjs`, `ReferenceSpecimens.tsx` read samples. Zero-basename files (`acceptance/checklist.md`, `product-data-governance.md`, `unified-hero-geography.md`) are the approved design standard and per-release acceptance checklist, so they are consumed by people, not code. |
+| `docs/execution/*.md` | 5 | KEEP | Dated execution plans and registers (S3 consolidation, GET reconciliation, VAYULOK plan, V6 registers, catalogue hygiene plan). Several contain "not applied" plans and root-use records. |
+| `docs/gst-export.md`, `docs/nano-climate-*.md`, `docs/public-*.md`, `docs/razorpay-magic-checkout-deployment.md` | 10 | KEEP | `check_google_attribution_hidden.mjs` reads `public-provider-presentation.md`; the rest document live features and the payment deployment path. |
+| `architecture/*.md` (3), `tools/cloud-qa/*.md` (3), `amplify/infra/mattercount-private-drafts.md` | 7 | KEEP | `release-verification.md` is rollback evidence; `tools/cloud-qa` is exercised by `scripts/test_amplify_revision.py`; others describe live handlers and infra JSON beside them. |
+| `scripts/` + `tools/` + `upgrade-latest.sh` | 97 with no textual reference | KEEP | Same cohort as passes 4 and 5: read-only audits, guarded operator tools (`provision_*`, `protect_dynamodb_tables.py`, `enable_dynamodb_pitr.py`), recovery and restore helpers, manual `check_*_live.py`. Operators invoke them by path, so no static consumer is expected. Deleting them would remove rollback and recovery paths. The `*.json` IAM files still match live inline policies (pass 4). |
+| `.github/workflows/*` | 2 | KEEP | `ci.yml` (required check `Public release regression checks`) and `auto-merge.yml`. |
+
+Consolidation: no unique fact needed moving, because every superseded-looking prompt and status file still has inbound links or sole-copy evidence. The earlier passes already removed the genuinely unreferenced files (pass 2, 3, 4, 5).
+
+Branch report (read-only, no deletions): local branches `wecare.digital` plus the three `autopilot/*` branches created by this task; remote only `origin/wecare.digital`; no stashes. Nothing obsolete to delete. The `security/scoped-roles-final` branch listed above is no longer on the remote.
+
+`.gitignore`: reviewed, no change. It already covers `tsconfig.tsbuildinfo`, build output, env files (with the `.env*.example` negation) and CI-generated requirements files, and `check_gitignore_safety.cjs` protects `.github/` and `.kiro/steering/`. No tracked junk (`.DS_Store`, `.orig`, `.bak`, logs, `tsbuildinfo`) exists.
