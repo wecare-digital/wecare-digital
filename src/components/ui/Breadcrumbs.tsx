@@ -23,8 +23,8 @@ function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
   const crumbs: BreadcrumbItem[] = [];
   
   // Workspace Home is the navigation root. Domains such as Communications and Payments are peers.
-  if (pathname !== '/workspace') {
-    crumbs.push({ label: 'Workspace', path: '/workspace', isLast: false });
+  if (pathname !== '/ws') {
+    crumbs.push({ label: 'Workspace', path: '/ws', isLast: false });
   }
   
   // Find matching nav items
@@ -74,7 +74,7 @@ const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ className }) => {
   const breadcrumbs = getBreadcrumbs(router.pathname);
   
   // Don't show breadcrumbs on Workspace Home or if only one item.
-  if (router.pathname === '/workspace' || breadcrumbs.length <= 1) {
+  if (router.pathname === '/ws' || breadcrumbs.length <= 1) {
     return null;
   }
   

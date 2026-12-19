@@ -18,6 +18,8 @@ import React, { ReactNode, useEffect, useState, useSyncExternalStore } from 'rea
 import { useRouter } from 'next/router';
 import { useUserRole } from '../../hooks/useUserRole';
 import { getWsRouteAccess, PARTNER_WS_HOME } from '../../lib/wsStaffAccess';
+import dynamic from 'next/dynamic';
+import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import Link from 'next/link';
@@ -147,6 +149,21 @@ const saveSidebarCollapsed = (next: boolean): void => {
   window.dispatchEvent(new Event(SIDEBAR_CHANGE));
 };
 
+const RecordSearch = dynamic(() => import('../SearchModal'), { ssr: false });
+
+function StaffSearch() {
+  const [open, setOpen] = useState(false);
+  const show = () => setOpen(true);
+  useKeyboardShortcuts([
+    { key: 'k', ctrl: true, action: show, description: 'Search records' },
+    { key: '/', action: show, description: 'Search records' },
+  ]);
+  return <>
+    <button type="button" className="ws-record-search" onClick={show} aria-keyshortcuts="Control+K Meta+K /">Search records</button>
+    {open && <RecordSearch isOpen onClose={() => setOpen(false)} />}
+  </>;
+}
+
 const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) => {
   useMainContentShortcut();
   const router = useRouter();
@@ -274,6 +291,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
       {/* Only business-page content remains on the right; no extra header/footer. */}
       <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
         <div className="ws-content"><ActionFeedbackSlot />
+          {gate === 'staff' && <StaffSearch />}
           { gate === 'loading' && <p role="status">Checking access…</p> }
           { gate === 'denied' && <p role="alert">Access restricted. This workspace is for WECARE.DIGITAL staff and partner accounts.</p> }
           { gate === 'partner-redirect' && <p role="status">Opening your account… <Link href={PARTNER_WS_HOME}>Open my account</Link></p> }
@@ -424,6 +442,10 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         }
 
         /* All seven sections, including Home, stay reachable without a top bar. */
+        .ws-content :global(.ws-record-search){
+          min-height:44px;padding-inline:16px;margin-block-end:12px;cursor:pointer;
+          border:1px solid var(--border);border-radius:var(--radius-xl);color:inherit;background:var(--surface);
+        }
         .ws-bottomnav{
           position:fixed;
           z-index:1100;
@@ -792,6 +814,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             width:44px;
             height:44px;
           }
+        }
+        /* Keep labels intact and allow logical horizontal scroll on narrow screens. */
+        @media(max-width:620px){
+          .ws-bottomnav > :global(a.ws-bottom-link){flex:1 0 auto;min-width:max-content;padding-inline:10px}
+          .ws-bottom-label{white-space:nowrap;overflow-wrap:normal}
         }
         @media(max-width:359px){
           .ws-bottom-label{font-size:11px}
