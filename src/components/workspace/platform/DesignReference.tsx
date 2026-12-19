@@ -1,7 +1,7 @@
 /**
  * Design Reference — WECARE.DIGITAL
  * Public component gallery and the existing complete Workspace design reference.
- * URL: /workspace/platform?view=design-reference
+ * Canonical URL: /ws/design-reference
  * 
  * Shows EVERYTHING: colors, typography, spacing, buttons, inputs, cards,
  * tables, tabs, badges, toasts, empty states, loading, modals, icons,
