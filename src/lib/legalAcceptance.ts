@@ -34,7 +34,7 @@ export const readLegalAcceptance = ( accessToken: string ) =>
  * (`_legal_acceptance`) refuses any body key outside action/documents/confirmations with a 400,
  * so this stays OFF until the backend that accepts the field is deployed. Flip to true then.
  */
-export const SEND_ACCEPTANCE_METHOD = false;
+export const SEND_ACCEPTANCE_METHOD = true; // backend validator live since #3619 (wecare-customer-profile v126)
 export type AcceptanceMethod = 'pay-click' | 'checkbox';
 /** Record acceptance of the current versions. The server derives identity from the token. */
 export const recordLegalAcceptance = ( accessToken: string, acceptanceMethod?: AcceptanceMethod ) =>
