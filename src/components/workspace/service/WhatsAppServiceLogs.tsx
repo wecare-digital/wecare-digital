@@ -42,7 +42,7 @@ function title ( message: api.Message ): string {
   return 'WhatsApp service';
 }
 
-export default function WhatsAppServiceLogs (): React.ReactElement {
+export default function WhatsAppServiceLogs ({inboxHref = '/workspace/engage/inbox?channel=whatsapp'}: {inboxHref?: string} = {}): React.ReactElement {
   const [ messages, setMessages ] = useState<api.Message[]>( [] );
   const [ loading, setLoading ] = useState( true );
   const [ error, setError ] = useState( '' );
@@ -84,7 +84,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
           <Button data-wcs="components-workspace-service-whatsappservicelogs" variant="secondary" size="sm" onClick={ () => void reload() } disabled={ loading }>
             { loading ? 'Loading…' : 'Refresh' }
           </Button>
-          <Link href="/workspace/engage/inbox?channel=whatsapp">Open full Inbox</Link>
+          <Link href={inboxHref}>Open full Inbox</Link>
         </div>
       </div>
       <p className="sl-summary" aria-live="polite">
