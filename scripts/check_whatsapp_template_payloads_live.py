@@ -488,6 +488,31 @@ def otp_send(captured: _Captured) -> Dict[str, Any]:
             "invokedFunction": (invoked[-1] if invoked else {}).get("function")}
 
 
+def share_send(captured: _Captured) -> Dict[str, Any]:
+    """`travel-share` `build_send_event` into whatsapp-business-api's send-template route."""
+    os.environ["TRAVEL_SHARE_TEMPLATE"] = whatsapp_templates_name()
+    share = _load("verify_travel_share", FUNCTIONS / "core" / "travel-share" / "handler.py")
+    sys.path.insert(0, str(FUNCTIONS / "messaging" / "whatsapp-business-api"))
+    api = _load("verify_business_api_share", FUNCTIONS / "messaging" / "whatsapp-business-api" / "handler.py")
+    _patch(api, "secrets_client", _NoSecrets())
+    def graph(endpoint: str, method: str = "GET", payload: Any = None, **_: Any) -> Dict[str, Any]:
+        captured.sends.append({"sender": endpoint.split("/", 1)[0], "payload": payload,
+                               "endpoint": endpoint, "method": method})
+        return {"messages": [{"id": "wamid.VERIFIER"}], "contacts": [{"user_id": ""}]}
+    _patch(api, "_graph_api", graph)
+    summary = {"route": "DEL to BOM", "dates": "28 Jan 2027, return 4 Feb 2027",
+               "travellers": "2 adults, 1 child", "cabin": "Economy",
+               "token": "r~DEL-BOM-20270128_BOM-DEL-20270204~2.1.0.0~E"}
+    event = share.build_send_event(RECIPIENT, summary)
+    if api._is_internal_invoke(event) is not True:
+        raise HarnessError("travel-share event is not treated as an internal invoke")
+    before = len(captured.sends)
+    answer = api._route_send_message(event["path"], json.loads(event["body"]), internal=True)
+    sends = captured.sends[before:]
+    return {"send": sends[-1] if sends else None, "count": len(sends), "status": answer.get("statusCode")}
+def whatsapp_templates_name() -> str:
+    from lambda_utils import whatsapp_templates
+    return whatsapp_templates.FLIGHT_SEARCH_SUMMARY.name
 def main() -> int:
     _install_guards()
     sys.path.insert(0, str(FUNCTIONS / "shared"))
@@ -627,7 +652,25 @@ def main() -> int:
                 report(whatsapp_templates.OTP, caller, issues + check_send(result["send"], definition),
                        summary_of(result["send"]))
 
-    total = len(cases) + 1
+    # The flight search summary is sent by core/travel-share through the business API.
+    template = whatsapp_templates.FLIGHT_SEARCH_SUMMARY
+    caller = "travel-share build_send_event -> business-api /messages/send/template"
+    definition = definitions.get(template.name)
+    if not definition:
+        report(template, caller, ["no 'en' definition on WABA1"], "-")
+    else:
+        issues = check_registry(template, definition)
+        try:
+            result = share_send(captured)
+        except Exception as error:  # noqa: BLE001
+            report(template, caller, issues + [f"sender raised {type(error).__name__}: {error}"], "-")
+        else:
+            if result["count"] != 1 or not result["send"]:
+                report(template, caller, issues + [f"no send built: HTTP {result['status']}"], "-")
+            else:
+                report(template, caller, issues + check_send(result["send"], definition),
+                       summary_of(result["send"]))
+    total = len(cases) + 2
     print(f"\n{total - problems}/{total} template sends match their live WABA1 definitions "
           "(nothing was sent)")
     return 1 if problems else 0
