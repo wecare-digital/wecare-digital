@@ -157,7 +157,10 @@ def check_protected_ancestry(commit: str, root: Path, *, run=subprocess.run) -> 
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
     def git(*args):
         return run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120)
-    fetched = git("fetch", "--quiet", "--no-tags", f"https://github.com/{REPO}.git", f"refs/heads/{BRANCH}")
+    # A --depth=1 release clone cannot answer ancestry; unshallow it (commits and trees only).
+    shallow = git("rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    extra = ("--filter=blob:none", "--unshallow") if shallow else ()
+    fetched = git("fetch", "--quiet", "--no-tags", *extra, f"https://github.com/{REPO}.git", f"refs/heads/{BRANCH}")
     if fetched.returncode != 0:
         raise ReleaseGateError("Could not fetch the protected branch to verify ancestry")
     tip = git("rev-parse", "FETCH_HEAD").stdout.strip()
@@ -209,6 +212,13 @@ def clean_checkout_commit(root: Path) -> str:
         raise ReleaseGateError("A clean Git checkout is required for production release") from exc
 
 
+def checkout_root(cwd: Path | None = None) -> Path:
+    """Top level of the Git checkout the CLI runs in."""
+    out = subprocess.run(["git", "-C", str(cwd or Path.cwd()), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if out.returncode != 0 or not out.stdout.strip():
+        raise ReleaseGateError("The release gate must run inside the release checkout")
+    return Path(out.stdout.strip())
 @contextmanager
 def committed_function_sources(root: Path, commit: str, extra_paths=()):
     """Yield a private snapshot of regular function files from the verified commit."""
@@ -250,13 +260,24 @@ def committed_function_sources(root: Path, commit: str, extra_paths=()):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--wait-seconds", type=int, default=0)
+    parser.add_argument("--wait-seconds", type=int, default=None,
+                        help="default 300 inside CodeBuild, 0 elsewhere")
     parser.add_argument("--require-amplify", action="store_true")
     args = parser.parse_args()
-    if not 0 <= args.wait_seconds <= 3000:
+    # CodeBuild release builds (e.g. wecare-docs-scraper-image-build) share a small unauthenticated
+    # GitHub budget, so they wait and then fall back to protected-branch ancestry from the checkout
+    # they run in. Manual runs fail fast and never fall back.
+    in_codebuild = bool(os.environ.get("CODEBUILD_BUILD_ID"))
+    wait = args.wait_seconds if args.wait_seconds is not None else (300 if in_codebuild else 0)
+    if not 0 <= wait <= 3000:
         parser.error("--wait-seconds must be between 0 and 3000")
     try:
-        print(json.dumps(wait_for_release(args.commit, args.wait_seconds, require_amplify=args.require_amplify), sort_keys=True))
+        root = checkout_root() if in_codebuild else None
+        if root is not None and subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True,
+                                               text=True).stdout.strip() != args.commit:
+            raise ReleaseGateError("Checkout HEAD is not the commit being released")
+        print(json.dumps(wait_for_release(args.commit, wait, require_amplify=args.require_amplify,
+                                          ancestry_root=root), sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, ReleaseGateError) as exc:
         parser.exit(1, f"Release blocked: {exc}\n")
     return 0

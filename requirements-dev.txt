@@ -41,7 +41,7 @@ curlify==3.0.0
 decorator==5.3.2
 frozenlist==1.8.0
 google-ads==35.2.0
-google-ads-admanager==1.0.0
+google-ads-admanager==2.0.0
 google-api-core==2.46.2
 google-auth==2.63.7
 google-auth-oauthlib==1.6.0
