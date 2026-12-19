@@ -117,6 +117,17 @@ def check_release(commit: str, *, read=_json) -> dict:
                 and run.get("head_sha") == head]
     if not required:
         raise PendingEvidenceError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
+    # A run that CI's concurrency group cancelled lives in its own check suite, so filter=latest
+    # still returns it next to the run that replaced it (PR #3727 and #3730, 19 Dec 2026). Ignore a
+    # cancelled run only when a run that started LATER on the same head succeeded. A cancelled run
+    # with no later success, or any failure, still blocks.
+    later_success = [run.get("started_at") for run in required
+                     if run.get("conclusion") == "success" and run.get("status") == "completed"
+                     and isinstance(run.get("started_at"), str) and run.get("started_at")]
+    newest_success = max(later_success) if later_success else None
+    required = [run for run in required
+                if not (run.get("conclusion") == "cancelled" and newest_success
+                        and isinstance(run.get("started_at"), str) and run["started_at"] < newest_success)]
     if any(run.get("status") != "completed" for run in required):
         raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
     if any(run.get("conclusion") != "success" for run in required):
