@@ -9,6 +9,7 @@ import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchContro
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
+import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
 const COUNTS: SelectOption[] = Array.from( { length: 10 }, ( _, n ) => ( { value: String( n ), label: String( n ) } ) );
@@ -226,7 +227,8 @@ export default function FlightSearch() {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
       if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
-      setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {} } ); setState( 'done' );
+      const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
+      setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Flight search is unavailable. Try again.' );
@@ -265,6 +267,8 @@ export default function FlightSearch() {
   useEffect( () => () => abort.current?.abort(), [] );
 
   const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
+  const merchants = useMemo( () => summarizeMerchantErrors( reply?.errors, reply?.airlines ), [ reply ] );
+  const showNotes = merchants.notes.length > 0 && !( priced.length === 0 && ( merchants.allBusy || merchants.allWindow ) );
   const offers = useMemo( () => {
     const by = sort === 'duration' ? ( o: Offer ) => totalMinutes( o ) : sort === 'departure' ? ( o: Offer ) => Date.parse( ( ( o.bounds || [] )[ 0 ]?.flights?.[ 0 ]?.departs_at || '' ).slice( 0, 16 ) + 'Z' ) || Infinity : total;
     return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
@@ -310,8 +314,9 @@ export default function FlightSearch() {
       <div role="status" aria-live="polite" className="flight-status">
         { state === 'loading' && <p>Comparing fares across airlines…</p> }
         { state === 'error' && <p role="alert">{ message }</p> }
-        { state === 'done' && priced.length === 0 && <p>No flights found for this search. Try other dates or airports.</p> }
-        { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers</p> }
+        { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
+        { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers{ reply?.counts && reply.counts.total > reply.counts.shown ? ` · showing the cheapest ${ reply.counts.shown } of ${ reply.counts.total } found` : '' }</p> }
+        { state === 'done' && showNotes && <ul className="flight-notes">{ merchants.notes.map( note => <li key={ note.issue }>{ note.text }</li> ) }</ul> }
       </div>
       { state === 'done' && priced.length > 0 && <div className="flight-body">
         <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ setFilters } resultCount={ offers.length } />
@@ -338,6 +343,7 @@ export default function FlightSearch() {
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
+        .flight-notes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--public-meta-size,14px)}
         .flight-body{display:grid;gap:24px;min-width:0}
         .flight-main{display:grid;gap:12px;min-width:0;align-content:start}
         .flight-sort{max-width:260px}

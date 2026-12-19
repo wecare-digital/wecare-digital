@@ -14,4 +14,8 @@ export interface Offer {
   bounds?: Bound[]; merchant?: string; deep_link?: string;
   fare?: { currency?: string; itinerary_price?: { total_fare?: number; tax?: number } };
 }
-export interface SearchReply { results: Offer[]; airlines: Record<string, string>; errors: Record<string, string> }
+export interface SearchReply {
+  results: Offer[]; airlines: Record<string, string>; errors: Record<string, string>;
+  /** Present once the Lambda caps the list: `shown` offers returned out of `total` found. */
+  counts?: { shown: number; total: number };
+}
