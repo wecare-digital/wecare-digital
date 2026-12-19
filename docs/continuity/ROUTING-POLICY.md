@@ -28,11 +28,13 @@ Fresh source audit at `eb1cc4d9`: seven current WS routes (Home, Inbox, Collect,
 | Design Reference | /ws/design-reference | Reuse one provider-free gallery; explicit staff role guard, noindex, legacy Platform design tab handoff; browser/CSS parity pending |
 | Existing installed app / manifest, notifications, OAuth/deep links and keyboard shortcuts | WS canonical targets | Preserve existing install identity and session behavior; update only after route mapping and positive tests |
 
-See the [complete legacy route-file census and acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md). The staged WS auth boundary now waits for Cognito role resolution and only mounts staff routes for Admin, Operator and Viewer. Partner receives a link to the existing tenant-scoped My Account; unknown roles are denied with a sign-out recovery. This is a UI gate, not a replacement for API authorization.
+See the [complete legacy route-file census and acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md). The staged WS auth boundary now waits for Cognito role resolution and only mounts staff routes for Admin, Operator and Viewer. Partner receives a link to the canonical tenant-scoped `/ws/account/` after the outer and inner role gates are reconciled; the legacy account remains as a rollback route. Unknown roles are denied with a sign-out recovery. This is a UI gate, not a replacement for API authorization.
 
 Retirement order: inventory every emitted legacy route, callers, query and fragment contract, roles and supported actions; move the proven component (do not clone business logic); test signed-out, Admin, Operator, Viewer, Partner and unknown identities using approved fixtures; switch each link to its verified target and keep explicit legacy handoffs through the rollback window. Preserve old CSS and shell until no remaining runtime consumers are proven. Then update PWA start URL without silently creating a new installed identity; remove redundant shell and routes only after exact-release, device, deep-link and rollback acceptance. Keep both namespaces out of the sitemap and robots allowances. Production retirement is not established by this staged source.
 
 Phase 1 audit (19 December 2026, revision `eaf644dc2`): the full legacy-to-WS capability matrix, caller inventory and prioritised findings are in `docs/continuity/WS-CAPABILITY-MATRIX.md`. `/ws/account` is the Partner's only `/ws` route; `WsShell` withholds staff content from Partner and unknown identities. Nothing is retired by this entry.
+The [16-loop execution register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-execution-register) tracks the latest verified source and acceptance status; a merge alone is not a production acceptance result.
+
 ## Release sequence
 
 1. Merge reviewed source, verify Amplify succeeds and the removed marker returns 404.
