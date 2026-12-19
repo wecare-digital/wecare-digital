@@ -1,4 +1,5 @@
 import React from 'react';
+import FlightSearch from '../../components/FlightSearch';
 import ProductBuyBox from '../../components/ProductBuyBox';
 import ProductPage from '../../components/ProductPage';
 import { breadcrumbTrail } from '../../content/breadcrumbTrails';
@@ -9,7 +10,7 @@ const FlightPage: React.FC = () => (
     mobileFoundation
     product={ child.product }
     canonicalPath={ child.path }
-    belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
+    belowCta={ <><FlightSearch /><ProductBuyBox slug={ child.product.slug } /></> }
     crumbs={ breadcrumbTrail( '/elsewhere/flight' ) }
   />
 );
