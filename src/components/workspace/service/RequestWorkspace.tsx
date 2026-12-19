@@ -1,5 +1,6 @@
 import Table from '../../ui/Table';
 import Button from '../../ui/Button';
+import Select from '../../ui/Select';
 import Checkbox from '../../ui/Checkbox';
 import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
 import React, { useState } from 'react';
@@ -84,20 +85,21 @@ function Documents({ compact }: { compact: boolean }) {
         Website and WhatsApp records. Check upload reservations for files still processing. Verification alone
         does not grant access.
       </p>
-      <select
-        aria-label="Document source"
+      <Select
+        ariaLabel="Document source"
         disabled={message === 'Loading…'}
         value={source}
-        onChange={(e) => {
-          setSource(e.target.value);
+        onChange={(v) => {
+          setSource(v);
           setRows([]);
           setCursor('');
           setMessage('');
         }}
-      >
-        <option value="documents">Drop Docs records</option>
-        <option value="reservations">Website upload reservations</option>
-      </select>
+        options={[
+          { value: 'documents', label: 'Drop Docs records' },
+          { value: 'reservations', label: 'Website upload reservations' },
+        ]}
+      />
       <WorkspaceSearchField label="Filter loaded uploads" placeholder="Filter loaded records" value={filter} onChange={setFilter} />
       {cursor !== null && (
         <Button disabled={message === 'Loading…'} onClick={load}>
@@ -233,10 +235,8 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
         </p>
         <fieldset><legend>Reusable custom forms</legend>
           <Button type="button" variant="secondary" onClick={()=>void runLibrary(()=>request<{forms:TemplateEntry[]}>({op:'form-library'}).then(result=>{setLibrary(result.forms);setLibraryMessage(result.forms.length?'Choose a saved form version.':'No saved templates.');}).catch(()=>setLibraryMessage('Form library unavailable.')))}>Load form library</Button>
-          <select aria-label="Saved form version" value={template} onChange={e=>setTemplate(e.target.value)}>
-            <option value="">Choose a saved form</option>
-            {library.map(item=><option key={item.form.version} value={item.form.version}>{item.form.title} · {item.form.version?.slice(0,12)}</option>)}
-          </select>
+          <Select ariaLabel="Saved form version" disabled={message === 'Publishing…' || message === 'Published'} value={template} onChange={setTemplate} placeholder="Choose a saved form"
+            options={[{value:'',label:'Choose a saved form'},...library.map(item=>({value:item.form.version??"",label:`${item.form.title} · ${item.form.version?.slice(0,12)}`}))]} />
           <Button type="button" disabled={forms.length>=3||!library.some(item=>item.form.version===template)} onClick={()=>{
             const item=library.find(value=>value.form.version===template);
             if(item)setForms(old=>[...old,{title:item.form.title,fields:item.form.fields.map(field=>({...field,options:[...field.options]}))}]);
@@ -269,25 +269,13 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                       value={f.label}
                       onChange={(e) => change({ label: e.target.value })}
                     />
-                    <select
-                      aria-label="Field type"
+                    <Select
+                      ariaLabel="Field type"
+                      disabled={message === 'Publishing…' || message === 'Published'}
                       value={f.type}
-                      onChange={(e) => change({ type: e.target.value })}
-                    >
-                      {[
-                        'text',
-                        'textarea',
-                        'date',
-                        'number',
-                        'select',
-                        'radio',
-                        'document',
-                        'checkbox',
-                        'consent',
-                      ].map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
+                      onChange={(v) => change({ type: v })}
+                      options={['text','textarea','date','number','select','radio','document','checkbox','consent'].map((t) => ({ value: t, label: t }))}
+                    />
                     {['select', 'radio'].includes(f.type) && (
                       <input
                         required

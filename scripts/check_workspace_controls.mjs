@@ -113,3 +113,5 @@ assert.ok(has(read("scripts/verify_home_motion_replay.mjs"), "await verifyShared
   for (const file of ['src/styles/button.css', 'src/styles/inner-ux.css']) assert.match(read(file), touch, file + ': small buttons reach the touch target on coarse pointers and phones');
   assert.ok(has(read('src/styles/workspace-shell.css'), '.workspace-shell .workspace-main .btn{min-height:var(--tap-min)!important}'), 'workspace buttons keep the touch target on phones');
 }
+// Raw select/radio/checkbox/date/time/color controls stay inside src/components/ui (see the guard for exemptions).
+await import('./check_form_consolidation.mjs');
