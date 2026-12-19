@@ -33,6 +33,9 @@ SECRET_NAME = os.environ.get("AMADEUS_SECRET", "wecare/amadeus-travel-builder")
 GATEWAY = os.environ.get("AMADEUS_GATEWAY_URL", "https://api.amadeus.com").rstrip("/")
 TIMEOUT_SECONDS = float(os.environ.get("AMADEUS_TIMEOUT", "25"))
 MAX_RESULTS_PER_MERCHANT = int(os.environ.get("AMADEUS_MAX_RESULTS_PER_MERCHANT", "20"))
+# Most offers returned to the browser, cheapest first. Keeps the reply far below the 6 MB
+# Lambda response limit even for a multi-city search across many airlines.
+MAX_OFFERS = max(1, int(os.environ.get("TRAVEL_MAX_OFFERS", "150") or "150"))
 ALLOWED_ORIGINS = {
     o.strip() for o in os.environ.get("TRAVEL_ALLOWED_ORIGINS", "https://wecare.digital").split(",") if o.strip()
 }
@@ -284,6 +287,57 @@ def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
     return names
 
 
+# ---- response projection --------------------------------------------------------------
+# Only the fields FlightSearch renders and filters on leave the Lambda. Everything else in an
+# Amadeus offer (fare families, itemised taxes, baggage, debug info) stays upstream.
+
+def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for key in ("marketing_airline", "operating_airline", "operating_airline_type",
+                "flight_number", "departs_at", "arrives_at", "duration"):
+        if flight.get(key) is not None:
+            out[key] = flight[key]
+    for key in ("origin", "destination"):
+        place = flight.get(key) or {}
+        out[key] = {k: place[k] for k in ("airport", "terminal") if place.get(k) is not None}
+    infos = [{"travel_class": i["travel_class"]} for i in (flight.get("booking_infos") or [])
+             if isinstance(i, dict) and i.get("travel_class")]
+    if infos:
+        out["booking_infos"] = infos
+    return out
+
+
+def _project_offer(offer: Dict[str, Any]) -> Dict[str, Any]:
+    fare = offer.get("fare") or {}
+    price = fare.get("itinerary_price") or {}
+    out: Dict[str, Any] = {
+        "bounds": [
+            {"duration": bound.get("duration"), "flights": [_project_flight(f) for f in bound.get("flights", [])]}
+            for bound in offer.get("bounds", [])
+        ],
+        "merchant": offer.get("merchant"),
+        "fare": {
+            "currency": fare.get("currency"),
+            "itinerary_price": {k: price[k] for k in ("total_fare", "tax") if price.get(k) is not None},
+        },
+    }
+    if offer.get("deep_link"):
+        out["deep_link"] = offer["deep_link"]
+    return out
+
+
+def _price_of(offer: Dict[str, Any]) -> float:
+    value = ((offer.get("fare") or {}).get("itinerary_price") or {}).get("total_fare")
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else float("inf")
+
+
+def _trim_results(results: List[Dict[str, Any]], limit: int = MAX_OFFERS) -> Tuple[List[Dict[str, Any]], int]:
+    """Project every offer, keep the cheapest `limit`, return them with the total found."""
+    offers = [_project_offer(r) for r in results if isinstance(r, dict)]
+    offers.sort(key=_price_of)  # stable: offers without a price sort last
+    return offers[:limit], len(offers)
+
+
 # ---- daily request cap on the billed /travel/flights route (fail closed) -------------
 # Modelled on amplify/functions/core/site-language/handler.py. Atomic UpdateItem ADDs on
 # rows in the shared RateLimit table (partition key `id`; TTL attribute `lastUpdatedAt`).
@@ -370,9 +424,10 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
         if status == 400 and detail:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
-    results = body.get("results", [])
+    results, found = _trim_results(body.get("results", []))
     return _response(event, 200, {
         "results": results,
+        "counts": {"shown": len(results), "total": found},
         "airlines": _airline_names(results),
         "errors": body.get("errors", {}),
     })

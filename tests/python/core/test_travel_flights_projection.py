@@ -1,0 +1,138 @@
+"""Offline tests for the travel-flights response projection. AWS and Amadeus are fully mocked."""
+import importlib.util
+import json
+import pathlib
+
+import pytest
+
+HANDLER = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/travel-flights/handler.py"
+
+
+@pytest.fixture
+def mod(monkeypatch):
+    monkeypatch.setenv("TRAVEL_MAX_OFFERS", "150")
+    monkeypatch.setenv("TRAVEL_DAILY_CAP_ENFORCE", "false")
+    spec = importlib.util.spec_from_file_location("travel_flights_handler_under_test", HANDLER)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _flight(n: int, airline: str = "BA") -> dict:
+    return {
+        "marketing_airline": airline, "operating_airline": airline, "operating_airline_type": "IATA",
+        "flight_number": str(300 + n),
+        "origin": {"airport": "LHR", "terminal": "5", "city": "London", "geo": {"lat": 1.0, "lon": 2.0}},
+        "destination": {"airport": "CDG", "terminal": "2C", "city": "Paris"},
+        "departs_at": "2027-01-03T21:00:00Z", "arrives_at": "2027-01-03T23:15:00+01:00", "duration": "01:15",
+        "booking_infos": [{
+            "ptc": "ADT", "priced_ptc": "ADT", "travel_class": "ECONOMY", "cabin_code": "M",
+            "booking_code": "N", "fare_basis": "NZ0R", "fare_breakpoint": True,
+            "baggage": {"checked": {"pieces": 1, "weight": 23}, "padding": "x" * 200},
+        }],
+        "debug": "d" * 300,
+    }
+
+
+def _offer(price, n: int = 0, merchant: str = "BA", link: bool = True) -> dict:
+    offer = {
+        "bounds": [{"duration": "01:15", "flights": [_flight(n, merchant)], "fare_family": "f" * 200},
+                   {"duration": "01:10", "flights": [_flight(n + 1, merchant)]}],
+        "fare": {
+            "currency": "GBP",
+            "itinerary_price": {"total_fare": price, "tax": 93.5, "taxes": [{"code": "GB", "amount": 1}] * 12},
+            "price_per_adult": {"total_fare": price, "tax": 93.5},
+            "fare_families": ["x" * 400] * 5,
+        },
+        "merchant": merchant,
+        "unrelated": "u" * 500,
+    }
+    if link:
+        offer["deep_link"] = "https://example.com/book?id=" + "z" * 300
+    return offer
+
+
+def test_large_search_is_trimmed_and_stays_small(mod):
+    results = [_offer(1000 - i * 0.5 if i % 2 else 200 + i, n=i, merchant="BA" if i % 3 else "AF") for i in range(1200)]
+    raw = len(json.dumps(results))
+    trimmed, found = mod._trim_results(results)
+    assert found == 1200
+    assert len(trimmed) == 150
+    assert raw > 3 * 1024 * 1024, "fixture should be big enough to matter"
+    assert len(json.dumps(trimmed, ensure_ascii=False)) < 1024 * 1024
+    prices = [o["fare"]["itinerary_price"]["total_fare"] for o in trimmed]
+    assert prices == sorted(prices)
+    cheapest_of_all = sorted(o["fare"]["itinerary_price"]["total_fare"] for o in results)[:150]
+    assert prices == cheapest_of_all
+
+
+def test_only_fields_the_page_reads_survive(mod):
+    (offer,), found = mod._trim_results([_offer(186.51)])
+    assert found == 1
+    assert set(offer) == {"bounds", "merchant", "fare", "deep_link"}
+    assert offer["fare"] == {"currency": "GBP", "itinerary_price": {"total_fare": 186.51, "tax": 93.5}}
+    bound = offer["bounds"][0]
+    assert set(bound) == {"duration", "flights"}
+    flight = bound["flights"][0]
+    assert set(flight) == {
+        "marketing_airline", "operating_airline", "operating_airline_type", "flight_number",
+        "origin", "destination", "departs_at", "arrives_at", "duration", "booking_infos",
+    }
+    assert flight["origin"] == {"airport": "LHR", "terminal": "5"}
+    assert flight["booking_infos"] == [{"travel_class": "ECONOMY"}]
+    # Times are passed through exactly as returned (airport-local), never rewritten.
+    assert flight["departs_at"] == "2027-01-03T21:00:00Z"
+    assert flight["arrives_at"] == "2027-01-03T23:15:00+01:00"
+
+
+def test_offer_without_deep_link_or_price_is_kept_and_sorted_last(mod):
+    priced = _offer(500, link=False)
+    unpriced = _offer(1)
+    unpriced["fare"]["itinerary_price"].pop("total_fare")
+    trimmed, found = mod._trim_results([unpriced, priced])
+    assert found == 2
+    assert "deep_link" not in trimmed[0]
+    assert trimmed[0]["fare"]["itinerary_price"]["total_fare"] == 500
+    assert "total_fare" not in trimmed[1]["fare"]["itinerary_price"]
+
+
+def test_limit_and_non_dict_entries(mod):
+    trimmed, found = mod._trim_results([_offer(3), "junk", _offer(1), None, _offer(2)], limit=2)
+    assert found == 3
+    assert [o["fare"]["itinerary_price"]["total_fare"] for o in trimmed] == [1, 2]
+
+
+def test_airline_names_still_resolve_from_trimmed_offers(mod, monkeypatch):
+    asked = {}
+
+    def fake_get(path, timeout=None):
+        asked["path"] = path
+        return 200, {"data": [{"iataCode": "BA", "businessName": "BRITISH AIRWAYS"},
+                              {"iataCode": "QF", "businessName": "QANTAS AIRWAYS"}]}
+
+    monkeypatch.setattr(mod, "_get", fake_get)
+    offer = _offer(100)
+    offer["bounds"][0]["flights"][0]["operating_airline"] = "QF"
+    trimmed, _ = mod._trim_results([offer])
+    names = mod._airline_names(trimmed)
+    assert names == {"BA": "British Airways", "QF": "Qantas Airways"}
+    assert "QF" in asked["path"] and "BA" in asked["path"]
+
+
+def test_flights_route_returns_counts_and_trimmed_results(mod, monkeypatch):
+    results = [_offer(100 + i, n=i) for i in range(200)]
+    monkeypatch.setattr(mod, "_get", lambda path, timeout=None: (
+        (200, {"data": []}) if "/airlines" in path else (200, {"results": results, "errors": {"TU": "120 - none"}})
+    ))
+    event = {
+        "rawPath": "/travel/flights", "headers": {"origin": "https://wecare.digital"},
+        "requestContext": {"http": {"method": "GET", "sourceIp": "203.0.113.9"}},
+        "queryStringParameters": {"origins": "LON", "destinations": "PAR", "dates": "2099-01-01"},
+    }
+    reply = mod.handler(event, None)
+    assert reply["statusCode"] == 200
+    body = json.loads(reply["body"])
+    assert body["counts"] == {"shown": 150, "total": 200}
+    assert len(body["results"]) == 150
+    assert body["errors"] == {"TU": "120 - none"}
+    assert len(reply["body"].encode()) < 1024 * 1024
