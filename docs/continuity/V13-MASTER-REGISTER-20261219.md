@@ -6,7 +6,7 @@ Status vocabulary (directive section 21): VERIFIED_PASS, VERIFIED_FAIL, UNVERIFI
 
 | Item | Verdict | Evidence |
 | --- | --- | --- |
-| Repo `.kiro/specs` | VERIFIED_PASS (present) | `customer-alerts-sinch`, `green-ledger`, `sinch-service-alerts`, each with requirements, design, tasks. Content not re-audited here. |
+| Repo `.kiro/specs` | VERIFIED_PASS (present) | `customer-alerts-sinch` and `green-ledger` (the superseded `sinch-service-alerts` stub was removed), each with requirements, design, tasks. Content not re-audited here. |
 | Repo `.kiro/steering` | VERIFIED_PASS (present) | `aws-agent-toolkit.md`, `ci-minimal.md`, `google-attribution-hidden.md` |
 | `/projects/.kiro` | VERIFIED_PASS (present) | Directories: cloud-cache, enterprise-management, identities, keys, powers, sandbox-curl, sandbox-state, session-index, session-leases, session-relationships, sessions, settings, web-session, workspace-roots. Contents of identities, keys and web-session were not opened. One session directory exists in `sessions/`; prior Kiro session history is NOT AVAILABLE. |
 | `/Users/wecare-aws/*`, `/tmp/wd-full` | NOT AVAILABLE | Paths do not exist in this sandbox. Local evidence there is UNVERIFIED. |
@@ -180,7 +180,7 @@ Corrections to the briefed state: no open PRs; one remote branch (`wecare.digita
 | Closed-unmerged #3524 | UNVERIFIED | Release retry budget hardening; landing on origin not checked | Operator |
 | Closed-unmerged #3516 | UNVERIFIED | Hilos nav icon change, not checked | Operator |
 | Closed-unmerged #3493 | UNVERIFIED | Dependabot `@capacitor/haptics` 9.0.0 bump; not applied here | Operator |
-| `.kiro/specs` (customer-alerts-sinch, green-ledger, sinch-service-alerts) | UNVERIFIED | Present; task completion not audited | Operator |
+| `.kiro/specs` (customer-alerts-sinch, green-ledger) | UNVERIFIED | Present; task completion not audited | Operator |
 | Lint cap gap (225 vs 224) | VERIFIED_FAIL | See baseline table | Operator |
 | Billing (Cost Explorer) | BLOCKED | Not retried in this refresh; A11 | Owner/operator |
 
