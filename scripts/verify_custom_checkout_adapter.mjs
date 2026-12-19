@@ -66,8 +66,8 @@ const WIN_TOUCH = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 const browser = await chromium.launch( chromiumAt ? { executablePath: chromiumAt } : {} );
 const results = [];
 
-async function scenario ( name, { ua = DESKTOP, touch = false, customDelayMs = 0, outcome = 'success', prefill = { email: 'qa@example.com', contact: '+919999999999' } }, body ) {
-  const context = await browser.newContext( { userAgent: ua, hasTouch: touch, isMobile: ua === ANDROID } );
+async function scenario ( name, { viewport, ua = DESKTOP, touch = false, customDelayMs = 0, outcome = 'success', prefill = { email: 'qa@example.com', contact: '+919999999999' } }, body ) {
+  const context = await browser.newContext( { userAgent: ua, hasTouch: touch, isMobile: ua === ANDROID, ...( viewport ? { viewport } : {} ) } );
   const page = await context.newPage();
   const requests = [];
   await page.route( '**/*', async route => {
@@ -179,6 +179,40 @@ await scenario( 'card fallback opens Standard with the same order, no new payabl
   const o = await page.evaluate( () => ( { order: window.__stdOptions.order_id, amount: window.__stdOptions.amount, created: window.__created } ) );
   assert.deepEqual( o, { order: 'order_QA1', amount: 100, created: undefined } );
 } );
+
+await scenario( 'single action row, amount shown once, no third-party promotional text', {}, async page => {
+  const d = dialog( page );
+  await d.getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+  assert.deepEqual( await d.getByRole( 'button' ).evaluateAll( els => els.map( e => e.textContent.trim() ) ), [ 'Cancel', 'Pay \u20b91.00' ], 'only Cancel and Pay buttons' );
+  assert.equal( await d.locator( '.wc-custom-checkout__actions' ).count(), 1 );
+  const text = await d.innerText();
+  assert.equal( ( text.match( /\u20b9\s?1\.00/g ) || [] ).length, 1, 'the amount appears once' );
+  assert.equal( /razorpay|powered by|secured by|processed securely|magic/i.test( text ), false, 'no third-party promotional text' );
+  assert.equal( await d.locator( 'h2' ).count(), 1 );
+} );
+
+await scenario( 'duplicate Pay clicks create exactly one payment', { outcome: 'pending' }, async page => {
+  const d = dialog( page );
+  await d.getByRole( 'radio', { name: 'UPI QR code' } ).check( { timeout: 4000 } );
+  await d.getByRole( 'button', { name: /^Pay/ } ).dblclick();
+  await page.waitForTimeout( 300 );
+  assert.equal( ( await page.evaluate( () => window.__created ) ).length, 1 );
+} );
+
+for ( const width of [ 320, 360, 390, 768, 1024, 1440 ] ) {
+  await scenario( `no horizontal overflow at ${ width }px`, { viewport: { width, height: 800 } }, async page => {
+    const d = dialog( page );
+    await d.getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
+    for ( const name of [ 'Net banking', 'Wallet', 'Card and other methods' ] ) {
+      await d.getByRole( 'radio', { name } ).check();
+      const wide = await page.evaluate( () => {
+        const el = document.querySelector( '[data-razorpay-custom-checkout] [role="dialog"]' );
+        return { doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, dialog: el.scrollWidth - el.clientWidth };
+      } );
+      assert.deepEqual( wide, { doc: 0, dialog: 0 }, name );
+    }
+  } );
+}
 
 await scenario( 'missing email: Standard directly, razorpay.js never requested', { prefill: { contact: '+919999999999' } }, async ( page, requests ) => {
   await page.waitForFunction( () => window.__stdOpen === 1, null, { timeout: 3000 } );
