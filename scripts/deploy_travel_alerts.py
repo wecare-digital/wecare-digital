@@ -34,7 +34,7 @@ ACCOUNT = "775261844268"
 API_ID = "zllr9lrg7j"  # HTTP API behind wecare.digital/api
 TABLE_NAME = "stack-wecare-digital-TravelAlerts"
 RATE_TABLE = "stack-wecare-digital-RateLimitTable"
-PEPPER_SECRET_ID = "wecare/travel-alerts-pepper"
+PEPPER_SM_NAME = "wecare/travel-alerts-pepper"  # Secrets Manager name of the HMAC pepper (name only, never its value)
 AMADEUS_SECRET_ID = "wecare/amadeus-travel-builder"
 SES_SENDER = "one@wecare.digital"
 SES_CONFIGURATION_SET = "wecare-digital"
@@ -48,16 +48,16 @@ FUNCTIONS: Dict[str, Dict[str, Any]] = {
     "subscribe": {"dir": "travel-alerts-subscribe", "timeout": 10, "memory": 128,
                   "routes": ["GET /travel/alerts/status", "POST /travel/alerts"],
                   "ddb": ["dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:Query"],
-                  "rate": ["dynamodb:UpdateItem"], "secrets": [PEPPER_SECRET_ID], "ses": True},
+                  "rate": ["dynamodb:UpdateItem"], "secrets": [PEPPER_SM_NAME], "ses": True},
     "confirm": {"dir": "travel-alerts-confirm", "timeout": 10, "memory": 128,
                 "routes": ["GET /travel/alerts/confirm", "POST /travel/alerts/confirm"],
                 "ddb": ["dynamodb:GetItem", "dynamodb:UpdateItem"], "rate": [], "secrets": [], "ses": False},
     "unsubscribe": {"dir": "travel-alerts-unsubscribe", "timeout": 10, "memory": 128,
                     "routes": ["GET /travel/alerts/unsubscribe", "POST /travel/alerts/unsubscribe"],
-                    "ddb": ["dynamodb:UpdateItem"], "rate": [], "secrets": [PEPPER_SECRET_ID], "ses": False},
+                    "ddb": ["dynamodb:UpdateItem"], "rate": [], "secrets": [PEPPER_SM_NAME], "ses": False},
     "run": {"dir": "travel-alerts-run", "timeout": 900, "memory": 256, "routes": [],
             "ddb": ["dynamodb:Scan", "dynamodb:UpdateItem"], "rate": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
-            "secrets": [PEPPER_SECRET_ID, AMADEUS_SECRET_ID], "ses": True},
+            "secrets": [PEPPER_SM_NAME, AMADEUS_SECRET_ID], "ses": True},
 }
 
 
@@ -114,7 +114,7 @@ def environment(key: str, enable_flag: bool) -> Dict[str, str]:
     env = {"TRAVEL_ALERTS_ENABLED": "true" if enable_flag else "false", "TRAVEL_ALERTS_TABLE": TABLE_NAME,
            "TRAVEL_ALLOWED_ORIGINS": "https://wecare.digital"}
     if key != "confirm":
-        env["TRAVEL_ALERTS_PEPPER_SECRET"] = PEPPER_SECRET_ID
+        env["TRAVEL_ALERTS_PEPPER_SECRET"] = PEPPER_SM_NAME
     if key in ("subscribe", "run"):
         env.update({"TRAVEL_DAILY_CAP_TABLE": RATE_TABLE, "SES_CONFIGURATION_SET": SES_CONFIGURATION_SET,
                     "TRAVEL_ALERTS_SENDER": SES_SENDER})
@@ -157,7 +157,7 @@ def plan(args: argparse.Namespace) -> None:
     print(f"flag on Lambdas: TRAVEL_ALERTS_ENABLED={'true' if args.enable_flag else 'false'}")
     print(f"table: {'CREATE ' if args.create_table else 'expected to exist: '}{json.dumps(table_spec())}")
     print("table TTL attribute: expiresAt" + (" (enabled with the table)" if args.create_table else ""))
-    print(f"pepper secret {PEPPER_SECRET_ID}: {'CREATE with a random value (never printed)' if args.create_secret else 'expected to exist'}")
+    print(f"pepper secret {PEPPER_SM_NAME}: {'CREATE with a random value (never printed)' if args.create_secret else 'expected to exist'}")
     for key in FUNCTIONS:
         print(f"\n[{key}] function {function_name(key)}, role {role_name(key)}, routes {FUNCTIONS[key]['routes'] or 'none (scheduled)'}")
         print(json.dumps(role_policy(key), indent=2))
@@ -185,20 +185,20 @@ def ensure_table(create: bool) -> None:
 def ensure_pepper(create: bool) -> None:
     sm = boto3.client("secretsmanager", region_name=REGION)
     try:
-        sm.describe_secret(SecretId=PEPPER_SECRET_ID)
-        print(f"[secret] exists: {PEPPER_SECRET_ID}")
+        sm.describe_secret(SecretId=PEPPER_SM_NAME)
+        print(f"[secret] exists: {PEPPER_SM_NAME}")
     except sm.exceptions.ResourceNotFoundException:
         if not create:
-            raise SystemExit(f"secret {PEPPER_SECRET_ID} does not exist; rerun with --create-secret")
-        sm.create_secret(Name=PEPPER_SECRET_ID, SecretString=secrets.token_urlsafe(48),
+            raise SystemExit(f"secret {PEPPER_SM_NAME} does not exist; rerun with --create-secret")
+        sm.create_secret(Name=PEPPER_SM_NAME, SecretString=secrets.token_urlsafe(48),
                          Description="HMAC key for travel alert email keys and unsubscribe tokens")
-        print(f"[secret] created {PEPPER_SECRET_ID} (value not shown)")
+        print(f"[secret] created {PEPPER_SM_NAME} (value not shown)")
 
 
 def kms_keys() -> Dict[str, str]:
     """Customer-managed key per secret, if any (the AWS-managed key needs no statement)."""
     sm, kms, out = boto3.client("secretsmanager", region_name=REGION), boto3.client("kms", region_name=REGION), {}
-    for name in (PEPPER_SECRET_ID, AMADEUS_SECRET_ID):
+    for name in (PEPPER_SM_NAME, AMADEUS_SECRET_ID):
         key_id = sm.describe_secret(SecretId=name).get("KmsKeyId")
         if key_id:
             meta = kms.describe_key(KeyId=key_id)["KeyMetadata"]
@@ -312,7 +312,7 @@ def rollback() -> None:
         if route["RouteKey"] in wanted:
             api.delete_route(ApiId=API_ID, RouteId=route["RouteId"])
             print(f"[api] deleted route {route['RouteKey']}")
-    print(f"kept: table {TABLE_NAME}, secret {PEPPER_SECRET_ID}, roles, functions. Unsubscribe links in sent mail "
+    print(f"kept: table {TABLE_NAME}, secret {PEPPER_SM_NAME}, roles, functions. Unsubscribe links in sent mail "
           "stop working once the routes are gone; re-run without --rollback to restore them.")
 
 
