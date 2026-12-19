@@ -1,3 +1,4 @@
+import {wsPaymentHandoff} from '../../../lib/wsPaymentHandoff';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { canAccessWsCollectView } from '../../../lib/wsCollectAccess';
 /**
@@ -43,7 +44,7 @@ function ledgerMode(rawView: string | string[] | undefined,
 }
 
 /** A bookmark's old meaning wins when no new tab was supplied.
- * The bare canonical page opens the live Collect workbench.
+ * The bare canonical page opens the payment console.
  */
 export function resolvePaymentsLocation(
   viewRaw: string | string[] | undefined,
@@ -73,7 +74,7 @@ export function resolvePaymentsLocation(
 
 const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   const router = useRouter();
-  const base = '/ws/operations';
+
   const location = resolvePaymentsLocation(
     router.query.view, router.query.tab, router.query.ledger, router.query.section,
   );
@@ -82,13 +83,10 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   const {role, loading} = useUserRole();
   const showGst = one(router.query.panel) === 'gst';
   React.useEffect(() => {
-    if(router.isReady && section==='vault' && tab==='create' && !legacy && !showFramework && !showGst && (!one(router.query.item)||one(router.query.item)==='fixed-27'))void router.replace(base + '/vault');
-    if(router.isReady && section==='collect' && tab==='create' && !legacy && !showFramework && !showGst && !one(router.query.item))void router.replace(base + '/collect');
-  },[router.isReady,section,tab,legacy,showFramework,showGst,router,base]);
-
-
-
-
+    if (!router.isReady || !canAccessWsCollectView(role, loading, 'records')) return;
+    const target = wsPaymentHandoff(router.query, window.location.hash);
+    if (target) void router.replace(target);
+  }, [router, role, loading]);
 
   const view = showGst ? 'gst' : legacy === 'timing' ? 'timing' : 'records';
   if (!router.isReady || loading) return <p role="status">Checking access…</p>;

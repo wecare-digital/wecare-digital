@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { wsPaymentHandoff } from '../src/lib/wsPaymentHandoff.ts';
 import { getWsRouteAccess } from '../src/lib/wsStaffAccess.ts';
 import { recordPath, recordKey, rawRecordId } from '../src/lib/recordIdentity.ts';
 
@@ -37,7 +38,10 @@ test('staff record isolation and encoded identity', () => {
     assert.equal(rawRecordId(type, type + '-' + id), id);
     assert.equal(recordKey(type, id), type + ':' + id);
     const url = new URL(recordPath(type, id, 'staff'), 'https://example.invalid');
-    if (type !== 'link') assert.equal(url.searchParams.get('contactId') ?? url.searchParams.get('contact') ?? url.searchParams.get('search'), id);
+    if (type === 'message') {
+      assert.equal(url.pathname, '/ws/inbox');
+      assert.equal(url.searchParams.get('contactId'), id);
+    } else if (type !== 'link') assert.equal(url.searchParams.get('contactId') ?? url.searchParams.get('contact') ?? url.searchParams.get('search'), id);
     assert.equal(url.hash, '');
   }
 });
@@ -81,4 +85,30 @@ test('full panels preserve Admin gates and the retired namespace cannot open the
   const apple = JSON.parse(read('public/.well-known/apple-app-site-association'));
   for (const app of apple.applinks.details) assert.ok(!app.paths.includes('/workspace/*'));
   assert.ok(!read('src/pages/_app.tsx').includes('import( \'../components/WorkspaceShell\' )'));
+});
+
+
+test('payment console stays reachable and explicit create shortcuts keep record context', () => {
+  for (const query of [{}, {view:'ledger'}, {view:'timing'}, {view:'vault', panel:'gst'},
+    {view:'collect', panel:'framework'}, {view:'vault', tab:'ledger'}, {view:'collect', item:'fixed-03'},
+    {view:['vault','collect']}]) assert.equal(wsPaymentHandoff(query, '#draft'), null);
+  for (const view of ['vault','collect']) {
+    const context = {contactId:'a+b', tag:['one','two']};
+    assert.deepEqual(wsPaymentHandoff({...context, view, tab:'create', item:view==='vault'?'fixed-27':undefined}, '#draft'),
+      {pathname:'/ws/operations/'+view, query:context, hash:'#draft'});
+  }
+});
+
+test('operation content leaves the main landmark to WsShell', () => {
+  for (const file of ['components/workspace/pay/VaultWorkspace','components/workspace/pay/CollectWorkbench',
+    'panels/workspace/communications/index']) assert.doesNotMatch(readFileSync('src/'+file+'.tsx','utf8'), /<main\b/);
+});
+
+test('Settings links every migrated operation and styles the rendered anchors', () => {
+  const settings = readFileSync('src/pages/ws/settings/index.tsx', 'utf8');
+  const operations = routes.filter(path => path.startsWith('/ws/operations/'));
+  assert.equal(operations.length, 18);
+  for (const path of operations) assert.ok(settings.includes('href="' + path + '"'), path);
+  assert.match(settings, /:global\(a\.ws-settings-card\)\s*\{[^}]*min-height:\s*44px/);
+  assert.match(settings, /:global\(a\.ws-settings-card:focus-visible\)/);
 });
