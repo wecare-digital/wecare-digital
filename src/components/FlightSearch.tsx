@@ -13,6 +13,7 @@ import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './fli
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
+import { parseSearchToken, datesStillValid } from './flight/link';
 import ShareToWhatsApp from './flight/ShareToWhatsApp';
 import AlertMe from './flight/AlertMe';
 import type { AlertSearch } from './flight/alerts';
@@ -226,6 +227,17 @@ async function resolvePlace( keyword: string ): Promise<Place | null> {
   } catch { return null; }
 }
 
+/** Exact IATA code to a place record; a city is preferred because it covers all its airports. */
+async function resolveCode( iata: string ): Promise<Place | null> {
+  try {
+    const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( iata ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
+    if ( !response.ok ) return null;
+    const places: Place[] = ( await response.json() ).places || [];
+    const exact = places.filter( p => p.iataCode.toUpperCase() === iata );
+    return exact.find( p => p.subType === 'CITY' ) || exact[ 0 ] || null;
+  } catch { return null; }
+}
+
 export default function FlightSearch() {
   const [ trip, setTrip ] = useState<TripType>( 'return' );
   const [ legs, setLegs ] = useState<Leg[]>( [ blankLeg() ] );
@@ -370,6 +382,33 @@ export default function FlightSearch() {
     void runSearch( next );
   };
   useEffect( () => () => { abort.current?.abort(); locateSeq.current++; }, [] );
+  /** A WhatsApp share link (?s=) refills the form once and searches, when its dates are still ahead. */
+  const linked = useRef( false );
+  useEffect( () => {
+    if ( linked.current || typeof window === 'undefined' ) return;
+    linked.current = true;
+    const search = parseSearchToken( new URLSearchParams( window.location.search ).get( 's' ) );
+    if ( !search ) return;
+    void ( async () => {
+      const codes = Array.from( new Set( search.legs.flatMap( l => [ l.from, l.to ] ) ) );
+      const found = new Map( await Promise.all( codes.map( async c => [ c, await resolveCode( c ) ] as const ) ) );
+      const fresh = datesStillValid( search, today() );
+      const next: Snapshot = {
+        trip: search.trip,
+        legs: search.legs.map( l => ( { from: found.get( l.from ) ?? null, to: found.get( l.to ) ?? null, date: fresh ? l.date : '' } ) ),
+        returnDate: fresh ? search.returnDate : '',
+        adults: String( search.adults ), children: String( search.children ), infants: String( search.infants ),
+        infantSeats: String( search.infantSeats ), cabin: search.cabin, currency,
+      };
+      setTrip( next.trip ); setLegs( next.legs ); setReturnDate( next.returnDate ); setAdults( next.adults ); setChildren( next.children );
+      setInfants( next.infants ); setInfantSeats( next.infantSeats ); setCabin( next.cabin );
+      if ( !fresh ) { setAskNote( 'Those dates have passed. Choose new dates and search again.' ); return; }
+      if ( next.legs.some( l => !l.from || !l.to ) ) { setAskNote( 'Some places from the link could not be found. Check From and To.' ); return; }
+      void runSearch( next );
+    } )();
+  // Runs once on load; runSearch and currency are read at that moment on purpose.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [] );
 
   const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
   const merchants = useMemo( () => summarizeMerchantErrors( reply?.errors, reply?.airlines ), [ reply ] );
