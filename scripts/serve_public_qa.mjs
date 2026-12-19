@@ -9,7 +9,10 @@ const root=await realpath(resolve(process.argv[2]||'out'));
 const key=await readFile(process.env.PUBLIC_QA_TLS_KEY);
 const cert=await readFile(process.env.PUBLIC_QA_TLS_CERT);
 const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json','.xml':'application/xml','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2'};
-const origin='https://127.0.0.1:4173';
+// PUBLIC_QA_PORT lets parallel QA sessions each run their own immutable export; the default stays 4173.
+const port=process.env.PUBLIC_QA_PORT||'4173';
+assert.match(port,/^[1-9][0-9]{3,4}$/,'PUBLIC_QA_PORT must be a port number');
+const origin='https://127.0.0.1:'+port;
 // Optional measurement-only simulation of the exact revision's PUBLIC static
 // cache rules. The default QA server stays no-store and never proxies an API.
 const cacheRules=new Map();
@@ -31,7 +34,7 @@ const server=createServer({key,cert},async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   try{
-    if(req.headers.host!=='127.0.0.1:4173'||!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
+    if(req.headers.host!=='127.0.0.1:'+port||!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end();}
     const url=new URL(req.url,origin);
     if(url.origin!==origin){res.writeHead(400);return res.end();}
     if(url.pathname==='/qa-fixture/invoice'&&url.search==='?X-Amz-Signature=synthetic-only'){
@@ -55,4 +58,4 @@ const server=createServer({key,cert},async(req,res)=>{
     createReadStream(file).on('error',()=>res.destroy()).pipe(res);
   }catch{if(!res.headersSent)res.writeHead(404);res.end();}
 });
-server.listen(4173,'127.0.0.1',()=>console.log('Immutable QA export listening on '+origin));
+server.listen(Number(port),'127.0.0.1',()=>console.log('Immutable QA export listening on '+origin));
