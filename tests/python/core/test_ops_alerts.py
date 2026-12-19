@@ -1,0 +1,90 @@
+import importlib.util
+import json
+import pathlib
+import unittest
+from unittest import mock
+
+PATH = pathlib.Path(__file__).resolve().parents[3] / "amplify/functions/core/ops-alerts/handler.py"
+spec = importlib.util.spec_from_file_location("ops_alerts_handler", PATH)
+ops = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ops)
+
+ALARM = {"AlarmName": "wecare-checkout-errors", "NewStateValue": "ALARM",
+         "NewStateReason": "Threshold Crossed:\n 1 datapoint was greater", "StateChangeTime": "2026-12-19T10:15:30.000+0000"}
+
+
+def sns(message, subject=None):
+    return {"Records": [{"Sns": {"Message": message if isinstance(message, str) else json.dumps(message), "Subject": subject}}]}
+
+
+class FakeLambda:
+    def __init__(self, status=200, error=None):
+        self.calls, self.status, self.error = [], status, error
+
+    def invoke(self, **kw):
+        self.calls.append(kw)
+        payload = mock.Mock()
+        payload.read.return_value = json.dumps({"statusCode": self.status}).encode()
+        out = {"Payload": payload}
+        if self.error:
+            out["FunctionError"] = "Unhandled"
+        return out
+
+
+class OpsAlertsTest(unittest.TestCase):
+    def run_handler(self, event, fake, to="+919330994400"):
+        with mock.patch.dict("os.environ", {"OPS_ALERT_TO": to}), mock.patch.object(ops, "_client", return_value=fake):
+            return ops.handler(event)
+
+    def body(self, fake):
+        return json.loads(json.loads(fake.calls[0]["Payload"])["body"])
+
+    def test_alarm_becomes_four_single_line_params(self):
+        fake = FakeLambda()
+        self.run_handler(sns(ALARM), fake)
+        body = self.body(fake)
+        self.assertEqual(body["templateName"], "wecare_ops_alert_v1")
+        self.assertEqual(body["to"], "+919330994400")
+        texts = [p["text"] for p in body["components"][0]["parameters"]]
+        self.assertEqual(len(texts), 4)
+        self.assertEqual(texts[0], "wecare-checkout-errors")
+        self.assertEqual(texts[1], "ALARM")
+        self.assertEqual(texts[3], "2026-12-19 10:15")
+        self.assertTrue(all("\n" not in t and "  " not in t for t in texts))
+        self.assertEqual(fake.calls[0]["FunctionName"], "wecare-whatsapp-business-api:live")
+
+    def test_long_values_are_truncated(self):
+        fake = FakeLambda()
+        self.run_handler(sns({**ALARM, "NewStateReason": "x" * 900}), fake)
+        self.assertLessEqual(len(self.body(fake)["components"][0]["parameters"][2]["text"]), 200)
+
+    def test_non_alarm_message_is_still_forwarded(self):
+        fake = FakeLambda()
+        self.run_handler(sns("GuardDuty finding: something happened", subject="Security finding"), fake)
+        texts = [p["text"] for p in self.body(fake)["components"][0]["parameters"]]
+        self.assertEqual(texts[0], "Security finding")
+        self.assertEqual(texts[1], "NOTICE")
+
+    def test_heartbeat(self):
+        fake = FakeLambda()
+        self.run_handler({"heartbeat": True}, fake)
+        self.assertEqual(self.body(fake)["components"][0]["parameters"][0]["text"], "alerts heartbeat")
+
+    def test_failed_send_raises_so_sns_retries(self):
+        for fake in (FakeLambda(status=400), FakeLambda(error=True)):
+            with self.assertRaises(ops.SendFailed):
+                self.run_handler(sns(ALARM), fake)
+
+    def test_unconfigured_recipient_raises_and_sends_nothing(self):
+        fake = FakeLambda()
+        for to in ("", "9330994400"):
+            with self.assertRaises(ops.SendFailed):
+                self.run_handler(sns(ALARM), fake, to=to)
+        self.assertEqual(fake.calls, [])
+
+    def test_phone_never_in_handler_source_logs(self):
+        self.assertNotIn("9330994400", PATH.read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()
