@@ -117,3 +117,5 @@ Audit of all 1,879 tracked files (120 Markdown, 468 scripts, 2 workflows, 16 dep
 - Workflows: only `ci.yml` and `auto-merge.yml`, both required by `check_ci_minimal.cjs`. Kept.
 - Content-hash duplicates are only Android/iOS platform asset slots required by the native projects. Kept. No tracked empty folders.
 - Zero-reference Markdown kept: continuity and rollback records, green-ledger stage-a/b evidence, `tools/cloud-qa/*` backup and recovery runbooks, architecture release notes, `docs/execution/*` registers.
+Live repair test B, 20261219085703.
+Live repair test A, 20261219085703.

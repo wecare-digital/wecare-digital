@@ -30,6 +30,9 @@ if (fs.existsSync(workflowDir)) {
   assert.match(ci, /pull_request:\s*\n\s*branches: \[wecare\.digital\]/);
   assert.match(ci, /permissions:\s*\n\s*contents: read/);
   assert.match(ci, /persist-credentials: false/);
+  assert.match(ci, /test "\$\(git rev-parse HEAD\^2\)" = "\$HEAD_SHA"/);
+  assert.match(ci, /\[ "\$parent" != "\$BASE_SHA" \]/);
+  assert.match(ci, /base moved: /);
   assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA" --plan/);
   assert.match(ci, /python3 scripts\/check_pr_contracts\.py --base "\$BASE_SHA"\s*$/);
   assert.doesNotMatch(ci, /continue-on-error:\s*true|pull_request_target|npm run build|playwright|chromium/i);
