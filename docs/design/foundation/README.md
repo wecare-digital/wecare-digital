@@ -4,6 +4,7 @@
 
 | Document | Purpose |
 | --- | --- |
+| [WS migration acceptance register](../../continuity/WS-MIGRATION-ACCEPTANCE-20261219.md) | Canonical WS design reference and legacy capability parity gates |
 | [tokens/README.md](tokens/README.md) | Colour, type, spacing, radius, shadow, motion, layer and layout values from tokens.css and design-tokens.ts |
 | [component-inventory.md](component-inventory.md) | Version status (V6 to V13), PR tracking, remaining legacy components, gallery consolidation plan |
 | [samples/README.md](samples/README.md) | Original PNGs and SVG archive with provenance |
