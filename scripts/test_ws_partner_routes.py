@@ -21,12 +21,25 @@ class PartnerRoutes(TestCase):
                         cors_response=lambda status, data, origin: (status, data))
         exec(compile(tree, str(source), 'exec'), self.env)
 
-    def get(self, path, tenant='own'):
+    def get(self, path, tenant='own', method='GET'):
         return self.env['handler']({
-            'requestContext': {'http': {'method': 'GET', 'path': path}},
+            'requestContext': {'http': {'method': method, 'path': path}},
             '_auth': {'role': 'Partner', 'attributes': {'custom:partner_waba_id': tenant}},
             'queryStringParameters': {'wabaId': 'other'},
         }, None)
+
+    def test_read_routes_reject_writes(self):
+        for path in ('/partners/me', '/stage/partners/messages/'):
+            for method in ('POST', 'DELETE'):
+                self.assertEqual(self.get(path, method=method)[0], 405)
+        self.db.Table.assert_not_called()
+        self.env['_do_me'].assert_not_called()
+
+    def test_bad_suffix_cannot_fall_through_to_tenant_actions(self):
+        for path in ('/partners/me/extra', '/stage/partners/messages/extra'):
+            for method in ('GET', 'DELETE'):
+                self.assertEqual(self.get(path, method=method)[0], 404)
+        self.db.Table.assert_not_called()
 
     def test_profile(self):
         self.assertEqual(self.get('/partners/me/'), 'profile')
