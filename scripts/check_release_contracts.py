@@ -142,6 +142,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_heartbeat_alarms.py")], cwd=ROOT, check=True)
     print("== test_release_payment_watch.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_payment_watch.py")], cwd=ROOT, check=True)
+    print("== test_auto_merge_repair.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_auto_merge_repair.py")], cwd=ROOT, check=True)
     print("== test_checkout_fixture_payment_sdk.mjs ==", flush=True)
     subprocess.run(["node", str(ROOT / "scripts" / "test_checkout_fixture_payment_sdk.mjs")], cwd=ROOT, check=True)
     print("== test_paid_contact_lock.py ==", flush=True)
