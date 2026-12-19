@@ -1292,8 +1292,8 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         }
 
         .btn-danger {
-          background: #374151;
-          color: white;
+          background: var(--danger-light);
+          color: var(--text);
           border: none;
           padding: 10px 20px;
           border-radius: 8px;
@@ -1301,7 +1301,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         }
 
         .btn-danger:hover:not(:disabled) {
-          background: #1f2937;
+          background: var(--danger-light);
         }
 
         .btn-danger:disabled {
@@ -1408,8 +1408,8 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         }
 
         .btn-remove {
-          background: #374151;
-          color: white;
+          background: var(--danger-light);
+          color: var(--text);
           border: none;
           width: 32px;
           height: 32px;
@@ -1948,8 +1948,8 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
         }
 
         .btn-cancel:hover {
-          background: #374151;
-          color: white;
+          background: var(--danger-light);
+          color: var(--text);
         }
 
         @media (max-width: 768px) {

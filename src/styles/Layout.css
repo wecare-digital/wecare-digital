@@ -1308,7 +1308,7 @@ input, textarea, select {
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.3s;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--ui-light-scrim);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
@@ -1657,8 +1657,8 @@ input, textarea, select {
 
 .floating-message.user .floating-message-content,
 .agent-message.user .agent-message-content {
-  background: var(--text);
-  color: white;
+  background: var(--public-action-secondary-fill);
+  color: var(--text);
 }
 
 .floating-message.assistant .floating-message-content,

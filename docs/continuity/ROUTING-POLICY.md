@@ -25,6 +25,7 @@ Fresh source audit at `eb1cc4d9`: seven current WS routes (Home, Inbox, Collect,
 | Communications management, channels, automation, message search, docs and links | WS management sections | Staff roles, provider-safe fixtures, exact query continuation, approved test recipients |
 | Publishing, platform operations, task and access tools | WS settings/operations sections | Inventory and port each existing function; never silently drop capabilities |
 | Partner My Account | Dedicated tenant-scoped WS route | Deny every staff-wide view to Partner/unknown; positive and negative authorized tests |
+| Full message editor | /ws/inbox?editor=full | Admin/Operator only; explicit recipient selection in existing editor, no fallback from exact CRM links; retain legacy route until verified parity |
 | Design Reference | /ws/design-reference | Reuse one provider-free gallery; explicit staff role guard, noindex, legacy Platform design tab handoff; browser/CSS parity pending |
 | Existing installed app / manifest, notifications, OAuth/deep links and keyboard shortcuts | WS canonical targets | Preserve existing install identity and session behavior; update only after route mapping and positive tests |
 
@@ -43,3 +44,7 @@ The [16-loop execution register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-exe
 4. Verify WWW Home forwarding and canonical short-link behavior with a small smoke check, not a historical URL crawl.
 
 Keep historical audit records as evidence, not instructions to revive old routes.
+
+### Request service candidate (Loop 07)
+
+Canonical WS requests use `/ws/request`; existing `order` deep links retain their current exact-order review behavior. Additional Admin-gated views: `?view=flow-docs`, `?view=shipments`, `?view=whatsapp-logs`. The existing request reply form opens `/ws/collect?view=vault` from WS and retains the legacy destination from the legacy route. Service logs link back to WS Inbox. Legacy service routes remain intact until approved role, provider and record parity checks pass. This source slice does not establish Operator/Viewer service-tool parity or authorize a live send or document mutation.

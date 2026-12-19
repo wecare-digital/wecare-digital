@@ -28,7 +28,7 @@ function readVaultTiming( raw: unknown ): Timing | null {
   return { postReceiptAccessGapSeconds: value.postReceiptAccessGapSeconds };
 }
 
-const VaultDeliveryTiming: React.FC = () => {
+const VaultDeliveryTiming: React.FC<{backHref?: string}> = ({backHref = '/workspace/payments?view=vault'}) => {
   const confirm = useConfirm();
   const [ value, setValue ] = React.useState<Timing>( { ...DEFAULTS } );
   const [ loading, setLoading ] = React.useState( true );
@@ -142,7 +142,7 @@ const VaultDeliveryTiming: React.FC = () => {
           <p>One editable delay, after verified payment and the accepted paid invoice.
             This changes neither payment approval nor the fixed message order.</p>
         </div>
-        <Link href="/workspace/payments?view=vault" className="vdt-back">Back to Vault workbench</Link>
+        <Link href={backHref} className="vdt-back">Back to Vault workbench</Link>
       </header>
       <div className="vdt-summary" aria-label="Payment message timing summary">
         <div><small>Processing → Completed</small><strong>1 second · fixed</strong></div>

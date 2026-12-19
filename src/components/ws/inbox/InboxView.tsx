@@ -604,17 +604,18 @@ const InboxView: React.FC = () => {
         .ib-bubble.in{
           background:var(--surface,#fff); color:var(--text);
           border:1px solid var(--border,#e5e7eb);
-          border-bottom-left-radius:var(--radius-sm,6px);
+          border-end-start-radius:var(--radius-sm,6px);
         }
         .ib-bubble.out{
-          background:#e3f8e7; color:var(--text); border:1px solid var(--border);
-          border-bottom-right-radius:var(--radius-sm,6px);
+          background:var(--public-action-secondary-fill); color:var(--text);
+          border:1px solid var(--border);
+          border-end-end-radius:var(--radius-sm,6px);
         }
-        .ib-bubble.revoked{ color:var(--text-muted); }
+        .ib-bubble.revoked{ border-style:dashed; }
         .ib-body{ overflow-wrap:anywhere; white-space:pre-wrap; }
-        .ib-body-muted{ color:var(--text-muted); font-style:italic; }
-        .ib-bubble.out .ib-body-muted{ color:var(--text-muted); }
-        .ib-revoked{ font-style:italic; }
+        .ib-body-muted{ color:var(--text-muted,#6b7280); font-style:italic; }
+         .ib-bubble.out .ib-body-muted{ color:var(--text-muted); }
+        .ib-revoked{ font-style:italic; color:var(--text-muted); }
         .ib-time{ font-size:12px; color:var(--text-muted); }
 
         .ib-readonly{
@@ -654,16 +655,16 @@ const InboxView: React.FC = () => {
         .ib-composer-send{
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border-radius:var(--radius-full,9999px);
-          background:#e3f8e7; color:var(--text); border:1px solid var(--border); cursor:pointer;
+          border:0; border-radius:var(--radius-full,9999px);
+          background:var(--lime); color:var(--text); cursor:pointer;
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
-          border-radius:var(--radius-full,9999px);
-          background:#e3f8e7; color:var(--text); border:1px solid var(--border); cursor:pointer;
+          border:0; border-radius:var(--radius-full,9999px);
+          background:var(--lime); color:var(--text); cursor:pointer;
         }
-        .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ opacity:0.5; cursor:not-allowed; }
-        .ib-composer-send:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent); outline-offset:2px; }
+        .ib-composer-send:disabled{ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; }
+        .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         /* ======================================================================
          * MOBILE master/detail swap: show the list OR the thread, full-screen.

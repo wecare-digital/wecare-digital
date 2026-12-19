@@ -759,7 +759,7 @@ response = requests.post(
              (scripts/check_design_drift.py RETIRED_COLOURS) and the drift gate rejects it in
              real CSS - an earlier pass used it here and failed the gate. #0a7265 is a
              non-retired WhatsApp header green and reads the same at this size. */
-          .phone-header{background:#0a7265;padding:12px 14px;display:flex;align-items:center;gap:10px}
+          .phone-header{background:var(--public-action-secondary-fill);padding:12px 14px;display:flex;align-items:center;gap:10px}
           /* Avatar reads as a contact photo, not a flat tile the same colour as the header
              behind it. A LIME #d1f470 disc (the site's brand lime, owner choice) holds the
              WECARE.DIGITAL logo mark as the DP - the mark is dark green and reads clearly on
@@ -773,12 +773,12 @@ response = requests.post(
              the 90% box leaves a hair of lime padding around it. */
           .avatar-img{width:90%;height:90%;object-fit:contain;display:block}
           .contact-info{flex:1;display:flex;flex-direction:column}
-          .contact-name{color:#fff;font-size:17px;font-weight:600}
+          .contact-name{color:var(--text);font-size:17px;font-weight:600}
           /* 'online' stays visibly lighter than the name so the hierarchy reads, but the old
              rgba(255,255,255,.7) composited to ~#b8ddd8 on the header and only reached 2.83:1,
              under the 3:1 any-text floor. Raised to alpha .92 so it composites high on the
              darker #0a7265 teal and clears the floor while staying a secondary white. */
-          .contact-status{color:rgba(255,255,255,.92);font-size:13px}
+          .contact-status{color:var(--text-muted);font-size:13px}
           /* A real verified tick, not a blank disc. The empty circle read as a loading
              state; a small check on WhatsApp's brand green is the business-verified badge
              a customer would actually see beside a company name. */
@@ -844,16 +844,15 @@ response = requests.post(
           @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}}
 
           /* Code Box */
-          /* Pure black, not slate. The panel reads as a terminal against the warm
-             chat beige, and the slate #1e293b muddied that contrast. */
-          .code-box{position:relative;width:100%;max-width:none;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.2)}
-          .code-header{display:flex;align-items:center;padding:10px 14px;background:#000}
+          /* Light editor surface with forest ink. */
+          .code-box{position:relative;width:100%;max-width:none;background:var(--bg-hover);border-radius:14px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+          .code-header{display:flex;align-items:center;padding:10px 14px;background:var(--bg-hover)}
           .dots{display:flex;gap:5px}
           .dot-red,.dot-yellow,.dot-green{width:10px;height:10px;border-radius:50%}
           .dot-red{background:#52635a}
           .dot-yellow{background:#febc2e}
           .dot-green{background:#28c840}
-          .file-name{margin-left:auto;font-size:15px;color:#fff}
+          .file-name{margin-left:auto;font-size:15px;color:var(--text)}
           /* pre-wrap rather than pre: at narrower viewports the panel shrinks and
              the longest lines were cut off mid-token behind overflow:auto, with no
              visible scrollbar to reveal them. NOTE: no backticks in comments here -
@@ -866,7 +865,7 @@ response = requests.post(
              "pre" too, and its 768px block widens every pre by 24px. This panel clips
              with overflow:hidden so it was never visibly broken, but it was being
              overdrawn. */
-          .code-body{margin:0;width:auto;padding:15px 16px;border:1.5px solid rgba(255,255,255,.92);border-radius:14px;background:#000;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:14px;line-height:1.6;color:#fff;white-space:pre-wrap;overflow-wrap:break-word}
+          .code-body{margin:0;width:auto;padding:15px 16px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:14px;line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:break-word}
           
           /* Section Header */
           .section-header{text-align:center;margin:0 auto 32px;max-width:700px;padding:0 24px;display:flex;flex-direction:column;align-items:center}
@@ -1005,7 +1004,7 @@ response = requests.post(
              clips the rounded corners. Long code lines scroll inside .code-block rather than
              widening the page - the same containment the Home terminal uses. No normal-zoom
              change. */
-          .api-demo{background:#000;border-radius:14px;overflow:hidden;min-width:0;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+          .api-demo{background:var(--bg-hover);border-radius:14px;overflow:hidden;min-width:0;box-shadow:0 8px 30px rgba(0,0,0,.12)}
           /* Secondary demo action: aligned to the code panel's left edge and deliberately
              lighter than the paid WhatsApp pill. It is transparent at rest; hover/focus
              borrows the active-tab lime so the relationship to the editor is immediate. */
@@ -1026,7 +1025,7 @@ response = requests.post(
              that the code pane's own stroke now provides - the hero solves this the
              same way, with .code-header carrying nothing and .code-body's outline
              doing the work. Two separators stacked read as a seam. */
-          .code-tabs{display:flex;gap:6px;padding:14px 16px;background:#000}
+          .code-tabs{display:flex;gap:6px;padding:14px 16px;background:var(--bg-hover)}
           /* RENAMED .tab -> .pp-tab, for the same reason .pill became .pp-pill.
              Patching individual properties was losing this battle. The bare .tab class
              is declared unscoped in BOTH Pages.css and Layout.css, and eight properties
@@ -1061,10 +1060,10 @@ response = requests.post(
              with centred content, so the box grows without moving the label, and the
              mobile breakpoints below (which raise padding to 14px and 12px) were already
              past 44px and are left untouched. */
-          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s} :global([data-wcs="pages-hilos-index"].pp-tab){display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:#b8b8b8;background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
+          .pp-tab{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:var(--text-muted);background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s} :global([data-wcs="pages-hilos-index"].pp-tab){display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:inherit;color:var(--text-muted);background:transparent;box-shadow:none;cursor:pointer;transition:color .2s,background-color .2s}
           /* Opaque neutral text stays legible on the black editor. Unlike light
              public actions, these tabs own their dark-surface color states. */
-          .pp-tab:hover{color:#fff;background:transparent} :global([data-wcs="pages-hilos-index"].pp-tab:hover){color:#fff;background:transparent}
+          .pp-tab:hover{color:var(--text);background:transparent} :global([data-wcs="pages-hilos-index"].pp-tab:hover){color:var(--text);background:transparent}
           .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
           .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline:3px solid var(--public-brand-lime);outline-offset:2px}
           @media(prefers-reduced-motion:reduce){.pp-tab{transition:none} :global([data-wcs="pages-hilos-index"].pp-tab){transition:none}}
@@ -1075,7 +1074,7 @@ response = requests.post(
              both were already #000 with #fff code, but only the hero looked like an
              editor. Radius matches .api-demo at 14px so the corners coincide and only
              the stroke shows, exactly as the hero pairs .code-body with .code-box. */
-          /* background:#000 and width:auto are the two properties that make this rule
+          /* background:var(--bg-hover) and width:auto are the two properties that make this rule
              actually take effect, and both exist because of a global leak rather than
              for their own sake.
              Pages.css:3228 declares ".code-block, .api-example, pre" with
@@ -1087,7 +1086,7 @@ response = requests.post(
              nothing to outrank it WITH.
              Declared in the base rule, not the breakpoint, so the global's 768px
              boundary cannot slip through the 767px override below. */
-          .code-block{margin:0;width:auto;padding:20px;border:1.5px solid rgba(255,255,255,.92);border-radius:14px;background:#000;font-family:'SF Mono',Monaco,Consolas,monospace;font-size:15px;line-height:1.65;color:#fff;overflow-x:auto;white-space:pre}
+          .code-block{margin:0;width:auto;padding:20px;border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);font-family:'SF Mono',Monaco,Consolas,monospace;font-size:15px;line-height:1.65;color:var(--text);overflow-x:auto;white-space:pre}
           /* Same global, mobile half: it attaches a 24px rgba(30,30,30,.8) gradient as
              a scroll hint that fades in on hover. On a black pane that reads as a dark
              smudge appearing under the cursor, so it is switched off for both panels. */

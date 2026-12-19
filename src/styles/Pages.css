@@ -427,11 +427,11 @@
 }
 
 .status-dot.connected {
-  background: #1a1a1a;
+  background: var(--lime);
 }
 
 .status-dot.disconnected {
-  background: #1a1a1a;
+  background: var(--danger-light); border:1px solid var(--border-dark);
 }
 
 /* Stats Grid - Responsive */
@@ -1935,13 +1935,13 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #1a1a1a;
+  background: var(--lime);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  color: #ffffff;
+  color: var(--text);
   flex-shrink: 0;
 }
 
@@ -3154,8 +3154,8 @@
 .code-block,
 .api-example,
 pre {
-  background: #000;
-  color: #d4d4d4;
+  background: var(--danger-light);
+  color: var(--text);
   border-radius: var(--radius-md);
   padding: 16px;
   overflow-x: auto;
@@ -3178,12 +3178,12 @@ pre code {
 }
 
 /* Syntax highlighting */
-.code-keyword { color: #569cd6; }
-.code-string { color: #b8d7a7; }
-.code-number { color: #b5cea8; }
-.code-comment { color: #6a9955; }
-.code-function { color: #dcdcaa; }
-.code-property { color: #9cdcfe; }
+.code-keyword { color: var(--text); }
+.code-string { color: var(--text); }
+.code-number { color: var(--text); }
+.code-comment { color: var(--text-muted); }
+.code-function { color: var(--text); }
+.code-property { color: var(--text); }
 
 /* Mobile code blocks */
 @media (max-width: 768px) {
@@ -3210,7 +3210,7 @@ pre code {
     top: 0;
     bottom: 0;
     width: 24px;
-    background: linear-gradient(to right, transparent, rgba(30, 30, 30, 0.8));
+    background: linear-gradient(to right, transparent, var(--surface));
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.2s;
@@ -3478,7 +3478,7 @@ pre code {
 }
 
 .hub-card:hover::before {
-  background: #1a1a1a;
+  background: var(--lime);
 }
 
 .hub-card:active {
@@ -4264,8 +4264,8 @@ pre code {
 }
 
 .coming-soon-docs a:hover {
-  background: #000;
-  color: #fff;
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
 @media (max-width: 768px) {
@@ -4349,7 +4349,7 @@ pre code {
   inset-inline-start: 0;
   inset-inline-end: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--ui-light-scrim);
   display: flex;
   align-items: center;
   justify-content: center;

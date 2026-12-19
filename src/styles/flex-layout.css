@@ -116,8 +116,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--text);
-  color: #fff;
+  background: var(--public-action-secondary-fill);
+  color: var(--text);
   padding: 2px 8px;
   border-radius: 6px;
   font-size: 11px;
@@ -214,8 +214,8 @@
 .layout .main-content .provider-badge {
   display: inline-flex;
   align-items: center;
-  background: var(--text);
-  color: #fff;
+  background: var(--public-action-secondary-fill);
+  color: var(--text);
   padding: 4px 12px;
   border-radius: 8px;
   font-size: 11px;

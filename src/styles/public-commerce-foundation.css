@@ -151,8 +151,10 @@
   gap: 16px 32px;
 }
 :root:has([data-public-auth-button-theme="active"]) .co-mark-paid {
-  background: var(--public-brand-green);
+  background: var(--public-action-secondary-fill);
   border-radius: var(--public-hover-radius);
+
+  color: var(--text);
 }
 :root:has([data-public-auth-button-theme="active"]) :is(.co-mark-failed,.co-mark-unavailable) {
   background: var(--public-lime-tint);
@@ -955,7 +957,7 @@
 }
 /* Custom Checkout modal (src/lib/razorpayCustomCheckout.tsx). Merchant-controlled surface: every
    value is a shared token, so the modal reads as the homepage card, not a separate skin. */
-.wc-custom-checkout{position:fixed;inset:0;z-index:var(--z-overlay-popover);display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:rgba(0,0,0,.45);font-family:var(--font-sans)}
+.wc-custom-checkout{position:fixed;inset:0;z-index:var(--z-overlay-popover);display:flex;align-items:center;justify-content:center;padding:var(--space-4);background: var(--ui-light-scrim);font-family:var(--font-sans)}
 .wc-custom-checkout__dialog{inline-size:100%;max-inline-size:420px;max-block-size:90vh;overflow-y:auto;background:var(--public-card-surface);color:var(--public-text);border:1px solid var(--public-card-hairline);border-radius:var(--public-card-radius);box-shadow:var(--shadow-xl)}
 .wc-custom-checkout__header{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4) var(--space-5);border-block-end:1px solid var(--public-card-hairline)}
 .wc-custom-checkout__heading{flex:1;min-inline-size:0}

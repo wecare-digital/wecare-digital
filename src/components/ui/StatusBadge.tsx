@@ -7,7 +7,7 @@ const paint: Record<StatusTone, {background: string; color: string}> = {
   pending: {background:'var(--status-pending-bg)',color:'var(--status-pending-fg)'},
   info: {background:'var(--status-sent-bg)',color:'var(--status-sent-fg)'},
   failed: {background:'var(--status-failed-bg)',color:'var(--status-failed-fg)'},
-  critical: {background:'var(--danger)',color:'var(--bg)'},
+  critical: {background:'var(--danger-light)',color:'var(--danger)'},
 };
 export interface StatusBadgeProps {
   children: React.ReactNode;

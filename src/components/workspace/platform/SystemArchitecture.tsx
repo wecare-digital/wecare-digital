@@ -705,8 +705,8 @@ const SystemArchitecturePage: React.FC<PageProps> = ( { signOut, user, embedded 
     <div style={ { display: 'flex', flexDirection: 'column', gap: 20 } }>
       <div style={ card() }>
         <h3 style={ sectionTitle }>Full System Architecture</h3>
-        <div style={ { background: '#000', borderRadius: C.radiusSm, padding: 20, overflowX: 'auto' } }>
-          <pre style={ { color: '#e2e8f0', fontSize: 'var(--text-xs)', lineHeight: 1.6, fontFamily: 'monospace', margin: 0, whiteSpace: 'pre' } }>{ `
+        <div style={ { background: 'var(--bg-hover)', border: '1px solid var(--border)', borderRadius: C.radiusSm, padding: 20, overflowX: 'auto' } }>
+          <pre style={ { color: 'var(--text)', fontSize: 'var(--text-xs)', lineHeight: 1.6, fontFamily: 'monospace', margin: 0, whiteSpace: 'pre' } }>{ `
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
 │                              WECARE.DIGITAL ARCHITECTURE                            │
 ├─────────────────────────────────────────────────────────────────────────────────────┤

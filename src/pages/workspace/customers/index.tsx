@@ -1708,7 +1708,7 @@ const Customers: React.FC<PageProps> = () => {
                     <div style={{ display: 'flex', gap: 6, overflowX: 'auto', flexWrap: 'nowrap', paddingBottom: 4 }}>
                       {detailContact.phoneVerifiedAt && <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--accent)', background: 'var(--lime)', whiteSpace: 'nowrap' }}>✓ WhatsApp verified</span>}
                       {detailContact.emailVerifiedAt && <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--accent)', background: 'var(--lime)', whiteSpace: 'nowrap' }}>✓ Email verified</span>}
-                      {detailContact.blogSubscribedAt && <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: '#fff', background: 'var(--accent)', whiteSpace: 'nowrap' }}>Blog Subscriber</span>}
+                      {detailContact.blogSubscribedAt && <span style={{ flex: '0 0 auto', padding: '2px 8px', borderRadius: 10, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text)', background: 'var(--public-action-secondary-fill)', whiteSpace: 'nowrap' }}>Blog Subscriber</span>}
                     </div>
                   </div>
                 )}

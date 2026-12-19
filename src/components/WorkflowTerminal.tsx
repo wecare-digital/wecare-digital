@@ -838,7 +838,7 @@ const WorkflowTerminal: React.FC = () => {
           position:absolute;top:0;right:0;z-index:3;height:47px;width:52px;box-sizing:border-box;
           display:inline-flex;align-items:center;justify-content:center;
           padding:0;margin:0;border:0;background:transparent;
-          color:#f0a818;font-size:15px;
+          color:var(--text);font-size:15px;
           cursor:pointer;
           border-top-right-radius:14px;
           box-shadow:inset 0 -2px 0 transparent;
@@ -847,7 +847,7 @@ const WorkflowTerminal: React.FC = () => {
           position:absolute;top:0;right:0;z-index:3;height:47px;width:52px;box-sizing:border-box;
           display:inline-flex;align-items:center;justify-content:center;
           padding:0;margin:0;border:0;background:transparent;
-          color:#f0a818;font-size:15px;
+          color:var(--text);font-size:15px;
           cursor:pointer;
           border-top-right-radius:14px;
           box-shadow:inset 0 -2px 0 transparent;
@@ -861,11 +861,11 @@ const WorkflowTerminal: React.FC = () => {
           --wc-action-ink:currentColor;
           --wc-action-hover:transparent;
           background:transparent!important;
-          color:#f0a818!important;
+          color:var(--text)!important;
         }
         :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"].is-paused){color:#3da35a!important}
-        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:#d1f470!important}
-        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:#d1f470!important}
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){color:var(--text)!important}
+        :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:var(--text)!important}
         @media(forced-colors:active){
           :global([data-wcs="components-workflowterminal"].wt-play[data-wc-action="icon"]:focus-visible){outline-color:Highlight!important}
         }
@@ -875,15 +875,15 @@ const WorkflowTerminal: React.FC = () => {
            dedicated second row. */
         .wt-play:focus-visible{
           background:transparent;
-          color:#d1f470;
+          color:var(--text);
           box-shadow:inset 0 -2px 0 #d1f470;
         } :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
           background:transparent;
-          color:#d1f470;
+          color:var(--text);
           box-shadow:inset 0 -2px 0 #d1f470;
         }
         .wt-play.is-paused{color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)} :global([data-wcs="components-workflowterminal"].wt-play.is-paused){color:#3da35a;box-shadow:inset 0 -2px 0 rgba(209,244,112,.72)}
-        .wt-play.is-paused:focus-visible{color:#d1f470} :global([data-wcs="components-workflowterminal"].wt-play.is-paused:focus-visible){color:#d1f470}
+        .wt-play.is-paused:focus-visible{color:var(--text)} :global([data-wcs="components-workflowterminal"].wt-play.is-paused:focus-visible){color:var(--text)}
         /* A real focus ring. The bar is dark, so the lime the rest of the site uses for focus
            reads clearly against it. */
         .wt-play:focus-visible{outline:2px solid #d1f470;outline-offset:-2px} :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){outline:2px solid #d1f470;outline-offset:-2px}
@@ -898,13 +898,12 @@ const WorkflowTerminal: React.FC = () => {
         .wt-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 
-        /* #000 with the 1.5px white stroke: the documented editor-pane treatment the
-           two existing code panels already use, rather than the mock's #17191c and a
-           grey border. radius 14px matches them too. */
+        /* Owner-approved light editor surface; historical dark-panel contrast notes below
+           describe superseded styling, not the current light palette. */
         /* Keep the terminal inside its parent at narrow widths and zoom. */
         .wt-window{
           width:100%;min-width:0;height:650px;display:flex;flex-direction:column;overflow:hidden;
-          background:#000;border:1.5px solid rgba(255,255,255,.92);border-radius:14px;
+          background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
           box-shadow:0 30px 80px rgba(0,0,0,.08),0 5px 18px rgba(0,0,0,.04);
           font-family:'SF Mono',Monaco,Consolas,monospace;
         }
@@ -917,7 +916,7 @@ const WorkflowTerminal: React.FC = () => {
            RIGHT PADDING RESERVES THE PAUSE BUTTON'S FOOTPRINT. .wt-play is absolutely
            positioned, so it is out of flow and would sit on top of .wt-bar-state - 64px is the
            button's own width plus a gap, so the status dot ends before the control begins. */
-        .wt-bar{height:47px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 64px 0 15px;background:#3b271a;border-bottom:1px solid rgba(209,244,112,.30)}
+        .wt-bar{height:47px;flex-shrink:0;display:flex;align-items:center;gap:8px;padding:0 64px 0 15px;background:var(--public-action-secondary-fill);border-bottom:1px solid rgba(209,244,112,.30)}
         .wt-light{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
         /* THREE COLOURS, measured on this bar (#3b271a): amber 6.92:1, purple 2.99:1,
            green 4.42:1. Purple is below 3:1 and that is accepted here deliberately - this whole
@@ -933,8 +932,8 @@ const WorkflowTerminal: React.FC = () => {
            loudest glyphs. .88/.86 on #000 clear AA comfortably (~18:1 / ~17:1). */
         /* min-width/overflow/ellipsis: when the bar has no room, which only happens at 200% zoom
            on a phone, the title truncates with an ellipsis instead of being cut mid-letter. */
-        .wt-bar-title{margin-left:8px;color:rgba(255,255,255,.88);font-size:15px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.86);font-size:15px;white-space:nowrap}
+        .wt-bar-title{margin-left:8px;color:var(--text-muted);font-size:15px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+        .wt-bar-state{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--text-muted);font-size:15px;white-space:nowrap}
         /* GREEN status dot. #3da35a is the third light's own value, so no new colour
            enters, and green for a live status is the one hue here that already means
            "healthy/running". Measured on this bar's #3b271a: 4.42:1, well clear of 3:1 on a
@@ -961,11 +960,11 @@ const WorkflowTerminal: React.FC = () => {
            .kiro/steering/00-common.md which favours clamp() over fixed sizes. */
         .wt-request{
           margin-bottom:28px;display:flex;align-items:baseline;gap:10px;
-          min-width:0;white-space:normal;overflow-wrap:anywhere;color:#fff;
+          min-width:0;white-space:normal;overflow-wrap:anywhere;color:var(--text);
           font-size:clamp(16px,1.1vw + 14px,18px);line-height:1.7;
         }
         .wt-request span:last-child{min-width:0}
-        .wt-caret{flex:0 0 auto;color:#d1f470}
+        .wt-caret{flex:0 0 auto;color:var(--text)}
 
         /* Each step fades up as it arrives. The connector is a ::before rule so it
            cannot be knocked out of alignment by content height.
@@ -977,7 +976,7 @@ const WorkflowTerminal: React.FC = () => {
         .wt-step.is-last::before{display:none}
         @keyframes wt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
-        .wt-dot{position:absolute;left:0;top:4px;width:12px;height:12px;z-index:2;border-radius:50%;border:2px solid rgba(255,255,255,.34);background:#000}
+        .wt-dot{position:absolute;left:0;top:4px;width:12px;height:12px;z-index:2;border-radius:50%;border:2px solid var(--border-dark);background:var(--surface)}
 
         /* ONE HUE PER SERVICE, and this is a system rather than decoration. Each step IS a named
            service, so a hue that identifies the service is the same use the rotating hero pill
@@ -1008,29 +1007,29 @@ const WorkflowTerminal: React.FC = () => {
            --dot   the solid hue, derived from --rgb.
            --ink   the same hue LIFTED until it is legible as text. Defaults to --dot and is
                    overridden only for blue and purple, the two hues below the 4.5:1 text floor. */
-        .wt-step{--rgb:209,244,112;--dot:rgb(var(--rgb));--ink:var(--dot)}
+        .wt-step{--rgb:209,244,112;--dot:rgb(var(--rgb));--ink:var(--text)}
         /* --ink EXISTS BECAUSE BLUE AND PURPLE ARE NOT LEGIBLE AS TEXT ON #000 at full chroma.
            The lift is the smallest that clears 4.5:1:
              blue    #2563eb -> #3d74ed   4.51:1
              purple  #9849e8 -> #9f56ea   4.56:1
            amber, lime and green already clear it, so they keep --ink = --dot. */
-        .wt-step:nth-child(1){--rgb:37,99,235;--ink:#3d74ed}
-        .wt-step:nth-child(2){--rgb:152,73,232;--ink:#9f56ea}
+        .wt-step:nth-child(1){--rgb:37,99,235;--ink:var(--text)}
+        .wt-step:nth-child(2){--rgb:152,73,232;--ink:var(--text)}
         .wt-step:nth-child(3){--rgb:240,168,24}
         .wt-step:nth-child(4){--rgb:209,244,112}
         .wt-step:nth-child(5){--rgb:61,163,90}
-        .wt-step:nth-child(6){--rgb:37,99,235;--ink:#3d74ed}
+        .wt-step:nth-child(6){--rgb:37,99,235;--ink:var(--text)}
         .wt-step:nth-child(7){--rgb:240,168,24}
-        .wt-step:nth-child(8){--rgb:152,73,232;--ink:#9f56ea}
+        .wt-step:nth-child(8){--rgb:152,73,232;--ink:var(--text)}
         .wt-step:nth-child(9){--rgb:61,163,90}
         .wt-step:nth-child(10){--rgb:209,244,112}
         .wt-step:nth-child(11){--rgb:240,168,24}
-        .wt-step:nth-child(12){--rgb:37,99,235;--ink:#3d74ed}
-        .wt-step:nth-child(13){--rgb:152,73,232;--ink:#9f56ea}
+        .wt-step:nth-child(12){--rgb:37,99,235;--ink:var(--text)}
+        .wt-step:nth-child(13){--rgb:152,73,232;--ink:var(--text)}
         .wt-step:nth-child(14){--rgb:209,244,112}
         .wt-step:nth-child(15){--rgb:240,168,24}
-        .wt-step:nth-child(16){--rgb:37,99,235;--ink:#3d74ed}
-        .wt-step:nth-child(17){--rgb:152,73,232;--ink:#9f56ea}
+        .wt-step:nth-child(16){--rgb:37,99,235;--ink:var(--text)}
+        .wt-step:nth-child(17){--rgb:152,73,232;--ink:var(--text)}
         .wt-step:nth-child(18){--rgb:209,244,112}
         .wt-step:nth-child(19){--rgb:61,163,90}
         .wt-step:nth-child(20){--rgb:240,168,24}
@@ -1043,8 +1042,8 @@ const WorkflowTerminal: React.FC = () => {
         .wt-wrap.is-playing .wt-step.is-done .wt-code{opacity:.90}
         .wt-step.is-pending .wt-code{opacity:.82}
         .wt-step.is-pending .wt-dot{border-color:var(--dot);opacity:.65}
-        .wt-step.is-running .wt-ai-text{color:#d1f470}
-        .wt-step.is-running .wt-call-text{color:#fff}
+        .wt-step.is-running .wt-ai-text{color:var(--text)}
+        .wt-step.is-running .wt-call-text{color:var(--text)}
         @keyframes wt-pulse{0%,100%{opacity:.5;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
 
         /* Wrap statements with hanging indents rather than clipping them. */
@@ -1058,41 +1057,41 @@ const WorkflowTerminal: React.FC = () => {
            under the call (see the media block). 16px matches the request line's floor. */
         .wt-call{justify-content:space-between;flex-wrap:wrap;gap:4px 16px}
         .wt-call-main{display:flex;align-items:baseline;gap:9px;min-width:0;max-width:100%;flex:1 1 160px}
-        .wt-prompt{flex:0 0 auto;color:rgba(255,255,255,.70)}
-        .wt-call-text{color:#fff;font-size:16px}
+        .wt-prompt{flex:0 0 auto;color:var(--text-muted)}
+        .wt-call-text{color:var(--text);font-size:16px}
         /* The cumulative elapsed clock. Muted but readable at .70 (~8:1 on #000), right of the call. */
-        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:rgba(255,255,255,.70);font-size:16px}
+        .wt-time{flex:0 0 auto;margin-left:auto;white-space:nowrap;color:var(--text-muted);font-size:16px}
         /* THE RETURN VALUE. Readable white at .82 (~16:1 on #000) - this is body content, the
            result of the call, so it clears AA comfortably. The "->" glyph takes the step hue. */
         .wt-return .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
-        .wt-return .wt-line-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-return .wt-line-text{color:var(--text-muted);font-size:15px}
         /* THE NOTE / COMMENT. Muted on purpose - it is the aside, not the event - but still at
            .70 (~8:1 on #000), well clear of AA, so it is legible rather than a bare pass. The
            "#" prefix glyph was raised from .52 (nearly invisible) to .62 (~10:1 on #000) so the
            structural mark reads - still a touch dimmer than its own .70 note text, keeping the
            glyph-below-text hierarchy, by OPACITY ONLY (no new colour). */
-        .wt-note .wt-glyph{flex:0 0 auto;color:rgba(255,255,255,.62)}
-        .wt-note .wt-line-text{color:rgba(255,255,255,.70);font-size:14.5px}
+        .wt-note .wt-glyph{flex:0 0 auto;color:var(--text-muted)}
+        .wt-note .wt-line-text{color:var(--text-muted);font-size:14.5px}
         /* THE SUBSTEP (step 13, ai, compose). Muted-ish white .72 (~8.6:1 on #000), the ">"
            glyph in the step hue so it reads as nested under the call. */
         .wt-sub .wt-glyph{flex:0 0 auto;color:var(--ink);font-weight:600}
-        .wt-sub .wt-line-text{color:rgba(255,255,255,.72);font-size:14.5px}
+        .wt-sub .wt-line-text{color:var(--text-muted);font-size:14.5px}
         /* THE ERROR (step 17, queue, only). Red #dc2626 (4.35:1 on #000) - it is a transient failure
            that the next line recovers, so it reads as a logged error, not an alarm. The error
            TEXT is kept readable by pairing the red glyph with brighter white text. */
         .wt-error .wt-glyph{flex:0 0 auto;color:#374151;font-weight:700}
-        .wt-error .wt-line-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-error .wt-line-text{color:var(--text-muted);font-size:15px}
         /* THE INLINE AI DECISION. The "ai >" tag is the one place lime is spent in the panel
            body as a thread marker; the decision TEXT stays white at .82 (~16:1 on #000) so it
            reads as a legible sentence rather than an accent. */
         .wt-ai{align-items:baseline}
-        .wt-ai-tag{flex:0 0 auto;color:#d1f470;font-size:14px;font-weight:600;letter-spacing:.04em}
-        .wt-ai-text{color:rgba(255,255,255,.82);font-size:15px}
+        .wt-ai-tag{flex:0 0 auto;color:var(--text);font-size:14px;font-weight:600;letter-spacing:.04em}
+        .wt-ai-text{color:var(--text-muted);font-size:15px}
         /* THE VERIFICATION ROLLUP (step 21, platform). Lime ticks before each verified service, wrapping
            inline. The item text is readable white at .82; the tick is lime. */
         .wt-rollup{flex-wrap:wrap;white-space:normal;gap:5px 14px}
-        .wt-rollup-item{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere;color:rgba(255,255,255,.82);font-size:14.5px}
-        .wt-rollup-tick{color:#d1f470;font-weight:700;margin-right:5px}
+        .wt-rollup-item{display:inline;min-width:0;max-width:100%;overflow-wrap:anywhere;color:var(--text-muted);font-size:14.5px}
+        .wt-rollup-tick{color:var(--text);font-weight:700;margin-right:5px}
 
         /* CONCURRENCY, SHOWN AS COLUMNS. The five channel lanes read as simultaneous tracks, so
            the arrangement is set INTENTIONALLY per breakpoint rather than left to auto-fit. An
@@ -1110,7 +1109,7 @@ const WorkflowTerminal: React.FC = () => {
            whole-page horizontal scroll. white-space is reset to normal so the lane details can
            wrap inside their cells rather than forcing the grid wide. */
         .wt-lanes{margin:2px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:8px;white-space:normal}
-        .wt-lane{min-width:0;padding:9px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(209,244,112,.22);border-radius:6px;display:flex;flex-direction:column;gap:3px}
+        .wt-lane{min-width:0;padding:9px 10px;background:var(--bg-hover);border:1px solid rgba(209,244,112,.22);border-radius:6px;display:flex;flex-direction:column;gap:3px}
         /* A short lime rule at the top of each lane, so the five read as parallel tracks
            starting together rather than as five unrelated cards. */
         .wt-lane-bar{display:block;width:22px;height:2px;border-radius:2px;background:#d1f470;margin-bottom:3px}
@@ -1124,12 +1123,12 @@ const WorkflowTerminal: React.FC = () => {
            fill, so "not selected" reads as off/muted without introducing a new colour. */
         .wt-lane-dot{width:7px;height:7px;flex:0 0 auto;border-radius:50%}
         .wt-lane-dot.is-on{background:#3da35a}
-        .wt-lane-dot.is-off{background:transparent;border:1px solid rgba(255,255,255,.30)}
+        .wt-lane-dot.is-off{background:transparent;border:1px solid var(--border-dark)}
         /* Lane name solid white; lane detail a muted white .74 (~9:1 on #000) BELOW the name so
            the label and its sub-line keep a clear hierarchy rather than both reading as plain
            white. The voice detail now reads "skipped · not eligible". No new hex. */
-        .wt-lane-name{color:#fff;font-size:15.5px;font-weight:600}
-        .wt-lane-detail{color:rgba(255,255,255,.74);font-size:14.5px;line-height:1.45}
+        .wt-lane-name{color:var(--text);font-size:15.5px;font-weight:600}
+        .wt-lane-detail{color:var(--text-muted);font-size:14.5px;line-height:1.45}
 
         /* THE FOOTER - the ONLY count, and it is live. Running shows the lime dot + "running"
            on the left and the live "N / 21" counter on the right. It matches the call and time
@@ -1140,15 +1139,15 @@ const WorkflowTerminal: React.FC = () => {
            color raised to .86 by OPACITY ONLY so the footer reads as deliberate chrome rather
            than near-invisible grey - still a muted white BELOW the solid-#fff step content.
            .86 on #000 is ~17:1, well past AA. */
-        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;gap:12px;background:#000;border-top:1px solid rgba(209,244,112,.30);color:rgba(255,255,255,.86);font-size:16px}
+        .wt-foot{flex:0 0 auto;min-height:50px;padding:9px 24px;display:flex;align-items:center;gap:12px;background:var(--surface);border-top:1px solid rgba(209,244,112,.30);color:var(--text-muted);font-size:16px}
         .wt-foot-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-        .wt-foot-tick{color:#d1f470;font-weight:700}
+        .wt-foot-tick{color:var(--text);font-weight:700}
         /* The running dot STAYS LIME, deliberately: it reports live state on the BLACK footer,
            the same claim the lime step dots make inside the panel, so recolouring it would make
            the footer and the steps stop agreeing. Lime on #000 is 11.90:1 here. */
         .wt-foot-dot{width:5px;height:5px;border-radius:50%;background:#d1f470}
         .wt-foot-right{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
-        .wt-foot-progress{flex:1 1 24px;min-width:0;height:5px;background:rgba(255,255,255,.22);border-radius:999px;overflow:hidden}
+        .wt-foot-progress{flex:1 1 24px;min-width:0;height:5px;background:var(--border);border-radius:999px;overflow:hidden}
         .wt-foot-fill{display:block;height:100%;background:#d1f470;border-radius:999px}
 
         @media(max-width:767px){
@@ -1213,13 +1212,13 @@ const WorkflowTerminal: React.FC = () => {
           }
           .wt-play:focus-visible{
             background:transparent;
-            color:#d1f470;
+            color:var(--text);
             outline:2px solid #d1f470;
             outline-offset:-2px;
             box-shadow:inset 0 -2px 0 #d1f470;
           } :global([data-wcs="components-workflowterminal"].wt-play:focus-visible){
             background:transparent;
-            color:#d1f470;
+            color:var(--text);
             outline:2px solid #d1f470;
             outline-offset:-2px;
             box-shadow:inset 0 -2px 0 #d1f470;

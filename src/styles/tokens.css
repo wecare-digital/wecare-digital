@@ -39,6 +39,9 @@
   --surface: #ffffff;
   --surface-hover: var(--public-hover-surface);
 
+  /* Light modal/drawer scrim: keep underlying content visually separated without dark paint. */
+  --ui-light-scrim: rgba(255, 255, 255, 0.84);
+
   /* Text */
   --text: #1a3a2a;
   --text-secondary: #52635a;

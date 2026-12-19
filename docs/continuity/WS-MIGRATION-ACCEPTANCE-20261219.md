@@ -70,6 +70,12 @@ Fresh baseline: `dab7540bce024c4c5989ea78fc93c3ab8cf97829` (PR #3731, current de
 
 No loop has full production certification. The register distinguishes source/CI evidence from live acceptance. Do not reclassify a blocked loop based on a merge alone.
 
+### Loop 07 and 08 independent source candidates (19 December 2026)
+
+- PR #3744: Admin-gated WS Request views reuse customer flow document review, shipment tracking and WhatsApp service logs. Existing exact order query behavior and legacy routes retained; request composer links to native WS Vault. Focused contract: 26 assertions; scoped lint zero errors (one existing advisory warning). Full CI, deployment, role and service fixture acceptance pending.
+- Loop 08 candidate: Admin-only platform diagnostics in `/ws/settings?view=architecture|lambda-inventory|code-repo`. Existing component behavior and verification preserved; Lambda inventory category filters now tonal lime with forest text. Focused contract: 26 assertions; scoped lint zero errors. CORS, WA Graph, automation, publishing, access and task migration remain pending, as do authenticated parity and deployment. No infrastructure changes.
+- Keep legacy routes and release gates intact. None of these source candidates certifies a complete loop.
+
 ## Acceptance status
 
 - Source inventory: complete for committed legacy page files at baseline, not an exhaustive runtime caller or backend authorization audit.
@@ -83,3 +89,15 @@ See [routing policy](ROUTING-POLICY.md) and [design foundation](../design/founda
 ### Loop 03–04 source slice (19 December 2026)
 
 Fresh audit base `6adfbc592c0c17281a4da5f6d06b84a9e88abfcd`; rebased candidate onto `e51eb86478f95df6d7d91c77a23f3e371cdcfe67` after confirming all edited existing blobs unchanged. Customer direct lookups previously consumed the requested ID before the server response and could reopen an older record after navigation; the nullable lookup silently hid denial/not-found/network errors. Candidate uses a structured existing GET, exact identity check, lookup generation fence, and explicit retry. The Customer action now targets WS Inbox by encoded contact ID; exact history is requested independently of recent activity and filtered to the selected contact even in compatibility mode. The reciprocal Customers link uses the same ID contract. Draft and metadata are keyed to selection; direct replies remain WhatsApp-only and require matching history, no new provider endpoint or write action. Global legacy record links, channel management and other legacy routes remain until runtime parity. Focused provider-free contract passed 80 exact identity/path/race assertions and 15 source assertions; authenticated fixture and exact release acceptance remain pending.
+
+### Light surfaces and next commerce gate (19 December 2026)
+
+PR #3737 merged at `a7e7376aa496d4a3c216e789d3673c6a0ed78ab1` after passing its exact-head CI. Production/authenticated acceptance remains outstanding. PR #3739 (light Inbox and full editor) initially failed typecheck on repeated equal literal comparisons; corrected palette roles and queued fresh CI. Broader source audit and light UI remediation: [light-surface audit](../design/foundation/light-surface-audit-20261219.md). Retain semantic tokens, provider data and legacy routes. Loop 05 gap: WS Commerce reuses Orders and read-only PriceCatalogPanel; legacy Catalog has native ProductsTable editing, variants, inventory/publishing and server-owned price validation. Migrate the existing editor under role-appropriate WS access, preserving read-only pricing and all provider/price authority. No complete loop is certified by this note.
+
+### Loop 06 and production light-surface sample (19 December 2026)
+
+Verified Amplify job 1722 SUCCEED, revision `ce69b66150a27512ea8dd909661c0a7c7c0b0d15` (PR #3739); jobs 1720 and 1721 also SUCCEED (#3737 and #3742). PR #3741 merged into this revision. AutoBuild is enabled. Public browser sampled 13 routes, 8251 visible-sized elements, zero flagged large dark computed backgrounds (width ≥40, height ≥20, area >4800 CSS pixels, RGB luma <105, nontransparent). Routes: /, /shop/, /hilos/, /contact/, /privacy/, /checkout/, /blog/, /atmos/nano-climate/, /elsewhere/visa/, /dastavez/drafting/, /aastha/vidhi/, /niji-setu/parichay/, /bharat-search/indices/. This is not a full visual/accessibility audit; images, gradients, overlays, alternate states and authenticated routes remain unverified.
+
+Loop 06 candidate: existing read-only invoice records (including search and delivery evidence) and message framework (Collect/Vault/Contribute) embedded in native WS Collect. GST export is restricted to Admin, consistent with the existing server handler; timing settings additionally restricted to Admin until the existing write-role matrix is verified. Existing payment/Vault workflows and APIs unchanged. Canonical routes: /ws/collect?view=records&search=..., ?view=framework&section=vault|collect|contribute, ?view=gst, ?view=timing. Fixed-item payment and contribution workflows, exact provider-backed payment/Vault parity, legacy query callers and Operator timing scope remain open. All legacy routes remain in place. No financial transaction, outbound communication, GST export, setting change or customer record access performed.
+
+Initial Loop 06 CI (50503320705) passed TypeScript but failed ESLint on React Compiler preservation of the preview callback memoization. Explicit setter dependencies fixed the rule; scoped ESLint rerun: zero errors, one existing image warning; route/role contract rerun: 111 assertions passed. Fresh full CI required before merge.
