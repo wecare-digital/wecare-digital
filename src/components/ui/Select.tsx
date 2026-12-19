@@ -269,6 +269,13 @@ const Select: React.FC<SelectProps> = ( {
             // Search must never submit its enclosing form.
             event.preventDefault();
             if ( enabled.includes( activeIndex ) ) commit( flat[ activeIndex ].value );
+        } else if ( event.key === 'Escape' ) {
+            // Same as the trigger: the picker owns this Escape. Stopping it here keeps it from
+            // reaching document/window page shortcuts or closing an enclosing dialog.
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen( false );
+            triggerRef.current?.focus();
         }
     };
 
