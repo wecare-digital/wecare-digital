@@ -13,16 +13,19 @@ const marker = '[data-public-auth-button-theme="active"]';
 const scenarios = [
   ['/', '.home-close-cta'],
   ['/auth/', '.phone-control'],
-  ['/checkout/?test=WCTEST2R26', '.cart-row'],
-  ['/checkout/?contribute=1', '.cart-row'],
-  ['/checkout/status/', '.co-card'],
-  ['/orders/', '.phone-control'], // guest Orders must hand off to Auth
+  // Signed-out Checkout hands off to Auth since #3071 (8dc3ca4a2); a bare status URL
+  // returns to Checkout recovery since #3592 (85d189746). Basket and status layout are
+  // covered with synthetic sessions by verify_checkout_fixture / verify_public_task_containers.
+  ['/checkout/?test=WCTEST2R26', '.phone-control', '/checkout/'],
+  ['/checkout/?contribute=1', '.phone-control', '/checkout/'],
+  ['/checkout/status/', '.phone-control', '/checkout/'],
+  ['/orders/', '.phone-control', '/orders/'], // guest Orders must hand off to Auth
 ];
 const failures = [];
 try {
   for (const width of [1440, 768, 390, 280, 160]) {
-    for (const [path, selector] of scenarios) {
-      const context = await browser.newContext({viewport: {width, height: 900}, reducedMotion: 'reduce', serviceWorkers: 'block'});
+    for (const [path, selector, authReturn] of scenarios) {
+      const context = await browser.newContext({viewport: {width, height: 900}, reducedMotion: 'reduce', serviceWorkers: 'block', ignoreHTTPSErrors: origin.hostname === '127.0.0.1'});
       await context.route('**/*', route => {
         const r = route.request();
         if (r.method() !== 'GET' || new URL(r.url()).origin !== origin.origin || r.resourceType() === 'font') return route.abort();
@@ -35,37 +38,31 @@ try {
         await page.locator(selector).first().waitFor({state:'visible'});
         assert.equal(await page.locator(marker).count(), path === '/' ? 0 : 1, path + ' marker');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2), path + ' document overflow');
-        if (path === '/orders/') {
+        if (authReturn) {
           const url = new URL(page.url());
           assert.equal(url.pathname.replace(/\/$/, ''), '/auth');
-          assert.equal(url.searchParams.get('return'), '/orders/');
+          assert.equal(url.searchParams.get('return'), authReturn);
         }
-        if (path === '/auth/' || path === '/orders/') {
+        if (path === '/auth/' || authReturn) {
+          // Since #3355 (67990b8ef) the connected field wrapper owns the tonal surface and the
+          // focus perimeter; the phone control inside it stays transparent and borderless.
           const field = page.locator('.phone-control > input');
+          const wrapper = page.locator('[data-public-integrated-field]:has(> .phone-control)');
           await field.blur();
-          assert.equal(await page.locator('.phone-control').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 249, 224)', 'Task field surface');
+          assert.equal(await wrapper.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(243, 249, 224)', 'Task field surface');
+          assert.equal(await page.locator('.phone-control').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', 'Phone control does not repaint the field');
           await field.focus();
-          await page.waitForFunction(()=>getComputedStyle(document.querySelector('.phone-control')).borderBottomColor==='rgb(209, 244, 112)');
-          const style = await page.locator('.phone-control').evaluate(el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle,border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};});
+          await page.waitForFunction(()=>{const s=getComputedStyle(document.querySelector('[data-public-integrated-field]:has(> .phone-control)'));return s.backgroundColor==='rgb(235, 245, 210)'&&s.outlineStyle==='solid';});
+          const read = el => {const s=getComputedStyle(el);return {radius:s.borderRadius,shadow:s.boxShadow,outline:[s.outlineStyle,s.outlineWidth,s.outlineColor].join(' '),border:[s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth],background:s.backgroundColor};};
+          const style = await wrapper.evaluate(read);
           assert.equal(style.radius, '13px');
           assert.equal(style.shadow, 'none');
-          assert.equal(style.outline, 'solid');
-          assert.deepEqual(style.border, ['2px','2px','2px','2px']);
+          assert.equal(style.outline, 'solid 2px rgb(209, 244, 112)', 'Focused field perimeter');
           assert.equal(style.background,'rgb(235, 245, 210)');
+          const control = await page.locator('.phone-control').evaluate(read);
+          assert.deepEqual(control.border, ['0px','0px','0px','0px'], 'No second box inside the connected field');
+          assert.equal(control.background, 'rgba(0, 0, 0, 0)');
           assert.equal(await page.locator('.country-trigger').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-        }
-        if (path.includes('test=')) {
-          const rows = await page.locator('.cart-row').evaluateAll(els => els.every(el => {
-            const a = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect();
-            return a.left >= b.left - 2 && a.right <= b.right + 2;
-          }));
-          assert.ok(rows);
-        }
-        if (path === '/checkout/status/') {
-          const card = await page.locator('.co-card').evaluate(el => {const s=getComputedStyle(el),p=el.parentElement,ps=getComputedStyle(p);return {shadow:s.boxShadow,radius:s.borderRadius,background:s.backgroundColor,border:s.borderTopWidth,padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft],width:el.getBoundingClientRect().width,available:p.clientWidth-parseFloat(ps.paddingLeft)-parseFloat(ps.paddingRight)};});
-          assert.deepEqual([card.shadow,card.radius,card.background,card.border],['none','0px','rgba(0, 0, 0, 0)','0px']);
-          assert.deepEqual(card.padding,['0px','0px','0px','0px']);
-          assert.ok(Math.abs(card.width-Math.min(720,card.available))<2);
         }
         console.log('PASS',width,path);
       } catch (error) {

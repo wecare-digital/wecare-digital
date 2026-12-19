@@ -353,8 +353,9 @@ async function runScenario(browser,width,mode) {
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('wecare.cart.v1')||'[]')),selectedBasket,'Sign-in retains the selected contribution');
     assert.equal(await page.getByLabel('First name',{exact:true}).inputValue(),profile.firstName);
     assert.equal(await page.getByLabel('Last name',{exact:true}).inputValue(),profile.lastName);
-    assert.equal(await page.getByLabel('First name',{exact:true}).getAttribute('placeholder'),'John');
-    assert.equal(await page.getByLabel('Last name',{exact:true}).getAttribute('placeholder'),'Doe');
+    // Neutral role placeholders replaced the sample names in #3171 (56929aa49).
+    assert.equal(await page.getByLabel('First name',{exact:true}).getAttribute('placeholder'),'First name');
+    assert.equal(await page.getByLabel('Last name',{exact:true}).getAttribute('placeholder'),'Last name');
     assert.equal(await page.locator('.cart-name').textContent(),'Contribute','Signed-in contribution label contains no amount');
     assert.equal(await page.locator('.cart-sku').textContent(),'SKU: CNT5Q2M8','Contribution uses the catalogue SKU');
     assert.equal(await page.locator('.cart-row .cart-price').count(),0,'No duplicate row prices');

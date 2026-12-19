@@ -18,7 +18,7 @@ if (output) await mkdir(output,{recursive:true});
 const routes = [
   ['/auth/', '.auth-card.public-auth-task-container', 'single-field'],
   ['/vault/?file=fixture-private-doc', '.sf-card.public-auth-task-container', 'vault'],
-  ['/checkout/status/?a=qa-task-layout', '.co-card.public-auth-task-container', 'status'],
+  ['/checkout/status/?a=qa-task-layout', '.pay-panel.public-auth-task-container', 'status'],
   ['/elsewhere/arogya-yatra/', '.ay-form .public-auth-task-container', 'appointment'],
   ['/elsewhere/activities/', '.eta-shell.public-unboxed-layout', 'travel'],
   ...['energy-calculator','cbam-supplier-pack','permit-tracker','scope-1-2-inventory'].map(name =>
@@ -79,7 +79,9 @@ try {
             assert.equal(request.headers().authorization,'Bearer '+fixtureToken);
             assert.deepEqual(request.postDataJSON(),{action:'status',paymentAttemptId:'qa-task-layout'});
             statusReads++;
-            return json({attempt:{status:'PAYMENT_FAILED',resumeAvailable:false}});
+            // Since #3592 (85d189746) a server-confirmed failure leaves the status card for the Pay screen
+            // and an unconfirmed one keeps the checking frame, so the idle layout fixture is a settled payment.
+            return json({attempt:{status:'PAYMENT_PAID',paymentState:'SUCCESS',orderNumber:'QA-TASK-LAYOUT',resumeAvailable:false,invoiceIdentity:{referenceId:'qa-task-layout',createdAt:1}}});
           }
           return url.origin===snapshotOrigin.origin && ['GET','HEAD'].includes(method) && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
         });
@@ -88,7 +90,7 @@ try {
         assert.ok(response?.ok(),path+' HTTP response');
         if(role==='status'){
           await page.waitForURL(url=>url.pathname==='/checkout/'&&url.searchParams.get('a')==='qa-task-layout');
-          await page.getByRole('heading',{name:'Payment not confirmed',exact:true}).first().waitFor({state:'visible'});
+          await page.getByRole('heading',{name:'Payment successful',exact:true}).first().waitFor({state:'visible'});
           assert.ok(statusReads>0,'Canonical status must resolve from a synthetic read');
         }
         const container=page.locator(selector);
