@@ -56,6 +56,8 @@ def find_reverts(base: str, head: str, messages: str = "", cwd: str | None = Non
     recent = git("rev-list", f"--max-count={LOOKBACK}", "--no-merges", base, cwd=cwd).split()
     findings: list[str] = []
     for path in paths:
+        if path.startswith("docs/continuity/"):
+            continue  # rolling hand-off notes are rewritten wholesale by design
         head_lines = file_lines(head, path, cwd)
         base_lines = file_lines(base, path, cwd)
         if base_lines is None:
