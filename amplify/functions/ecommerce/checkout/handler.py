@@ -4659,6 +4659,7 @@ def _resume_binding(keys, slot_row, attempt, *, allow_f003=False):
                 and attempt.get("flowCapability") == "drop_docs"
                 and attempt.get("websiteDropDocsVerifiedHash") and attempt.get("websiteDropDocsManifestKey")))
             or attempt.get("checkoutMode") != website_checkout.CHECKOUT_MODE_WEBSITE
+            or attempt.get("status") != payment_attempt.PAYMENT_PENDING
             or payment_attempt.may_create_order(attempt)
             or any(attempt.get(k) for k in ("paidAt", "verifiedProviderPaymentId", "verifiedCapturedPaise"))):
         return None
@@ -4783,6 +4784,77 @@ def _automatic_website_capture(identity, keys, attempts, owned, origin, *, allow
         return False
 
 
+#: Minimum seconds between provider read-backs made by `_status` for one attempt. A separate
+#: compare-and-set field is used on purpose: `websiteProviderRecheckAt` is already consumed (30s)
+#: by `_automatic_website_capture` earlier in the same request, so reusing it would always fail
+#: and retry could never be confirmed.
+RETRY_READ_SECONDS = 10
+#: How long a stored `retry` answer is trusted while the throttle suppresses a new read. Resume
+#: re-reads the provider itself, so this only keeps the status screen from flickering.
+RETRY_ANSWER_TTL_SECONDS = 30
+def _retry_preamble(keys, row, current):
+    """Shared structural gate for explicit resume and the status `resumeAvailable` flag.
+    Returns `(binding, key_id, amount)` or None. No provider call.
+    """
+    if (not INITIATION_ENABLED or not current
+            or current.get("status") != payment_attempt.PAYMENT_PENDING
+            or _magic_era_attempt(current)):
+        return None
+    binding = _resume_binding(keys, row, current)
+    if not binding:
+        return None
+    key_id = razorpay_orders.public_key_id()
+    if (binding["accountKeyId"] != key_id
+            or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
+        return None
+    amount = finalization.integer_paise(current.get("amountPaise"))
+    if not amount:
+        return None
+    return binding, key_id, amount
+def _bound_retry_confirmed(keys, row, current, attempts=None, now=None) -> bool:
+    """True only when the provider read-back of the bound order says `retry`.
+    Any exception or outage is False. With `attempts`, the read is throttled per attempt by a
+    compare-and-set on `websiteRetryReadAt`; a throttled call answers from the stored result.
+    """
+    try:
+        gate = _retry_preamble(keys, row, current)
+        if not gate:
+            return False
+        binding, _key_id, amount = gate
+        now = int(now if now is not None else time.time())
+        if attempts is not None:
+            aid = current["paymentAttemptId"]
+            try:
+                attempts.update_item(
+                    Key={"paymentAttemptId": aid},
+                    UpdateExpression="SET websiteRetryReadAt = :now",
+                    ConditionExpression=(
+                        "customerId = :owner AND providerOrderId = :gateway AND #status = :pending AND "
+                        "attribute_not_exists(paidAt) AND attribute_not_exists(verifiedProviderPaymentId) AND "
+                        "attribute_not_exists(verifiedCapturedPaise) AND "
+                        "(attribute_not_exists(websiteRetryReadAt) OR websiteRetryReadAt <= :cutoff)"),
+                    ExpressionAttributeNames={"#status": "status"},
+                    ExpressionAttributeValues={
+                        ":owner": current.get("customerId"), ":gateway": binding["gatewayOrderId"],
+                        ":pending": payment_attempt.PAYMENT_PENDING, ":now": now,
+                        ":cutoff": now - RETRY_READ_SECONDS})
+            except Exception as error:
+                if order_keys.is_conditional_failure(error):
+                    read_at = finalization.integer_paise(current.get("websiteRetryReadAt")) or 0
+                    return bool(current.get("websiteRetryState") == "retry"
+                                and now - read_at <= RETRY_ANSWER_TTL_SECONDS)
+                raise
+        state = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount).get("state")
+        if attempts is not None:
+            attempts.update_item(
+                Key={"paymentAttemptId": current["paymentAttemptId"]},
+                UpdateExpression="SET websiteRetryState = :state",
+                ExpressionAttributeValues={":state": str(state)})
+        return state == "retry"
+    except Exception as error:  # noqa: BLE001 - an outage is never retry evidence
+        logger.warning(json.dumps({"event": "website_retry_confirmation_unavailable",
+                                   "error": type(error).__name__}))
+        return False
 def _resume_checkout(identity, body, origin):
     """Explicit customer retry of an existing order, never a create path."""
     if (not isinstance(body, dict) or set(body) != {"action", "paymentAttemptId"}
@@ -4799,16 +4871,12 @@ def _resume_checkout(identity, body, origin):
         keys, attempts, customer_id=identity.customer_id, now=int(time.time()))
     if current.get("paymentAttemptId") != aid or current.get("providerOrderId") != owned.get("providerOrderId"):
         return pending()
-    binding = _resume_binding(keys, row, current)
+    gate = _retry_preamble(keys, row, current)
     receipt = _attempt_receipt(current)
-    if not binding or not receipt or _magic_era_attempt(current):
+    if not gate or not receipt:
         # A Magic-era order is never re-opened; the next cart prepare supersedes it.
         return pending()
-    key_id = razorpay_orders.public_key_id()
-    if (binding["accountKeyId"] != key_id
-            or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
-        return pending()
-    amount = finalization.integer_paise(current["amountPaise"])
+    binding, key_id, amount = gate
     outcome = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount)
     if outcome["state"] == "captured":
         result = website_checkout.CallbackResult(
@@ -4920,8 +4988,10 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
                 and owned.get("checkoutMode") == website_checkout.CHECKOUT_MODE_WEBSITE):
             slot_row, current = customer_checkout_slot.active(
                 _keys_table(), _attempts_table(), customer_id=identity.customer_id, now=int(time.time()))
-            if (current.get("paymentAttemptId") == attempt_id and not _magic_era_attempt(current)
-                    and _resume_binding(_keys_table(), slot_row, current)):
+            # Structural binding is not enough: only a provider read-back of the same order
+            # answering `retry` (after the capture reconcile above) may offer a retry.
+            if (current.get("paymentAttemptId") == attempt_id
+                    and _bound_retry_confirmed(_keys_table(), slot_row, current, _attempts_table())):
                 entry["resumeAvailable"] = True
     except Exception as error:
         logger.warning(json.dumps({"event": "checkout_review_unavailable", "error": type(error).__name__}))

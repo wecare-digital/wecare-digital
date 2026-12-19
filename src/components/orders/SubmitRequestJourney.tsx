@@ -9,6 +9,7 @@ import { getSession } from '../../lib/customerAuth';
 import { CHECKOUT_RECOVERY, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import SubmitRequestForm, { type SubmitRequestPaymentState, type SubmitRequestQuote, type PaymentCheck, type PickupFields } from './SubmitRequestForm';
 import Button from '../ui/Button';
+import { recordLegalAcceptance } from '../../lib/legalAcceptance';
 import { scrollBehavior } from '../../lib/motion';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
@@ -103,8 +104,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
   const [ canSubmitAnother, setCanSubmitAnother ] = useState( false );
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
   const [ resumeBusy, setResumeBusy ] = useState( false );
-  const [ windowExpired, setWindowExpired ] = useState( false );
-  const [ automaticReadExpired, setAutomaticReadExpired ] = useState( false );
   const [ modalOpen, setModalOpen ] = useState( false );
   const modalRef = useRef( false );
   const verifyingRef = useRef( false );
@@ -182,7 +181,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     }
     setAttemptAmount( state.amountPaise );
     setSupportReference( state.supportReference || '' );
-    if ( state.state !== 'pending' ) { setPaymentCheck( undefined ); setWindowExpired( false ); }
+    if ( state.state !== 'pending' ) setPaymentCheck( undefined );
     else if ( state.paymentCheck ) {
       setPaymentCheck( state.paymentCheck );
       if ( state.paymentCheck === 'not_captured' && !callbackRunning.current ) {
@@ -262,7 +261,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     };
     const first = window.setTimeout( refresh, 0 );
     const interval = window.setInterval( refresh, 4000 );
-    const timeout = window.setTimeout( () => { window.clearInterval( interval ); setAutomaticReadExpired( true ); }, 5 * 60 * 1000 );
+    const timeout = window.setTimeout( () => window.clearInterval( interval ), 5 * 60 * 1000 );
     window.addEventListener( 'focus', refresh );
     document.addEventListener( 'visibilitychange', refresh );
     return () => {
@@ -271,7 +270,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       window.clearTimeout( timeout );
       window.removeEventListener( 'focus', refresh );
       document.removeEventListener( 'visibilitychange', refresh );
-      setAutomaticReadExpired( false );
     };
   }, [ checkStatus, paymentState, canSubmitAnother ] );
 
@@ -317,7 +315,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     if ( phaseRef.current !== 'pending' || modalRef.current || verifyingRef.current ) return;
     modalRef.current = true;
     setModalOpen( true );
-    setWindowExpired( false );
     const close = () => {
       modalRef.current = false;
       if ( mounted.current ) {
@@ -364,7 +361,6 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       } );
       expireOnPaymentFailure( gateway, () => {
         if ( !mounted.current || callbackRunning.current ) return;
-        setWindowExpired( true );
         close();
         void checkStatus( false, true );
       } );
@@ -390,10 +386,27 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
     changePhase( 'starting' );
 
     try {
-      const result = await call( 'request-service-web-prepare', {
+      const prepareFields = {
         requestKey: requestKey.current, expectedTotalPaise: input.expectedTotalPaise,
         ...( isPickup ? { pickup: input.pickup } : { note: input.note, ...( isAmendment ? { existingRequest: input.existingRequest } : {} ) } ),
-      } );
+      };
+      let result = await call( 'request-service-web-prepare', prepareFields );
+      // Paying is the explicit action beside the Terms and Privacy line. The server refuses
+      // prepare before any write until the current versions are recorded, so record once through
+      // the shared action and re-post once.
+      if ( mounted.current && result.status === 409 && result.data.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
+        const recorded = await recordLegalAcceptance( accessToken );
+        if ( !mounted.current ) return;
+        if ( recorded.kind === 'expired' ) { expired.current(); changePhase( 'idle' ); return; }
+        if ( recorded.kind === 'ok' && recorded.accepted ) result = await call( 'request-service-web-prepare', prepareFields );
+        else {
+          // Nothing was charged or written: return to a reviewed, payable form.
+          setFailureReason( recorded.kind === 'profile-required' ? 'PROFILE_REQUIRED' : 'LEGAL_ACCEPTANCE_REQUIRED' );
+          setGeneration( value => value + 1 );
+          changePhase( 'failed' );
+          return;
+        }
+      }
       if ( !mounted.current ) return;
       if ( result.status === 409 && ( result.data.error === 'CUSTOMER_PAYMENT_IN_FLIGHT'
         || result.data.error === 'CUSTOMER_PAYMENT_REVIEW_REQUIRED' ) ) {
@@ -504,12 +517,13 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
-          paymentCheck={ paymentCheck } recoveryBusy={ resumeBusy || modalOpen } />
+          paymentCheck={ paymentCheck } recoveryBusy={ resumeBusy || modalOpen }
+          resumeAvailable={ resumeAvailable } onResume={ () => { void resume(); } } />
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" data-public-task-frame={ unavailable ? 'idle' : 'checking' } aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>
         { unavailable && <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ () => { void checkStatus( true ); } }>Try again</Button> }
-        <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Back to orders</Button>
+        <Button data-wcs="components-orders-submitrequestjourney" variant="secondary" glyph={ false } className="sr-journey-action auth-action" onClick={ onDone }>Done</Button>
       </section> }
       <style jsx>{ `
         .sr-journey{width:100%;max-width:var(--public-task-measure);min-width:0;margin:0}

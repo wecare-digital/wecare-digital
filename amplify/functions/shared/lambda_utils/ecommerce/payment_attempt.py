@@ -192,46 +192,6 @@ def build(*,
     return record
 
 
-def next_retry(previous: Dict[str, Any], *, reference_id: str,
-               amount_paise: int, configuration_name: str,
-               now: Optional[int] = None) -> Dict[str, Any]:
-    """Build the successor attempt for a definitely-failed one.
-
-    Refuses when the previous attempt is still in flight or already paid. That refusal is the
-    point: a retry offered on a pending payment produces a second charge for one basket, and a
-    retry offered on a paid one asks a customer to pay twice.
-
-    The amount is a parameter rather than copied from `previous`, because a retry must
-    recalculate the authoritative checkout — prices, stock and shipping may all have moved, and
-    reusing a stale total is how a customer pays yesterday's price for today's basket.
-    """
-    state = str(previous.get("status") or "")
-    if state not in RETRYABLE_STATES:
-        raise IllegalTransition(
-            f"cannot retry an attempt in state {state!r}; only "
-            f"{sorted(RETRYABLE_STATES)} may be retried"
-        )
-    if reference_id == previous.get("referenceId"):
-        raise ValueError(
-            "a genuine retry needs a NEW reference_id; reusing one would make the two "
-            "attempts indistinguishable to Meta and Razorpay"
-        )
-
-    return build(
-        customer_id=str(previous.get("customerId") or ""),
-        reference_id=reference_id,
-        amount_paise=amount_paise,
-        configuration_name=configuration_name,
-        cart_id=str(previous.get("cartId") or ""),
-        retry_of=str(previous.get("paymentAttemptId") or ""),
-        # CARRIED, unlike the amount. The amount is recalculated because prices move; the
-        # customer does not change between a failed attempt and its retry, and minting a second
-        # public id for one customer is exactly what the `if_not_exists` discipline at the write
-        # sites exists to prevent.
-        customer_uuid=str(previous.get("customerUuid") or ""),
-        attempt_number=int(previous.get("attemptNumber") or 1) + 1,
-        now=now,
-    )
 
 
 def may_create_order(attempt: Dict[str, Any]) -> bool:
@@ -375,7 +335,6 @@ __all__ = [
     "condition_expression",
     "new_payment_attempt_id",
     "build",
-    "next_retry",
     "transition",
     "may_create_order",
     "may_retry",

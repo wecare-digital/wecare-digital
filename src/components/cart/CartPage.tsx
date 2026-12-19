@@ -203,7 +203,11 @@ function cartFromSubscribeLink (): CartItem[] | null {
  * cart once the server reports that attempt PAID (`lib/checkoutHandoff`). The cart stays until
  * then: the hand-off itself proves nothing about money.
  */
+let lastHandoff = { id: '', at: 0 };
 function goToCheckoutStatus ( attemptId: string, reviewedBasket: string ): void {
+  // The dismiss, failure and effect paths can all reach here for one attempt: navigate once.
+  if ( lastHandoff.id === attemptId && Date.now() - lastHandoff.at < 5000 ) return;
+  lastHandoff = { id: attemptId, at: Date.now() };
   if ( validCheckoutAttemptId( attemptId ) ) rememberCheckoutAttempt( attemptId, reviewedBasket );
   const target = checkoutStatusHref( attemptId );
   void Router.replace( target, undefined, { shallow: true } ).catch( () => window.location.assign( target ) );
@@ -459,6 +463,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ busy, setBusy ] = useState<boolean>( false );
   const [ modalOpen, setModalOpen ] = useState( false );
   const modalOpenRef = useRef( false );
+  const noticeHintAtMount = useRef( false );
+  const handedOffAttempt = useRef( '' );
   const [ pendingAttempt, setPendingAttempt ] = useState<{ id: string; basket: string } | null>( null );
   const [ notice, setNotice ] = useState<Notice>( { kind: 'none' } );
   const [ showProfile, setShowProfile ] = useState<boolean>( false );
@@ -1918,18 +1924,23 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const isEmpty = ready && !cartUnavailable && !contributionSelectionError && items.length === 0;
   // A closed or failed provider window never needs a manual check: the attempt is read automatically.
   useEffect( () => {
-    if ( pendingAttempt && !modalOpen && !railTerminal ) goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket );
+    // One owner for the hand-off: the effect navigates once per attempt, and pendingAttempt stays set so Pay stays disabled.
+    if ( pendingAttempt && !modalOpen && !railTerminal && handedOffAttempt.current !== pendingAttempt.id ) {
+      handedOffAttempt.current = pendingAttempt.id;
+      goToCheckoutStatus( pendingAttempt.id, pendingAttempt.basket );
+    }
   }, [ pendingAttempt, modalOpen, railTerminal ] );
   // The status screen leaves this one-shot hint only after the server confirmed retry is safe.
   useEffect( () => {
     try {
       const hint = window.sessionStorage.getItem( CHECKOUT_NOTICE_KEY );
-      if ( hint ) { window.sessionStorage.removeItem( CHECKOUT_NOTICE_KEY ); setNotice( { kind: 'quiet', message: hint } ); }
+      if ( hint ) { window.sessionStorage.removeItem( CHECKOUT_NOTICE_KEY ); noticeHintAtMount.current = true; setNotice( { kind: 'quiet', message: hint } ); }
     } catch { /* Presentation only. */ }
   }, [] );
   // An empty basket with an unfinished payment on the account is routed to its automatic verification.
   useEffect( () => {
-    if ( !isEmpty ) return undefined;
+    // Arriving from the status screen's return to Pay: do not send the customer straight back.
+    if ( !isEmpty || noticeHintAtMount.current ) return undefined;
     const session = getSession();
     if ( !session ) return undefined;
     const controller = new AbortController();
@@ -2428,10 +2439,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             .cart-row-main{flex:1 1 100%;min-width:0}
             .cart-name{font-size:var(--public-supporting-size);overflow-wrap:anywhere}
             .cart-row-controls{width:100%;justify-content:flex-start}
-            .cart-actions{display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-top:22px}
+            .cart-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;margin-top:22px}
+            .cart-actions > p{grid-column:1/-1}
             .cart-in :global(.cart-auth-action){width:100%}
           }
           @media(max-width:279px){
+            .cart-actions{grid-template-columns:minmax(0,1fr)}
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-reflow)}
             .cart-row-main,.cart-order-summary,.cart-quote,.cart-customer-summary{overflow-wrap:anywhere}
             .cart-row-controls{max-width:100%;justify-content:flex-start;gap:4px}

@@ -3195,21 +3195,6 @@ def _amount_in_words(amount: Decimal | float) -> str:
     return result
 
 
-def _wrap_text(text, max_chars):
-    """Wrap text to max characters per line."""
-    words = text.split()
-    lines = []
-    current = ''
-    for word in words:
-        if len(current) + len(word) + 1 <= max_chars:
-            current = current + ' ' + word if current else word
-        else:
-            if current:
-                lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    return lines or [text[:max_chars]]
 
 
 # ─── Send Pending Invoices by Phone (instant pay flow) ───
@@ -4249,55 +4234,6 @@ _ORDER_DETAILS_CHECKOUT_MODES = frozenset({
 
 
 
-def _verified_paid_track_next_action(invoice: Dict, payref: Dict) -> bool:
-    """Read only: does this EXACT captured invoice contain paid Track Shipping?
-
-    Track Shipping is a catalog SKU, not one of the five request-service kinds.
-    The same post-invoice Flow launcher requires a finalized payment attempt
-    holding that SKU. Never decide from an invoice label or phone number.
-    This helper cannot create a payment or send a message.
-    """
-    attempt_id = str((payref or {}).get('paymentAttemptId') or '').strip()
-    reference_id = str(invoice.get('referenceId') or '').strip()
-    provider_id = str(invoice.get('providerPaymentId') or invoice.get('paymentId') or '').strip()
-    if not attempt_id or not provider_id or not reference_id:
-        return False
-    try:
-        attempt = dynamodb.Table(PAYMENT_ATTEMPTS_TABLE).get_item(
-            Key={'paymentAttemptId': attempt_id}, ConsistentRead=True
-        ).get('Item') or {}
-        # Do not suppress a generic order link unless the payment belongs to
-        # this invoice and the service Flow's own paid/finalized gates pass.
-        if (str(attempt.get('referenceId') or '') != reference_id
-                or str(attempt.get('verifiedProviderPaymentId') or '') != provider_id
-                or str(attempt.get('status') or '') != 'PAYMENT_PAID'
-                or str(attempt.get('finalizationStage') or '') != 'ORDER_FINALIZED'
-                or attempt.get('singleOrderService') is True):
-            return False
-        linked_invoice = str(attempt.get('invoiceId') or '')
-        if linked_invoice and linked_invoice != str(invoice.get('invoiceId') or ''):
-            return False
-        invoice_paise = service_invoice_ledger._paise(invoice.get('total'))
-        charged = Decimal(str(attempt.get('verifiedCapturedPaise') or ''))
-        if (invoice_paise is None or not charged.is_finite()
-                or charged != charged.to_integral_value()
-                or int(charged) != invoice_paise):
-            return False
-        invoice_lines = attempt.get('invoiceLines')
-        lines = invoice_lines.get('lines') if isinstance(invoice_lines, dict) else None
-        if not isinstance(lines, list):
-            return False
-        return sum(
-            1 for row in lines
-            if isinstance(row, dict)
-            and str(row.get('variantId') or '').strip().upper() == 'SHT8M5P3'
-            and type(row.get('quantity')) is int and row['quantity'] == 1
-        ) == 1
-    except Exception:
-        # Evidence unavailable: never claim this paid Track action was sent.
-        # The generic order page can still be useful to the customer; the
-        # dedicated launcher independently enforces payment/Flow idempotency.
-        return False
 
 
 
@@ -4917,71 +4853,6 @@ def delete_invoice(invoice_id: str, body: Dict, request_id: str) -> Dict:
     })
 
 
-def _delete_invoice_withdrawn(invoice_id: str, body: Dict, request_id: str) -> Dict:
-    """UNREACHABLE. The former hard-delete, kept as the record of what was withdrawn.
-
-    Here rather than deleted outright so a reader can see exactly which operations this
-    PR removed — the S3 asset delete and the sequence decrement in particular — without
-    reconstructing them from history. Nothing calls this.
-    """
-    table = dynamodb.Table(INVOICES_TABLE)
-    resp = table.get_item(Key={'invoiceId': invoice_id})
-    invoice = resp.get('Item')
-    if not invoice:
-        return _resp(404, {'error': 'Invoice not found'})
-
-    inv_number = invoice.get('invoiceNumber', '')
-    ref_id = invoice.get('referenceId', '')
-
-    # Delete associated S3 assets (images, PDFs)
-    try:
-        assets_resp = table.query(
-            IndexName='invoiceId-index',
-            KeyConditionExpression=boto3.dynamodb.conditions.Key('invoiceId').eq(invoice_id),
-        ) if False else {'Items': []}  # Assets are in same table as nested or separate
-    except Exception as e:
-        logger.warning(f'Invoice asset query failed for {invoice_id}: {e}')
-
-    # Try to delete S3 files for this invoice
-    try:
-        prefix = f'{INVOICE_PREFIX}wecare-digital-{ref_id or invoice_id}'
-        s3_resp = s3.list_objects_v2(Bucket=MEDIA_BUCKET, Prefix=prefix, MaxKeys=20)
-        for obj in s3_resp.get('Contents', []):
-            s3.delete_object(Bucket=MEDIA_BUCKET, Key=obj['Key'])
-            logger.info(json.dumps({'event': 'invoice_s3_deleted', 'key': obj['Key']}))
-    except Exception as s3_err:
-        logger.warning(json.dumps({'event': 'invoice_s3_delete_error', 'error': str(s3_err)}))
-
-    # Delete the invoice record
-    try:
-        table.delete_item(Key={'invoiceId': invoice_id})
-    except Exception as e:
-        return _internal_error(e, request_id)
-
-    # Adjust sequence counter if requested
-    adjust_seq = body.get('adjustSequence', False)
-    if adjust_seq and inv_number:
-        try:
-            # Extract FY and sequence from invoice number (format: WD/25-26/000042)
-            parts = inv_number.split('/')
-            if len(parts) == 3:
-                fy = parts[1]
-                seq_table = dynamodb.Table(INVOICES_TABLE.replace('InvoicesTable', 'SystemConfigTable'))
-                seq_table.update_item(
-                    Key={'id': f'invoice_seq_{fy}'},
-                    UpdateExpression='SET lastSeq = lastSeq - :one',
-                    ConditionExpression='lastSeq > :zero',
-                    ExpressionAttributeValues={':one': 1, ':zero': 0},
-                )
-        except Exception as seq_err:
-            logger.warning(json.dumps({'event': 'seq_adjust_error', 'error': str(seq_err)}))
-
-    logger.info(json.dumps({
-        'event': 'invoice_deleted', 'invoiceId': invoice_id,
-        'invoiceNumber': inv_number, 'requestId': request_id,
-    }))
-
-    return _resp(200, {'invoiceId': invoice_id, 'deleted': True, 'invoiceNumber': inv_number})
 
 
 # ─── Clear All Invoice Data — REFUSED. ───
@@ -5039,65 +4910,6 @@ def clear_all_invoice_data(request_id: str) -> Dict:
     })
 
 
-def _clear_all_invoice_data_withdrawn(request_id: str) -> Dict:
-    """UNREACHABLE. The former bulk wipe, kept as the record of what was withdrawn."""
-    tables_to_clear = {
-        'invoices': (INVOICES_TABLE, 'invoiceId'),
-        'invoice_items': (INVOICE_ITEMS_TABLE, None),
-        'invoice_assets': (INVOICE_ASSETS_TABLE, None),
-        'invoice_delivery_log': (INVOICE_DELIVERY_TABLE, None),
-        'invoice_sequence': (INVOICE_SEQ_TABLE, None),
-        'payments': (PAYMENTS_TABLE, 'id'),
-        'razorpay_webhook_log': ('stack-wecare-digital-RazorpayWebhookLogTable', 'id'),
-    }
-    results = {}
-    total = 0
-    ddb_client = boto3.client('dynamodb', region_name=os.environ.get('AWS_REGION', 'us-east-1'))
-
-    for key, (table_name, known_pk) in tables_to_clear.items():
-        try:
-            # Discover key schema
-            desc = ddb_client.describe_table(TableName=table_name)
-            key_names = [k['AttributeName'] for k in desc['Table']['KeySchema']]
-            table = dynamodb.Table(table_name)
-            deleted = 0
-            scan_kwargs = {'ProjectionExpression': ', '.join([f'#{chr(97+i)}' for i in range(len(key_names))]),
-                           'ExpressionAttributeNames': {f'#{chr(97+i)}': n for i, n in enumerate(key_names)}}
-            while True:
-                resp = table.scan(**scan_kwargs)
-                items = resp.get('Items', [])
-                if not items:
-                    break
-                with table.batch_writer() as batch:
-                    for item in items:
-                        batch.delete_item(Key={k: item[k] for k in key_names})
-                        deleted += 1
-                if 'LastEvaluatedKey' not in resp:
-                    break
-                scan_kwargs['ExclusiveStartKey'] = resp['LastEvaluatedKey']
-            results[key] = deleted
-            total += deleted
-        except Exception as e:
-            logger.warning(f"Clear {key} error: {e}")
-            results[key] = 0
-
-    # Clear S3 invoices/ prefix
-    s3_deleted = 0
-    try:
-        paginator = s3.get_paginator('list_objects_v2')
-        for page in paginator.paginate(Bucket=MEDIA_BUCKET, Prefix=INVOICE_PREFIX):
-            objects = page.get('Contents', [])
-            if objects:
-                s3.delete_objects(Bucket=MEDIA_BUCKET, Delete={'Objects': [{'Key': o['Key']} for o in objects]})
-                s3_deleted += len(objects)
-        results['s3_invoices'] = s3_deleted
-        total += s3_deleted
-    except Exception as e:
-        logger.warning(f"Clear S3 invoices error: {e}")
-        results['s3_invoices'] = 0
-
-    logger.info(json.dumps({'event': 'clear_all_invoice_data', 'results': results, 'total': total, 'requestId': request_id}))
-    return _resp(200, {'success': True, 'results': results, 'totalDeleted': total})
 
 
 

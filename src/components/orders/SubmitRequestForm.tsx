@@ -3,11 +3,13 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import Button from '../ui/Button';
 import { formatPaiseINR } from '../../lib/money';
 import { parseCheckoutQuote } from '../../lib/checkoutQuote';
+import CheckoutLegalLine from '../cart/CheckoutLegalLine';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import Select from '../ui/Select';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import { requestSignInHref } from '../../lib/orderActionRoute';
+import { RETRY_NOTICE } from '../../lib/checkoutRoute';
 import { NAV_ICON_PATHS, FILLED_NAV_ICON_LABELS, navIconViewBox } from '../../lib/publicNavigationIcons';
 
 /**
@@ -56,10 +58,8 @@ export interface SubmitRequestFormProps {
   supportReference?: string;
   paymentCheck?: PaymentCheck;
   resumeAvailable?: boolean;
-  windowExpired?: boolean;
   recoveryBusy?: boolean;
   onResume?: () => void;
-  onCheckPayment?: () => void;
   onDone: () => void;
   onNewRequest: () => void;
   canSubmitAnother?: boolean;
@@ -71,7 +71,7 @@ export default function SubmitRequestForm ( {
   orderNumber, service = 'submit-request', savedPickupAddress = '', quote, quoteUnavailable = false, paymentState, failureReason = '',
   onReview, onPay, onDone, onNewRequest, canSubmitAnother = false,
   attemptAmount = 0, supportReference = '', paymentCheck,
-  resumeAvailable = false, windowExpired = false, recoveryBusy = false, onResume, onCheckPayment,
+  resumeAvailable = false, recoveryBusy = false, onResume,
 }: SubmitRequestFormProps ): React.ReactElement {
   const [ note, setNote ] = useState( '' );
   const [ existingRequest, setExistingRequest ] = useState( '' );
@@ -123,8 +123,10 @@ export default function SubmitRequestForm ( {
   const price = receipt ? formatPaiseINR( receipt.charges.totalPaise, receipt.currency ) : '';
   const canPay = Boolean( price && noteValid && existingValid && pickupValid && !starting && !waiting && !received && !quoteUnavailable );
   const draft = !received && !starting && !waiting;
+  // The server read the provider order back and reports a safe retry: an ordinary Cancel / Pay row.
+  const retry = pending && resumeAvailable && !!onResume && attemptAmount > 0;
   const title = received ? ( isPickup ? 'Pickup request received' : isAmendment ? 'Amendment received' : 'Request received' )
-    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? 'Verifying payment' : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
+    : saving ? 'Saving request' : starting ? 'Preparing payment' : pending ? ( retry ? 'Payment' : 'Verifying payment' ) : isPickup ? 'Pickup details' : isAmendment ? config.title : 'Add a note';
   const checkMessage = pending && paymentCheck ? PAYMENT_CHECK_TEXT[ paymentCheck ] : undefined;
 
   useEffect( () => { heading.current?.focus( { preventScroll: true } ); }, [ title ] );
@@ -139,7 +141,7 @@ export default function SubmitRequestForm ( {
   };
 
   return (
-    <section className="sr-form unified-checkout-container public-auth-task-container" data-public-task-frame={ starting || saving || recoveryBusy || pending ? 'checking' : 'idle' } aria-labelledby={ id + '-heading' }>
+    <section className="sr-form unified-checkout-container public-auth-task-container" data-public-task-frame={ starting || saving || recoveryBusy || ( pending && !retry ) ? 'checking' : 'idle' } aria-labelledby={ id + '-heading' }>
       <div className="sr-mark" aria-hidden="true">
         <svg className={ FILLED_NAV_ICON_LABELS.has( config.title ) ? 'sr-service-icon sr-service-icon-fill' : 'sr-service-icon' }
           viewBox={ navIconViewBox( config.title ) } aria-hidden="true" focusable="false">
@@ -205,9 +207,10 @@ export default function SubmitRequestForm ( {
           ? <a href={ requestSignInHref( { action: service, order: orderNumber } ) }>Complete customer details</a>
           : failureReason === 'SERVICE_PRICE_CHANGED'
             ? ( isPickup ? 'Price changed. Review the pickup details again.' : isAmendment ? 'Price changed. Enter the amendment again.' : 'Price changed. Enter a new note.' )
+            : failureReason === 'LEGAL_ACCEPTANCE_REQUIRED' ? 'Could not continue to payment. Please try again. Nothing was charged.'
             : 'Request expired.' }</p> }
       </> }
-      { pending && <p className="sr-copy">Please do not pay again.</p> }
+      { pending && <p className="sr-copy" role="status">{ retry ? RETRY_NOTICE : 'Please do not pay again.' }</p> }
       { saving && <p className="sr-copy" role="status">Payment received. We are saving your request. Do not pay again.</p> }
       { checkMessage && <p className="sr-copy" role="status">{ checkMessage }</p> }
       { received && receipt && receipt.charges.totalPaise === attemptAmount && <section className="sr-pricing" aria-label="Receipt">
@@ -218,15 +221,19 @@ export default function SubmitRequestForm ( {
         { attemptAmount > 0 && !( received && receipt && receipt.charges.totalPaise === attemptAmount ) && <p>{ ( received || saving ) ? 'Amount paid' : 'Payment amount' } <strong>{ formatPaiseINR( attemptAmount, 'INR' ) }</strong></p> }
         { supportReference && <p>Support reference <strong data-wc-no-translate="true">{ supportReference }</strong> <Link href="/contact/" className="sr-support">Contact support</Link></p> }
       </div> }
+      { !received && !waiting && receipt && !quoteUnavailable && <CheckoutLegalLine className="sr-copy" /> }
       <div className="sr-actions">
         { received ? <>
           <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onDone }>Done</Button>
           { canSubmitAnother && <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onNewRequest }>{ isAmendment ? 'Submit another amendment' : 'Submit another request' }</Button> }
         </>
           : starting ? <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" loading={ true } disabled>Preparing payment…</Button>
-            : waiting ? <>
+            : waiting ? ( retry ? <>
+                <Button type="button" className="sr-action auth-action" variant="secondary" disabled={ recoveryBusy } onClick={ onDone }>Cancel</Button>
+                <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" loading={ recoveryBusy } disabled={ recoveryBusy } onClick={ onResume }>Pay { formatPaiseINR( attemptAmount, 'INR' ) }</Button>
+              </> : <>
                 <Button type="button" className="sr-action auth-action" variant="ghost" data-public-action-kind="quiet" onClick={ onDone }>Done</Button>
-              </>
+              </> )
               : <>
                 { quoteUnavailable ? <Button type="button" className="sr-action auth-action" variant="secondary" onClick={ onReview }>Try again</Button>
                   : <Button type="button" className="sr-action auth-action" variant="primary" data-public-action-kind="primary" onClick={ pay } disabled={ !price || !noteValid || !canPay }>Checkout</Button> }
