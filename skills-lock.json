@@ -1,0 +1,47 @@
+{
+  "skills": {
+    "activity-search": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "19142867d9e9dff7dd9ca2556aed6efd318f057487221436c245b1804ee1863d",
+      "skillPath": "plugins/amadeus-travel-builder/skills/activity-search/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    },
+    "airline-code-lookup": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "bfdd425061000a1208083b916e8eb030d8d23ce81c327a0817d7fa2f235a8932",
+      "skillPath": "plugins/amadeus-travel-builder/skills/airline-code-lookup/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    },
+    "airport-city-search": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "02ba3b573605bbcd9c59c26d40c434db563486aea0a677acbc7d0f40db433264",
+      "skillPath": "plugins/amadeus-travel-builder/skills/airport-city-search/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    },
+    "city-search": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "142204de5278afe44177f666158bbcd61f69de27b0ccff4999423a156456218b",
+      "skillPath": "plugins/amadeus-travel-builder/skills/city-search/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    },
+    "flight-search": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "09199548a5ce1cfefaca39d29fc6c9fce302ae89c136e572196b6acd5d04e78e",
+      "skillPath": "plugins/amadeus-travel-builder/skills/flight-search/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    },
+    "nearest-airports": {
+      "commit": "54ac611feadd57c5c26801b4ecf34e2db4eb6e8c",
+      "computedHash": "f0bd3f63fd9560ff4f05583bd084a7c4f5162dc0d939d90571ce63b3da16f584",
+      "skillPath": "plugins/amadeus-travel-builder/skills/nearest-airports/SKILL.md",
+      "source": "AmadeusITGroup/amadeus-travel-toolkit",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
