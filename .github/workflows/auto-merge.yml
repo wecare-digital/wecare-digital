@@ -89,8 +89,8 @@ jobs:
             fi
             gh api --paginate "repos/$repo/pulls/$number/files?per_page=100" \
               --jq '.[] | .filename, (.previous_filename // empty)' > /tmp/files.txt
-            if grep -Eq '^(\.github/workflows/|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|test_auto_merge_repair\.py)$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
-              echo "::notice::#$number changes CI policy; merge it manually."; continue
+            if grep -Eq '^(\.github/workflows/|amplify/infra/|amplify\.yml$|(.*/)?buildspec[^/]*\.ya?ml$|scripts/(check_pr_contracts\.py|check_release_contracts\.py|check_ci_minimal\.cjs|auto_merge_repair\.py|test_auto_merge_repair\.py|auto_release\.py|require_release_ci\.py|checkout_release_check\.py|post_deploy_health\.py|check_deployed_source\.py|verify_deployed_headers\.py|deploy_[^/]*\.py|[^/]*release[^/]*\.(py|cjs|sh))$|\.kiro/steering/ci-minimal\.md$)' /tmp/files.txt; then
+              echo "::notice::#$number changes CI, release or infra policy; merge it manually."; continue
             fi
             if jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
               echo "#$number: do-not-merge label; held"; continue
