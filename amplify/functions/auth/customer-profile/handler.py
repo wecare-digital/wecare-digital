@@ -925,9 +925,16 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
     Recording is idempotent: when the current versions are already accepted nothing is written.
     """
     action = body.get("action")
-    allowed = {"action"} if action == "legalAcceptanceStatus" else {"action", "documents", legal_acceptance.CONFIRMATIONS_FIELD}
+    allowed = {"action"} if action == "legalAcceptanceStatus" else {
+        "action", "documents", legal_acceptance.CONFIRMATIONS_FIELD,
+        legal_acceptance.ACCEPTANCE_METHOD_FIELD}
     if set(body) - allowed:
         return _no_store(cors_response(400, {"error": "UNEXPECTED_FIELD"}, origin))
+    try:
+        acceptance_method = legal_acceptance.validate_acceptance_method(
+            body.get(legal_acceptance.ACCEPTANCE_METHOD_FIELD))
+    except legal_acceptance.StaleOrInvalidVersion:
+        return _no_store(cors_response(400, {"error": "ACCEPTANCE_METHOD_INVALID"}, origin))
     try:
         legal_acceptance.validate_confirmations(body.get(legal_acceptance.CONFIRMATIONS_FIELD))
     except legal_acceptance.StaleOrInvalidVersion:
@@ -957,7 +964,8 @@ def _legal_acceptance(identity_session: Any, body: Dict[str, Any], origin: str) 
         return _no_store(cors_response(200, legal_acceptance.status_payload(owned), origin))
 
     now = int(time.time())
-    record = legal_acceptance.build_record(customer_id=identity_session.customer_id, now=now)
+    record = legal_acceptance.build_record(
+        customer_id=identity_session.customer_id, now=now, acceptance_method=acceptance_method)
     previous = owned.get(legal_acceptance.ATTRIBUTE)
     history = list(owned.get(legal_acceptance.HISTORY_ATTRIBUTE) or [])
     if isinstance(previous, dict):

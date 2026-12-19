@@ -383,3 +383,45 @@ def test_epoch_seconds_rejects_non_integral_bool_and_non_positive():
     assert la.epoch_seconds(1797601061) == 1797601061
     for bad in (True, False, 0, -5, Decimal("0"), Decimal("1.5"), Decimal("NaN"), "1797601061", None, 1.0):
         assert la.epoch_seconds(bad) is None
+def test_acceptance_method_allowlist():
+    assert la.validate_acceptance_method(None) is None
+    assert la.validate_acceptance_method("pay-click") == "pay-click"
+    assert la.validate_acceptance_method("checkbox") == "checkbox"
+    for bad in ("", "Pay-Click", "click", 1, True, ["checkbox"], {"a": 1}):
+        with pytest.raises(la.StaleOrInvalidVersion):
+            la.validate_acceptance_method(bad)
+def test_record_stores_method_only_when_supplied_and_versions_unchanged():
+    legacy = la.build_record(customer_id=OWNER, now=100)
+    assert "acceptanceMethod" not in legacy
+    with_method = la.build_record(customer_id=OWNER, now=100, acceptance_method="pay-click")
+    assert with_method["acceptanceMethod"] == "pay-click"
+    assert {k: v for k, v in with_method.items() if k != "acceptanceMethod"} == legacy
+    assert la.is_current({la.ATTRIBUTE: with_method, "checkoutCustomerId": OWNER})
+def test_handler_persists_acceptance_method_and_history_carries_it(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, _body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                    "acceptanceMethod": "pay-click"})
+    assert status == 200
+    assert table.updates[0]["ExpressionAttributeValues"][":record"]["acceptanceMethod"] == "pay-click"
+    # A stale record moves whole into history, so the method stays with the old evidence.
+    old = {"customerId": OWNER, "acceptedAt": 5, "acceptanceMethod": "checkbox",
+           "documents": {"terms": {"version": "2025-01-01", "acceptedAt": 5},
+                         "privacy": {"version": "2025-01-01", "acceptedAt": 5}}}
+    table2, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER, la.ATTRIBUTE: old})
+    status, _body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                    "acceptanceMethod": "checkbox"})
+    values = table2.updates[0]["ExpressionAttributeValues"]
+    assert status == 200 and values[":history"][-1]["acceptanceMethod"] == "checkbox"
+    assert values[":record"]["acceptanceMethod"] == "checkbox"
+def test_handler_legacy_request_without_method_writes_no_method(handler, monkeypatch):
+    table, _ = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, _body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS)})
+    assert status == 200
+    assert "acceptanceMethod" not in table.updates[0]["ExpressionAttributeValues"][":record"]
+@pytest.mark.parametrize("bad", ["admin", "", "PAY-CLICK", 7, ["pay-click"], True])
+def test_handler_rejects_unknown_acceptance_method_without_write(handler, monkeypatch, bad):
+    table, audits = _setup(handler, monkeypatch, {"id": "c", "checkoutCustomerId": OWNER})
+    status, body = _call(handler, {"action": "recordLegalAcceptance", "documents": dict(VERSIONS),
+                                   "acceptanceMethod": bad})
+    assert status == 400 and body["error"] == "ACCEPTANCE_METHOD_INVALID"
+    assert table.updates == [] and audits == []

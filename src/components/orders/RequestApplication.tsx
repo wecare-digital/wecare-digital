@@ -9,6 +9,8 @@ import {
   expireOnPaymentFailure,
 } from '../../lib/razorpayCheckout';
 import Button from '../ui/Button';
+import CheckoutLegalLine from '../cart/CheckoutLegalLine';
+import { recordLegalAcceptance } from '../../lib/legalAcceptance';
 
 export type Field = { type: string; label: string; required: boolean; options: string[] };
 export type FormSpec = { title: string; version: string; fields: Field[] };
@@ -65,7 +67,7 @@ export default function Application({
     setQuote(undefined);
     setMessage('');
     try {
-      const result = await fetch(endpoint, {
+      const send = () => fetch(endpoint, {
         method: 'POST',
         cache: 'no-store',
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -82,6 +84,26 @@ export default function Application({
           answers,
         }),
       });
+      let result = await send();
+      // Paying is the explicit action beside the Terms and Privacy line. The server refuses the
+      // payment before any write until the current versions are recorded, so record once through
+      // the shared action and re-post once. No loop: a second refusal falls through to failure.
+      if (op === 'pay' && result.status === 409 && (await result.clone().json().catch(() => null))?.status === 'LEGAL_ACCEPTANCE_REQUIRED') {
+        const recorded = await recordLegalAcceptance(token, 'pay-click');
+        if (recorded.kind === 'ok' && recorded.accepted) result = await send();
+        else {
+          // Nothing was charged: return to the payable form with the quote still shown.
+          setQuote(quote);
+          setMessage(
+            recorded.kind === 'expired'
+              ? 'Your session has expired. Sign in again to continue. Nothing was charged.'
+              : recorded.kind === 'stale'
+                ? 'Our Terms were updated. Refresh the page, then pay again. Nothing was charged.'
+                : 'Could not continue to payment. Please try again. Nothing was charged.',
+          );
+          return;
+        }
+      }
       if (!result.ok) throw Error();
       const data = await result.json();
       if (data.state) {
@@ -304,6 +326,7 @@ export default function Application({
             <Button type="button" disabled={busy} onClick={() => run('pay')}>
               Pay {money(quote.totalPaise)} and submit
             </Button>
+            <CheckoutLegalLine className="osf-copy" />
           </div>
         )}
         <p role="status">{message}</p>

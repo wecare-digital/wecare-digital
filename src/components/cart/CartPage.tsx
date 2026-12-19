@@ -1790,10 +1790,10 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
       // TERMS AND PRIVACY ARE ACCEPTED BY PAYING. The line beside the Checkout button says so,
       // and the server still refuses a prepare until acceptance of the current versions is
       // recorded. So on that refusal this records it through the same profile action
-      // LegalAcceptanceStep uses (same documents, same confirmations) and re-posts once.
+      // (same documents, same confirmations) and re-posts once.
       if ( outcome.kind === 'LEGAL_ACCEPTANCE_REQUIRED' )
       {
-        const recorded = await recordLegalAcceptance( session.accessToken );
+        const recorded = await recordLegalAcceptance( session.accessToken, 'pay-click' );
         if ( recorded.kind === 'ok' && recorded.accepted )
           outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
         else if ( recorded.kind === 'expired' ) outcome = { kind: 'UNAUTHORIZED' };

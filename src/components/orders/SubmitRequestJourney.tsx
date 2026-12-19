@@ -395,7 +395,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
       // prepare before any write until the current versions are recorded, so record once through
       // the shared action and re-post once.
       if ( mounted.current && result.status === 409 && result.data.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
-        const recorded = await recordLegalAcceptance( accessToken );
+        const recorded = await recordLegalAcceptance( accessToken, 'pay-click' );
         if ( !mounted.current ) return;
         if ( recorded.kind === 'expired' ) { expired.current(); changePhase( 'idle' ); return; }
         if ( recorded.kind === 'ok' && recorded.accepted ) result = await call( 'request-service-web-prepare', prepareFields );

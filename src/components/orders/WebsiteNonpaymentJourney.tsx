@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ConsentField from '../ui/ConsentField';
 import Button from '../ui/Button';
-import LegalAcceptanceStep from '../LegalAcceptanceStep';
 import Radio from '../ui/Radio';
 
 type Service = 'leave-review' | 'shipments-track' | 'referral';
@@ -26,7 +25,7 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
   const [ referredName, setReferredName ] = useState( '' );
   const [ referredNumber, setReferredNumber ] = useState( '' );
   const [ permission, setPermission ] = useState( false );
-  const [ phase, setPhase ] = useState<'edit' | 'pending' | 'retry' | 'legal' | 'saved'>( 'edit' );
+  const [ phase, setPhase ] = useState<'edit' | 'pending' | 'retry' | 'saved'>( 'edit' );
   const [ notice, setNotice ] = useState( '' );
   const [ reference, setReference ] = useState( '' );
   const key = useRef( '' );
@@ -81,11 +80,6 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
         && typeof data.reference === 'string' && referencePattern.test( data.reference ) ) {
         setReference( data.reference ); setPhase( 'saved' ); return;
       }
-      // The gate precedes every write, so nothing was recorded. Show the acceptance step and
-      // let the customer resubmit the same details afterwards.
-      if ( response.status === 409 && data?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
-        setPhase( 'legal' ); setNotice( '' ); return;
-      }
       // A definite validation refusal precedes every write. Other failures can
       // be ambiguous: retain the click key and immutable input for a safe retry.
       if ( response.status === 400 && data?.error === 'INVALID_FIELDS' ) {
@@ -106,13 +100,6 @@ export default function WebsiteNonpaymentJourney ( { service, token, orderNumber
     <div className="osf-linked"><span>Reference</span><strong>{ reference }</strong></div>
     { orderNumber && <div className="osf-linked"><span>Linked to</span><strong>{ orderNumber }</strong></div> }
     <div className="osf-actions"><Button type="button" className="osf-action" variant="secondary" onClick={ onClose }>Done</Button></div>
-  </div>;
-  if ( phase === 'legal' ) return <div className="osf-fields">
-    { notice && <p className="osf-notice" role="status">{ notice }</p> }
-    <LegalAcceptanceStep accessToken={ token }
-      onAccepted={ () => { setPhase( 'edit' ); setNotice( '' ); } }
-      onSessionExpired={ () => { setPhase( 'edit' ); expired.current(); } }
-      onCancel={ () => { setPhase( 'edit' ); setNotice( '' ); } } />
   </div>;
   const locked = phase === 'pending' || phase === 'retry';
   return <form className="osf-fields" data-public-task-frame={ phase === 'pending' ? 'checking' : 'idle' } onSubmit={ submit }>

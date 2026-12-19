@@ -29,7 +29,15 @@ async function post ( accessToken: string, body: Record<string, unknown> ): Prom
 export const readLegalAcceptance = ( accessToken: string ) =>
   post( accessToken, { action: 'legalAcceptanceStatus' } );
 
+/**
+ * Whether to send `acceptanceMethod`. The customer-profile validator that is live today
+ * (`_legal_acceptance`) refuses any body key outside action/documents/confirmations with a 400,
+ * so this stays OFF until the backend that accepts the field is deployed. Flip to true then.
+ */
+export const SEND_ACCEPTANCE_METHOD = false;
+export type AcceptanceMethod = 'pay-click' | 'checkbox';
 /** Record acceptance of the current versions. The server derives identity from the token. */
-export const recordLegalAcceptance = ( accessToken: string ) =>
+export const recordLegalAcceptance = ( accessToken: string, acceptanceMethod?: AcceptanceMethod ) =>
   post( accessToken, { action: 'recordLegalAcceptance', documents: legalVersions(),
-    confirmations: { termsAgreed: true, privacyAcknowledged: true } } );
+    confirmations: { termsAgreed: true, privacyAcknowledged: true },
+    ...( SEND_ACCEPTANCE_METHOD && acceptanceMethod ? { acceptanceMethod } : {} ) } );
