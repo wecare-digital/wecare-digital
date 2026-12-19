@@ -92,11 +92,6 @@ ALWAYS = {
     "wecare-payments-read": "staff reconciliation ledger; an error hides the payment state needed for safe retries",
     "wecare-customer-invoice": "paid-customer invoice download; an error strands the statutory document",
     "wecare-outbound-whatsapp": "payment request and paid-invoice messaging; send errors must reach an operator",
-    "wecare-secure-files": "paid file delivery; a failure is a customer who paid and got nothing",
-    "wecare-cognito-custom-message": "sends the sign-in email; failing it locks people out",
-    "wecare-notification-worker": "SQS-driven, so a failure shows up as silence",
-    "wecare-outbound-email": "low volume by design; failure is invisible without this",
-    "wecare-outbound-sms": "low volume by design; failure is invisible without this",
     # The commerce payment->order->customer path. Alarmed at ANY volume on purpose:
     # customer-profile in particular ran zero times in the audited 24h window, so a
     # volume-floor rule would never cover the exact function whose silence is hardest to
@@ -113,6 +108,36 @@ NEVER = {
                                 "us-east-1 FunctionName alarm would watch nothing",
 }
 
+# Alarms deleted on the owner's cost decision (2026-12-18/19; 46 of 123 alarms removed, 77 remain).
+# Discovery below would otherwise recreate them on the next --apply, so these functions are skipped
+# like NEVER. Pre-delete definitions: s3://wecare-digital-get/secure/d/internal/audit/
+# cloudwatch-alarms/backup-2026-12-19-all-123-alarms.json (version HQ83oFskRKHRWswWYaDFhamw4YVMOD50).
+# Names are the <fn> part of wecare-lambda-errors-<fn> that was deleted. Re-adding needs the owner.
+DROPPED_ERROR_ALARMS = frozenset({
+    "wecare-release-automation-trigger",
+    "stack-wecare-url-shortener",
+    "wecare-bulk-worker",
+    "wecare-cognito-custom-message",
+    "wecare-contacts",
+    "wecare-conversation-meta",
+    "wecare-customer-whatsapp-auth",
+    "wecare-messages-read",
+    "wecare-notification-worker",
+    "wecare-outbound-email",
+    "wecare-outbound-sms",
+    "wecare-plivo-answer",
+    "wecare-rcs-dlr",
+    "wecare-rcs-send",
+    "wecare-scheduled-messages",
+    "wecare-secure-files",
+    "wecare-seo-tools",
+    "wecare-service-api",
+    "wecare-site-language",
+    "wecare-sms-aws",
+    "wecare-whatsapp-business-api",
+    "wecare-whatsapp-calling",
+})
+# wecare-lambda-duration-wecare-seo-tools was deleted too; skipping seo-tools above covers it.
 # A function running this close to its EFFECTIVE ceiling gets a duration alarm as well.
 # 0.5 is not arbitrary: a function at half its ceiling under normal load has no headroom
 # for a slow upstream, which is exactly how wecare-seo-tools reached 30,499ms and returned
@@ -183,6 +208,9 @@ def discover(lam, cw, http_backed: set) -> tuple[dict, dict, list]:
     for name in sorted(config):
         if name in NEVER:
             skipped.append(f"{name}: {NEVER[name]}")
+            continue
+        if name in DROPPED_ERROR_ALARMS:
+            skipped.append(f"{name}: error alarm deleted by owner decision 2026-12-18/19")
             continue
         invocations = measured.get(name, {}).get("Invocations", 0)
         if name in ALWAYS:

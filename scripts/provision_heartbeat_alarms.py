@@ -43,34 +43,32 @@ MIN, HOUR, DAY = 60, 3600, 86400
 
 # (job, schedule expression, interval seconds, target note)
 RULE_JOBS = (
-    ("release-automation-reconcile", "rate(15 minutes)", 15 * MIN, "lambda wecare-release-automation-trigger"),
-    ("release-automation-daily", "cron(30 3 * * ? *)", DAY, "lambda wecare-release-automation-trigger"),
-    ("docs-scraper-daily", "rate(1 day)", DAY, "lambda wecare-docs-scraper:live"),
     ("media-cleanup-daily", "rate(1 day)", DAY, "lambda wecare-media-cleanup"),
     ("partner-token-refresh-daily", "rate(1 day)", DAY, "lambda wecare-partner-token-refresh"),
     ("scheduled-messages-trigger", "rate(5 minutes)", 5 * MIN, "lambda wecare-scheduled-messages:live"),
     ("whatsapp-delivery-reconciliation", "rate(10 minutes)", 10 * MIN, "lambda wecare-whatsapp-business-api:live"),
-    ("whatsapp-operational-analytics", "rate(1 hour)", HOUR, "lambda wecare-whatsapp-analytics-export:live"),
     ("whatsapp-template-flow-meta-sync", "rate(1 hour)", HOUR, "lambda wecare-whatsapp-business-api:live"),
     ("commerce-customer-links", "rate(5 minutes)", 5 * MIN, "lambda wecare-razorpay-webhook:live"),
-    ("cloudwatch-retention-enforcer",
-     "rate(1 day)", DAY, "lambda wecare-log-retention-enforcer"),
 )
-# Real rule name where it differs from the job name (the retention rule is CloudFormation generated).
-RULE_NAMES = {
-    "cloudwatch-retention-enforcer": "wecare-cloudwatch-retention-enfor-RetentionSchedule-YEVmKhxd3lSl",
-}
+# Real rule name where it differs from the job name (none remain after the 2026-12-19 deletions).
+RULE_NAMES: dict[str, str] = {}
+# Owner decision 2026-12-18/19 (cost): these seven heartbeat alarms were deleted from CloudWatch.
+# Full pre-delete definitions: s3://wecare-digital-get/secure/d/internal/audit/cloudwatch-alarms/
+# backup-2026-12-19-all-123-alarms.json (version HQ83oFskRKHRWswWYaDFhamw4YVMOD50).
+# Their schedules stay enabled and are listed here so --verify treats the absence as a decision
+# on the record rather than as an unmonitored schedule. Do not re-add without the owner.
+DROPPED_RULES = frozenset({
+    "wecare-release-automation-reconcile", "wecare-release-automation-daily",
+    "wecare-docs-scraper-daily", "wecare-whatsapp-operational-analytics",
+    "wecare-cloudwatch-retention-enfor-RetentionSchedule-YEVmKhxd3lSl",
+})
+DROPPED_SCHEDULES = frozenset({("default", "wecare-seo-freshness-daily"),
+                               ("wecare-cloud-qa", "wecare-cloud-qa-daily")})
 # group, schedule name, job, expression, interval, target note. Scheduler metrics are per group only,
 # so each monitored group must contain exactly one schedule (--verify checks this).
-SCHEDULER_JOBS = (
-    ("default", "wecare-seo-freshness-daily", "seo-freshness-daily", "cron(15 2 * * ? *)", DAY,
-     "lambda wecare-seo-tools:live"),
-)
+SCHEDULER_JOBS: tuple = ()
 # CodeBuild-target schedules: the Builds metric is per project.
-CODEBUILD_JOBS = (
-    ("wecare-cloud-qa", "wecare-cloud-qa-daily", "cloud-qa-daily", "cron(0 9 * * ? *)", DAY,
-     "codebuild wecare-cloud-qa"),
-)
+CODEBUILD_JOBS: tuple = ()
 
 
 def window(interval: int) -> tuple[int, int]:
@@ -129,8 +127,8 @@ def schedule_of(alarm_name: str) -> str:
 
 def unmonitored_schedules(events, scheduler) -> list[str]:
     """Enabled, non-AWS-managed schedules that no planned alarm covers."""
-    covered_rules = {RULE_NAMES.get(j, f"wecare-{j}") for j, *_ in RULE_JOBS}
-    covered_sched = {(g, n) for g, n, *_ in SCHEDULER_JOBS + CODEBUILD_JOBS}
+    covered_rules = {RULE_NAMES.get(j, f"wecare-{j}") for j, *_ in RULE_JOBS} | DROPPED_RULES
+    covered_sched = {(g, n) for g, n, *_ in SCHEDULER_JOBS + CODEBUILD_JOBS} | DROPPED_SCHEDULES
     found = []
     for page in events.get_paginator("list_rules").paginate():
         for rule in page["Rules"]:
