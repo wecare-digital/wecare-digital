@@ -41,7 +41,7 @@ secrets_client = boto3.client("secretsmanager", region_name=REGION)
 _key_cache: Dict[str, Any] = {"key": ""}
 
 IATA_LEG = re.compile(r"^[A-Za-z]{3}\+?$")
-DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 CURRENCY = re.compile(r"^[A-Za-z]{3}$")
 LOCALE = re.compile(r"^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8}){0,3}$")
 MERCHANT = re.compile(r"^[A-Z0-9]{2,3}$")
@@ -85,18 +85,29 @@ def _api_key() -> str:
     return _key_cache["key"]
 
 
-def _get(path_and_query: str) -> Tuple[int, Any]:
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: the X-API-Key header must only go to GATEWAY."""
+    def redirect_request(self, *args, **kwargs):  # noqa: D401
+        return None
+_opener = urllib.request.build_opener(_NoRedirect)
+def _get(path_and_query: str, timeout: Optional[float] = None) -> Tuple[int, Any]:
+    if not GATEWAY.startswith("https://"):
+        raise RuntimeError("AMADEUS_GATEWAY_URL must be https")
     request = urllib.request.Request(
         GATEWAY + path_and_query, headers={"X-API-Key": _api_key(), "Accept": "application/json"}
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as reply:
+        with _opener.open(request, timeout=timeout or TIMEOUT_SECONDS) as reply:
             return reply.status, json.loads(reply.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            _key_cache["key"] = ""  # re-read the secret after a rotation
         try:
             return exc.code, json.loads(exc.read().decode("utf-8"))
         except Exception:
             return exc.code, {}
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return 502, {}
 
 
 def _query(event: Dict[str, Any]) -> Dict[str, str]:
@@ -113,7 +124,7 @@ def _int(params: Dict[str, str], name: str, default: int, low: int, high: int) -
     raw = params.get(name)
     if raw in (None, ""):
         return default
-    if not re.fullmatch(r"\d{1,3}", raw) or not low <= int(raw) <= high:
+    if not re.fullmatch(r"[0-9]{1,3}", raw) or not low <= int(raw) <= high:
         raise BadRequest(f"{name} must be between {low} and {high}")
     return int(raw)
 
@@ -225,9 +236,9 @@ def _flight_query(params: Dict[str, str]) -> str:
     ages = params.get("pax_ages", "")
     if ages:
         values = ages.split(",")
-        if len(values) > adults + children or any(not re.fullmatch(r"\d{1,3}", a) or int(a) < 2 for a in values):
+        if len(values) > adults + children or any(not re.fullmatch(r"[0-9]{1,3}", a) or int(a) < 2 for a in values):
             raise BadRequest("invalid pax_ages")
-        parts.append(f"pax_ages={ages}")
+        parts.append("pax_ages=" + ",".join(str(int(a)) for a in values))
     for name in ("include_merchants", "exclude_merchants"):
         if params.get(name):
             codes = [c for c in params[name].split(",") if c]
@@ -246,18 +257,25 @@ def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
         for bound in result.get("bounds", []):
             for flight in bound.get("flights", []):
                 codes.add(str(flight.get("marketing_airline") or "").upper())
-                codes.add(str(flight.get("operating_airline") or "").upper())
+                if flight.get("operating_airline_type") == "IATA":
+                    codes.add(str(flight.get("operating_airline") or "").upper())
     codes = {c for c in codes if re.fullmatch(r"[A-Z0-9]{2}", c)}
     if not codes:
         return {}
-    status, body = _get("/v1/reference-data/airlines?airlineCodes=" + ",".join(sorted(codes)))
-    if status != 200:
-        return {}
+    ordered = sorted(codes)
     names = {}
-    for item in body.get("data", []):
-        name = item.get("businessName")
-        if item.get("iataCode") and name and name != "UNDEFINED":
-            names[item["iataCode"]] = name.title()
+    # Batches keep the query string under the 2048-byte limit; a short timeout means a slow
+    # lookup degrades to raw codes instead of timing out a search that already spent its cap.
+    for start in range(0, len(ordered), 150):
+        status, body = _get(
+            "/v1/reference-data/airlines?airlineCodes=" + ",".join(ordered[start:start + 150]), timeout=5
+        )
+        if status != 200:
+            continue
+        for item in body.get("data", []):
+            name = item.get("businessName")
+            if item.get("iataCode") and name and name != "UNDEFINED":
+                names[item["iataCode"]] = name.title()
     return names
 
 
@@ -318,10 +336,10 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
     day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y%m%d")
     retry_after = 86400 - (now % 86400)
     try:
-        # Global first: a request refused by the global cap does not use IP budget.
-        if _bump(f"travel-flights:global:{day}", now) > global_cap:
-            raise SpendCapExceeded(retry_after)
+        # IP first: a caller already over its own cap must not drain the global budget.
         if _bump(f"travel-flights:ip:{_source_ip(event)}:{day}", now) > ip_cap:
+            raise SpendCapExceeded(retry_after)
+        if _bump(f"travel-flights:global:{day}", now) > global_cap:
             raise SpendCapExceeded(retry_after)
     except SpendCapExceeded:
         raise
@@ -333,7 +351,9 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     _enforce_daily_caps(event)
     status, body = _get("/api/v3/search/?" + query)
     if status == 429:
-        return _response(event, 429, {"error": "busy"})
+        busy = _response(event, 429, {"error": "busy"})
+        busy["headers"]["Retry-After"] = "5"
+        return busy
     if status != 200:
         logger.warning("flights upstream status=%s", status)
         detail = ""
