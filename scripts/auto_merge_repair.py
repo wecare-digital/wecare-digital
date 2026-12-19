@@ -32,6 +32,8 @@ ESCALATE = re.compile(
     r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
     r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
     r"|^scripts/(check_|auto_release|provision_|recover_)"
+    r"|(^|/)(CODEOWNERS|Dockerfile[^/]*|buildspec[^/]*|\.npmrc|\.husky/|\.kiro/(hooks|settings)/|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|Pipfile(\.lock)?|pyproject\.toml|\.node-version|next\.config\.[cm]?[jt]s|public/_headers|public/_redirects)"
+    r"|athena|workgroup"
     r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy"
     r"|payout|refund|settle|ledger|whatsapp|messag|sms|notif|(^|/)(ops|operations|backend|lambda|dynamo[^/]*)(/|$)"
     r"|deploy|release|rollback|cloudformation|(^|/)template\.ya?ml$",
