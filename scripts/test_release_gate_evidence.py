@@ -356,6 +356,63 @@ class AncestryTests(unittest.TestCase):
         self.g("config", "--unset", f"url.{self.remote.as_uri()}.insteadOf", cwd=self.work)
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_protected_ancestry(self.on_branch, self.work)
+class ShallowAndCliTests(unittest.TestCase):
+    """The docs-scraper image build runs the CLI from a --depth=1 clone inside CodeBuild."""
+    def setUp(self):
+        import subprocess, tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        src, self.remote, self.shallow = base / "src", base / "remote.git", base / "shallow"
+        def g(*a, cwd=None):
+            return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        g("init", "-q", "-b", gate.BRANCH, str(src))
+        for k, v in (("user.email", "t@example.invalid"), ("user.name", "t"), ("commit.gpgsign", "false")):
+            g("config", k, v, cwd=src)
+        for n in range(3):
+            g("commit", "-q", "--allow-empty", "-m", f"c{n}", cwd=src)
+        self.mid = g("rev-parse", "HEAD~1", cwd=src)
+        g("clone", "-q", "--bare", str(src), str(self.remote))
+        g("config", "uploadpack.allowFilter", "true", cwd=self.remote)
+        g("config", "uploadpack.allowAnySHA1InWant", "true", cwd=self.remote)
+        g("init", "-q", str(self.shallow))
+        g("config", f"url.{self.remote.as_uri()}.insteadOf", f"https://github.com/{gate.REPO}.git", cwd=self.shallow)
+        g("fetch", "-q", "--depth=1", self.remote.as_uri(), self.mid, cwd=self.shallow)
+        g("checkout", "-q", "--detach", "FETCH_HEAD", cwd=self.shallow)
+        self.g = g
+    def tearDown(self):
+        self.tmp.cleanup()
+    def test_depth_one_clone_proves_ancestry(self):
+        self.assertEqual(self.g("rev-parse", "--is-shallow-repository", cwd=self.shallow), "true")
+        got = gate.check_protected_ancestry(self.mid, self.shallow)
+        self.assertEqual(got["ci"], "protected-branch-ancestry")
+    def run_cli(self, env, commit=None):
+        import os, subprocess, sys
+        full = {k: v for k, v in os.environ.items() if k not in ("CODEBUILD_BUILD_ID", "WECARE_GITHUB_ACTIONS_READ_TOKEN")}
+        full.update(env)
+        return subprocess.run([sys.executable, str(SOURCE), "--commit", commit or self.mid, "--wait-seconds", "0"],
+                              cwd=self.shallow, env=full, capture_output=True, text=True)
+    def test_cli_in_codebuild_rejects_checkout_that_is_not_the_commit(self):
+        out = self.run_cli({"CODEBUILD_BUILD_ID": "x:1"}, commit="f" * 40)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("Checkout HEAD is not the commit", out.stderr)
+    def test_cli_rate_limited_in_codebuild_falls_back_from_shallow_clone(self):
+        import subprocess, sys
+        code = ("import sys, runpy; sys.path.insert(0, %r); import require_release_ci as g\n"
+                "def limited(*a, **k): raise g.RateLimitedError(9999)\n"
+                "g._json = limited\n"
+                "g.wait_for_release.__kwdefaults__['read'] = limited\n"
+                "sys.argv = ['gate', '--commit', %r, '--wait-seconds', '0']\n"
+                "raise SystemExit(g.main())\n") % (str(SOURCE.parent), self.mid)
+        import os
+        env = {k: v for k, v in os.environ.items() if k != "WECARE_GITHUB_ACTIONS_READ_TOKEN"}
+        env["CODEBUILD_BUILD_ID"] = "x:1"
+        out = subprocess.run([sys.executable, "-c", code], cwd=self.shallow, env=env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn('"ci": "protected-branch-ancestry"', out.stdout)
+        env.pop("CODEBUILD_BUILD_ID")
+        out = subprocess.run([sys.executable, "-c", code], cwd=self.shallow, env=env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("rate limited", out.stderr)
 class ContractTests(unittest.TestCase):
     def test_no_stub_success_path_remains(self):
         text = SOURCE.read_text()
