@@ -2,6 +2,10 @@
 
 Owner direction: no dark-filled application or marketing UI surfaces. Forest green remains ink for text, icons, focus and small data glyphs. White and existing pale/lime tokens are surfaces. Do not change customer/provider imagery, externally hosted checkout artwork, OS forced colors, chart indicator meaning, or authorization in order to recolor an application.
 
+## Conditional-state re-audit
+
+At revision `ce69b661`, GitHub code search returned 54 matches for accent/background; direct conditional-fill inspection identified the legacy Customers active page button and WhatsApp Calling completed step in addition to the two Lambda filters addressed in Loop 08. The candidate changes both remaining controls to lime with forest text and adds regression assertions. Forest switch thumbs and small order timeline dots are retained as functional indicators, not large application surfaces. This query is not an exhaustive semantic or browser scan.
+
 ## Evidence
 - Latest audit baseline `cfdaaaa5c26b062ec1f36089164106c68c6b9039`, then checked all edited blobs unchanged at merged CRM/Inbox revision `a7e7376aa496d4a3c216e789d3673c6a0ed78ab1`.
 - 642 TypeScript/JavaScript source files and 23 CSS files scanned for explicit dark background declarations; zero read failures. The scan is static and cannot establish every computed/dynamic background.
