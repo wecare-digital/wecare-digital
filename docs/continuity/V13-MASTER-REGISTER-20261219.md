@@ -367,3 +367,65 @@ Recorded in the PR description and the hand-off message, because this file canno
 | Amplify | VERIFIED_PASS | Jobs 1682-1685 SUCCEED (1685 on `57098fb8a`, ended 07:57:52); 1686 RUNNING on `7c1342511`. |
 | Persisted legal acceptance | PARTIAL | Aggregate-only scan of `stack-wecare-digital-ContactsTable` (5 items): 1 row carries `legalAcceptance`, accepted 2026-12-18 13:37:41 UTC, before the `pay-click` frontend went live (Amplify #1666 ended 2026-12-19 05:03:57), so it has no `acceptanceMethod` (legacy shape by design). No record written after the deploy exists yet, so a persisted `pay-click` value is still UNVERIFIED. It needs a real customer click; none was fabricated. |
 | Live browser sweep | VERIFIED_PASS for load and overflow | Chromium against production: `/`, `/checkout/`, `/shop/`, `/contact/`, `/elsewhere/flight/`, `/checkout/status/` at 320, 360, 390, 768, 1024 and 1440 px: 36 page loads, HTTP 200, no horizontal overflow, no page errors. One `/contact/` load at 390 px timed out waiting for network idle and passed three retries. The side-by-side Cancel/Pay row on a live retry state was not exercised (needs a real failed payment). |
+
+## 14. Continuation, 19 Dec 2026 ~08:45 UTC
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Kiro repair guard D1, D2 | VERIFIED_PASS (merged) | #3655 (`b30566be7`), 28 unit tests. |
+| Gate defects | VERIFIED_PASS (merged) | #3659 (`c060e4051`). |
+| Checkout status copy | VERIFIED_PASS (merged, deployed) | #3686 (`5cddb53a6`): CANCELLED and RETRY_ALLOWED no longer paint an empty "Payment" frame. `verify_payment_status_behaviour.mjs` 34/34, new scenario 15 fails 12/12 without the fix. |
+| Cancel/Pay rows | VERIFIED_PASS | Custom modal (fixed by #3639) and cart page measured in Chromium at 320, 360, 390, 768, 1024, 1440: same top, no overlap, 0 overflow; one `.receipt-total`. `verify_custom_checkout_adapter.mjs` 24/24. |
+| Customer form consolidation | VERIFIED_PASS (merged, deployed) | #3681 (`58bec60fc`): RequestApplication canonical fields and aria, labelled bank/wallet selects, ConfirmContext and ErrorBoundary. Admin forms remain open. |
+| Cleanup pass 7 | VERIFIED_PASS (merged, deployed) | #3682 (`8d5376b72`): removed `NanoClimateApprovedGlobe.tsx`. knip and depcheck run; no npm dependency removed (Capacitor packages used by native builds). |
+| Frontend release chain | VERIFIED_PASS | Amplify job 1690 on `027a8e35f` SUCCEED 08:39:30; it contains #3681, #3682, #3686. Live `Last-Modified` 08:39:16, buildId `PqVy_EIUCPB0ovKrD3BLS`. Job 1691 on `28cdbcebe` (#3687) RUNNING. |
+| Backend live | VERIFIED_PASS | checkout v422 and commerce v305 share hash `rhHhvJrj...9Cc=`; customer-profile v127; flag unset on all three. 74 integrations target `:live`. |
+| Restore readiness | VERIFIED_PASS (read) | Payments, Order and PaymentAttempts tables: PITR from 2026-11-14 to now; AWS Backup points COMPLETED 2026-12-19 05:00Z. No restore run. |
+| CI on pushes | By design | "Public release regression checks" runs on PRs only (owner CI scope). |
+| Open | AWAITING AUTHORIZATION / UNVERIFIED | A15-A19 in section 13 (AWS changes under the deployment lock). Admin forms. Native device tests NOT AVAILABLE. Live Kiro run of the #3622 planner not yet observed. |
+
+## 19. Release chain, integrated tests and CI fixes, 19 Dec 2026 ~08:30-09:00 UTC
+Read-only run. No push, deploy or AWS write. Account 775261844268, us-east-1.
+
+### 19.1 Release chain (read 08:30 to 08:33 UTC)
+| Link | Verdict | Evidence |
+| --- | --- | --- |
+| CI on head `8d5376b72` | VERIFIED_PASS | Push run 50465047013 success; Merge verified PRs and the three Analyze jobs success. |
+| Amplify `d22dm4b0jn71jw` | VERIFIED_PASS for job 1688 | Job 1688 (`58bec60fc`) SUCCEED 08:21 to 08:27. Head job 1689 (`8d5376b72`) was still RUNNING at read time and 1690 PENDING. |
+| CodeBuild `wecare-release-automation` | VERIFIED_PASS for `58bec60` | Build `bef4eb63-9794-4e3c-bf0f-d10262a8f2e2` SUCCEEDED for amplify job 1688. Zip fleet 51 unchanged, payment set 9 unchanged, nothing deployed. |
+| checkout and commerce | VERIFIED_PASS | `wecare-checkout` live v422 and `wecare-commerce` live v305 (one version above earlier notes) share hash `rhHhvJrj...9Cc=`, equal to `$LATEST`. |
+| customer-profile (#3619) | VERIFIED_PASS | live v127, package hash matches `$LATEST`. The package accepts `pay-click` and `checkbox` (`lambda_utils/legal_acceptance.py:46`). Not invoked. |
+| Custom Checkout flag | VERIFIED_PASS | `WEBSITE_CUSTOM_CHECKOUT_ENABLED` is absent on `wecare-checkout` live and `$LATEST` (feature OFF). |
+| API Gateway `zllr9lrg7j` | VERIFIED_PASS | All 365 route integrations end in `:live`. Checkout routes go through `wecare-commerce:live`. |
+| Production pages | VERIFIED_PASS | `/`, `/checkout/`, `/contact/`, `/auth/` return 200 with Last-Modified 08:26:49 GMT (job 1688). CORS preflight on `/customer/profile` returns 200. |
+
+Gap: head `8d5376b72` was not yet built at read time. The chain for `58bec60` is complete and consistent.
+
+### 19.2 Integrated tests (base `027a8e35f`, includes #3683)
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` (cap unchanged) | exit 0, 0 errors, 220 warnings |
+| `npm run build` (with fix branch) | exit 0, sitemap 1470 urls, 0 failures |
+| `scripts/check_release_contracts.py` | exit 0 with venv `wc-venv`; exit 1 with system python (no boto3) |
+| `pytest tests/python` | exit 0 |
+| `pytest scripts/test_*.py` | 1 failure on base, 0 with fix branch (see below) |
+| Payment and checkout checks (`check_payment_no_manual_recovery.cjs`, `check_checkout_acceptance_contracts.cjs`, invoice summary, profile layout, routes) | exit 0 each |
+| `npm run qa:public-design` | exit 0 |
+| Browser pass, signed out, API aborted, 0 POSTs | `/checkout/` empty and with a cart item at 320, 360, 390, 768, 1024, 1440: 200, no overflow, no page errors. `/cart/` is 404 because the repo has no such page; the cart is covered through `/checkout/`. |
+
+Real failure: `test_bulk_create_queue_failure` leaves `create._eligible_recipients` stubbed, and `test_bulk_scheduling_and_duplicate_recipient_guard` then runs against the stub under pytest file order. The fix saves and restores the real function in the scheduling test (+4 lines in `scripts/test_bulk_job_model.py`). No test, lint or guard was weakened.
+
+### 19.3 Local branches (unpushed, awaiting owner PR review)
+| Branch | SHA | Content |
+| --- | --- | --- |
+| `fix/bulk-test-order-isolation` | `d97f2d973` | Test isolation fix above. |
+| `fix/ci-base-moved-rerun` | `dfdfc4ea5` | Exact-merge guard unchanged. A moved base now fails with a `base moved:` annotation, and `auto-merge.yml` closes and reopens the PR (newest check run only, max 3 reopens per head) to get a fresh merge commit (a rerun would reuse the stale ref). |
+| `fix/auto-merge-release-infra-manual` | `55adcacde` | Manual-merge regex adds `amplify/infra/`, `amplify.yml`, `buildspec*.y(a)ml` and the release and deploy scripts. |
+
+The two `.github` branches change workflows, so they are manual-merge. They merge cleanly with each other. Their tests pass (39 and 36 in `test_auto_merge_repair.py` plus `test_pr_lint_cap.py`) and `check_release_contracts.py` returns 0.
+
+### 19.4 Not run
+- QA sign-in flows and authenticated checkout.
+- Native simulators and device tests.
+- Kiro credential (live planner run).
+- Checkout payment status panels for CANCELLED and RETRY_ALLOWED (#3686) were not exercised in the browser pass here. They were covered by `verify_payment_status_behaviour.mjs` in section 14.
