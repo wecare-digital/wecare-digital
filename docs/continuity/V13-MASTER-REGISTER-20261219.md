@@ -274,3 +274,23 @@ Read-only AWS (account 775261844268). Full detail: `docs/audit/2026-12-security-
 | P4 FinOps | PARTIAL; Cost Explorer BLOCKED (retryable) | Budgets $243.07 and $120.49 actual. 51 CodeBuild builds on 18 Dec. All 93 log groups have retention |
 | P5 repair | VERIFIED; gap FIXED | PR #3615 comments show plan, marker, isolated agent, CI, closed unmerged. `ESCALATE` widened for supply-chain and infra files, tests added |
 | P5 hygiene | VERIFIED listing; NEEDS-OWNER-ACTION | Two merged autopilot branches deletable on approval; 102 zero-reference scripts listed, none deleted |
+
+## 13. Audit results, 19 Dec 2026 (HEAD `6e08b9233`, #3625)
+Measured by read-only probes and local runs. Fixes are in open PRs and are not VERIFIED_PASS until merged and deployed.
+| Area | Verdict | Evidence |
+| --- | --- | --- |
+| Quality gates | VERIFIED_PASS | `tsc` 0 errors; eslint 0 errors, 222 warnings (cap 224); `npm audit` 0; pytest 329 passed; 17 Python release tests pass; `npm run build` passes (1470 sitemap URLs); `verify_public_bundle_secrets.py` pass; full release runner passes on rerun. |
+| Gate defects | PR #3659 | `check_global_css_development.cjs` is load-flaky (5 s deadline). `eslint .` after a build fails on the generated `public/vendor` file. The PR changes only these two. |
+| Lint ratchet script | UNVERIFIED | `check_lint_warning_ratchet.mjs` (manual, not in CI) reports `CartPage.tsx` +1 and `razorpayCustomCheckout.tsx` +1. Owned by the open checkout PR. |
+| Kiro repair, live | VERIFIED_PASS (one path) | Run 50442407985 (PR #3615): plan `repair`, agent edited only the conflicted docs file, plain push, CI ran on the new head. Run 50438256222 failed on an invalid `KIRO_API_KEY` and cost one attempt. The #3622 planner has not run the agent live. PR #3652 is the escalation test. |
+| Kiro repair, defects | PR #3655 | D1: guard files were not protected by the ESCALATE or manual-merge regexes. D2: a lone `=======` line failed `verify`. Needs a manual owner merge (CI path). D3, D4, D5 are low and fail closed; unchanged. |
+| Checkout | PARTIAL | Radio method choice, automatic verification (21/21), server-driven retry, pay-click only after a Pay press, no auto second charge, Magic removed: PASS. Cancel/Pay stacks at 320 and 360 px in the custom modal: FAIL (fix in PR #3647). Cart page Pay row at 768+: UNVERIFIED. No distinct FAILED state (maps to RETRY_ALLOWED). |
+| Forms | PARTIAL | 453 fields in `src` outside `ui/`: 82 outside the canonical frame, 56 without a label, 285 with at least one issue, mostly admin WhatsApp and workspace. PRs #3650 and #3651 are open. |
+| Browser and native | PARTIAL | Playwright scripts ran: payment status 21/21, adapter 17/17, layout overflow pass, public browser 20/20 on `/auth`. `qa:public-design` NOT RUN in the gates worktree. Native devices NOT AVAILABLE (no `adb`, no booted simulator). |
+| Cost | VERIFIED_PASS (read) | Gross USD, Dec 1-19: 243.07 vs 148.14 for Nov 1-19. Credits offset gross; net about 0. Top: Kiro 122.58, Amplify 40.94, Business Support+ 26.10, CodeBuild 21.43. Realized savings measured: 0. The 46 alarm deletions of 19 Dec are not yet in billing (estimate about 4.60 per month). No Data Export or CUR exists. |
+| Lambda and API | VERIFIED_PASS with findings | 74 functions. Only `release-automation-trigger` errors: 28 of 418 (6.7%), no alarm. `seo-tools` p99 24.5 s against a 30 s gateway limit. 358 of 359 routes have gateway auth NONE (in-Lambda auth; deployed code not checked). All 73 integrations use `:live` aliases. |
+| DynamoDB and S3 | VERIFIED_PASS | 79 of 79 tables: PITR on, deletion protection on. 78 of 79 have a backup point in the last 2 days (`wecare-vayulok-rate-limit` is the exception). 3 buckets: encrypted, public access blocked. `wecare-digital-mta-sts` has no lifecycle rule. Restore not run. |
+| IAM | VERIFIED_PASS | 74 Lambda roles: none with AdministratorAccess or `*:*`. |
+| SNS and queues | FINDING | `wecare-security-findings` has 0 subscribers. All DLQs empty; 78 alarms OK. |
+| Cleanup candidates | UNVERIFIED | 1,889 tracked files. No `knip` or `depcheck` run (`npm ci` timed out there). Candidates with no references: `src/components/NanoClimateApprovedGlobe.tsx`, `src/lib/reviewLink.ts`, `seo/schema/schema-templates.json`. Keep: financial, legal, runbook and platform files. |
+Owner decisions needed (all AWS changes are held by the manual deployment lock): A15 add an Errors alarm for `release-automation-trigger`; A16 subscribe an endpoint to `wecare-security-findings`; A17 add a noncurrent-version lifecycle rule to `wecare-digital-mta-sts`; A18 delete 4 orphan on-demand backups; A19 attach the staff JWT authorizer to destructive routes; A20 merge PR #3655 (CI path).
