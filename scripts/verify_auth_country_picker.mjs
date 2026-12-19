@@ -9,7 +9,7 @@ const { chromium } = await import('playwright');
 const browser = await chromium.launch();
 try {
   for (const width of [1440,768,390,280,160]) {
-    const context = await browser.newContext({viewport:{width,height:width===1440?600:720},hasTouch:width<768,isMobile:width<768,reducedMotion:'reduce',serviceWorkers:'block'});
+    const context = await browser.newContext({viewport:{width,height:width===1440?600:720},hasTouch:width<768,isMobile:width<768,reducedMotion:'reduce',serviceWorkers:'block',ignoreHTTPSErrors:origin.hostname==='127.0.0.1'});
     let otpRequests = 0;
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url());
@@ -31,7 +31,8 @@ try {
       assert.equal(await panel.evaluate(el => getComputedStyle(el).borderRadius),'13px');
       await search.focus();
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderTopColor),'rgb(209, 244, 112)');
-      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'solid');
+      // #3069 (15df38104) removed the redundant outer ring; focus is the lime edge plus the inner mark below.
+      assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).outlineStyle),'none');
       if(await search.evaluate(el=>el.matches(':focus-visible'))){assert.equal(await search.evaluate(el=>getComputedStyle(el).backgroundSize),'24px 2px');assert.match(await search.evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);}
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).borderBottomWidth),'2px');
       assert.equal(await search.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgb(235, 245, 210)');
@@ -50,6 +51,8 @@ try {
       if(width===1440){
         const other = page.getByRole('option',{name:/United Arab Emirates/});
         await other.hover();
+        // Chromium can apply :hover paint a frame after the synthetic move; wait, bounded, then assert the exact value.
+        await other.evaluate(async el=>{for(const end=performance.now()+3000;performance.now()<end&&getComputedStyle(el).backgroundColor!=='rgb(209, 244, 112)';)await new Promise(done=>requestAnimationFrame(done));});
         assert.equal(await other.evaluate(el => getComputedStyle(el).backgroundColor),'rgb(209, 244, 112)');
         assert.equal(await selected.getAttribute('aria-selected'),'true');
       }

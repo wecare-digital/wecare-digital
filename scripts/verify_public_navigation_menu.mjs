@@ -210,7 +210,8 @@ try{
         await search.fill('Visa');
         await visaResult.waitFor({state:'visible'});
         assert.equal(await best.locator('mark.public-search-match').first().textContent(),'Visa','Literal search highlighting');
-        assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'solid','Visible contrasting selection perimeter');
+        // #3069 (15df38104) removed the redundant search focus ring; the lime perimeter and inner mark remain.
+        assert.equal(await field.evaluate(el=>getComputedStyle(el).outlineStyle),'none','No redundant search focus ring');
         assert.match(await search.evaluate(el=>getComputedStyle(el).fontFamily),/Inter/,'Homepage font family');
         await search.fill('how do I track my order');
         await nav.getByRole('group',{name:'Best match',exact:true}).locator('a[href="/orders/"]').waitFor({state:'visible'});
