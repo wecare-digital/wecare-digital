@@ -7,6 +7,9 @@ export const CHECKOUT_PATH = '/checkout/';
 export const CHECKOUT_RECOVERY = '/checkout/?active=1';
 export const CHECKOUT_STATUS_RETURN = 'wecare.checkout.statusReturn';
 /** One-shot hint read by the cart page: the earlier payment is confirmed unpaid, so Pay is ordinary again. */
+/** Set when account recovery routes to a status page; cleared once that page keeps the customer. Stops a status -> pay -> recovery -> status cycle. */
+export const CHECKOUT_ACTIVE_HOP_KEY = 'wecare.checkout.activeHop';
+export const CHECKOUT_ACTIVE_HOP_TTL_MS = 120000;
 export const CHECKOUT_NOTICE_KEY = 'wecare.checkout.notice';
 export const RETRY_NOTICE = 'Payment not completed. You can safely try again.';
 

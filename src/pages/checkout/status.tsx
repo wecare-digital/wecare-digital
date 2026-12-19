@@ -10,10 +10,10 @@ import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
 import { vaultCheckoutReturnFor, forgetVaultCheckoutReturn } from '../../lib/vaultCheckoutReturn';
-import { CHECKOUT_NOTICE_KEY, CHECKOUT_PATH, CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, RETRY_NOTICE, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import { CHECKOUT_ACTIVE_HOP_KEY, CHECKOUT_NOTICE_KEY, CHECKOUT_PATH, CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, RETRY_NOTICE, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 import { amountLabel, isPaid } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
-import { mayTransition, parsePaymentState, type PaymentState } from '../../lib/paymentState';
+import { isConfirmedState, mayTransition, parsePaymentState, type PaymentState } from '../../lib/paymentState';
 import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
 import { usePaymentVerification } from '../../hooks/usePaymentVerification';
 
@@ -60,8 +60,8 @@ const HEADLINE: Partial<Record<PaymentState, { title: string; note: string }>> =
   VERIFYING: { title: 'Verifying payment', note: 'Please do not pay again.' },
   PENDING: { title: 'Payment pending', note: 'Your bank has not confirmed yet. Please do not pay again. We will update your order automatically.' },
   FINALIZING: { title: 'Payment confirmed', note: 'Your receipt is being prepared. Please do not pay again.' },
-  SUCCESS: { title: 'Payment successful', note: '' },
-  UNAVAILABLE: { title: 'Payment status unavailable', note: 'Please do not pay again. We will keep checking in the background.' },
+  SUCCESS: { title: 'Payment successful', note: 'Your payment is complete.' },
+  UNAVAILABLE: { title: 'Payment status unavailable', note: 'Please do not pay again. We will keep checking while this page is open.' },
 };
 
 export default function CheckoutStatus (): React.ReactElement {
@@ -79,6 +79,9 @@ export default function CheckoutStatus (): React.ReactElement {
   const invoiceInFlight = useRef( false );
   const tracked = useRef( false );
   const readSeq = useRef( 0 );
+  const readFailures = useRef( 0 );
+  const invoiceReads = useRef( 0 );
+  const [ awaitingInvoice, setAwaitingInvoice ] = useState( false );
 
   /** `local` marks a customer-initiated change (a payment window just ran); server reads never reset PENDING. */
   const apply = useCallback( ( next: PaymentState, local = false ): boolean => {
@@ -113,24 +116,43 @@ export default function CheckoutStatus (): React.ReactElement {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ token }` },
       body: JSON.stringify( { action: 'status', paymentAttemptId: id } ),
     } );
-    let response = await send( session.accessToken );
+    /** A failed read is never a payment outcome. After three in a row the screen says so and keeps reading on wake-ups. */
+    const failed = (): boolean => {
+      readFailures.current += 1;
+      if ( readFailures.current >= 3 ) apply( 'UNAVAILABLE' );
+      return false;
+    };
+    let response: Response;
+    try { response = await send( session.accessToken ); }
+    catch { return stale() ? true : failed(); }
     if ( stale() ) return true;
     if ( response.status === 401 ) {
       const renewed = await restoreRejectedSession( session.accessToken );
       if ( stale() ) return true;
       if ( !renewed ) { redirectStatusAuth( id ); return true; }
-      response = await send( renewed.accessToken );
+      try { response = await send( renewed.accessToken ); }
+      catch { return stale() ? true : failed(); }
       if ( stale() ) return true;
-      if ( response.status === 401 ) { apply( 'UNAVAILABLE' ); return true; }
+      if ( response.status === 401 ) { apply( 'UNAVAILABLE' ); return false; }
     }
-    if ( !response.ok ) return false;
-    const data = await response.json() as { attempt?: AttemptView };
+    if ( !response.ok ) return failed();
+    let data: { attempt?: AttemptView };
+    try { data = await response.json() as { attempt?: AttemptView }; }
+    catch { return stale() ? true : failed(); }
+    readFailures.current = 0;
     if ( stale() ) return true;
     const attempt = data.attempt || {};
     const paid = isPaid( attempt.status );
     let next = parsePaymentState( attempt.paymentState );
     if ( paid && next !== 'SUCCESS' && next !== 'FINALIZING' ) next = 'FINALIZING';
     const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
+    // "Safe to retry" without a receipt this screen can show would be a blank panel: keep verifying.
+    if ( next === 'RETRY_ALLOWED' && attempt.resumeAvailable === true && !( reviewed
+      && reviewed.charges.totalPaise === attempt.amountPaise && attempt.currency === reviewed.currency ) ) next = 'VERIFYING';
+    // A late, older answer never downgrades a confirmed payment.
+    if ( isConfirmedState( stateRef.current ) && !isConfirmedState( next ) ) return false;
+    const leaving = ( next === 'RETRY_ALLOWED' && attempt.resumeAvailable !== true ) || next === 'CANCELLED';
+    if ( !leaving ) { try { window.sessionStorage.removeItem( CHECKOUT_ACTIVE_HOP_KEY ); } catch { /* One-shot loop guard only. */ } }
     setReceipt( reviewed && reviewed.charges.totalPaise === attempt.amountPaise
       && attempt.currency === reviewed.currency ? reviewed : null );
     setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
@@ -143,19 +165,24 @@ export default function CheckoutStatus (): React.ReactElement {
         && typeof invoice.createdAt === 'number' && Number.isSafeInteger( invoice.createdAt ) && invoice.createdAt > 0
         ? { referenceId: invoice.referenceId, createdAt: invoice.createdAt } : null );
       if ( !tracked.current ) { tracked.current = true; trackMetaPurchase( id, attempt.catalogEvent ); }
+      // The receipt appears without a reload: keep reading (bounded) until the invoice identity exists.
+      invoiceReads.current += 1;
+      const waiting = featureFlags.invoiceDownload && !( invoice && typeof invoice.referenceId === 'string' ) && invoiceReads.current < 10;
+      setAwaitingInvoice( waiting );
+      if ( stateRef.current === 'SUCCESS' || apply( 'SUCCESS' ) ) return !waiting;
     }
     // Server-confirmed unpaid and no same-order reopen: back to the ordinary Pay screen.
-    if ( ( next === 'RETRY_ALLOWED' && attempt.resumeAvailable !== true ) || next === 'CANCELLED' ) {
+    if ( leaving ) {
       if ( apply( next ) ) returnToPay();
       return true;
     }
     apply( next );
-    return next === 'SUCCESS' || next === 'RETRY_ALLOWED';
+    return next === 'RETRY_ALLOWED' && stateRef.current === 'RETRY_ALLOWED';
   }, [ attemptId, apply ] );
 
   const verifying = !!attemptId && ( state === 'VERIFYING' || state === 'PENDING' || state === 'FINALIZING' || state === 'UNAVAILABLE' );
   const { refresh } = usePaymentVerification( {
-    enabled: verifying, context: attemptId, read,
+    enabled: verifying || awaitingInvoice, context: attemptId, read,
     onWindowEnd: () => { if ( stateRef.current === 'VERIFYING' ) apply( 'PENDING' ); },
   } );
 
@@ -255,8 +282,8 @@ export default function CheckoutStatus (): React.ReactElement {
           <h1 id="pay-heading" className="pay-heading">{ title }</h1>
           { product && <p className="pay-product">{ product }</p> }
           { amount && <p className="pay-amount" data-wc-no-translate="true">{ amount }</p> }
-          { !payable && head?.note && <p className="pay-note" role="status" aria-live="polite">{ head.note }</p> }
-          { verifying && state !== 'PENDING' && state !== 'UNAVAILABLE' && <Spinner size="md" tone="brand" label="Verifying payment" /> }
+          { !payable && <p className="pay-note" role="status" aria-live="polite">{ head?.note }</p> }
+          { verifying && state !== 'PENDING' && state !== 'UNAVAILABLE' && <Spinner size="md" tone="brand" /> }
 
           { payable && receipt && <>
             <p className="pay-note" role="status">{ RETRY_NOTICE }</p>
@@ -272,6 +299,9 @@ export default function CheckoutStatus (): React.ReactElement {
             </div>
           </> }
 
+          { !payable && state !== 'SUCCESS' && state !== 'RETRY_ALLOWED' && (
+            <a className="pay-exit" href={ exitHref }>Done</a>
+          ) }
           { state === 'SUCCESS' && (
             <div className="pay-actions">
               { featureFlags.invoiceDownload && invoiceIdentity && <Button className="pay-action" variant="secondary" icon="download" type="button"
@@ -288,10 +318,13 @@ export default function CheckoutStatus (): React.ReactElement {
           .pay-heading{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
           .pay-product{margin:0;font-size:var(--public-supporting-size);color:var(--public-muted);overflow-wrap:anywhere}
           .pay-amount{margin:0;font-size:clamp(24px,5vw,32px);font-weight:var(--public-card-weight);font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
+          .pay-note:empty{display:none}
           .pay-note{margin:0;font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-brand-green);overflow-wrap:anywhere}
-          .pay-breakdown summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--public-brand-green);padding:8px 0}
+          .pay-breakdown summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--public-brand-green);padding:12px 0}
+          .pay-exit{justify-self:start;min-height:44px;display:inline-flex;align-items:center;font-size:var(--public-supporting-size);color:var(--public-brand-green)}
           .pay-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block-start:6px}
           .pay-panel :global(.pay-action){min-height:44px;width:100%}
+          @media(max-width:239px){.pay-actions{grid-template-columns:minmax(0,1fr)}}
         `}</style>
       </main>
     </>

@@ -17,11 +17,14 @@ const walk = dir => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }
 const PROHIBITED = [
   'Continue existing payment', 'Check previous order', 'Check existing payment', 'Check payment status',
   'Open a new payment window', 'Check receipt', 'Check the existing payment', 'View orders', 'Next steps',
+  'Resume payment', 'Check status', 'Check again', 'Back to orders',
 ];
-const journeys = [...walk('src/components/cart'), ...walk('src/components/orders'), ...walk('src/pages/checkout')];
+// Receipt-availability messages ("Check again later.") are copy, not payment controls.
+const MESSAGE_ONLY = new Set(['src/components/orders/OrderInvoiceChooser.tsx']);
+const journeys = [...walk('src/components/cart'), ...walk('src/components/orders'), ...walk('src/pages/checkout'), ...walk('src/components/get')];
 for (const file of journeys) {
   const source = read(file);
-  for (const phrase of PROHIBITED) assert.ok(!source.includes(phrase), `${file}: prohibited payment recovery copy "${phrase}"`);
+  for (const phrase of PROHIBITED) if (!MESSAGE_ONLY.has(file) || !['Check again', 'Back to orders'].includes(phrase)) assert.ok(!source.includes(phrase), `${file}: prohibited payment recovery copy "${phrase}"`);
 }
 
 // 2. Behaviour, not only text: no payment page reloads the window to recover, and no recovery
@@ -33,8 +36,9 @@ const status = read('src/pages/checkout/status.tsx');
 assert.match(status, /const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;/, 'Pay is offered only for a server-confirmed retry');
 assert.match(status, /if \( payInFlight\.current \|\| state !== 'RETRY_ALLOWED' \|\| !resumeAvailable \|\| !receipt \) return;/, 'Pay re-checks server-confirmed retry and is single-flight');
 assert.doesNotMatch(status, /RotatingHero|PUBLIC_TASK_HERO_WORDS/, 'No hero on payment status');
-const hook = read('src/hooks/usePaymentVerification.ts');
+const hook = read('src/hooks/usePaymentVerification.ts') + read('src/lib/verificationSchedule.ts');
 for (const needle of ['inFlight', 'AbortController', 'Math.min( MAX_DELAY_MS', 'visibilitychange', "'online'", 'totalMs']) assert.ok(hook.includes(needle), `verification hook is bounded and single-flight: ${needle}`);
+assert.match(read('src/hooks/usePaymentVerification.ts'), /createVerificationLoop/, 'the hook delegates to the executable schedule (see check_verification_schedule.cjs)');
 assert.doesNotMatch(hook.replace(/\/\*[\s\S]*?\*\//g, ''), /Razorpay|prepare|resume-checkout/, 'verification reads never prepare, resume or open a payment');
 
 // 3. The state machine: a confirmed payment never becomes payable again; stale reads cannot downgrade it.

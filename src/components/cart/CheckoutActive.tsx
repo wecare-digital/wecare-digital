@@ -6,7 +6,7 @@ import { getSession, restoreSession, restoreRejectedSession } from '../../lib/cu
 import { isOrderNumber } from '../../lib/paymentVocabulary';
 import { dueCheckoutHref } from '../../lib/orderRequestSelection';
 import { requestHref } from '../../lib/orderActionRoute';
-import { CHECKOUT_PATH, checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import { CHECKOUT_ACTIVE_HOP_KEY, CHECKOUT_ACTIVE_HOP_TTL_MS, CHECKOUT_PATH, checkoutStatusHref, validCheckoutAttemptId } from '../../lib/checkoutRoute';
 
 const API = ( process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api' ) + '/ecommerce/checkout/status';
 type State = 'loading' | 'signed-out' | 'review';
@@ -55,6 +55,12 @@ export default function CheckoutActive (): React.ReactElement {
         await Router.replace( requestHref( { action: 'drop-docs', order: data.orderNumber } ) );
         return true;
       } else if ( service === undefined && data.orderNumber === undefined ) {
+        // One status -> pay -> recovery -> status cycle at most; after that only the verifying copy stays.
+        try {
+          const last = Number( window.sessionStorage.getItem( CHECKOUT_ACTIVE_HOP_KEY ) );
+          if ( last > 0 && Date.now() - last < CHECKOUT_ACTIVE_HOP_TTL_MS ) { setState( 'review' ); return true; }
+          window.sessionStorage.setItem( CHECKOUT_ACTIVE_HOP_KEY, String( Date.now() ) );
+        } catch { /* Without storage the status page still decides. */ }
         await Router.replace( checkoutStatusHref( data.paymentAttemptId ) );
         return true;
       }
@@ -71,7 +77,7 @@ export default function CheckoutActive (): React.ReactElement {
   }, [] );
   usePaymentVerification( { enabled: state !== 'signed-out', context: 'active', read, onWindowEnd: () => undefined } );
   return <><Head><title>Payment | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
-    <main className="co-wrap"><section className="co-panel unified-checkout-container public-auth-task-container" aria-labelledby="co-h" data-public-task-frame={ state === 'loading' ? 'checking' : 'idle' }>
+    <main className="co-wrap"><section className="co-panel unified-checkout-container public-auth-task-container" aria-labelledby="co-h" aria-busy={ state === 'loading' } data-public-task-frame={ state === 'loading' ? 'checking' : 'idle' }>
       <h1 id="co-h">{ state === 'signed-out' ? 'Opening sign in' : 'Verifying payment' }</h1>
       <p role="status" aria-live="polite">{ state === 'signed-out' ? '' : 'Please do not pay again.' }</p>
     </section></main>

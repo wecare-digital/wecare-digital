@@ -3718,42 +3718,6 @@ def _ensure_invoice_asset(invoice_id: str, request_id: str) -> None:
         raise
 
 
-def _generate_invoice_assets(invoice_id: str, request_id: str) -> None:
-    """Render the invoice PNG used for customer delivery.
-
-    Invoice PDF generation is intentionally retired. The WhatsApp customer receives one
-    rendered image, and all post-payment automation depends only on that image asset.
-    Historical PDF assets remain untouched but no new PDF is generated here.
-    """
-    try:
-        img_payload = {
-            'rawPath': f'/invoices/{invoice_id}/generate-image',
-            'requestContext': {'http': {'method': 'POST'}},
-            'pathParameters': {'invoiceId': invoice_id},
-            'body': json.dumps({'invoiceId': invoice_id}),
-        }
-        img_response = lambda_client.invoke(
-            FunctionName=COMMERCE_FUNCTION,
-            InvocationType='RequestResponse',
-            Payload=json.dumps(img_payload),
-        )
-        img_result = json.loads(img_response['Payload'].read())
-        img_body = json.loads(img_result.get('body', '{}'))
-        image_url = img_body.get('imageUrl', '')
-
-        logger.info(json.dumps({
-            'event': 'invoice_image_generated',
-            'invoiceId': invoice_id,
-            'hasImage': bool(image_url),
-            'requestId': request_id,
-        }))
-    except Exception as e:
-        logger.error(json.dumps({
-            'event': 'invoice_image_error',
-            'invoiceId': invoice_id,
-            'error': type(e).__name__,
-            'requestId': request_id,
-        }))
 
 
 #: How many times a captured payment may be REPLAYED to retry a missed receipt delivery before

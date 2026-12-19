@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { ACTIVE_MS, TOTAL_MS, createVerificationLoop } from '../lib/verificationSchedule';
 
 export interface VerificationOptions {
   /** Reads authoritative state. Resolves true when no further reads are needed. Must be read-only. */
@@ -12,20 +13,16 @@ export interface VerificationOptions {
   totalMs?: number;
 }
 
-const FIRST_DELAY_MS = 1500;
-const MAX_DELAY_MS = 10000;
-const SLOW_DELAY_MS = 30000;
-
 /**
  * Bounded, single-flight, cancellable verification reads with exponential backoff.
  * Never prepares, resumes or opens a payment. A read failure is not a failed payment.
  * After `activeMs` the hook calls `onWindowEnd` (the truthful PENDING state) and slows down;
- * after `totalMs` the browser stops and the backend sweep continues alone. Returning to the tab
- * (focus, visibility, reconnect) triggers one immediate read.
+ * after `totalMs` scheduled reads stop and the backend sweep continues alone. Returning to the tab
+ * (focus, visibility, reconnect) always triggers one immediate read, even after `totalMs`.
  * `refresh()` requests an immediate read without starting a second concurrent one.
  */
 export function usePaymentVerification ( options: VerificationOptions ): { refresh: () => void } {
-  const { enabled, context, activeMs = 90000, totalMs = 10 * 60 * 1000 } = options;
+  const { enabled, context, activeMs = ACTIVE_MS, totalMs = TOTAL_MS } = options;
   const readRef = useRef( options.read );
   const endRef = useRef( options.onWindowEnd );
   const kick = useRef<( () => void ) | null>( null );
@@ -33,51 +30,29 @@ export function usePaymentVerification ( options: VerificationOptions ): { refre
 
   useEffect( () => {
     if ( !enabled ) return undefined;
-    let live = true;
-    let inFlight = false;
-    let delay = FIRST_DELAY_MS;
-    let windowEnded = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let controller: AbortController | null = null;
-    const startedAt = Date.now();
-
-    const schedule = ( ms: number ) => {
-      if ( timer ) clearTimeout( timer );
-      timer = setTimeout( () => { void run(); }, ms );
-    };
-    const run = async (): Promise<void> => {
-      if ( !live || inFlight ) return;
-      const elapsed = Date.now() - startedAt;
-      if ( elapsed >= totalMs ) return;
-      if ( typeof document !== 'undefined' && document.visibilityState === 'hidden' ) { schedule( delay ); return; }
-      if ( !windowEnded && elapsed >= activeMs ) { windowEnded = true; endRef.current(); delay = SLOW_DELAY_MS; }
-      inFlight = true;
-      controller = new AbortController();
-      let done = false;
-      try { done = await readRef.current( controller.signal ); }
-      catch { /* A transient read failure is not a payment outcome. */ }
-      finally { inFlight = false; }
-      if ( !live || done ) return;
-      schedule( delay );
-      delay = windowEnded ? SLOW_DELAY_MS : Math.min( MAX_DELAY_MS, Math.round( delay * 1.6 ) );
-    };
-    const wake = () => { if ( live && !inFlight ) { if ( timer ) clearTimeout( timer ); void run(); } };
+    const loop = createVerificationLoop( {
+      read: signal => readRef.current( signal ),
+      onWindowEnd: () => endRef.current(),
+      now: () => ( typeof performance !== 'undefined' ? performance.now() : Date.now() ),
+      setTimer: ( fn, ms ) => setTimeout( fn, ms ),
+      clearTimer: handle => clearTimeout( handle as ReturnType<typeof setTimeout> ),
+      isHidden: () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+      activeMs, totalMs,
+    } );
+    const wake = () => loop.wake();
     kick.current = wake;
-    void run();
+    loop.start();
     window.addEventListener( 'focus', wake );
     window.addEventListener( 'online', wake );
     document.addEventListener( 'visibilitychange', wake );
     return () => {
-      live = false;
       kick.current = null;
-      if ( timer ) clearTimeout( timer );
-      controller?.abort();
+      loop.stop();
       window.removeEventListener( 'focus', wake );
       window.removeEventListener( 'online', wake );
       document.removeEventListener( 'visibilitychange', wake );
     };
   }, [ enabled, context, activeMs, totalMs ] );
-
   const refresh = useCallback( () => { kick.current?.(); }, [] );
   return { refresh };
 }
