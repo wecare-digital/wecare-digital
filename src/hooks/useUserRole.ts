@@ -70,3 +70,7 @@ export function isPartnerAllowed ( pathname: string ): boolean {
         return p === ap || p === ap + '/index';
     } );
 }
+
+/** The only /ws route a Partner may open: their own tenant-scoped account.
+ *  Every other /ws route is staff-wide and is denied client-side AND by the server. */
+export const PARTNER_WS_HOME = '/ws/account/';

@@ -14,7 +14,9 @@
  * The original Cognito signOut/user contract is passed down from WsAuthShell;
  * customer /auth, /workspace and all private business panels remain unchanged.
  */
-import React, { ReactNode, useState, useSyncExternalStore } from 'react';
+import React, { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/router';
+import { useUserRole, PARTNER_WS_HOME } from '../../hooks/useUserRole';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
 import Link from 'next/link';
@@ -28,7 +30,7 @@ import { PublicSearchLabel } from '../PublicSearchControls';
 import IconButton from '../ui/IconButton';
 
 import { glyphs } from '../../lib/iconGlyphs';
-type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'request' | 'settings';
+type WsSection = 'home' | 'inbox' | 'collect' | 'customers' | 'commerce' | 'request' | 'settings' | 'account';
 
 interface WsShellProps {
   children: ReactNode;
@@ -96,6 +98,10 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'request', label: 'Request', href: '/ws/request', icon: CollectGlyph },
   { id: 'settings', label: 'Settings', href: '/ws/settings', icon: SettingsGlyph },
 ];
+/* A Partner sees one tenant-scoped destination. Staff-wide sections are never rendered for them. */
+const PARTNER_NAV_ITEMS: NavItem[] = [
+  { id: 'account', label: 'My account', href: PARTNER_WS_HOME, icon: SettingsGlyph },
+];
 
 /* Browser-only sidebar preference. React's SSR snapshot is always expanded,
    so a saved choice never creates a hydration mismatch. Same-tab changes use
@@ -142,6 +148,22 @@ const saveSidebarCollapsed = (next: boolean): void => {
 
 const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) => {
   useMainContentShortcut();
+  const router = useRouter();
+  const { role, loading: roleLoading } = useUserRole();
+  /* Deny by default. Staff-wide content mounts only for a resolved staff role; a Partner is sent to
+     their own tenant-scoped account and an unknown identity sees nothing. This is a UX guard: every
+     API still enforces authorization server-side. */
+  const isStaff = role === 'Admin' || role === 'Operator' || role === 'Viewer';
+  const isPartner = role === 'Partner';
+  const gate: 'checking' | 'staff' | 'partner' | 'partner-redirect' | 'denied' =
+    roleLoading ? 'checking'
+      : isStaff ? 'staff'
+        : isPartner ? ( active === 'account' ? 'partner' : 'partner-redirect' )
+          : 'denied';
+  useEffect( () => {
+    if ( gate === 'partner-redirect' ) void router.replace( PARTNER_WS_HOME );
+  }, [ gate, router ] );
+  const navItems = isPartner ? PARTNER_NAV_ITEMS : NAV_ITEMS;
   const collapsed = useSyncExternalStore(subscribeSidebar, getSidebarCollapsed, getServerSidebarCollapsed);
   const [navQuery, setNavQuery] = useState('');
   /* Local section finder only: never imply this queries customer messages,
@@ -149,8 +171,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
   const query = navQuery.trim().toLowerCase();
   const searchingSections=!!query&&!collapsed;
   const visibleNavItems = collapsed || !query
-    ? NAV_ITEMS
-    : NAV_ITEMS.filter( item => item.label.toLowerCase().includes(query) );
+    ? navItems
+    : navItems.filter( item => item.label.toLowerCase().includes(query) );
   const toggleSidebar = () => {
     setNavQuery('');
     saveSidebarCollapsed(!collapsed);
@@ -256,12 +278,17 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
 
       {/* Only business-page content remains on the right; no extra header/footer. */}
       <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
-        <div className="ws-content"><ActionFeedbackSlot />{ children }</div>
+        <div className="ws-content"><ActionFeedbackSlot />
+          { gate === 'checking' && <p role="status">Checking access…</p> }
+          { gate === 'denied' && <p role="alert">Access restricted. This workspace is for WECARE.DIGITAL staff and partner accounts.</p> }
+          { gate === 'partner-redirect' && <p role="status">Opening your account…</p> }
+          { ( gate === 'staff' || gate === 'partner' ) && children }
+        </div>
       </main>
 
       {/* Mobile bottom navigation */}
       <nav className="ws-bottomnav" aria-label="Mobile workspace navigation">
-        { NAV_ITEMS.map( item => {
+        { navItems.map( item => {
           const Icon = item.icon;
           const isActive = item.id === active;
           return (

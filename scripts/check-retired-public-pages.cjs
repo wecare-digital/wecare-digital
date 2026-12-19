@@ -79,7 +79,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   // login skin + scoped shell), not a public marketing page. Registered here so
   // the orphaned-page guard does not reject it; it is intentionally never in the
   // sitemap PUBLIC_EXACT crawl allowlist.
-  '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference',
+  '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
 ]);
 
 // /ws is the new authenticated operator workspace, NOT a public marketing
@@ -87,7 +87,7 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
 // an unknown /ws route must still fail the orphan-page guard until reviewed.
 const AUTHENTICATED_WS_ROUTES = new Set([
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers',
-  '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference',
+  '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
 ]);
 const appSource = fs.readFileSync(path.join(root, 'src/pages/_app.tsx'), 'utf8');
 if (!/router\.pathname\.startsWith\(\s*'\/ws'\s*\)\s*\?\s*WsAuthShell\s*:\s*AuthShell/.test(appSource)) {
