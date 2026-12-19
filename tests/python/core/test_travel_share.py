@@ -174,6 +174,17 @@ class TravelShareTest(unittest.TestCase):
         with self.assertRaises(h.BadRequest):
             h.validate_search({**search(), "returnDate": "1999-01-01"})
 
+    def test_city_codes_stay_upper_case_in_token(self):
+        s = self.h.validate_search({"trip": "oneway", "adults": 1, "legs": [{"from": "DEL", "to": "BOM", "date": "2027-01-28"}]},
+                                   dt.date(2027, 1, 1))
+        self.assertEqual(s["token"], "o~DEL-BOM-20270128~1.0.0.0~E")
+        self.assertEqual(s["route"], "DEL to BOM")
+
+    def test_airport_marker_never_makes_origin_equal_destination_valid(self):
+        with self.assertRaises(self.h.BadRequest):
+            self.h.validate_search({"trip": "oneway", "adults": 1, "legs": [{"from": "LON+", "to": "LON", "date": "2027-01-28"}]},
+                                   dt.date(2027, 1, 1))
+
     def test_summary_text_and_token(self):
         h = self.h
         today = dt.date(2027, 1, 1)
@@ -183,7 +194,8 @@ class TravelShareTest(unittest.TestCase):
         self.assertEqual(s["dates"], "28 Jan 2027, return 4 Feb 2027")
         self.assertEqual(s["travellers"], "2 adults, 1 child")
         self.assertEqual(s["cabin"], "Economy")
-        self.assertEqual(s["token"], "r~DEL-BOM-20270128_BOM-DEL-20270204~2.1.0.0~E")
+        # "del+" picked one airport: the token writes it lowercase so the link reopens that airport.
+        self.assertEqual(s["token"], "r~del-BOM-20270128_BOM-del-20270204~2.1.0.0~E")
         multi = h.validate_search({"trip": "multi", "adults": 1, "cabin": "BUSINESS", "legs": [
             {"from": "DEL", "to": "BOM", "date": "2027-01-28"}, {"from": "BOM", "to": "GOI", "date": "2027-02-01"}]}, today)
         self.assertEqual(multi["route"], "DEL to BOM then BOM to GOI")
@@ -310,3 +322,4 @@ class TravelShareTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

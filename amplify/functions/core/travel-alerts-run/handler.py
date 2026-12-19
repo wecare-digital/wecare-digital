@@ -175,7 +175,9 @@ def _get(path_and_query: str) -> Tuple[int, Any, Optional[str]]:
 def search_query(a: Dict[str, Any]) -> str:
     """Upstream query for one saved search. Explicit currency, so a price is always in the alert's currency."""
     return "/api/v3/search/?" + "&".join([
-        "origins=" + a["origins"], "destinations=" + a["destinations"], "dates=" + a["dates"],
+        # "+" (one airport) must reach the gateway as %2B, never as a space.
+        "origins=" + urllib.parse.quote(a["origins"], safe=","), "destinations=" + urllib.parse.quote(a["destinations"], safe=","),
+        "dates=" + a["dates"],
         "locale=en-IN", "flow=NETWORK", f"adults={a['adults']}", f"children={a['children']}",
         f"infants={a['infants']}", "infants_with_seat=0", f"travel_class={a['cabin']}",
         f"currency={urllib.parse.quote(a['currency'], safe='')}", "number_of_results=1",
@@ -231,20 +233,51 @@ def check_search(a: Dict[str, Any], day: str, sleep=time.sleep) -> Tuple[str, Op
 
 # ---- mail ----
 def route_text(origins: List[str], destinations: List[str]) -> str:
+    origins, destinations = [o.rstrip("+") for o in origins], [d.rstrip("+") for d in destinations]
     if len(origins) == 2 and origins[0] == destinations[1] and destinations[0] == origins[1]:
         return f"{origins[0]} to {destinations[0]} and back"
     return " then ".join(f"{o} to {d}" for o, d in zip(origins, destinations))
+
+
+_CABIN_CODES = {"ECONOMY": "E", "PREMIUM_ECONOMY": "P", "BUSINESS": "B", "FIRST": "F"}
+
+
+def search_link(a: Dict[str, Any]) -> str:
+    """The flight page with this search prefilled (?s=, same token as the WhatsApp share).
+
+    Returns the bare page when the saved search can't be written as a token. No fare, no address.
+    """
+    try:
+        origins, destinations, dates = a["origins"].split(","), a["destinations"].split(","), a["dates"].split(",")
+        if not 1 <= len(origins) == len(destinations) == len(dates) <= 6:
+            return SEARCH_PAGE
+        bare = lambda c: c.rstrip("+")
+        if len(origins) == 1:
+            trip = "o"
+        elif len(origins) == 2 and bare(origins[0]) == bare(destinations[1]) and bare(destinations[0]) == bare(origins[1]):
+            trip = "r"
+        else:
+            trip = "m"
+        code = lambda c: c[:3].lower() if c.endswith("+") else c[:3]
+        legs = "_".join(f"{code(o)}-{code(d)}-{day.replace('-', '')}" for o, d, day in zip(origins, destinations, dates))
+        pax = f"{int(a['adults'])}.{int(a['children'])}.{int(a['infants'])}.0"
+        token = "~".join([trip, legs, pax, _CABIN_CODES.get(str(a.get("cabin", "")), "E")])
+        if not re.fullmatch(r"[A-Za-z0-9~_.\-]{1,200}", token):
+            return SEARCH_PAGE
+        return SEARCH_PAGE + "?s=" + token
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return SEARCH_PAGE
 
 
 def alert_message(a: Dict[str, Any], unsub_url: str) -> Dict[str, Any]:
     """No fare in the mail (owner default). Says only that a fare is below the amount the visitor chose."""
     route, dates = route_text(a["origins"].split(","), a["destinations"].split(",")), a["dates"].replace(",", ", ")
     text = (f"A fare for {route} on {dates} is now below the amount you set.\n\n"
-            f"See current fares: {SEARCH_PAGE}\n\n"
+            f"See current fares: {search_link(a)}\n\n"
             "Fares change often and may not last. Booking happens on the airline's site.\n"
             f"Unsubscribe: {unsub_url}\n")
     body = (f"<p>A fare for <b>{html.escape(route)}</b> on {html.escape(dates)} is now below the amount you set.</p>"
-            f"<p><a href=\"{SEARCH_PAGE}\">See current fares</a></p>"
+            f"<p><a href=\"{html.escape(search_link(a))}\">See current fares</a></p>"
             "<p>Fares change often and may not last. Booking happens on the airline's site.</p>"
             f"<p><a href=\"{html.escape(unsub_url)}\">Unsubscribe</a></p>")
     return {"Simple": {
