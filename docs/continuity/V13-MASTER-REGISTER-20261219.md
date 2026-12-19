@@ -183,3 +183,39 @@ Corrections to the briefed state: no open PRs; one remote branch (`wecare.digita
 | `.kiro/specs` (customer-alerts-sinch, green-ledger, sinch-service-alerts) | UNVERIFIED | Present; task completion not audited | Operator |
 | Lint cap gap (225 vs 224) | VERIFIED_FAIL | See baseline table | Operator |
 | Billing (Cost Explorer) | BLOCKED | Not retried in this refresh; A11 | Owner/operator |
+
+## 13. Checkout and form verification (branch `autopilot/checkout-forms`, base `autopilot/discovery`)
+
+Method: `npm run build`, then the static `out/` export served locally and driven with Playwright 1.66.1 headless Chromium at widths 320, 360, 390, 768, 1024 and 1440. All API responses were mocked in the browser (customer session, `checkout/status`, `prepare-checkout`). This is desktop browser emulation only. No physical device, no Android or iOS WebView, and no production browser session was tested. No real payment window was opened and no provider call was made. Screenshots and a JSON log are kept outside the repository in `.agents/tasks/task-wecare-autopilot-hardening/evidence/before/` and `.../after/`.
+
+Flow checked: SELECT METHOD (cart Pay screen), PAY, AUTOMATIC VERIFICATION (`/checkout/?a=<attempt>`), RESULT.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Status states VERIFYING, PENDING, FINALIZING, SUCCESS, UNAVAILABLE render one compact panel with "Please do not pay again" where applicable | VERIFIED_PASS | `status-*-<width>.png`; heading and `data-payment-state` in `log.json` |
+| RETRY_ALLOWED with `resumeAvailable` shows Pay only on the same attempt; RETRY_ALLOWED without resume and CANCELLED return to the ordinary cart | VERIFIED_PASS | `status-retry*`, `status-cancelled*` |
+| No automatic second charge: page loads only sent `status`, `active-checkout`, `prepare:profile` and `prepare:quote`; never `resume-checkout` or `prepare:prepare` without a click | VERIFIED_PASS | `posts` entries in `log.json` |
+| No raw card, CVV, OTP or PIN inputs on checkout, status, auth, contact, request, shop | VERIFIED_PASS | `cardFields` empty in `log.json`; `razorpayCustomCheckout.tsx` (flag off) has only method radios and bank/wallet selects |
+| Horizontal overflow at any width | VERIFIED_PASS (none) | `overflowX` false for every page and width |
+| Retry Pay screen did not match the cart Pay screen: Cancel carried a forward arrow glyph and Cancel/Pay sat side by side on phones, so "Pay ₹500.00" wrapped to two lines at 320 | CONFIRMED, FIXED | `before/status-retry-320.png` vs `after/status-retry-320.png`; `src/pages/checkout/status.tsx` now uses `glyph={ false }` and stacks `.pay-actions` below 768px like `.cart-actions`; contract in `scripts/check_payment_no_manual_recovery.cjs` |
+| Contact page phone and email links are 24 to 26px tall | NOT A DEFECT at WCAG 2.2 AA (24px minimum); below the 44px platform guideline | `page-contact-*` |
+| Cart legal line links (Terms, Privacy Policy) are 20px tall | UNCONFIRMED: inline links in a sentence are exempt from WCAG 2.5.8 | `checkout-cart-*` |
+| Due-invoice and Request journeys (`CheckoutDue`, `/orders/request/`) | UNVERIFIED beyond the signed-in empty state; they need a real order and invoice | `page-orders-request-*` |
+| `npm run qa:public-design` (default `all` scope) | VERIFIED_FAIL, pre-existing | The fixture copies a fixed list of 31 files; 14 imports are missing from it (for example `lib/iconGlyphs`, `hooks/useOverlay`, `ui/Checkbox`, `design-tokens.generated.ts`), so `next build` in the fixture fails. Failed the same way before any edit. `PUBLIC_DESIGN_SCOPE=master` passes. Not fixed here |
+| `npm run lint` after a build | 2 errors from `public/vendor/mattercount-ocr/` (gitignored build output, `window.prompt` rule); 225 warnings unchanged | With that directory ignored: 0 errors, 225 warnings |
+
+Form inventory (files containing raw `<input>`, `<select>` or `<textarea>`):
+
+| Surface | Raw-control files | Notes |
+| --- | --- | --- |
+| Dashboard and admin (`src/pages/workspace`, `src/components/workspace`, `src/components/ws`) | 59 | Largest group |
+| Mattercount tools (`src/components/mattercount`) | 19 | Has its own `FormFields.tsx` |
+| Public task forms (orders, cart, public, auth, checkout profile, address) | 11 | `DropDocsUploadJourney`, `OrderActionsMenu`, `OrderServiceForm`, `RequestApplication`, `SubmitRequestForm`, `WebsiteNonpaymentJourney`, `AppointmentPlanner`, `PublicControlShelf`, `auth.tsx`, `CheckoutProfile`, `AddressFields` |
+| WhatsApp Flow preview (`src/components/wa`) | 1 | `flow.tsx` |
+| WebViews | Same code | Capacitor apps load the same `out/` export (`webDir: 'out'`), so they share these forms; not tested on a device |
+
+Shared-primitive consolidation candidates (reported, not changed, because each touches payment, consent or admin behaviour):
+
+- Raw `<select>` that could use `src/components/ui/Select.tsx`: `orders/RequestApplication.tsx`, `lib/razorpayCustomCheckout.tsx`, `workspace/customers/ConsentPanel.tsx`, `workspace/pay/ItemPaymentProcess.tsx`, `workspace/pay/UnifiedPaymentWorkspace.tsx`, `workspace/service/RequestWorkspace.tsx`, `workspace/whatsapp/ctwa-ads.tsx`, `pages/workspace/engage/inbox/index.tsx`.
+- Raw checkboxes that could use `src/components/ui/Checkbox.tsx`: `WorkspaceShell.tsx`, `workspace/channels/Sms.tsx`, `ws/WsNotionTheme.tsx`.
+- `mattercount/FormFields.tsx` duplicates field and feedback styling that `ui/FieldFeedback.tsx` already provides.

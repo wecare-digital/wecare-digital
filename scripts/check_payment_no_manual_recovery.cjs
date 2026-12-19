@@ -33,6 +33,9 @@ const status = read('src/pages/checkout/status.tsx');
 assert.match(status, /const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;/, 'Pay is offered only for a server-confirmed retry');
 assert.match(status, /if \( payInFlight\.current \|\| state !== 'RETRY_ALLOWED' \|\| !resumeAvailable \|\| !receipt \) return;/, 'Pay re-checks server-confirmed retry and is single-flight');
 assert.doesNotMatch(status, /RotatingHero|PUBLIC_TASK_HERO_WORDS/, 'No hero on payment status');
+// Same-order retry matches the cart Pay screen: a glyph-less Cancel, and one stacked column on phones.
+assert.match(status, /variant="secondary" glyph=\{ false \} type="button" disabled=\{ busy \}/, 'Retry Cancel is a glyph-less secondary action like the cart Cancel');
+assert.match(status, /@media\(max-width:767px\)\{\.pay-actions\{grid-template-columns:minmax\(0,1fr\)\}\}/, 'Retry actions stack below 768px like the cart actions');
 const hook = read('src/hooks/usePaymentVerification.ts');
 for (const needle of ['inFlight', 'AbortController', 'Math.min( MAX_DELAY_MS', 'visibilitychange', "'online'", 'totalMs']) assert.ok(hook.includes(needle), `verification hook is bounded and single-flight: ${needle}`);
 assert.doesNotMatch(hook.replace(/\/\*[\s\S]*?\*\//g, ''), /Razorpay|prepare|resume-checkout/, 'verification reads never prepare, resume or open a payment');

@@ -265,7 +265,7 @@ export default function CheckoutStatus (): React.ReactElement {
               <CheckoutReceipt quote={ receipt } />
             </details>
             <div className="pay-actions">
-              <Button className="pay-action" variant="secondary" type="button" disabled={ busy }
+              <Button className="pay-action" variant="secondary" glyph={ false } type="button" disabled={ busy }
                 onClick={ () => window.location.assign( exitHref ) }>Cancel</Button>
               <Button className="pay-action" variant="primary" type="button" loading={ busy }
                 onClick={ () => { void pay(); } }>{ amount ? `Pay ${ amount }` : 'Pay' }</Button>
@@ -292,6 +292,7 @@ export default function CheckoutStatus (): React.ReactElement {
           .pay-breakdown summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--public-brand-green);padding:8px 0}
           .pay-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block-start:6px}
           .pay-panel :global(.pay-action){min-height:44px;width:100%}
+          @media(max-width:767px){.pay-actions{grid-template-columns:minmax(0,1fr)}}
         `}</style>
       </main>
     </>
