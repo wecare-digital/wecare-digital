@@ -57,16 +57,13 @@ CodeBuild `wecare-cloud-qa` runs at 09:00 IST. Check the latest build each morni
 
 ## 7. Merge conflict repair
 
-`auto-merge.yml` job `repair` handles open same-repo PRs in `DIRTY` state. It is off unless both repository variables `CONFLICT_REPAIR_ENABLED` and `CONFLICT_REPAIR_RECEIVER_CONFIRMED` are `true`.
+`auto-merge.yml` job `repair` handles one open same-repo PR in `DIRTY` state per run. It skips PRs labelled `do-not-merge` and `qa` branches.
 
-- **Receiver precondition.** Nothing in this repository listens for the `conflict-repair` repository_dispatch event. The receiver is an external, approved coding-agent integration. Set `CONFLICT_REPAIR_RECEIVER_CONFIRMED=true` only after it is installed and verified. Without it the job exits before posting any comment or dispatch.
-
-- The decision logic is `scripts/pr_conflict_repair.py`. It never resolves conflicts. It dispatches the `conflict-repair` event (payload: PR, head SHA, merge base, fingerprint) to that external receiver, which must resolve in an isolated worktree and push to the PR branch.
-- A defect fingerprint is the merge base, PR head SHA and conflicted file list. Each request posts a PR comment with a `conflict-repair` marker holding the fingerprint, attempt number and a 30 minute lock. Max 3 attempts per unchanged fingerprint, then the PR gets the `conflict-needs-owner` label. A per-PR cap of 6 requests across all fingerprints also escalates, so an agent that keeps pushing a still-conflicting head is bounded. If the marker comment fails after a dispatch, the PR is labelled `conflict-needs-owner` to stop re-dispatch.
-- Skipped: `do-not-merge` label, forks, QA branches, PRs whose head moved since listing, PRs already labelled `conflict-needs-owner`.
-- Failure handling: each PR runs in its own shell, so one failure logs a warning and the sweep continues. The dispatch is sent before the attempt comment, so a failed dispatch does not use an attempt. Only comments by the `AUTOMERGE_TOKEN` owner count as repair state, and the job fetches PR refs with that token.
-- Escalated straight to the owner: conflicts in payments, ecommerce, auth, IAM, edge and shared functions, `package.json`, `customHttp.yml`, `_routes.json`, `amplify/infra`, `.github/`, CI policy scripts, steering, secrets, lock files, and legal or privacy files.
-- Blanket `ours` or `theirs` resolution is refused. A repair PR that changes CI policy is still merged manually by the owner.
-- To retry after exhaustion: resolve by hand, or remove the `conflict-needs-owner` label after the head SHA changes.
+- Decision logic is `scripts/auto_merge_repair.py`, always taken from the base branch, never from the PR. Tests are `scripts/test_auto_merge_repair.py`.
+- An approved coding agent (Kiro CLI, headless, file read/write tools only, no shell) resolves conflict markers in an isolated checkout. It needs the `KIRO_API_KEY` secret.
+- A conflict fingerprint is the PR number plus the conflicted file list. Each attempt posts a PR comment with an `auto-repair` marker. Max 3 attempts per fingerprint, then the PR gets one escalation comment for a person.
+- Conflicts in protected paths (`.github/`, steering, `amplify/`, `infra/`, payment, checkout, auth, secrets, dependency files, release scripts) go straight to a person.
+- The result is a normal merge commit pushed without force. Required CI runs on it, then the merge job merges it. `verify` rejects edits outside the conflicted files and leftover markers.
+- To retry after exhaustion: resolve by hand by merging the base into the branch.
 
 CI carries no test steps by owner decision. Do not add test steps or opt-out features to pass a release.

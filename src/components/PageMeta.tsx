@@ -102,7 +102,6 @@ export default function PageMeta( { title, description, path, jsonLd, image }: P
       { twitterCard && <meta name="twitter:card" content={ twitterCard } /> }
       { ( jsonLd || [] ).map( ( node, i ) => (
         <script
-          // eslint-disable-next-line react/no-danger
           key={ node['@type'] === 'BreadcrumbList' ? 'public-breadcrumbs' : `ld-${i}` }
           type="application/ld+json"
           dangerouslySetInnerHTML={ ld( node ) }
