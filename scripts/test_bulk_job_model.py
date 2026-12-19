@@ -504,6 +504,9 @@ def test_bulk_outcome_transaction_and_uncertain_delivery():
     check(len(sends) == 1, "provider timeout never triggers a repeat send")
 
 
+_REAL_ELIGIBLE_RECIPIENTS = create._eligible_recipients
+
+
 def test_bulk_create_queue_failure():
     tables, job_id, sends = fresh(1, status="pending")
     create.BULK_QUEUE_URL = "https://sqs.invalid/q"
@@ -562,6 +565,7 @@ def test_bulk_scheduling_and_duplicate_recipient_guard():
     def forbidden(*args, **kwargs):
         raise AssertionError("invalid job touched provider or recipient lookup")
     create._approved_template = forbidden
+    create._eligible_recipients = _REAL_ELIGIBLE_RECIPIENTS  # earlier tests stub it; pytest runs them in file order
     response = create._create_job({"recipients": [{"contactId": "c0"}],
                                    "templateName": "approved", "scheduledAt": 1234567890}, "test", "fixture")
     check(response["statusCode"] == 400 and len(tables[JOBS].items) == before,
