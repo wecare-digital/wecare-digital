@@ -1,6 +1,7 @@
 /** Reads the `?s=` search token that the WhatsApp share message links back with.
  * Format (built by amplify/functions/core/travel-share/handler.py):
  *   <trip o|r|m>~<FROM-TO-YYYYMMDD legs joined by _>~<adults.children.infants.infantSeats>~<cabin E|P|B|F>
+ * Codes: upper case as before; lower case means one specific airport and comes back as "LCY+".
  * A return trip carries both legs; the page keeps the outbound leg and a return date.
  * Pure: no network, no storage. Anything malformed returns null and the page stays empty. */
 import type { TripType } from './types';
@@ -13,7 +14,9 @@ export interface LinkedSearch {
 }
 const TRIPS: Record<string, TripType> = { o: 'oneway', r: 'return', m: 'multi' };
 const CABINS: Record<string, LinkedSearch[ 'cabin' ]> = { E: 'ECONOMY', P: 'PREMIUM_ECONOMY', B: 'BUSINESS', F: 'FIRST' };
-const LEG = /^([A-Z]{3})-([A-Z]{3})-([0-9]{4})([0-9]{2})([0-9]{2})$/;
+// Upper case = city or airport as picked before; lower case = that one airport (old links stay valid).
+const LEG = /^([A-Z]{3}|[a-z]{3})-([A-Z]{3}|[a-z]{3})-([0-9]{4})([0-9]{2})([0-9]{2})$/;
+const place = ( c: string ) => ( c === c.toLowerCase() ? c.toUpperCase() + '+' : c );
 export function parseSearchToken( raw: string | null | undefined ): LinkedSearch | null {
   const text = ( raw || '' ).trim();
   if ( !text || text.length > 200 ) return null;
@@ -26,8 +29,8 @@ export function parseSearchToken( raw: string | null | undefined ): LinkedSearch
   const legs: LinkedSearch[ 'legs' ] = [];
   for ( const item of parts[ 1 ].split( '_' ) ) {
     const m = LEG.exec( item );
-    if ( !m || m[ 1 ] === m[ 2 ] ) return null;
-    legs.push( { from: m[ 1 ], to: m[ 2 ], date: `${ m[ 3 ] }-${ m[ 4 ] }-${ m[ 5 ] }` } );
+    if ( !m || m[ 1 ].toUpperCase() === m[ 2 ].toUpperCase() ) return null;
+    legs.push( { from: place( m[ 1 ] ), to: place( m[ 2 ] ), date: `${ m[ 3 ] }-${ m[ 4 ] }-${ m[ 5 ] }` } );
   }
   if ( !legs.length || legs.length > 6 ) return null;
   if ( trip === 'oneway' && legs.length !== 1 ) return null;
