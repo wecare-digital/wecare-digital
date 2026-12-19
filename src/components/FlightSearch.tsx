@@ -227,14 +227,16 @@ async function resolvePlace( keyword: string ): Promise<Place | null> {
   } catch { return null; }
 }
 
-/** Exact IATA code to a place record; a city is preferred because it covers all its airports. */
+/** Exact IATA code to a place record. "LCY+" means that one airport; a bare code prefers the city, which covers all its airports. */
 async function resolveCode( iata: string ): Promise<Place | null> {
   try {
     const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( iata ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
     if ( !response.ok ) return null;
     const places: Place[] = ( await response.json() ).places || [];
-    const exact = places.filter( p => p.iataCode.toUpperCase() === iata );
-    return exact.find( p => p.subType === 'CITY' ) || exact[ 0 ] || null;
+    const airport = iata.endsWith( '+' );
+    const bare = iata.replace( '+', '' ).toUpperCase();
+    const exact = places.filter( p => p.iataCode.toUpperCase() === bare );
+    return exact.find( p => p.subType === ( airport ? 'AIRPORT' : 'CITY' ) ) || exact[ 0 ] || null;
   } catch { return null; }
 }
 
@@ -337,9 +339,9 @@ export default function FlightSearch() {
       }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
-      setAlertSearch( { origins: origins.map( c => c.replace( '+', '' ) ), destinations: destinations.map( c => c.replace( '+', '' ) ), dates, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), cabin: snap.cabin, currency: snap.currency } );
+      setAlertSearch( { origins, destinations, dates, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), cabin: snap.cabin, currency: snap.currency } );
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
-      setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: leg.from!.iataCode, to: leg.to!.iataCode, date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
+      setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: code( leg.from! ), to: code( leg.to! ), date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Search failed. Check your connection and try again.' );

@@ -50,7 +50,7 @@ MAX_DAYS_AHEAD = 330  # inside the shortest airline booking window (about 354 da
 CABINS = {"ECONOMY", "PREMIUM_ECONOMY", "BUSINESS", "FIRST"}
 CURRENCIES = {"INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD", "JPY", "THB"}
 MAX_THRESHOLD = 10_000_000
-IATA = re.compile(r"^[A-Z]{3}$")
+IATA = re.compile(r"^[A-Z]{3}\+?$")  # trailing "+": one specific airport
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 EMAIL = re.compile(r"^[^@\s<>\"',;()\[\]\\]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}$")
 
@@ -221,7 +221,7 @@ def _legs(body: Dict[str, Any]) -> Tuple[List[str], List[str], List[str]]:
         raise BadRequest("origins, destinations and dates must have the same length")
     if any(not IATA.match(c) for c in origins + destinations):
         raise BadRequest("invalid airport code")
-    if any(o == d for o, d in zip(origins, destinations)):
+    if any(o.rstrip("+") == d.rstrip("+") for o, d in zip(origins, destinations)):
         raise BadRequest("origin and destination must differ")
     today = dt.datetime.now(dt.timezone.utc).date()
     previous = today + dt.timedelta(days=1)
@@ -278,6 +278,7 @@ def search_hash(s: Dict[str, Any]) -> str:
 
 # ---- mail ----
 def route_text(origins: List[str], destinations: List[str]) -> str:
+    origins, destinations = [o.rstrip("+") for o in origins], [d.rstrip("+") for d in destinations]
     if len(origins) == 2 and origins[0] == destinations[1] and destinations[0] == origins[1]:
         return f"{origins[0]} to {destinations[0]} and back"
     return " then ".join(f"{o} to {d}" for o, d in zip(origins, destinations))

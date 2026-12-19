@@ -280,6 +280,15 @@ def _long_date(day: dt.date) -> str:
     return f"{day.day} {day.strftime('%b')} {day.year}"  # no locale dependence
 
 
+def _bare(code: str) -> str:
+    return code.rstrip("+")
+
+
+def _link_code(code: str) -> str:
+    """Link token code: an airport pick ("LCY+") is written lowercase, because "+" reads as a space in a URL."""
+    return code[:3].lower() if code.endswith("+") else code
+
+
 def validate_search(body: Dict[str, Any], today: Optional[dt.date] = None) -> Dict[str, Any]:
     """Strictly validate the search fields and build the summary. Free text is rejected."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
@@ -301,7 +310,8 @@ def validate_search(body: Dict[str, Any], today: Optional[dt.date] = None) -> Di
         if not isinstance(origin, str) or not IATA.match(origin) or not isinstance(destination, str) \
                 or not IATA.match(destination):
             raise BadRequest("invalid airport code")
-        legs.append((origin.rstrip("+").upper(), destination.rstrip("+").upper(), _day(leg.get("date"))))
+        # Keep a trailing "+" (one specific airport); display strips it, the link token lowercases it.
+        legs.append((origin.upper(), destination.upper(), _day(leg.get("date"))))
     if trip == "return":
         legs.append((legs[0][1], legs[0][0], _day(body.get("returnDate"))))
     elif body.get("returnDate") not in (None, ""):
@@ -309,7 +319,7 @@ def validate_search(body: Dict[str, Any], today: Optional[dt.date] = None) -> Di
     earliest = today - dt.timedelta(days=1)  # tolerate timezones west of UTC, as travel-flights does
     previous = earliest
     for origin, destination, day in legs:
-        if origin == destination:
+        if _bare(origin) == _bare(destination):
             raise BadRequest("origin and destination must differ")
         if day < previous:
             raise BadRequest("dates must be today or later and in order")
@@ -330,7 +340,7 @@ def validate_search(body: Dict[str, Any], today: Optional[dt.date] = None) -> Di
     if cabin not in CABINS:
         raise BadRequest("invalid cabin")
 
-    route = " then ".join(f"{o} to {d}" for o, d, _ in (legs if trip == "multi" else legs[:1]))
+    route = " then ".join(f"{_bare(o)} to {_bare(d)}" for o, d, _ in (legs if trip == "multi" else legs[:1]))
     dates = _long_date(legs[0][2])
     if trip == "return":
         dates += f", return {_long_date(legs[1][2])}"
@@ -345,7 +355,7 @@ def validate_search(body: Dict[str, Any], today: Optional[dt.date] = None) -> Di
     cabin_label, cabin_code = CABINS[cabin]
     token = "~".join([
         TRIPS[trip],
-        "_".join(f"{o}-{d}-{day.strftime('%Y%m%d')}" for o, d, day in legs),
+        "_".join(f"{_link_code(o)}-{_link_code(d)}-{day.strftime('%Y%m%d')}" for o, d, day in legs),
         f"{adults}.{children}.{infants}.{seats}",
         cabin_code,
     ])

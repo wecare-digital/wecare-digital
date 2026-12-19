@@ -701,3 +701,31 @@ def test_no_secret_value_or_account_credential_is_in_the_new_files():
     for path in paths:
         text = path.read_text()
         assert not re.search(r"AKIA[0-9A-Z]{16}|aws_secret_access_key|-----BEGIN", text), path
+
+
+def test_airport_marker_is_accepted_and_kept(sub):
+    body = _body(origins=["LCY+"], destinations=["CDG"], dates=[_day()])
+    cleaned = sub.validate(body)
+    assert cleaned["origins"] == ["LCY+"]
+    assert sub.route_text(cleaned["origins"], cleaned["destinations"]) == "LCY to CDG"
+
+
+def test_airport_marker_reaches_upstream_as_percent_2b(run):
+    q = run.search_query({"origins": "LCY+,CDG", "destinations": "CDG,LCY+", "dates": "2027-01-28,2027-02-04",
+                          "adults": 1, "children": 0, "infants": 0, "cabin": "ECONOMY", "currency": "INR"})
+    assert "origins=LCY%2B,CDG" in q and "destinations=CDG,LCY%2B" in q and "+" not in q.split("?", 1)[1]
+
+
+def test_alert_mail_links_back_to_the_search(run):
+    a = {"origins": "DEL,BOM+", "destinations": "BOM+,DEL", "dates": "2027-01-28,2027-02-04",
+         "adults": 2, "children": 1, "infants": 0, "cabin": "BUSINESS", "currency": "INR"}
+    link = run.search_link(a)
+    assert link == "https://wecare.digital/elsewhere/flight/?s=r~DEL-bom-20270128_bom-DEL-20270204~2.1.0.0~B"
+    msg = run.alert_message(a, "https://wecare.digital/u?t=x")["Simple"]
+    assert link in msg["Body"]["Text"]["Data"] and link in msg["Body"]["Html"]["Data"]
+    assert "DEL to BOM and back" in msg["Body"]["Text"]["Data"]
+
+
+def test_alert_link_falls_back_to_bare_page(run):
+    assert run.search_link({"origins": "DEL", "destinations": "BOM,GOI", "dates": "2027-01-28"}) == run.SEARCH_PAGE
+    assert run.search_link({}) == run.SEARCH_PAGE
