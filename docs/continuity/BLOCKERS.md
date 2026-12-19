@@ -23,7 +23,13 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 | 33 projects | PARTIAL / DEFERRED | Shared exact-revision QA #51 passed; individual source review recorded for all 33, no individual fully certified. See PRODUCT-STATUS.json and PROJECT-ACCEPTANCE-20261215.json. |
 | Owner-approved exceptions | DEFERRED | Maintain access, root/non-root, MFA and RCS signing exceptions and Lightsail as recorded. No credential rotation, history rewriting or removal without explicit authorization. |
 
-Do not restart completed IAM/QA/cleanup work simply because historical notes contain older counts. See [NEXT-SESSION-PROMPT.md](NEXT-SESSION-PROMPT.md) and [PENDING-AUDIT-20261215.md](PENDING-AUDIT-20261215.md).
+Do not restart completed IAM/QA/cleanup work simply because historical notes contain older counts. See [PENDING-AUDIT-20261215.md](PENDING-AUDIT-20261215.md) and the reading order below.
+
+## Where to start (replaces the former next-session prompt file)
+Read in this order: [V13-MASTER-REGISTER-20261219.md](V13-MASTER-REGISTER-20261219.md) (current execution register), [V10-STATUS-20261218.md](V10-STATUS-20261218.md) (gap list, task register, 19 Dec checkpoint), this file (gate list), [DECISION-LOG.md](DECISION-LOG.md) (owner decisions, including the 19 Dec alarm removal and build-trigger decision), then [FINOPS-20261215.md](FINOPS-20261215.md) and [PRODUCT-STATUS.json](PRODUCT-STATUS.json).
+Facts older notes may contradict: 77 CloudWatch alarms remain, all OK (46 removed by the owner on 19 Dec; the repo scripts no longer define them; backup path in DECISION-LOG.md). Magic Checkout is removed (#3563, #3564).
+Repository wecare-digital/wecare-digital, branch wecare.digital, account 775261844268, region us-east-1. Verify live state before any mutation and update existing records instead of creating new audit documents.
+Open from the register: obtain the V10 file, V9 directive and 37-item matrix (A10); retry the billing read; resolve approvals A1 to A13 once with the owner. No AWS writes, captures, refunds or replays without owner approval.
 
 See also [PENDING-AUDIT-20261216.md](PENDING-AUDIT-20261216.md) for subsequent corrections and evidence.
 
