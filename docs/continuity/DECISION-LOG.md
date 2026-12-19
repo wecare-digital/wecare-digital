@@ -16,3 +16,4 @@
 | 2026-12-18 | Schedule deletion of KMS key 95369e23 (deletion 2026-12-25) | Owner |
 | 2026-12-19 | The 46 alarms were removed for cost; backup `s3://wecare-digital-get/secure/d/internal/audit/cloudwatch-alarms/backup-2026-12-19-all-123-alarms.json` (version `HQ83oFskRKHRWswWYaDFhamw4YVMOD50`). The Cost Explorer API charge comes from agent sessions that query Cost Explorer; there is no schedule or automation to remove | Owner |
 | 2026-12-19 | Do not change build triggers or plans (Amplify build per push, release-automation CodeBuild run, Business Support+, Kiro tier) | Owner |
+| 2026-12-19 | V13: consolidate into one register (V13-MASTER-REGISTER-20261219.md) rather than new audit files; payment matrix verdicts withheld because the 37-item list is not on disk; AWS probes read-only | V13 directive, no fabrication |
