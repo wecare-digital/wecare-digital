@@ -427,7 +427,9 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     results, found = _trim_results(body.get("results", []))
     return _response(event, 200, {
         "results": results,
-        "counts": {"shown": len(results), "total": found},
+        "counts": {"shown": len(results), "total": found},  # kept: FlightSearch reads this
+        "shown": len(results),
+        "total": found,
         "airlines": _airline_names(results),
         "errors": body.get("errors", {}),
     })
