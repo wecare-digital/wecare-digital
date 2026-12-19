@@ -133,9 +133,12 @@ customHeaders:
       # KNOWN CONSEQUENCE: Meta Pixel's own endpoints (fh-118116076e9a4c2a96a99fbb70bea2a0.ecs.
       # us-west-2.on.aws, vwdb33u4tj1q.cloud.run) are NOT allowed (see the third pass below), so
       # enforcement blocks those beacons in browsers where the Pixel runs. Add them when the
-      # owner confirms they are this business's endpoints. GA4 collection hosts
-      # (www.google-analytics.com, *.google-analytics.com, *.analytics.google.com) ARE allowed in
-      # connect-src: GTM-TXZ8JT78 fires GA4 G-6GW8JXKKT7 (src/pages/_document.tsx, next.config.js).
+      # owner confirms they are this business's endpoints. GA4 / Google Ads collection hosts
+      # ARE allowed: GTM-TXZ8JT78 fires GA4 G-6GW8JXKKT7 and AW-18396505964 (src/pages/_document.tsx).
+      # A Chromium run with consent granted showed analytics.google.com, www.google.com
+      # (/g/collect, /ccm/collect, /rmkt), stats.g.doubleclick.net, ad.doubleclick.net,
+      # googleads.g.doubleclick.net and www.google.co.in (ga-audiences) refused, so each is in the
+      # directive that refused it. Regional google.<tld> beyond .co.in is not covered.
       # Cross-Origin-Opener-Policy and HSTS includeSubDomains are deliberately NOT added here:
       # see the PR description (popup flows unverified; subdomain HTTPS unverified).
       #
@@ -146,14 +149,17 @@ customHeaders:
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
-          https://maps.googleapis.com;
+          https://maps.googleapis.com
+          https://googleads.g.doubleclick.net;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
           https://img.icons8.com https://*.cloudfront.net
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
-          https://connect.facebook.net;
+          https://connect.facebook.net
+          https://www.google.com https://www.google.co.in
+          https://googleads.g.doubleclick.net https://ad.doubleclick.net;
           connect-src 'self' https://wecare.digital
           https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
           https://*.execute-api.us-east-1.amazonaws.com
@@ -164,7 +170,9 @@ customHeaders:
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
           https://www.google-analytics.com https://*.google-analytics.com
-          https://*.analytics.google.com
+          https://analytics.google.com https://*.analytics.google.com
+          https://www.google.com https://stats.g.doubleclick.net
+          https://ad.doubleclick.net
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
@@ -252,14 +260,17 @@ customHeaders:
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
-          https://maps.googleapis.com;
+          https://maps.googleapis.com
+          https://googleads.g.doubleclick.net;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
           https://img.icons8.com https://*.cloudfront.net
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
-          https://connect.facebook.net;
+          https://connect.facebook.net
+          https://www.google.com https://www.google.co.in
+          https://googleads.g.doubleclick.net https://ad.doubleclick.net;
           connect-src 'self' https://wecare.digital
           https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
           https://*.execute-api.us-east-1.amazonaws.com
@@ -269,6 +280,10 @@ customHeaders:
           https://*.plivo.com wss://*.plivo.com
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
+          https://www.google-analytics.com https://*.google-analytics.com
+          https://analytics.google.com https://*.analytics.google.com
+          https://www.google.com https://stats.g.doubleclick.net
+          https://ad.doubleclick.net
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
@@ -437,14 +452,17 @@ customHeaders:
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
-          https://maps.googleapis.com;
+          https://maps.googleapis.com
+          https://googleads.g.doubleclick.net;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
           https://img.icons8.com https://*.cloudfront.net
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
-          https://connect.facebook.net;
+          https://connect.facebook.net
+          https://www.google.com https://www.google.co.in
+          https://googleads.g.doubleclick.net https://ad.doubleclick.net;
           connect-src 'self' https://wecare.digital
           https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
           https://*.execute-api.us-east-1.amazonaws.com
@@ -455,7 +473,9 @@ customHeaders:
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
           https://www.google-analytics.com https://*.google-analytics.com
-          https://*.analytics.google.com
+          https://analytics.google.com https://*.analytics.google.com
+          https://www.google.com https://stats.g.doubleclick.net
+          https://ad.doubleclick.net
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
@@ -490,14 +510,17 @@ customHeaders:
           https://checkout.razorpay.com https://api.razorpay.com
           https://*.plivo.com https://www.googletagmanager.com
           https://connect.facebook.net https://bzrcdn.openai.com
-          https://maps.googleapis.com;
+          https://maps.googleapis.com
+          https://googleads.g.doubleclick.net;
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
           https://img.icons8.com https://*.cloudfront.net
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
-          https://connect.facebook.net;
+          https://connect.facebook.net
+          https://www.google.com https://www.google.co.in
+          https://googleads.g.doubleclick.net https://ad.doubleclick.net;
           connect-src 'self' https://wecare.digital
           https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws
           https://*.execute-api.us-east-1.amazonaws.com
@@ -508,7 +531,9 @@ customHeaders:
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
           https://www.google-analytics.com https://*.google-analytics.com
-          https://*.analytics.google.com
+          https://analytics.google.com https://*.analytics.google.com
+          https://www.google.com https://stats.g.doubleclick.net
+          https://ad.doubleclick.net
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
