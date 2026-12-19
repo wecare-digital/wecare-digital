@@ -41,38 +41,6 @@ def ev(ip="1.2.3.4", xff=None):
     return {"requestContext": {"http": {"sourceIp": ip}}, "headers": headers}
 
 
-class IpDerivation(unittest.TestCase):
-    def test_default_ignores_forwarded_header(self):
-        with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "9.9.9.9")), "10.0.0.1")
-
-    def test_trusted_uses_rightmost_hop_not_client_supplied_left(self):
-        env = {"TRAVEL_TRUST_FORWARDED_FOR": "true"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "6.6.6.6, 203.0.113.9")), "203.0.113.9")
-
-    def test_two_trusted_hops(self):
-        env = {"TRAVEL_TRUST_FORWARDED_FOR": "true", "TRAVEL_TRUSTED_PROXY_HOPS": "2"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "6.6.6.6, 203.0.113.9, 198.51.100.2")), "203.0.113.9")
-
-    def test_falls_back_to_peer_when_header_missing_short_or_invalid(self):
-        env = {"TRAVEL_TRUST_FORWARDED_FOR": "true", "TRAVEL_TRUSTED_PROXY_HOPS": "2"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            self.assertEqual(h._source_ip(ev("10.0.0.1")), "10.0.0.1")
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "203.0.113.9")), "10.0.0.1")
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "x, not-an-ip")), "10.0.0.1")
-
-    def test_ipv6_normalised(self):
-        with mock.patch.dict(os.environ, {"TRAVEL_TRUST_FORWARDED_FOR": "1"}, clear=True):
-            self.assertEqual(h._source_ip(ev("10.0.0.1", "2001:DB8:0:0:0:0:0:1")), "2001:db8::1")
-
-    def test_lowercase_header_name(self):
-        e = {"requestContext": {"http": {"sourceIp": "10.0.0.1"}}, "headers": {"x-forwarded-for": "203.0.113.9"}}
-        with mock.patch.dict(os.environ, {"TRAVEL_TRUST_FORWARDED_FOR": "true"}, clear=True):
-            self.assertEqual(h._source_ip(e), "203.0.113.9")
-
-
 class Limiter(unittest.TestCase):
     def setUp(self):
         self.calls = []

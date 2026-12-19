@@ -16,8 +16,9 @@ def main() -> int:
     ui = (ROOT / "src/components/FlightSearch.tsx").read_text()
     assert "_enforce_ip_rate_limit(event)" in handler and "TRAVEL_IP_PER_MINUTE" in handler
     assert handler.index("_enforce_ip_rate_limit(event)") < handler.index("_enforce_daily_caps(event)\n    status")
-    assert '"rate_limited"' in handler and "TRAVEL_TRUST_FORWARDED_FOR" in handler
-    assert "TRAVEL_TRUST_FORWARDED_FOR" not in re.sub(r"#.*", "", deploy), "must stay opt-in, not set by deploy"
+    assert '"rate_limited"' in handler and "TRAVEL_TRUSTED_PROXY_CIDRS" in handler
+    assert "TRAVEL_TRUSTED_PROXY_CIDRS" in deploy, "deploy must set the exact proxy peers"
+    assert "TRAVEL_TRUST_FORWARDED_FOR" not in re.sub(r"#.*", "", deploy + handler), "hop-count trust removed"
     assert "data-public-task-frame-exempt" in ui and "rate_limited" in ui and "daily_cap_exceeded" in ui
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests/python/core"), pattern="test_travel_abuse.py")
     result = unittest.TextTestRunner(verbosity=1).run(suite)

@@ -35,6 +35,10 @@ ALLOWED_ORIGINS = ["https://wecare.digital"]
 # the handler's per-IP per-minute counter (TRAVEL_IP_PER_MINUTE) and daily caps, and the optional
 # CloudFront-scope WAF rules from scripts/provision_travel_waf.py. Do not raise these to "fix" a
 # single noisy client.
+# Amplify /api proxy peers observed in the RateLimit table (travel-flights:ip:* counters).
+# Exact /32 entries only; the handler refuses anything wider. An unlisted peer falls back to
+# the peer IP, and the handler logs travel_unknown_proxy_peer so this list can be extended.
+TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"]
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
 ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "OPTIONS /travel/{proxy+}"]
@@ -111,9 +115,8 @@ def deploy_lambda(zip_bytes: bytes) -> None:
         "AMADEUS_GATEWAY_URL": "https://api.amadeus.com",
         "TRAVEL_ALLOWED_ORIGINS": ",".join(ALLOWED_ORIGINS),
         "TRAVEL_DAILY_CAP_ENFORCE": "true",
-        "TRAVEL_IP_PER_MINUTE": "20",
-        # TRAVEL_TRUST_FORWARDED_FOR is deliberately NOT set: enable it only after confirming that
-        # API Gateway is reachable solely through CloudFront (see _source_ip in the handler).
+        "TRAVEL_IP_PER_MINUTE": "10",
+        "TRAVEL_TRUSTED_PROXY_CIDRS": ",".join(TRUSTED_PROXY_PEERS),
     }
     common = dict(Role=ROLE_ARN, Handler="handler.handler", Runtime="python3.15", Timeout=29,
                   MemorySize=256, Environment={"Variables": env})
