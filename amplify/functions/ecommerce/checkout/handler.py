@@ -2960,8 +2960,9 @@ def _website_prepare(identity: customer_auth.CustomerIdentity, body: Dict[str, A
         # Razorpay Custom Checkout UI for the website cart: server-decided and fail closed (exact
         # "true" only). Presentation only - order, amount, verify and settlement are unchanged,
         # and an absent key keeps the Standard modal and the response body as before.
-        if checkout_ui.checkout_ui():
-            payload["checkoutUi"] = checkout_ui.checkout_ui()
+        ui = checkout_ui.checkout_ui(line_items)
+        if ui:
+            payload["checkoutUi"] = ui
     if prepared.reason:
         payload["reason"] = prepared.reason
     if prepared.status == website_checkout.CHECKOUT_AMBIGUOUS:
