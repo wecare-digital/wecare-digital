@@ -19,6 +19,7 @@ CHECKS = (
     "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
+    "check_form_consolidation.mjs",
     "check_bounded_search_reads.cjs",
     "check_unified_search_data_states.cjs",
     "check_api_deadline_lifecycle.cjs",
