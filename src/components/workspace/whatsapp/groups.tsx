@@ -159,8 +159,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             <h3 style={ { margin: '0 0 12px', fontSize: 'var(--text-base)' } }>Create New Group</h3>
             <p style={ { fontSize: 'var(--text-xs)', color: '#666', margin: '0 0 12px' } }>Invite-only. Share the invite link after creation.</p>
             <div style={ { display: 'grid', gap: 10, marginBottom: 12 } }>
-              <input value={ newSubject } onChange={ e => setNewSubject( e.target.value ) } placeholder="Group name" style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
-              <input value={ newDesc } onChange={ e => setNewDesc( e.target.value ) } placeholder="Description (optional)" style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } />
+              <input type="text" value={ newSubject } onChange={ e => setNewSubject( e.target.value ) } placeholder="Group name" style={ { padding: '8px 12px', fontSize: 'var(--text-md)' } } />
+              <input type="text" value={ newDesc } onChange={ e => setNewDesc( e.target.value ) } placeholder="Description (optional)" style={ { padding: '8px 12px', fontSize: 'var(--text-md)' } } />
               <Select ariaLabel="Join approval" value={ newApproval } onChange={ v => setNewApproval( v ) }
                 options={ NEW_APPROVAL_OPTIONS } />
             </div>
@@ -242,8 +242,8 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
                   <div style={ { borderTop: '1px solid var(--border)', paddingTop: 10 } }>
                     <span style={ { fontSize: 'var(--text-sm)', color: '#666' } }>Group Image (URL to square PNG/JPG):</span>
                     <div style={ { display: 'flex', gap: 8, marginTop: 4 } }>
-                      <input value={ imageUrl } onChange={ e => setImageUrl( e.target.value ) } placeholder="https://example.com/image.png"
-                        style={ { flex: 1, padding: '6px 10px', border: '1px solid #ddd', borderRadius: 4, fontSize: 'var(--text-sm)' } } />
+                      <input type="text" value={ imageUrl } onChange={ e => setImageUrl( e.target.value ) } placeholder="https://example.com/image.png"
+                        style={ { flex: 1, padding: '6px 10px', fontSize: 'var(--text-sm)' } } />
                       <Button variant="primary" size="sm" onClick={ handleSetImage }>Set Image</Button>
                     </div>
                   </div>
@@ -328,17 +328,17 @@ const GroupsPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
               </div>
               { msgType === 'text' ? (
                 <div style={ { display: 'flex', gap: 8 } }>
-                  <input value={ msgText } onChange={ e => setMsgText( e.target.value ) } placeholder="Type a message..."
-                    style={ { flex: 1, padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } }
+                  <input type="text" value={ msgText } onChange={ e => setMsgText( e.target.value ) } placeholder="Type a message..."
+                    style={ { flex: 1, padding: '8px 12px', fontSize: 'var(--text-md)' } }
                     onKeyDown={ e => e.key === 'Enter' && handleSend() } />
                   <Button variant="primary" size="sm" onClick={ handleSend } disabled={ sending }>{ sending ? '...' : 'Send' }</Button>
                 </div>
               ) : (
                 <div style={ { display: 'grid', gap: 8 } }>
-                  <input value={ mediaUrl } onChange={ e => setMediaUrl( e.target.value ) } placeholder={ `${msgType === 'image' ? 'Image' : 'Document'} URL (https://...)` }
-                    style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
-                  <input value={ caption } onChange={ e => setCaption( e.target.value ) } placeholder="Caption (optional)"
-                    style={ { padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
+                  <input type="text" value={ mediaUrl } onChange={ e => setMediaUrl( e.target.value ) } placeholder={ `${msgType === 'image' ? 'Image' : 'Document'} URL (https://...)` }
+                    style={ { padding: '8px 12px', fontSize: 'var(--text-sm)' } } />
+                  <input type="text" value={ caption } onChange={ e => setCaption( e.target.value ) } placeholder="Caption (optional)"
+                    style={ { padding: '8px 12px', fontSize: 'var(--text-sm)' } } />
                   <Button variant="primary" size="sm" onClick={ handleSend } disabled={ sending }>{ sending ? 'Sending...' : `Send ${msgType}` }</Button>
                 </div>
               ) }

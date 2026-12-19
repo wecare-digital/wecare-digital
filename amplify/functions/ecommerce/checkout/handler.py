@@ -4828,7 +4828,9 @@ def _retry_read_slot(attempts, current, binding, now) -> Tuple[bool, bool]:
     try:
         attempts.update_item(
             Key={"paymentAttemptId": current["paymentAttemptId"]},
-            UpdateExpression="SET websiteRetryReadAt = :now",
+            # The previous answer is cleared in the same write that claims the slot, so a
+            # concurrent tab can never be handed an old `retry` while this read is in flight.
+            UpdateExpression="SET websiteRetryReadAt = :now REMOVE websiteRetryState",
             ConditionExpression=(
                 "customerId = :owner AND providerOrderId = :gateway AND #status = :pending AND "
                 "attribute_not_exists(paidAt) AND attribute_not_exists(verifiedProviderPaymentId) AND "
@@ -4842,8 +4844,12 @@ def _retry_read_slot(attempts, current, binding, now) -> Tuple[bool, bool]:
         return True, False
     except Exception as error:
         if order_keys.is_conditional_failure(error):
-            read_at = finalization.integer_paise(current.get("websiteRetryReadAt")) or 0
-            return False, bool(current.get("websiteRetryState") == "retry"
+            # `current` may predate the winner's write: judge the cached answer on a fresh read.
+            fresh = attempts.get_item(
+                Key={"paymentAttemptId": current["paymentAttemptId"]},
+                ConsistentRead=True).get("Item") or {}
+            read_at = finalization.integer_paise(fresh.get("websiteRetryReadAt")) or 0
+            return False, bool(fresh.get("websiteRetryState") == "retry"
                                and now - read_at <= RETRY_ANSWER_TTL_SECONDS)
         raise
 def _record_retry_state(attempts, current, state) -> None:

@@ -25,9 +25,12 @@ class CasTable:
                 from botocore.exceptions import ClientError
                 raise ClientError({"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem")
         self.writes.append(UpdateExpression)
-        for part in UpdateExpression[4:].split(","):
+        sets, _, removes = UpdateExpression[4:].partition(" REMOVE ")
+        for part in sets.split(","):
             name, token = [x.strip() for x in part.split("=")]
             row[name] = values[token]
+        for name in filter(None, (x.strip() for x in removes.split(","))):
+            row.pop(name, None)
 class Clock:
     now = NOW
 @pytest.fixture
