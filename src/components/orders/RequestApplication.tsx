@@ -1,4 +1,6 @@
 import Checkbox from '../../components/ui/Checkbox';
+import Radio from '../ui/Radio';
+import Select from '../ui/Select';
 import React, { useRef, useState } from 'react';
 import Router from 'next/router';
 import { usePaymentVerification } from '../../hooks/usePaymentVerification';
@@ -246,8 +248,7 @@ export default function Application({
                 <legend>{f.label}</legend>
                 {f.options.map((x) => (
                   <label key={x}>
-                    <input
-                      type="radio"
+                    <Radio
                       name={String(i)}
                       required={f.required}
                       checked={answers[i] === x}
@@ -266,21 +267,23 @@ export default function Application({
                 {f.type === 'textarea' ? (
                   <textarea {...props} maxLength={2000} />
                 ) : f.type === 'document' ? (
-                  <select {...props}>
-                    <option value="">Choose an approved Drop Docs file</option>
-                    {Object.entries(documents).map(([id, name]) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    ariaLabel={f.label}
+                    required={f.required}
+                    value={String(answers[i])}
+                    onChange={change}
+                    placeholder="Choose an approved Drop Docs file"
+                    options={[{ value: '', label: 'Choose an approved Drop Docs file' }, ...Object.entries(documents).map(([id, name]) => ({ value: id, label: name }))]}
+                  />
                 ) : f.type === 'select' ? (
-                  <select {...props}>
-                    <option value="">Choose</option>
-                    {f.options.map((x) => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
+                  <Select
+                    ariaLabel={f.label}
+                    required={f.required}
+                    value={String(answers[i])}
+                    onChange={change}
+                    placeholder="Choose"
+                    options={[{ value: '', label: 'Choose' }, ...f.options.map((x) => ({ value: x, label: x }))]}
+                  />
                 ) : typeof answers[i] === 'boolean' ? (
                   <Checkbox
                     required={f.required}

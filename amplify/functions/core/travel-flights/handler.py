@@ -8,16 +8,19 @@ Routes (API Gateway HTTP API, https://wecare.digital/api):
 The Amadeus API key lives in Secrets Manager (wecare/amadeus-travel-builder, a plain
 string) and is read at runtime. It never reaches the browser, a log line or an env var.
 Both data routes require an allowlisted Origin: that does not authenticate anyone, but it
-stops casual hotlinking of a metered API. The per-route API Gateway throttle caps the rate.
+stops casual hotlinking of a metered API. The per-route API Gateway throttle is a global backstop; per-IP limits live here (TRAVEL_IP_PER_MINUTE) and in
+the WAF rule from scripts/provision_travel_waf.py.
 
 Only handler.py is packaged, so HTTP goes through urllib from the standard library.
 """
+import hashlib
 import json
 import logging
 import os
 import re
 import time
 import datetime as dt
+import ipaddress
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -33,6 +36,9 @@ SECRET_NAME = os.environ.get("AMADEUS_SECRET", "wecare/amadeus-travel-builder")
 GATEWAY = os.environ.get("AMADEUS_GATEWAY_URL", "https://api.amadeus.com").rstrip("/")
 TIMEOUT_SECONDS = float(os.environ.get("AMADEUS_TIMEOUT", "25"))
 MAX_RESULTS_PER_MERCHANT = int(os.environ.get("AMADEUS_MAX_RESULTS_PER_MERCHANT", "20"))
+# Most offers returned to the browser, cheapest first. Keeps the reply far below the 6 MB
+# Lambda response limit even for a multi-city search across many airlines.
+MAX_OFFERS = max(1, int(os.environ.get("TRAVEL_MAX_OFFERS", "150") or "150"))
 ALLOWED_ORIGINS = {
     o.strip() for o in os.environ.get("TRAVEL_ALLOWED_ORIGINS", "https://wecare.digital").split(",") if o.strip()
 }
@@ -284,6 +290,57 @@ def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
     return names
 
 
+# ---- response projection --------------------------------------------------------------
+# Only the fields FlightSearch renders and filters on leave the Lambda. Everything else in an
+# Amadeus offer (fare families, itemised taxes, baggage, debug info) stays upstream.
+
+def _project_flight(flight: Dict[str, Any]) -> Dict[str, Any]:
+    out: Dict[str, Any] = {}
+    for key in ("marketing_airline", "operating_airline", "operating_airline_type",
+                "flight_number", "departs_at", "arrives_at", "duration"):
+        if flight.get(key) is not None:
+            out[key] = flight[key]
+    for key in ("origin", "destination"):
+        place = flight.get(key) or {}
+        out[key] = {k: place[k] for k in ("airport", "terminal") if place.get(k) is not None}
+    infos = [{"travel_class": i["travel_class"]} for i in (flight.get("booking_infos") or [])
+             if isinstance(i, dict) and i.get("travel_class")]
+    if infos:
+        out["booking_infos"] = infos
+    return out
+
+
+def _project_offer(offer: Dict[str, Any]) -> Dict[str, Any]:
+    fare = offer.get("fare") or {}
+    price = fare.get("itinerary_price") or {}
+    out: Dict[str, Any] = {
+        "bounds": [
+            {"duration": bound.get("duration"), "flights": [_project_flight(f) for f in bound.get("flights", [])]}
+            for bound in offer.get("bounds", [])
+        ],
+        "merchant": offer.get("merchant"),
+        "fare": {
+            "currency": fare.get("currency"),
+            "itinerary_price": {k: price[k] for k in ("total_fare", "tax") if price.get(k) is not None},
+        },
+    }
+    if offer.get("deep_link"):
+        out["deep_link"] = offer["deep_link"]
+    return out
+
+
+def _price_of(offer: Dict[str, Any]) -> float:
+    value = ((offer.get("fare") or {}).get("itinerary_price") or {}).get("total_fare")
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else float("inf")
+
+
+def _trim_results(results: List[Dict[str, Any]], limit: int = MAX_OFFERS) -> Tuple[List[Dict[str, Any]], int]:
+    """Project every offer, keep the cheapest `limit`, return them with the total found."""
+    offers = [_project_offer(r) for r in results if isinstance(r, dict)]
+    offers.sort(key=_price_of)  # stable: offers without a price sort last
+    return offers[:limit], len(offers)
+
+
 # ---- daily request cap on the billed /travel/flights route (fail closed) -------------
 # Modelled on amplify/functions/core/site-language/handler.py. Atomic UpdateItem ADDs on
 # rows in the shared RateLimit table (partition key `id`; TTL attribute `lastUpdatedAt`).
@@ -302,16 +359,126 @@ class SpendCapExceeded(Exception):
     def __init__(self, retry_after: int) -> None:
         super().__init__("daily cap exceeded")
         self.retry_after = retry_after
+class RateLimited(Exception):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("rate limited")
+        self.retry_after = retry_after
+
+
 class SpendCapUnavailable(Exception):
     pass
-def _source_ip(event: Dict[str, Any]) -> str:
+# ---- client IP behind the Amplify /api proxy -------------------------------------------
+# Inlined from lambda_utils/client_ip.py (only handler.py is packaged, so it cannot be imported).
+# Requests through wecare.digital/api arrive from a few AWS proxy peers, so sourceIp alone puts
+# every visitor in one bucket. TRAVEL_TRUSTED_PROXY_CIDRS lists those peers; only for a listed
+# peer is X-Forwarded-For read, and only its right-most untrusted entry: the entries to the left
+# are written by the client. Unknown peer: the peer itself, as before. (Replaces the
+# hop-count TRAVEL_TRUST_FORWARDED_FOR switch, which trusted any caller's right-most entry.)
+_trusted_cache: Dict[str, Tuple[Any, ...]] = {}
+# Heuristic for the unknown-peer warning only (never used to trust anything): the leading
+# octets AWS public ranges commonly start with.
+_AWS_FIRST_OCTETS = {3, 13, 15, 16, 18, 23, 34, 35, 44, 50, 52, 54, 64, 98, 99}
+def _trusted_proxies() -> Tuple[Any, ...]:
+    """Exact /32 (IPv4) and /128 (IPv6) entries. Anything wider is refused, never widened."""
+    raw = os.environ.get("TRAVEL_TRUSTED_PROXY_CIDRS", "")
+    if raw not in _trusted_cache:
+        nets: List[Any] = []
+        refused = 0
+        for part in re.split(r"[\s,]+", raw.strip()):
+            if not part:
+                continue
+            try:
+                net = ipaddress.ip_network(part, strict=True)
+            except ValueError:
+                refused += 1
+                continue
+            if net.prefixlen != net.max_prefixlen:  # also covers anything wider than /24 or /48
+                refused += 1
+                continue
+            nets.append(net)
+        if refused:
+            logger.warning('{"event":"travel_trusted_proxy_refused","count":%d}', refused)
+        _trusted_cache[raw] = tuple(nets)
+    return _trusted_cache[raw]
+def _parse_ip(value: Any) -> Optional[Any]:
+    text = str(value or "").strip()
+    if not text or len(text) > 64:
+        return None
+    port = ""
+    if text.startswith("["):
+        host, sep, rest = text[1:].partition("]")
+        if not sep or (rest and not rest.startswith(":")):
+            return None
+        port = rest[1:] if rest else ""
+        if rest and not port:
+            return None
+    elif text.count(":") == 1:
+        host, port = text.split(":")
+        if not port:
+            return None
+    else:
+        host = text
+    if port and not (len(port) <= 5 and port.isdigit()):
+        return None
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    if address.version == 6 and address.ipv4_mapped:
+        return address.ipv4_mapped
+    return address
+def _is_trusted(address: Any, networks: Tuple[Any, ...]) -> bool:
+    return any(address.version == net.version and address in net for net in networks)
+def _forwarded_for(event: Dict[str, Any]) -> List[str]:
+    values = [str(v) for k, v in (event.get("headers") or {}).items()
+              if str(k).lower() == "x-forwarded-for" and v is not None]
+    return [entry.strip() for value in values for entry in value.split(",")]
+def _peer_ip(event: Dict[str, Any]) -> str:
     http = (event.get("requestContext") or {}).get("http") or {}
-    return str(http.get("sourceIp") or "unknown")[:64]
-def _bump(counter_id: str, now: int) -> int:
+    return str(http.get("sourceIp") or "").strip()[:64]
+def _looks_like_aws(address: Any) -> bool:
+    return address.version == 4 and int(str(address).split(".")[0]) in _AWS_FIRST_OCTETS
+def _client_ip(event: Dict[str, Any]) -> str:
+    peer = _peer_ip(event)
+    address = _parse_ip(peer)
+    if address is None:
+        return peer or "unknown"
+    networks = _trusted_proxies()
+    forwarded = _forwarded_for(event)
+    if not _is_trusted(address, networks):
+        if forwarded and _looks_like_aws(address):
+            # The peer is logged so the trusted list can be extended. X-Forwarded-For values
+            # never are; only how many entries it holds, to tell whether the proxy appends.
+            logger.warning('{"event":"travel_unknown_proxy_peer","peer":"%s","xff_entries":%d}',
+                           address, len(forwarded))
+        return peer
+    for entry in reversed(forwarded):
+        hop = _parse_ip(entry)
+        if hop is None:
+            return peer
+        if not _is_trusted(hop, networks):
+            if _looks_like_aws(hop):
+                # The resolved client is itself proxy-like (for example a CloudFront edge that
+                # the Amplify proxy appended), so the bucket is per edge, not per visitor. No
+                # address is logged, only the header's length.
+                logger.warning('{"event":"travel_client_proxy_like","xff_entries":%d}', len(forwarded))
+            return str(hop)
+    return peer
+def _ip_bucket(raw_ip: str) -> str:
+    """IPv4 per address, IPv6 per /64 (privacy extensions rotate addresses inside a /64)."""
+    address = _parse_ip(raw_ip)
+    if address is None:
+        return "unknown"
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False).network_address) + "/64"
+    return str(address)
+def _source_ip(event: Dict[str, Any]) -> str:
+    return _ip_bucket(_client_ip(event))
+def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
     global _ddb_client
     if _ddb_client is None:
         _ddb_client = boto3.client("dynamodb", region_name=REGION)
-    expires = str(now + COUNTER_TTL_SECONDS)
+    expires = str(now + ttl)
     resp = _ddb_client.update_item(
         TableName=DAILY_CAP_TABLE,
         Key={"id": {"S": counter_id}},
@@ -328,6 +495,27 @@ def _bump(counter_id: str, now: int) -> int:
         ReturnValues="UPDATED_NEW",
     )
     return int(resp["Attributes"]["messageCount"]["N"])
+def _enforce_ip_rate_limit(event: Dict[str, Any]) -> None:
+    """Per-IP fixed one-minute window on the billed route, so one client cannot use up the API Gateway
+    throttle (a global backstop) for everyone. Fail closed like the daily caps. A fixed window allows up
+    to twice the limit across a minute boundary; that is accepted for a counter this cheap.
+    """
+    if not _cap_enforced():
+        return
+    limit = _cap("TRAVEL_IP_PER_MINUTE", 10)
+    now = int(time.time())
+    # Key is hashed so the table holds no addresses; the window index is part of the key and
+    # the row expires on its own, so only UpdateItem is needed (pattern of otp_throttle.py).
+    digest = hashlib.sha256(_source_ip(event).encode("utf-8")).hexdigest()[:32]
+    try:
+        count = _bump(f"travel-flights:ipmin:{digest}:{now // 60}", now, 600)
+    except Exception as exc:  # noqa: BLE001
+        logger.error('{"event":"travel_flights_rate_unavailable","error_type":"%s"}', type(exc).__name__)
+        raise SpendCapUnavailable() from None
+    if count > limit:
+        raise RateLimited(60 - (now % 60))
+
+
 def _enforce_daily_caps(event: Dict[str, Any]) -> None:
     """Count this request against the global and per-IP per-UTC-day caps.
     Raises SpendCapExceeded past a cap and SpendCapUnavailable when the counter
@@ -353,11 +541,13 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
         raise SpendCapUnavailable() from None
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     query = _flight_query(_query(event))
+    _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
     _enforce_daily_caps(event)
     status, body = _get("/api/v3/search/?" + query)
     if status == 429:
         busy = _response(event, 429, {"error": "busy"})
         busy["headers"]["Retry-After"] = "5"
+        busy["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return busy
     if status != 200:
         logger.warning("flights upstream status=%s", status)
@@ -370,9 +560,12 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
         if status == 400 and detail:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
-    results = body.get("results", [])
+    results, found = _trim_results(body.get("results", []))
     return _response(event, 200, {
         "results": results,
+        "counts": {"shown": len(results), "total": found},  # kept: FlightSearch reads this
+        "shown": len(results),
+        "total": found,
         "airlines": _airline_names(results),
         "errors": body.get("errors", {}),
     })
@@ -396,6 +589,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return _response(event, 400, {"error": str(exc)})
     except SpendCapExceeded as exc:
         response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
+    except RateLimited as exc:
+        response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return response

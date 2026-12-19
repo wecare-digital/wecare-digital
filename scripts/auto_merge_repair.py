@@ -32,6 +32,8 @@ ESCALATE = re.compile(
     r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
     r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
     r"|^scripts/(check_|auto_release|provision_|recover_)"
+    r"|(^|/)(CODEOWNERS|Dockerfile[^/]*|buildspec[^/]*|\.npmrc|\.husky/|\.kiro/(hooks|settings)/|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|Pipfile(\.lock)?|pyproject\.toml|\.node-version|next\.config\.[cm]?[jt]s|public/_headers|public/_redirects)"
+    r"|athena|workgroup"
     r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy"
     r"|payout|refund|settle|ledger|whatsapp|messag|sms|notif|(^|/)(ops|operations|backend|lambda|dynamo[^/]*)(/|$)"
     r"|deploy|release|rollback|cloudformation|(^|/)template\.ya?ml$",
@@ -98,15 +100,17 @@ def decide(pr, files, comments):
 
 
 def unmerged():
-    return [l for l in sh("git", "diff", "--name-only", "--diff-filter=U").splitlines() if l]
+    # -z: git otherwise quotes non-ASCII or special paths ("docs/caf\\303\\251.md"), which no file open matches.
+    return [f for f in sh("git", "diff", "--name-only", "-z", "--diff-filter=U").split("\0") if f]
 
 
 def verify(allowed):
     """The agent may only edit the conflicted files, and must leave no conflict markers."""
     allowed = set(allowed)
     problems = []
-    changed = set(sh("git", "diff", "--name-only").splitlines())  # worktree vs index
-    changed |= set(sh("git", "ls-files", "--others", "--exclude-standard").splitlines())
+    changed = set(sh("git", "diff", "--name-only", "-z").split("\0"))  # worktree vs index
+    changed |= set(sh("git", "ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+    changed.discard("")
     for f in sorted(changed - allowed):
         problems.append(f"edited a file outside the conflict set: {f}")
     for f in sorted(allowed):

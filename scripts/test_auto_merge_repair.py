@@ -51,6 +51,20 @@ class ResetAndPathsTest(unittest.TestCase):
         for f in ["src/components/Footer.tsx", "docs/continuity/CANARY-REPAIR.md", "src/pages/shop/index.tsx"]:
             self.assertEqual(r.decide(1, [f], [])["action"], "repair", f)
 
+    def test_supply_chain_security_and_infra_paths_escalate(self):
+        for f in ["CODEOWNERS", "Dockerfile", "docker/Dockerfile.build", "buildspec.yml", "pnpm-lock.yaml", "yarn.lock",
+                  ".npmrc", ".husky/pre-commit", ".kiro/hooks/a.json", ".kiro/settings/mcp.json", "pyproject.toml",
+                  "next.config.js", "public/_headers", "scripts/athena_guard.py", "config/workgroup.json"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "escalate", f)
+        for f in ["src/components/Hero.tsx", "docs/continuity/NOTE.md", "public/images/a.svg"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "repair", f)
+
+    def test_escalation_wins_over_a_clean_attempt_budget_and_mixed_sets(self):
+        d = r.decide(2, ["src/components/Hero.tsx", "src/lib/paymentState.ts"], [])
+        self.assertEqual(d["action"], "escalate")
+        self.assertIn("src/lib/paymentState.ts", d["reason"])
+        self.assertNotIn("Hero", d["reason"])
+
     def test_trusted_reset_restores_budget(self):
         files = ["src/a.ts"]
         fp = r.fingerprint(3, files)
@@ -169,5 +183,47 @@ class VerifyTest(unittest.TestCase):
         self.assertTrue(any("evil.sh" in p for p in r.verify(["a.txt"])))
 
 
+class UnicodePathTest(unittest.TestCase):
+    """git quotes non-ASCII paths in plain --name-only output; the guard must see the real names."""
+    def test_non_ascii_and_spaced_conflict_paths_are_real_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            git(d, "init", "-q", "-b", "main")
+            git(d, "config", "user.email", "t@t")
+            git(d, "config", "user.name", "t")
+            names = ["docs/caf\u00e9.md", "docs/my file.md"]
+            def write(text):
+                for n in names:
+                    os.makedirs(os.path.dirname(os.path.join(d, n)), exist_ok=True)
+                    open(os.path.join(d, n), "w", encoding="utf-8").write(text)
+            write("base\n")
+            git(d, "add", "."); git(d, "commit", "-qm", "base")
+            git(d, "checkout", "-qb", "pr"); write("pr\n"); git(d, "commit", "-qam", "pr")
+            git(d, "checkout", "-q", "main"); write("main\n"); git(d, "commit", "-qam", "main")
+            git(d, "checkout", "-q", "pr")
+            subprocess.run(["git", "merge", "--no-commit", "main"], cwd=d, capture_output=True)
+            old = os.getcwd()
+            os.chdir(d)
+            try:
+                self.assertEqual(sorted(r.unmerged()), sorted(names))
+                self.assertTrue(all("conflict markers" in p for p in r.verify(names)))
+                write("merged\n")
+                self.assertEqual(r.verify(names), [])
+            finally:
+                os.chdir(old)
+class WorkflowShapeTest(unittest.TestCase):
+    """Regression guards on auto-merge.yml text (no YAML parser in stdlib)."""
+    def setUp(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+    def test_candidate_list_is_not_capped(self):
+        # A cap on planned PRs lets permanently escalated PRs starve eligible ones behind them.
+        self.assertNotIn(".[:20]", self.text)
+    def test_attempt_marker_failure_skips_to_next_candidate(self):
+        self.assertIn("attempt marker not written", self.text)
+    def test_push_is_never_forced(self):
+        pushes = [l for l in self.text.splitlines() if " push " in l and "git" in l and not l.lstrip().startswith("#")]
+        self.assertEqual(len(pushes), 1)
+        for bad in ("--force", " -f ", "+HEAD", "--mirror", "--delete"):
+            self.assertNotIn(bad, pushes[0])
 if __name__ == "__main__":
     unittest.main()

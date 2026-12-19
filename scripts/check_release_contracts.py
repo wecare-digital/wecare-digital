@@ -19,6 +19,7 @@ CHECKS = (
     "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",
     "check_workspace_controls.mjs",
+    "check_form_consolidation.mjs",
     "check_bounded_search_reads.cjs",
     "check_unified_search_data_states.cjs",
     "check_api_deadline_lifecycle.cjs",
@@ -65,10 +66,12 @@ CHECKS = (
     "check_home_mobile_pilot.mjs",
     "check_public_initial_metrics.mjs",
     "check_cart_badge.mjs",
+    "check_flight_merchant_errors.mjs",
     "check_production_data_safety.cjs",
     "check_whatsapp_typing_contract.cjs",
     "check_payflow_release_safety.cjs",
     "check_legal_acceptance_contracts.cjs",
+    "check_checkout_acceptance_contracts.cjs",
     "check_product_data_policies.mjs",
     "check_braces_depth_guard.cjs",
     "check_checkout_routes.mjs",
@@ -226,6 +229,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_item_process_contracts.py")], cwd=ROOT, check=True)
     print("== check_f002_leave_review.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_f002_leave_review.py")], cwd=ROOT, check=True)
+    print("== check_travel_abuse_contracts.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_travel_abuse_contracts.py")], cwd=ROOT, check=True)
     # Keep the same provider-free acceptance cases on Amplify's Python 3.10
     # without adding pytest or changing the production dependency set.
     print("== test_website_request_replies.py (offline acceptance) ==", flush=True)

@@ -2423,8 +2423,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           }
           .cart-status-firm{border-inline-start-width:4px;font-weight:700}
 
-          .cart-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:28px}
-          :global(.cart-pay-website){flex:1 1 100%;width:100%}
+          /* ONE side-by-side Cancel / Pay row at every width (owner spec, as on /checkout/status/); the
+             legal line spans the row beneath. Notices that reuse .cart-actions hold one control. */
+          .cart-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px;margin-top:28px}
+          .cart-actions > p{grid-column:1/-1}
+          .cart-actions > :only-child{grid-column:1/-1}
+          .cart-in :global(.cart-auth-action){width:100%;min-width:0}
           .cart-profile-amount{margin:0;display:grid;gap:4px;font-size:var(--public-body-size)}
           .cart-profile-amount span{font-size:var(--public-supporting-size);color:var(--public-muted)}
           .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:var(--public-cta-height)}
@@ -2439,12 +2443,9 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
             .cart-row-main{flex:1 1 100%;min-width:0}
             .cart-name{font-size:var(--public-supporting-size);overflow-wrap:anywhere}
             .cart-row-controls{width:100%;justify-content:flex-start}
-            .cart-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;margin-top:22px}
-            .cart-actions > p{grid-column:1/-1}
-            .cart-in :global(.cart-auth-action){width:100%}
+            .cart-actions{width:100%;margin-top:22px}
           }
           @media(max-width:279px){
-            .cart-actions{grid-template-columns:minmax(0,1fr)}
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-reflow)}
             .cart-row-main,.cart-order-summary,.cart-quote,.cart-customer-summary{overflow-wrap:anywhere}
             .cart-row-controls{max-width:100%;justify-content:flex-start;gap:4px}
