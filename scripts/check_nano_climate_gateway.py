@@ -11,6 +11,21 @@ path = pathlib.Path(__file__).resolve().parents[1] / "amplify/functions/core/vay
 spec = importlib.util.spec_from_file_location("nano_gateway", path)
 gateway = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gateway)
+# The handler consumes a DynamoDB-backed per-IP budget and daily caps before dispatch
+# (#3458, #3466). Offline, those stores are stubbed; the fail-closed path is asserted
+# explicitly against the real functions first.
+_real_budget, _real_caps = gateway._consume_client_budget, gateway._enforce_daily_caps
+_probe = {
+    "httpMethod": "POST", "path": "/vayulok/environment",
+    "headers": {"origin": "https://wecare.digital"},
+    "body": gateway.json.dumps({"latitude": 28.6, "longitude": 77.2, "regionCode": "IN", "operation": "weather_current"}),
+}
+with patch.object(gateway, "RATE_LIMIT_TABLE", ""), patch.object(gateway, "_cached_dispatch") as _never:
+    _closed = gateway.handler(_probe, None)
+    assert _closed["statusCode"] == 503 and gateway.json.loads(_closed["body"])["error"] == "provider_unavailable"
+    assert _never.call_count == 0, "rate-limit store failure must not reach the provider"
+gateway._consume_client_budget = lambda event: None
+gateway._enforce_daily_caps = lambda event: None
 place = {"latitude": 28.6, "longitude": 77.2, "regionCode": "IN"}
 assert gateway._weather_forecast_hours(place) == 48
 for hours in (24, 48, 72, 96, 240):

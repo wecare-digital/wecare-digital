@@ -14,8 +14,8 @@ COMMIT = "a" * 40
 
 
 class FakeClientError(Exception):
-    def __init__(self, code):
-        self.response = {"Error": {"Code": code}}
+    def __init__(self, code, message=""):
+        self.response = {"Error": {"Code": code, "Message": message}}
 
 
 class FakeAWS:
@@ -54,7 +54,8 @@ class FakeAWS:
         return {"builds": self.builds}
     def start_build(self, **kw):
         if self.start_error:
-            raise FakeClientError(self.start_error)
+            code, _, message = self.start_error.partition("|")
+            raise FakeClientError(code, message)
         self.started.append(kw)
         return {"build": {"id": "p:1"}}
 
@@ -251,6 +252,13 @@ class RetryTests(unittest.TestCase):
         self.trigger.handler({"source": "schedule"}, None)
         self.assertEqual(self.aws.started, [])
         self.aws.start_error = "AccessDeniedException"
+        with self.assertRaises(FakeClientError):
+            self.trigger.handler({"source": "schedule"}, None)
+    def test_concurrent_build_limit_message_is_absorbed_under_any_code(self):
+        self.aws.start_error = "ResourceLimitExceeded|Concurrent build limit exceeded for project"
+        self.trigger.handler({"source": "schedule"}, None)
+        self.assertEqual(self.aws.started, [])
+        self.aws.start_error = "ResourceLimitExceeded|Something else"
         with self.assertRaises(FakeClientError):
             self.trigger.handler({"source": "schedule"}, None)
     def test_template_embeds_trigger_and_schedules_reconcile(self):

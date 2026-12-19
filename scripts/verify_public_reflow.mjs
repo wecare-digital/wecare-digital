@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 assert.ok(process.env.PUBLIC_QA_BASE, 'Set PUBLIC_QA_BASE to an approved preview or website URL');
 const base = new URL(process.env.PUBLIC_QA_BASE);
 const nanoOnly = process.env.PUBLIC_QA_NANO_CLIMATE_ONLY === '1';
-const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === 'https://127.0.0.1:4173/';
+const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === `https://127.0.0.1:${process.env.PUBLIC_QA_PORT || '4173'}/`;
 assert.ok(['http:', 'https:'].includes(base.protocol), 'Expected an HTTP(S) preview');
 const { chromium } = await import('playwright').catch(() => {
   throw new Error('Install Playwright and Chromium in the QA environment');

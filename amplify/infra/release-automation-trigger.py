@@ -99,7 +99,10 @@ def start_release(reason, commit=""):
             env.append({"name": "RELEASE_SHA", "value": commit, "type": "PLAINTEXT"})
         build = codebuild.start_build(projectName=PROJECT, environmentVariablesOverride=env)["build"]
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") == "AccountLimitExceededException":
+        err = exc.response.get("Error", {})
+        # CodeBuild reports the project concurrency limit as AccountLimitExceededException; the
+        # message match covers the same condition arriving under another code.
+        if err.get("Code") == "AccountLimitExceededException" or "concurrent build limit" in str(err.get("Message", "")).lower():
             # The project runs one build at a time. The 15-minute reconcile starts
             # the release again if this event is not covered by the running build.
             print("release build limit reached; reconcile will cover", reason)
