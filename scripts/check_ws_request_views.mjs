@@ -8,5 +8,5 @@ for(const role of ['Admin','Operator','Viewer','Partner','unknown','']) for(cons
 const page=readFileSync('src/pages/ws/request.tsx','utf8');
 for(const fragment of ['router.isReady && canAccessWsRequestTools(role,loading)','view===\'requests\' && <RequestWorkspace compact','view===\'flow-docs\' && <CustomerDropDocs','view===\'shipments\' && <ShipmentTrackingPanel','inboxHref="/ws/inbox"']){assert.ok(page.includes(fragment),fragment);checks++;}
 const shared=readFileSync('src/components/workspace/service/RequestWorkspace.tsx','utf8');
-assert.ok(shared.includes('href={compact ? "/ws/collect?view=vault" : "/workspace/payments?view=vault"}'));checks++;
+assert.ok(shared.includes('href={compact ? "/ws/collect?view=vault" : "/ws/operations/payments?view=vault"}'));checks++;
 console.log('WS Request tools: '+checks+' assertions passed.');
