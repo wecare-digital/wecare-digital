@@ -28,7 +28,9 @@ assert.ok(/def _legal_acceptance/.test(profile) && /customer_id=identity_session
 assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the body');
 
 const cart = read('src/components/cart/CartPage.tsx');
-assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, '<LegalAcceptanceStep'), 'Cart opens the acceptance step on refusal');
+assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, 'const recorded = await recordLegalAcceptance( session.accessToken );'), 'Cart records acceptance through the shared action on refusal');
+assert.ok(has(cart, "if ( recorded.kind === 'ok' && recorded.accepted )\n          outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );"), 'Cart re-posts prepare once only after a recorded acceptance');
+assert.ok(has(cart, 'By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>') && has(cart, '<a href={ LEGAL_DOCUMENTS.privacy.href }>'), 'Checkout states Terms and Privacy beside the pay action');
 const acceptance = read('src/components/LegalAcceptanceStep.tsx');
 assert.doesNotMatch(acceptance, /PrivacyNotice|data-legal-privacy-notice/, 'Do not render a standalone privacy notice');
 assert.ok(has(acceptance, 'LEGAL_DOCUMENTS.terms.href') && has(acceptance, 'LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');
@@ -38,7 +40,7 @@ assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/
 assert.match(acceptance, /if \( !checked \|\| busy \|\| stale \) return;/, 'Acceptance request must follow both current-version confirmations');
 assert.match(acceptance, /result.kind === 'stale'[\s\S]*?setTermsAccepted\( false \); setPrivacyAcknowledged\( false \);[\s\S]*?setStale\( true \)/, 'Stale document versions clear both confirmations');
 assert.match(acceptance, /onClick=\{ stale \? \(\) => window.location.reload\(\) : submit \}/, 'Stale acceptance can only refresh after an explicit action');
-assert.match(cart, /onProfileRequired=\{ \(\) => \{[\s\S]*?setShowProfile\( true \)/, 'Profile refusal returns to the existing owned profile editor');
+assert.ok(has(cart, "else if ( recorded.kind === 'profile-required' ) outcome = { kind: 'PROFILE_REQUIRED' };"), 'Profile refusal returns to the existing owned profile editor');
 assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
 assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
 assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');

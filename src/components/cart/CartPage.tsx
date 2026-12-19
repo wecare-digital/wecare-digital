@@ -18,7 +18,8 @@ import IconButton from '../ui/IconButton';
 import RotatingHero from '../RotatingHero';
 import { CHECKOUT_REVIEW_HERO } from '../../content/checkoutHero';
 import CheckoutProfile, { checkoutDetailsComplete } from '../CheckoutProfile';
-import LegalAcceptanceStep from '../LegalAcceptanceStep';
+import { recordLegalAcceptance } from '../../lib/legalAcceptance';
+import { LEGAL_DOCUMENTS } from '../../lib/legalDocuments';
 import PublicNotice from '../public/PublicNotice';
 import { publicActionText } from '../../lib/publicActionNotices';
 import type { CheckoutProfileMode, CheckoutProfileValue } from '../CheckoutProfile';
@@ -461,7 +462,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
   const [ notice, setNotice ] = useState<Notice>( { kind: 'none' } );
   const [ showProfile, setShowProfile ] = useState<boolean>( false );
   // Terms and Privacy acceptance is recorded server-side; the server refuses prepare until current.
-  const [ showLegal, setShowLegal ] = useState<boolean>( false );
   const [ profileArrivalChecked, setProfileArrivalChecked ] = useState( false );
   const [ arrivalSessionMissing, setArrivalSessionMissing ] = useState( false );
   const [ checkoutAccessToken, setCheckoutAccessToken ] = useState<string>( '' );
@@ -494,6 +494,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
    * then fires on an unrelated click. Keep the read where it is.
    */
   const resetCartRef = useRef<boolean>( false );
+  /** Set when automatic Terms recording was refused as stale, so the notice can say refresh. */
+  const legalStaleRef = useRef<boolean>( false );
   // The payment rail was entered and returned a RESULT. A ref for the decision, so `proceed` is
   // never a render behind; a state for the render. DEFENCE IN DEPTH, NOT THE GUARANTEE: the latch
   // dies with the page, so a reload or a second tab walks straight past it. The server-side
@@ -1344,10 +1346,12 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
 
     if ( outcome.kind === 'LEGAL_ACCEPTANCE_REQUIRED' )
     {
-      setCheckoutAccessToken( session.accessToken );
-      setShowProfile( false );
-      setShowLegal( true );
-      setNotice( { kind: 'none' } );
+      // `proceed` already tried to record acceptance and re-post once; this is what is left.
+      const stale = legalStaleRef.current;
+      legalStaleRef.current = false;
+      setNotice( { kind: 'error', message: stale
+        ? 'Our Terms were updated. Refresh the page, then choose Checkout again. Nothing was charged.'
+        : 'Could not continue to payment. Please try again. Nothing was charged.' } );
       return;
     }
 
@@ -1778,6 +1782,19 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
         outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
       }
 
+      // TERMS AND PRIVACY ARE ACCEPTED BY PAYING. The line beside the Checkout button says so,
+      // and the server still refuses a prepare until acceptance of the current versions is
+      // recorded. So on that refusal this records it through the same profile action
+      // LegalAcceptanceStep uses (same documents, same confirmations) and re-posts once.
+      if ( outcome.kind === 'LEGAL_ACCEPTANCE_REQUIRED' )
+      {
+        const recorded = await recordLegalAcceptance( session.accessToken );
+        if ( recorded.kind === 'ok' && recorded.accepted )
+          outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );
+        else if ( recorded.kind === 'expired' ) outcome = { kind: 'UNAUTHORIZED' };
+        else if ( recorded.kind === 'profile-required' ) outcome = { kind: 'PROFILE_REQUIRED' };
+        else if ( recorded.kind === 'stale' ) legalStaleRef.current = true;
+      }
       // ONE ROTATION ON `INTENT_CHANGED`, and this is the ONE `CHECKOUT_REJECTED` reason a
       // rotation can clear.
       //
@@ -2031,18 +2048,6 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                 />
               ) }
 
-              { showLegal && checkoutAccessToken && !showProfile && (
-                <LegalAcceptanceStep
-                  accessToken={ checkoutAccessToken }
-                  onAccepted={ () => { setShowLegal( false ); setNotice( { kind: 'none' } ); } }
-                  onSessionExpired={ () => { setShowLegal( false ); try { clearSession(); } catch { /* sign-in remains available */ } window.location.assign( SIGN_IN_PATH ); } }
-                  onProfileRequired={ () => {
-                    setShowLegal( false ); setProfileMode( 'create' ); setProfileStatus( 'required' );
-                    setShowProfile( true ); setNotice( { kind: 'quiet', message: publicActionText( 'blocked' ) } );
-                  } }
-                  onCancel={ () => setShowLegal( false ) }
-                />
-              ) }
 
               { profileArrivalChecked && showProfile && checkoutAccessToken && (
                 <>
@@ -2252,6 +2257,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                   { editorQuote ? <CheckoutReceipt quote={ editorQuote } invoiceSummary /> :
                     <p className="cart-profile-amount"><strong>Amount payable</strong><span>Unavailable</span></p> }
                   <div ref={ setProfileActionsTarget } className="cart-profile-payment-actions" />
+                  { editorQuote && <p className="cart-legal-line" data-checkout-legal-line="">By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>{ LEGAL_DOCUMENTS.terms.label }</a> and <a href={ LEGAL_DOCUMENTS.privacy.href }>{ LEGAL_DOCUMENTS.privacy.label }</a>.</p> }
                 </section>
               ) }
               { ( railTerminal || ( !editorActive && ( quoteReady || checkingSavedDetails || busy || modalOpen || pendingAttempt ) ) ) && <div className="cart-actions" role="group" aria-label="Payment">
@@ -2268,6 +2274,7 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
                     >
                       { pendingAttempt ? 'Confirming payment' : checkingSavedDetails ? 'Checking details…' : modalOpen ? 'Payment window open' : busy ? 'Checking payment…' : paymentBlocked ? 'Try again' : 'Checkout' }
                     </Button>
+                    <p className="cart-legal-line" data-checkout-legal-line="">By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>{ LEGAL_DOCUMENTS.terms.label }</a> and <a href={ LEGAL_DOCUMENTS.privacy.href }>{ LEGAL_DOCUMENTS.privacy.label }</a>.</p>
                   </> }
               </div> }
               { pendingAttempt && !modalOpen && !railTerminal && (
@@ -2389,6 +2396,8 @@ export default function Cart ( { checkoutChannel }: CartPageProps = {} ): React.
           .cart-profile-payment-actions :global(.checkout-profile-primary){flex:1 1 100%;width:100%;min-height:var(--public-cta-height)}
           .cart-profile-payment-actions :global(.checkout-profile-actions){margin-top:16px;width:100%}
           .cart-payment-panel .cart-actions{margin-top:0}
+          .cart-legal-line{flex:1 1 100%;margin:0;font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-muted)}
+          .cart-legal-line a{color:inherit;text-decoration:underline}
           .cart-back{margin:28px 0 0;font-size:16px;line-height:1.55}
           @media(max-width:767px){
             .cart-customer-summary,.cart-order-summary,.cart-quote{padding:var(--public-card-padding-mobile)}
