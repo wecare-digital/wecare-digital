@@ -1331,7 +1331,7 @@ def main() -> int:
     if not args.dry_run:
         try:
             commit = clean_checkout_commit(ROOT)
-            evidence = wait_for_release(commit, 0)
+            evidence = wait_for_release(commit, 0, require_amplify=True)
             verified_packages = build_commit_packages(ROOT, commit, selected)
             # Exclusive file creation prevents one release from overwriting another's receipt.
             receipts_dir = ROOT / ".scratch" / "release-receipts"

@@ -1,5 +1,8 @@
 import Checkbox from '../../components/ui/Checkbox';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import Router from 'next/router';
+import { usePaymentVerification } from '../../hooks/usePaymentVerification';
+import { CHECKOUT_RECOVERY } from '../../lib/checkoutRoute';
 import {
   loadRazorpaySdk,
   SINGLE_PAYMENT_WINDOW_OPTIONS,
@@ -33,6 +36,30 @@ export default function Application({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [payment, setPayment] = useState('');
+  const gatewayOpen = useRef(false);
+  // A pending payment is verified automatically with read-only status reads. There is no
+  // manual check or resume control; a payment still unconfirmed after the window is handed to
+  // the shared active-payment screen, which owns every recovery decision.
+  usePaymentVerification({
+    enabled: !!payment && payment !== 'received',
+    context: order,
+    read: async () => {
+      if (busy || gatewayOpen.current) return false;
+      const result = await fetch(endpoint, {
+        method: 'POST', cache: 'no-store',
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'request-application', order, reference, response, version: form.version, op: 'status', revision, answers }),
+      });
+      if (!result.ok) return false;
+      const data = await result.json();
+      if (typeof data.state !== 'string') return false;
+      setPayment(data.state);
+      if (data.state !== 'received') return false;
+      setMessage('Application submitted. Payment verified.');
+      return true;
+    },
+    onWindowEnd: () => { void Router.replace(CHECKOUT_RECOVERY); },
+  });
   const run = async (op: string): Promise<void> => {
     setBusy(true);
     setQuote(undefined);
@@ -63,7 +90,7 @@ export default function Application({
           setMessage('Application submitted. Payment verified.');
           return;
         }
-        setMessage('Payment or submission is pending. Check status before continuing.');
+        setMessage('Verifying payment. Please do not pay again.');
         const options = data.options;
         if (options && (op === 'pay' || op === 'resume')) {
           if (
@@ -77,6 +104,7 @@ export default function Application({
           )
             throw Error();
           let settled = false;
+          gatewayOpen.current = true;
           const gateway = new window.Razorpay({
             ...SINGLE_PAYMENT_WINDOW_OPTIONS,
             key: options.keyId,
@@ -88,6 +116,7 @@ export default function Application({
             handler: async (result) => {
               if (settled || result.razorpay_order_id !== options.orderId) return;
               settled = true;
+              gatewayOpen.current = false;
               try {
                 await fetch(endpoint.replace(/checkout$/, 'verify-callback'), {
                   method: 'POST',
@@ -110,6 +139,7 @@ export default function Application({
               ondismiss: () => {
                 if (!settled) {
                   settled = true;
+                  gatewayOpen.current = false;
                   void run('status');
                 }
               },
@@ -117,6 +147,7 @@ export default function Application({
           });
           expireOnPaymentFailure(gateway, () => {
             settled = true;
+            gatewayOpen.current = false;
             void run('status');
           });
           gateway.open();
@@ -150,18 +181,6 @@ export default function Application({
       <div data-public-task-frame={busy?'checking':'idle'}>
         <strong>{form.title}</strong>
         <p role="status">{message}</p>
-        {payment !== 'received' && (
-          <>
-            <Button type="button" disabled={busy} onClick={() => run('status')}>
-              Check status
-            </Button>
-            {payment === 'pending' && (
-              <Button type="button" disabled={busy} onClick={() => run('resume')}>
-                Resume payment
-              </Button>
-            )}
-          </>
-        )}
       </div>
     );
   if (!answers.length)
