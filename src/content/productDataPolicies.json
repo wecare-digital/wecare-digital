@@ -562,6 +562,16 @@
             "href": "/privacy/"
           }
         ]
+      },
+      {
+        "label": "Send results to WhatsApp",
+        "text": "If you ask us to send a flight search to WhatsApp, we verify your number with a code and send one message to that number with the route, dates, travellers and cabin of the search, and a link back to it. The message shows no fare. We keep a record of your consent with a one-way hash of your number, and the consent wording you accepted. The record holds no phone number, no summary of the search and no price, and is kept for 365 days. Sending the message does not start any further messages.",
+        "links": [
+          {
+            "label": "Privacy Policy",
+            "href": "/privacy/"
+          }
+        ]
       }
     ],
     "footer": "Flight planning does not guarantee flights, fares, seats, schedules or booking availability."
