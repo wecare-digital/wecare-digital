@@ -79,7 +79,7 @@ import os
 import re
 import time
 from decimal import Decimal
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 from uuid import uuid4
 
 import boto3
@@ -4701,6 +4701,19 @@ def _magic_era_attempt(attempt) -> bool:
         return False
     created = finalization.integer_paise(attempt.get("createdAt"))
     return bool(created) and 0 < created < MAGIC_CHECKOUT_RETIRED_AT
+def _bound_account_gate(keys, row, current, *, allow_f003=False):
+    """Shared binding + Razorpay account check for every provider read-back path.
+    Returns `(binding, key_id)` or None. The binding must pass `_resume_binding` and its stored
+    account key id and mode must equal the Razorpay account currently configured. No provider call.
+    """
+    binding = _resume_binding(keys, row, current, allow_f003=allow_f003)
+    if not binding:
+        return None
+    key_id = razorpay_orders.public_key_id()
+    if (binding["accountKeyId"] != key_id
+            or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
+        return None
+    return binding, key_id
 def _supersede_magic_era_attempt(identity, keys, attempts) -> str:
     """Release the account payment slot held by an unpaid Magic-era website order.
     Returns the superseded attempt id, or "" when nothing was released. Released ONLY after the
@@ -4718,13 +4731,10 @@ def _supersede_magic_era_attempt(identity, keys, attempts) -> str:
                 or current.get("status") != payment_attempt.PAYMENT_PENDING
                 or current.get(customer_checkout_slot.MAGIC_SUPERSEDED)):
             return ""
-        binding = _resume_binding(keys, row, current)
-        if not binding:
+        gate = _bound_account_gate(keys, row, current)
+        if not gate:
             return ""
-        key_id = razorpay_orders.public_key_id()
-        if (binding["accountKeyId"] != key_id
-                or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
-            return ""
+        binding, _key_id = gate
         amount = finalization.integer_paise(current["amountPaise"])
         if razorpay_verify.website_order_recovery(
                 binding["gatewayOrderId"], amount).get("state") != "retry":
@@ -4800,17 +4810,47 @@ def _retry_preamble(keys, row, current):
             or current.get("status") != payment_attempt.PAYMENT_PENDING
             or _magic_era_attempt(current)):
         return None
-    binding = _resume_binding(keys, row, current)
-    if not binding:
+    gate = _bound_account_gate(keys, row, current)
+    if not gate:
         return None
-    key_id = razorpay_orders.public_key_id()
-    if (binding["accountKeyId"] != key_id
-            or binding.get("accountMode") != razorpay_orders.account_mode(key_id)):
-        return None
+    binding, key_id = gate
     amount = finalization.integer_paise(current.get("amountPaise"))
     if not amount:
         return None
     return binding, key_id, amount
+def _retry_read_slot(attempts, current, binding, now) -> Tuple[bool, bool]:
+    """Per-attempt provider read-back throttle (compare-and-set on `websiteRetryReadAt`).
+    Returns `(may_read, cached_retry)`. `may_read` is True when this caller won the slot and must
+    read the provider itself. Otherwise `cached_retry` is True only when the stored
+    `websiteRetryState` is `retry` and still within RETRY_ANSWER_TTL_SECONDS. Raises on any
+    non-conditional failure, which callers treat as "not confirmed".
+    """
+    try:
+        attempts.update_item(
+            Key={"paymentAttemptId": current["paymentAttemptId"]},
+            UpdateExpression="SET websiteRetryReadAt = :now",
+            ConditionExpression=(
+                "customerId = :owner AND providerOrderId = :gateway AND #status = :pending AND "
+                "attribute_not_exists(paidAt) AND attribute_not_exists(verifiedProviderPaymentId) AND "
+                "attribute_not_exists(verifiedCapturedPaise) AND "
+                "(attribute_not_exists(websiteRetryReadAt) OR websiteRetryReadAt <= :cutoff)"),
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":owner": current.get("customerId"), ":gateway": binding["gatewayOrderId"],
+                ":pending": payment_attempt.PAYMENT_PENDING, ":now": now,
+                ":cutoff": now - RETRY_READ_SECONDS})
+        return True, False
+    except Exception as error:
+        if order_keys.is_conditional_failure(error):
+            read_at = finalization.integer_paise(current.get("websiteRetryReadAt")) or 0
+            return False, bool(current.get("websiteRetryState") == "retry"
+                               and now - read_at <= RETRY_ANSWER_TTL_SECONDS)
+        raise
+def _record_retry_state(attempts, current, state) -> None:
+    attempts.update_item(
+        Key={"paymentAttemptId": current["paymentAttemptId"]},
+        UpdateExpression="SET websiteRetryState = :state",
+        ExpressionAttributeValues={":state": str(state)})
 def _bound_retry_confirmed(keys, row, current, attempts=None, now=None) -> bool:
     """True only when the provider read-back of the bound order says `retry`.
     Any exception or outage is False. With `attempts`, the read is throttled per attempt by a
@@ -4823,33 +4863,12 @@ def _bound_retry_confirmed(keys, row, current, attempts=None, now=None) -> bool:
         binding, _key_id, amount = gate
         now = int(now if now is not None else time.time())
         if attempts is not None:
-            aid = current["paymentAttemptId"]
-            try:
-                attempts.update_item(
-                    Key={"paymentAttemptId": aid},
-                    UpdateExpression="SET websiteRetryReadAt = :now",
-                    ConditionExpression=(
-                        "customerId = :owner AND providerOrderId = :gateway AND #status = :pending AND "
-                        "attribute_not_exists(paidAt) AND attribute_not_exists(verifiedProviderPaymentId) AND "
-                        "attribute_not_exists(verifiedCapturedPaise) AND "
-                        "(attribute_not_exists(websiteRetryReadAt) OR websiteRetryReadAt <= :cutoff)"),
-                    ExpressionAttributeNames={"#status": "status"},
-                    ExpressionAttributeValues={
-                        ":owner": current.get("customerId"), ":gateway": binding["gatewayOrderId"],
-                        ":pending": payment_attempt.PAYMENT_PENDING, ":now": now,
-                        ":cutoff": now - RETRY_READ_SECONDS})
-            except Exception as error:
-                if order_keys.is_conditional_failure(error):
-                    read_at = finalization.integer_paise(current.get("websiteRetryReadAt")) or 0
-                    return bool(current.get("websiteRetryState") == "retry"
-                                and now - read_at <= RETRY_ANSWER_TTL_SECONDS)
-                raise
+            may_read, cached_retry = _retry_read_slot(attempts, current, binding, now)
+            if not may_read:
+                return cached_retry
         state = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount).get("state")
         if attempts is not None:
-            attempts.update_item(
-                Key={"paymentAttemptId": current["paymentAttemptId"]},
-                UpdateExpression="SET websiteRetryState = :state",
-                ExpressionAttributeValues={":state": str(state)})
+            _record_retry_state(attempts, current, state)
         return state == "retry"
     except Exception as error:  # noqa: BLE001 - an outage is never retry evidence
         logger.warning(json.dumps({"event": "website_retry_confirmation_unavailable",
@@ -4877,7 +4896,27 @@ def _resume_checkout(identity, body, origin):
         # A Magic-era order is never re-opened; the next cart prepare supersedes it.
         return pending()
     binding, key_id, amount = gate
-    outcome = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount)
+    # Pay-click cooldown: at most one provider read per attempt per RETRY_READ_SECONDS across all
+    # tabs. A throttled call may open checkout only from a fresh cached `retry` (the provider
+    # order is unchanged and Razorpay refuses a second payment on a paid order); any other cached
+    # state, or an unreadable throttle, gets the safe CHECKOUT_AMBIGUOUS answer.
+    try:
+        may_read, cached_retry = _retry_read_slot(attempts, current, binding, int(time.time()))
+    except Exception as error:  # noqa: BLE001 - outage is never retry evidence
+        logger.warning(json.dumps({"event": "website_resume_throttle_unavailable",
+                                   "error": type(error).__name__}))
+        return pending()
+    if may_read:
+        outcome = razorpay_verify.website_order_recovery(binding["gatewayOrderId"], amount)
+        try:
+            _record_retry_state(attempts, current, outcome.get("state"))
+        except Exception as error:  # noqa: BLE001 - cache only; the answer below stands
+            logger.warning(json.dumps({"event": "website_resume_state_unrecorded",
+                                       "error": type(error).__name__}))
+    elif cached_retry:
+        outcome = {"state": "retry"}
+    else:
+        return pending()
     if outcome["state"] == "captured":
         result = website_checkout.CallbackResult(
             status=website_checkout.CALLBACK_VERIFIED_PAID, payment_attempt_id=aid,
@@ -5653,6 +5692,8 @@ def _release_wa_cart(key: str, token: str) -> None:
                                    'error': type(error).__name__}))
 
 
+class _LegalAcceptanceRequired(Exception):
+    """The Request Application payment gate refused with LEGAL_ACCEPTANCE_REQUIRED (HTTP 409)."""
 def _request_record(body, origin, identity=None, **principal):
     from lambda_utils.ecommerce import request_applications
 
@@ -5668,6 +5709,8 @@ def _request_record(body, origin, identity=None, **principal):
         action = "request-service-web-" + ("prepare" if op == "pay" else op)
         result = _website_f004(identity, command, origin, action, application=snapshot)
         reply = json.loads(result["body"])
+        if result["statusCode"] == 409 and reply.get("error") == "LEGAL_ACCEPTANCE_REQUIRED":
+            raise _LegalAcceptanceRequired()
         if result["statusCode"] != 200 or reply.get("requestKey") != key:
             raise ValueError("APPLICATION_PAYMENT_UNAVAILABLE")
         return {k: reply[k] for k in ("state", "options", "amountPaise", "supportReference") if k in reply}
@@ -5680,6 +5723,9 @@ def _request_record(body, origin, identity=None, **principal):
             documents=_table(os.environ.get("TABLE_PREFIX", "stack-wecare-digital") + "-DocumentTable"),
             checkout=checkout, **principal)
         return _hardened(cors_response(200, data, origin))
+    except _LegalAcceptanceRequired:
+        return _hardened(cors_response(
+            409, {**_legal_required_body(), "status": "LEGAL_ACCEPTANCE_REQUIRED"}, origin))
     except (ValueError, TypeError, KeyError):
         return _hardened(cors_response(400, {"error": "REQUEST_UNAVAILABLE"}, origin))
     except Exception as exc:

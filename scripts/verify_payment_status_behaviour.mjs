@@ -333,6 +333,72 @@ await scenario('12 DropDocs: server-confirmed retry shows Cancel + Pay; 5 clicks
   assert.equal(log.resume, 1, `resume requests: ${ log.resume }`);
 });
 
+const APP_REQ = 'WD-SR-ABCDEF12', APP_RESP = '11111111-2222-4333-8444-555555555555', APP_VER = 'a'.repeat(64);
+/** Request application: mocks the history, the application ops and the profile acceptance record. */
+async function application (ctx, { recorded, payReplies }) {
+  const log = { ops: [], pays: 0, records: 0, recordBodies: [] };
+  await ctx.route('**/api/ecommerce/customer-session', r => r.fulfill({ json: { accessToken: 'tok', expiresAt: Date.now() + 3600000 } }));
+  await ctx.route('**/ecommerce/my-orders', r => r.fulfill({ json: { orders: [ { orderNumber: ORDER, referenceId: 'REF1', createdAt: 1790000000, amountPaise: 100, currency: 'INR', currencyUnexpected: false, status: 'PAYMENT_PAID' } ] } }));
+  await ctx.route('https://checkout.razorpay.com/**', r => r.fulfill({ contentType: 'text/javascript', body: STUB_SDK }));
+  await ctx.route('**/customer/profile', r => {
+    const x = JSON.parse(r.request().postData() || '{}');
+    if (x.action !== 'recordLegalAcceptance') return r.fulfill({ status: 404, json: {} });
+    log.records += 1; log.recordBodies.push(x);
+    r.fulfill(recorded);
+  });
+  await ctx.route(/\/ecommerce\/(checkout|prepare-checkout|verify-callback)(\?|$)/, r => {
+    const x = JSON.parse(r.request().postData() || '{}');
+    if (x.action === 'request-service-web-summaries') return r.fulfill({ json: { requestsByOrder: { [ ORDER ]: [ { reference: APP_REQ, status: 'OPEN', active: true, createdAt: 1790000000, updatedAt: 1790000000,
+      updates: [ { id: APP_RESP, text: 'Please complete this form.', postedAt: 1790000000, forms: [ { title: 'Visa form', version: APP_VER, fields: [ { type: 'text', label: 'Full name', required: false, options: [] } ] } ] } ] } ] }, servicePaymentsByOrder: { [ ORDER ]: [] } } });
+    if (x.action !== 'request-application') return r.fulfill({ status: 404, json: {} });
+    log.ops.push(x.op);
+    if (x.op === 'load') return r.fulfill({ json: { revision: 1, answers: [ '' ], documents: {}, quote: null } });
+    if (x.op === 'quote') return r.fulfill({ json: { revision: 2, quote: { tax: 'GST', lines: [ { label: 'Application', paise: 19900 } ], totalPaise: 19900, quoteId: 'q1', expiresAt: 1999999999 } } });
+    if (x.op === 'pay') { log.pays += 1; return r.fulfill(payReplies[ Math.min(log.pays, payReplies.length) - 1 ]); }
+    r.fulfill({ status: 404, json: {} });
+  });
+  return log;
+}
+async function applicationToPay (ctx) {
+  const page = await open(ctx, `/orders/request/#action=submit-application&order=${ ORDER }&ref=${ encodeURIComponent(`${ APP_REQ }~${ APP_RESP }~${ APP_VER }`) }`);
+  await page.getByRole('button', { name: /^Submit Application/ }).click({ timeout: 20000 });
+  await page.getByRole('button', { name: 'Review charges' }).click({ timeout: 10000 });
+  const pay = page.getByRole('button', { name: /^Pay/ });
+  await pay.waitFor({ timeout: 10000 });
+  assert.ok(await page.locator('[data-checkout-legal-line]').count() >= 1, 'legal line beside the pay action');
+  assert.equal(await page.locator('input[type=checkbox]:checked').count(), 0, 'nothing preselected');
+  return { page, pay };
+}
+await scenario('13 RequestApplication: 409 LEGAL_ACCEPTANCE_REQUIRED -> record once -> re-post once', async ctx => {
+  const log = await application(ctx, { recorded: { json: { legalAccepted: true } },
+    payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } }, { json: { state: 'received', amountPaise: 19900 } } ] });
+  const { page, pay } = await applicationToPay(ctx);
+  await pay.click();
+  await page.waitForFunction(() => /Payment verified/.test(document.body.innerText), null, { timeout: 10000 });
+  assert.equal(log.records, 1, 'recorded once: ' + log.records);
+  assert.equal(log.pays, 2, 'pay posted twice (original + one re-post): ' + log.pays);
+  assert.equal(log.recordBodies[0].confirmations.termsAgreed, true);
+  await shot(page, '13-request-application-legal-repost');
+});
+await scenario('13b RequestApplication: record fails -> nothing charged, no re-post, payable form kept', async ctx => {
+  const log = await application(ctx, { recorded: { status: 500, json: {} },
+    payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } }, { json: { state: 'received' } } ] });
+  const { page, pay } = await applicationToPay(ctx);
+  await pay.click();
+  await page.waitForFunction(() => /Nothing was charged/.test(document.body.innerText), null, { timeout: 10000 });
+  assert.equal(log.records, 1);
+  assert.equal(log.pays, 1, 'no re-post after a failed record: ' + log.pays);
+  await page.getByRole('button', { name: /^Pay/ }).waitFor({ timeout: 3000 });
+  assert.ok(!/Verifying payment/.test(await text(page)));
+  await shot(page, '13b-request-application-legal-record-failed');
+});
+await scenario('13c RequestApplication: a second legal 409 does not loop', async ctx => {
+  const log = await application(ctx, { recorded: { json: { legalAccepted: true } }, payReplies: [ { status: 409, json: { status: 'LEGAL_ACCEPTANCE_REQUIRED' } } ] });
+  const { page, pay } = await applicationToPay(ctx);
+  await pay.click();
+  await page.waitForTimeout(2000);
+  assert.equal(log.records, 1); assert.equal(log.pays, 2);
+});
 await browser.close();
 for (const r of results) console.log(r.ok ? 'PASS' : 'FAIL', r.name, r.ok ? `(${ r.ms }ms)` : '\n     ' + r.error);
 const failed = results.filter(r => !r.ok);

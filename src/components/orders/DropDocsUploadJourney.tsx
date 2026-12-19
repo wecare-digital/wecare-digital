@@ -257,7 +257,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
       // prepare until the current versions are recorded, and that refusal precedes every write,
       // so record once through the shared action and re-post once.
       if ( prepare && response.status === 409 && ( await response.clone().json().catch( () => null ) )?.error === 'LEGAL_ACCEPTANCE_REQUIRED' ) {
-        const recorded = await recordLegalAcceptance( token );
+        const recorded = await recordLegalAcceptance( token, 'pay-click' );
         if ( signal.aborted ) return;
         if ( recorded.kind === 'ok' && recorded.accepted ) response = await send();
         else {

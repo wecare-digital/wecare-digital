@@ -253,7 +253,7 @@ def test_recovery_only_retries_original_fully_unpaid_provider_order(monkeypatch,
     order = {"id": "order_test", "amount": 30000, "currency": "INR", "attempts": len(items),
              "status": status, "amount_paid": 30000 if status == "paid" else 0,
              "amount_due": 0 if status == "paid" else 30000}
-    def get(path):
+    def get(path, **_kwargs):
         if path == "/orders/order_test":
             return order
         if path == "/payments/pay_test":
@@ -268,7 +268,7 @@ def test_incomplete_provider_payment_list_does_not_enable_retry(monkeypatch):
     from lambda_utils.integrations import razorpay_verify as provider
     order = {"id": "order_test", "amount": 30000, "currency": "INR", "attempts": 2,
              "status": "attempted", "amount_paid": 0, "amount_due": 30000}
-    monkeypatch.setattr(provider, "_get", lambda path: order if path == "/orders/order_test" else
+    monkeypatch.setattr(provider, "_get", lambda path, **_kwargs: order if path == "/orders/order_test" else
                         {"items": [], "count": 0})
     assert provider.website_order_recovery("order_test", 30000) == {"state": "pending"}
 
