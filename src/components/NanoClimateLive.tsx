@@ -1437,7 +1437,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         // technical detail in development to identify an HTTP/API/key problem, but never the
         // key or raw response - the URL carries the key in its query string, so log status only.
         if ( process.env.NODE_ENV !== 'production' ) {
-          // eslint-disable-next-line no-console
           console.error( `[Nano Climate] air forecast:lookup failed - HTTP ${res.status} ${res.statusText}` );
         }
         setAirForecastStatus( 'error' );
@@ -1456,7 +1455,6 @@ const NanoClimateLive: React.FC<NanoClimateLiveProps> = ( { externalLocation = n
         // Network/transport/parse failure (an aborted request is normal teardown, not an error).
         if ( ac.signal.aborted ) return;
         if ( process.env.NODE_ENV !== 'production' ) {
-          // eslint-disable-next-line no-console
           console.error( '[Nano Climate] air forecast:lookup threw', err instanceof Error ? err.message : err );
         }
         setAirForecastStatus( 'error' );
