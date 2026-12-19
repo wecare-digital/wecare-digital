@@ -27,6 +27,12 @@ const TRIPS: { key: TripType; label: string }[] = [
 ];
 const blankLeg = (): Leg => ( { from: null, to: null, date: '' } );
 const today = () => { const d = new Date(); return new Date( d.getTime() - d.getTimezoneOffset() * 60000 ).toISOString().slice( 0, 10 ); };
+/** Airlines sell about 330 days ahead; later dates only come back as booking-window errors. */
+const BOOKING_WINDOW_DAYS = 330;
+const addDays = ( ymd: string, days: number ) => {
+  const [ y, m, d ] = ymd.split( '-' ).map( Number );
+  return new Date( Date.UTC( y, m - 1, d + days ) ).toISOString().slice( 0, 10 );
+};
 const placeLabel = ( p: Place ) => `${ p.name.toLowerCase().replace( /\b\w/g, c => c.toUpperCase() ) } (${ p.iataCode })`;
 const code = ( p: Place ) => p.iataCode + ( p.subType === 'AIRPORT' ? '+' : '' );
 /** Times are airport-local as returned; read them from the string and never through Date. */
@@ -201,7 +207,13 @@ export default function FlightSearch() {
   const [ askNote, setAskNote ] = useState( '' );
   const abort = useRef<AbortController | null>( null );
   const min = today();
-  const patchLeg = ( i: number, patch: Partial<Leg> ) => setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : leg ) );
+  const max = addDays( min, BOOKING_WINDOW_DAYS );
+  /** A date change clears any later date that would now fall before it, so the dates never run backwards. */
+  const patchLeg = ( i: number, patch: Partial<Leg> ) => {
+    const moved = patch.date;
+    setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : moved && n > i && leg.date && leg.date < moved ? { ...leg, date: '' } : leg ) );
+    if ( moved && i === 0 && returnDate && returnDate < moved ) setReturnDate( '' );
+  };
   const chooseTrip = ( next: TripType ) => { setTrip( next ); setLegs( list => next === 'multi' ? ( list.length > 1 ? list : [ list[ 0 ], { ...blankLeg(), from: list[ 0 ]?.to ?? null } ] ) : [ list[ 0 ] ] ); };
   const fail = ( text: string ) => { setState( 'error' ); setMessage( text ); };
 
@@ -310,8 +322,8 @@ export default function FlightSearch() {
           <div className="flight-leg" key={ i }>
             <PlaceField label={ trip === 'multi' ? `From (flight ${ i + 1 })` : 'From' } value={ leg.from } onPick={ place => patchLeg( i, { from: place } ) } />
             <PlaceField label={ trip === 'multi' ? `To (flight ${ i + 1 })` : 'To' } value={ leg.to } onPick={ place => patchLeg( i, { to: place } ) } />
-            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } required onChange={ value => patchLeg( i, { date: value } ) } />
-            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } required onChange={ setReturnDate } /> }
+            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } max={ max } required onChange={ value => patchLeg( i, { date: value } ) } />
+            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } max={ max } required onChange={ setReturnDate } /> }
             { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) }>Remove flight { i + 1 }</Button> }
           </div>
         ) ) }
