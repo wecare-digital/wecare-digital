@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { API_BASE } from '../config/constants';
-import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
-import PublicSearchDropdown, { type PublicSearchOption } from './PublicSearchDropdown';
+import SearchableLocationField, { type LocationSearchStatus } from './ui/SearchableLocationField';
+import DateField from './ui/DateField';
+import Select, { type SelectOption } from './ui/Select';
+import Radio from './ui/Radio';
 import Button from './ui/Button';
 import Checkbox from './ui/Checkbox';
 type TripType = 'oneway' | 'return' | 'multi';
@@ -20,15 +22,15 @@ interface Offer {
 }
 interface SearchReply { results: Offer[]; airlines: Record<string, string>; errors: Record<string, string> }
 const MAX_LEGS = 6;
-const COUNTS: PublicSearchOption[] = Array.from( { length: 10 }, ( _, n ) => ( { key: String( n ), label: String( n ) } ) );
-const CABINS: PublicSearchOption[] = [
-  { key: 'ECONOMY', label: 'Economy' }, { key: 'PREMIUM_ECONOMY', label: 'Premium economy' },
-  { key: 'BUSINESS', label: 'Business' }, { key: 'FIRST', label: 'First' },
+const COUNTS: SelectOption[] = Array.from( { length: 10 }, ( _, n ) => ( { value: String( n ), label: String( n ) } ) );
+const CABINS: SelectOption[] = [
+  { value: 'ECONOMY', label: 'Economy' }, { value: 'PREMIUM_ECONOMY', label: 'Premium economy' },
+  { value: 'BUSINESS', label: 'Business' }, { value: 'FIRST', label: 'First' },
 ];
-const CURRENCIES: PublicSearchOption[] = [ 'INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY', 'THB' ]
-  .map( code => ( { key: code, label: code } ) );
-const SORTS: PublicSearchOption[] = [
-  { key: 'price', label: 'Cheapest' }, { key: 'duration', label: 'Shortest' }, { key: 'departure', label: 'Earliest departure' },
+const CURRENCIES: SelectOption[] = [ 'INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY', 'THB' ]
+  .map( code => ( { value: code, label: code } ) );
+const SORTS: SelectOption[] = [
+  { value: 'price', label: 'Cheapest' }, { value: 'duration', label: 'Shortest' }, { value: 'departure', label: 'Earliest departure' },
 ];
 const TRIPS: { key: TripType; label: string }[] = [
   { key: 'return', label: 'Return' }, { key: 'oneway', label: 'One way' }, { key: 'multi', label: 'Multi-city' },
@@ -58,76 +60,66 @@ const titleCase = ( text: string ) => text.toLowerCase().replace( /\b\w/g, c => 
 
 function PlaceField( { label, value, onPick }: { label: string; value: Place | null; onPick: ( place: Place | null ) => void } ) {
   const id = useId();
-  const [ text, setText ] = useState( value ? placeLabel( value ) : '' );
+  const [ text, setText ] = useState( '' );
   const [ hits, setHits ] = useState<Place[]>( [] );
   const [ open, setOpen ] = useState( false );
   const [ active, setActive ] = useState( 0 );
-  const [ failed, setFailed ] = useState( false );
+  const [ status, setStatus ] = useState<LocationSearchStatus>( 'idle' );
   const seq = useRef( 0 );
-  const [ seen, setSeen ] = useState<Place | null>( value );
-  if ( seen !== value ) { setSeen( value ); if ( value ) setText( placeLabel( value ) ); }
   const search = useCallback( ( raw: string ) => {
     const mine = ++seq.current;
     const keyword = raw.trim();
-    if ( keyword.length < 2 ) { setHits( [] ); setFailed( false ); return; }
+    if ( keyword.length < 2 ) { setHits( [] ); setStatus( 'idle' ); return; }
+    setStatus( 'searching' );
     window.setTimeout( async () => {
       if ( mine !== seq.current ) return;
       try {
-        const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( keyword ) }` );
+        const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( keyword ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
         if ( !response.ok ) throw new Error( String( response.status ) );
         const body = await response.json();
         if ( mine !== seq.current ) return;
-        setHits( body.places || [] ); setActive( 0 ); setFailed( false );
-      } catch { if ( mine === seq.current ) { setHits( [] ); setFailed( true ); } }
+        const places: Place[] = body.places || [];
+        setHits( places ); setActive( 0 ); setStatus( places.length ? 'idle' : 'no-results' );
+      } catch { if ( mine === seq.current ) { setHits( [] ); setStatus( 'unavailable' ); } }
     }, 220 );
   }, [] );
-  const choose = ( place: Place ) => { onPick( place ); setText( placeLabel( place ) ); setOpen( false ); };
+  const results = hits.map( place => ( {
+    name: `${ titleCase( place.name ) } (${ place.iataCode })`,
+    addr: [ place.subType === 'CITY' ? 'All airports' : 'Airport', place.cityName && titleCase( place.cityName ), place.countryName && titleCase( place.countryName ) ].filter( Boolean ).join( ' · ' ),
+    place,
+  } ) );
+  const choose = ( place: Place ) => { onPick( place ); setText( '' ); setHits( [] ); setOpen( false ); setStatus( 'idle' ); };
   return (
-    <div className="flight-place">
-      <div data-public-search-field="">
-        <PublicSearchLabel>{ label }</PublicSearchLabel>
-        <input role="combobox" aria-label={ label } aria-expanded={ open && hits.length > 0 } aria-controls={ id + '-list' } aria-autocomplete="list"
-          aria-activedescendant={ open && hits[ active ] ? `${ id }-${ active }` : undefined } autoComplete="off" spellCheck={ false } placeholder="City or airport" value={ text }
-          onChange={ event => { const next = event.currentTarget.value; setText( next ); if ( value ) onPick( null ); setOpen( true ); search( next ); } }
-          onFocus={ () => { if ( hits.length ) setOpen( true ); } }
-          onBlur={ () => window.setTimeout( () => setOpen( false ), 120 ) }
-          onKeyDown={ event => {
-            if ( event.nativeEvent.isComposing ) return;
-            if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); setOpen( true ); if ( hits.length ) setActive( ( active + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
-            else if ( event.key === 'Enter' && open && hits[ active ] ) { event.preventDefault(); choose( hits[ active ] ); }
-            else if ( event.key === 'Escape' ) setOpen( false );
-          } } />
-        <PublicSearchAccessories query={ text } inline ariaLabel={ label } onClear={ () => { setText( '' ); setHits( [] ); onPick( null ); } } />
-      </div>
-      { open && ( hits.length > 0 || failed ) && <div className="flight-place-panel" data-public-picker-panel="">
-        { failed ? <p className="flight-note" role="status">Place search is unavailable. Try again.</p>
-          : <ul id={ id + '-list' } role="listbox" aria-label={ label + ' suggestions' }>
-            { hits.map( ( place, i ) => <li key={ place.id } id={ `${ id }-${ i }` } role="option" aria-selected={ i === active } data-public-picker-option="" onPointerDown={ event => { event.preventDefault(); choose( place ); } }>
-              <span><strong>{ titleCase( place.name ) }</strong> <small>{ place.subType === 'CITY' ? 'All airports' : 'Airport' }</small>
-                <small>{ [ place.cityName && titleCase( place.cityName ), place.countryName && titleCase( place.countryName ) ].filter( Boolean ).join( ', ' ) }</small></span>
-              <b>{ place.iataCode }</b>
-            </li> ) }
-          </ul> }
-      </div> }
-      <style jsx>{`
-        .flight-place{position:relative;min-width:0}
-        .flight-place-panel{position:absolute;top:calc(100% + 5px);inset-inline:0;z-index:var(--public-picker-z,40)}
-        .flight-place-panel ul{list-style:none;margin:0;padding:4px 6px;max-height:min(280px,45vh);overflow-y:auto}
-        .flight-place-panel li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 8px;cursor:pointer}
-        .flight-place-panel li small{display:block;font-size:var(--public-meta-size,14px);font-weight:400}
-        .flight-place-panel li span small:first-of-type{display:inline;margin-inline-start:6px}
-        .flight-note{margin:0;padding:12px 8px;font-size:var(--public-meta-size,14px)}
-      `}</style>
-    </div>
-  );
-}
-
-function DateField( { label, value, min, onChange }: { label: string; value: string; min: string; onChange: ( value: string ) => void } ) {
-  return (
-    <div data-public-search-field="">
-      <PublicSearchLabel>{ label }</PublicSearchLabel>
-      <input type="date" aria-label={ label } value={ value } min={ min } required onChange={ event => onChange( event.currentTarget.value ) } />
-    </div>
+    <SearchableLocationField
+      className="flight-place"
+      size="standard"
+      label={ label }
+      ariaLabel={ value ? `${ label }: ${ placeLabel( value ) }` : label }
+      value={ text }
+      placeholder={ value ? placeLabel( value ) : 'City or airport' }
+      selectedPlaceholder={ Boolean( value ) }
+      onChange={ next => { setText( next ); setOpen( true ); search( next ); } }
+      onFocus={ () => { if ( hits.length ) setOpen( true ); } }
+      onKeyDown={ event => {
+        if ( event.nativeEvent.isComposing ) return;
+        if ( event.key === 'ArrowDown' || event.key === 'ArrowUp' ) { event.preventDefault(); setOpen( true ); if ( hits.length ) setActive( ( active + ( event.key === 'ArrowDown' ? 1 : -1 ) + hits.length ) % hits.length ); }
+        else if ( event.key === 'Enter' && open && hits[ active ] ) { event.preventDefault(); choose( hits[ active ] ); }
+        else if ( event.key === 'Escape' ) setOpen( false );
+      } }
+      listId={ id + '-list' }
+      optionIdPrefix={ id + '-opt-' }
+      listLabel={ label + ' suggestions' }
+      open={ open }
+      results={ results }
+      activeIndex={ active }
+      onActiveIndexChange={ setActive }
+      onChoose={ result => choose( result.place ) }
+      status={ status }
+      unavailableText="Place search is unavailable. Try again."
+      onClear={ () => { setText( '' ); setHits( [] ); setStatus( 'idle' ); onPick( null ); } }
+      onTranscript={ transcript => { setText( transcript ); setOpen( true ); search( transcript ); } }
+      voiceAriaLabel={ `Say ${ label.toLowerCase() } place` }
+    />
   );
 }
 
@@ -226,7 +218,7 @@ export default function FlightSearch() {
     const controller = new AbortController(); abort.current = controller;
     setState( 'loading' ); setMessage( '' ); setReply( null );
     try {
-      const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal } );
+      const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
       if ( !response.ok ) { setState( 'error' ); setMessage( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' ); return; }
       setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {} } ); setState( 'done' );
@@ -248,26 +240,27 @@ export default function FlightSearch() {
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
       <h2 id="flight-search-title">Search flights</h2>
       <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
-        <div role="radiogroup" aria-label="Trip type" className="flight-trips">
-          { TRIPS.map( t => <Button type="button" variant="bare" key={ t.key } role="radio" aria-checked={ trip === t.key } data-active={ trip === t.key ? 'true' : undefined } onClick={ () => chooseTrip( t.key ) }>{ t.label }</Button> ) }
-        </div>
+        <fieldset className="flight-trips">
+          <legend className="flight-sr">Trip type</legend>
+          { TRIPS.map( t => <label key={ t.key } className="flight-trip"><Radio name="flight-trip" value={ t.key } checked={ trip === t.key } onChange={ () => chooseTrip( t.key ) } /> { t.label }</label> ) }
+        </fieldset>
         { legs.map( ( leg, i ) => (
           <div className="flight-leg" key={ i }>
             <PlaceField label={ trip === 'multi' ? `From (flight ${ i + 1 })` : 'From' } value={ leg.from } onPick={ place => patchLeg( i, { from: place } ) } />
             <PlaceField label={ trip === 'multi' ? `To (flight ${ i + 1 })` : 'To' } value={ leg.to } onPick={ place => patchLeg( i, { to: place } ) } />
-            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } onChange={ value => patchLeg( i, { date: value } ) } />
-            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } onChange={ setReturnDate } /> }
+            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } required onChange={ value => patchLeg( i, { date: value } ) } />
+            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } required onChange={ setReturnDate } /> }
             { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) }>Remove flight { i + 1 }</Button> }
           </div>
         ) ) }
         { trip === 'multi' && legs.length < MAX_LEGS && <Button type="button" variant="secondary" size="sm" onClick={ () => setLegs( list => [ ...list, { ...blankLeg(), from: list[ list.length - 1 ].to } ] ) }>Add another flight</Button> }
         <div className="flight-options">
-          <PublicSearchDropdown label="Adults (12+)" options={ COUNTS } value={ adults } onChange={ setAdults } />
-          <PublicSearchDropdown label="Children (2–11)" options={ COUNTS } value={ children } onChange={ setChildren } />
-          <PublicSearchDropdown label="Infants on lap (under 2)" options={ COUNTS } value={ infants } onChange={ setInfants } />
-          <PublicSearchDropdown label="Infants with seat (under 2)" options={ COUNTS } value={ infantSeats } onChange={ setInfantSeats } />
-          <PublicSearchDropdown label="Cabin" options={ CABINS } value={ cabin } onChange={ setCabin } />
-          <PublicSearchDropdown label="Currency" options={ CURRENCIES } value={ currency } onChange={ setCurrency } />
+          <Select label="Adults" options={ COUNTS } value={ adults } onChange={ setAdults } />
+          <Select label="Children (2–11)" options={ COUNTS } value={ children } onChange={ setChildren } />
+          <Select label="Infants on lap" options={ COUNTS } value={ infants } onChange={ setInfants } />
+          <Select label="Infants with seat" options={ COUNTS } value={ infantSeats } onChange={ setInfantSeats } />
+          <Select label="Cabin" options={ CABINS } value={ cabin } onChange={ setCabin } />
+          <Select label="Currency" options={ CURRENCIES } value={ currency } onChange={ setCurrency } />
         </div>
         <label className="flight-check"><Checkbox checked={ nonstop } onChange={ event => setNonstop( event.currentTarget.checked ) } /> Non-stop only</label>
         <Button type="submit" variant="primary" size="md" disabled={ state === 'loading' }>{ state === 'loading' ? 'Searching…' : 'Search flights' }</Button>
@@ -279,7 +272,7 @@ export default function FlightSearch() {
         { state === 'done' && offers.length > 0 && <p>{ offers.length } flight offers</p> }
       </div>
       { state === 'done' && offers.length > 0 && <>
-        <div className="flight-sort"><PublicSearchDropdown label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } density="compact" /></div>
+        <div className="flight-sort"><Select label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } /></div>
         <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } /> ) }</ul>
         <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.</p>
       </> }
@@ -287,18 +280,18 @@ export default function FlightSearch() {
         .flight-search{display:grid;gap:16px;margin-block:32px}
         .flight-search h2{margin:0}
         form{display:grid;gap:16px}
-        .flight-trips{display:flex;flex-wrap:wrap;gap:8px}
-        .flight-trips button{min-height:44px;padding:8px 18px;border:1px solid var(--public-hairline,rgba(26,26,26,.2));border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-        .flight-trips button[data-active=true]{background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);font-weight:600}
-        .flight-trips button:focus-visible{outline:3px solid var(--public-brand-green,#1a1a1a);outline-offset:2px}
-        .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
-        .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+        .flight-trips{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;border:0}
+        .flight-trip{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+        .flight-search :global(.flight-place input::-webkit-search-cancel-button),.flight-search :global(.flight-place input::-webkit-search-decoration){display:none;-webkit-appearance:none}
+        .flight-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
+        .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
         .flight-check{display:flex;align-items:center;gap:8px;min-height:44px}
         .flight-status p{margin:0}
         .flight-sort{max-width:260px}
         .flight-results{display:grid;gap:12px;margin:0;padding:0}
         .flight-fine{margin:0;font-size:var(--public-meta-size,14px)}
-        @media(forced-colors:active){.flight-trips button[aria-checked=true]{outline:2px solid Highlight}}
+        
       `}</style>
     </section>
   );

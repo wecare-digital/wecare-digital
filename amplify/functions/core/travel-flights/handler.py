@@ -75,7 +75,7 @@ def _response(event: Dict[str, Any], status: int, body: Any, cache: str = "no-st
         "headers": {
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": _cors_origin(event),
-            "Access-Control-Allow-Headers": "Content-Type",
+            "Access-Control-Allow-Headers": "Content-Type, X-Wecare-Client",
             "Access-Control-Allow-Methods": "GET,OPTIONS",
             "Vary": "Origin",
             "Cache-Control": cache,
