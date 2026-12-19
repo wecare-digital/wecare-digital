@@ -13,11 +13,13 @@ Owner decision, 14 December 2026.
 
 ## WS consolidation and retired URLs
 
-The PR #3738 candidate uses `/ws/` as the only staff entry. The previous census and acceptance reports are historical. The owner requested that old URLs receive the normal 404 response and return Home instead of forwarding to authenticated records. This supersedes the previous bookmark handoff proposal.
+PR #3738 established `/ws/` as the only staff entry. The previous census and acceptance reports are historical. The owner requested that old URLs receive the normal 404 response and return Home instead of forwarding to authenticated records. This supersedes the previous bookmark handoff proposal.
 
 Do not publish a page, rewrite, wildcard alias or prerendered redirect under `/workspace`. A request must receive HTTP 404 with the exported noindex document. The existing 404 page replaces the location with `/` and offers a Home link without JavaScript. Old query strings and fragments are intentionally discarded. Preserve record identifiers and filters in new WS links. Keep the installed manifest ID `/workspace/` as an identity value only. Start at `/ws/`.
 
 The [migration ledger](../../architecture/ws-migration.md) maps all 20 original entries. Full Vault, invoice creation and payment records are available from Settings at `/ws/operations/vault`, `/ws/operations/collect` and `/ws/operations/payments`. Keep the shared operational modules outside Next's pages tree. Partner sessions redirect to `/ws/account/`. Unknown sessions cannot mount staff panels. Resource authorization remains server-side.
+
+The bare Payments route must stay on the payment console. Only explicit Collect and Vault create shortcuts without a separate item workflow may hand off to a workbench. Preserve the fragment, repeated filters and record IDs. Keep ledger, framework, GST and timing views on Payments.
 
 Run the full export, `node scripts/test_ws_migration.mjs --export` and the separate Playwright check `node scripts/verify_ws_retirement.mjs`. Verify the actual CDN status separately after any approved deployment. Require signed-in role and tenant acceptance before release. Do not retire Google Workspace, provider callbacks or customer Vault.
 
