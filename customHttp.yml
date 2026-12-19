@@ -131,9 +131,11 @@ customHeaders:
       # (no per-request nonce) so this is not XSS protection; it limits which ORIGINS can load
       # script, frame, connect, image and font resources.
       # KNOWN CONSEQUENCE: Meta Pixel's own endpoints (fh-118116076e9a4c2a96a99fbb70bea2a0.ecs.
-      # us-west-2.on.aws, vwdb33u4tj1q.cloud.run) and GA4 collection hosts are NOT allowed (see the
-      # third pass below), so enforcement now blocks those beacons in browsers where the Pixel runs.
-      # Add them when the owner confirms they are this business's endpoints.
+      # us-west-2.on.aws, vwdb33u4tj1q.cloud.run) are NOT allowed (see the third pass below), so
+      # enforcement blocks those beacons in browsers where the Pixel runs. Add them when the
+      # owner confirms they are this business's endpoints. GA4 collection hosts
+      # (www.google-analytics.com, *.google-analytics.com, *.analytics.google.com) ARE allowed in
+      # connect-src: GTM-TXZ8JT78 fires GA4 G-6GW8JXKKT7 (src/pages/_document.tsx, next.config.js).
       # Cross-Origin-Opener-Policy and HSTS includeSubDomains are deliberately NOT added here:
       # see the PR description (popup flows unverified; subdomain HTTPS unverified).
       #
@@ -161,6 +163,8 @@ customHeaders:
           https://*.plivo.com wss://*.plivo.com
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
+          https://www.google-analytics.com https://*.google-analytics.com
+          https://*.analytics.google.com
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
@@ -450,6 +454,8 @@ customHeaders:
           https://*.plivo.com wss://*.plivo.com
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
+          https://www.google-analytics.com https://*.google-analytics.com
+          https://*.analytics.google.com
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
@@ -501,6 +507,8 @@ customHeaders:
           https://*.plivo.com wss://*.plivo.com
           https://*.cloudfront.net https://www.googletagmanager.com
           https://www.facebook.com https://api.frankfurter.dev
+          https://www.google-analytics.com https://*.google-analytics.com
+          https://*.analytics.google.com
           https://maps.googleapis.com https://weather.googleapis.com
           https://airquality.googleapis.com https://api.open-meteo.com
           https://*.openai.com;
