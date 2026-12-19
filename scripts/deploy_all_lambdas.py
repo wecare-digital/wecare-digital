@@ -62,6 +62,11 @@ Usage
     python scripts/deploy_all_lambdas.py --no-publish       # update $LATEST, leave aliases
     python scripts/deploy_all_lambdas.py --list             # show the function map
 
+Release lock: a real run refuses (exit 1) while a wecare-release-automation
+CodeBuild build is IN_PROGRESS, or when that status cannot be read (read-only
+codebuild:ListBuildsForProject and BatchGetBuilds). --dry-run only warns. The
+release build itself (CODEBUILD_BUILD_ID set) is exempt. There is no override.
+
 Exit codes: 0 everything succeeded, 1 at least one function failed.
 """
 
@@ -1210,6 +1215,48 @@ def build_commit_packages(root: Path, commit: str, selected: Iterable[Spec]):
         return {spec.name: build_zip(spec, functions_root=source) for spec in specs}
 
 
+RELEASE_PROJECT = "wecare-release-automation"
+
+
+def running_release_builds(codebuild=None) -> List[str]:
+    """IDs of IN_PROGRESS builds of the release CodeBuild project (read-only calls).
+
+    Raises on any API error so the caller can fail safe.
+    """
+    codebuild = codebuild or boto3.client("codebuild", region_name=REGION)
+    ids = codebuild.list_builds_for_project(
+        projectName=RELEASE_PROJECT, sortOrder="DESCENDING").get("ids", [])[:20]
+    if not ids:
+        return []
+    builds = codebuild.batch_get_builds(ids=ids).get("builds", [])
+    return [b["id"] for b in builds if b.get("buildStatus") == "IN_PROGRESS"]
+
+
+def release_lock_problem(dry_run: bool, codebuild=None) -> Optional[str]:
+    """Return a message when this run must not continue, else None.
+
+    The release build itself runs this script (via auto_release.py) and already
+    serialises its own builds, so it is exempt. Manual runs refuse while a release
+    build is running, and also when the status cannot be read. A dry run uploads
+    nothing, so it only warns in both cases.
+    """
+    if os.environ.get("CODEBUILD_BUILD_ID"):
+        return None
+    try:
+        running = running_release_builds(codebuild)
+    except Exception as exc:  # noqa: BLE001 - any failure to read status must fail safe
+        message = f"cannot read {RELEASE_PROJECT} build status: {exc}"
+    else:
+        if not running:
+            return None
+        message = (f"a {RELEASE_PROJECT} build is running ({', '.join(running)}); "
+                   "wait for it to finish, then rerun")
+    if dry_run:
+        print(f"WARNING: {message}. A real deploy refuses this.")
+        return None
+    return f"REFUSING: {message}"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1252,6 +1299,11 @@ def main() -> int:
                 print(f"{name}: not in the function map")
         if not selected:
             return 1
+
+    problem = release_lock_problem(args.dry_run)
+    if problem:
+        print(problem)
+        return 1
 
     try:
         dirty = uncommitted_sources()

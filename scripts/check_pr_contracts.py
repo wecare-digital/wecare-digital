@@ -15,6 +15,12 @@ import check_release_contracts as release
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# ESLint warning cap. This is the measured baseline of `eslint .` (0 errors,
+# 224 warnings, 146 of them react-hooks/set-state-in-effect, which is set to warn
+# on purpose). Any increase fails the PR. When warnings are fixed, lower this
+# number to the new measured total in the same PR; never raise it.
+LINT_WARNING_CAP = 224
+
 # Only independently scoped product tests are optional on another product's PR.
 # Unknown checks, shared changes and all backend/infrastructure changes fail
 # closed to the full suite. Authentication, payments and privacy checks remain.
@@ -113,6 +119,31 @@ def run(*args: str) -> None:
     subprocess.run(args, cwd=ROOT, check=True)
 
 
+def lint_with_cap(cap: int = LINT_WARNING_CAP) -> None:
+    # Full-repo lint, so a new warning in any file counts against the cap.
+    command = [str(ROOT / "node_modules/.bin/eslint"), ".", "--format", "json"]
+    print("== " + " ".join(command) + f" (warning cap {cap}) ==", flush=True)
+    proc = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    try:
+        results = json.loads(proc.stdout)
+        errors = sum(item["errorCount"] for item in results)
+        warnings = sum(item["warningCount"] for item in results)
+    except (ValueError, KeyError, TypeError):
+        sys.stderr.write(proc.stderr[-5000:])
+        raise SystemExit("ESLint did not produce a readable report; refusing.")
+    print(f"ESLint: {errors} error(s), {warnings} warning(s), cap {cap}", flush=True)
+    if errors or proc.returncode not in (0, 1):
+        sys.stderr.write(proc.stderr[-5000:])
+        raise SystemExit(f"ESLint reported {errors} error(s) (exit {proc.returncode}).")
+    if warnings > cap:
+        raise SystemExit(
+            f"ESLint warnings rose to {warnings}, above the cap of {cap} "
+            "(LINT_WARNING_CAP in scripts/check_pr_contracts.py). Fix the new warnings.")
+    if warnings < cap:
+        print(f"Warnings are {cap - warnings} below the cap; lower LINT_WARNING_CAP to {warnings}.",
+              flush=True)
+
+
 def note_only(path: str) -> bool:
     return (path.startswith("docs/continuity/") and
             Path(path).suffix in {".md", ".json", ".jsonl"})
@@ -201,15 +232,15 @@ def check_changed_sources(paths: list[str]) -> None:
         return
     run("npm", "run", "typecheck")
     if {"eslint.config.mjs", "package.json", "package-lock.json"}.intersection(paths):
-        run("npm", "run", "lint")
+        lint_with_cap()
         return
     targets = [name for name in code_paths
                if name.startswith(("src/", "packages/", "shared/"))
                and Path(name).suffix in {".ts", ".tsx", ".js", ".jsx"}
                and (ROOT / name).is_file()]
-    # No shell or interpolated commands. Only current source files are linted.
+    # No shell or interpolated commands. The cap needs the whole-repo total.
     if targets:
-        run(str(ROOT / "node_modules/.bin/eslint"), "--", *targets)
+        lint_with_cap()
 
 
 def self_test() -> None:
