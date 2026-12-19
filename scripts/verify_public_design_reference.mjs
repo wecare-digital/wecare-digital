@@ -90,6 +90,38 @@ const components = [
   'src/components/NanoClimateLive.helpers.ts',
   'src/components/NanoClimateLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
+  'src/lib/iconGlyphs.tsx',
+  'src/hooks/useOverlay.ts',
+  'src/lib/overlayStack.ts',
+  'src/lib/recordPresentation.ts',
+  'src/components/ui/Checkbox.tsx',
+  'src/components/public/PublicControlShelf.tsx',
+  'src/components/BrandBadge.tsx',
+  'src/components/RotatingPill.tsx',
+  'src/lib/publicHeroRotation.ts',
+  'src/components/public/BharatStateProfile.tsx',
+  'src/lib/actionOutcome.ts',
+  'src/lib/design-tokens.generated.ts',
+  'src/components/BrandMark.tsx',
+  'src/components/SearchResultPresentation.tsx',
+  'src/components/public/PublicDataResults.tsx',
+  'src/components/public/usePublicShelf.ts',
+  'src/components/ui/ActionDisclosure.tsx',
+  'src/components/ui/ActionLink.tsx',
+  'src/components/ui/DataCoverageNotice.tsx',
+  'src/components/ui/Pagination.tsx',
+  'src/components/ui/Popover.tsx',
+  'src/components/ui/Select.tsx',
+  'src/components/ui/Tabs.tsx',
+  'src/content/bharatStates.json',
+  'src/lib/bharatGeography.ts',
+  'src/lib/dataQuery.ts',
+  'src/lib/dataState.ts',
+  'src/lib/formatting.ts',
+  'src/lib/money.ts',
+  'src/lib/publicShelfGeometry.ts',
+  'src/lib/workspaceControlContracts.ts',
+  'src/lib/workspaceDataNavigation.ts',
 ];
 const { writeGlobalStyles, globalStylesheetUrls } = await import('./generate-global-css.cjs').then(module => module.default);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -105,6 +137,8 @@ try {
   await symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'junction');
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   await writeFile(join(fixture, 'package.json'), JSON.stringify({ name: 'wecare-public-design-fixture', private: true, type: 'module', dependencies: pkg.dependencies, devDependencies: pkg.devDependencies }));
+  // Same compiler options the app relies on: some copied libs import with a literal `.ts` specifier.
+  await writeFile(join(fixture, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2020', lib: ['dom', 'dom.iterable', 'esnext'], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, resolveJsonModule: true, isolatedModules: true, jsx: 'react-jsx', incremental: true, plugins: [{ name: 'next' }] }, include: ['next-env.d.ts', '**/*.ts', '**/*.tsx', '.next/types/**/*.ts'], exclude: ['node_modules'] }));
   await writeFile(join(fixture, 'next.config.mjs'), "export default { output: 'export', reactStrictMode: true, images: { unoptimized: true } };\n");
   await mkdir(join(fixture, 'src/pages'), { recursive: true });
   writeGlobalStyles(root, join(fixture, 'public', 'vendor'));
@@ -204,7 +238,7 @@ try {
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
       }
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
-      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
+      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).first().evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertRoundedSearch('idle');
       const placeholder = await search.getAttribute('placeholder');
       assert.ok(placeholder,'Search retains its real placeholder');
@@ -260,7 +294,7 @@ try {
       await search.blur();
       assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Empty placeholder restored on blur');
       assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute remains unchanged');
-      assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
+      assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluateAll(els => els.length > 0 && els.every(el => el.disabled)));
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
