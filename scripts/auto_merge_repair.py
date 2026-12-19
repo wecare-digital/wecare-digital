@@ -23,8 +23,12 @@ ESCALATE = re.compile(
     r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
     r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
     r"|^scripts/(check_|auto_release|provision_|recover_)"
-    r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy",
+    r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy"
+    r"|payout|refund|settle|ledger|whatsapp|messag|sms|notif|(^|/)(ops|operations|backend|lambda|dynamo[^/]*)(/|$)"
+    r"|deploy|release|rollback|cloudformation|(^|/)template\.ya?ml$",
     re.I)
+TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
+RESET_RE = re.compile(r"^/auto-repair-reset\s*$", re.M)
 MARKER_RE = re.compile(r"^(<<<<<<< |=======$|>>>>>>> )", re.M)
 
 
@@ -36,21 +40,47 @@ def fingerprint(pr, files):
     return hashlib.sha256((str(pr) + "|" + "|".join(sorted(files))).encode()).hexdigest()[:16]
 
 
+def normalise(comments):
+    """Accept plain strings or {body, authorAssociation}; return (body, trusted) pairs, oldest first."""
+    out = []
+    for c in comments:
+        if isinstance(c, str):
+            out.append((c, False))
+        else:
+            out.append((c.get("body", ""), c.get("authorAssociation") in TRUSTED))
+    return out
+
+
+def since_reset(comments):
+    """Comments after the last `/auto-repair-reset` written by a repository owner, member or collaborator."""
+    items = normalise(comments)
+    start = 0
+    for i, (body, trusted) in enumerate(items):
+        if trusted and RESET_RE.search(body):
+            start = i + 1
+    return [body for body, _ in items[start:]]
+
+
 def count_attempts(comments, fp):
     return sum(1 for body in comments if f"{MARKER}{fp} " in body or f"{MARKER}{fp}-->" in body)
 
 
+def already_escalated(comments, fp):
+    return any(f"<!-- auto-escalated:{fp} -->" in body for body in comments)
+
+
 def decide(pr, files, comments):
+    comments = since_reset(comments)
     fp = fingerprint(pr, files)
     attempts = count_attempts(comments, fp)
     if not files:
         return dict(fingerprint=fp, files=files, attempts=attempts, action="none", reason="no conflicts")
     risky = [f for f in files if ESCALATE.search(f)]
     if risky:
-        return dict(fingerprint=fp, files=files, attempts=attempts, action="escalate",
+        return dict(fingerprint=fp, files=files, attempts=attempts, escalated=already_escalated(comments, fp), action="escalate",
                     reason="protected paths need a person: " + ", ".join(risky[:10]))
     if attempts >= MAX_ATTEMPTS:
-        return dict(fingerprint=fp, files=files, attempts=attempts, action="escalate",
+        return dict(fingerprint=fp, files=files, attempts=attempts, escalated=already_escalated(comments, fp), action="escalate",
                     reason=f"{attempts} corrective attempts already made for this conflict")
     return dict(fingerprint=fp, files=files, attempts=attempts, action="repair", reason="eligible")
 
