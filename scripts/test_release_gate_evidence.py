@@ -293,6 +293,69 @@ class WaitTests(unittest.TestCase):
             self.wait(reader(runs=[check_run(conclusion="failure")]), 0, require_amplify=True, amplify=forbidden)
 
 
+    def ancestry_ok(self, commit, root):
+        return {"commit": commit, "ci": "protected-branch-ancestry", "apiCheck": "rate-limited"}
+    def test_rate_limit_falls_back_to_ancestry_only_when_root_given(self):
+        got = self.wait(self.sequence(gate.RateLimitedError(3000)), 300, ancestry_root=Path("."),
+                        ancestry=self.ancestry_ok)
+        self.assertEqual(got["ci"], "protected-branch-ancestry")
+        self.assertEqual(self.sleeps, [])
+        with self.assertRaises(gate.RateLimitedError):
+            self.wait(self.sequence(gate.RateLimitedError(3000)), 300, ancestry=self.ancestry_ok)
+    def test_fallback_still_requires_amplify(self):
+        def failed(commit):
+            raise gate.ReleaseGateError("Amplify job failed")
+        with self.assertRaises(gate.ReleaseGateError):
+            self.wait(self.sequence(gate.RateLimitedError(3000)), 0, require_amplify=True, amplify=failed,
+                      ancestry_root=Path("."), ancestry=self.ancestry_ok)
+        got = self.wait(self.sequence(gate.RateLimitedError(3000)), 0, require_amplify=True,
+                        amplify=lambda c: {"amplifyJobId": "9"}, ancestry_root=Path("."),
+                        ancestry=self.ancestry_ok)
+        self.assertEqual(got["amplifyJobId"], "9")
+    def test_failed_pending_and_api_errors_never_fall_back(self):
+        def forbidden(commit, root):
+            self.fail("ancestry must only be used for rate limits")
+        for outcome, wait in (([check_run(conclusion="failure")], 300), (gate.ReleaseGateError("HTTP 500"), 300),
+                              ([], 0)):
+            with self.assertRaises(gate.ReleaseGateError):
+                self.wait(self.sequence(outcome), wait, ancestry_root=Path("."), ancestry=forbidden)
+class AncestryTests(unittest.TestCase):
+    """Real Git against throwaway local repositories; the remote URL is redirected to a local bare repo."""
+    def setUp(self):
+        import subprocess, tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.remote, self.work = base / "remote.git", base / "work"
+        def g(*a, cwd=None):
+            return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+        self.g = g
+        g("init", "-q", "--bare", str(self.remote))
+        g("init", "-q", "-b", gate.BRANCH, str(self.work))
+        for k, v in (("user.email", "t@example.invalid"), ("user.name", "t"), ("commit.gpgsign", "false")):
+            g("config", k, v, cwd=self.work)
+        g("config", f"url.{self.remote.as_uri()}.insteadOf", f"https://github.com/{gate.REPO}.git", cwd=self.work)
+        g("commit", "-q", "--allow-empty", "-m", "on branch", cwd=self.work)
+        self.on_branch = g("rev-parse", "HEAD", cwd=self.work)
+        g("push", "-q", str(self.remote), f"HEAD:refs/heads/{gate.BRANCH}", cwd=self.work)
+        g("checkout", "-q", "-b", "side", cwd=self.work)
+        g("commit", "-q", "--allow-empty", "-m", "unmerged", cwd=self.work)
+        self.off_branch = g("rev-parse", "HEAD", cwd=self.work)
+    def tearDown(self):
+        self.tmp.cleanup()
+    def test_commit_on_protected_branch_is_accepted(self):
+        got = gate.check_protected_ancestry(self.on_branch, self.work)
+        self.assertEqual((got["ci"], got["branchTip"]), ("protected-branch-ancestry", self.on_branch))
+    def test_commit_off_protected_branch_is_blocked(self):
+        with self.assertRaises(gate.ReleaseGateError):
+            gate.check_protected_ancestry(self.off_branch, self.work)
+    def test_fetch_failure_and_bad_sha_block(self):
+        with self.assertRaises(gate.ReleaseGateError):
+            gate.check_protected_ancestry("A" * 40, self.work)
+        self.g("config", f"url.{(self.remote.parent / 'missing.git').as_uri()}.insteadOf",
+               f"https://github.com/{gate.REPO}.git", cwd=self.work)
+        self.g("config", "--unset", f"url.{self.remote.as_uri()}.insteadOf", cwd=self.work)
+        with self.assertRaises(gate.ReleaseGateError):
+            gate.check_protected_ancestry(self.on_branch, self.work)
 class ContractTests(unittest.TestCase):
     def test_no_stub_success_path_remains(self):
         text = SOURCE.read_text()
@@ -306,8 +369,10 @@ class ContractTests(unittest.TestCase):
 
     def test_deploy_script_requires_amplify_evidence(self):
         deploy = (SOURCE.parent / "deploy_all_lambdas.py").read_text()
-        self.assertIn("wait_for_release(commit, gate_wait, require_amplify=True)", deploy)
-        self.assertIn('gate_wait = 300 if os.environ.get("CODEBUILD_BUILD_ID") else 0', deploy)
+        self.assertIn("wait_for_release(commit, gate_wait, require_amplify=True,", deploy)
+        self.assertIn("ancestry_root=ROOT if in_codebuild else None)", deploy)
+        self.assertIn('in_codebuild = bool(os.environ.get("CODEBUILD_BUILD_ID"))', deploy)
+        self.assertIn("gate_wait = 300 if in_codebuild else 0", deploy)
 
 
 if __name__ == "__main__":

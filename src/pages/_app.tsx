@@ -415,7 +415,7 @@ const PUBLIC_PAGE_META: Record<string, {
   // WebPage.description in the schema graph, while ProductPage.tsx owns the search-result copy.
   '/elsewhere/visa': { name: 'Visa', type: 'WebPage', description: 'Visa document preparation, application readiness and tracking.', serviceType: 'Visa application assistance' },
   '/elsewhere/trip': { name: 'Trip', type: 'WebPage', description: 'Travel planning and coordination around the people taking the trip.', serviceType: 'Travel planning and coordination' },
-  '/elsewhere/flight': { name: 'Flight', type: 'WebPage', description: 'Flight planning service. The fee excludes fares and third-party bookings.', serviceType: 'Flight planning' },
+  '/elsewhere/flight': { name: 'Flight', type: 'WebPage', description: 'Search live airline fares and book on the airline\'s site. The paid planning service fee excludes fares and third-party bookings.', serviceType: 'Flight planning' },
   '/elsewhere/activities': { name: 'Activities', type: 'WebPage', description: 'Travel activities selected around place, timing and itinerary.', serviceType: 'Travel activity planning' },
   '/elsewhere/rail': { name: 'Rail', type: 'WebPage', description: 'Rail journey planning service. The fee excludes tickets.' },
   '/elsewhere/cruise': { name: 'Cruise', type: 'WebPage', description: 'Cruise planning service. The fee excludes fares.' },
