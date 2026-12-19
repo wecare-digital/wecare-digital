@@ -47,6 +47,8 @@ export default function OrderServiceFrame ( { title, heading, description, order
       .osf-frame .osf-field :disabled{color:var(--public-muted);opacity:.65;cursor:not-allowed}
       .osf-frame .osf-actions{display:grid;gap:10px;margin-top:26px}
       .osf-frame .osf-action{width:100%}
+      /* A server-confirmed retry is ONE side-by-side Cancel / Pay row at every width (as on /checkout/status/). */
+      .osf-frame .osf-actions--pair{grid-template-columns:repeat(2,minmax(0,1fr))}.osf-frame .osf-actions--pair .osf-action{min-width:0}
       .osf-frame .osf-field :focus-visible{outline:3px solid var(--public-control-focus);outline-offset:3px}
       .osf-frame .osf-notice{font-size:14px;line-height:1.5;color:var(--public-text);margin:16px 0 0}
       .osf-frame .osf-price{display:flex;justify-content:space-between;gap:12px;border:0;padding-top:14px}
