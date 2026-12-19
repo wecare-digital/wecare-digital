@@ -25,6 +25,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import Select from '../../../components/ui/Select';
+import Radio from '../../../components/ui/Radio';
 import EmptyState from '../../../components/ui/EmptyState';
 import Tabs, { TabItem } from '../../../components/ui/Tabs';
 import * as api from '../../../api/client';
@@ -998,8 +999,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                     <div className="card-media">
                       <div className="media-type-select">
                         <label>
-                          <input
-                            type="radio"
+                          <Radio
                             name={ `media-type-${cardIdx}` }
                             checked={ card.headerType === 'image' }
                             onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'image' ) }
@@ -1007,8 +1007,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                           Image
                         </label>
                         <label>
-                          <input
-                            type="radio"
+                          <Radio
                             name={ `media-type-${cardIdx}` }
                             checked={ card.headerType === 'video' }
                             onChange={ () => updateCarouselCard( cardIdx, 'headerType', 'video' ) }

@@ -6,6 +6,7 @@ import { parseCheckoutQuote } from '../../lib/checkoutQuote';
 import CheckoutLegalLine from '../cart/CheckoutLegalLine';
 import CheckoutReceipt from '../cart/CheckoutReceipt';
 import Select from '../ui/Select';
+import DateField from '../ui/DateField';
 import FieldFeedbackFrame from '../ui/FieldFeedback';
 import { PAID_ORDER_SERVICES, type PaidOrderService } from '../../lib/orderRequestSelection';
 import { requestSignInHref } from '../../lib/orderActionRoute';
@@ -167,10 +168,7 @@ export default function SubmitRequestForm ( {
             <textarea id={ id + '-address' } placeholder="Pickup address" data-public-neutral-placeholder="" rows={ 3 } required maxLength={ 500 } value={ pickupAddress } onChange={ event => setPickupEdit( event.target.value ) } />
           </div>
           <div className="sr-count sr-count-next">{ pickupAddress.length } / 500</div>
-          <div className="public-outlined-field" data-public-integrated-field="">
-            <label htmlFor={ id + '-date' }>Preferred date</label>
-            <input id={ id + '-date' } type="date" required value={ pickupDate } onChange={ event => setPickupDate( event.target.value ) } />
-          </div>
+          <DateField id={ id + '-date' } label="Preferred date" required value={ pickupDate } onChange={ setPickupDate } />
           <Select id={ id + '-window' } label="Preferred pickup window" required value={ pickupWindow }
             onChange={ setPickupWindow } placeholder="Select a window" menuClassName="public-checkout-select"
             options={ [ { value: 'morning', label: 'Morning' }, { value: 'afternoon', label: 'Afternoon' },
