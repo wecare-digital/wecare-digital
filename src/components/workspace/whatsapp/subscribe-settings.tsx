@@ -27,7 +27,7 @@ const FLOW = CANONICAL_FLOWS[ CAPABILITY ];
 const F001_FLOW_ID = FLOW.flowId || '';
 const CONFIG_KEY = 'subscribe_messages_config';
 const ENDPOINT = 'https://wecare.digital/api/wa-business/flow-data';
-const FLOW_HUB_LINK = '/ws/operations/communications?view=manage&section=flows';
+const FLOW_HUB_LINK = '/workspace/communications?view=manage&section=flows';
 /**
  * The F001 field contract: Flow field -> backend key -> canonical Contact field, where the
  * prefill comes from, whether the customer may change it, the server-side validation, who

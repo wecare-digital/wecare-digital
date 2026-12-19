@@ -232,7 +232,7 @@ const PushPage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
 
                 <label className="push-field" data-public-integrated-field="">
                   <span>Custom Data (JSON, optional)</span>
-                  <textarea data-public-code-field="" rows={ 2 } value={ pushData } onChange={ e => setPushData( e.target.value ) } placeholder='{"url": "/ws/operations/engage-inbox", "type": "alert"}'  data-public-ui="" data-public-neutral-placeholder="" />
+                  <textarea data-public-code-field="" rows={ 2 } value={ pushData } onChange={ e => setPushData( e.target.value ) } placeholder='{"url": "/workspace/engage/inbox", "type": "alert"}'  data-public-ui="" data-public-neutral-placeholder="" />
                 </label>
 
                 {/* Preview */ }

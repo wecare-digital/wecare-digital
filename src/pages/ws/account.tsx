@@ -5,7 +5,7 @@
  * renders no staff-wide content for them). The shared MyAccount implementation calls only
  * server-scoped /partners/* endpoints (scoped by the caller's custom:partner_waba_id) and
  * renders no staff account directory. Staff can open it too; they see the same self-view.
- * Retired account bookmarks use the site-wide 404 document.
+ * The legacy route /workspace/engage/whatsapp/my-account stays until its callers are migrated.
  */
 import React from 'react';
 import SEO from '../../components/SEO';

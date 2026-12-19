@@ -24,12 +24,12 @@ export function wsOrderRecordPath(reference: string | null | undefined): string 
   return `/ws/commerce?view=orders&search=${enc(reference)}`;
 }
 const REGISTRY: Record<RecordType, Entry> = {
-  contact: { audience: 'staff', path: id => `/ws/customers?contact=${enc(id)}` },
-  message: { audience: 'staff', path: id => `/ws/inbox?contactId=${enc(id)}` },
-  order: { audience: 'staff', path: (id, hint) => `/ws/commerce?view=orders&search=${enc(hint || id)}` },
-  invoice: { audience: 'staff', path: (id, hint) => `/ws/operations/payments?view=ledger&ledger=invoices&search=${enc(hint || id)}` },
-  service: { audience: 'staff', path: (id, hint) => `/ws/operations/service?view=requests&search=${enc(hint || id)}` },
-  link: { audience: 'staff', path: () => '/ws/operations/communications?view=manage&section=links' },
+  contact: { audience: 'staff', path: id => `/workspace/customers?contact=${enc(id)}` },
+  message: { audience: 'staff', path: id => `/workspace/communications?view=inbox&contact=${enc(id)}` },
+  order: { audience: 'staff', path: (id, hint) => `/workspace/commerce?view=orders&search=${enc(hint || id)}` },
+  invoice: { audience: 'staff', path: (id, hint) => `/workspace/payments?view=ledger&ledger=invoices&search=${enc(hint || id)}` },
+  service: { audience: 'staff', path: (id, hint) => `/workspace/service?view=requests&search=${enc(hint || id)}` },
+  link: { audience: 'staff', path: () => '/workspace/communications?view=manage&section=links' },
   page: { audience: 'staff', path: id => id },
   post: { audience: 'public', path: id => `/post/${enc(id)}/` },
 };

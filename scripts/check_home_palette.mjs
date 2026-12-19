@@ -159,7 +159,7 @@ const sharedInkFiles = [
   'src/components/workspace/whatsapp/waba-dashboard.tsx',
   'src/lib/capacitor.ts',
   'src/pages/_app.tsx',
-  'src/panels/workspace/customers/index.tsx',
+  'src/pages/workspace/customers/index.tsx',
   'src/pages/ws/settings/index.tsx',
   'src/styles/Dashboard.css',
   'src/styles/Pages.css',

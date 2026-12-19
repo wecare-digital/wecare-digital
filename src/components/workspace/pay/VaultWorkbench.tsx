@@ -302,8 +302,8 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
           <p>Private, owner-bound files. Approved native Review &amp; Pay is sent only from the verified backend. Paid delivery uses the owner-bound Access Vault link.</p>
         </div>
         <div className="vault-links">
-          <Link href="/ws/operations/payments?view=vault&tab=ledger">Vault ledger</Link>
-          <Link href="/ws/operations/payments?view=timing">Access delay</Link>
+          <Link href="/workspace/payments?view=vault&tab=ledger">Vault ledger</Link>
+          <Link href="/workspace/payments?view=timing">Access delay</Link>
         </div>
       </header>
 
@@ -370,7 +370,7 @@ const VaultWorkbench: React.FC<Props> = ({ workspaceView = 'display', initialHis
                     {deliveryFile === file.fileId ? 'Hide delivery evidence' : 'Provider delivery evidence'}</Button>
                   <Button variant="secondary" size="sm" type="button" onClick={() => void downloadForStaff(file.fileId)}>
                     Staff file preview</Button>
-                  {canPay && <Link href="/ws/operations/vault/">Open Vault Create · review delivery address before payment</Link>}
+                  {canPay && <Link href="/workspace/vault/">Open Vault Create · review delivery address before payment</Link>}
                   {canAccess && <Button variant="secondary" size="sm" type="button" disabled={!!actionFile || uploading}
                     onClick={() => void send(file, 'access')}>Resend approved Access Vault</Button>}
                 </div>

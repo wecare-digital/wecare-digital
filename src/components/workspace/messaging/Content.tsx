@@ -31,8 +31,8 @@ interface Item {
 }
 
 const CH: Record<string, { label: string; fg: string; bg: string; create: string }> = {
-    whatsapp: { label: 'WhatsApp', fg: '#15803d', bg: '#f0fdf4', create: '/ws/operations/communications?view=manage&section=whatsapp&tool=template-builder' },
-    rcs: { label: 'RCS', fg: '#0f766e', bg: '#f0fdfa', create: '/ws/operations/engage-channels?tab=rcs' },
+    whatsapp: { label: 'WhatsApp', fg: '#15803d', bg: '#f0fdf4', create: '/workspace/communications?view=manage&section=whatsapp&tool=template-builder' },
+    rcs: { label: 'RCS', fg: '#0f766e', bg: '#f0fdfa', create: '/workspace/engage/channels?tab=rcs' },
 };
 const STATUS_COLOR: Record<string, { fg: string; bg: string }> = {
     approved: { fg: '#15803d', bg: '#f0fdf4' },
@@ -103,8 +103,8 @@ const ContentLibrary: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     <Select ariaLabel="Channel" value={ channelFilter }
                         onChange={ v => setChannelFilter( v ) }
                         options={ CHANNEL_FILTER_OPTIONS } style={ { width: 170 } } />
-                    <Link href="/ws/operations/communications?view=manage&section=whatsapp&tool=template-builder" className="cl-new">+ WhatsApp template</Link>
-                    <Link href="/ws/operations/engage-channels?tab=rcs" className="cl-new">+ RCS template</Link>
+                    <Link href="/workspace/communications?view=manage&section=whatsapp&tool=template-builder" className="cl-new">+ WhatsApp template</Link>
+                    <Link href="/workspace/engage/channels?tab=rcs" className="cl-new">+ RCS template</Link>
                 </div>
 
                 <div className="cl-grid">

@@ -3,7 +3,7 @@
   "name": "Stack CRM by WECARE.DIGITAL",
   "short_name": "Stack CRM",
   "description": "The WECARE.DIGITAL team workspace: conversations, customers, commerce and operations.",
-  "start_url": "/ws/",
+  "start_url": "/workspace/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

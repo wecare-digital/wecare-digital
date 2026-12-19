@@ -310,7 +310,7 @@ export default function VaultJourneyPreview ( props: Props ) {
           <strong>{ accessDelay.seconds }s { accessDelay.source === 'saved'
             ? 'saved' : accessDelay.source === 'default' ? 'default' : 'default · unverified' }</strong>
         </div>
-        <Link href="/ws/operations/payments?view=timing">View / edit Access delay (0–5s)</Link>
+        <Link href="/workspace/payments?view=timing">View / edit Access delay (0–5s)</Link>
       </section>
 
       <section className={ styles.messages } aria-label="WhatsApp journey preview">

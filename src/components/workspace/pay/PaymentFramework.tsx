@@ -11,7 +11,7 @@ type Lookup = {status: string; verified: boolean; components?: unknown[]};
 const LABELS: Record<FrameworkSection, string> = {collect: 'Collect', vault: 'Vault', contribute: 'Contribute'};
 
 /** Inspection only: no send, upload, config-write, payment or grant endpoint is used. */
-const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string}> = ({section, timingHref = '/ws/operations/payments?view=timing'}) => {
+const PaymentFramework: React.FC<{section: FrameworkSection; timingHref?: string}> = ({section, timingHref = '/workspace/payments?view=timing'}) => {
   const stages = frameworkStages(section);
   const counts = frameworkCounts(section);
   const roles = Array.from(new Set(stages.flatMap(stage => stage.role ? [stage.role] : [])));

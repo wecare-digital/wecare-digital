@@ -143,11 +143,3 @@ The two remaining filtered discovery surfaces (Blog archive and WS section finde
 
 Quick staff search (`src/lib/staffQuickSearch.ts`) uses the backend's existing `exact` lookups automatically for identifier-shaped queries (invoiceId, referenceId, submissionId, submissionNumber, orderId, phone). An exact hit skips the scan. Otherwise one bounded `staff-record-v1` page runs, and "Search more records" continues it with the server cursor. No new route, IAM permission or DynamoDB index is involved, and responses must still satisfy the strict `staff-record-v1` envelope or the source is unavailable. Release acceptance on the deployed alias (role denial, exact and cursor fixtures, capacity) is unchanged and still required before relying on this in production.
 
-
-## Production reference
-
-Use /ws/design-reference as the master staff reference for public and authenticated controls. Source examples belong in the existing embedded gallery using src/components/ui and src/styles/tokens.css. Keep src/lib/design-tokens.ts synchronized for inline consumers. The width selector limits a container. It cannot test viewport media queries by itself.
-
-Run PUBLIC_DESIGN_SCOPE=master node scripts/verify_public_design_reference.mjs with the separate Playwright QA dependencies. Inspect master-gallery.json and screenshots for desktop, tablet, phone, forced colors and narrow RTL. The harness uses synthetic data and workspace CSS. Repeat on the actual WS export and public routes before accepting visual parity. Record baseline revision, browser version, CSS hash, keyboard results and unexpected network requests.
-
-Set PUBLIC_DESIGN_SHELL=ws with the master scope to exercise WsShell, the public stylesheet and the embedded gallery together. The QA harness replaces the remote brand image with public/meta-icon.png and blocks other network traffic. It substitutes router methods and does not sign in. Run node scripts/test_ws_mount.mjs for the separate synthetic role matrix.

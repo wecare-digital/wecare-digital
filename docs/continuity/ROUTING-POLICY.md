@@ -11,20 +11,32 @@ Owner decision, 14 December 2026.
 - All registered public pages (including Orders, GetKosh and UdyamBids) are indexable and listed in the public menu and sitemap. Orders content requires an authenticated customer session; private request, checkout, Vault, staff and error surfaces remain excluded. Public discovery uses the standard sitemap, robots policy and blog RSS only. Retired discovery files follow the generic missing-page response; no specific redirect rule.
 - Complete current public pages and their backend contracts first; consolidate workspace afterward.
 
-## WS consolidation and retired URLs
+## WS consolidation — owner direction, 19 December 2026 (staged source)
 
-The PR #3738 candidate uses `/ws/` as the only staff entry. The previous census and acceptance reports are historical. The owner requested that old URLs receive the normal 404 response and return Home instead of forwarding to authenticated records. This supersedes the previous bookmark handoff proposal.
+Target: one authenticated operator workspace at `/ws`, with legacy `/workspace` retired only after verified capability parity. Do not retire Google Workspace or change public website, provider callbacks, customer auth/Vault, payment rules, APIs, account roles or infrastructure. Static export requires explicit compatibility handoffs; do not assume Next server redirects are available.
 
-Do not publish a page, rewrite, wildcard alias or prerendered redirect under `/workspace`. A request must receive HTTP 404 with the exported noindex document. The existing 404 page replaces the location with `/` and offers a Home link without JavaScript. Old query strings and fragments are intentionally discarded. Preserve record identifiers and filters in new WS links. Keep the installed manifest ID `/workspace/` as an identity value only. Start at `/ws/`.
+Fresh source audit at `eb1cc4d9`: seven current WS routes (Home, Inbox, Collect, Customers, Commerce, Request, Settings); the older shell exposes additional operations. The PWA manifest still starts at /workspace/, staff record links resolve to legacy routes, and legacy shell has a Partner-only account gate not present in the WS shell. These are dependencies, not proof of live exposure. Preserve server authorization and migrate the partner account before changing authentication redirects. No blanket path rewrite or data deletion.
 
-The [migration ledger](../../architecture/ws-migration.md) maps all 20 original entries. Full Vault, invoice creation and payment records are available from Settings at `/ws/operations/vault`, `/ws/operations/collect` and `/ws/operations/payments`. Keep the shared operational modules outside Next's pages tree. Partner sessions redirect to `/ws/account/`. Unknown sessions cannot mount staff panels. Resource authorization remains server-side.
+| Existing capability | Proposed canonical destination | Gate |
+| --- | --- | --- |
+| Home, Inbox, Customers, Commerce, Request | /ws, /ws/inbox, /ws/customers, /ws/commerce, /ws/request | Confirm each legacy query/record deep link, permissions and all workflow parity |
+| Collect and private Vault | /ws/collect | Confirm quote/receipt, owner authorization, recovery and tabs; no paid smoke without owner approval |
+| Payments settings, ledger and Contribute | WS equivalent to be defined | Preserve all existing operations; no redirect until parity |
+| Communications management, channels, automation, message search, docs and links | WS management sections | Staff roles, provider-safe fixtures, exact query continuation, approved test recipients |
+| Publishing, platform operations, task and access tools | WS settings/operations sections | Inventory and port each existing function; never silently drop capabilities |
+| Partner My Account | Dedicated tenant-scoped WS route | Deny every staff-wide view to Partner/unknown; positive and negative authorized tests |
+| Full message editor | /ws/inbox?editor=full | Admin/Operator only; explicit recipient selection in existing editor, no fallback from exact CRM links; retain legacy route until verified parity |
+| Design Reference | /ws/design-reference | Reuse one provider-free gallery; explicit staff role guard, noindex, legacy Platform design tab handoff; browser/CSS parity pending |
+| Existing installed app / manifest, notifications, OAuth/deep links and keyboard shortcuts | WS canonical targets | Preserve existing install identity and session behavior; update only after route mapping and positive tests |
 
-Run the full export, `node scripts/test_ws_migration.mjs --export` and the separate Playwright check `node scripts/verify_ws_retirement.mjs`. Verify the actual CDN status separately after any approved deployment. Require signed-in role and tenant acceptance before release. Do not retire Google Workspace, provider callbacks or customer Vault.
+See the [complete legacy route-file census and acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md). The staged WS auth boundary now waits for Cognito role resolution and only mounts staff routes for Admin, Operator and Viewer. Partner receives a link to the canonical tenant-scoped `/ws/account/` after the outer and inner role gates are reconciled; the legacy account remains as a rollback route. Unknown roles are denied with a sign-out recovery. This is a UI gate, not a replacement for API authorization.
+
+Retirement order: inventory every emitted legacy route, callers, query and fragment contract, roles and supported actions; move the proven component (do not clone business logic); test signed-out, Admin, Operator, Viewer, Partner and unknown identities using approved fixtures; switch each link to its verified target and keep explicit legacy handoffs through the rollback window. Preserve old CSS and shell until no remaining runtime consumers are proven. Then update PWA start URL without silently creating a new installed identity; remove redundant shell and routes only after exact-release, device, deep-link and rollback acceptance. Keep both namespaces out of the sitemap and robots allowances. Production retirement is not established by this staged source.
 
 Owner retirement acceptance (19 December 2026): after verified parity, caller migration and rollback window, remove `/workspace` and all `/workspace/*` route files; these URLs must return the existing shared HTTP 404 document and hand off to Home in JavaScript, with the existing Home link for no-JavaScript clients. Do not introduce a blanket rewrite or custom HTTP 200 fallback. Verify representative retired paths return HTTP 404 before the browser handoff. Existing explicit 404 exceptions and public/provider/API routes must remain unchanged. No business record deletion.
 
-Review the [original capability matrix](WS-CAPABILITY-MATRIX.md) and the [acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md) before lifting the hold. The source removal is staged for review. Keep the current production URLs live during validation and the rollback window.
-
+Phase 1 audit (19 December 2026, revision `eaf644dc2`): the full legacy-to-WS capability matrix, caller inventory and prioritised findings are in `docs/continuity/WS-CAPABILITY-MATRIX.md`. `/ws/account` is the Partner's only `/ws` route; `WsShell` withholds staff content from Partner and unknown identities. Nothing is retired by this entry.
+The [16-loop execution register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-execution-register) tracks the latest verified source and acceptance status; a merge alone is not a production acceptance result.
 
 ## Release sequence
 

@@ -17,14 +17,14 @@ function lazyTab<P> ( loader: () => Promise<{ default: React.ComponentType<P> }>
   return dynamic( loader, { ssr: false } );
 }
 
-// FEAT-005: inbox/broadcast/logs stay as real routes under src/panels/workspace/engage/**,
+// FEAT-005: inbox/broadcast/logs stay as real routes under src/pages/workspace/engage/**,
 // so this relocated component reaches back into the pages tree for them.
-const UnifiedInbox = lazyTab( () => import( '../../../panels/workspace/engage/inbox' ) );
+const UnifiedInbox = lazyTab( () => import( '../../../pages/workspace/engage/inbox' ) );
 // dm/broadcast is the multi-channel superset and already sends email.
-const BroadcastPage = lazyTab( () => import( '../../../panels/workspace/engage/broadcast' ) );
+const BroadcastPage = lazyTab( () => import( '../../../pages/workspace/engage/broadcast' ) );
 // Unified logs, preset to this channel. ./logs was 268 lines over the same table;
 // its one unique feature, row delete, moved into dm/logs.
-const MessageLogsPage = lazyTab( () => import( '../../../panels/workspace/engage/logs' ) );
+const MessageLogsPage = lazyTab( () => import( '../../../pages/workspace/engage/logs' ) );
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 

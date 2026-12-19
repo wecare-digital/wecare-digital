@@ -78,26 +78,6 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <span className="ws-settings-id">{ loginId || 'Account' }</span>
           </div>
 
-          <nav aria-label="Staff operations">
-            <Link prefetch={false} href="/ws/operations/overview" className="ws-settings-card">Operations overview</Link>
-            {!loading && role === 'Admin' && <Link prefetch={false} href="/ws/operations/request" className="ws-settings-card">Request workbench</Link>}
-            <Link prefetch={false} href="/ws/operations/communications" className="ws-settings-card">Communications</Link>
-            <Link prefetch={false} href="/ws/operations/customers" className="ws-settings-card">Customer records</Link>
-            <Link prefetch={false} href="/ws/operations/commerce" className="ws-settings-card">Orders and catalog</Link>
-            <Link prefetch={false} href="/ws/operations/payments" className="ws-settings-card">Payments and ledger</Link>
-            <Link prefetch={false} href="/ws/operations/collect" className="ws-settings-card">Invoice workbench</Link>
-            <Link prefetch={false} href="/ws/operations/vault" className="ws-settings-card">Vault</Link>
-            <Link prefetch={false} href="/ws/operations/service" className="ws-settings-card">Service records</Link>
-            {!loading && (role === 'Admin' || role === 'Operator') && <Link prefetch={false} href="/ws/operations/task" className="ws-settings-card">Tasks</Link>}
-            {canViewPlatform && <Link prefetch={false} href="/ws/operations/content" className="ws-settings-card">Publishing</Link>}
-            {canViewPlatform && <Link prefetch={false} href="/ws/operations/automation" className="ws-settings-card">Automation</Link>}
-            {canViewPlatform && <Link prefetch={false} href="/ws/operations/platform" className="ws-settings-card">Platform</Link>}
-            <Link prefetch={false} href="/ws/operations/engage-inbox" className="ws-settings-card">Unified inbox</Link>
-            <Link prefetch={false} href="/ws/operations/engage-channels" className="ws-settings-card">Channels</Link>
-            <Link prefetch={false} href="/ws/operations/engage-broadcast" className="ws-settings-card">Broadcast</Link>
-            <Link prefetch={false} href="/ws/operations/engage-logs" className="ws-settings-card">Message logs</Link>
-            <Link prefetch={false} href="/ws/operations/engage-settings" className="ws-settings-card">Channel settings</Link>
-          </nav>
           {canViewDesign && <Link href="/ws/design-reference" className="ws-settings-card">Design Reference</Link>}
 
           {/* Self-contained: renders nothing on web/unsupported, so no empty section appears. */}

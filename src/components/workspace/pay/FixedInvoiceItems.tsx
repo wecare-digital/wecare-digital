@@ -10,7 +10,7 @@ export default function FixedInvoiceItems (): React.ReactElement {
   const [ search, setSearch ] = useState( '' );
   const shown = ITEMS.filter( item => [item.name,item.sku,item.referenceSku||''].some(value=>value.toLowerCase().includes( search.trim().toLowerCase() )) );
   const money = ( paise: number ) => formatPaiseINR( paise, 'INR' );
-  const hrefFor = (item: typeof ITEMS[number]) => `/ws/operations/payments?view=collect&tab=create&item=${item.fixedPresetId}`;
+  const hrefFor = (item: typeof ITEMS[number]) => `/workspace/payments?view=collect&tab=create&item=${item.fixedPresetId}`;
   return (
     <section className="fixed-items" aria-labelledby="fixed-items-title">
       <header><div><h2 id="fixed-items-title">Catalogue pricing <span>{ITEMS.length}</span></h2><p>Reviewed ₹49 Express register. Draft and retired products are not payable; live quotes control payments.</p></div>

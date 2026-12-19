@@ -5,7 +5,7 @@ const { readFileSync } = require('node:fs');
 const read = path => readFileSync(path, 'utf8');
 const page = read('src/components/workspace/platform/DesignReference.tsx');
 const gallery = read('src/components/workspace/platform/PublicDesignReference.tsx');
-const workspace = read('src/panels/workspace/platform/index.tsx');
+const workspace = read('src/pages/workspace/platform/index.tsx');
 const ws = read('src/pages/ws/design-reference.tsx');
 const wsSettings = read('src/pages/ws/settings/index.tsx');
 const theme = read('src/styles/public-button-theme.css');

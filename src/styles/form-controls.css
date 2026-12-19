@@ -1352,12 +1352,7 @@ input[type="radio"]:not([data-ui-raw]):not([data-public-ui]):not(.amplify-input)
   .tabs .tab-btn.active,
   .tabs .tab-btn[aria-selected="true"],
   .workspace-shell .workspace-main .ps-tab[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-  /* An inset outline preserves the shared thumb offset in both directions. */
-  :is(.public-switch-track, .ui-switch-track),
-  :is(.public-switch-track, .ui-switch-track) i {
-    outline: 1px solid ButtonText;
-    outline-offset: -1px;
-  }
+  .ui-switch-track, .ui-switch-track i { border: 1px solid ButtonText; }
   .ui-switch[aria-checked="true"] .ui-switch-track { background: Highlight; }
   .ui-switch:focus-visible { outline-color: Highlight; }
 }
