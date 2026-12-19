@@ -154,14 +154,17 @@ const VaultDeliveryTiming: React.FC = () => {
         </div>
       </div>
       <div className="vdt-editor">
-        <label htmlFor="vdt-access-seconds">Invoice → Access Vault delay (0–5 seconds)</label>
         <div className="vdt-input-row">
-          <input id="vdt-access-seconds" aria-label="Paid invoice to Access Vault delay in seconds"
-            aria-describedby="vdt-access-hint" type="number" inputMode="numeric"
-            min="0" max="5" step="1"
-            value={ value.postReceiptAccessGapSeconds }
-            disabled={ loading || saving || !canSave }
-            onChange={ event => update( event.target.value ) } />
+          <div className="vdt-field" data-public-integrated-field="">
+            <label htmlFor="vdt-access-seconds">Invoice → Access Vault delay (0–5 seconds)</label>
+            <input id="vdt-access-seconds" aria-label="Paid invoice to Access Vault delay in seconds"
+              aria-describedby="vdt-access-hint" type="number" inputMode="numeric"
+              min="0" max="5" step="1"
+              value={ value.postReceiptAccessGapSeconds }
+              disabled={ loading || saving || !canSave }
+              onChange={ event => update( event.target.value ) }
+              data-public-ui="" />
+          </div>
           <span>seconds</span>
         </div>
         <p id="vdt-access-hint">
@@ -237,10 +240,9 @@ const VaultDeliveryTiming: React.FC = () => {
         .vdt-summary strong{color:#22502d;font-size:15px;overflow-wrap:anywhere}
         .vdt-summary span{color:#65786a;font-size:11px}
         .vdt-editor{display:grid;justify-items:start;gap:10px;padding:20px;border:1px solid #c4dbbc;border-radius:15px;background:#f7fcf3}
-        .vdt-editor label{font-size:14px;font-weight:800;color:#1c4529}
-        .vdt-input-row{display:flex;align-items:center;gap:12px}
-        .vdt-input-row input{box-sizing:border-box;width:110px;min-height:48px;padding:8px 12px;border:2px solid #adcda4;border-radius:10px;background:#fff;color:#193f27;font:700 18px var(--font-sans)}
-        .vdt-input-row span{font-size:12px;color:#4b6652}
+        .vdt-input-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;inline-size:100%}
+        .vdt-field{inline-size:min(100%,360px)}
+        .vdt-input-row>span{font-size:12px;color:#4b6652}
         .vdt-editor p{margin:0;max-width:700px;font-size:12px;line-height:1.55;color:#506957}
         .vdt-editor .vdt-error{color:#9c3327;font-weight:700}
         .vdt-read-error{display:grid;gap:9px;justify-items:start}
@@ -266,14 +268,12 @@ const VaultDeliveryTiming: React.FC = () => {
         .vdt-media summary{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:750;color:#31563a;cursor:pointer}
         .vdt-media p{font-size:12px;color:#5c7460;line-height:1.5}
         .vdt-back:focus-visible,.vdt-save:focus-visible,.vdt-retry:focus-visible,.vdt-media summary:focus-visible{outline:3px solid #2d6b36;outline-offset:2px} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save:focus-visible), :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-retry:focus-visible){outline:3px solid #2d6b36;outline-offset:2px}
-        .vdt-input-row input:focus-visible{outline:3px solid #2d6b36;outline-offset:2px}
         @media(max-width:660px){
           .vdt-shell{padding:12px 0 24px;gap:13px}
           .vdt-back{width:100%;box-sizing:border-box;justify-content:center}
           .vdt-summary,.vdt-template-grid{grid-template-columns:1fr}
           .vdt-editor,.vdt-template-section{padding:13px}
           .vdt-save,.vdt-retry{width:100%} :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-save), :global([data-wcs="components-workspace-pay-vaultdeliverytiming"].vdt-retry){width:100%}
-          .vdt-input-row input{font-size:18px}
         }
       `}</style>
     </section>

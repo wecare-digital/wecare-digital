@@ -253,7 +253,7 @@ const AddressFieldGroup: React.FC<{
       <p style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--accent)', margin: '8px 0 4px' } }>Delivery Address</p>
       <div className="pf-address-field-grid">
         { ADDRESS_FIELDS.map( spec => (
-          <div className="form-group" key={ spec.key }>
+          <div className="form-group" key={ spec.key } data-public-integrated-field={ spec.key === 'country' ? undefined : '' }>
             <label htmlFor={ `${idPrefix}-${spec.key}` }>
               { spec.label }{ !spec.required && <span style={ { color: '#8a9490', fontWeight: 400, marginLeft: 5 } }>Optional</span> }
             </label>
@@ -269,6 +269,7 @@ const AddressFieldGroup: React.FC<{
                 maxLength={ spec.maxLength }
                 placeholder={ spec.placeholder }
                 onChange={ e => onChange( { ...value, [ spec.key ]: e.target.value } ) }
+                data-public-ui="" data-public-neutral-placeholder=""
               />
             ) }
           </div>

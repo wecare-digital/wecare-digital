@@ -30,9 +30,9 @@ export const readLegalAcceptance = ( accessToken: string ) =>
   post( accessToken, { action: 'legalAcceptanceStatus' } );
 
 /**
- * Whether to send `acceptanceMethod`. The customer-profile validator that is live today
- * (`_legal_acceptance`) refuses any body key outside action/documents/confirmations with a 400,
- * so this stays OFF until the backend that accepts the field is deployed. Flip to true then.
+ * Whether to send `acceptanceMethod`. The customer-profile validator (`_legal_acceptance`)
+ * accepts it on `recordLegalAcceptance` only, from the allowlist in lambda_utils/legal_acceptance.py.
+ * The status read still refuses it, so a page load can never become a record.
  */
 export const SEND_ACCEPTANCE_METHOD = true; // backend validator live since #3619 (wecare-customer-profile v126)
 export type AcceptanceMethod = 'pay-click' | 'checkbox';

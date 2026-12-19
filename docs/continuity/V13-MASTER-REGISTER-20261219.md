@@ -468,7 +468,153 @@ Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requ
 | Public design and browser QA | VERIFIED_PASS | `qa:public-design` pass; `verify_public_browser.mjs` 20/20 profiles on `/`, `/shop/`, `/checkout/`, `/orders/`, `/auth/` locally and live; layout overflow pass; axe 0 findings. |
 | Home CTA size assertion | OPEN (harness) | `audit_public_acceptance.mjs:921` expects 20 px; `src/pages/index.tsx:751` sets 18 px deliberately (#2497). Not a CI gate. |
 | Native device tests | NOT AVAILABLE | No `adb`, no booted simulator. |
-## 22. FinOps, restore test and acceptance-record check, 19 Dec 2026 ~09:50 UTC
+
+## 22. Evidence-based re-baseline, 19 Dec 2026 09:00-09:15 UTC (supersedes HEAD, Amplify job, flag and lock rows in sections 14 to 19)
+Read-only run. No push, deploy or AWS write. Account 775261844268, us-east-1 (the only region the register lists). Branch `chore/register-rebaseline-20261219`, based on `origin/wecare.digital` `4cb35387f`.
+
+### 22.1 The five layers, kept separate
+| Layer | Value at read time (09:14 UTC) | Evidence |
+| --- | --- | --- |
+| GitHub HEAD | `4cb35387f` (#3705), committed 09:13:30Z | `gh api repos/wecare-digital/wecare-digital/branches/wecare.digital`. |
+| Tested code | `750ec8bcd` (local clone, before fetch). `4cb35387f` is 6 commits newer (#3699, #3701, #3700, #3702, #3704, #3705) and was not re-tested here. | Section 22.2. |
+| Built artifact | Amplify `d22dm4b0jn71jw` job 1695 SUCCEED for `750ec8bcd` (09:03:23 to 09:09:55Z). Job 1696 (`43b9bd2a5`) RUNNING since 09:09:56Z. Job 1697 (`4cb35387f`) PENDING. | `aws amplify list-jobs`. |
+| Deployed code | Frontend: job 1695 (pages Last-Modified 09:09:41 GMT, buildId `2iXdDN0kTSypnWNP6bQ1B`). Lambdas: see 22.3. | HTTP probes and Lambda reads. |
+| Runtime behavior | Pages 200. Custom Checkout OFF. Not exercised: signed-in checkout, paid journey. | 22.3. |
+
+Stale values replaced: HEAD `8d5376b72`, Amplify job 1688/1689, "nothing deployed" for travel alerts (see 22.3).
+
+### 22.2 Baseline on `750ec8bcd` (Node v24.24.0, venv `wc-venv`)
+| Command | Exit |
+| --- | --- |
+| `npm ci` | 0 |
+| `npm run typecheck` | 0 |
+| `npm run lint` (cap 224 unchanged) | 0, 0 errors, 220 warnings |
+| `npm run build` | 0 |
+| `python3 scripts/check_release_contracts.py` | 0 |
+| `pytest tests/python` | 0 |
+| `pytest scripts/test_*.py` | 0 (the bulk-order failure of 19.2 is fixed on base by #3691) |
+| `npm run qa:public-design` | 1. BLOCKER: Playwright and Chromium are not installed in this sandbox (script says "Install Playwright and Chromium in the separate QA environment"). Not a code failure. Last green run is section 19.2. |
+
+`pip install -r requirements-ci.txt -r requirements-dev.txt` in one call fails under hash mode (dev file is unhashed). Installing the two files in separate calls works. CI uses `--require-hashes --no-deps` for the ci file.
+
+### 22.3 GitHub and AWS state
+| Item | Result |
+| --- | --- |
+| Branch protection `wecare.digital` | Protected. Required check `Public release regression checks` (strict false). Admins enforced. No force push, no deletion. Signatures not required. Repository rulesets: none. |
+| Open PRs | #3706 `refactor/forms-final-20261219` (a6638aa21), #3703 `fix/public-read-caps-20261219` (ab902dbbd). #3699 is merged (`f50eec958`). |
+| Remote branches | `wecare.digital`, `fix/public-read-caps-20261219`, `refactor/forms-final-20261219`, `refactor/forms-admin-workspace-20261219` (seen on fetch, PR state not checked), `travel/pr6-dates`. |
+| Commits since `54bbe16d2` | 65 on the clone at `750ec8bcd`, 71 at `4cb35387f`. Sections 14 to 19 cover through #3683 and #3685 to #3689. Newer, not yet in the register: #3690 to #3705 (travel share template script, register 19, bulk test fix, CodeQL fixes, auto-merge manual list and base-moved rerun, public read caps, privacy row, DR targets, admin WhatsApp labels). |
+| CodeBuild `wecare-release-automation` | Latest `568f020b-91ad-4461-9a3d-85ff0743ee60` SUCCEEDED 09:09:57 to 09:11:13Z, `RELEASE_REASON=amplify job 1695`, `RELEASE_SHA=750ec8bcd`. Previous `e15b039e-d81b-428e-b836-47ff2f2a1071` SUCCEEDED for job 1694 (`529c5314a`). |
+| `wecare-checkout` | Aliases: `live`=422, `short-commerce-rc-off`=289, `short-commerce-stage`=289. No routing config. v422 and `$LATEST` CodeSha256 `rhHhvJrj...9Cc=`, LastModified 06:47:37Z. |
+| `wecare-commerce` | `live`=305, `short-commerce-rc-off`=169, `short-commerce-stage`=169. Same CodeSha256 as checkout, LastModified 06:47:42Z. |
+| `wecare-customer-profile` | `live`=127, CodeSha256 `zGZ1HnqN...IcteaBtcIMY=` equal to `$LATEST`, LastModified 06:29:14Z. Source `amplify/functions/shared/lambda_utils/legal_acceptance.py:46` allows `pay-click` and `checkbox`. Frontend `src/lib/legalAcceptance.ts:37` has `SEND_ACCEPTANCE_METHOD = true`, so the live frontend sends it. A persisted `pay-click` record is still unverified (needs a paid journey). |
+| `WEBSITE_CUSTOM_CHECKOUT_ENABLED` | Absent on `wecare-checkout` live and `$LATEST`. Feature OFF. |
+| API Gateway `zllr9lrg7j` (HTTP API) | 373 routes. Stage `prod` deployment `bk6luk`, AutoDeploy true, updated 08:58:57Z, DEPLOYED. 75 integrations end in `:live`. |
+| Public probes | `/`, `/checkout/`, `/contact/`, `/auth/` all 200, Last-Modified Sat, 19 Dec 2026 09:09:41 GMT, buildId `2iXdDN0kTSypnWNP6bQ1B`. |
+| Deployment lock and owner holds | Not changed. Lock text in sections 13 and 14, A15 to A19 still awaiting authorization. No AWS write made by this pass. |
+
+DISCREPANCY to confirm with the owner: section 19 and #3683 say travel alerts were "off by default, nothing deployed". At read time AWS has `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` (LastModified 09:10:01Z to 09:10:19Z) and `-run` (09:10:27Z), `TRAVEL_ALERTS_ENABLED=true` on `-run`, EventBridge rule `wecare-travel-alerts-daily` ENABLED, and five `/travel/alerts*` API routes integrated to the unaliased functions (not `:live`). This is consistent with an owner-run `scripts/deploy_travel_alerts.py` just before this read. This pass did not make it and did not verify who did. The earlier "all integrations end in `:live`" row (19.1) no longer holds for these three. Also to review: the 09:10 deploy happened under the lock, and the privacy row for fare alerts landed in #3702 at 09:07Z.
+
+### 22.4 Unique work inventory
+| Item | State | Action |
+| --- | --- | --- |
+| `origin/travel/pr6-dates` (`b1248d2e1`) | 4 commits ahead, 27 behind (before the 6 newer commits). Only unique content: `src/components/flight/dateWindow.ts`, `scripts/check_flight_date_window.mjs`, `FlightSearch.tsx` edit and a contract line. It implements an 11 month window with `alignDates`, an alternative to the 330 day window merged in #3669. Overlaps merged work and would delete files if merged as is. | Not merged. Preserved locally as `preserve/travel-pr6-dates`. Owner decides whether to port the date alignment. |
+| Local branches in register 19.3 (`d97f2d973`, `dfdfc4ea5`, `55adcacde`) | Not present in this clone (objects absent). Content landed upstream: #3691 (bulk test isolation), #3692 (base moved rerun), #3693 (manual-merge for release and infra). | No unique work left here. Original workspace not reachable, so that workspace is UNVERIFIED. |
+| Stash, worktrees, reflog, fsck | No stashes. One worktree. Reflog only clone and checkouts. `git fsck --lost-found` empty. Only one `.git` found within depth 4 of `/`. | Nothing to recover. |
+| Untracked | `wc-venv/` (local venv, not committed). | None. |
+
+### 22.5 Open after this pass
+- Rerun the baseline on `4cb35387f` once Amplify job 1697 has built (gap: HEAD not built at read time).
+- Travel alerts discrepancy above.
+- `refactor/forms-admin-workspace-20261219` PR state, open PRs #3703 and #3706 not reviewed here.
+- Playwright QA run needs the separate QA environment.
+
+### 22.6 Kiro conflict repair verification by execution (FEAT-002)
+Evidence classes: LIVE = real `kiro-cli` on GitHub Actions (earlier rows above, PR #3698/#3696, #3646). STUB = local harness `RepairHarnessTest` in `scripts/test_auto_merge_repair.py`: temporary bare repo as origin, real merge conflicts, the real guard CLI, a stub agent standing in for `kiro-cli`. STUB rows are NOT live Kiro evidence; they test orchestration only. No GitHub or deployment credential was used. The guard CLI ran with a scrubbed environment plus a sentinel `AUTOMERGE_TOKEN` that never appeared in its output.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Install `kiro-cli` 3.13.0 headlessly | PASS (install only) | `cli.kiro.dev/install` SHA-256 matches the workflow pin `a8bce4c6...`; `bash install --version 3.13.0` into a temporary HOME; `kiro-cli --version` prints 3.13.0; `chat --help` lists `--v2`, `--no-interactive`, `--trust-tools`. |
+| Live Kiro run in this session | BLOCKED | Component: `kiro-cli chat --v2 --no-interactive --trust-tools=fs_read "..."`. Error: `Not logged in. Set the KIRO_API_KEY environment variable or run kiro-cli login first.` Needed: owner-provided `KIRO_API_KEY` (the repo secret is not readable here). Next: provide it for a one-off run, or rely on the LIVE rows above. Not marked passed. |
+| Detection and successful repair | PASS (STUB) | Conflict in `docs/a.md` planned as `repair`, staged, verified, merge commit has parents PR head and planned base, plain push moved only the PR branch; `wecare.digital` unchanged. |
+| Protected-path enforcement and escalation | PASS (STUB; unit tests too) | Real conflict in `src/lib/paymentState.ts` plans `escalate` with the path in the reason; the agent is not run. |
+| Retry exhaustion, durable tracking | PASS (STUB) | Two owner markers keep `repair`; three give `escalate`, attempts 3. Marker is written before the agent runs (workflow text). |
+| Stale head and concurrent update | PASS (STUB) | After a concurrent push to the PR branch, the plain push is rejected and the remote head is unchanged. The workflow also compares the live head before pushing. |
+| Non-force push only | PASS | Exactly one `git push` in the workflow, no `--force`, `+HEAD`, `--mirror`, `--delete` (existing test). |
+| Agent failure, malformed output, unrelated files | PASS (STUB) | Missing output, leftover markers, extra file in artifact, and an edited unrelated file are each rejected with exit 1. |
+| Timeout | PASS (shell semantics only) | `timeout` returns 124 under `set -euo pipefail`, so no artifact is produced; step uses `timeout 20m`, job 30 minutes. A live timeout was not forced. |
+| Blocked-candidate starvation | PASS (existing tests, workflow text) | Every candidate is planned, no cap, marker-write failure `continue`s to the next PR. Not injected live. |
+| Required CI after repair | PASS by design, not exercised here | Push uses `AUTOMERGE_TOKEN` (not `GITHUB_TOKEN`), so workflows trigger; observed live in the PR #3696 row above. |
+| Agent cannot read deployment credentials or push | PASS (workflow text) | The `repair-agent` job contains neither `AUTOMERGE_TOKEN` nor `GITHUB_TOKEN`, checks out with `persist-credentials: false`, and has `contents: read`. Its only secret is `KIRO_API_KEY`. |
+| Push to `wecare.digital` | PASS by design | Refspec is `HEAD:refs/heads/$BRANCH` where `$BRANCH` is a same-repo PR head ref; the base branch cannot be a PR head. |
+| Defects found | None | 0 defects demonstrated, so `scripts/auto_merge_repair.py` and `auto-merge.yml` are unchanged. Tests: `scripts/test_auto_merge_repair.py` and `scripts/test_pr_lint_cap.py` pass; `check_ci_minimal.cjs` passes. |
+
+Branch check (read-only): `refactor/forms-admin-workspace-20261219` was merged as PR #3707 at 2026-12-19T09:16Z. PRs #3703 and #3706 remain unreviewed here.
+
+## 23. Checkout, legal acceptance and admin form remainder, 19 Dec 2026 ~09:40 UTC (branch `fix/checkout-forms-final`, base `origin/wecare.digital` `22f2d561e`, includes #3707)
+Local only, no AWS writes. `WEBSITE_CUSTOM_CHECKOUT_ENABLED` unchanged, Magic Checkout untouched. Browser checks ran in headless Chromium (Playwright 1.x installed outside the repo, not a dependency) against mocked routes; no real payment.
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Custom checkout modal | VERIFIED_PASS | `verify_custom_checkout_adapter.mjs` 24/24: methods from the ready payload, one Cancel/Pay row, amount shown once, no third-party promotional text, duplicate Pay creates one payment, error becomes one `payment.failed`, card fallback reuses the same order, no overflow at 320, 360, 390, 768, 1024 and 1440 px (unstyled and styled). |
+| Payment outcome screens | VERIFIED_PASS | `verify_payment_status_behaviour.mjs` 34/34 against `next dev`: automatic verifying to success, server-confirmed retry row, 5 Pay clicks give one resume, no downgrade after SUCCESS, distinct pending, success, retry, cancelled and indeterminate copy, no blank panel at all six widths, no banned manual-recovery links. |
+| Checkout static contracts | VERIFIED_PASS | `check_checkout_acceptance_contracts.cjs`, `check_checkout_invoice_summary.cjs`, `check_checkout_profile_layout.cjs`, `check_payment_no_manual_recovery.cjs` exit 0. |
+| Pay-click acceptance trace | VERIFIED_PASS (no defect found) | Frontend `SEND_ACCEPTANCE_METHOD = true` (`src/lib/legalAcceptance.ts`) sends `acceptanceMethod: 'pay-click'` with `documents` and both `confirmations`. Cart, Drop Docs, paid requests and Request application call `recordLegalAcceptance` once, only inside the server `LEGAL_ACCEPTANCE_REQUIRED` refusal of a pay action. `customer-profile` `_legal_acceptance` validates the allowlist (`ACCEPTANCE_METHODS`), identity comes from the session, and `build_record` stores `acceptanceMethod` beside versions, basis and timestamps; superseded records move whole into history. Only the stale comment above the flag was corrected. |
+| Page load is not acceptance | VERIFIED_PASS (new tests) | pytest `test_status_read_cannot_carry_acceptance_fields` (the status read refuses `acceptanceMethod`, `documents` or `confirmations` with 400 and writes nothing). Behaviour scenarios 13, 13b and 13c assert zero record calls before the pay click; scenario 13 asserts the record body carries `acceptanceMethod: 'pay-click'`. `check_legal_acceptance_contracts.cjs` asserts the record call sits in the refusal branch and no journey calls `readLegalAcceptance`. |
+| Admin form remainder after #3707 | VERIFIED_PASS | Remaining labelled fields moved to the integrated-field frame with `data-public-ui`: Links short code (label no longer wraps the Random button), PayFlow address fields, Vault delivery delay (bespoke input CSS removed), CORS custom origin, three design-reference state samples, Flow JSON textarea. `check_form_consolidation.mjs` guards each. Business logic, authorization and consent unchanged. |
+| Admin fields intentionally not framed | ACCEPTED (by design) | Search boxes using the shared search skin (`Search.tsx`, `WsShell.tsx`, `PublicDesignReference.tsx` search), inline table-cell editors (customers list, Cost rates, connected-accounts top-up), repeated template button rows with `aria-label`, chat composers marked `data-ui-raw` (inbox), the lime specimen mock-ups in `DesignReference.tsx`, and the public-form samples in `PublicDesignReference.tsx` that use `data-public-form-field`. |
+| Gates | VERIFIED_PASS | `npm run typecheck` clean; `npm run lint` 220 warnings (cap 224); `check_release_contracts.py` no failures; `pytest tests/python` and `pytest scripts/test_*.py` pass; `npm run qa:public-design` pass on the committed tree; `npm run build` pass with no generated diff. |
+| Not done | UNVERIFIED / NOT RUN | Persisted `pay-click` row in the live table (needs a real paid journey or owner-approved read). Native device and WebView checks. |
+
+
+## 24. Final integration, cleanup, AWS read-only audit and gates, 19 Dec 2026 ~09:45-10:05 UTC
+Branch `final/engineering-continuation`, rebased on `origin/wecare.digital` `f8c867eac` (#3710). No push, deploy or AWS write was made. Numbering note: upstream already used sections 20 and 21 (#3710 and earlier), so the branch sections written in parallel were renumbered 22 (re-baseline, 22.6 Kiro repair verification) and 23 (checkout, legal acceptance, forms). Their content is unchanged. Where section 22 and 23 text says "section 20" or "section 21" it refers to the content now numbered 22 and 23.
+
+### 24.1 Integrated gates on the final branch (Node v24.24.0, `wc-venv`)
+| Command | Exit | Result |
+| --- | --- | --- |
+| `npm ci` | 0 | |
+| `npm run typecheck` | 0 | |
+| `npm run lint` | 0 | 0 errors, 220 warnings, cap 224 unchanged |
+| `npm run build` | 0 | no generated-file diff in `git status` |
+| `python3 scripts/check_release_contracts.py` | 0 | `failures: []` |
+| `pytest tests/python` | 0 | all pass |
+| `pytest scripts/test_*.py` | 0 | all pass on this Linux sandbox. The two macOS-only failures recorded in section 21 (BSD `wc` padding, bash 3.2) do not occur here. |
+| `npm run qa:public-design` | 0 | Playwright, Chromium and axe from `/projects/sandbox/qa-tools`, linked into `node_modules` for the run and removed afterwards. Covers phone, fold, tablet, desktop, 4k, rtl and forced-colors viewports. Evidence directory is in `/tmp` and not persisted. |
+| Native device and WebView tests | NOT RUN | No device. |
+| Signed-in checkout and paid journey in a browser | NOT RUN | No QA credentials, no paid order. `verify_payment_status_behaviour.mjs` (34/34) and `verify_custom_checkout_adapter.mjs` (24/24) from section 23 were run before the rebase onto `f8c867eac`, not re-run on the final head. |
+| Live Kiro conflict repair in this session | BLOCKED | No `KIRO_API_KEY`. Earlier live evidence (PR #3698/#3696, #3646) stands. Owner key needed. |
+
+### 24.2 Cleanup
+`git ls-files`: 1,937 tracked files. `scripts/audit_script_references.cjs` exit 0, listing 20 zero-reference non-operational scripts as human-review. `knip@6.56.2` reports 184 unused files and `depcheck@1.4.7` reports three unused dependencies (`@capacitor/android`, `@capacitor/haptics`, `@capacitor/ios`, all consumed by the native projects). Within `src/`, knip flags `CheckoutRequest.tsx`, `NanoClimateSessionAlerts.tsx`, `Pager.tsx`, `PillButton.tsx`, `SettingsGear.tsx`, `ActionNotificationProvider.tsx`, `useCustomerMenuQuickSend.ts`, `customerMenuNotices.ts` and `orderPage.ts`. Every one is still read by a contract or check script (for example `check_action_ui_contracts.cjs`, `check_contextual_feedback.cjs`, `checkout_release_check.py` for `orderPage.ts`), and `packages/config/vendorVersions.ts` is used by `scripts/check-versions.ts`. Nothing was deleted: no item had zero references plus no contract, legal, financial, security, deployment or rollback value. This matches `CLEANUP-STATUS.md` passes 5 to 7. No new plan or runbook document was added.
+
+### 24.3 AWS read-only audit (account 775261844268, us-east-1)
+| Area | Verdict | Evidence |
+| --- | --- | --- |
+| Travel alerts discrepancy | DISCREPANCY, AWAITING OWNER CONFIRMATION | Re-verified at ~09:55 UTC. `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` and `-run` have LastModified 09:10:01Z to 09:10:27Z and `TRAVEL_ALERTS_ENABLED=true`. EventBridge `wecare-travel-alerts-daily` is ENABLED, `cron(30 3 * * ? *)`. Six `/travel/alerts*` routes (`POST /travel/alerts`, `GET /travel/alerts/status`, `GET` and `POST /travel/alerts/confirm`, `GET` and `POST /travel/alerts/unsubscribe`) point at the unaliased functions. Lambda metrics for the week: subscribe 7, confirm 2, unsubscribe 1, run 1 invocations, 0 errors. This contradicts the earlier "nothing deployed" claim. Not changed, owner to confirm under the deployment lock. |
+| New table PITR | FINDING | `stack-wecare-digital-TravelAlerts` has PITR DISABLED. The other 80 of 81 DynamoDB tables have PITR ENABLED. Enabling it is AWAITING AUTHORIZATION. |
+| Lambda, 12 to 19 Dec | VERIFIED | 80 functions. Errors 0 on every function that had invocations except `wecare-release-automation-trigger` (474 invocations, 28 errors, 2 throttles, memory 128 MB, timeout 60 s): FINDING, cause not investigated. `wecare-email-verification`, `wecare-checkout`, `wecare-customer-invoice`, `wecare-invoice-engine` and `wecare-service-requests` show no metric datapoints in the window. Large volumes: `wecare-blog-public` 551,516, `wecare-whatsapp-business-api` 7,367, `wecare-razorpay-webhook` 2,178, `wecare-scheduled-messages` 2,152, all 0 errors, 0 throttles. |
+| Webhook delivery | VERIFIED for Lambda side | Razorpay webhook Lambda 2,178 invocations, 0 errors. WhatsApp business API Lambda 7,367 invocations, 0 errors. Provider-side delivery dashboards were not read. |
+| API Gateway `zllr9lrg7j` | FINDING (known design) | Authorizers: `mattercount-customer-jwt`, `workspace-mcp-staff` (both JWT). Of 373 routes, 1 has JWT and 372 have NONE, so authentication is enforced inside the Lambdas. Stage `prod` default throttling 100 rps, burst 200, detailed metrics off. |
+| S3 | VERIFIED | Three buckets (`cdk-hnb659fds-assets-...`, `wecare-digital-get`, `wecare-digital-mta-sts`): encryption on (KMS, AES256, AES256), all four public-access-block settings true, lifecycle rules 2, 8 and 1. |
+| AWS Backup | PARTIAL | 1 backup plan exists. Coverage per table was not mapped in this pass. |
+| IAM Access Analyzer | PARTIAL | Analyzer `wecare.digital` ACTIVE. Findings were not listed in this pass. |
+| Security Hub | NOT ENABLED | Account is not subscribed to Security Hub CSPM. Enabling is AWAITING AUTHORIZATION and has a cost. |
+| Cost Explorer, 1 to 19 Dec vs 12 Nov to 30 Nov (same 19 days) | BLOCKED (retryable) | `GetCostAndUsage`, `GetCostForecast` and `ListExports` all returned rate-limit errors after repeated tries with back-off. No figure is invented. The requested method stays: gross `UnblendedCost` excluding record types Credit and Refund, credits and refunds queried separately, forecast separate. |
+| Budgets | VERIFIED (unchanged) | `wecare-all-services-before-credits` actual $243.07, forecast $310.70. `wecare-monthly-gross` actual $120.49, forecast $194.57. These are budget figures, not the Cost Explorer comparison. |
+| Realized savings | None claimed | No cost change was made in this pass. Estimated opportunities remain those in `FINOPS-20261215.md`, unvalidated. |
+| Billing export | UNVERIFIED | The export list call was rate limited. |
+
+### 24.4 Write actions AWAITING AUTHORIZATION
+1. Decide whether the live travel alerts stack stays (owner), and if not, disable the `wecare-travel-alerts-daily` rule.
+2. Enable PITR on `stack-wecare-digital-TravelAlerts`.
+3. Alias the four travel alerts functions to `live` and repoint the integrations, if the stack stays.
+4. Investigate `wecare-release-automation-trigger` errors (read-only first: CloudWatch Logs).
+5. A15 to A19 from earlier sections (unchanged, still under the deployment lock).
+
+### 24.5 Branches (local, nothing pushed)
+`final/engineering-continuation` contains the Kiro harness tests, the checkout and legal acceptance work and the register sections above. Source branches `chore/register-rebaseline-20261219`, `fix/kiro-repair-live-verification` and `fix/checkout-forms-final` are fully included by cherry-pick. `preserve/travel-pr6-dates` is preserved and deliberately not merged (alternative 11 month window design).
+
+## 25. FinOps, restore test and acceptance-record check, 19 Dec 2026 ~09:50 UTC (renumbered from 22 on merge; sections 22 to 24 above are already taken)
 Account 775261844268, us-east-1. Cost and acceptance reads were read-only. The restore test created and deleted one temporary table.
 | Item | Verdict | Evidence |
 | --- | --- | --- |
