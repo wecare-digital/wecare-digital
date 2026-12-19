@@ -5,22 +5,11 @@ import DateField from './ui/DateField';
 import Select, { type SelectOption } from './ui/Select';
 import Radio from './ui/Radio';
 import Button from './ui/Button';
-import Checkbox from './ui/Checkbox';
-type TripType = 'oneway' | 'return' | 'multi';
-interface Place { id: string; subType: 'AIRPORT' | 'CITY'; iataCode: string; name: string; detailedName?: string; cityName?: string; countryName?: string }
-interface Leg { from: Place | null; to: Place | null; date: string }
-interface Flight {
-  marketing_airline?: string; operating_airline?: string; flight_number?: string;
-  origin?: { airport?: string; terminal?: string }; destination?: { airport?: string; terminal?: string };
-  departs_at?: string; arrives_at?: string; duration?: string;
-  booking_infos?: { travel_class?: string }[];
-}
-interface Bound { duration?: string; flights?: Flight[] }
-interface Offer {
-  bounds?: Bound[]; merchant?: string; deep_link?: string;
-  fare?: { currency?: string; itinerary_price?: { total_fare?: number; tax?: number } };
-}
-interface SearchReply { results: Offer[]; airlines: Record<string, string>; errors: Record<string, string> }
+import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
+import FlightFilters from './flight/FlightFilters';
+import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
+import { parseFlightQuery } from './flight/parseQuery';
+import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
 const COUNTS: SelectOption[] = Array.from( { length: 10 }, ( _, n ) => ( { value: String( n ), label: String( n ) } ) );
 const CABINS: SelectOption[] = [
@@ -172,6 +161,20 @@ function OfferCard( { offer, airlines }: { offer: Offer; airlines: Record<string
   );
 }
 
+interface Snapshot { trip: TripType; legs: Leg[]; returnDate: string; adults: string; children: string; infants: string; infantSeats: string; cabin: string; currency: string }
+async function resolvePlace( keyword: string ): Promise<Place | null> {
+  const text = keyword.trim();
+  if ( text.length < 2 ) return null;
+  try {
+    const response = await fetch( `${ API_BASE }/travel/places?keyword=${ encodeURIComponent( text ) }`, { headers: { 'X-Wecare-Client': 'flight-search' } } );
+    if ( !response.ok ) return null;
+    const body = await response.json();
+    const places: Place[] = body.places || [];
+    const exact = places.find( p => p.iataCode.toLowerCase() === text.toLowerCase() );
+    return exact || places[ 0 ] || null;
+  } catch { return null; }
+}
+
 export default function FlightSearch() {
   const [ trip, setTrip ] = useState<TripType>( 'return' );
   const [ legs, setLegs ] = useState<Leg[]>( [ blankLeg() ] );
@@ -182,63 +185,103 @@ export default function FlightSearch() {
   const [ infantSeats, setInfantSeats ] = useState( '0' );
   const [ cabin, setCabin ] = useState( 'ECONOMY' );
   const [ currency, setCurrency ] = useState( 'INR' );
-  const [ nonstop, setNonstop ] = useState( false );
   const [ sort, setSort ] = useState( 'price' );
+  const [ filters, setFilters ] = useState<FlightFilterState>( EMPTY_FILTERS );
   const [ state, setState ] = useState<'idle' | 'loading' | 'done' | 'error'>( 'idle' );
   const [ message, setMessage ] = useState( '' );
   const [ reply, setReply ] = useState<SearchReply | null>( null );
+  const [ ask, setAsk ] = useState( '' );
+  const [ asking, setAsking ] = useState( false );
+  const [ askNote, setAskNote ] = useState( '' );
   const abort = useRef<AbortController | null>( null );
   const min = today();
   const patchLeg = ( i: number, patch: Partial<Leg> ) => setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : leg ) );
   const chooseTrip = ( next: TripType ) => { setTrip( next ); setLegs( list => next === 'multi' ? ( list.length > 1 ? list : [ list[ 0 ], { ...blankLeg(), from: list[ 0 ]?.to ?? null } ] ) : [ list[ 0 ] ] ); };
+  const fail = ( text: string ) => { setState( 'error' ); setMessage( text ); };
 
-  const submit = async ( event: React.FormEvent ) => {
-    event.preventDefault();
-    const active = legs;
+  const runSearch = async ( snap: Snapshot ) => {
     const origins: string[] = []; const destinations: string[] = []; const dates: string[] = [];
-    for ( const leg of active ) {
-      if ( !leg.from || !leg.to || !leg.date ) { setState( 'error' ); setMessage( 'Choose a departure place, a destination and a date for every flight.' ); return; }
+    for ( const leg of snap.legs ) {
+      if ( !leg.from || !leg.to || !leg.date ) return fail( 'Choose a departure place, a destination and a date for every flight.' );
       origins.push( code( leg.from ) ); destinations.push( code( leg.to ) ); dates.push( leg.date );
     }
-    if ( trip === 'return' ) {
-      if ( !returnDate ) { setState( 'error' ); setMessage( 'Choose a return date.' ); return; }
-      origins.push( code( active[ 0 ].to! ) ); destinations.push( code( active[ 0 ].from! ) ); dates.push( returnDate );
+    if ( snap.trip === 'return' ) {
+      if ( !snap.returnDate ) return fail( 'Choose a return date.' );
+      origins.push( code( snap.legs[ 0 ].to! ) ); destinations.push( code( snap.legs[ 0 ].from! ) ); dates.push( snap.returnDate );
     }
-    if ( origins.some( ( o, i ) => o.replace( '+', '' ) === destinations[ i ].replace( '+', '' ) ) ) { setState( 'error' ); setMessage( 'Departure and destination must differ.' ); return; }
-    if ( dates.some( ( d, i ) => i > 0 && d < dates[ i - 1 ] ) ) { setState( 'error' ); setMessage( 'Dates must be in order.' ); return; }
-    if ( Number( adults ) + Number( children ) < 1 ) { setState( 'error' ); setMessage( 'Add at least one adult or child.' ); return; }
-    if ( Number( infants ) + Number( infantSeats ) > Number( adults ) ) { setState( 'error' ); setMessage( 'Each infant needs an adult.' ); return; }
-    if ( Number( adults ) + Number( children ) + Number( infantSeats ) > 9 ) { setState( 'error' ); setMessage( 'A search covers at most 9 seated travellers.' ); return; }
+    if ( origins.some( ( o, i ) => o.replace( '+', '' ) === destinations[ i ].replace( '+', '' ) ) ) return fail( 'Departure and destination must differ.' );
+    if ( dates.some( ( d, i ) => i > 0 && d < dates[ i - 1 ] ) ) return fail( 'Dates must be in order.' );
+    if ( Number( snap.adults ) + Number( snap.children ) < 1 ) return fail( 'Add at least one adult or child.' );
+    if ( Number( snap.infants ) + Number( snap.infantSeats ) > Number( snap.adults ) ) return fail( 'Each infant needs an adult.' );
+    if ( Number( snap.adults ) + Number( snap.children ) + Number( snap.infantSeats ) > 9 ) return fail( 'A search covers at most 9 seated travellers.' );
     const params = new URLSearchParams( {
       origins: origins.join( ',' ), destinations: destinations.join( ',' ), dates: dates.join( ',' ),
-      adults, children, infants, infants_with_seat: infantSeats, travel_class: cabin, currency, locale: 'en-IN', platform: 'web',
+      adults: snap.adults, children: snap.children, infants: snap.infants, infants_with_seat: snap.infantSeats,
+      travel_class: snap.cabin, currency: snap.currency, locale: 'en-IN', platform: 'web',
     } );
-    if ( nonstop ) params.set( 'nonstop', 'true' );
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
     setState( 'loading' ); setMessage( '' ); setReply( null );
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
-      if ( !response.ok ) { setState( 'error' ); setMessage( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' ); return; }
+      if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
       setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {} } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
-      setState( 'error' ); setMessage( 'Flight search is unavailable. Try again.' );
+      fail( 'Flight search is unavailable. Try again.' );
     }
+  };
+  const current = (): Snapshot => ( { trip, legs, returnDate, adults, children, infants, infantSeats, cabin, currency } );
+  const submit = ( event: React.FormEvent ) => { event.preventDefault(); setFilters( EMPTY_FILTERS ); void runSearch( current() ); };
+
+  const askSubmit = async ( event: React.FormEvent ) => {
+    event.preventDefault();
+    if ( !ask.trim() || asking ) return;
+    setAsking( true ); setAskNote( '' );
+    const parsed = parseFlightQuery( ask );
+    const resolved: Leg[] = [];
+    const unknown: string[] = [];
+    for ( const leg of parsed.legs ) {
+      const [ from, to ] = await Promise.all( [ leg.from ? resolvePlace( leg.from ) : Promise.resolve( null ), leg.to ? resolvePlace( leg.to ) : Promise.resolve( null ) ] );
+      if ( leg.from && !from ) unknown.push( leg.from );
+      if ( leg.to && !to ) unknown.push( leg.to );
+      resolved.push( { from, to, date: leg.date } );
+    }
+    setAsking( false );
+    const next: Snapshot = {
+      trip: parsed.trip, legs: resolved.length ? resolved : [ blankLeg() ], returnDate: parsed.returnDate,
+      adults: String( parsed.adults ?? adults ), children: String( parsed.children ?? children ), infants: String( parsed.infants ?? infants ),
+      infantSeats, cabin: parsed.cabin ?? cabin, currency: parsed.currency && CURRENCIES.some( c => c.value === parsed.currency ) ? parsed.currency : currency,
+    };
+    setTrip( next.trip ); setLegs( next.legs ); setReturnDate( next.returnDate ); setAdults( next.adults ); setChildren( next.children );
+    setInfants( next.infants ); setCabin( next.cabin ); setCurrency( next.currency );
+    setFilters( parsed.nonstop ? { ...EMPTY_FILTERS, stops: [ 0 ] } : EMPTY_FILTERS );
+    const gaps = [ ...unknown.map( u => `“${ u }” not found` ), ...parsed.missing ];
+    if ( gaps.length ) { setAskNote( `Filled in what I could. Still needed: ${ gaps.join( ', ' ) }.` ); return; }
+    setAskNote( '' );
+    void runSearch( next );
   };
   useEffect( () => () => abort.current?.abort(), [] );
 
+  const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
   const offers = useMemo( () => {
-    const list = ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined );
-    const keyed = nonstop ? list.filter( o => ( o.bounds || [] ).every( b => stops( b ) === 0 ) ) : list;
     const by = sort === 'duration' ? ( o: Offer ) => totalMinutes( o ) : sort === 'departure' ? ( o: Offer ) => Date.parse( ( ( o.bounds || [] )[ 0 ]?.flights?.[ 0 ]?.departs_at || '' ).slice( 0, 16 ) + 'Z' ) || Infinity : total;
-    return [ ...keyed ].sort( ( a, b ) => by( a ) - by( b ) );
-  }, [ reply, sort, nonstop ] );
+    return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
+  }, [ priced, sort, filters ] );
 
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
       <h2 id="flight-search-title">Search flights</h2>
+      <form className="flight-ask" role="search" aria-label="Describe your trip" onSubmit={ askSubmit } data-public-task-frame-exempt="Read-only fare search; the sentence only fills the form below.">
+        <div data-public-search-field="standard" className="flight-ask-field">
+          <PublicSearchLabel>Describe your trip</PublicSearchLabel>
+          <input type="search" aria-label="Describe your trip" autoComplete="off" maxLength={ 200 } placeholder="e.g. Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults, business" value={ ask } onChange={ event => setAsk( event.currentTarget.value ) } />
+          <PublicSearchAccessories query={ ask } onClear={ () => { setAsk( '' ); setAskNote( '' ); } } onTranscript={ text => setAsk( text.slice( 0, 200 ) ) } ariaLabel="Describe your trip by voice" />
+        </div>
+        <Button type="submit" variant="primary" size="md" disabled={ asking || state === 'loading' || !ask.trim() }>{ asking ? 'Reading…' : 'Find flights' }</Button>
+        { askNote && <p className="flight-ask-note" role="status">{ askNote }</p> }
+      </form>
       <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
         <fieldset className="flight-trips">
           <legend className="flight-sr">Trip type</legend>
@@ -262,36 +305,47 @@ export default function FlightSearch() {
           <Select label="Cabin" options={ CABINS } value={ cabin } onChange={ setCabin } />
           <Select label="Currency" options={ CURRENCIES } value={ currency } onChange={ setCurrency } />
         </div>
-        <label className="flight-check"><Checkbox checked={ nonstop } onChange={ event => setNonstop( event.currentTarget.checked ) } /> Non-stop only</label>
         <Button type="submit" variant="primary" size="md" disabled={ state === 'loading' }>{ state === 'loading' ? 'Searching…' : 'Search flights' }</Button>
       </form>
       <div role="status" aria-live="polite" className="flight-status">
         { state === 'loading' && <p>Comparing fares across airlines…</p> }
         { state === 'error' && <p role="alert">{ message }</p> }
-        { state === 'done' && offers.length === 0 && <p>No flights found for this search. Try other dates or airports.</p> }
-        { state === 'done' && offers.length > 0 && <p>{ offers.length } flight offers</p> }
+        { state === 'done' && priced.length === 0 && <p>No flights found for this search. Try other dates or airports.</p> }
+        { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers</p> }
       </div>
-      { state === 'done' && offers.length > 0 && <>
-        <div className="flight-sort"><Select label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } /></div>
-        <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } /> ) }</ul>
-        <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.</p>
-      </> }
+      { state === 'done' && priced.length > 0 && <div className="flight-body">
+        <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ setFilters } resultCount={ offers.length } />
+        <div className="flight-main">
+          <div className="flight-sort"><Select label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } /></div>
+          { offers.length
+            ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } /> ) }</ul>
+            : <p className="flight-empty">No flights match these filters.</p> }
+          <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.</p>
+        </div>
+      </div> }
       <style jsx>{`
-        .flight-search{display:grid;gap:16px;margin-block:32px}
+        .flight-search{display:grid;gap:16px;margin-block:32px;min-width:0}
         .flight-search h2{margin:0}
-        form{display:grid;gap:16px}
+        form{display:grid;gap:16px;min-width:0}
+        .flight-ask{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+        .flight-ask-note{grid-column:1/-1;margin:0;font-size:var(--public-meta-size,14px)}
+        .flight-search :global(.flight-ask-field){min-width:0}
+        .flight-search :global(.flight-ask-field > input::-webkit-search-cancel-button){display:none;-webkit-appearance:none}
         .flight-trips{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;border:0}
         .flight-trip{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
         .flight-search :global(.flight-place input::-webkit-search-cancel-button),.flight-search :global(.flight-place input::-webkit-search-decoration){display:none;-webkit-appearance:none}
         .flight-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
-        .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
-        .flight-check{display:flex;align-items:center;gap:8px;min-height:44px}
+        .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
+        .flight-body{display:grid;gap:24px;min-width:0}
+        .flight-main{display:grid;gap:12px;min-width:0;align-content:start}
         .flight-sort{max-width:260px}
         .flight-results{display:grid;gap:12px;margin:0;padding:0}
-        .flight-fine{margin:0;font-size:var(--public-meta-size,14px)}
-        
+        .flight-empty,.flight-fine{margin:0}
+        .flight-fine{font-size:var(--public-meta-size,14px)}
+        @media(min-width:900px){.flight-body{grid-template-columns:280px minmax(0,1fr);align-items:start}}
+        @media(max-width:560px){.flight-ask{grid-template-columns:minmax(0,1fr)}}
       `}</style>
     </section>
   );
