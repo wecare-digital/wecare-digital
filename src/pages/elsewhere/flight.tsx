@@ -10,7 +10,8 @@ const FlightPage: React.FC = () => (
     mobileFoundation
     product={ child.product }
     canonicalPath={ child.path }
-    belowCta={ <><FlightSearch /><ProductBuyBox slug={ child.product.slug } /></> }
+    afterHero={ <FlightSearch /> }
+    belowCta={ <ProductBuyBox slug={ child.product.slug } /> }
     crumbs={ breadcrumbTrail( '/elsewhere/flight' ) }
   />
 );
