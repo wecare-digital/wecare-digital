@@ -82,8 +82,32 @@ jobs:
               'qa only'*|'qa-only'*|'[qa only]'*|'[qa-only]'*|qa/*) echo "#$number: QA-only PR; skipped"; continue ;;
             esac
             # Required check must have succeeded on the exact current head.
-            conclusion="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
-              --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.completed_at) | last | .conclusion // \"\"")"
+            check="$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
+              --jq "[.check_runs[] | select(.name == env.REQUIRED_CHECK)] | sort_by(.id) | last // {}")"
+            conclusion="$(jq -r '.conclusion // ""' <<<"$check")"
+            if [ "$conclusion" = failure ] \
+              && ! jq -e '[.labels[].name | ascii_downcase] | index("do-not-merge")' <<<"$pr" >/dev/null; then
+              # CI fails with "base moved" when the base advanced after the run was queued.
+              # A failed run cannot be re-run in place (it reuses the stale merge commit), so
+              # reopen the PR: CI runs on `reopened` against a fresh merge with the current base.
+              # The exact-merge check in ci.yml is not loosened. A repeat only happens if the base moves again.
+              check_id="$(jq -r '.id // empty' <<<"$check")"
+              if [ -n "$check_id" ] && [ "$(gh api "repos/$repo/check-runs/$check_id/annotations?per_page=50" \
+                --jq '[.[] | select(.message | startswith("base moved:"))] | length')" != 0 ]; then
+                # At most 3 reopens per head SHA, counted by marker comments, so a busy base cannot cycle forever.
+                marker="<!-- ci-base-moved-reopen:$head -->"
+                tries="$(gh api --paginate "repos/$repo/issues/$number/comments?per_page=100" \
+                  --jq "[.[] | select(.body | contains(\"$marker\"))] | length" | jq -s 'add // 0')"
+                if [ "${tries:-0}" -ge 3 ]; then
+                  echo "::warning::#$number: CI failed with 'base moved' $tries times on $head; not reopening again."; continue
+                fi
+                gh pr comment "$number" --repo "$repo" --body "$marker CI failed because the base moved; reopening to re-run on the current base." || true
+                echo "::notice::#$number: CI failed with 'base moved'; reopening to re-trigger CI on the current base."
+                gh pr close "$number" --repo "$repo" && gh pr reopen "$number" --repo "$repo" \
+                  || echo "::warning::#$number could not be re-triggered"
+                continue
+              fi
+            fi
             if [ "$conclusion" != success ]; then
               echo "#$number: required check is '${conclusion:-not finished}'; waiting"; continue
             fi
@@ -296,8 +320,8 @@ jobs:
           jq -r '.[]' "$RUNNER_TEMP/files.json" | xargs -d '\n' git add --
           test -z "$(git diff --name-only --diff-filter=U)"
           git -c core.hooksPath=/dev/null commit --no-verify -m "Merge wecare.digital into $BRANCH (agent conflict repair for #$NUMBER)"
-          test "$(git rev-parse HEAD^1)" = "$HEAD_SHA"
-          test "$(git rev-parse HEAD^2)" = "$BASE"
+          test "$(git rev-parse HEAD^1)" = "$HEAD_SHA" || { echo "::error::Repair merge parent 1 is not the planned PR head $HEAD_SHA."; exit 1; }
+          test "$(git rev-parse HEAD^2)" = "$BASE" || { echo "::error::Repair merge parent 2 is not the planned base $BASE (base moved); the next run re-plans."; exit 1; }
           live="$(gh pr view "$NUMBER" --repo "$REPO" --json headRefOid,state --jq 'select(.state == "OPEN") | .headRefOid')"
           test "$live" = "$HEAD_SHA" || { echo "::warning::#$NUMBER moved or closed since planning; not pushing."; exit 0; }
           # Plain push: rejected if anyone pushed to the branch meanwhile.

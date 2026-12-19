@@ -189,7 +189,10 @@ def changes(base: str) -> list[str]:
         ["git", "rev-parse", "HEAD^1"], cwd=ROOT, text=True
     ).strip()
     if parent != base:
-        raise ValueError("PR validation requires the verified synthetic merge commit")
+        raise ValueError(
+            f"base moved: merge commit parent {parent[:12]} is not the expected base {base[:12]}; "
+            "PR validation requires the verified synthetic merge commit, so CI must re-run on the current base"
+        )
     # Include both sides of renames, deletions, and type changes.
     output = subprocess.check_output(
         ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
