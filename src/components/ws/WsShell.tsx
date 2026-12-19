@@ -321,11 +321,19 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         } ) }
       </nav>
 
+      {/* SupportWidget is a sibling of the shell. Share the rail height only while WS is mounted. */}
+      <style jsx global>{`
+        @media (max-width:767.98px){
+          body{ --ws-bottomnav-h:76px; }
+          body .wc-langbar[role="complementary"]{
+            bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px) + 12px);
+          }
+        }
+      `}</style>
       <style jsx>{`
         .ws-shell{
           --ws-sidebar-w:274px;
           --ws-sidebar-mini-w:80px;
-          --ws-bottomnav-h:76px;
           min-height:100vh;
           min-height:100dvh;
           min-width:0;
@@ -349,7 +357,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           margin-bottom:14px;
           border:0;
         }
-        .ws-brand-side{
+        :global(a.ws-brand-side){
           display:inline-flex;
           align-items:center;
           flex:1 1 auto;
@@ -361,7 +369,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           text-decoration:none;
           -webkit-tap-highlight-color:transparent;
         }
-        .ws-brand-side:focus-visible{
+        :global(a.ws-brand-side):focus-visible{
           outline:2px solid var(--public-brand-green,#1a1a1a);
           outline-offset:-2px;
           border-radius:10px;
@@ -427,7 +435,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           min-width:0;
           min-height:100vh;
           min-height:100dvh;
-          padding-bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px));
+          /* Leave room to scroll the last control above the floating pill. */
+          padding-bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px) + 52px);
           background:var(--surface,#fff);
           overflow-x:hidden;
           overflow-x:clip;
@@ -465,7 +474,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           border-top:2px solid var(--public-brand-lime,#d1f470);
           box-sizing:border-box;
         }
-        .ws-bottom-link{
+        :global(a.ws-bottom-link){
           position:relative;
           flex:1 0 44px;
           display:flex;
@@ -481,11 +490,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           -webkit-tap-highlight-color:transparent;
           transition:background-color .16s ease,color .16s ease;
         }
-        .ws-bottom-link.active{
+        :global(a.ws-bottom-link.active){
           color:var(--accent,#1a1a1a);
           background:var(--lime-tint,rgba(209,244,112,.22));
         }
-        .ws-bottom-link.active::before{
+        :global(a.ws-bottom-link.active)::before{
           content:'';
           position:absolute;
           top:0;
@@ -509,7 +518,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           line-height:1.2;
           letter-spacing:normal;
         }
-        .ws-bottom-link:focus-visible{
+        :global(a.ws-bottom-link):focus-visible{
           outline:2px solid var(--accent,#1a1a1a);
           outline-offset:-3px;
           border-radius:7px;
@@ -563,7 +572,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             overflow-x:hidden;
             scrollbar-width:thin;
           }
-          .ws-nav-link{
+          :global(a.ws-nav-link){
             position:relative;
             display:flex;
             align-items:center;
@@ -582,18 +591,18 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             white-space:nowrap;
             transition:background-color .16s ease,color .16s ease;
           }
-          .ws-nav-link[data-public-search-result-row]{white-space:normal;overflow-wrap:anywhere}
-          .ws-nav-link[data-public-search-result-row]::before{display:none}
-          .ws-nav-link:hover{
+          :global(a.ws-nav-link[data-public-search-result-row]){white-space:normal;overflow-wrap:anywhere}
+          :global(a.ws-nav-link[data-public-search-result-row])::before{display:none}
+          :global(a.ws-nav-link):hover{
             background:var(--public-lime-tint,rgba(209,244,112,.22));
             color:var(--public-brand-green,#1a1a1a);
           }
-          .ws-nav-link.active{
+          :global(a.ws-nav-link.active){
             background:var(--public-lime-tint,rgba(209,244,112,.22));
             color:var(--public-brand-green,#1a1a1a);
             font-weight:700;
           }
-          .ws-nav-link.active::before{
+          :global(a.ws-nav-link.active)::before{
             content:'';
             position:absolute;
             inset-inline-start:0;
@@ -614,13 +623,13 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             color:var(--text-muted,#6b7280);
             transition:background-color .16s ease,color .16s ease;
           }
-          .ws-nav-link:is(:hover,.active) .ws-nav-icon{
+          :global(a.ws-nav-link):is(:hover,.active) .ws-nav-icon{
             color:var(--public-brand-green,#1a1a1a);
           }
-          .ws-nav-link.active .ws-nav-icon{
+          :global(a.ws-nav-link.active) .ws-nav-icon{
             background:var(--public-brand-lime,#d1f470);
           }
-          .ws-nav-link:focus-visible{
+          :global(a.ws-nav-link):focus-visible{
             outline:2px solid var(--public-brand-green,#1a1a1a);
             outline-offset:2px;
           }
@@ -744,7 +753,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             margin-bottom:12px;
             border:0;
           }
-          .ws-shell[data-ws-collapsed='true'] .ws-brand-side{
+          .ws-shell[data-ws-collapsed='true'] :global(a.ws-brand-side){
             justify-content:center;
             width:44px;
             max-width:44px;
@@ -775,14 +784,14 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           }
           /* Single clean icon tile: remove the old double highlight where
              both the full link and the icon were tinted in the narrow rail. */
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link){
             justify-content:center;
             width:100%;
             min-width:0;
             padding:6px 2px;
             background:transparent;
           }
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active::before{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link.active)::before{
             display:none;
           }
           .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-icon{
@@ -791,14 +800,14 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             flex-basis:44px;
             border-radius:13px;
           }
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active .ws-nav-icon{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link.active) .ws-nav-icon{
             background:var(--public-brand-lime,#d1f470);
             color:var(--public-brand-green,#1a1a1a);
           }
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link:hover .ws-nav-icon{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link):hover .ws-nav-icon{
             background:var(--public-lime-tint,rgba(209,244,112,.22));
           }
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active:hover .ws-nav-icon{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link.active):hover .ws-nav-icon{
             background:var(--public-brand-lime,#d1f470);
           }
           .ws-shell[data-ws-collapsed='true'] .ws-sidebar-foot{
@@ -828,7 +837,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
           .ws-bottom-icon svg{width:20px;height:20px}
         }
         @media(prefers-reduced-motion:reduce){
-          .ws-shell,.ws-nav-link,.ws-nav-icon,.ws-bottom-link,.ws-signout,.ws-sidebar-toggle{
+          .ws-shell,:global(a.ws-nav-link),.ws-nav-icon,:global(a.ws-bottom-link),.ws-signout,.ws-sidebar-toggle{
             transition:none
           } :global([data-wcs="components-ws-wsshell"].ws-signout), :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle){
             transition:none
@@ -836,13 +845,13 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         }
         @media(forced-colors:active){
           .ws-sidebar,.ws-bottomnav{border-color:CanvasText}
-          .ws-nav-link.active,.ws-bottom-link.active{background:Highlight;color:HighlightText}
+          :global(a.ws-nav-link.active),:global(a.ws-bottom-link.active){background:Highlight;color:HighlightText}
           /* In the icon-only rail the parent active background is intentionally
              transparent. Put the selected state ON the 44px icon tile using
              system colors, including hover, so Windows High Contrast retains
              a clearly visible selection without changing normal lime styling. */
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active .ws-nav-icon,
-          .ws-shell.ws-notion[data-ws-collapsed='true'] .ws-nav-link.active:hover .ws-nav-icon{
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link.active) .ws-nav-icon,
+          .ws-shell.ws-notion[data-ws-collapsed='true'] :global(a.ws-nav-link.active):hover .ws-nav-icon{
             background:Highlight;
             color:HighlightText;
             outline:1px solid HighlightText;

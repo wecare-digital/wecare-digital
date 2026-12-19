@@ -66,6 +66,8 @@ const bypass=readFileSync('src/hooks/useMainContentShortcut.ts','utf8');
 assert.ok(has(bypass, "aria-keyshortcuts', 'Alt+Shift+M'")&&has(bypass, "event.code !== 'KeyM'")&&has(bypass, 'main.focus( { preventScroll: true } )')&&has(bypass, "removeEventListener( 'keydown', focusMain )"),'Retain accessible main focus and clean up the keyboard listener');
 assert.ok(has(ws, "aria-current={ isActive ? 'page' : undefined }"));
 assert.ok(has(ws, '--ws-bottomnav-h:76px'),'Compact rail reserves enough vertical space');
+assert.match(ws, /@media\s*\(max-width:767\.98px\)\s*\{\s*body\s*\{\s*--ws-bottomnav-h:76px;\s*\}\s*body \.wc-langbar\[role="complementary"\]\s*\{\s*bottom:calc\(var\(--ws-bottomnav-h\) \+ env\(safe-area-inset-bottom,0px\) \+ 12px\);/, 'Keep the widget above the mobile rail including the safe area');
+assert.ok(has(ws, 'padding-bottom:calc(var(--ws-bottomnav-h) + env(safe-area-inset-bottom,0px) + 52px);'), 'Keep the last action scrollable above the pill');
 const css=readFileSync('src/styles/workspace-shell.css','utf8');
 assert.ok(has(css, '.workspace-shell .workspace-main .ps-tab{min-height:44px!important;min-width:44px!important}'));
 console.log('Workspace navigation: keyboard, rendered tab semantics, unique IDs, embedded state, links and access-boundary contracts passed.');
@@ -86,3 +88,6 @@ assert.ok(renewal.includes('fetchAuthSession({forceRefresh:true})'));
 assert.ok(renewal.includes('window.clearInterval(timer)'));
 assert.ok(renewal.includes("document.visibilityState !== 'visible'"));
 assert.ok(!/localStorage\.(setItem|getItem)|\bsignOut\s*\(/.test(renewal));
+for (const link of ['ws-brand-side','ws-nav-link','ws-bottom-link']) {
+  assert.ok(ws.includes(':global(a.' + link + '){'), link + ' styles must reach the anchor rendered by Next Link');
+}
