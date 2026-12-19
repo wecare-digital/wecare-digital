@@ -41,7 +41,9 @@ ALLOWED_ORIGINS = ["https://wecare.digital"]
 TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"]
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
-ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "OPTIONS /travel/{proxy+}"]
+ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "POST /travel/click",
+              "GET /travel/nearest-airports", "OPTIONS /travel/{proxy+}"]
+LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
 DRY_RUN = "--dry-run" in sys.argv
 
@@ -117,6 +119,7 @@ def deploy_lambda(zip_bytes: bytes) -> None:
         "TRAVEL_DAILY_CAP_ENFORCE": "true",
         "TRAVEL_IP_PER_MINUTE": "10",
         "TRAVEL_TRUSTED_PROXY_CIDRS": ",".join(TRUSTED_PROXY_PEERS),
+        "TRAVEL_LANDING_PAGE": LANDING_PAGE,
     }
     common = dict(Role=ROLE_ARN, Handler="handler.handler", Runtime="python3.15", Timeout=29,
                   MemorySize=256, Environment={"Variables": env})

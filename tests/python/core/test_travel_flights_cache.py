@@ -69,6 +69,7 @@ def test_flights_hit_skips_upstream_and_daily_cap_but_counts_burst(tf, monkeypat
     assert calls["upstream"] == 1
     assert [b for b in calls["bumps"] if ":ipmin:" not in b] == daily_after_first
     assert sum(":ipmin:" in b for b in calls["bumps"]) == 2
+    first.pop("tflId"), second.pop("tflId")
     assert first == second and first["fetchedAt"].endswith("Z")
 
 

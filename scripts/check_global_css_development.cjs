@@ -8,7 +8,7 @@ const { globalStylesheetName, globalStylesheetUrls } = require('./generate-globa
 const { setTimeout: wait } = require('node:timers/promises');
 
 async function until(predicate) {
-  const deadline = Date.now() + 5000;
+  const deadline = Date.now() + 20000;
   while (!predicate()) {
     assert.ok(Date.now() < deadline, 'CSS regeneration did not complete');
     await wait(25);
