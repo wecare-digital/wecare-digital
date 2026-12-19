@@ -183,6 +183,28 @@ class VerifyTest(unittest.TestCase):
         self.assertTrue(any("evil.sh" in p for p in r.verify(["a.txt"])))
 
 
+    def test_setext_underline_in_resolved_markdown_passes(self):
+        open("a.txt", "w").write("Title\n=======\n\nbody\n")
+        self.assertEqual(r.verify(["a.txt"]), [])
+
+    def test_leftover_markers_still_fail(self):
+        for text in ("<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> main\n", "a\n<<<<<<< HEAD\nx\n", "x\n>>>>>>> main\n"):
+            open("a.txt", "w").write(text)
+            self.assertTrue(any("conflict markers" in p for p in r.verify(["a.txt"])), text)
+
+
+class GuardSelfProtectTest(unittest.TestCase):
+    def test_guard_files_escalate(self):
+        for f in ("scripts/auto_merge_repair.py", "scripts/test_auto_merge_repair.py"):
+            self.assertTrue(r.ESCALATE.search(f), f)
+
+    def test_merge_policy_regex_lists_guard_files(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        self.assertIn("auto_merge_repair\\.py", text)
+        self.assertIn("test_auto_merge_repair\\.py", text)
+
+
 class UnicodePathTest(unittest.TestCase):
     """git quotes non-ASCII paths in plain --name-only output; the guard must see the real names."""
     def test_non_ascii_and_spaced_conflict_paths_are_real_names(self):

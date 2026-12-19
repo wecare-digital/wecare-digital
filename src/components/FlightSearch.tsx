@@ -10,6 +10,7 @@ import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
+import PlanTripCard from './flight/PlanTripCard';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -20,14 +21,21 @@ const CABINS: SelectOption[] = [
 ];
 const CURRENCIES: SelectOption[] = [ 'INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD', 'JPY', 'THB' ]
   .map( code => ( { value: code, label: code } ) );
-const SORTS: SelectOption[] = [
-  { value: 'price', label: 'Cheapest' }, { value: 'duration', label: 'Shortest' }, { value: 'departure', label: 'Earliest departure' },
+const SORTS: { key: string; label: string }[] = [
+  { key: 'price', label: 'Cheapest' }, { key: 'duration', label: 'Fastest' }, { key: 'departure', label: 'Earliest' },
 ];
+const PAGE_SIZE = 30;
 const TRIPS: { key: TripType; label: string }[] = [
   { key: 'return', label: 'Return' }, { key: 'oneway', label: 'One way' }, { key: 'multi', label: 'Multi-city' },
 ];
 const blankLeg = (): Leg => ( { from: null, to: null, date: '' } );
 const today = () => { const d = new Date(); return new Date( d.getTime() - d.getTimezoneOffset() * 60000 ).toISOString().slice( 0, 10 ); };
+/** Airlines sell about 330 days ahead; later dates only come back as booking-window errors. */
+const BOOKING_WINDOW_DAYS = 330;
+const addDays = ( ymd: string, days: number ) => {
+  const [ y, m, d ] = ymd.split( '-' ).map( Number );
+  return new Date( Date.UTC( y, m - 1, d + days ) ).toISOString().slice( 0, 10 );
+};
 const placeLabel = ( p: Place ) => `${ p.name.toLowerCase().replace( /\b\w/g, c => c.toUpperCase() ) } (${ p.iataCode })`;
 const code = ( p: Place ) => p.iataCode + ( p.subType === 'AIRPORT' ? '+' : '' );
 /** Times are airport-local as returned; read them from the string and never through Date. */
@@ -40,7 +48,7 @@ const dayOf = ( iso?: string ) => {
 /** "HH:MM" in the user's own timezone for a UTC ISO fetch time. Only the fetch time goes through Date; airport times never do. */
 const fetchedClock = ( iso?: string ) => {
   const ms = Date.parse( iso || '' );
-  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false } );
+  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false } );
 };
 const minutes = ( hhmm?: string ) => { const [ h, m ] = ( hhmm || '' ).split( ':' ).map( Number ); return Number.isFinite( h ) && Number.isFinite( m ) ? h * 60 + m : 0; };
 const spell = ( hhmm?: string ) => { const t = minutes( hhmm ); return t ? `${ Math.floor( t / 60 ) }h ${ String( t % 60 ).padStart( 2, '0' ) }m` : ''; };
@@ -209,6 +217,7 @@ export default function FlightSearch() {
   const [ currency, setCurrency ] = useState( 'INR' );
   const [ sort, setSort ] = useState( 'price' );
   const [ filters, setFilters ] = useState<FlightFilterState>( EMPTY_FILTERS );
+  const [ visible, setVisible ] = useState( PAGE_SIZE );
   const [ state, setState ] = useState<'idle' | 'loading' | 'done' | 'error'>( 'idle' );
   const [ message, setMessage ] = useState( '' );
   const [ reply, setReply ] = useState<SearchReply | null>( null );
@@ -222,7 +231,13 @@ export default function FlightSearch() {
   const [ locateIssue, setLocateIssue ] = useState<LocateIssue | null>( null );
   const locateSeq = useRef( 0 );
   const min = today();
-  const patchLeg = ( i: number, patch: Partial<Leg> ) => setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : leg ) );
+  const max = addDays( min, BOOKING_WINDOW_DAYS );
+  /** A date change clears any later date that would now fall before it, so the dates never run backwards. */
+  const patchLeg = ( i: number, patch: Partial<Leg> ) => {
+    const moved = patch.date;
+    setLegs( list => list.map( ( leg, n ) => n === i ? { ...leg, ...patch } : moved && n > i && leg.date && leg.date < moved ? { ...leg, date: '' } : leg ) );
+    if ( moved && i === 0 && returnDate && returnDate < moved ) setReturnDate( '' );
+  };
   const chooseTrip = ( next: TripType ) => { setTrip( next ); setLegs( list => next === 'multi' ? ( list.length > 1 ? list : [ list[ 0 ], { ...blankLeg(), from: list[ 0 ]?.to ?? null } ] ) : [ list[ 0 ] ] ); };
   const useMyLocation = () => {
     const mine = ++locateSeq.current;
@@ -264,9 +279,12 @@ export default function FlightSearch() {
       adults: snap.adults, children: snap.children, infants: snap.infants, infants_with_seat: snap.infantSeats,
       travel_class: snap.cabin, currency: snap.currency, locale: 'en-IN', platform: 'web',
     } );
+    /** One id per search so the backend can tie a later airline click back to it. Not derived from the visitor. */
+    const searchId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '';
+    if ( searchId ) params.set( 'tfl_id', searchId );
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
-    setState( 'loading' ); setMessage( '' ); setReply( null );
+    setState( 'loading' ); setMessage( '' ); setReply( null ); setVisible( PAGE_SIZE );
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
@@ -281,8 +299,9 @@ export default function FlightSearch() {
         if ( response.status === 503 && body.error === 'cap_unavailable' ) return fail( 'Flight search is paused for a moment. Try again shortly.' );
         return fail( response.status === 400 && body.error ? String( body.error ) : 'Search failed. Flight search is unavailable, try again.' );
       }
-      const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
-      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
+      const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
+      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Search failed. Check your connection and try again.' );
@@ -323,6 +342,7 @@ export default function FlightSearch() {
   const priced = useMemo( () => ( reply?.results || [] ).filter( o => o.bounds?.length && o.fare?.itinerary_price?.total_fare !== undefined ), [ reply ] );
   const merchants = useMemo( () => summarizeMerchantErrors( reply?.errors, reply?.airlines ), [ reply ] );
   const showNotes = merchants.notes.length > 0 && !( priced.length === 0 && ( merchants.allBusy || merchants.allWindow ) );
+  const cheapest = useMemo( () => { const best = [ ...priced ].sort( ( a, b ) => total( a ) - total( b ) )[ 0 ]; return best ? money( total( best ), best.fare?.currency ) : ''; }, [ priced ] );
   const offers = useMemo( () => {
     const by = sort === 'duration' ? ( o: Offer ) => totalMinutes( o ) : sort === 'departure' ? ( o: Offer ) => Date.parse( ( ( o.bounds || [] )[ 0 ]?.flights?.[ 0 ]?.departs_at || '' ).slice( 0, 16 ) + 'Z' ) || Infinity : total;
     return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
@@ -361,8 +381,8 @@ export default function FlightSearch() {
           <div className="flight-leg" key={ i }>
             <PlaceField label={ trip === 'multi' ? `From (flight ${ i + 1 })` : 'From' } value={ leg.from } onPick={ place => patchLeg( i, { from: place } ) } />
             <PlaceField label={ trip === 'multi' ? `To (flight ${ i + 1 })` : 'To' } value={ leg.to } onPick={ place => patchLeg( i, { to: place } ) } />
-            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } required onChange={ value => patchLeg( i, { date: value } ) } />
-            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } required onChange={ setReturnDate } /> }
+            <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } max={ max } required onChange={ value => patchLeg( i, { date: value } ) } />
+            { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } max={ max } required onChange={ setReturnDate } /> }
             { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) }>Remove flight { i + 1 }</Button> }
           </div>
         ) ) }
@@ -381,17 +401,21 @@ export default function FlightSearch() {
         { state === 'loading' && <p>Comparing fares across airlines…</p> }
         { state === 'error' && <p role="alert">{ message }</p> }
         { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
-        { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers{ reply?.counts && reply.counts.total > reply.counts.shown ? ` · showing the cheapest ${ reply.counts.shown } of ${ reply.counts.total } found` : '' }</p> }
+        { state === 'done' && priced.length > 0 && <p>Showing { Math.min( visible, offers.length ) } of { offers.length } flight offers{ cheapest ? ` · cheapest ${ cheapest }` : '' }{ reply?.counts && reply.counts.total > reply.counts.shown ? ` · ${ reply.counts.shown } cheapest of ${ reply.counts.total } found` : '' }</p> }
         { state === 'done' && showNotes && <ul className="flight-notes">{ merchants.notes.map( note => <li key={ note.issue }>{ note.text }</li> ) }</ul> }
       </div>
       { state === 'done' && priced.length > 0 && <div className="flight-body">
-        <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ setFilters } resultCount={ offers.length } />
+        <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ next => { setFilters( next ); setVisible( PAGE_SIZE ); } } resultCount={ offers.length } />
         <div className="flight-main">
-          <div className="flight-sort"><Select label="Sort by" options={ SORTS } value={ sort } onChange={ setSort } /></div>
+          <div className="flight-sort" role="group" aria-label="Sort flights by">
+            { SORTS.map( option => <Button key={ option.key } type="button" variant={ sort === option.key ? 'primary' : 'secondary' } size="sm" glyph={ false } aria-pressed={ sort === option.key } onClick={ () => { setSort( option.key ); setVisible( PAGE_SIZE ); } }>{ option.label }</Button> ) }
+          </div>
           { offers.length
-            ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
+            ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
+          { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <PlanTripCard />
         </div>
       </div> }
       <style jsx>{`
@@ -415,7 +439,8 @@ export default function FlightSearch() {
         .flight-notes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--public-meta-size,14px)}
         .flight-body{display:grid;gap:24px;min-width:0}
         .flight-main{display:grid;gap:12px;min-width:0;align-content:start}
-        .flight-sort{max-width:260px}
+        .flight-sort{display:flex;flex-wrap:wrap;gap:8px}
+        .flight-more{display:flex}
         .flight-results{display:grid;gap:12px;margin:0;padding:0}
         .flight-empty,.flight-fine{margin:0}
         .flight-fine{font-size:var(--public-meta-size,14px)}

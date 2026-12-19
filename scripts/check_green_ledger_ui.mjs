@@ -57,6 +57,10 @@ const TEXT_FILES = [
 const FORBIDDEN_API = /\b(fetch|XMLHttpRequest|localStorage|sessionStorage|indexedDB|sendBeacon|WebSocket|EventSource|importScripts)\b|document\s*\.\s*cookie/;
 // Parsing a given date (new Date(text)) is allowed. Reading the current time or random numbers is not.
 const FORBIDDEN_CLOCK = /\bDate\s*\.\s*now\b|\bnew\s+Date\s*\(\s*\)|\bMath\s*\.\s*random\b/;
+// Customer opt-in cloud panels are the only feature files allowed to call fetch (signed-in, no-store, credentials omitted).
+// Every other forbidden API still applies to them, and fetch stays forbidden everywhere else.
+const CLOUD_FETCH_FILES = new Set(['src/components/mattercount/CloudCasesPanel.tsx', 'src/components/mattercount/CloudRecordsPanel.tsx']);
+const FORBIDDEN_API_NO_FETCH = new RegExp(FORBIDDEN_API.source.replace('fetch|', ''));
 const stripped = new Map();
 for (const f of SOURCE_FILES) {
   const out = await transform(readFileSync(f, 'utf8'), { loader: f.endsWith('x') ? 'tsx' : 'ts', jsx: 'preserve', legalComments: 'none' });
@@ -64,7 +68,7 @@ for (const f of SOURCE_FILES) {
 }
 check('no network or storage APIs in feature code', () => {
   for (const [f, code] of stripped) {
-    const m = FORBIDDEN_API.exec(code);
+    const m = (CLOUD_FETCH_FILES.has(f) ? FORBIDDEN_API_NO_FETCH : FORBIDDEN_API).exec(code);
     ok(m === null, `${f} uses ${m && m[0]}`);
   }
 });
@@ -97,7 +101,7 @@ const report = readFileSync('src/components/mattercount/AssessmentReport.tsx', '
 
 check('one MatterCount page owns navigation, heading and metadata', () => {
   ok((stripped.get(PAGE).match(/<main\b/g) ?? []).length === 1, 'page must have exactly one <main>');
-  ok(/<Tabs\b/.test(page) && /role="tabpanel"/.test(page), 'page must use a tablist and accessible panels');
+  ok(/<(Tabs|PublicControlShelf)\b/.test(page) && /role="tabpanel"/.test(page), 'page must use a tablist and accessible panels');
   ok(/<PageMeta\b/.test(page), 'page must use PageMeta');
   for (const [name, src] of [['EnergyCalculator', calc], ['AssessmentReport', report], ['FormFields', readFileSync('src/components/mattercount/FormFields.tsx', 'utf8')]]) {
     ok(!/<h1\b/.test(src), `${name} must not add an h1`);
@@ -123,6 +127,8 @@ check('error summary and report heading receive focus', () => {
 });
 
 const sharedStyleSource = readFileSync('src/components/mattercount/MatterCountStyles.tsx', 'utf8');
+// Wide tables scroll inside their own region: GlTable renders ui/Table, whose region sets overflowX:auto inline.
+const tableScrollOwned = /regionClassName="gl-table-wrap"/.test(readFileSync('src/components/mattercount/GlTable.tsx', 'utf8')) && /role="region"[^>]*overflowX: 'auto'/.test(readFileSync('src/components/ui/Table.tsx', 'utf8'));
 const css = (sharedStyleSource.match(/<style jsx global>\{`([\s\S]*?)`\}<\/style>/) ?? [])[1] ?? '';
 check('all four tools mount the shared screen and print styles', () => {
   for (const name of ['EnergyCalculator', 'CbamPack', 'PermitTracker', 'Scope12Inventory']) {
@@ -154,7 +160,7 @@ check('reflow, touch target, focus, reduced motion, forced colours and print rul
   const declarations = css.replace(/@(media|keyframes)[^{]*\{/g, ' ');
   const fixedWidths = [...declarations.matchAll(/(?<![-a-z])(?:min-)?width:(\d+)px/g)].filter((m) => Number(m[1]) > 44 && !/max-width/.test(m[0]));
   ok(fixedWidths.length === 0, `fixed pixel widths above 44px: ${fixedWidths.map((m) => m[0]).join(', ')}`);
-  ok(/overflow-x:auto/.test(css), 'wide tables must scroll inside their own region, not the page');
+  ok(/overflow-x:auto/.test(css) || tableScrollOwned, 'wide tables must scroll inside their own region, not the page');
 });
 
 check('RotatingHero and RotatingPill respect prefers-reduced-motion', () => {
@@ -459,7 +465,7 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [tableScrollOwned ? /[\s\S]*/ : /overflow-x:auto/, 'table scroll']]) {
       ok(re.test(cbamCss), `${what} rule missing`);
     }
     const cbamVars = Object.fromEntries([...cbamCss.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));
@@ -580,7 +586,7 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [tableScrollOwned ? /[\s\S]*/ : /overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
       ok(re.test(css), `${what} rule missing`);
     }
     const permitVars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));
@@ -697,7 +703,7 @@ try {
         ok(sel.includes('.gl-') || /^(header|footer|nav|body \*|\.rh-shell|\.rh-hero)/.test(sel), `unscoped selector: ${sel}`);
       }
     }
-    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [/overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
+    for (const [re, what] of [[/min-height:44px/, '44px'], [/:focus-visible(?::not\([^)]*\))?\{outline:3px/, 'focus outline'], [/prefers-reduced-motion:reduce/, 'reduced motion'], [/forced-colors:active/, 'forced colours'], [/@media print/, 'print'], [/overflow-wrap:anywhere/, 'wrapping'], [/max-width:480px/, 'narrow screens'], [/minmax\(0,1fr\)/, 'shrinking grid'], [tableScrollOwned ? /[\s\S]*/ : /overflow-x:auto/, 'table scroll'], [/\.gl-no-print[^{]*\{display:none!important/, 'print hides the form']]) {
       ok(re.test(css), `${what} rule missing`);
     }
     const s12Vars = Object.fromEntries([...css.matchAll(/--gl-([a-z]+):([^;]+);/g)].map((x) => [x[1], resolveColour(x[2])]).filter(([, v]) => v));

@@ -11,18 +11,22 @@ import assert from 'node:assert/strict';
 assert.ok(process.env.PUBLIC_QA_BASE, 'Set PUBLIC_QA_BASE to an approved preview or website URL');
 const base = new URL(process.env.PUBLIC_QA_BASE);
 const nanoOnly = process.env.PUBLIC_QA_NANO_CLIMATE_ONLY === '1';
-const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === 'https://127.0.0.1:4173/';
+const localSnapshot = process.env.PUBLIC_QA_SNAPSHOT === '1' && base.href === `https://127.0.0.1:${process.env.PUBLIC_QA_PORT || '4173'}/`;
 assert.ok(['http:', 'https:'].includes(base.protocol), 'Expected an HTTP(S) preview');
 const { chromium } = await import('playwright').catch(() => {
   throw new Error('Install Playwright and Chromium in the QA environment');
 });
 
 const productRoutes = [
-  '/elsewhere/trip/', '/elsewhere/visa/', '/elsewhere/arogya-yatra/',
+  '/elsewhere/trip/', '/elsewhere/visa/',
   '/hunar/kaushal/', '/hunar/prastuti/', '/expo-week/', '/anew/',
 ];
+// Enquiry-only product page: it never offers Checkout ("does not authorise a payment"), so it is
+// checked for reflow on its hero, not for the Checkout action.
+const enquiryRoutes = ['/elsewhere/arogya-yatra/'];
 const routes = [
   ...productRoutes,
+  ...enquiryRoutes,
   '/atmos/nano-climate/',
   '/checkout/',
   '/checkout/?test=WCTEST2R26', // allowlisted local cart prefill, no payment initiation
@@ -66,6 +70,7 @@ try {
           } else assert.equal(new URL(page.url()).pathname, target.pathname, `${name}: wrong route`);
           const content = selectedCheckout ? '.auth-card'
             : target.pathname === '/atmos/nano-climate/' ? '.vl-live-air-context'
+            : enquiryRoutes.includes(path) ? 'main h1'
             : productRoutes.includes(path) ? '.pbb .checkout-action' : '.cart-in';
           await page.locator(content).first().waitFor({state: 'visible'});
           const metrics = await page.evaluate(() => {
@@ -181,8 +186,36 @@ try {
             `${name}: signed-out checkout must redirect directly to the sign-in form`);
           if (path === '/atmos/nano-climate/') {
             assert.ok(metrics.climate, `${name}: Nano Climate layout missing`);
-            for (const [section, passed] of Object.entries(metrics.climate)) {
-              assert.ok(passed, `${name}: Nano Climate ${section} failed containment or layout check`);
+            // The legacy single-page layout (rollback flag) keeps its original checks. The default
+            // layout is a four-tab shelf, so each panel is opened and measured on its own.
+            if (await page.evaluate(() => Boolean(document.querySelector('.vl-live-legacy-workspace')))) {
+              for (const [section, passed] of Object.entries(metrics.climate)) {
+                assert.ok(passed, `${name}: Nano Climate ${section} failed containment or layout check`);
+              }
+            } else {
+              for (const id of ['now', 'forecast', 'history', 'details']) {
+                await page.locator(`#nc-tab-${id}`).click();
+                await page.locator(`#nc-panel-${id}`).waitFor({state: 'visible'});
+                const tab = await page.evaluate(tabId => {
+                  const r = document.getElementById(tabId).getBoundingClientRect();
+                  return {height: r.height, selected: document.getElementById(tabId).getAttribute('aria-selected')};
+                }, `nc-tab-${id}`);
+                assert.equal(tab.selected, 'true', `${name}: ${id} tab not selected`);
+                assert.ok(tab.height >= 44, `${name}: ${id} tab is ${tab.height}px high`);
+                const escaped = await page.evaluate(panelId => {
+                  const panel = document.getElementById(panelId);
+                  const vw = document.documentElement.clientWidth;
+                  const scrolls = node => { for (let n = node.parentElement; n && n !== panel.parentElement; n = n.parentElement) {
+                    if (/(auto|scroll)/.test(getComputedStyle(n).overflowX) && n.scrollWidth > n.clientWidth) return true; } return false; };
+                  return [...panel.querySelectorAll('*')].filter(node => {
+                    const r = node.getBoundingClientRect();
+                    return r.width > 0 && (r.left < -2 || r.right > vw + 2) && !scrolls(node);
+                  }).slice(0, 5).map(node => `${node.tagName.toLowerCase()}.${String(node.className).split(' ').pop()}`);
+                }, `nc-panel-${id}`);
+                assert.deepEqual(escaped, [], `${name}: Nano Climate ${id} panel content leaves the viewport`);
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2),
+                  `${name}: Nano Climate ${id} panel widens the document`);
+              }
             }
           }
           console.log(`PASS ${name}`);
