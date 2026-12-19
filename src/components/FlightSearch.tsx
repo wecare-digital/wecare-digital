@@ -9,6 +9,7 @@ import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchContro
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
+import { describeFlightErrors, groupFlightErrors } from './flightErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
 const COUNTS: SelectOption[] = Array.from( { length: 10 }, ( _, n ) => ( { value: String( n ), label: String( n ) } ) );
@@ -225,7 +226,7 @@ export default function FlightSearch() {
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
-      if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
+      if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Flight search is busy right now. Please try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
       setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {} } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
@@ -270,6 +271,8 @@ export default function FlightSearch() {
     return [ ...applyFlightFilters( priced, filters ) ].sort( ( a, b ) => by( a ) - by( b ) );
   }, [ priced, sort, filters ] );
 
+ const notes = useMemo( () => describeFlightErrors( reply?.errors, reply?.airlines ), [ reply ] );
+  const groups = useMemo( () => groupFlightErrors( notes ), [ notes ] );
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
       <h2 id="flight-search-title">Search flights</h2>
@@ -311,8 +314,17 @@ export default function FlightSearch() {
         { state === 'loading' && <p>Comparing fares across airlines…</p> }
         { state === 'error' && <p role="alert">{ message }</p> }
         { state === 'done' && priced.length === 0 && <p>No flights found for this search. Try other dates or airports.</p> }
+        { state === 'done' && priced.length === 0 && groups.length > 0 && (
+          <ul className="flight-reasons">{ groups.map( g => <li key={ g.kind }>{ g.reason.charAt( 0 ).toUpperCase() + g.reason.slice( 1 ) }: { g.names.join( ', ' ) }</li> ) }</ul>
+        ) }
         { state === 'done' && priced.length > 0 && <p>{ offers.length } of { priced.length } flight offers</p> }
       </div>
+      { state === 'done' && priced.length > 0 && notes.length > 0 && (
+        <details className="flight-notes">
+          <summary>Some airlines had no results</summary>
+          <ul>{ notes.map( n => <li key={ n.merchant }>{ n.text }</li> ) }</ul>
+        </details>
+      ) }
       { state === 'done' && priced.length > 0 && <div className="flight-body">
         <FlightFilters offers={ priced } airlines={ reply?.airlines || {} } value={ filters } onChange={ setFilters } resultCount={ offers.length } />
         <div className="flight-main">
@@ -338,6 +350,9 @@ export default function FlightSearch() {
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
+        .flight-reasons,.flight-notes ul{margin:4px 0 0;padding-inline-start:20px;font-size:var(--public-meta-size,14px)}
+        .flight-notes{font-size:var(--public-meta-size,14px)}
+        .flight-notes summary{cursor:pointer;min-height:24px}
         .flight-body{display:grid;gap:24px;min-width:0}
         .flight-main{display:grid;gap:12px;min-width:0;align-content:start}
         .flight-sort{max-width:260px}
