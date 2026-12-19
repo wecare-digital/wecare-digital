@@ -54,7 +54,7 @@ const ContentPage: React.FC<PageProps> = ( { signOut, user } ) => {
   const go = ( next: View, area?: SeoArea ) => {
     const query: Record<string, string> = { view: next };
     if ( next === 'seo' && area ) query.area = area;
-    void router.push( { pathname: '/workspace/content', query } );
+    void router.push( { pathname: router.pathname, query } );
   };
 
   return (

@@ -80,6 +80,22 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   // the orphaned-page guard does not reject it; it is intentionally never in the
   // sitemap PUBLIC_EXACT crawl allowlist.
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
+  '/ws/operations/communications',
+  '/ws/operations/customers',
+  '/ws/operations/commerce',
+  '/ws/operations/payments',
+  '/ws/operations/collect',
+  '/ws/operations/vault',
+  '/ws/operations/service',
+  '/ws/operations/task',
+  '/ws/operations/content',
+  '/ws/operations/automation',
+  '/ws/operations/platform',
+  '/ws/operations/engage-inbox',
+  '/ws/operations/engage-channels',
+  '/ws/operations/engage-broadcast',
+  '/ws/operations/engage-logs',
+  '/ws/operations/engage-settings',
 ]);
 
 // /ws is the new authenticated operator workspace, NOT a public marketing
@@ -88,6 +104,22 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
 const AUTHENTICATED_WS_ROUTES = new Set([
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers',
   '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
+  '/ws/operations/communications',
+  '/ws/operations/customers',
+  '/ws/operations/commerce',
+  '/ws/operations/payments',
+  '/ws/operations/collect',
+  '/ws/operations/vault',
+  '/ws/operations/service',
+  '/ws/operations/task',
+  '/ws/operations/content',
+  '/ws/operations/automation',
+  '/ws/operations/platform',
+  '/ws/operations/engage-inbox',
+  '/ws/operations/engage-channels',
+  '/ws/operations/engage-broadcast',
+  '/ws/operations/engage-logs',
+  '/ws/operations/engage-settings',
 ]);
 const appSource = fs.readFileSync(path.join(root, 'src/pages/_app.tsx'), 'utf8');
 if (!/router\.pathname\.startsWith\(\s*'\/ws'\s*\)\s*\?\s*WsAuthShell\s*:\s*AuthShell/.test(appSource)) {

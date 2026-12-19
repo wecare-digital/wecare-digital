@@ -71,6 +71,7 @@ export function resolvePaymentsLocation(
 
 const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   const router = useRouter();
+  const base = router.pathname === '/ws/operations/payments' ? '/ws/operations' : '/workspace';
   const location = resolvePaymentsLocation(
     router.query.view, router.query.tab, router.query.ledger, router.query.section,
   );
@@ -78,9 +79,9 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   const showFramework = one(router.query.panel) === 'framework';
   const showGst = one(router.query.panel) === 'gst';
   React.useEffect(() => {
-    if(router.isReady && section==='vault' && tab==='create' && !legacy && !showFramework && !showGst && (!one(router.query.item)||one(router.query.item)==='fixed-27'))void router.replace('/workspace/vault');
-    if(router.isReady && section==='collect' && tab==='create' && !legacy && !showFramework && !showGst && !one(router.query.item))void router.replace('/workspace/collect');
-  },[router.isReady,section,tab,legacy,showFramework,showGst,router]);
+    if(router.isReady && section==='vault' && tab==='create' && !legacy && !showFramework && !showGst && (!one(router.query.item)||one(router.query.item)==='fixed-27'))void router.replace(base + '/vault');
+    if(router.isReady && section==='collect' && tab==='create' && !legacy && !showFramework && !showGst && !one(router.query.item))void router.replace(base + '/collect');
+  },[router.isReady,section,tab,legacy,showFramework,showGst,router,base]);
 
 
 
@@ -100,11 +101,11 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
             <header className="console-header"><div><p>WORKSPACE</p><h1>Payments</h1></div></header>
             <div className="console-layout"><div className="console-main">
             <nav className="console-tools" aria-label="Payment tools">
-              <Link className={!showGst && !showFramework && legacy!=='defaults' && tab!=='ledger'?'current':''} href={{pathname:'/workspace/payments',query:{view:'collect',tab:'create',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Workspace</Link>
-              <Link className={!showGst && !showFramework && tab==='ledger'?'current':''} href={{pathname:'/workspace/payments',query:{view:section,tab:'ledger'}}}>Records</Link>
-              <Link className={legacy==='defaults'?'current':''} href="/workspace/payments?view=defaults">Invoice items (29)</Link>
-              <Link className={showFramework?'current':''} href={{pathname:'/workspace/payments',query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
-              <Link className={showGst?'current':''} href={{pathname:'/workspace/payments',query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>
+              <Link className={!showGst && !showFramework && legacy!=='defaults' && tab!=='ledger'?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'create',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Workspace</Link>
+              <Link className={!showGst && !showFramework && tab==='ledger'?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'ledger'}}}>Records</Link>
+              <Link className={legacy==='defaults'?'current':''} href={{pathname:router.pathname,query:{view:'defaults'}}}>Invoice items (29)</Link>
+              <Link className={showFramework?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
+              <Link className={showGst?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>
             </nav>
             {showGst ? <GstExports /> : showFramework ? <PaymentFramework section={section} /> :
               tab === 'ledger' ? <InvoiceRecords signOut={signOut} user={user} embedded /> :

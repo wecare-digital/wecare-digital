@@ -175,7 +175,7 @@ export default function ServicePage({ signOut, user }: PageProps) {
 
   const go = (view: ServiceWorkspaceView, nextTab?: string) => {
     void router.push({
-      pathname: '/workspace/service',
+      pathname: router.pathname,
       query: serviceWorkspaceQuery(view, nextTab),
     });
   };

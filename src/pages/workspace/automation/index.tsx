@@ -38,7 +38,7 @@ const AutomationWorkspace: React.FC<PageProps> = ( { signOut, user } ) => {
   const view = resolveView( router.query.view );
 
   const go = ( next: View ) => {
-    void router.push( { pathname: '/workspace/automation', query: { view: next } } );
+    void router.push( { pathname: router.pathname, query: { view: next } } );
   };
 
   return (

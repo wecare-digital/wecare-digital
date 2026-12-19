@@ -43,7 +43,7 @@ const CommercePage: React.FC<PageProps> = ( { signOut, user } ) => {
   const view = resolveView( router.query );
 
   const go = ( next: View ) => {
-    void router.push( { pathname: '/workspace/commerce', query: { view: next } } );
+    void router.push( { pathname: router.pathname, query: { view: next } } );
   };
 
   return (

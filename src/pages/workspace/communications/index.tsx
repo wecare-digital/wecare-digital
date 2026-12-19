@@ -225,7 +225,7 @@ const CommunicationsPage: React.FC<PageProps> = ( { signOut, user } ) => {
     const query: Record<string, string> = { view: nextView };
     if ( nextSection ) query.section = nextSection;
     if ( nextTool ) query.tool = nextTool;
-    void router.push( { pathname: '/workspace/communications', query } );
+    void router.push( { pathname: router.pathname, query } );
   };
 
   const openManageItem = ( id: SectionId ) => {
