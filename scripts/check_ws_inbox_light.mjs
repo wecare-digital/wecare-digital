@@ -40,3 +40,5 @@ for (const bg of ['surface', 'public-action-secondary-fill', 'lime']) for (const
 console.log('WS light Inbox/editor: ' + checks + ' role/query cases, light surface and existing editor source contracts passed.');
 
 await import('./check_light_conditional_surfaces.mjs');
+
+await import('./check_ws_task_view.mjs');
