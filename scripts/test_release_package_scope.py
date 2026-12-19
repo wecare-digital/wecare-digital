@@ -181,7 +181,7 @@ class BuildspecRoundLoop(unittest.TestCase):
                 reason=x; DRY_RUN=""
                 commits=({commits}); outcomes=({outcomes}); j=0
                 counter=$(mktemp); echo 0 > "$counter"
-                next_commit() {{ i=$(cat "$counter"); echo $((i+1)) > "$counter"; echo "${{commits[$i]:-${{commits[-1]}}}}"; }}
+                next_commit() {{ i=$(cat "$counter"); echo $((i+1)) > "$counter"; echo "${{commits[$i]:-${{commits[$((${{#commits[@]}}-1))]}}}}"; }}
                 fake_release() {{ r=${{outcomes[$j]}}; j=$((j+1)); return $r; }}
                 """).format(commits=" ".join(commits), outcomes=" ".join(map(str, outcomes)))
             result = subprocess.run(["bash", "-c", script + loop + "\nexit $rc\n"],
@@ -213,7 +213,7 @@ class BuildspecGateToken(unittest.TestCase):
             "aws() { " + aws_body + " }\n"
             + self.snippet()
             + 'echo "after: ${WECARE_GITHUB_ACTIONS_READ_TOKEN:-<unset>}" | sed "s/s3cr3t-token/<TOKEN>/"\n'
-            + 'echo "child: $(bash -c \'printf %s "${WECARE_GITHUB_ACTIONS_READ_TOKEN:-}"\' | wc -c)"\n'
+            + 'echo "child: $(bash -c \'printf %s "${WECARE_GITHUB_ACTIONS_READ_TOKEN:-}"\' | wc -c | tr -d " ")"\n'
         )
         return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
 
