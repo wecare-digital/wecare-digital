@@ -46,7 +46,7 @@ const dayOf = ( iso?: string ) => {
 /** "HH:MM" in the user's own timezone for a UTC ISO fetch time. Only the fetch time goes through Date; airport times never do. */
 const fetchedClock = ( iso?: string ) => {
   const ms = Date.parse( iso || '' );
-  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false } );
+  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-IN', { hour: '2-digit', minute: '2-digit', hour12: false } );
 };
 const minutes = ( hhmm?: string ) => { const [ h, m ] = ( hhmm || '' ).split( ':' ).map( Number ); return Number.isFinite( h ) && Number.isFinite( m ) ? h * 60 + m : 0; };
 const spell = ( hhmm?: string ) => { const t = minutes( hhmm ); return t ? `${ Math.floor( t / 60 ) }h ${ String( t % 60 ).padStart( 2, '0' ) }m` : ''; };
@@ -254,6 +254,9 @@ export default function FlightSearch() {
       adults: snap.adults, children: snap.children, infants: snap.infants, infants_with_seat: snap.infantSeats,
       travel_class: snap.cabin, currency: snap.currency, locale: 'en-IN', platform: 'web',
     } );
+    /** One id per search so the backend can tie a later airline click back to it. Not derived from the visitor. */
+    const searchId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : '';
+    if ( searchId ) params.set( 'tfl_id', searchId );
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
     setState( 'loading' ); setMessage( '' ); setReply( null ); setVisible( PAGE_SIZE );
@@ -273,7 +276,7 @@ export default function FlightSearch() {
       }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
-      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Search failed. Check your connection and try again.' );
