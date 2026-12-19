@@ -21,6 +21,11 @@ The [migration ledger](../../architecture/ws-migration.md) maps all 20 original 
 
 Run the full export, `node scripts/test_ws_migration.mjs --export` and the separate Playwright check `node scripts/verify_ws_retirement.mjs`. Verify the actual CDN status separately after any approved deployment. Require signed-in role and tenant acceptance before release. Do not retire Google Workspace, provider callbacks or customer Vault.
 
+Owner retirement acceptance (19 December 2026): after verified parity, caller migration and rollback window, remove `/workspace` and all `/workspace/*` route files; these URLs must return the existing shared HTTP 404 document and hand off to Home in JavaScript, with the existing Home link for no-JavaScript clients. Do not introduce a blanket rewrite or custom HTTP 200 fallback. Verify representative retired paths return HTTP 404 before the browser handoff. Existing explicit 404 exceptions and public/provider/API routes must remain unchanged. No business record deletion.
+
+Review the [original capability matrix](WS-CAPABILITY-MATRIX.md) and the [acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md) before lifting the hold. The source removal is staged for review. Keep the current production URLs live during validation and the rollback window.
+
+
 ## Release sequence
 
 1. Merge reviewed source, verify Amplify succeeds and the removed marker returns 404.
