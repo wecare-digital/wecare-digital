@@ -37,6 +37,12 @@ from urllib.parse import urlsplit
 from botocore.exceptions import ClientError
 
 from lambda_utils import short_link_lifecycle as lifecycle
+from lambda_utils.local_client_cap import LocalClientCap, limit_from_env
+
+#: Per-client, per-container cap on anonymous /r/{code} redirects (requests per minute).
+#: Generous on purpose: Amplify's /api proxy can put many visitors behind one address.
+REDIRECT_PER_MINUTE = limit_from_env("SHORTENER_REDIRECT_PER_MINUTE", 300)
+_redirect_cap = LocalClientCap(REDIRECT_PER_MINUTE)
 
 SHORT_LINKS_TABLE = os.environ.get("SHORT_LINKS_TABLE", "stack-wecare-digital-ShortLinksTable")
 LINK_CLICKS_TABLE = os.environ.get("LINK_CLICKS_TABLE", "stack-wecare-digital-LinkClicksTable")
@@ -304,6 +310,14 @@ def _handle(event, context):
 
         # Redirect: GET /r/:code
         if "/r/" in path:
+            # Anonymous by design, and every resolved hit writes a click row, so cap it per client.
+            allowed, retry_after = _redirect_cap.allow_event(event)
+            if not allowed:
+                return {
+                    "statusCode": 429,
+                    "headers": {**HEADERS, "Retry-After": str(retry_after), "Cache-Control": "no-store"},
+                    "body": "",
+                }
             code = path.split("/r/")[-1].strip("/")
             logger.info(f"Redirect via /r/ path: code={code}")
             return redirect(code, event)

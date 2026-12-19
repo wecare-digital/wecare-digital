@@ -237,7 +237,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
             {/* ===== MODALS ===== */ }
             <Modal isOpen={ !!( showCallModal ) } onClose={ () => setShowCallModal( false ) } title="Make Voice Call (AWS)" size="sm" footer={ <><Button variant="secondary" onClick={ () => setShowCallModal( false ) }>Cancel</Button><Button variant="primary" onClick={ handleMakeCall } loading={ calling } disabled={ !callPhone }>Call</Button></> }>
               { feedback }
-              <div className="form-group"><label>Phone *</label><div className="input-row"><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" /><Button data-wcs="components-workspace-channels-voice" size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
+              <div className="form-group"><div className="input-row"><label data-public-integrated-field="" style={ { flex: 1 } }><span>Phone *</span><input type="tel" value={ callPhone } onChange={ e => setCallPhone( e.target.value ) } placeholder="+1234567890" data-public-ui="" data-public-neutral-placeholder="" /></label><Button data-wcs="components-workspace-channels-voice" size="sm" variant="secondary" className="pick-btn" onClick={ () => setShowContactPicker( 'single' ) }>Contacts</Button></div></div>
               <label className="form-group" data-public-integrated-field=""><span>Message (TTS)</span><textarea value={ callMessage } onChange={ e => setCallMessage( e.target.value ) } placeholder="Message to be spoken..." rows={ 3 } data-public-ui="" data-public-neutral-placeholder="" /></label>
             </Modal>
 

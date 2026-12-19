@@ -240,7 +240,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     </div>
                     <div style={ { flex: 1, minWidth: 220 } }>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>To (E.164, no +)</span>
-                        <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ to } onChange={ e => setTo( e.target.value ) } placeholder="919900000000" /></label>
+                        <input data-public-ui="" data-public-neutral-placeholder="" value={ to } onChange={ e => setTo( e.target.value ) } placeholder="919900000000" /></label>
                     </div>
                 </div>
             </div>
@@ -256,7 +256,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
             { tab === 'text' && (
                 <div style={ card }>
                     <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Message text</span>
-                    <textarea data-public-ui="" data-public-neutral-placeholder="" style={ { ...input, minHeight: 90 } } value={ text } onChange={ e => setText( e.target.value ) } placeholder="Hello from WECARE.DIGITAL" /></label>
+                    <textarea data-public-ui="" data-public-neutral-placeholder="" rows={ 4 } value={ text } onChange={ e => setText( e.target.value ) } placeholder="Hello from WECARE.DIGITAL" /></label>
                     <Button variant="primary" disabled={ busy } onClick={ sendText }>Send text</Button>
                 </div>
             ) }
@@ -264,9 +264,9 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
             { tab === 'template' && (
                 <div style={ card }>
                     <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Template name</span>
-                    <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="order_confirmation" /></label>
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={ tplName } onChange={ e => setTplName( e.target.value ) } placeholder="order_confirmation" /></label>
                     <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Language code</span>
-                    <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ tplLang } onChange={ e => setTplLang( e.target.value ) } placeholder="en" /></label>
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={ tplLang } onChange={ e => setTplLang( e.target.value ) } placeholder="en" /></label>
                     <Button variant="primary" disabled={ busy } onClick={ sendTpl }>Send template</Button>
                 </div>
             ) }
@@ -277,9 +277,9 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         onChange={ v => setMediaType( v as any ) }
                         options={ MEDIA_TYPE_OPTIONS } style={ selectLayout } />
                     <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Media URL (public)</span>
-                    <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ mediaUrl } onChange={ e => setMediaUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/..." /></label>
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={ mediaUrl } onChange={ e => setMediaUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/..." /></label>
                     <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Caption (image/video/document)</span>
-                    <input data-public-ui="" style={ input } value={ caption } onChange={ e => setCaption( e.target.value ) } /></label>
+                    <input data-public-ui="" value={ caption } onChange={ e => setCaption( e.target.value ) } /></label>
                     <Button variant="primary" disabled={ busy } onClick={ sendMedia }>Send media</Button>
                 </div>
             ) }
@@ -301,7 +301,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                             </div>
                             <div style={ { flex: 1 } }>
                                 <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>TTL seconds (-1 = 30 days)</span>
-                                <input data-public-ui="" style={ input } type="number" value={ ttlSeconds } onChange={ e => setTtlSeconds( Number( e.target.value ) ) } /></label>
+                                <input data-public-ui="" type="number" value={ ttlSeconds } onChange={ e => setTtlSeconds( Number( e.target.value ) ) } /></label>
                             </div>
                         </div>
                         <Button variant="primary" onClick={ runValidateTtl }>Validate TTL</Button>
@@ -316,7 +316,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Template validation</h3>
                         
-                        <textarea data-ui-raw="" style={ { ...input, minHeight: 140, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } value={ validateJson } onChange={ e => setValidateJson( e.target.value ) } placeholder='{"name":"order_ok","language":"en","category":"UTILITY","components":[...]}' />
+                        <textarea data-public-ui="" data-public-neutral-placeholder="" aria-label="Template JSON to validate" value={ validateJson } onChange={ e => setValidateJson( e.target.value ) } placeholder='{"name":"order_ok","language":"en","category":"UTILITY","components":[...]}' />
                         <Button variant="primary" onClick={ runValidateTemplate }>Validate template</Button>
                         { validateResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
@@ -333,7 +333,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                 <>
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Upload media (single request)</h3>
-                        <input style={ input } type="file" onChange={ e => setMmFile( e.target.files?.[ 0 ] || null ) } />
+                        <input aria-label="Media file to upload" type="file" onChange={ e => setMmFile( e.target.files?.[ 0 ] || null ) } />
                         <Button variant="primary" disabled={ busy } onClick={ uploadMedia }>Upload</Button>
                         { mmUploadedId && <div style={ { marginTop: 8, fontSize: 'var(--text-xs)', color: 'var(--accent)' } }>Media ID: { mmUploadedId }</div> }
                     </div>
@@ -351,7 +351,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Lookup / delete media</h3>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Media ID</span>
-                        <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ mmLookupId } onChange={ e => setMmLookupId( e.target.value ) } placeholder="media id" /></label>
+                        <input data-public-ui="" data-public-neutral-placeholder="" value={ mmLookupId } onChange={ e => setMmLookupId( e.target.value ) } placeholder="media id" /></label>
                         <div style={ { display: 'flex', gap: 8 } }>
                             <Button variant="primary" onClick={ lookupMedia }>Get info</Button>
                             <Button variant="danger" onClick={ removeMedia }>Delete</Button>
@@ -373,9 +373,9 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Upload flow asset (FLOW_JSON)</h3>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Flow ID</span>
-                        <input data-public-ui="" data-public-neutral-placeholder="" style={ input } value={ faFlowId } onChange={ e => setFaFlowId( e.target.value ) } placeholder="Meta flow id" /></label>
+                        <input data-public-ui="" data-public-neutral-placeholder="" value={ faFlowId } onChange={ e => setFaFlowId( e.target.value ) } placeholder="Meta flow id" /></label>
                         <div style={ label }>Flow JSON</div>
-                        <textarea data-ui-raw="" style={ { ...input, minHeight: 140, fontFamily: 'monospace', fontSize: 'var(--text-xs)' } } value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' />
+                        <textarea data-public-ui="" data-public-neutral-placeholder="" aria-label="Flow JSON" value={ faFlowJson } onChange={ e => setFaFlowJson( e.target.value ) } placeholder='{"version":"7.0","screens":[...]}' />
                         <Button variant="primary" disabled={ busy } onClick={ submitFlowAsset }>Upload asset</Button>
                         { faAssetResult && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)' } }>
@@ -390,11 +390,11 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                         <div style={ { display: 'flex', gap: 12 } }>
                             <div style={ { flex: 1 } }>
                                 <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Source WABA ID</span>
-                                <input data-public-ui="" style={ input } value={ faSourceWaba } onChange={ e => setFaSourceWaba( e.target.value ) } /></label>
+                                <input data-public-ui="" value={ faSourceWaba } onChange={ e => setFaSourceWaba( e.target.value ) } /></label>
                             </div>
                             <div style={ { flex: 1 } }>
                                 <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>Dest WABA ID</span>
-                                <input data-public-ui="" style={ input } value={ faDestWaba } onChange={ e => setFaDestWaba( e.target.value ) } /></label>
+                                <input data-public-ui="" value={ faDestWaba } onChange={ e => setFaDestWaba( e.target.value ) } /></label>
                             </div>
                         </div>
                         <Button variant="primary" disabled={ busy } onClick={ runMigrate }>Migrate</Button>
@@ -408,7 +408,7 @@ const SendTestConsole: React.FC<PageProps> = ( { signOut, user, embedded = false
                     <div style={ card }>
                         <h3 style={ { marginTop: 0, fontSize: 'var(--text-md)' } }>Sync flows into registry</h3>
                         <label data-public-integrated-field="" style={ { marginBottom: 10 } }><span>WABA ID</span>
-                        <input data-public-ui="" style={ input } value={ faSyncWaba } onChange={ e => setFaSyncWaba( e.target.value ) } /></label>
+                        <input data-public-ui="" value={ faSyncWaba } onChange={ e => setFaSyncWaba( e.target.value ) } /></label>
                         <Button variant="primary" disabled={ busy } onClick={ runSync }>Sync from Meta</Button>
                         { faSyncResult && faSyncResult.success && (
                             <div style={ { marginTop: 10, fontSize: 'var(--text-sm)', color: 'var(--accent)' } }>Synced { faSyncResult.synced }/{ faSyncResult.total } flows</div>

@@ -250,25 +250,27 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
           return (
             <fieldset key={i}>
               <legend>Application {i + 1}</legend>
-              <input
+              <label data-public-integrated-field=""><span>Form title</span>
+              <input data-public-ui="" data-public-neutral-placeholder=""
                 required
                 placeholder="Form title"
-                aria-label="Form title"
                 value={form.title}
                 onChange={(e) => edit({ title: e.target.value })}
               />
+              </label>
               {form.fields.map((f, k) => {
                 const change = (patch: Partial<Field>) =>
                   edit({ fields: form.fields.map((v, j) => (k === j ? { ...v, ...patch } : v)) });
                 return (
                   <div key={k}>
-                    <input
+                    <label data-public-integrated-field=""><span>Question</span>
+                    <input data-public-ui="" data-public-neutral-placeholder=""
                       required
                       placeholder="Question"
-                      aria-label="Question"
                       value={f.label}
                       onChange={(e) => change({ label: e.target.value })}
                     />
+                    </label>
                     <Select
                       ariaLabel="Field type"
                       value={f.type}
@@ -276,13 +278,14 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
                       options={['text','textarea','date','number','select','radio','document','checkbox','consent'].map((t) => ({ value: t, label: t }))}
                     />
                     {['select', 'radio'].includes(f.type) && (
-                      <input
+                      <label data-public-integrated-field=""><span>Comma-separated choices</span>
+                      <input data-public-ui="" data-public-neutral-placeholder=""
                         required
-                        aria-label="Comma-separated choices"
                         placeholder="Separate choices with commas"
                         value={f.options.join(',')}
                         onChange={(e) => change({ options: e.target.value.split(',') })}
                       />
+                      </label>
                     )}
                     <label>
                       <Checkbox

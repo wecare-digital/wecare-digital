@@ -143,8 +143,7 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
                 </div>
                 <label data-public-integrated-field="" style={ { marginBottom: 12, maxWidth: 360 } }>
                     <span style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#444', marginBottom: 4 } }>Customer email (optional — auto-creates their limited login)</span>
-                    <input data-public-ui="" data-public-neutral-placeholder="" value={ customerEmail } onChange={ e => setCustomerEmail( e.target.value ) } placeholder="customer@business.com" type="email"
-                        style={ { width: '100%', maxWidth: 360, padding: '8px 10px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-md)' } } />
+                    <input data-public-ui="" data-public-neutral-placeholder="" value={ customerEmail } onChange={ e => setCustomerEmail( e.target.value ) } placeholder="customer@business.com" type="email" />
                 </label>
                 <EmbeddedSignupPanel admin mode={ mode } customerEmail={ customerEmail } onConnected={ () => { toast.success( 'Account connected' ); setCustomerEmail( '' ); load(); } } />
             </div>
@@ -194,15 +193,13 @@ const ConnectedAccountsPage: React.FC<PageProps> = ( { signOut, user, embedded =
                                             { wallets[ t.wabaId || '' ]?.status === 'SUSPENDED' && (
                                                 <span style={ { ...tag( '' ), background: '#f5f5f5', color: '#374151' } }>SUSPENDED (low balance)</span>
                                             ) }
-                                            <input value={ topupAmt[ t.wabaId || '' ] || '' } onChange={ e => setTopupAmt( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
-                                                placeholder="amount" type="number"
-                                                style={ { width: 100, padding: '5px 8px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
+                                            <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Top-up amount for ${ t.wabaId }` } value={ topupAmt[ t.wabaId || '' ] || '' } onChange={ e => setTopupAmt( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
+                                                placeholder="amount" type="number" />
                                             <Button variant="primary" size="sm" onClick={ () => topup( t.wabaId ) }
                                                >Top up</Button>
                                             <span style={ { fontSize: 'var(--text-xs)', color: '#777', marginLeft: 8 } }>Markup { wallets[ t.wabaId || '' ]?.markupPct ?? 0 }%</span>
-                                            <input value={ markup[ t.wabaId || '' ] || '' } onChange={ e => setMarkup( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
-                                                placeholder="markup %" type="number"
-                                                style={ { width: 90, padding: '5px 8px', border: '1px solid #d0d0d0', borderRadius: 6, fontSize: 'var(--text-sm)' } } />
+                                            <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Markup percent for ${ t.wabaId }` } value={ markup[ t.wabaId || '' ] || '' } onChange={ e => setMarkup( m => ( { ...m, [ t.wabaId || '' ]: e.target.value } ) ) }
+                                                placeholder="markup %" type="number" />
                                             <Button variant="secondary" size="sm" onClick={ () => saveSettings( t.wabaId ) }
                                                >Save</Button>
                                         </div>
