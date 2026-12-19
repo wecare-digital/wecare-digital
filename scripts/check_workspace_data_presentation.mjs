@@ -115,14 +115,14 @@ assert.match(firstPage,/<dl[^>]+aria-label="Source and coverage"/);assert.match(
 const invoices=read('src/components/workspace/pay/InvoiceRecords.tsx');
 for(const exact of ["value: group.count","value: money( group.billed, currency )","value: money( group.collected, currency )","value: money( group.tax, currency )","money( inv.total, inv.currency )","components/ui/Table","ariaLabel=\"Invoice records pagination\""])assert.ok(has(invoices, exact),exact);
 assert.ok(!/api\.(?:cancelInvoice|deleteInvoice|updateInvoiceEngine|sendInvoiceWhatsApp|sendPaymentLink)\s*\(/.test(invoices),'Invoice records must remain read-only');
-const logs=read('src/panels/workspace/engage/logs/index.tsx');
+const logs=read('src/pages/workspace/engage/logs/index.tsx');
 assert.ok(has(logs, '<Table<any> ariaLabel="Message logs"')&&has(logs, 'emptyMessage="No messages found"')&&has(logs, '...( lockedChannel ? [] :'));
 const callsSrc=read('src/components/workspace/channels/VoiceIn.tsx');
 assert.ok(has(callsSrc, "<Table<CDRRecord>")&&has(callsSrc, "key: 'duration', header: 'Duration', align: 'end'"));
 console.log('Workspace data presentation passed: bounded page targets, rendered table/card/pagination semantics, read-only ledger and CSS isolation.');
 
 // Canonical response records, not transport messages, are the source of truth.
-const communications=read('src/panels/workspace/communications/index.tsx');
+const communications=read('src/pages/workspace/communications/index.tsx');
 assert.ok(has(communications, "id: 'flow-responses', label: 'Flow responses'"));
 assert.match(communications,/case 'flow-responses': return <FlowsPanel[^\n]*responsesOnly/);
 const hub=read('src/components/workspace/whatsapp/flow-hub.tsx');

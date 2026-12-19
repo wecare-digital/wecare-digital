@@ -54,13 +54,18 @@ const android = readFileSync('native/public/MainActivity.java.in', 'utf8');
 const ios = readFileSync('native/public/SceneDelegate.swift.in', 'utf8');
 assert.ok(android.includes('!p.equals("/ws") && !p.startsWith("/ws/")'));
 assert.ok(ios.includes('p != "/ws" && !p.hasPrefix("/ws/")'));
-// Historical URLs are an acceptance inventory, never a live redirect table.
-const retired = JSON.parse(readFileSync('config/retired-workspace.json', 'utf8'));
+// Every committed legacy route is represented in the acceptance register.
+const root = 'src/pages/workspace';
+const legacy = readdirSync(root, { recursive: true, withFileTypes: true })
+  .filter(entry => entry.isFile() && entry.name.endsWith('.tsx'))
+  .map(entry => (entry.parentPath + '/' + entry.name)
+    .replace(/^src\/pages/, '').replace(/\/index\.tsx$/, '').replace(/\.tsx$/, ''))
+  .sort();
 const register = readFileSync('docs/continuity/WS-MIGRATION-ACCEPTANCE-20261219.md', 'utf8');
 const documented = [...register.matchAll(/^\| `(\/workspace(?:\/[^ `]+)?)` \|/gm)].map(match => match[1]).sort();
-assert.deepEqual(documented, Object.keys(retired).sort());
-for (const target of Object.values(retired)) assert.ok(routes.includes(target), target);
-console.log('WS role checks passed for ' + Object.keys(retired).length + ' retired routes');
+assert.deepEqual(documented, legacy, 'Update the route census for every committed legacy route');
+console.log('WS staff access policy: ' + (16 + routes.length * 10) + ' policy cases, 16 source guard assertions and ' + legacy.length + ' legacy routes reconciled.');
+
 
 // Run the independent exact contact navigation regression through the existing release contract.
 await import('./check_ws_contact_links.mjs');

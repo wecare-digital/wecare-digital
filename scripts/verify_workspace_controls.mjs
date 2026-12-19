@@ -112,7 +112,7 @@ export async function searchStaffRecordPage(domain,q,options){
       await search.press('Enter');
       await dialog.waitFor({state:'hidden'});
       await focused(opener);
-      assert.deepEqual(await page.evaluate(()=>window.__fixture.paths),['/ws/customers?contact=new']);
+      assert.deepEqual(await page.evaluate(()=>window.__fixture.paths),['/workspace/customers?contact=new']);
       await opener.click();await search.waitFor();
       await search.fill('progressive-fixture');
       await dialog.getByRole('option',{name:/Early progressive fixture/}).waitFor();

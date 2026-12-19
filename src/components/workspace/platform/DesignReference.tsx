@@ -39,8 +39,6 @@ interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 // (which mirrors src/styles/tokens.css). Do NOT hardcode hex values here.
 
 const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
-    const [ previewWidth, setPreviewWidth ] = useState( 390 );
-    const [ previewCount, setPreviewCount ] = useState( 0 );
     const [ examplePage, setExamplePage ] = useState( 1 );
     const [ exampleSelection, setExampleSelection ] = useState<Set<string>>( new Set() );
     const [ microPage, setMicroPage ] = useState( 1 );
@@ -103,23 +101,6 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     </nav>
                     <section id="master-design-audit" aria-labelledby="master-design-audit-title" style={ { minWidth: 0, scrollMarginBlockStart: 112, marginBottom: space[12], padding: space[4], border: `1px solid ${C.border}`, borderRadius: radius.btn, background: C.white, color: C.text, overflowWrap: 'anywhere' } }>
                         <h2 id="master-design-audit-title" style={ { margin: 0, fontSize: fontSize.h2, color: C.primary } }>Shared design audit</h2>
-                        <h3>Public and staff interaction preview</h3>
-                        <p>Use Tab to inspect focus and Space or Enter to activate the sample. Only the local count changes. Width controls constrain the panel inside this viewport.</p>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: space[2] }}>
-                            {[280, 390, 768, 1280].map(width => (
-                                <Button key={width} aria-pressed={width === previewWidth} variant={width === previewWidth ? 'primary' : 'secondary'}
-                                    onClick={() => setPreviewWidth(width)}>{width} px</Button>
-                            ))}
-                        </div>
-                        <div style={{ width: previewWidth, maxWidth: '100%', boxSizing: 'border-box', padding: space[3],
-                            border: `1px solid ${C.border}`, borderRadius: radius.btn, marginBlock: space[3] }}>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: space[2] }}>
-                                <Button onClick={() => setPreviewCount(n => n + 1)}>Try action</Button>
-                                <Button disabled>Unavailable</Button>
-                                <Button loading>Processing</Button>
-                            </div>
-                            <p role="status">Selected width {previewWidth} px · Activations {previewCount}</p>
-                        </div>
                         <p style={ { color: C.text2, marginBlock: space[3] } }>19 December 2026 · Source review. Recommendations are not approved rollout or deployed acceptance. Keep the existing Home forest/lime identity, dense Workspace roles and owner-approved exceptions.</p>
                         <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Priority improvements</h3>
                         <ol style={ { paddingInlineStart: space[5], display: 'grid', gap: space[3] } }>

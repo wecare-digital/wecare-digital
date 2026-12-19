@@ -64,6 +64,12 @@ const AuthShell = dynamic( () => import( '../components/AuthShell' ), { ssr: fal
    AuthShell does. It exposes the same `({ signOut, user }) => ReactNode` render contract, so
    the render function below is identical whichever shell wraps it. */
 const WsAuthShell = dynamic( () => import( '../components/ws/WsAuthShell' ), { ssr: false } );
+/* THE /workspace CHROME IS LAZY TOO (WEB-3). It was a static import, and through PushOptIn and
+   useUserRole it put aws-amplify/auth, the staff API client and Capacitor into the bundle every
+   public page downloads, including the staff pool id. It renders only inside the authenticated
+   branch below, which is already client-only, so ssr:false changes no exported HTML.
+   tests/public-bundle-isolation.test.mjs fails if any of these shells becomes static again. */
+const WorkspaceShell = dynamic( () => import( '../components/WorkspaceShell' ), { ssr: false } );
 /* `@aws-amplify/ui-react/styles.css` WAS IMPORTED HERE AND IS NOT ANY MORE.
    A global CSS import in the pages router is unconditional - it joins the `data-n-g` bundle
    on every route - and the built file is 310 kB minified, which made it the largest single
@@ -1056,7 +1062,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
             The file is written by `scripts/generate-vendor-css.js` during `npm run build`;
             it is gitignored so it cannot drift from the installed package. */}
         <link rel="stylesheet" href={ AMPLIFY_UI_STYLESHEET } key="amplify-ui-css" />
-        <link rel="stylesheet" href={ router.pathname.startsWith( '/ws/operations/' ) ? GLOBAL_WORKSPACE_STYLESHEET : GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
+        <link rel="stylesheet" href={ router.pathname.startsWith( '/workspace' ) ? GLOBAL_WORKSPACE_STYLESHEET : GLOBAL_PUBLIC_STYLESHEET } key="global-css" />
         {/* Inter comes from _document.tsx, which renders on every route. See the note on the
             public branch above: declaring it here too put the stylesheet in the built head
             twice, render-blocking both times. */}
@@ -1071,7 +1077,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <meta name="theme-color" content="#1a1a1a" />
         {/* The Workspace's OWN manifest. /manifest.json is the public site's identity
             (WECARE.DIGITAL, white theme) now that every public page links it; installing from
-            here should still give the team app its own name, colour and /ws/ start. */}
+            here should still give the team app its own name, colour and /workspace/ start. */}
         <link rel="manifest" href="/manifest-workspace.json" />
         {/* No BreadcrumbList here any more: it was derived from the pathname rather than from
             the trail on screen, on pages that are noindex and robots-Disallowed anyway. */}
@@ -1107,9 +1113,17 @@ export default function App ( { Component, pageProps }: AppProps ) {
           const routedPage = (
             <Component { ...pageProps } signOut={ handleSignOut } user={ user as any } />
           );
+          const authenticatedPage = router.pathname.startsWith( '/workspace' )
+            ? (
+              <WorkspaceShell user={ user as any } onSignOut={ handleSignOut }>
+                { routedPage }
+              </WorkspaceShell>
+            )
+            : routedPage;
+
           return (
               <ConfirmProvider>
-                { routedPage }
+                { authenticatedPage }
                 {/* THE SAME COMBINED WIDGET AS THE PUBLIC PAGES, so contact and
                     language are in one place on every route in the product rather
                     than only on the marketing side.

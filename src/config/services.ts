@@ -17,11 +17,11 @@ export interface ServiceChoice {
 }
 
 export const SERVICE_CHOICES: readonly ServiceChoice[] = [
-  { kind:'SUBMIT_REQUEST', productId:'f829697a-b1db-5c4e-bfce-51d1487278a7', variantId:'RSR7M2P9', label:'Submit Request', slug:'submit-request', path:'/ws/operations/service?view=requests', needsTarget:true, choiceId:'RSR7M2P9', sku:'RSR7M2P9' },
-  { kind:'REQUEST_AMENDMENT', productId:'7133c98d-de8d-5e56-94ff-8d9fea7aa331', variantId:'RAM5Q8K4', label:'Request Amendment', slug:'request-amendment', path:'/ws/operations/service?view=requests', needsTarget:true, choiceId:'RAM5Q8K4', sku:'RAM5Q8K4' },
-  { kind:'DROP_DOCS', productId:'e1ca7833-5d7d-567b-837c-face04647598', variantId:'RDD9P3M7', label:'Drop Docs', slug:'drop-docs', path:'/ws/operations/service?view=requests', needsTarget:true, choiceId:'RDD9P3M7', sku:'RDD9P3M7' },
-  { kind:'VAULT', productId:'d4cfc6e8-10b3-5c47-94c8-3c69f4c03907', variantId:'RVT6K4Q8', label:'Vault', slug:'vault', path:'/ws/operations/payments?view=vault', needsTarget:true, choiceId:'RVT6K4Q8', sku:'RVT6K4Q8' },
-  { kind:'REQUEST_PICKUP', productId:'166370fe-69a8-5ad2-9f9a-e9ce3f92839c', variantId:'SHP7Q4N9', label:'Request Pickup', slug:'request-pickup', path:'/ws/operations/service?view=requests', needsTarget:true, choiceId:'SHP7Q4N9', sku:'SHP7Q4N9' },
+  { kind:'SUBMIT_REQUEST', productId:'f829697a-b1db-5c4e-bfce-51d1487278a7', variantId:'RSR7M2P9', label:'Submit Request', slug:'submit-request', path:'/workspace/service?view=requests', needsTarget:true, choiceId:'RSR7M2P9', sku:'RSR7M2P9' },
+  { kind:'REQUEST_AMENDMENT', productId:'7133c98d-de8d-5e56-94ff-8d9fea7aa331', variantId:'RAM5Q8K4', label:'Request Amendment', slug:'request-amendment', path:'/workspace/service?view=requests', needsTarget:true, choiceId:'RAM5Q8K4', sku:'RAM5Q8K4' },
+  { kind:'DROP_DOCS', productId:'e1ca7833-5d7d-567b-837c-face04647598', variantId:'RDD9P3M7', label:'Drop Docs', slug:'drop-docs', path:'/workspace/service?view=requests', needsTarget:true, choiceId:'RDD9P3M7', sku:'RDD9P3M7' },
+  { kind:'VAULT', productId:'d4cfc6e8-10b3-5c47-94c8-3c69f4c03907', variantId:'RVT6K4Q8', label:'Vault', slug:'vault', path:'/workspace/payments?view=vault', needsTarget:true, choiceId:'RVT6K4Q8', sku:'RVT6K4Q8' },
+  { kind:'REQUEST_PICKUP', productId:'166370fe-69a8-5ad2-9f9a-e9ce3f92839c', variantId:'SHP7Q4N9', label:'Request Pickup', slug:'request-pickup', path:'/workspace/service?view=requests', needsTarget:true, choiceId:'SHP7Q4N9', sku:'SHP7Q4N9' },
 ];
 
 export const SERVICE_PRODUCT_IDS: ReadonlySet<string> =

@@ -42,7 +42,7 @@ function title ( message: api.Message ): string {
   return 'WhatsApp service';
 }
 
-export default function WhatsAppServiceLogs ({inboxHref = '/ws/operations/engage-inbox?channel=whatsapp'}: {inboxHref?: string} = {}): React.ReactElement {
+export default function WhatsAppServiceLogs ({inboxHref = '/workspace/engage/inbox?channel=whatsapp'}: {inboxHref?: string} = {}): React.ReactElement {
   const [ messages, setMessages ] = useState<api.Message[]>( [] );
   const [ loading, setLoading ] = useState( true );
   const [ error, setError ] = useState( '' );

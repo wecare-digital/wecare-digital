@@ -77,7 +77,7 @@ AUTHORISED_SURFACES = {
         "Technical Details: repository and deployment surface for operators.",
     "src/components/workspace/platform/DesignReference.tsx":
         "Internal design reference, not a customer-facing screen.",
-    "src/panels/workspace/platform/index.tsx":
+    "src/pages/workspace/platform/index.tsx":
         "Operator Platform hub shell that hosts the Technical Details tabs "
         "(workspace redesign FEAT-006; replaced the removed dashboard shell).",
     "src/config/constants.ts":

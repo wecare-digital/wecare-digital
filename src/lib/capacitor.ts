@@ -173,7 +173,7 @@ function initDeepLinks(navigate: (path: string) => void) {
 
     if (isApexShortLink) {
       const code = url.pathname.replace(/^\/r\//, '');
-      if (code) navigate(`/ws/operations/communications?view=manage&section=links&opened=${encodeURIComponent(code)}`);
+      if (code) navigate(`/workspace/communications?view=manage&section=links&opened=${encodeURIComponent(code)}`);
       return;
     }
     const path = url.pathname;

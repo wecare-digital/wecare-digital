@@ -8,7 +8,7 @@ import { isOrderNumber } from '../../../lib/paymentVocabulary';
 /** Read-only metadata directory. Review, download and payment remain in the
  * existing protected order-specific operations; this never uses raw S3 keys.
  */
-export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/ws/operations/request' | '/ws/request'} = {}) {
+export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/workspace/request' | '/ws/request'} = {}) {
   const [channel, setChannel] = React.useState<api.RequestDropDocsChannel>('website');
   const [cursor, setCursor] = React.useState<string | undefined>();
   const [revision, refresh] = React.useState(0);
@@ -60,7 +60,7 @@ export default function RequestDropDocsIndex({requestPath}: {requestPath?: '/ws/
         caption={`${channel === 'website' ? 'Website' : 'WhatsApp'} · ${page.documents.length} records on this page`}
         columns={[
           { key: 'name', header: 'Document', rowHeader: true, render: row => <>{row.name}<small>{row.contentType}</small></> },
-          { key: 'orderNumber', header: 'Order', render: row => <Link href={requestPath ? {pathname:requestPath,query:{order:row.orderNumber}} : {pathname:'/ws/operations/commerce',query:{view:'orders',search:row.orderNumber}}}>{row.orderNumber}</Link> },
+          { key: 'orderNumber', header: 'Order', render: row => <Link href={requestPath ? {pathname:requestPath,query:{order:row.orderNumber}} : {pathname:'/workspace/commerce',query:{view:'orders',search:row.orderNumber}}}>{row.orderNumber}</Link> },
           { key: 'requestReference', header: 'Request', render: row => row.requestReference || 'Not recorded' },
           { key: 'paymentReference', header: 'Payment reference', render: row => row.paymentReference || 'Not recorded' },
           { key: 'createdAt', header: 'Uploaded', render: row => row.createdAt ? new Date(row.createdAt * 1000).toLocaleString('en-IN') : 'Not recorded' },

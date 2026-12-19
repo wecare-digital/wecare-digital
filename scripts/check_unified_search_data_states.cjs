@@ -193,10 +193,10 @@ const quick = loadTs('src/lib/staffQuickSearch.ts', { './searchCoordinator': coo
   assert.equal(exact.continuation,null);
   // 4. Record identity: one key and one destination per record; audiences stay separate.
   assert.equal(identity.recordKey('contact', 'contact-local-7'), identity.recordKey('contact', 'contact-7'));
-  assert.equal(identity.recordPath('invoice', 'I1', 'staff', 'INV 1'), '/ws/operations/payments?view=ledger&ledger=invoices&search=INV%201');
-  assert.equal(identity.recordPath('order', 'O1', 'staff'), '/ws/commerce?view=orders&search=O1');
-  assert.equal(identity.recordPath('service', 'S1', 'staff', 'SUB-1'), '/ws/operations/service?view=requests&search=SUB-1');
-  assert.equal(identity.recordPath('contact', 'C 1', 'staff'), '/ws/customers?contact=C%201');
+  assert.equal(identity.recordPath('invoice', 'I1', 'staff', 'INV 1'), '/workspace/payments?view=ledger&ledger=invoices&search=INV%201');
+  assert.equal(identity.recordPath('order', 'O1', 'staff'), '/workspace/commerce?view=orders&search=O1');
+  assert.equal(identity.recordPath('service', 'S1', 'staff', 'SUB-1'), '/workspace/service?view=requests&search=SUB-1');
+  assert.equal(identity.recordPath('contact', 'C 1', 'staff'), '/workspace/customers?contact=C%201');
   for (const type of ['contact', 'message', 'order', 'invoice', 'service', 'link']) {
     assert.equal(identity.recordPath(type, 'x', 'public'), null, type + ' has no public route');
     assert.equal(identity.recordPath(type, 'x', 'customer'), null, type + ' has no customer route');

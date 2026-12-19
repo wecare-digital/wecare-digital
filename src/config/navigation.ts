@@ -25,7 +25,7 @@
  *   - Fifteen routes rendered no shell at all. Wrapped before this, because
  *     without a sidebar they would have been dead ends.
  *
- * WHY Calls IS NOT HERE AS A PAGE: it is `/ws/operations/engage-inbox?channel=voice`. `dm/calls`
+ * WHY Calls IS NOT HERE AS A PAGE: it is `/workspace/engage/inbox?channel=voice`. `dm/calls`
  * read the same canonical MessagesTable the inbox already reads, and the inbox
  * already renders voice with its own badge and an audio player. Call
  * *configuration* is under the gear.
@@ -84,69 +84,69 @@ interface SettingsGroup {
 export const navigationConfig: NavItem[] = [
   {
     // Workspace Home is the global launchpad and a first-class search destination.
-    path: '/ws',
+    path: '/workspace',
     label: 'Home',
     icon: 'home',
   },
   {
     // Canonical daily communication workspace. Channels are filters/capabilities inside
     // Inbox/Manage, not separate top-level destinations.
-    path: '/ws/operations/communications',
+    path: '/workspace/communications',
     label: 'Communications',
     icon: 'message',
     children: [
-      { path: '/ws/operations/communications?view=inbox', label: 'Inbox' },
-      { path: '/ws/operations/communications?view=manage', label: 'Manage communications' },
+      { path: '/workspace/communications?view=inbox', label: 'Inbox' },
+      { path: '/workspace/communications?view=manage', label: 'Manage communications' },
     ],
   },
   {
-    path: '/ws/operations/customers',
+    path: '/workspace/customers',
     label: 'Customers',
     icon: 'contacts',
   },
   {
     // Commerce is one operational workspace with exactly two modes.
-    path: '/ws/operations/commerce',
+    path: '/workspace/commerce',
     label: 'Commerce',
     icon: 'store',
     children: [
-      { path: '/ws/operations/commerce?view=orders', label: 'Orders' },
-      { path: '/ws/operations/commerce?view=catalog', label: 'Catalog' },
+      { path: '/workspace/commerce?view=orders', label: 'Orders' },
+      { path: '/workspace/commerce?view=catalog', label: 'Catalog' },
     ],
   },
   {
     // Pay & Flow owns staff money requests and secure Vault delivery.
-    path: '/ws/operations/payments',
+    path: '/workspace/payments',
     label: 'Payments',
     icon: 'payment',
     children: [
-      { path: '/ws/operations/collect', label: 'Collect · custom invoices' },
-      { path: '/ws/operations/vault', label: 'Vault · private files' },
-      { path: '/ws/operations/payments?view=defaults', label: 'Invoice items (29)' },
-      { path: '/ws/operations/payments?view=timing', label: 'Access Vault delay' },
-      { path: '/ws/operations/payments?view=ledger', label: 'Ledger' },
+      { path: '/workspace/collect', label: 'Collect · custom invoices' },
+      { path: '/workspace/vault', label: 'Vault · private files' },
+      { path: '/workspace/payments?view=defaults', label: 'Invoice items (29)' },
+      { path: '/workspace/payments?view=timing', label: 'Access Vault delay' },
+      { path: '/workspace/payments?view=ledger', label: 'Ledger' },
     ],
   },
-  { path: '/ws/operations/request', label: 'Request', icon: 'order' },
+  { path: '/workspace/request', label: 'Request', icon: 'order' },
   {
     // Vault has moved to Pay & Flow. Keep other service capabilities in Service.
-    path: '/ws/operations/service',
+    path: '/workspace/service',
     label: 'Service',
     icon: 'order',
     children: [
-      { path: '/ws/operations/service?view=contribute', label: 'Contribute' },
+      { path: '/workspace/service?view=contribute', label: 'Contribute' },
     ],
   },
   {
-    path: '/ws/operations/platform',
+    path: '/workspace/platform',
     label: 'Platform',
     icon: 'dashboard',
     children: [
-      { path: '/ws/operations/platform?view=system-architecture', label: 'Architecture snapshot' },
-      { path: '/ws/operations/platform?view=lambda-functions', label: 'Lambda inventory' },
-      { path: '/ws/operations/platform?view=code-repo', label: 'Code Repo' },
-      { path: '/ws/operations/platform?view=wa-graph-tools', label: 'WA Graph Tools' },
-      { path: '/ws/operations/platform?view=cors-settings', label: 'CORS Settings' },
+      { path: '/workspace/platform?view=system-architecture', label: 'Architecture snapshot' },
+      { path: '/workspace/platform?view=lambda-functions', label: 'Lambda inventory' },
+      { path: '/workspace/platform?view=code-repo', label: 'Code Repo' },
+      { path: '/workspace/platform?view=wa-graph-tools', label: 'WA Graph Tools' },
+      { path: '/workspace/platform?view=cors-settings', label: 'CORS Settings' },
       { path: '/ws/design-reference', label: 'Design Reference' },
     ],
   },
@@ -171,7 +171,7 @@ export const settingsConfig: SettingsGroup[] = [
     // leads with it.
     mfaPanel: { id: 'mfa', label: 'Sign-in & MFA' },
     items: [
-      // '/ws' ("Access") was a second row here. It is the sign-in landing,
+      // '/workspace/access' ("Access") was a second row here. It is the sign-in landing,
       // and for a signed-in user - the only person who can open this gear - it does
       // nothing but router.replace to /workspace/engage/inbox (access/index.tsx), which is
       // the workspace landing. A row labelled Access that lands on the inbox is a promise
@@ -184,30 +184,30 @@ export const settingsConfig: SettingsGroup[] = [
     icon: 'whatsapp',
     hint: 'Business identity, messaging, Flows and operations',
     items: [
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=waba', label: 'WABA Dashboard' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=embedded-signup', label: 'Connect WABA' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=connected-accounts', label: 'Connected Accounts' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=my-account', label: 'My WhatsApp Account' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=profile', label: 'Business Profile' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=webhooks', label: 'Webhooks' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=bsuid', label: 'BSUID & Usernames' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=migration', label: 'WABA Migration' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp', label: 'WhatsApp Management' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=send-test', label: 'Send Test' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=campaign', label: 'WhatsApp Campaign' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=auto-response', label: 'Auto Response' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=conversions-api', label: 'Conversions API (CTWA)' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=ctwa-ads', label: 'Ads to WhatsApp (CTWA)' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=templates', label: 'WhatsApp Templates' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=template-builder', label: 'Create WhatsApp Template' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=catalog-builder', label: 'Catalog & Flow Mapping' },
-      { path: '/ws/operations/communications?view=manage&section=flows', label: 'Flow Hub' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=flows', label: 'WhatsApp Flows' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=flow-publish', label: 'Flow Publish' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=groups', label: 'Groups' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=calling', label: 'Calling' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=cost-controls', label: 'Cost Controls' },
-      { path: '/ws/operations/communications?view=manage&section=whatsapp&tool=scripts', label: 'Scripts' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=waba', label: 'WABA Dashboard' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=embedded-signup', label: 'Connect WABA' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=connected-accounts', label: 'Connected Accounts' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=my-account', label: 'My WhatsApp Account' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=profile', label: 'Business Profile' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=webhooks', label: 'Webhooks' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=bsuid', label: 'BSUID & Usernames' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=migration', label: 'WABA Migration' },
+      { path: '/workspace/communications?view=manage&section=whatsapp', label: 'WhatsApp Management' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=send-test', label: 'Send Test' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=campaign', label: 'WhatsApp Campaign' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=auto-response', label: 'Auto Response' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=conversions-api', label: 'Conversions API (CTWA)' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=ctwa-ads', label: 'Ads to WhatsApp (CTWA)' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=templates', label: 'WhatsApp Templates' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=template-builder', label: 'Create WhatsApp Template' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=catalog-builder', label: 'Catalog & Flow Mapping' },
+      { path: '/workspace/communications?view=manage&section=flows', label: 'Flow Hub' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=flows', label: 'WhatsApp Flows' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=flow-publish', label: 'Flow Publish' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=groups', label: 'Groups' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=calling', label: 'Calling' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=cost-controls', label: 'Cost Controls' },
+      { path: '/workspace/communications?view=manage&section=whatsapp&tool=scripts', label: 'Scripts' },
     ],
   },
   {
@@ -218,12 +218,12 @@ export const settingsConfig: SettingsGroup[] = [
     items: [
       // The old /workspace/engage parent was a redirect-only alias and has been
       // removed. Communications and active channel pages own these controls.
-      { path: '/ws/operations/communications?view=manage&section=sms', label: 'SMS' },
-      { path: '/ws/operations/communications?view=manage&section=rcs', label: 'RCS' },
-      { path: '/ws/operations/communications?view=manage&section=email', label: 'Email' },
-      { path: '/ws/operations/communications?view=manage&section=push', label: 'Push' },
-      { path: '/ws/operations/communications?view=manage&section=voice', label: 'Voice (outbound)' },
-      { path: '/ws/operations/engage-channels?tab=voice-in', label: 'Call History' },
+      { path: '/workspace/communications?view=manage&section=sms', label: 'SMS' },
+      { path: '/workspace/communications?view=manage&section=rcs', label: 'RCS' },
+      { path: '/workspace/communications?view=manage&section=email', label: 'Email' },
+      { path: '/workspace/communications?view=manage&section=push', label: 'Push' },
+      { path: '/workspace/communications?view=manage&section=voice', label: 'Voice (outbound)' },
+      { path: '/workspace/engage/channels?tab=voice-in', label: 'Call History' },
     ],
   },
   {
@@ -234,15 +234,15 @@ export const settingsConfig: SettingsGroup[] = [
     items: [
       // Automation, content and analytics are tabs under the canonical
       // Communications Manage page, not standalone legacy Engage pages.
-      { path: '/ws/operations/communications?view=manage&section=automation', label: 'Automation' },
-      { path: '/ws/operations/communications?view=manage&section=templates', label: 'Content Library' },
-      { path: '/ws/operations/communications?view=manage&section=analytics', label: 'Analytics' },
-      { path: '/ws/operations/communications?view=manage&section=usage', label: 'Cost & Usage' },
-      { path: '/ws/operations/communications?view=manage&section=search', label: 'Message Search' },
-      { path: '/ws/operations/communications?view=manage&section=docs', label: 'Docs Scraper' },
+      { path: '/workspace/communications?view=manage&section=automation', label: 'Automation' },
+      { path: '/workspace/communications?view=manage&section=templates', label: 'Content Library' },
+      { path: '/workspace/communications?view=manage&section=analytics', label: 'Analytics' },
+      { path: '/workspace/communications?view=manage&section=usage', label: 'Cost & Usage' },
+      { path: '/workspace/communications?view=manage&section=search', label: 'Message Search' },
+      { path: '/workspace/communications?view=manage&section=docs', label: 'Docs Scraper' },
       // Short Links is inside Communications > Manage. The retired /workspace/link
       // alias no longer exists and must not reappear in menu entries.
-      { path: '/ws/operations/communications?view=manage&section=links', label: 'Short Links' },
+      { path: '/workspace/communications?view=manage&section=links', label: 'Short Links' },
     ],
   },
   {
@@ -257,7 +257,7 @@ export const settingsConfig: SettingsGroup[] = [
       //
       // '/growth' sat beside Commerce until 2026-09-25 and was removed with its page on
       // owner instruction. Commerce is the same shape and stays.
-      { path: '/ws/operations/commerce', label: 'Commerce' },
+      { path: '/workspace/commerce', label: 'Commerce' },
     ],
   },
   // #956 (Rebuild Content as one publishing workspace) retired standalone SEO from
@@ -290,17 +290,17 @@ export const settingsConfig: SettingsGroup[] = [
 const contextualRoutes: { path: string; label: string; parent: string }[] = [
   // Search shortcuts choose a type in the same Payments workspace. They are
   // intentionally absent from visible menu children: the owner wants one dropdown.
-  { path: '/ws/operations/collect', label: 'Collect', parent: 'Payments' },
-  { path: '/ws/operations/vault', label: 'Vault', parent: 'Payments' },
-  { path: '/ws/operations/payments?view=contribute', label: 'Contribute', parent: 'Payments' },
-  { path: '/ws/operations/content', label: 'Publishing', parent: 'Contextual workflows' },
-  { path: '/ws/operations/content?view=blog', label: 'Blog', parent: 'Publishing' },
-  { path: '/ws/operations/content?view=seo&area=tools', label: 'SEO Tools', parent: 'Publishing' },
-  { path: '/ws/operations/content?view=seo&area=pages', label: 'SEO Pages', parent: 'Publishing' },
-  { path: '/ws/operations/automation', label: 'Automation', parent: 'Contextual workflows' },
-  { path: '/ws/operations/automation?view=rules', label: 'Rules', parent: 'Automation' },
-  { path: '/ws/operations/automation?view=schedules', label: 'Schedules', parent: 'Automation' },
-  { path: '/ws/operations/automation?view=knowledge', label: 'Knowledge', parent: 'Automation' },
+  { path: '/workspace/collect', label: 'Collect', parent: 'Payments' },
+  { path: '/workspace/vault', label: 'Vault', parent: 'Payments' },
+  { path: '/workspace/payments?view=contribute', label: 'Contribute', parent: 'Payments' },
+  { path: '/workspace/content', label: 'Publishing', parent: 'Contextual workflows' },
+  { path: '/workspace/content?view=blog', label: 'Blog', parent: 'Publishing' },
+  { path: '/workspace/content?view=seo&area=tools', label: 'SEO Tools', parent: 'Publishing' },
+  { path: '/workspace/content?view=seo&area=pages', label: 'SEO Pages', parent: 'Publishing' },
+  { path: '/workspace/automation', label: 'Automation', parent: 'Contextual workflows' },
+  { path: '/workspace/automation?view=rules', label: 'Rules', parent: 'Automation' },
+  { path: '/workspace/automation?view=schedules', label: 'Schedules', parent: 'Automation' },
+  { path: '/workspace/automation?view=knowledge', label: 'Knowledge', parent: 'Automation' },
 ];
 
 export function getAllNavItems (): { path: string; label: string; parent?: string }[] {

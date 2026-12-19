@@ -11,8 +11,8 @@ import { useUserRole } from '../../../hooks/useUserRole';
 import { canUseFullWsEditor, shouldShowFullWsEditor } from '../../../lib/wsInboxEditorMode';
 
 import {shouldShowWsTasks} from '../../../lib/wsTaskView';
-const Tasks = dynamic(() => import('../../../panels/workspace/task'), {ssr:false});
-const FullInbox = dynamic(() => import('../../../panels/workspace/engage/inbox'), { ssr: false });
+const Tasks = dynamic(() => import('../../workspace/task'), {ssr:false});
+const FullInbox = dynamic(() => import('../../workspace/engage/inbox'), { ssr: false });
 
 interface PageProps { signOut?: () => void; user?: any; }
 

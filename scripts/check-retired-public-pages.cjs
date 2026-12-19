@@ -80,23 +80,6 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
   // the orphaned-page guard does not reject it; it is intentionally never in the
   // sitemap PUBLIC_EXACT crawl allowlist.
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers', '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
-  '/ws/operations/communications',
-  '/ws/operations/customers',
-  '/ws/operations/commerce',
-  '/ws/operations/payments',
-  '/ws/operations/collect',
-  '/ws/operations/vault',
-  '/ws/operations/service',
-  '/ws/operations/task',
-  '/ws/operations/content',
-  '/ws/operations/overview', '/ws/operations/request',
-  '/ws/operations/automation',
-  '/ws/operations/platform',
-  '/ws/operations/engage-inbox',
-  '/ws/operations/engage-channels',
-  '/ws/operations/engage-broadcast',
-  '/ws/operations/engage-logs',
-  '/ws/operations/engage-settings',
 ]);
 
 // /ws is the new authenticated operator workspace, NOT a public marketing
@@ -105,23 +88,6 @@ const ALLOWED_NONINDEXABLE_PAGES = new Set([
 const AUTHENTICATED_WS_ROUTES = new Set([
   '/ws', '/ws/collect', '/ws/commerce', '/ws/customers',
   '/ws/inbox', '/ws/request', '/ws/settings', '/ws/design-reference', '/ws/account',
-  '/ws/operations/communications',
-  '/ws/operations/customers',
-  '/ws/operations/commerce',
-  '/ws/operations/payments',
-  '/ws/operations/collect',
-  '/ws/operations/vault',
-  '/ws/operations/service',
-  '/ws/operations/task',
-  '/ws/operations/content',
-  '/ws/operations/overview', '/ws/operations/request',
-  '/ws/operations/automation',
-  '/ws/operations/platform',
-  '/ws/operations/engage-inbox',
-  '/ws/operations/engage-channels',
-  '/ws/operations/engage-broadcast',
-  '/ws/operations/engage-logs',
-  '/ws/operations/engage-settings',
 ]);
 const appSource = fs.readFileSync(path.join(root, 'src/pages/_app.tsx'), 'utf8');
 if (!/router\.pathname\.startsWith\(\s*'\/ws'\s*\)\s*\?\s*WsAuthShell\s*:\s*AuthShell/.test(appSource)) {
@@ -149,7 +115,8 @@ function nextPageRoute (file) {
 
 const publicPageFiles = listFiles('src/pages')
   .filter(file => /\.(tsx|ts|jsx|js)$/.test(file))
-  .filter(file => !file.startsWith('src/pages/api/'));
+  .filter(file => !file.startsWith('src/pages/workspace/')
+    && !file.startsWith('src/pages/api/'));
 const publicFileRoutes = new Set(publicPageFiles.map(nextPageRoute));
 for (const route of catalogueRoutes) {
   if (!publicFileRoutes.has(route)) failures.push('Registered public page has no source: ' + route);
@@ -326,26 +293,24 @@ if (!exists('src/pages/checkout/status.tsx')
   failures.push('Verified checkout payment return routes are missing');
 }
 
-// Current controls must point at concrete WS pages in the static export.
+// Active Workspace UI must not point to deleted pages. Compatibility redirect
+// files can remain for old bookmarks, but current controls must link to the
+// canonical screens. Keep this set narrow: comments and historical backend
+// inventories are not user-facing links.
 const WORKSPACE_LINK_SOURCES = [
-  'src/panels/workspace/engage/settings/index.tsx',
+  'src/pages/workspace/engage/settings/index.tsx',
   'src/hooks/useKeyboardShortcuts.ts',
   'src/components/workspace/messaging/Content.tsx',
-  'src/panels/workspace/index.tsx',
-  'src/panels/workspace/payments/index.tsx',
-  'src/panels/workspace/engage/inbox/index.tsx',
-  'src/components/ws/WsShell.tsx',
-  'src/pages/ws/settings/index.tsx',
-  'src/components/SearchModal.tsx',
-  'src/lib/recordIdentity.ts',
-  ...listFiles('src/panels/workspace').filter(file => file.endsWith('.tsx')),
+  'src/pages/workspace/index.tsx',
+  'src/pages/workspace/payments/index.tsx',
+  'src/pages/workspace/engage/inbox/index.tsx',
+  'src/components/WorkspaceShell.tsx',
   'src/lib/capacitor.ts',
 ];
 
 const workspaceRouteExists = (value) => {
   const route = value.split(/[?#]/)[0].replace(/\/$/, '');
-  if (route.startsWith('/workspace')) return false;
-  if (!route.startsWith('/ws')) return true;
+  if (!route.startsWith('/workspace')) return true;
   const base = 'src/pages' + route;
   return [base + '.tsx', base + '.ts', base + '/index.tsx', base + '/index.ts']
     .some(exists);
@@ -354,7 +319,7 @@ const workspaceRouteExists = (value) => {
 for (const filename of WORKSPACE_LINK_SOURCES) {
   const body = fs.readFileSync(path.join(root, filename), 'utf8');
   // JSX href, object-based href/cfg/reply/create, and direct router/navigation calls.
-  const activeLinks = /(?:\bhref\s*[=:]\s*|\b(?:cfg|reply|create)\s*:\s*|\b(?:router\.(?:push|replace)|navigate)\(\s*)['"`](\/(?:ws|workspace)\/[^'"`\s]*)/g;
+  const activeLinks = /(?:\bhref\s*[=:]\s*|\b(?:cfg|reply|create)\s*:\s*|\b(?:router\.(?:push|replace)|navigate)\(\s*)['"`](\/workspace\/[^'"`\s]*)/g;
   for (const match of body.matchAll(activeLinks)) {
     if (!workspaceRouteExists(match[1])) {
       failures.push('Broken Workspace UI destination: ' + filename + ' -> ' + match[1]);
@@ -365,7 +330,7 @@ for (const filename of WORKSPACE_LINK_SOURCES) {
 // Every declared Workspace menu entry must resolve to a real page. Route
 // aliases are not allowed to creep back into navigation as broken links.
 const navigationSource = fs.readFileSync(path.join(root, 'src/config/navigation.ts'), 'utf8');
-for (const match of navigationSource.matchAll(/\bpath:\s*'(\/(?:ws|workspace)[^']*)'/g)) {
+for (const match of navigationSource.matchAll(/\bpath:\s*'(\/workspace[^']*)'/g)) {
   if (!workspaceRouteExists(match[1])) {
     failures.push('Broken Workspace navigation item: ' + match[1]);
   }
@@ -380,7 +345,7 @@ const architectureRoutes = architectureSource
 if (!architectureRoutes) {
   failures.push('Workspace architecture route inventory is missing');
 } else {
-  for (const match of architectureRoutes.matchAll(/\bpath:\s*'(\/(?:ws|workspace)[^']*)'/g)) {
+  for (const match of architectureRoutes.matchAll(/\bpath:\s*'(\/workspace[^']*)'/g)) {
     if (!workspaceRouteExists(match[1])) {
       failures.push('Obsolete Workspace architecture route: ' + match[1]);
     }
@@ -389,11 +354,13 @@ if (!architectureRoutes) {
 
 // Partners must have an actual tenant-scoped page. Never "repair" this by
 // allowing them into the staff-wide Communications shell.
-if (exists('src/pages/workspace') || exists('src/pages/workspace.tsx')) {
-  failures.push('Retired workspace routes must use the static 404 document');
-}
-if (!workspaceRouteExists('/ws/account') || !appSource.includes('WsAuthShell')) {
-  failures.push('Missing protected WS account route');
+const partnerPath = '/workspace/engage/whatsapp/my-account';
+const roleSource = fs.readFileSync(path.join(root, 'src/hooks/useUserRole.ts'), 'utf8');
+const wsShellSource = fs.readFileSync(path.join(root, 'src/components/WorkspaceShell.tsx'), 'utf8');
+if (!workspaceRouteExists(partnerPath)
+    || !roleSource.includes("'" + partnerPath + "'")
+    || !wsShellSource.includes("router.replace( '" + partnerPath + "' )")) {
+  failures.push('Tenant-scoped partner account route/redirect/allowlist drift');
 }
 
 // Arogya Yatra's legacy product slug must not be reintroduced; its public URL stays /elsewhere/arogya-yatra.

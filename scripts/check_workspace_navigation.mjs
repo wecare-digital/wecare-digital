@@ -72,7 +72,7 @@ console.log('Workspace navigation: keyboard, rendered tab semantics, unique IDs,
 
 // Both protected routes import one Request component. Preserve the role gate and
 // authenticated staff API, rather than building another customer-data endpoint.
-for (const path of ['src/pages/ws/request.tsx','src/panels/workspace/request.tsx']) {
+for (const path of ['src/pages/ws/request.tsx','src/pages/workspace/request.tsx']) {
   const page=readFileSync(path,'utf8');
   assert.ok(page.includes('components/workspace/service/RequestWorkspace'));
   assert.ok(page.includes('noindex'));
