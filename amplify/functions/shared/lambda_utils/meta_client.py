@@ -112,7 +112,7 @@ class MetaGraphClient:
     def graph_api(self, endpoint: str, method: str = 'GET', payload: Optional[Dict] = None,
                   params: Optional[Dict] = None, token_context: Optional[Dict] = None,
                   waba_id: Optional[str] = None, phone_id: Optional[str] = None,
-                  headers: Optional[Dict] = None) -> Dict:
+                  headers: Optional[Dict] = None, *, single_attempt: bool = False) -> Dict:
         waba_id, phone_id = _ctx(token_context, waba_id, phone_id)
         token, app_secret = self._creds(waba_id, phone_id)
         if not token:
@@ -133,7 +133,9 @@ class MetaGraphClient:
         data = json.dumps(payload).encode('utf-8') if payload is not None else None
 
         last_err: Dict = {'error': {'message': 'request not attempted', 'code': None}}
-        for attempt in range(1, _MAX_RETRIES + 1):
+        # Session replies must not be resent after an ambiguous network failure.
+        attempts = 1 if single_attempt else _MAX_RETRIES
+        for attempt in range(1, attempts + 1):
             req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
             try:
                 with urllib.request.urlopen(req, timeout=_TIMEOUT) as resp:
@@ -148,14 +150,14 @@ class MetaGraphClient:
                     'attempt': attempt, 'retryable': bool(retryable),
                     'fbtrace_id': last_err['error'].get('fbtrace_id'),
                 })))
-                if not retryable or attempt == _MAX_RETRIES:
+                if not retryable or attempt == attempts:
                     return last_err
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
                 last_err = {'error': {'message': str(e), 'type': 'NetworkError', 'code': None,
                                       'is_transient': True, 'retryable': True}}
                 logger.warning(json.dumps({'event': 'meta_graph_network_error', 'endpoint': endpoint,
                                            'attempt': attempt, 'error': str(e)[:160]}))
-                if attempt == _MAX_RETRIES:
+                if attempt == attempts:
                     return last_err
             time.sleep(0.5 * (2 ** (attempt - 1)))
         return last_err

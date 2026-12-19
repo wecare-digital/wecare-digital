@@ -127,3 +127,14 @@ def test_inbound_projection(monkeypatch):
         assert card["flowSubmissionId"].startswith("WD-FLT-")
         handler._flight_session_reply.assert_called_once()
         network.assert_not_called()
+
+
+def test_no_repeat_after_ambiguous_send(monkeypatch):
+    from unittest.mock import patch
+    from lambda_utils.meta_client import MetaGraphClient
+    with patch("boto3.client"), patch("urllib.request.urlopen", side_effect=TimeoutError()) as network:
+        client = MetaGraphClient()
+        monkeypatch.setattr(client, "_creds", lambda *_: ("test", "test"))
+        result = client.graph_api("test/messages", method="POST", payload={}, single_attempt=True)
+        assert "error" in result
+        network.assert_called_once()
