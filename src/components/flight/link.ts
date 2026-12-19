@@ -14,6 +14,11 @@ export interface LinkedSearch {
 }
 const TRIPS: Record<string, TripType> = { o: 'oneway', r: 'return', m: 'multi' };
 const CABINS: Record<string, LinkedSearch[ 'cabin' ]> = { E: 'ECONOMY', P: 'PREMIUM_ECONOMY', B: 'BUSINESS', F: 'FIRST' };
+/** A real calendar day: rejects month 13, day 00 and 31 February that a string compare would accept. */
+function realDate( y: string, m: string, d: string ): boolean {
+  const probe = new Date( Date.UTC( Number( y ), Number( m ) - 1, Number( d ) ) );
+  return probe.getUTCFullYear() === Number( y ) && probe.getUTCMonth() === Number( m ) - 1 && probe.getUTCDate() === Number( d );
+}
 // Upper case = city or airport as picked before; lower case = that one airport (old links stay valid).
 const LEG = /^([A-Z]{3}|[a-z]{3})-([A-Z]{3}|[a-z]{3})-([0-9]{4})([0-9]{2})([0-9]{2})$/;
 const place = ( c: string ) => ( c === c.toLowerCase() ? c.toUpperCase() + '+' : c );
@@ -29,7 +34,7 @@ export function parseSearchToken( raw: string | null | undefined ): LinkedSearch
   const legs: LinkedSearch[ 'legs' ] = [];
   for ( const item of parts[ 1 ].split( '_' ) ) {
     const m = LEG.exec( item );
-    if ( !m || m[ 1 ].toUpperCase() === m[ 2 ].toUpperCase() ) return null;
+    if ( !m || m[ 1 ].toUpperCase() === m[ 2 ].toUpperCase() || !realDate( m[ 3 ], m[ 4 ], m[ 5 ] ) ) return null;
     legs.push( { from: place( m[ 1 ] ), to: place( m[ 2 ] ), date: `${ m[ 3 ] }-${ m[ 4 ] }-${ m[ 5 ] }` } );
   }
   if ( !legs.length || legs.length > 6 ) return null;

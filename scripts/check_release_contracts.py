@@ -68,6 +68,7 @@ CHECKS = (
     "check_cart_badge.mjs",
     "check_flight_merchant_errors.mjs",
     "check_flight_nearest.mjs",
+    "check_flight_link.mjs",
     "check_flight_ask.mjs",
     "check_travel_share_ui.mjs",
     "check_flight_alerts.mjs",
