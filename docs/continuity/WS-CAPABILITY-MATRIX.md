@@ -86,3 +86,7 @@ Priority: P0 data exposure or auth bypass; P1 broken or unsafe user path; P2 con
 4. Replace `/workspace/*` pages with handoff pages, one area at a time, keeping the old CSS until no consumer remains.
 5. Switch manifest `start_url`; update AASA and native allow-lists.
 6. Remove `WorkspaceShell`, `workspace.css`, `/workspace` pages after one release window with rollback by reverting the handoff PR.
+
+## Scoped order-link candidate (19 December 2026)
+
+Collect Log and Vault order links now use the shared `wsOrderRecordPath` helper in the candidate; `/ws/commerce` and legacy Commerce embed the same Orders component, which reads `router.query.search`. The helper preserves the encoded reference and returns null for blank references, so no unfiltered order link is emitted. Global `recordPath` and all other legacy links remain unchanged. Focused source and path contracts passed (18 path/audience, 10 source assertions); authorized browser/record parity and static deployment pending. See the [consolidated 16-loop acceptance register](WS-MIGRATION-ACCEPTANCE-20261219.md#16-loop-execution-register) for overall status.

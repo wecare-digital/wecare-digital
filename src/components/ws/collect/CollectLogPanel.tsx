@@ -19,6 +19,7 @@ import EmptyState from '../../ui/EmptyState';
 import Modal from '../../ui/Modal';
 import React from 'react';
 import Link from 'next/link';
+import { wsOrderRecordPath } from '../../../lib/recordIdentity';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import * as api from '../../../api/client';
 import * as service from '../../../api/collect';
@@ -55,6 +56,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
   const [ selected, setSelected ] = React.useState( '' );
   const [ invoice, setInvoice ] = React.useState<api.Invoice | null>( null );
   const [ order, setOrder ] = React.useState<api.Order | null>( null );
+  const orderHref = wsOrderRecordPath(order?.orderNumber);
   const [ history, setHistory ] = React.useState<Awaited<ReturnType<typeof service.collectDelivery>> | null>( null );
   const [ notice, setNotice ] = React.useState( '' );
   const [ busy, setBusy ] = React.useState( false );
@@ -247,7 +249,7 @@ const CollectLogPanel: React.FC<Props> = ( { revision, onPreview } ) => {
             <Button data-wcs="components-ws-collect-collectlogpanel" variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ !image || busy } onClick={ () => void download() }>Download PNG</Button>
             <Button data-wcs="components-ws-collect-collectlogpanel" variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ !paid || !paidImage || busy || [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) } onClick={ () => void openResend() }>Review paid receipt resend</Button>
             { paid && <Button data-wcs="components-ws-collect-collectlogpanel" variant="secondary" size="sm" glyph={ false } className="cl-btn" disabled={ busy } onClick={ () => void repair() }>Recover receipt image</Button> }
-            { order?.orderNumber && <Link className="cl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber ) }>Open order { order.orderNumber }</Link> }
+            { orderHref && <Link className="cl-link" href={ orderHref }>Open order { order?.orderNumber }</Link> }
           </div>
 
           { [ 'SENDING', 'UNCONFIRMED' ].includes( invoice.collectResendState || '' ) && (

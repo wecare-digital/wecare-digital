@@ -22,6 +22,7 @@ import {vaultDeliveryReview,vaultDeliveryReviewPrompt} from '../../../lib/vault-
 import React from 'react';
 import WorkspaceDataRegion from '../../ui/WorkspaceDataRegion';
 import Link from 'next/link';
+import { wsOrderRecordPath } from '../../../lib/recordIdentity';
 import * as api from '../../../api/client';
 import { startVaultUpload, VaultUploadRefused } from '../../../api/vault';
 import { collectInvoice } from '../../../api/collect';
@@ -348,6 +349,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
   const [ delivery, setDelivery ] = React.useState<api.VaultMessageDeliveryLog | null>( null );
   const [ invoice, setInvoice ] = React.useState<api.Invoice | null>( null );
   const [ order, setOrder ] = React.useState<api.Order | null>( null );
+  const orderHref = wsOrderRecordPath(order?.orderNumber);
 
   const flight = React.useRef( false );
   const sequence = React.useRef( 0 );
@@ -475,7 +477,7 @@ function VaultLog( { revision, onPreview, onChanged }: Props ) {
               <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt() }>View saved invoice</Button>
               <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy } onClick={ () => void receipt( true ) }>Download invoice PNG</Button>
             </> }
-            { order && <Link className="vl-link" href={ '/workspace/commerce?view=orders&search=' + encodeURIComponent( order.orderNumber || '' ) }>Open order { order.orderNumber } ↗</Link> }
+            { orderHref && <Link className="vl-link" href={ orderHref }>Open order { order?.orderNumber } ↗</Link> }
             { !history && [ 'READY', 'OPEN' ].includes( selected.accessState || '' ) && (
               <Button data-wcs="components-ws-collect-vaultpanel" variant="secondary" size="sm" glyph={ false } className="vl-btn" disabled={ busy || !!( selected.accessResendRequestId && selected.accessResendState !== 'ACCEPTED' ) } onClick={ () => void resend() }>Resend approved access link</Button>
             ) }
