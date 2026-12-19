@@ -12,13 +12,14 @@
  * a duplicate mobile header or covering page content.
  *
  * The original Cognito signOut/user contract is passed down from WsAuthShell;
- * customer /auth, /workspace and all private business panels remain unchanged.
+ * customer /auth remains separate.
  */
 import React, { ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/router';
 import { useUserRole } from '../../hooks/useUserRole';
 import { getWsRouteAccess, PARTNER_WS_HOME } from '../../lib/wsStaffAccess';
 import dynamic from 'next/dynamic';
+import KeyboardShortcuts, { useKeyboardShortcutsModal } from '../ui/KeyboardShortcuts';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
 import useMainContentShortcut from '../../hooks/useMainContentShortcut';
 import { ActionFeedbackSlot } from '../../contexts/ActionFeedbackSlot';
@@ -151,15 +152,17 @@ const saveSidebarCollapsed = (next: boolean): void => {
 
 const RecordSearch = dynamic(() => import('../SearchModal'), { ssr: false });
 
-function StaffSearch() {
+function StaffSearch({ localSearch }: { localSearch: boolean }) {
+  const help = useKeyboardShortcutsModal();
   const [open, setOpen] = useState(false);
   const show = () => setOpen(true);
   useKeyboardShortcuts([
     { key: 'k', ctrl: true, action: show, description: 'Search records' },
-    { key: '/', action: show, description: 'Search records' },
+    ...(localSearch ? [] : [{ key: '/', action: show, description: 'Search records' }]),
   ]);
   return <>
-    <button type="button" className="ws-record-search" onClick={show} aria-keyshortcuts="Control+K Meta+K /">Search records</button>
+    <button type="button" className="ws-record-search" onClick={show} aria-keyshortcuts={localSearch ? 'Control+K Meta+K' : 'Control+K Meta+K /'}>Search records</button>
+    {help.isOpen && <KeyboardShortcuts isOpen onClose={help.close} />}
     {open && <RecordSearch isOpen onClose={() => setOpen(false)} />}
   </>;
 }
@@ -291,7 +294,7 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
       {/* Only business-page content remains on the right; no extra header/footer. */}
       <main id="ws-main" tabIndex={ -1 } className="ws-main" data-wc-no-translate="true">
         <div className="ws-content"><ActionFeedbackSlot />
-          {gate === 'staff' && <StaffSearch />}
+          {gate === 'staff' && <StaffSearch localSearch={router.pathname === '/ws/customers'} />}
           { gate === 'loading' && <p role="status">Checking access…</p> }
           { gate === 'denied' && <p role="alert">Access restricted. This workspace is for WECARE.DIGITAL staff and partner accounts.</p> }
           { gate === 'partner-redirect' && <p role="status">Opening your account… <Link href={PARTNER_WS_HOME}>Open my account</Link></p> }

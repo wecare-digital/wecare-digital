@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Modal from './Modal';
+import { overlayDepth } from '../../lib/overlayStack';
 
 interface Shortcut {
   keys: string[];
@@ -16,12 +17,8 @@ const SHORTCUTS: Shortcut[] = [
   // Navigation
   { keys: ['Ctrl', 'K'], description: 'Open search', category: 'Navigation' },
   { keys: ['Alt', 'Shift', 'M'], description: 'Focus page content', category: 'Navigation' },
-  { keys: ['/'], description: 'Focus search', category: 'Navigation' },
+  { keys: ['/'], description: 'Search customers in the directory, otherwise search records', category: 'Navigation' },
   { keys: ['Esc'], description: 'Close modal / Clear search', category: 'Navigation' },
-  
-  // Actions
-  { keys: ['Ctrl', 'S'], description: 'Save (in forms)', category: 'Actions' },
-  { keys: ['Ctrl', 'Enter'], description: 'Submit / Send', category: 'Actions' },
   
   // Help
   { keys: ['?'], description: 'Show keyboard shortcuts', category: 'Help' },
@@ -85,7 +82,8 @@ export function useKeyboardShortcutsModal() {
         return;
       }
       
-      if (e.key === '?' && !e.ctrlKey && !e.metaKey) {
+      if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !e.defaultPrevented) {
+        if (!isOpen && (overlayDepth() > 0 || document.querySelector('dialog[open]'))) return;
         e.preventDefault();
         setIsOpen(prev => !prev);
       }
@@ -93,7 +91,7 @@ export function useKeyboardShortcutsModal() {
     
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [isOpen]);
   
   return { isOpen, setIsOpen, open: () => setIsOpen(true), close: () => setIsOpen(false) };
 }
