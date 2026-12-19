@@ -200,7 +200,7 @@ await scenario( 'duplicate Pay clicks create exactly one payment', { outcome: 'p
 } );
 
 for ( const width of [ 320, 360, 390, 768, 1024, 1440 ] ) {
-  await scenario( `no horizontal overflow at ${ width }px`, { viewport: { width, height: 800 } }, async page => {
+  await scenario( `dialog markup has no fixed-width overflow at ${ width }px (unstyled)`, { viewport: { width, height: 800 } }, async page => {
     const d = dialog( page );
     await d.getByRole( 'radio', { name: 'UPI QR code' } ).waitFor( { timeout: 4000 } );
     for ( const name of [ 'Net banking', 'Wallet', 'Card and other methods' ] ) {
