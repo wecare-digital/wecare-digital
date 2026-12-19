@@ -114,7 +114,7 @@ wecare-user admin without MFA; no account password policy; Sinch RCS signing pos
 | A2 | Set `WEBSITE_CUSTOM_CHECKOUT_ENABLED` to `qa` or `true` | Owner | Custom Checkout journeys | DEFERRED |
 | A3 | Approved staff and customer test accounts and recipients | Owner | Auth, provider and CRM acceptance | BLOCKED |
 | A4 | Deploy bulk dispatch and set `BULK_DISPATCH_APPROVED=true` for an approved send test | Owner | Bulk job acceptance | DEFERRED |
-| A5 | Financial recovery of five captures (INR 353.44) | Authorized operator | Financial closure | BLOCKED |
+| A5 | Financial recovery of five captures (INR 353.44) | None | None | SUPERSEDED_BY_OWNER_DECISION (owner, 19 Dec 2026). Recorded unreconciled; records preserved |
 | A6 | `POST /vayulok/environment` spend cap | Owner | Vayulok | DEFERRED |
 | A7 | docs-scraper CVE option (accept, compare, Debian 13) | Owner | Scraper image gate | DEFERRED |
 | A8 | KMS key 95369e23 deletion on 2026-12-25 (cancel before then if wrong) | Owner | None if intended | DEFERRED |
