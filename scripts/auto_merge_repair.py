@@ -31,7 +31,7 @@ MARKER = "<!-- auto-repair:"
 ESCALATE = re.compile(
     r"(^|/)(\.github/|\.kiro/steering/|amplify/|infra/|iam/)"
     r"|(^|/)(amplify\.yml|package(-lock)?\.json|requirements[^/]*\.txt|\.nvmrc)$"
-    r"|^scripts/(check_|auto_release|provision_|recover_)"
+    r"|^scripts/(check_|auto_release|auto_merge_repair|test_auto_merge_|provision_|recover_)"
     r"|(^|/)(CODEOWNERS|Dockerfile[^/]*|buildspec[^/]*|\.npmrc|\.husky/|\.kiro/(hooks|settings)/|pnpm-lock\.yaml|yarn\.lock|poetry\.lock|Pipfile(\.lock)?|pyproject\.toml|\.node-version|next\.config\.[cm]?[jt]s|public/_headers|public/_redirects)"
     r"|athena|workgroup"
     r"|payment|razorpay|checkout|invoice|gst|webhook|secret|credential|auth|cognito|iam|policy"
@@ -40,7 +40,10 @@ ESCALATE = re.compile(
     re.I)
 TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 RESET_RE = re.compile(r"^/auto-repair-reset\s*$", re.M)
-MARKER_RE = re.compile(r"^(<<<<<<< |=======$|>>>>>>> )", re.M)
+MARKER_RE = re.compile(r"^(<<<<<<< |>>>>>>> )", re.M)
+# A lone "=======" line (markdown setext underline) is legitimate; it only counts as a marker after an opening one.
+def has_markers(text):
+    return bool(MARKER_RE.search(text))
 
 
 def sh(*args):
@@ -120,7 +123,7 @@ def verify(allowed):
         except (OSError, UnicodeDecodeError) as exc:
             problems.append(f"{f}: unreadable ({exc})")
             continue
-        if MARKER_RE.search(text):
+        if has_markers(text):
             problems.append(f"{f}: conflict markers remain")
     return problems
 
