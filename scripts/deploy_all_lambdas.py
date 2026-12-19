@@ -1331,7 +1331,14 @@ def main() -> int:
     if not args.dry_run:
         try:
             commit = clean_checkout_commit(ROOT)
-            evidence = wait_for_release(commit, 0)
+            # Unauthenticated GitHub reads share a small per-IP budget on CodeBuild, so the already
+            # serialised release build may wait out a rate limit; manual runs fail fast. If the
+            # limit outlasts the wait, CodeBuild proves the commit is on the protected branch over
+            # Git instead (Amplify SUCCEED for the exact commit is still required).
+            in_codebuild = bool(os.environ.get("CODEBUILD_BUILD_ID"))
+            gate_wait = 300 if in_codebuild else 0
+            evidence = wait_for_release(commit, gate_wait, require_amplify=True,
+                                        ancestry_root=ROOT if in_codebuild else None)
             verified_packages = build_commit_packages(ROOT, commit, selected)
             # Exclusive file creation prevents one release from overwriting another's receipt.
             receipts_dir = ROOT / ".scratch" / "release-receipts"

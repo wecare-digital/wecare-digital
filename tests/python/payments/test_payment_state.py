@@ -44,3 +44,26 @@ def test_every_state_has_transitions_and_targets_are_known():
     assert set(ps.TRANSITIONS) == set(ps.STATES)
     for targets in ps.TRANSITIONS.values():
         assert targets <= set(ps.STATES)
+def test_state_sets_come_from_payment_attempt():
+    from lambda_utils.ecommerce import payment_attempt as pa
+    assert ps._PAID == pa.ORDER_ELIGIBLE_STATES
+    assert ps._IN_FLIGHT == pa.IN_FLIGHT_STATES
+    assert ps._RETRYABLE | ps._CANCELLED == pa.RETRYABLE_STATES
+    assert ps.derive(pa.PAYMENT_CANCELLED, None, True) == ps.CANCELLED
+    for status in pa.RETRYABLE_STATES - {pa.PAYMENT_CANCELLED}:
+        assert ps.derive(status, None, False) == ps.RETRY_ALLOWED
+def _ts_transitions():
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[3] / "src" / "lib" / "paymentState.ts").read_text()
+    states = re.search(r"PAYMENT_STATES = \[(.*?)\] as const", text, re.S).group(1)
+    states = tuple(re.findall(r"'([A-Z_]+)'", states))
+    block = re.search(r"PAYMENT_TRANSITIONS[^=]*=\s*\{(.*?)\n\};", text, re.S).group(1)
+    table = {}
+    for name, body in re.findall(r"(\w+): new Set\(\s*(.*?)\s*\),?\s*\n", block + "\n"):
+        table[name] = set(states) if body == "PAYMENT_STATES" else set(re.findall(r"'([A-Z_]+)'", body))
+    return states, table
+def test_python_state_machine_matches_browser_mirror():
+    states, table = _ts_transitions()
+    assert states == ps.STATES
+    assert table == ps.TRANSITIONS

@@ -102,18 +102,22 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
     return false;
   }, [ invoiceId ] );
 
-  const checkStatus = useCallback( async ( expected?: number ) => {
+  /** 'applied': the server reported paid or confirming. 'unconfirmed': a successful read that reported neither. 'unread': no usable read. */
+  const checkStatus = useCallback( async ( expected?: number ): Promise<'applied' | 'unconfirmed' | 'unread'> => {
     const read = ++statusRead.current;
     try {
       const result = await call( 'customer-dues-payment-status' );
-      if ( !mounted.current || read !== statusRead.current ) return;
-      if ( result.ok && apply( result.data, expected ) ) return;
-      if ( settled.current ) return;
+      if ( !mounted.current || read !== statusRead.current ) return 'unread';
+      if ( result.ok && apply( result.data, expected ) ) return 'applied';
+      if ( settled.current ) return 'applied';
+      // A failed read says nothing about the payment: only a successful read that is not confirming clears Pay-again.
+      if ( !result.ok ) return 'unread';
       setProgress( prior => prior ? { ...prior, resumeAvailable: false } : null );
-      // Unconfirmed is not unpaid. Keep verifying automatically.
+      return 'unconfirmed';
     } catch ( error ) {
-      if ( !mounted.current || read !== statusRead.current || settled.current ) return;
+      if ( !mounted.current || read !== statusRead.current || settled.current ) return 'unread';
       if ( error instanceof Error && error.message === 'SESSION_EXPIRED' ) setState( 'signed-out' );
+      return 'unread';
     }
   }, [ apply, call ] );
 
@@ -182,9 +186,17 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
     statusRead.current += 1;
     setBusy( true );
     setNote( '' );
+    const before = { progress, state: state === 'pending' ? 'pending' as const : 'ready' as const };
     setProgress( { amountPaise: amount, resumeAvailable: false } );
     setState( 'pending' );
     let opened = false;
+    /** Nothing reached the provider and the server does not report a payment in progress: Pay is ordinary again. */
+    const rollBack = async () => {
+      const outcome = await checkStatus( amount );
+      if ( opened || outcome === 'applied' || !mounted.current || settled.current ) return;
+      setProgress( before.progress );
+      setState( before.state );
+    };
     const release = () => {
       operation.current = false;
       if ( mounted.current ) setBusy( false );
@@ -200,12 +212,12 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
         || typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId )
         || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
         || !validCheckoutAttemptId( options.paymentAttemptId ) ) {
-        await checkStatus( amount );
+        await rollBack();
         return;
       }
       if ( !await loadRazorpaySdk() || !window.Razorpay || !mounted.current ) {
         setNote( 'Payment window unavailable. Please try again shortly.' );
-        await checkStatus( amount );
+        await rollBack();
         return;
       }
       let failureReadStarted = false;
@@ -245,7 +257,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
       } );
       gateway.open();
       opened = true;
-    } catch { await checkStatus( amount ); }
+    } catch { await rollBack(); }
     finally { if ( !opened ) release(); }
   };
 
@@ -266,7 +278,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
 
   return <><Head><title>{ requestPage ? "Request" : "Invoice checkout" } | WECARE.DIGITAL</title><meta name="robots" content="noindex,nofollow" /></Head>
     <RotatingHero ariaLabel="Original invoice checkout" { ...( requestPage ? CHECKOUT_REQUEST_HERO : { badgeLabel: "Invoice", frame: "Invoice", words: PUBLIC_TASK_HERO_WORDS.invoice, decorativeRotation: true } ) } compact mobileFoundation>
-      <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" data-public-task-frame={ state === 'loading' || busy ? 'checking' : 'idle' } aria-busy={ state === 'loading' }>
+      <section className="unified-checkout-container public-auth-task-container" aria-label="Original invoice" data-public-task-frame={ state === 'loading' || busy ? 'checking' : 'idle' } aria-busy={ state === 'loading' || ( state === 'pending' && !( progress && progress.resumeAvailable ) ) }>
         { state === 'loading' && <p role="status" className="due-sr-only">Checking your invoice</p> }
         { state === 'signed-out' && <p role="status">Opening sign in…</p> }
         { state === 'error' && <p role="status">This invoice could not be verified yet. We will keep trying.</p> }
@@ -294,6 +306,7 @@ export default function CheckoutDue ( { invoiceId, requestPage = false }: { invo
           <h2>{ slow ? 'Payment pending' : 'Verifying payment' }</h2>
           { progress && <p><strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p> }
           <p role="status" aria-live="polite">{ slow ? 'Your bank has not confirmed yet. Please do not pay again. We will update this invoice automatically.' : 'Please do not pay again.' }</p>
+          <Link className="checkout-action" data-wc-action="secondary" href="/orders/">Done</Link>
         </> }
         { state === 'paid' && progress && <><h2>Payment successful</h2>
           <p><strong>{ formatPaiseINR( progress.amountPaise, 'INR' ) }</strong></p>

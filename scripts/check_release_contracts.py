@@ -14,6 +14,7 @@ CHECKS = (
     "check_public_sitemap_policy.mjs",
     "check_action_ui_contracts.cjs",
     "check_payment_no_manual_recovery.cjs",
+    "check_verification_schedule.cjs",
     "check_contextual_feedback.cjs",
     "check_foundation_legacy_ratchet.cjs",
     "check_workspace_navigation.mjs",
@@ -119,6 +120,8 @@ def main() -> int:
     print("Release automation build-list pagination guard passed.", flush=True)
     print("== test_release_retry_budget.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_retry_budget.py")], cwd=ROOT, check=True)
+    print("== test_release_gate_evidence.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "test_release_gate_evidence.py")], cwd=ROOT, check=True)
     print("== test_docs_release_concurrency.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "test_docs_release_concurrency.py")], cwd=ROOT, check=True)
     print("== recovery target validation ==", flush=True)

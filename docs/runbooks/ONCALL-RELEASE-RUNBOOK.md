@@ -55,4 +55,15 @@ CodeBuild `wecare-cloud-qa` runs at 09:00 IST. Check the latest build each morni
 | Rollback of frontend or Lambda alias | On-call, tell the owner |
 | Anything outside us-east-1 or any credential work | Owner, explicit request only |
 
+## 7. Merge conflict repair
+
+`auto-merge.yml` job `repair` handles one open same-repo PR in `DIRTY` state per run. It skips PRs labelled `do-not-merge` and `qa` branches.
+
+- Decision logic is `scripts/auto_merge_repair.py`, always taken from the base branch, never from the PR. Tests are `scripts/test_auto_merge_repair.py`.
+- An approved coding agent (Kiro CLI, headless, file read/write tools only, no shell) resolves conflict markers in job `repair-agent`, on its own runner with only the `KIRO_API_KEY` secret. `AUTOMERGE_TOKEN` is never on that runner. Only the resolved files cross to job `repair-push`, as an artifact; `auto_merge_repair.py stage` refuses symlinks, extra files and paths outside the planned conflict set, and the push job re-checks the PR head and the planned base SHA.
+- A conflict fingerprint is the PR number plus the conflicted file list. Each attempt posts a PR comment with an `auto-repair` marker. Max 3 attempts per fingerprint, then the PR gets one escalation comment for a person. Attempt and escalation markers count only when an owner, member or collaborator wrote them (the automation token is the owner account), so public commenters cannot exhaust or suppress repair.
+- Conflicts in protected paths (`.github/`, steering, `amplify/`, `infra/`, payment, checkout, auth, secrets, dependency files, release scripts) go straight to a person.
+- The result is a normal merge commit pushed without force. Required CI runs on it, then the merge job merges it. `verify` rejects edits outside the conflicted files and leftover markers.
+- To retry after exhaustion: resolve by hand by merging the base into the branch.
+
 CI carries no test steps by owner decision. Do not add test steps or opt-out features to pass a release.

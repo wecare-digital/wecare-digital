@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Release gate. GitHub CI was removed on 2026-12-01 at the owner's request,
-so wait_for_release no longer queries GitHub; it only validates the commit SHA.
-Callers (Amplify, deploy_all_lambdas.py, CodeBuild release buildspecs) keep
-working unchanged. check_release() is kept for reference if CI is restored."""
+"""Release gate. Push CI is retired; the protected branch only takes pull requests whose head
+passed "Public release regression checks". The gate requires exact evidence of that for the commit
+being released and fails closed when it is missing, pending, failed or ambiguous."""
 from __future__ import annotations
 
 import argparse
@@ -16,25 +15,27 @@ import subprocess
 import tarfile
 import tempfile
 import time
-from urllib.parse import urlencode
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 REPO = "wecare-digital/wecare-digital"
 BRANCH = "wecare.digital"
-API = f"https://api.github.com/repos/{REPO}/actions"
-WORKFLOW = ".github/workflows/ci.yml"
-JOB = "Verify (typecheck, lint, test)"
+REPO_API = f"https://api.github.com/repos/{REPO}"
+AMPLIFY_APP_ID = "d22dm4b0jn71jw"
+AMPLIFY_REGION = "us-east-1"
 
 
 class ReleaseGateError(RuntimeError):
     pass
 
 
+class PendingEvidenceError(ReleaseGateError):
+    """Evidence is not available yet (check running or not reported); safe to retry."""
 class RateLimitedError(ReleaseGateError):
     def __init__(self, retry_seconds: float | None = None):
-        super().__init__("GitHub Actions API rate limited the gate; retry after it resets "
+        super().__init__("GitHub API rate limited the gate; retry after it resets "
                          "or configure the scoped Actions-read token")
         self.retry_seconds = retry_seconds
 
@@ -57,7 +58,7 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _json(path: str) -> dict:
+def _json(path: str, base: str = REPO_API):
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "wecare-release-gate",
@@ -65,7 +66,7 @@ def _json(path: str) -> dict:
     token = os.environ.get("WECARE_GITHUB_ACTIONS_READ_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = Request(API + path, headers=headers)
+    request = Request(base + path, headers=headers)
     try:
         with build_opener(_NoRedirect()).open(request, timeout=10) as response:
             result = json.load(response)
@@ -74,49 +75,127 @@ def _json(path: str) -> dict:
             exc.code == 403 and exc.headers.get("Retry-After")
         ):
             raise RateLimitedError(rate_limit_delay(exc.headers)) from None
-        raise ReleaseGateError(f"GitHub Actions API could not verify release (HTTP {exc.code})") from None
-    if not isinstance(result, dict):
-        raise ReleaseGateError("Unexpected response from GitHub Actions")
+        raise ReleaseGateError(f"GitHub API could not verify release (HTTP {exc.code})") from None
+    except (OSError, ValueError) as exc:
+        raise ReleaseGateError(f"GitHub API could not verify release ({type(exc).__name__})") from None
+    if not isinstance(result, (dict, list)):
+        raise ReleaseGateError("Unexpected response from GitHub")
     return result
 
 
-def check_release(commit: str, *, read=_json) -> dict | None:
-    """Return exact successful evidence, None if pending, or raise on failure."""
+CHECK = "Public release regression checks"
+def check_release(commit: str, *, read=_json) -> dict:
+    """Return exact evidence that `commit` is the merge of a PR whose head passed required CI.
+
+    Push CI is retired (owner decision); the protected branch accepts changes only through
+    pull requests whose head passed CHECK. Missing, pending, failed or ambiguous evidence raises."""
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
-    filters = urlencode({"branch": BRANCH, "event": "push", "head_sha": commit, "per_page": 20})
-    runs = read(f"/workflows/ci.yml/runs?{filters}").get("workflow_runs")
+    pulls = read(f"/commits/{commit}/pulls?per_page=30", base=REPO_API)
+    if not isinstance(pulls, list):
+        raise ReleaseGateError("GitHub did not return pull requests for the commit")
+    merged = [pr for pr in pulls if isinstance(pr, dict) and pr.get("merged_at")
+              and pr.get("merge_commit_sha") == commit
+              and (pr.get("base") or {}).get("ref") == BRANCH
+              and ((pr.get("base") or {}).get("repo") or {}).get("full_name") == REPO]
+    if len(merged) != 1:
+        raise ReleaseGateError(
+            f"Commit {commit[:12]} is not the merge commit of exactly one reviewed pull request into {BRANCH}")
+    pr = merged[0]
+    head = (pr.get("head") or {}).get("sha", "")
+    if not re.fullmatch("[0-9a-f]{40}", head) or (
+            ((pr.get("head") or {}).get("repo") or {}).get("full_name") != REPO):
+        raise ReleaseGateError(f"Pull request #{pr.get('number')} has no exact same-repository head revision")
+    # filter=latest: a passing re-run supersedes the failed attempt it replaced.
+    query = urlencode({"check_name": CHECK, "filter": "latest", "per_page": 100})
+    result = read(f"/commits/{head}/check-runs?{query}", base=REPO_API)
+    runs = result.get("check_runs") if isinstance(result, dict) else None
     if not isinstance(runs, list):
-        raise ReleaseGateError("GitHub did not return workflow runs")
-    exact = [run for run in runs if run.get("head_sha") == commit
-             and run.get("head_branch") == BRANCH and run.get("event") == "push"
-             and run.get("path", "").split("@", 1)[0] == WORKFLOW]
-    if not exact:
-        return None
-    run = max(exact, key=lambda record: int(record["id"]))
-    if run.get("status") != "completed":
-        return None
-    if run.get("conclusion") != "success":
-        raise ReleaseGateError(f"Production CI run {run['id']} did not pass: {run.get('conclusion')}")
-    attempt = int(run["run_attempt"])
-    jobs = read(f"/runs/{int(run['id'])}/attempts/{attempt}/jobs?per_page=100").get("jobs")
-    if not isinstance(jobs, list):
-        raise ReleaseGateError("GitHub did not return the run attempt's jobs")
-    verify = [job for job in jobs if job.get("name") == JOB]
-    if len(verify) != 1 or verify[0].get("head_sha") != commit or (
-        verify[0].get("status"), verify[0].get("conclusion")
-    ) != ("completed", "success"):
-        raise ReleaseGateError(f"Exact successful Verify job absent from CI run {run['id']}")
-    return {"commit": commit, "branch": BRANCH, "runId": run["id"], "runAttempt": attempt,
-            "jobId": verify[0]["id"]}
-
-
-def wait_for_release(commit: str, wait_seconds: int) -> dict:
-    """CI was removed; return release evidence without querying GitHub."""
-    del wait_seconds
+        raise ReleaseGateError("GitHub did not return check runs for the pull request head")
+    required = [run for run in runs if run.get("name") == CHECK
+                and (run.get("app") or {}).get("slug") == "github-actions"
+                and run.get("head_sha") == head]
+    if not required:
+        raise PendingEvidenceError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
+    if any(run.get("status") != "completed" for run in required):
+        raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
+    if any(run.get("conclusion") != "success" for run in required):
+        # Any non-success run for the exact head, including a stale failure, blocks the release.
+        raise ReleaseGateError(f"Required check '{CHECK}' is not green for pull request #{pr['number']} head")
+    return {"commit": commit, "branch": BRANCH, "ci": "pull-request-check",
+            "pullRequest": pr["number"], "headSha": head, "checkRunId": max(int(run["id"]) for run in required)}
+AMPLIFY_PENDING = {"PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
+def check_amplify(commit: str, *, client=None) -> dict:
+    """Return evidence of a SUCCEED Amplify job for exactly this commit; raise otherwise."""
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
-    return {"commit": commit, "branch": BRANCH, "ci": "removed"}
+    try:
+        if client is None:
+            import boto3
+            client = boto3.client("amplify", region_name=AMPLIFY_REGION)
+        jobs = client.list_jobs(appId=AMPLIFY_APP_ID, branchName=BRANCH, maxResults=50).get("jobSummaries")
+    except Exception as exc:  # noqa: BLE001 - any read failure must block the release
+        raise ReleaseGateError(f"Amplify could not verify release ({type(exc).__name__})") from None
+    if not isinstance(jobs, list):
+        raise ReleaseGateError("Amplify did not return jobs")
+    exact = [job for job in jobs if isinstance(job, dict) and job.get("commitId") == commit
+             and str(job.get("jobId", "")).isdigit()]
+    if not exact:
+        raise PendingEvidenceError(f"No Amplify job found for {commit[:12]}")
+    job = max(exact, key=lambda record: int(record["jobId"]))
+    if job.get("status") in AMPLIFY_PENDING:
+        raise PendingEvidenceError(f"Amplify job {job['jobId']} is {job.get('status')}")
+    if job.get("status") != "SUCCEED":
+        raise ReleaseGateError(f"Amplify job {job['jobId']} for {commit[:12]} ended {job.get('status')}")
+    return {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
+def check_protected_ancestry(commit: str, root: Path, *, run=subprocess.run) -> dict:
+    """Return evidence that `commit` is on the protected branch, read over Git (not the rate-limited API).
+
+    Branch protection on BRANCH (admins included) only admits pull requests whose head passed CHECK,
+    so a commit reachable from the branch tip went through that gate."""
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ReleaseGateError("A full lowercase Git commit SHA is required")
+    def git(*args):
+        return run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120)
+    # A --depth=1 release clone cannot answer ancestry; unshallow it (commits and trees only).
+    shallow = git("rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    extra = ("--filter=blob:none", "--unshallow") if shallow else ()
+    fetched = git("fetch", "--quiet", "--no-tags", *extra, f"https://github.com/{REPO}.git", f"refs/heads/{BRANCH}")
+    if fetched.returncode != 0:
+        raise ReleaseGateError("Could not fetch the protected branch to verify ancestry")
+    tip = git("rev-parse", "FETCH_HEAD").stdout.strip()
+    if not re.fullmatch("[0-9a-f]{40}", tip):
+        raise ReleaseGateError("Protected branch tip is not a commit")
+    if git("merge-base", "--is-ancestor", commit, tip).returncode != 0:
+        raise ReleaseGateError(f"Commit {commit[:12]} is not on the protected branch {BRANCH}")
+    return {"commit": commit, "branch": BRANCH, "ci": "protected-branch-ancestry",
+            "apiCheck": "rate-limited", "branchTip": tip}
+def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.sleep,
+                     require_amplify: bool = False, amplify=check_amplify,
+                     clock=time.monotonic, ancestry_root: Path | None = None,
+                     ancestry=check_protected_ancestry) -> dict:
+    """Wait up to wait_seconds for rate limits and pending evidence, then return exact evidence
+    or raise. Failed, stale, missing-PR and API-error results block immediately."""
+    deadline = clock() + wait_seconds
+    while True:
+        try:
+            evidence = check_release(commit, read=read)
+            if require_amplify:
+                evidence = {**evidence, **amplify(commit)}
+            return evidence
+        except RateLimitedError as exc:
+            blocked, delay = exc, exc.retry_seconds or 30
+        except PendingEvidenceError as exc:
+            blocked, delay = exc, 30
+        if clock() + delay > deadline:
+            if isinstance(blocked, RateLimitedError) and ancestry_root is not None:
+                # Only a rate limit falls back; failed, pending or missing evidence still blocks.
+                evidence = ancestry(commit, ancestry_root)
+                if require_amplify:
+                    evidence = {**evidence, **amplify(commit)}
+                return evidence
+            raise blocked
+        sleep(delay)
 def clean_checkout_commit(root: Path) -> str:
     """Bind local publish artifacts to a clean checkout, never an unproven archive."""
     def git(*args):
@@ -133,6 +212,13 @@ def clean_checkout_commit(root: Path) -> str:
         raise ReleaseGateError("A clean Git checkout is required for production release") from exc
 
 
+def checkout_root(cwd: Path | None = None) -> Path:
+    """Top level of the Git checkout the CLI runs in."""
+    out = subprocess.run(["git", "-C", str(cwd or Path.cwd()), "rev-parse", "--show-toplevel"],
+                         capture_output=True, text=True)
+    if out.returncode != 0 or not out.stdout.strip():
+        raise ReleaseGateError("The release gate must run inside the release checkout")
+    return Path(out.stdout.strip())
 @contextmanager
 def committed_function_sources(root: Path, commit: str, extra_paths=()):
     """Yield a private snapshot of regular function files from the verified commit."""
@@ -174,12 +260,24 @@ def committed_function_sources(root: Path, commit: str, extra_paths=()):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--wait-seconds", type=int, default=0)
+    parser.add_argument("--wait-seconds", type=int, default=None,
+                        help="default 300 inside CodeBuild, 0 elsewhere")
+    parser.add_argument("--require-amplify", action="store_true")
     args = parser.parse_args()
-    if not 0 <= args.wait_seconds <= 3000:
+    # CodeBuild release builds (e.g. wecare-docs-scraper-image-build) share a small unauthenticated
+    # GitHub budget, so they wait and then fall back to protected-branch ancestry from the checkout
+    # they run in. Manual runs fail fast and never fall back.
+    in_codebuild = bool(os.environ.get("CODEBUILD_BUILD_ID"))
+    wait = args.wait_seconds if args.wait_seconds is not None else (300 if in_codebuild else 0)
+    if not 0 <= wait <= 3000:
         parser.error("--wait-seconds must be between 0 and 3000")
     try:
-        print(json.dumps(wait_for_release(args.commit, args.wait_seconds), sort_keys=True))
+        root = checkout_root() if in_codebuild else None
+        if root is not None and subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True,
+                                               text=True).stdout.strip() != args.commit:
+            raise ReleaseGateError("Checkout HEAD is not the commit being released")
+        print(json.dumps(wait_for_release(args.commit, wait, require_amplify=args.require_amplify,
+                                          ancestry_root=root), sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, ReleaseGateError) as exc:
         parser.exit(1, f"Release blocked: {exc}\n")
     return 0

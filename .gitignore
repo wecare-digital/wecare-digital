@@ -158,7 +158,10 @@ docs/execution/snapshots/*.zip
 # Agent task artifacts: per-run findings, plans, reviews and verification notes written
 # under .agents/tasks by workflow/agent runs. They are transient scratch, never built or
 # deployed, and should not clutter source control or the repo history.
-.agents/
+# Project-installed agent skills are intentional repository configuration.
+.agents/*
+!.agents/skills/
+!.agents/skills/**
 # Reproducible workspace research output; source, decisions and snapshots are tracked.
 docs/execution/workspace-page-inventory-20261007.json
 docs/execution/workspace-pages-20261007.csv
