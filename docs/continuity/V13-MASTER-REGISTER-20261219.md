@@ -468,3 +468,64 @@ Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requ
 | Public design and browser QA | VERIFIED_PASS | `qa:public-design` pass; `verify_public_browser.mjs` 20/20 profiles on `/`, `/shop/`, `/checkout/`, `/orders/`, `/auth/` locally and live; layout overflow pass; axe 0 findings. |
 | Home CTA size assertion | OPEN (harness) | `audit_public_acceptance.mjs:921` expects 20 px; `src/pages/index.tsx:751` sets 18 px deliberately (#2497). Not a CI gate. |
 | Native device tests | NOT AVAILABLE | No `adb`, no booted simulator. |
+
+
+## 22. Evidence-based re-baseline, 19 Dec 2026 09:00-09:15 UTC (supersedes HEAD, Amplify job, flag and lock rows in sections 14 to 19)
+Read-only run. No push, deploy or AWS write. Account 775261844268, us-east-1 (the only region the register lists). Branch `chore/register-rebaseline-20261219`, based on `origin/wecare.digital` `4cb35387f`.
+
+### 22.1 The five layers, kept separate
+| Layer | Value at read time (09:14 UTC) | Evidence |
+| --- | --- | --- |
+| GitHub HEAD | `4cb35387f` (#3705), committed 09:13:30Z | `gh api repos/wecare-digital/wecare-digital/branches/wecare.digital`. |
+| Tested code | `750ec8bcd` (local clone, before fetch). `4cb35387f` is 6 commits newer (#3699, #3701, #3700, #3702, #3704, #3705) and was not re-tested here. | Section 22.2. |
+| Built artifact | Amplify `d22dm4b0jn71jw` job 1695 SUCCEED for `750ec8bcd` (09:03:23 to 09:09:55Z). Job 1696 (`43b9bd2a5`) RUNNING since 09:09:56Z. Job 1697 (`4cb35387f`) PENDING. | `aws amplify list-jobs`. |
+| Deployed code | Frontend: job 1695 (pages Last-Modified 09:09:41 GMT, buildId `2iXdDN0kTSypnWNP6bQ1B`). Lambdas: see 22.3. | HTTP probes and Lambda reads. |
+| Runtime behavior | Pages 200. Custom Checkout OFF. Not exercised: signed-in checkout, paid journey. | 22.3. |
+
+Stale values replaced: HEAD `8d5376b72`, Amplify job 1688/1689, "nothing deployed" for travel alerts (see 22.3).
+
+### 22.2 Baseline on `750ec8bcd` (Node v24.24.0, venv `wc-venv`)
+| Command | Exit |
+| --- | --- |
+| `npm ci` | 0 |
+| `npm run typecheck` | 0 |
+| `npm run lint` (cap 224 unchanged) | 0, 0 errors, 220 warnings |
+| `npm run build` | 0 |
+| `python3 scripts/check_release_contracts.py` | 0 |
+| `pytest tests/python` | 0 |
+| `pytest scripts/test_*.py` | 0 (the bulk-order failure of 19.2 is fixed on base by #3691) |
+| `npm run qa:public-design` | 1. BLOCKER: Playwright and Chromium are not installed in this sandbox (script says "Install Playwright and Chromium in the separate QA environment"). Not a code failure. Last green run is section 19.2. |
+
+`pip install -r requirements-ci.txt -r requirements-dev.txt` in one call fails under hash mode (dev file is unhashed). Installing the two files in separate calls works. CI uses `--require-hashes --no-deps` for the ci file.
+
+### 22.3 GitHub and AWS state
+| Item | Result |
+| --- | --- |
+| Branch protection `wecare.digital` | Protected. Required check `Public release regression checks` (strict false). Admins enforced. No force push, no deletion. Signatures not required. Repository rulesets: none. |
+| Open PRs | #3706 `refactor/forms-final-20261219` (a6638aa21), #3703 `fix/public-read-caps-20261219` (ab902dbbd). #3699 is merged (`f50eec958`). |
+| Remote branches | `wecare.digital`, `fix/public-read-caps-20261219`, `refactor/forms-final-20261219`, `refactor/forms-admin-workspace-20261219` (seen on fetch, PR state not checked), `travel/pr6-dates`. |
+| Commits since `54bbe16d2` | 65 on the clone at `750ec8bcd`, 71 at `4cb35387f`. Sections 14 to 19 cover through #3683 and #3685 to #3689. Newer, not yet in the register: #3690 to #3705 (travel share template script, register 19, bulk test fix, CodeQL fixes, auto-merge manual list and base-moved rerun, public read caps, privacy row, DR targets, admin WhatsApp labels). |
+| CodeBuild `wecare-release-automation` | Latest `568f020b-91ad-4461-9a3d-85ff0743ee60` SUCCEEDED 09:09:57 to 09:11:13Z, `RELEASE_REASON=amplify job 1695`, `RELEASE_SHA=750ec8bcd`. Previous `e15b039e-d81b-428e-b836-47ff2f2a1071` SUCCEEDED for job 1694 (`529c5314a`). |
+| `wecare-checkout` | Aliases: `live`=422, `short-commerce-rc-off`=289, `short-commerce-stage`=289. No routing config. v422 and `$LATEST` CodeSha256 `rhHhvJrj...9Cc=`, LastModified 06:47:37Z. |
+| `wecare-commerce` | `live`=305, `short-commerce-rc-off`=169, `short-commerce-stage`=169. Same CodeSha256 as checkout, LastModified 06:47:42Z. |
+| `wecare-customer-profile` | `live`=127, CodeSha256 `zGZ1HnqN...IcteaBtcIMY=` equal to `$LATEST`, LastModified 06:29:14Z. Source `amplify/functions/shared/lambda_utils/legal_acceptance.py:46` allows `pay-click` and `checkbox`. Frontend `src/lib/legalAcceptance.ts:37` has `SEND_ACCEPTANCE_METHOD = true`, so the live frontend sends it. A persisted `pay-click` record is still unverified (needs a paid journey). |
+| `WEBSITE_CUSTOM_CHECKOUT_ENABLED` | Absent on `wecare-checkout` live and `$LATEST`. Feature OFF. |
+| API Gateway `zllr9lrg7j` (HTTP API) | 373 routes. Stage `prod` deployment `bk6luk`, AutoDeploy true, updated 08:58:57Z, DEPLOYED. 75 integrations end in `:live`. |
+| Public probes | `/`, `/checkout/`, `/contact/`, `/auth/` all 200, Last-Modified Sat, 19 Dec 2026 09:09:41 GMT, buildId `2iXdDN0kTSypnWNP6bQ1B`. |
+| Deployment lock and owner holds | Not changed. Lock text in sections 13 and 14, A15 to A19 still awaiting authorization. No AWS write made by this pass. |
+
+DISCREPANCY to confirm with the owner: section 19 and #3683 say travel alerts were "off by default, nothing deployed". At read time AWS has `wecare-travel-alerts-subscribe`, `-confirm`, `-unsubscribe` (LastModified 09:10:01Z to 09:10:19Z) and `-run` (09:10:27Z), `TRAVEL_ALERTS_ENABLED=true` on `-run`, EventBridge rule `wecare-travel-alerts-daily` ENABLED, and five `/travel/alerts*` API routes integrated to the unaliased functions (not `:live`). This is consistent with an owner-run `scripts/deploy_travel_alerts.py` just before this read. This pass did not make it and did not verify who did. The earlier "all integrations end in `:live`" row (19.1) no longer holds for these three. Also to review: the 09:10 deploy happened under the lock, and the privacy row for fare alerts landed in #3702 at 09:07Z.
+
+### 22.4 Unique work inventory
+| Item | State | Action |
+| --- | --- | --- |
+| `origin/travel/pr6-dates` (`b1248d2e1`) | 4 commits ahead, 27 behind (before the 6 newer commits). Only unique content: `src/components/flight/dateWindow.ts`, `scripts/check_flight_date_window.mjs`, `FlightSearch.tsx` edit and a contract line. It implements an 11 month window with `alignDates`, an alternative to the 330 day window merged in #3669. Overlaps merged work and would delete files if merged as is. | Not merged. Preserved locally as `preserve/travel-pr6-dates`. Owner decides whether to port the date alignment. |
+| Local branches in register 19.3 (`d97f2d973`, `dfdfc4ea5`, `55adcacde`) | Not present in this clone (objects absent). Content landed upstream: #3691 (bulk test isolation), #3692 (base moved rerun), #3693 (manual-merge for release and infra). | No unique work left here. Original workspace not reachable, so that workspace is UNVERIFIED. |
+| Stash, worktrees, reflog, fsck | No stashes. One worktree. Reflog only clone and checkouts. `git fsck --lost-found` empty. Only one `.git` found within depth 4 of `/`. | Nothing to recover. |
+| Untracked | `wc-venv/` (local venv, not committed). | None. |
+
+### 22.5 Open after this pass
+- Rerun the baseline on `4cb35387f` once Amplify job 1697 has built (gap: HEAD not built at read time).
+- Travel alerts discrepancy above.
+- `refactor/forms-admin-workspace-20261219` PR state, open PRs #3703 and #3706 not reviewed here.
+- Playwright QA run needs the separate QA environment.
