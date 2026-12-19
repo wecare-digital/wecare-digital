@@ -268,6 +268,9 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
    await native.focus();assert.equal(await native.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
    assert.ok(await native.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Native system focus remains visible');
    await neutral.focus();assert.equal(await neutral.evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+   // Integrated fields declare `transition: all`, so outline-width is read as 0px until the first
+   // animation frames after focus. Settle two frames, then measure the resolved forced-colours ring.
+   await neutral.evaluate(el=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
    assert.ok(await neutral.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth)>=2),'Integrated system focus remains visible');
    assert.deepEqual(errors,[]);
    console.log('SHARED_V4_FIELDS_PASS',device.shell,device.width,device.rtl?'rtl':'ltr');
