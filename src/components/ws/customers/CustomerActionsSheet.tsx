@@ -18,6 +18,7 @@
  */
 import React from 'react';
 import { useRouter } from 'next/router';
+import { wsInboxContactPath } from '../../../lib/wsContactRoute';
 import type { Contact } from '../../../api/client';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -122,8 +123,10 @@ const CustomerActionsSheet: React.FC<CustomerActionsSheetProps> = ( {
 
 
   const openMessages = () => {
+    const destination = wsInboxContactPath(contact.contactId);
+    if (!destination) { toast.warning('This customer does not have a valid conversation identity.'); return; }
     onClose();
-    void router.push( `/workspace/communications/?view=inbox&contactId=${encodeURIComponent( contact.contactId )}` );
+    void router.push(destination);
   };
 
   const prepareDeletion = async () => {

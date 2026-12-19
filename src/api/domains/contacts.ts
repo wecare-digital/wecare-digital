@@ -1,4 +1,5 @@
 import { API_BASE } from '../../config/constants';
+import { matchesWsContactId, parseWsContactId } from '../../lib/wsContactRoute';
 import '../../lib/amplifyConfig';
 import { apiCall, apiCallResult, normalizeCheckoutAddress, normalizeEpochSeconds, normalizeTimestamp } from '../core';
 import type { ApiResult, CheckoutDeliveryAddress } from '../core';
@@ -189,6 +190,20 @@ export async function searchContactsResult ( query: string, limit = 20, signal?:
 export async function searchContacts ( query: string, limit = 20 ): Promise<Contact[]> {
   const result = await searchContactsResult( query, limit );
   return result.ok ? result.data : [];
+}
+
+/** Exact, structured contact read for WS deep links. Keep the existing nullable
+ * getContact wrapper untouched for other callers. Reject a mismatched response. */
+export async function getContactResult ( contactId: string ): Promise<ApiResult<Contact>> {
+  const id = parseWsContactId(contactId);
+  if (!id) return { ok: false, failure: { kind: 'server', status: null, message: 'Invalid customer link.', url: '', retryable: false, at: Date.now() } };
+  const result = await apiCallResult<any>(`${API_BASE}/contacts/${encodeURIComponent(id)}`);
+  if (!result.ok) return result;
+  const raw = result.data?.contact || result.data;
+  if (!raw || typeof raw !== 'object') return { ok: false, failure: { kind: 'server', status: null, message: 'Customer record could not be verified.', url: '', retryable: true, at: Date.now() } };
+  const contact = normalizeContact(raw);
+  if (!matchesWsContactId(contact, id)) return { ok: false, failure: { kind: 'server', status: null, message: 'Customer record could not be verified.', url: '', retryable: true, at: Date.now() } };
+  return { ok: true, data: contact };
 }
 
 export async function getContact ( contactId: string ): Promise<Contact | null> {

@@ -53,8 +53,8 @@ Fresh baseline: `dab7540bce024c4c5989ea78fc93c3ab8cf97829` (PR #3731, current de
 | --- | --- | --- |
 | 01 | Authentication and roles | PARTIAL — reconcile outer/inner Partner route policies; local contract passed 146 policy cases, 16 source assertions and 20 legacy routes reconciled; approved user/tenant browser acceptance and exact deployment pending |
 | 02 | Navigation and routing | PARTIAL — nine committed WS routes; legacy deep links remain until verified target parity; public native boundary hardened in candidate |
-| 03 | Customers and CRM | PARTIAL — existing WS list; action and deep-link parity pending |
-| 04 | Inbox and communications | PARTIAL — remaining channel management, team actions and composer parity pending |
+| 03 | Customers and CRM | PARTIAL — staged exact-ID lookup, stale-response cancellation, explicit failure/retry, and contact-specific WS Inbox link; authenticated action parity pending |
+| 04 | Inbox and communications | PARTIAL — staged exact-contact history deep link independent of recent activity, scoped messages and reciprocal CRM link; remaining channel management, team actions and composer parity pending |
 | 05 | Commerce | PARTIAL — product editor and search parity pending |
 | 06 | Collect, payment, Vault | PARTIAL — ledger/defaults/timing and financial fixture parity pending |
 | 07 | Requests and services | PARTIAL — shared RequestWorkspace, service controls pending |
@@ -79,3 +79,7 @@ No loop has full production certification. The register distinguishes source/CI 
 - No production mutation, customer data access, live payment or outbound messages performed. No legacy route removed. Keep current PWA id/start_url until parity.
 
 See [routing policy](ROUTING-POLICY.md) and [design foundation](../design/foundation/README.md). A new or removed legacy route must update this route census before release. No individual generic public URL redirect registry is created by this register.
+
+### Loop 03–04 source slice (19 December 2026)
+
+Fresh audit base `6adfbc592c0c17281a4da5f6d06b84a9e88abfcd`; rebased candidate onto `e51eb86478f95df6d7d91c77a23f3e371cdcfe67` after confirming all edited existing blobs unchanged. Customer direct lookups previously consumed the requested ID before the server response and could reopen an older record after navigation; the nullable lookup silently hid denial/not-found/network errors. Candidate uses a structured existing GET, exact identity check, lookup generation fence, and explicit retry. The Customer action now targets WS Inbox by encoded contact ID; exact history is requested independently of recent activity and filtered to the selected contact even in compatibility mode. The reciprocal Customers link uses the same ID contract. Draft and metadata are keyed to selection; direct replies remain WhatsApp-only and require matching history, no new provider endpoint or write action. Global legacy record links, channel management and other legacy routes remain until runtime parity. Focused provider-free contract passed 80 exact identity/path/race assertions and 15 source assertions; authenticated fixture and exact release acceptance remain pending.
