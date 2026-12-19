@@ -195,5 +195,84 @@ class BuildspecRoundLoop(unittest.TestCase):
         self.assertEqual(run([a, b], [1, 1]), 1)
 
 
+class BuildspecGateToken(unittest.TestCase):
+    SECRET_ID = "wecare/github/actions-read"
+
+    def template(self):
+        return json.loads((ROOT / "amplify/infra/release-automation.json").read_text())
+
+    def snippet(self):
+        spec = self.template()["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        start = spec.index("        gh_secret=$(")
+        end = spec.index("        unset gh_secret\n") + len("        unset gh_secret\n")
+        return textwrap.dedent(spec[start:end]).replace("/tmp/venv/bin/python", "python3")
+
+    def run_snippet(self, aws_body):
+        script = (
+            "set -euo pipefail\n"
+            "aws() { " + aws_body + " }\n"
+            + self.snippet()
+            + 'echo "after: ${WECARE_GITHUB_ACTIONS_READ_TOKEN:-<unset>}" | sed "s/s3cr3t-token/<TOKEN>/"\n'
+            + 'echo "child: $(bash -c \'printf %s "${WECARE_GITHUB_ACTIONS_READ_TOKEN:-}"\' | wc -c)"\n'
+        )
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True)
+
+    def test_plain_string_secret(self):
+        r = self.run_snippet("echo s3cr3t-token;")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("GitHub gate token: configured", r.stdout)
+        self.assertIn("after: <TOKEN>", r.stdout)
+        self.assertIn("child: 12", r.stdout)
+        self.assertNotIn("s3cr3t-token", r.stdout.replace("<TOKEN>", "").replace("after: ", ""))
+        self.assertNotIn("s3cr3t-token", r.stderr)
+
+    def test_json_secret(self):
+        r = self.run_snippet("echo '{\"token\": \"s3cr3t-token\"}';")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("GitHub gate token: configured", r.stdout)
+        self.assertIn("after: <TOKEN>", r.stdout)
+
+    def test_json_without_token_is_unauthenticated(self):
+        r = self.run_snippet("echo '{\"other\": \"x\"}';")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("GitHub gate token: unauthenticated", r.stdout)
+        self.assertIn("after: <unset>", r.stdout)
+
+    def test_access_denied_or_missing_continues_unauthenticated(self):
+        for body in ("echo AccessDeniedException >&2; return 254;",
+                     "echo ResourceNotFoundException >&2; return 254;",
+                     "echo None;", "echo;"):
+            r = self.run_snippet(body)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("GitHub gate token: unauthenticated", r.stdout)
+            self.assertIn("after: <unset>", r.stdout)
+
+    def test_secret_lookup_uses_expected_id_and_no_trace_or_url(self):
+        spec = self.template()["Resources"]["ReleaseProject"]["Properties"]["Source"]["BuildSpec"]
+        self.assertIn("--secret-id " + self.SECRET_ID + " ", spec)
+        self.assertNotIn("set -x", spec)
+        self.assertNotIn("set -euxo", spec)
+        self.assertNotIn("echo \"$gh_secret\"", spec)
+        clone = [l for l in spec.splitlines() if "git clone" in l]
+        self.assertTrue(clone)
+        for line in clone:
+            self.assertNotIn("WECARE_GITHUB_ACTIONS_READ_TOKEN", line)
+            self.assertNotIn("@github.com", line)
+
+    def test_iam_statement_is_scoped_to_one_secret_and_one_action(self):
+        policies = self.template()["Resources"]["ReleaseRole"]["Properties"]["Policies"]
+        statements = [s for p in policies if p["PolicyName"] == "release"
+                      for s in p["PolicyDocument"]["Statement"]]
+        match = [s for s in statements if s.get("Sid") == "GithubGateTokenRead"]
+        self.assertEqual(len(match), 1)
+        self.assertEqual(match[0]["Effect"], "Allow")
+        self.assertEqual(match[0]["Action"], "secretsmanager:GetSecretValue")
+        self.assertEqual(match[0]["Resource"],
+                         "arn:aws:secretsmanager:us-east-1:775261844268:secret:wecare/github/actions-read-*")
+        self.assertNotIn("Condition", match[0])
+        self.assertFalse([s for s in statements if "kms:Decrypt" in json.dumps(s.get("Action"))
+                          and "secretsmanager" in json.dumps(s.get("Resource"))])
+
+
 if __name__ == "__main__":
     unittest.main()

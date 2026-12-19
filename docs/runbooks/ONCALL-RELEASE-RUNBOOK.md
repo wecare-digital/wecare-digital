@@ -67,3 +67,20 @@ CodeBuild `wecare-cloud-qa` runs at 09:00 IST. Check the latest build each morni
 - To retry after exhaustion: resolve by hand by merging the base into the branch.
 
 CI carries no test steps by owner decision. Do not add test steps or opt-out features to pass a release.
+
+## 8. GitHub token for the release gate (owner only)
+
+The release build checks the GitHub Actions Verify result. Without a token it calls the API unauthenticated and can hit the shared rate limit. With the secret below, the build sends a read-only token. If the secret is absent or unreadable, the build continues unauthenticated and logs `GitHub gate token: unauthenticated`.
+
+1. As the repo owner, create a fine-grained personal access token (or a GitHub App installation token). Resource owner `wecare-digital`, repository access only `wecare-digital/wecare-digital`, permissions Actions: read, Checks: read, Contents: read, Metadata: read, and nothing else. Set the shortest expiry you can tolerate (GitHub allows at most one year).
+2. Store it without the value touching shell history or the repo. Paste the token into a file created with `umask 077`, or read it from a hidden prompt, then delete the file:
+   ```
+   read -rs -p "token: " T; echo
+   umask 077; printf '%s' "$T" > /tmp/gh-token; unset T
+   aws secretsmanager create-secret --region us-east-1 --name wecare/github/actions-read --secret-string file:///tmp/gh-token
+   shred -u /tmp/gh-token
+   ```
+   The secret may be the plain token or JSON `{"token": "..."}`.
+3. The read permission is in `amplify/infra/release-automation.json` (statement `GithubGateTokenRead`, that one secret only). Merge the template PR, then apply it with a change set as in `ONCALL-RUNBOOK.md`.
+4. Start `wecare-release-automation` and confirm the log shows `GitHub gate token: configured`.
+5. Rotate before expiry: create a new token, run `aws secretsmanager put-secret-value --secret-id wecare/github/actions-read --secret-string file://...` the same way, then revoke the old token in GitHub.

@@ -15,6 +15,8 @@
    problem, configure `WECARE_GITHUB_ACTIONS_READ_TOKEN` as a private environment
    value with Actions read permission for this repo only; never use a
    `NEXT_PUBLIC_*` variable or place the token in the repository.
+   The CodeBuild release project reads it from Secrets Manager secret
+   `wecare/github/actions-read`; setup is in `docs/runbooks/ONCALL-RELEASE-RUNBOOK.md` section 8.
 3. Both GitHub and Amplify run `python scripts/check_release_contracts.py`.
    Amplify still owns the static-export, credential and other environment-specific
    checks. Verify blocks new lint warnings above the committed per-rule,

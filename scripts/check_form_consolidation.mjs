@@ -39,4 +39,14 @@ for ( const file of walk( join( root, 'src' ) ) ) {
 }
 assert.deepEqual( offenders, [], `Use the shared controls in src/components/ui:\n${ offenders.join( '\n' ) }` );
 for ( const rel of EXEMPT.keys() ) assert.ok( readFileSync( join( root, rel ), 'utf8' ).length, `${ rel } exempt entry is stale` );
+// Customer-facing text fields and actions keep the canonical frame and shared components.
+const read = rel => strip( readFileSync( join( root, rel ), 'utf8' ) );
+const request = read( 'src/components/orders/RequestApplication.tsx' );
+assert.ok( /data-public-integrated-field/.test( request ) && /<label htmlFor=/.test( request ), 'RequestApplication text fields need the integrated-field frame and a <label htmlFor>' );
+assert.ok( /aria-describedby/.test( request ) && /aria-invalid/.test( request ), 'RequestApplication fields must link the status message (aria-describedby, aria-invalid)' );
+assert.ok( !/<select[\s>]/.test( request ), 'RequestApplication must use ui/Select' );
+const checkout = read( 'src/lib/razorpayCustomCheckout.tsx' );
+for ( const m of checkout.match( /<Select\b[^>]*>/g ) || [] ) assert.ok( /\blabel=/.test( m ), 'Checkout Select needs a visible label: ' + m.slice( 0, 60 ) );
+assert.ok( !/<textarea[^>]*\bstyle=/.test( read( 'src/contexts/ConfirmContext.tsx' ) ), 'ConfirmContext textarea must not carry inline style' );
+assert.ok( !/<button\b/.test( read( 'src/components/ErrorBoundary.tsx' ) ), 'ErrorBoundary actions must use ui/Button' );
 console.log( 'form consolidation ok' );
