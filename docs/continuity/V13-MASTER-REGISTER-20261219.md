@@ -530,7 +530,7 @@ DISCREPANCY to confirm with the owner: section 19 and #3683 say travel alerts we
 - `refactor/forms-admin-workspace-20261219` PR state, open PRs #3703 and #3706 not reviewed here.
 - Playwright QA run needs the separate QA environment.
 
-### 20.6 Kiro conflict repair verification by execution (FEAT-002)
+### 22.6 Kiro conflict repair verification by execution (FEAT-002)
 Evidence classes: LIVE = real `kiro-cli` on GitHub Actions (earlier rows above, PR #3698/#3696, #3646). STUB = local harness `RepairHarnessTest` in `scripts/test_auto_merge_repair.py`: temporary bare repo as origin, real merge conflicts, the real guard CLI, a stub agent standing in for `kiro-cli`. STUB rows are NOT live Kiro evidence; they test orchestration only. No GitHub or deployment credential was used. The guard CLI ran with a scrubbed environment plus a sentinel `AUTOMERGE_TOKEN` that never appeared in its output.
 
 | Check | Result | Evidence |
