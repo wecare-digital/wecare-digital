@@ -1,4 +1,5 @@
 import React from 'react';
+import Select from '../../ui/Select';
 import {useRouter} from 'next/router';
 import type {Contact} from '../../../api/client';
 import ITEMS from '../../../content/invoicePresets.json';
@@ -18,9 +19,8 @@ export default function UnifiedPaymentWorkspace({user,signOut}:{user?:any;signOu
   const item=ITEMS.find(row=>row.id===requested)||ITEMS.find(row=>row.workflow===legacy)||ITEMS[0];
   return <div className="unified-payment">
     <section className="item-selector" aria-labelledby="payment-item-title"><div><small>PAYMENT &amp; ITEM PROCESS</small><h2 id="payment-item-title">Create a payment</h2><p>Choose any of the 29 items. Use the same customer, invoice and payment workspace.</p></div>
-      <label htmlFor="payment-invoice-item" data-public-integrated-field=""><span>Invoice item · all 29 items</span><select id="payment-invoice-item" value={item.id} onChange={event=>void router.push({pathname:'/workspace/payments',query:{view:'collect',tab:'create',item:event.target.value}},undefined,{scroll:false})}>
-        {ITEMS.map(row=><option value={row.id} key={row.id}>{row.name} · ₹{(row.totalPayablePaise/100).toFixed(2)}</option>)}
-      </select></label>
+      <Select id="payment-invoice-item" label="Invoice item · all 29 items" value={item.id} onChange={value=>void router.push({pathname:'/workspace/payments',query:{view:'collect',tab:'create',item:value}},undefined,{scroll:false})}
+        options={ITEMS.map(row=>({value:row.id,label:`${row.name} · ₹${(row.totalPayablePaise/100).toFixed(2)}`}))}/>
     </section>
     <PaymentCustomerPicker customer={customer} onSelect={setCustomer}/>
     <section className="item-payment" aria-label={`${item.name} invoice and payment`}>
