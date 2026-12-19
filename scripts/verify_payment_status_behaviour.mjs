@@ -399,6 +399,49 @@ await scenario('13c RequestApplication: a second legal 409 does not loop', async
   await page.waitForTimeout(2000);
   assert.equal(log.records, 1); assert.equal(log.pays, 2);
 });
+const CANCELLED = () => attempt({ paymentState: 'CANCELLED' });
+const RETRY_NO_RESUME = () => attempt({ paymentState: 'RETRY_ALLOWED', resumeAvailable: false });
+const PENDING = () => attempt({ paymentState: 'PENDING' });
+const UNKNOWN = () => attempt({ paymentState: 'NOT_A_STATE' });
+await scenario('14 distinct copy for pending, success, retry, cancelled and indeterminate states', async ctx => {
+  const seen = {};
+  for (const [ key, reply, heading ] of [ [ 'pending', PENDING, 'Payment pending' ], [ 'success', () => SUCCESS(), 'Payment successful' ],
+    [ 'indeterminate', UNKNOWN, 'Payment status unavailable' ] ]) {
+    const c = await context(); await mock(c, { statusFor: () => ({ json: reply() }) });
+    const page = await open(c); await page.getByRole('heading', { name: heading }).waitFor({ timeout: 15000 });
+    seen[ key ] = await text(page); await c.close();
+  }
+  await mock(ctx, { statusFor: () => ({ json: RETRY() }) });
+  const retry = await open(ctx); await retry.getByRole('button', { name: /^Pay/ }).waitFor({ timeout: 15000 });
+  seen.retry = await text(retry);
+  assert.match(seen.pending, /Your bank has not confirmed yet/); assert.match(seen.success, /Your payment is complete/);
+  assert.match(seen.indeterminate, /We will keep checking/); assert.match(seen.retry, /Payment not completed\. You can safely try again\./);
+  assert.equal(new Set(Object.values(seen).map(v => v.split(' | ').slice(0, 1).join() + v.split(' | ').pop())).size, 4, 'four distinct screens');
+});
+for (const width of [ 320, 360, 390, 768, 1024, 1440 ]) {
+  for (const [ label, reply ] of [ [ 'CANCELLED', CANCELLED ], [ 'RETRY_ALLOWED without resume', RETRY_NO_RESUME ] ]) {
+    await scenario(`15 ${ label } never paints a blank panel before returning to Pay at ${ width }px`, async () => {
+      const c = await context(width);
+      try {
+        await c.addInitScript(() => {
+          window.__painted = [];
+          const tick = () => { const h = document.querySelector('#pay-heading'), n = document.querySelector('.pay-note');
+            if (h) { const t = h.innerText + '|' + ( n ? n.innerText : '' ); if (window.__painted[ window.__painted.length - 1 ] !== t) { window.__painted.push( t ); try { localStorage.setItem( '__painted', JSON.stringify( window.__painted ) ); } catch { /* ignore */ } } }
+            requestAnimationFrame( tick ); };
+          tick();
+        });
+        await mock(c, { statusFor: () => ({ json: reply() }) });
+        const page = await open(c);
+        await page.waitForFunction(() => !document.querySelector('#pay-heading') || document.querySelector('#pay-heading').innerText !== 'Verifying payment', null, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        const painted = JSON.parse(await page.evaluate(() => localStorage.getItem('__painted') || '[]'));
+        const blank = painted.filter(t => t.endsWith('|'));
+        assert.deepEqual(blank, [], `blank panel painted: ${ JSON.stringify(painted) }`);
+        assert.ok(painted.some(t => t.startsWith('Payment not completed|Payment not completed.')), `unpaid copy painted: ${ JSON.stringify(painted) }`);
+      } finally { await c.close(); }
+    });
+  }
+}
 await browser.close();
 for (const r of results) console.log(r.ok ? 'PASS' : 'FAIL', r.name, r.ok ? `(${ r.ms }ms)` : '\n     ' + r.error);
 const failed = results.filter(r => !r.ok);

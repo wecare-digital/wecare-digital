@@ -61,6 +61,9 @@ const HEADLINE: Partial<Record<PaymentState, { title: string; note: string }>> =
   PENDING: { title: 'Payment pending', note: 'Your bank has not confirmed yet. Please do not pay again. We will update your order automatically.' },
   FINALIZING: { title: 'Payment confirmed', note: 'Your receipt is being prepared. Please do not pay again.' },
   SUCCESS: { title: 'Payment successful', note: 'Your payment is complete.' },
+  // Server-confirmed unpaid. These two leave for the Pay screen at once; the copy only covers the frame before that.
+  CANCELLED: { title: 'Payment not completed', note: RETRY_NOTICE },
+  RETRY_ALLOWED: { title: 'Payment not completed', note: RETRY_NOTICE },
   UNAVAILABLE: { title: 'Payment status unavailable', note: 'Please do not pay again. We will keep checking while this page is open.' },
 };
 
