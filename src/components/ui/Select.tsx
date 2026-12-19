@@ -269,6 +269,14 @@ const Select: React.FC<SelectProps> = ( {
             // Search must never submit its enclosing form.
             event.preventDefault();
             if ( enabled.includes( activeIndex ) ) commit( flat[ activeIndex ].value );
+        } else if ( event.key === 'Escape' ) {
+            // The search field is a combobox inside the portal panel. Escape belongs to the picker, as
+            // it does on the trigger: close it, return focus to the trigger, and never let the press
+            // reach a parent Modal, document or window shortcut.
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen( false );
+            triggerRef.current?.focus();
         }
     };
 
