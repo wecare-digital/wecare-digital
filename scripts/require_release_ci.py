@@ -255,8 +255,15 @@ def main() -> int:
     args = parser.parse_args()
     if not 0 <= args.wait_seconds <= 3000:
         parser.error("--wait-seconds must be between 0 and 3000")
+    # Inside CodeBuild (e.g. the docs-scraper image build) the unauthenticated API shares one IP's
+    # hourly limit, so apply the same policy as deploy_all_lambdas.py: wait up to 300 s, then fall
+    # back to protected-branch ancestry over Git for a rate limit only. Manual runs still fail fast.
+    in_codebuild = bool(os.environ.get("CODEBUILD_BUILD_ID"))
+    wait = max(args.wait_seconds, 300) if in_codebuild else args.wait_seconds
+    root = Path(__file__).resolve().parents[1] if in_codebuild else None
     try:
-        print(json.dumps(wait_for_release(args.commit, args.wait_seconds, require_amplify=args.require_amplify), sort_keys=True))
+        print(json.dumps(wait_for_release(args.commit, wait, require_amplify=args.require_amplify,
+                                          ancestry_root=root), sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, ReleaseGateError) as exc:
         parser.exit(1, f"Release blocked: {exc}\n")
     return 0

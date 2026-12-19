@@ -356,6 +356,25 @@ class AncestryTests(unittest.TestCase):
         self.g("config", "--unset", f"url.{self.remote.as_uri()}.insteadOf", cwd=self.work)
         with self.assertRaises(gate.ReleaseGateError):
             gate.check_protected_ancestry(self.on_branch, self.work)
+class CliTests(unittest.TestCase):
+    """The docs-scraper image build calls the CLI inside CodeBuild; it must get the same fallback."""
+    def run_main(self, env):
+        seen = {}
+        def fake_wait(commit, wait, **kw):
+            seen.update(wait=wait, **kw)
+            return {"commit": commit}
+        with patch.dict("os.environ", env, clear=True), patch.object(gate, "wait_for_release", fake_wait), \
+                patch("sys.argv", ["x", "--commit", COMMIT]), patch("sys.stdout", io.StringIO()):
+            self.assertEqual(gate.main(), 0)
+        return seen
+    def test_codebuild_waits_and_falls_back_to_ancestry(self):
+        seen = self.run_main({"CODEBUILD_BUILD_ID": "wecare-docs-scraper-image-build:x"})
+        self.assertEqual(seen["wait"], 300)
+        self.assertEqual(seen["ancestry_root"], SOURCE.parents[1])
+    def test_manual_run_fails_fast_without_fallback(self):
+        seen = self.run_main({})
+        self.assertEqual(seen["wait"], 0)
+        self.assertIsNone(seen["ancestry_root"])
 class ContractTests(unittest.TestCase):
     def test_no_stub_success_path_remains(self):
         text = SOURCE.read_text()
