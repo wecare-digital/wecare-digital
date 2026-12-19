@@ -457,6 +457,11 @@ def _client_ip(event: Dict[str, Any]) -> str:
         if hop is None:
             return peer
         if not _is_trusted(hop, networks):
+            if _looks_like_aws(hop):
+                # The resolved client is itself proxy-like (for example a CloudFront edge that
+                # the Amplify proxy appended), so the bucket is per edge, not per visitor. No
+                # address is logged, only the header's length.
+                logger.warning('{"event":"travel_client_proxy_like","xff_entries":%d}', len(forwarded))
             return str(hop)
     return peer
 def _ip_bucket(raw_ip: str) -> str:

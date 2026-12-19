@@ -176,3 +176,11 @@ def test_429_body_and_header(tf, monkeypatch):
     body = json.loads(reply["body"])
     assert reply["statusCode"] == 429 and body["error"] == "rate_limited"
     assert reply["headers"]["Retry-After"] == str(body["retryAfterSeconds"])
+
+
+def test_proxy_like_resolved_client_warns_without_values(tf, caplog):
+    with caplog.at_level(logging.WARNING):
+        assert tf._client_ip(ev("3.232.32.124", "203.0.113.55, 64.252.66.17")) == "64.252.66.17"
+    text = " ".join(r.getMessage() for r in caplog.records)
+    assert "travel_client_proxy_like" in text and '"xff_entries":2' in text
+    assert "64.252" not in text and "203.0.113.55" not in text
