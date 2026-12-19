@@ -220,7 +220,7 @@ Shared-primitive consolidation candidates (reported, not changed, because each t
 - Raw checkboxes that could use `src/components/ui/Checkbox.tsx`: `WorkspaceShell.tsx`, `workspace/channels/Sms.tsx`, `ws/WsNotionTheme.tsx`.
 - `mattercount/FormFields.tsx` duplicates field and feedback styling that `ui/FieldFeedback.tsx` already provides.
 
-## 12. Reconciled baseline, 19 Dec 2026 ~06:00 UTC (supersedes the live values in sections 2 and 7)
+## 14. Reconciled baseline, 19 Dec 2026 ~06:00 UTC (supersedes the live values in sections 2 and 7)
 Read-only probes, account 775261844268, us-east-1. GitHub HEAD, deployed code and runtime behavior are recorded separately.
 | Item | Verdict | Evidence |
 | --- | --- | --- |
@@ -237,3 +237,16 @@ Read-only probes, account 775261844268, us-east-1. GitHub HEAD, deployed code an
 | Kiro conflict repair, live agent | UNVERIFIED | Local `kiro-cli` 2.36.0 is not logged in. The workflow pins CLI 3.13.0 with the `KIRO_API_KEY` repo secret (present). No live conflict run is recorded. A live test needs a base commit and a conflicting PR on the protected repo, which auto-merge would then land in production. Needs owner go-ahead (A14). |
 | Still not run in this pass | UNVERIFIED | Full test suite, lint count against the cap of 224, browser viewport tests, native WebView tests, Cost Explorer comparison, backup and restore checks, repository file inventory, form audit. |
 | A14 | AWAITING AUTHORIZATION | Owner approval for a live Kiro repair test using a throwaway docs-only conflict that lands two small commits on `wecare.digital`. |
+
+## 16. Security, FinOps and repair audit (branch `chore/security-finops-audit`, base `origin/wecare.digital` 54bbe16d2)
+
+Read-only AWS (account 775261844268). Full detail: `docs/audit/2026-12-security-finops-repair-audit.md`; root key plan: `docs/runbooks/ROOT-ACCESS-KEY-RETIREMENT.md`.
+
+| Sub-priority | Status | Evidence |
+| --- | --- | --- |
+| P1 root access key | VERIFIED dependency; retirement NEEDS-OWNER-ACTION | Credential report: key active, last used 2026-12-19 via `aws-mcp`. CloudTrail: 310 root-key events in 3 days including Lambda deploy calls |
+| P1 IAM users and MFA | VERIFIED; NEEDS-OWNER-ACTION | 4 users: `wecare-admin` admin key idle 72 days, `wecare-user` dormant admin, `wecare-xacct-reader` empty, `asterisk-ivr-service` key 65 days. Root MFA on |
+| P1 secrets | VERIFIED inventory; rotation NEEDS-OWNER-ACTION | 20 active in us-east-1 (plus 1 scheduled for deletion), 0 rotation enabled, 3 with exposure tags. `scripts/secrets_rotation_report.py` added |
+| P4 FinOps | PARTIAL; Cost Explorer BLOCKED (retryable) | Budgets $243.07 and $120.49 actual. 51 CodeBuild builds on 18 Dec. All 93 log groups have retention |
+| P5 repair | VERIFIED; gap FIXED | PR #3615 comments show plan, marker, isolated agent, CI, closed unmerged. `ESCALATE` widened for supply-chain and infra files, tests added |
+| P5 hygiene | VERIFIED listing; NEEDS-OWNER-ACTION | Two merged autopilot branches deletable on approval; 102 zero-reference scripts listed, none deleted |
