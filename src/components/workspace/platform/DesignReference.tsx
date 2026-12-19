@@ -111,6 +111,13 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             <li><strong>Medium — Forms, containers and density.</strong> Reuse V4/V5 integrated labels and search, V8 selections, the shared task frame and existing public/Workspace size roles. Preserve specialist editors, consent, validation and truthful pending states.</li>
                             <li><strong>Medium — Overlays and data.</strong> Reconcile remaining legacy overlay bands and card/status consumers. Reuse V9 dialogs, V10 Table/Pagination and V15 data regions; keep partial, stale and unavailable distinct from genuine empty results.</li>
                         </ol>
+                        <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>WS migration acceptance</h3>
+                        <ul style={ { paddingInlineStart: space[5], display: 'grid', gap: space[2] } }>
+                            <li>Canonical target: /ws/design-reference. Keep legacy workflows available until each replacement has verified functional, role and deep-link parity.</li>
+                            <li>Resolve staff access before mounting WS content; Partner remains on the tenant-scoped account path. Server authorization remains mandatory.</li>
+                            <li>Use the existing token source and actual production primitives. Compare layout, data states, focus and interaction behavior in both design scopes, including narrow and forced-color views.</li>
+                            <li>Record exact-revision source, browser and authenticated acceptance separately. Do not treat static specimens as live provider or workflow verification.</li>
+                        </ul>
                         <h3 style={ { fontSize: fontSize.h3, marginBlock: space[3] } }>Share acceptance checklist</h3>
                         <ul style={ { paddingInlineStart: space[5], display: 'grid', gap: space[2] } }>
                             <li>Keep the approved three circular Contribute, Subscribe and Share actions, with 48px targets and real accessible names.</li>

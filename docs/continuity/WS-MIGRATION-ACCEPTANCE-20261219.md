@@ -1,0 +1,56 @@
+# WS migration acceptance register — 19 December 2026
+
+Source baseline: `eb1cc4d9b04d7f7da00a7bf392167c4d68c274fc` (default branch `wecare.digital`); design-reference PR #3728 at its initial head `c42dd8f1fa83213b623ba4598e3ae3d3511abb39`. PR #3728 subsequently merged as `eaf644dc2318daa3f9dd925d62dfb15f160e0670` with the identical source tree; production deployment is not established. Recursive Git tree returned 2,264 entries, not truncated; no AGENTS.md found. This is a source census, not live functionality certification. All route rows remain **blocked for retirement** until the stated acceptance passes. Destinations marked proposed are not implemented routes.
+
+## Complete legacy route-file census
+
+| Legacy route | Candidate WS destination | Capability / gap identified | Priority | Required acceptance |
+| --- | --- | --- | --- | --- |
+| `/workspace` | /ws | Dashboard metrics, navigation and operations shortcuts | P1 | Compare all cards/actions, routes, scope and loading states |
+| `/workspace/access` | /ws | Login entry and post-auth redirect | P0 | Signed-out return path, group access, logout and recovery |
+| `/workspace/automation` | /ws/automation (proposed) | Rules, schedules, knowledge | P1 | All three views and server-owned saves, fixtures only |
+| `/workspace/collect` | /ws/collect | CollectWorkbench and invoice/payment evidence | P0 | Quote, create, retry, receipt and delivery parity without live charge |
+| `/workspace/commerce` | /ws/commerce | Orders; mutable product editor vs WS read-only price catalog | P1 | Orders search, legacy tab, product create/edit/variant/publish authorization |
+| `/workspace/communications` | /ws/communications (proposed) | Inbox and management across WhatsApp/SMS/RCS/Email/Voice/Push; templates, flows, schedules, rules, delivery, webhooks, calling, analytics, usage, search, links, docs, WABA, onboarding | P0 | Every view/section/tool query, channel capability, approved recipient fixtures |
+| `/workspace/content` | /ws/content (proposed) | Blog, SEO and short links | P1 | View/area query, draft/publish, discovery and short-link contracts |
+| `/workspace/customers` | /ws/customers | Contacts, record selection, legacy operations vs mobile list | P1 | Contact deep link, CRUD/archive/locks/pagination, retention safeguards |
+| `/workspace/engage/broadcast` | /ws/communications (proposed) | Broadcast composer | P0 | Template/recipient preview, approval and deduplication; no live send |
+| `/workspace/engage/channels` | /ws/communications (proposed) | SMS, RCS, outbound voice, call history, email, push | P0 | tab and channel mapping; all existing provider controls |
+| `/workspace/engage/inbox` | /ws/inbox | Full multichannel inbox vs WS WhatsApp-only reply; team metadata and phone-only history | P0 | channel/contactId continuation, all composer and team actions and history |
+| `/workspace/engage/logs` | /ws/communications (proposed) | Delivery logs, channel filter and retry actions | P0 | Channel filters, status evidence, guarded retry, no live sends |
+| `/workspace/engage/settings` | /ws/communications (proposed) | Channel settings entry links | P1 | Every config and provider route resolves with correct scope |
+| `/workspace/engage/whatsapp/my-account` | /ws/partner-account (proposed) | Self-scoped WABA, wallet, ledger, messages, analytics | P0 | Partner-only shell, cross-tenant denial, no live top-up or message |
+| `/workspace/payments` | /ws/payments (proposed) | Defaults, framework/timing, GST, ledger, configurable items, Collect/Vault redirect logic | P0 | view/tab/ledger/section/panel/item/search; money/receipt contract |
+| `/workspace/platform` | /ws/platform (proposed); /ws/design-reference (merged source) | Architecture, Lambda, code repo, WA Graph, CORS and design reference | P0 | Tool permissions and view/tab anchors; static design preview |
+| `/workspace/request` | /ws/request | Shared RequestWorkspace (compact on WS), Admin-only | P1 | order query, docs, response actions, links to orders/Vault/receipts |
+| `/workspace/service` | /ws/services (proposed) | Service price/ledger/docs/logs, shipment tracking/pickup, Contribute and WhatsApp service logs | P0 | view/tab/search, service-specific actions, ownership and payments |
+| `/workspace/task` | /ws/tasks (proposed) | Team inbox open/pending/resolved, assignee, tags, notes, transitions | P1 | State transitions and scope across roles |
+| `/workspace/vault` | /ws/collect?view=vault | Private upload, publication, quote/payment/access delivery | P0 | Owner scope, quote, signed access, receipt evidence, expiry/recovery |
+
+Evidence: each row maps to its corresponding `src/pages/workspace/**/*.tsx`; WS counterpart sources in `src/pages/ws/`. Existing WS routes: Home, Inbox, Collect, Customers, Commerce, Request, Settings. PR #3728 added Design Reference to the default-branch source. No new proposed route is claimed complete.
+
+## Cross-cutting findings and acceptance
+
+| Priority | Source evidence | Required acceptance |
+| --- | --- | --- |
+| P0 | `src/components/ws/WsAuthShell.tsx`, `src/hooks/useUserRole.ts`, `src/components/WorkspaceShell.tsx`: both auth skins use Cognito; legacy shell redirects Partner but WS previously accepted every authenticated role. | Staged WS UI gate resolves role before rendering any staff page. Positive Admin/Operator/Viewer, negative Partner/unknown and signed-out browser tests on every WS route; legacy tenant link remains available. API checks remain authoritative. |
+| P0 | `src/lib/recordIdentity.ts`: six staff record destinations remain legacy (contact, message, order, invoice, service, link). | Enumerate real callers; preserve encoded ID/search, channel, query arrays and hash; never redirect unmapped identities. |
+| P0 | `src/pages/_app.tsx`, `next.config.js`, `scripts/check-retired-public-pages.cjs`: static export, explicit WS private routes, separate auth/shell and CSS. | No server-only page redirects, enumerate exported paths, noindex/nofollow and sitemap exclusion, test trailing slash and deep reload via static host. No blanket rewrite. |
+| P0 | `docs/continuity/API-AUTHORIZATION-REGISTER.json`, `architecture/inbox-read-rollout.md`, `architecture/whatsapp-inbound-release.md`: server-owned auth, scoped tenant and deduplication contracts. | Existing endpoint authorizers, handler ownership rules, index status and provider routes unchanged; approved isolated fixtures verify negative and positive use. |
+| P1 | `public/manifest-workspace.json`: id and start_url both /workspace/, scope /. | Preserve id and scope; switch start_url only after verified login, launch, deep links, rollback and native app acceptance. |
+| P1 | `src/styles/tokens.css`, `src/lib/design-tokens.generated.ts`, `docs/design/foundation/tokens/README.md`: canonical token source already exists; generated mirror and legacy compatibility styling. | Keep existing token generator and contract; lower legacy ratchets incrementally, do not reset budgets; compare visual states under WS scoped CSS. |
+| P1 | `src/components/workspace/platform/DesignReference.tsx`, `scripts/verify_public_design_reference.mjs`: real gallery and fixture runner; source check alone is not visual evidence. | 280/320/390/768/1280px, fold cover, keyboard, RTL, forced colors, 200% zoom, reduced motion; exact release evidence with no provider action. |
+| P1 | `architecture/release-verification.md`, current `.github/workflows/ci.yml`, `scripts/check_pr_contracts.py`: current CI requires the scoped public release job on an exact synthetic merge; old architecture description is historical where it differs. | Verify actual current job against latest base/head, full type/lint/provider-free suite and static export. Exact successful Amplify revision and private release evidence, not green PR alone. |
+| P2 | `src/components/ws/WsShell.tsx`, `src/config/navigation.ts`: distinct navigation and search inventories. | Only link to verified WS capabilities; retain legacy availability during migration and check keyboard navigation + search. |
+| P2 | `src/styles/workspace.css`, `src/styles/workspace-shell.css`, `src/pages/_app.tsx`: legacy bundle still consumed by legacy routes. | Track CSS/bundle bytes and render performance at identical revision/environment; eliminate styles only with zero runtime consumers. No metric claimed before measured. |
+| P3 | `docs/design/foundation/component-inventory.md` and existing design sample archive. | Keep one current reference and evidence provenance; reconcile old docs and remove only proven-unused files after rollback window. |
+
+## Acceptance status
+
+- Source inventory: complete for committed legacy page files at baseline, not an exhaustive runtime caller or backend authorization audit.
+- Shared component design baseline: existing token and UI foundations retained; no global restyling or token duplication.
+- Merged source: canonical Design Reference; staged: staff role gate and provider-free policy contract.
+- Pending: all capability parity rows, authenticated role/tenant tests, complete API/caller inventory, full build and static hosting, browser/physical device checks, performance measurements, actual Amplify release and rollback.
+- No production mutation, customer data access, live payment or outbound messages performed. No legacy route removed. Keep current PWA id/start_url until parity.
+
+See [routing policy](ROUTING-POLICY.md) and [design foundation](../design/foundation/README.md). A new or removed legacy route must update this route census before release. No individual generic public URL redirect registry is created by this register.
