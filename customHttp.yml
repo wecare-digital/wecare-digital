@@ -154,7 +154,7 @@ customHeaders:
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
-          https://img.icons8.com https://*.cloudfront.net
+          https://img.icons8.com https://*.cloudfront.net https://images.holibob.tech
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
           https://connect.facebook.net
@@ -265,7 +265,7 @@ customHeaders:
           style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
           font-src 'self' data: https://fonts.gstatic.com;
           img-src 'self' data: blob:
-          https://img.icons8.com https://*.cloudfront.net
+          https://img.icons8.com https://*.cloudfront.net https://images.holibob.tech
           https://www.googletagmanager.com https://www.facebook.com
           https://maps.googleapis.com https://maps.gstatic.com
           https://connect.facebook.net
