@@ -55,7 +55,7 @@ const routes = [
   {path: '/privacy/', name: 'privacy', input: 'input[aria-label="Search this page"]', query: 'personal data'},
   {path: '/blog/', name: 'blog', input: '#blog-q', query: 'integrity'},
   {path: '/anew/', name: 'anew', input: '#pbp-q', query: 'integrity'},
-  {path: '/atmos/nano-climate/', name: 'atmos-nano-climate', input: '#vl-live-search', query: 'Delhi'},
+  {path: '/atmos/nano-climate/', name: 'atmos-nano-climate', input: 'input[type="search"][aria-label="Search places"]', query: 'Delhi'}, // shelf place search since #3261 (84bd0f466)
   {path: '/orders/', name: 'orders'},
 ];
 // The generated public catalogue is the route inventory; every registered page
