@@ -1,3 +1,5 @@
+import { useUserRole } from '../../../hooks/useUserRole';
+import { canAccessWsRequestTools } from '../../../lib/wsRequestAccess';
 /**
  * Workspace Service — one operational home, one authoritative payment backend.
  *
@@ -149,6 +151,7 @@ const SERVICE_OPERATIONS = {
 
 export default function ServicePage({ signOut, user }: PageProps) {
   const router = useRouter();
+  const { role, loading } = useUserRole();
   const active = serviceWorkspaceView(router.query.view);
   const tab = serviceWorkspaceTab(active, router.query.tab);
   const [prices, setPrices] = React.useState<Record<string, ServicePrice>>({});
@@ -198,6 +201,11 @@ export default function ServicePage({ signOut, user }: PageProps) {
   );
 
   const content = () => {
+    const restricted = active === 'whatsapp-logs' || active === 'drop-docs' || active === 'shipments';
+    if (restricted && !canAccessWsRequestTools(role, loading)) {
+      return loading ? <p role="status">Checking access…</p> :
+        <p role="alert">This service tool requires administrator access.</p>;
+    }
     if (active === 'whatsapp-logs') return <WhatsAppServiceLogs />;
     if (active === 'vault') {
       if (tab === 'logs') return <VaultLogs />;

@@ -1,3 +1,5 @@
+import { useUserRole } from '../../../hooks/useUserRole';
+import { canAccessWsCollectView } from '../../../lib/wsCollectAccess';
 /**
  * Canonical Pay & Flow workspace. ONE route, three scoped sections and three
  * work tabs. This file only routes existing payment/business components:
@@ -77,6 +79,7 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   );
   const {section, tab, legacy} = location;
   const showFramework = one(router.query.panel) === 'framework';
+  const {role, loading} = useUserRole();
   const showGst = one(router.query.panel) === 'gst';
   React.useEffect(() => {
     if(router.isReady && section==='vault' && tab==='create' && !legacy && !showFramework && !showGst && (!one(router.query.item)||one(router.query.item)==='fixed-27'))void router.replace(base + '/vault');
@@ -86,6 +89,12 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
 
 
 
+
+  const view = showGst ? 'gst' : legacy === 'timing' ? 'timing' : 'records';
+  if (!router.isReady || loading) return <p role="status">Checking access…</p>;
+  if (!canAccessWsCollectView(role, loading, view)) {
+    return <p role="alert">This payment tool requires administrator access.</p>;
+  }
 
   return (
     <>
@@ -105,7 +114,7 @@ const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
               <Link className={!showGst && !showFramework && tab==='ledger'?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'ledger'}}}>Records</Link>
               <Link className={legacy==='defaults'?'current':''} href={{pathname:router.pathname,query:{view:'defaults'}}}>Invoice items (29)</Link>
               <Link className={showFramework?'current':''} href={{pathname:router.pathname,query:{view:section,tab:'display',panel:'framework',...(one(router.query.item)?{item:one(router.query.item)}:{})}}}>Messages &amp; timing</Link>
-              <Link className={showGst?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>
+              {canAccessWsCollectView(role, loading, 'gst') && <Link className={showGst?'current':''} href={{pathname:router.pathname,query:{view:'collect',tab:'ledger',panel:'gst'}}}>GST exports</Link>}
             </nav>
             {showGst ? <GstExports /> : showFramework ? <PaymentFramework section={section} /> :
               tab === 'ledger' ? <InvoiceRecords signOut={signOut} user={user} embedded /> :

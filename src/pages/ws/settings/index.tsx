@@ -76,7 +76,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
 
           <nav aria-label="Staff operations">
             <Link prefetch={false} href="/ws/operations/overview" className="ws-settings-card">Operations overview</Link>
-            <Link prefetch={false} href="/ws/operations/request" className="ws-settings-card">Request workbench</Link>
+            {!loading && role === 'Admin' && <Link prefetch={false} href="/ws/operations/request" className="ws-settings-card">Request workbench</Link>}
             <Link prefetch={false} href="/ws/operations/communications" className="ws-settings-card">Communications</Link>
             <Link prefetch={false} href="/ws/operations/customers" className="ws-settings-card">Customer records</Link>
             <Link prefetch={false} href="/ws/operations/commerce" className="ws-settings-card">Orders and catalog</Link>
@@ -87,7 +87,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <Link prefetch={false} href="/ws/operations/task" className="ws-settings-card">Tasks</Link>
             <Link prefetch={false} href="/ws/operations/content" className="ws-settings-card">Publishing</Link>
             <Link prefetch={false} href="/ws/operations/automation" className="ws-settings-card">Automation</Link>
-            <Link prefetch={false} href="/ws/operations/platform" className="ws-settings-card">Platform</Link>
+            {canViewPlatform && <Link prefetch={false} href="/ws/operations/platform" className="ws-settings-card">Platform</Link>}
             <Link prefetch={false} href="/ws/operations/engage-inbox" className="ws-settings-card">Unified inbox</Link>
             <Link prefetch={false} href="/ws/operations/engage-channels" className="ws-settings-card">Channels</Link>
             <Link prefetch={false} href="/ws/operations/engage-broadcast" className="ws-settings-card">Broadcast</Link>

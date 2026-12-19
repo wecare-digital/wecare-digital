@@ -66,3 +66,17 @@ test('retired URLs have no source page and every capability has a WS destination
     assert.ok(!existsSync('out/workspace.html'));
   }
 });
+
+test('full panels preserve Admin gates and the retired namespace cannot open the native app', () => {
+  const read = path => readFileSync(path, 'utf8');
+  const platform = read('src/pages/ws/operations/platform.tsx');
+  assert.ok(platform.includes('canAccessWsPlatform(role, loading) ? <Panel'));
+  const payment = read('src/panels/workspace/payments/index.tsx');
+  assert.ok(payment.includes("showGst ? 'gst' : legacy === 'timing' ? 'timing'"));
+  assert.ok(payment.includes('if (!canAccessWsCollectView(role, loading, view))'));
+  const service = read('src/panels/workspace/service/index.tsx');
+  assert.ok(service.includes('restricted && !canAccessWsRequestTools(role, loading)'));
+  const apple = JSON.parse(read('public/.well-known/apple-app-site-association'));
+  for (const app of apple.applinks.details) assert.ok(!app.paths.includes('/workspace/*'));
+  assert.ok(!read('src/pages/_app.tsx').includes('import( \'../components/WorkspaceShell\' )'));
+});
