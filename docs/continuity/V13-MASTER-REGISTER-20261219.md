@@ -21,9 +21,9 @@ Status vocabulary (directive section 21): VERIFIED_PASS, VERIFIED_FAIL, UNVERIFI
 | `secretsmanager list-secrets` (metadata) | VERIFIED_PASS | 19 secrets, see section 5. Values not requested. |
 | `lambda get-function-configuration` flag | VERIFIED_PASS | `wecare-checkout` `$LATEST` and alias `live` (v416): `WEBSITE_CUSTOM_CHECKOUT_ENABLED` is unset (None), so Custom Checkout is OFF. |
 | Lambda aliases | VERIFIED_PASS | `wecare-checkout`: live 416, short-commerce-rc-off 289, short-commerce-stage 289. `wecare-razorpay-webhook`: live 360. `wecare-razorpay-shipping-info`: live 1. `wecare-razorpay-abandoned-checkout`: live 3. |
-| Lambda function count | VERIFIED_PASS | 73 functions listed (two pages: 50 + 23). Earlier notes said 72 in the migration scope; the one-function difference is UNVERIFIED. |
+| Lambda function count | SUPERSEDED by section 18 | 73 functions listed when written (two pages: 50 + 23). Live count at 19 Dec ~07:15 UTC is 75. |
 | `amplify list-jobs` (app d22dm4b0jn71jw, branch wecare.digital) | VERIFIED_PASS | 1641 RUNNING (ac83ac985), 1640 SUCCEED (3b886205d, the #3578 merge), 1639 SUCCEED (489708bb5, #3576). 1641 outcome UNVERIFIED. |
-| `cloudwatch describe-alarms` | VERIFIED_PASS | 77 metric alarms (50 + 27), 0 composite, 0 in ALARM. Matches the 19 Dec record of 77. |
+| `cloudwatch describe-alarms` | SUPERSEDED by section 18 | 77 metric alarms when written (50 + 27), 0 composite, 0 in ALARM. Live count at 19 Dec ~07:15 UTC is 82. |
 | `dynamodb list-tables` | VERIFIED_PASS | 79 tables. Matches the 19 Dec record. |
 | `ce get-cost-and-usage` (billing) | BLOCKED | `LimitExceededException: Rate limit exceeded` after retries, twice. Permission is not shown to be denied; retry later. Cost figures remain those in [FINOPS-20261215.md](FINOPS-20261215.md). |
 
@@ -288,10 +288,10 @@ Measured by read-only probes and local runs. Fixes are in open PRs and are not V
 | Forms | PARTIAL | 453 fields in `src` outside `ui/`: 82 outside the canonical frame, 56 without a label, 285 with at least one issue, mostly admin WhatsApp and workspace. PRs #3650 and #3651 are open. |
 | Browser and native | PARTIAL | Playwright scripts ran: payment status 21/21, adapter 17/17, layout overflow pass, public browser 20/20 on `/auth`. `qa:public-design` NOT RUN in the gates worktree. Native devices NOT AVAILABLE (no `adb`, no booted simulator). |
 | Cost | VERIFIED_PASS (read) | Gross USD, Dec 1-19: 243.07 vs 148.14 for Nov 1-19. Credits offset gross; net about 0. Top: Kiro 122.58, Amplify 40.94, Business Support+ 26.10, CodeBuild 21.43. Realized savings measured: 0. The 46 alarm deletions of 19 Dec are not yet in billing (estimate about 4.60 per month). No Data Export or CUR exists. |
-| Lambda and API | VERIFIED_PASS with findings | 74 functions. Only `release-automation-trigger` errors: 28 of 418 (6.7%), no alarm. `seo-tools` p99 24.5 s against a 30 s gateway limit. 358 of 359 routes have gateway auth NONE (in-Lambda auth; deployed code not checked). All 73 integrations use `:live` aliases. |
+| Lambda and API | VERIFIED_PASS with findings (counts superseded by section 18: 75 functions, 365 routes) | 74 functions when written. Only `release-automation-trigger` errors: 28 of 418 (6.7%), no alarm. `seo-tools` p99 24.5 s against a 30 s gateway limit. 358 of 359 routes had gateway auth NONE when written (live: 364 of 365) (in-Lambda auth; deployed code not checked). All 73 integrations use `:live` aliases. |
 | DynamoDB and S3 | VERIFIED_PASS | 79 of 79 tables: PITR on, deletion protection on. 78 of 79 have a backup point in the last 2 days (`wecare-vayulok-rate-limit` is the exception). 3 buckets: encrypted, public access blocked. `wecare-digital-mta-sts` has no lifecycle rule. Restore not run. |
 | IAM | VERIFIED_PASS | 74 Lambda roles: none with AdministratorAccess or `*:*`. |
-| SNS and queues | FINDING | `wecare-security-findings` has 0 subscribers. All DLQs empty; 78 alarms OK. |
+| SNS and queues | FINDING | `wecare-security-findings` has 0 subscribers. All DLQs empty; 78 alarms OK when written (live: 82, all OK). |
 | Cleanup candidates | UNVERIFIED | 1,889 tracked files. No `knip` or `depcheck` run (`npm ci` timed out there). Candidates with no references: `src/components/NanoClimateApprovedGlobe.tsx`, `src/lib/reviewLink.ts`, `seo/schema/schema-templates.json`. Keep: financial, legal, runbook and platform files. |
 Owner decisions needed (all AWS changes are held by the manual deployment lock): A15 add an Errors alarm for `release-automation-trigger`; A16 subscribe an endpoint to `wecare-security-findings`; A17 add a noncurrent-version lifecycle rule to `wecare-digital-mta-sts`; A18 delete 4 orphan on-demand backups; A19 attach the staff JWT authorizer to destructive routes; A20 merge PR #3655 (CI path).
 
@@ -313,3 +313,50 @@ Account 775261844268, us-east-1, read-only except the GitHub test PRs named belo
 | Backup and restore readiness | UNVERIFIED this pass | Last verified 18-19 Dec 2026 (see earlier sections). Not re-run. |
 | Repository cleanup | IN PROGRESS | Passes 1-6 recorded in `CLEANUP-STATUS.md`; pass 6 landed as #3645. No further deletion in this pass. |
 | Owner holds | RESPECTED | Deployment lock, A14 and the other approvals in section 10 were not acted on. No AWS write was made. |
+## 18. Release chain trace and corrected live counts, 19 Dec 2026 ~07:15-07:25 UTC
+Account 775261844268, us-east-1 only, read-only AWS (no write, no secret value read, no deploy). Production was read with non-mutating GETs. Times are UTC unless marked IST (UTC+5:30).
+
+### 18.1 Chain for the head at pass start and the two merges before it
+| Step | Evidence |
+| --- | --- |
+| Merge SHAs (first-parent order) | `b40343253` #3666 (travel observability, 06:58:58) then `879af31c8` #3667 (checkout retry row, merged 07:03:20) then `2e0e9b6ae` #3646 (flight merchant errors, 07:04:53) then `48df4f508` #3664 (click beacon, 07:07:05, head at pass start). All merged by the auto-merge workflow. By the time of the last check the head had moved on to `9e533c636` (#3669); other sessions merge continuously. |
+| PR CI before merge | #3667 head `bba611b88`, #3646 head `05bf364bd`, #3664 head `b61c35445`: Public release regression checks, CodeQL, Analyze (actions, javascript-typescript, python) all SUCCESS on each. |
+| CI on the merge commit | `879af31c8` and `2e0e9b6ae`: Merge verified PRs and all three Analyze jobs SUCCESS; Push run 50457648537 and 50457786423 SUCCESS. `48df4f508`: Push run 50457993403 and the Analyze jobs were still in progress at first read; Merge verified PRs SUCCESS. |
+| Amplify (app d22dm4b0jn71jw, branch wecare.digital) | Job 1678 SUCCEED on `b40343253` (12:32:40 to 12:38:12 IST). Job 1679 on `48df4f508` ran 12:38:12 to 12:44:09 IST and SUCCEEDED (`jobId` 1679, `commitId` `48df4f508530313b30935debda77d73e3d2d9751`); job 1680 on `9e533c636` was RUNNING at the last read. **No job exists for `879af31c8` or `2e0e9b6ae`.** Amplify builds the newest commit when a build slot frees, so those two merges ship inside 1679 with `48df4f508`. This is coalescing, not a failure. |
+| CodeBuild `wecare-release-automation` | Triggered by the Amplify SUCCEED event: `RELEASE_SHA` is the commit of the job that just ended, `RELEASE_REASON` is `amplify job N`. Build `482157f9` (RELEASE_SHA `b40343253`, reason `amplify job 1678`) SUCCEEDED 12:38:12 to 12:39:36 IST. Phases all SUCCEEDED (PROVISIONING 5 s, INSTALL 22 s, BUILD 52 s). Log: zip fleet 51 functions `updated=0 unchanged=51`, payment set `unchanged=9`, "Everything is current; nothing deployed." Previous build `2fd8b075` (RELEASE_SHA `9b67eb0ab`, job 1677) SUCCEEDED, same outcome. Build `1e069610` (RELEASE_SHA `48df4f508`, reason `amplify job 1679`) SUCCEEDED 12:44:11 to 12:45:28 IST with the same result: fleet `updated=0 unchanged=51`, payment set `unchanged=9`, "Everything is current; nothing deployed." |
+| Functions the three merges changed | #3667, #3646 and #3664 touch only `src/` and `scripts/` (frontend). They change no Lambda, so no Lambda hash moved for them. #3666 changed `amplify/functions/core/travel-flights/handler.py` and `scripts/deploy_travel_flights.py`. |
+| `wecare-travel-flights` | Not in the release-automation fleet. It was deployed by `scripts/deploy_travel_flights.py` (LastModified 06:59:28, 30 s after #3666 merged, so before Amplify 1678 or the release build ran). `$LATEST` CodeSha256 `LE06JsYVY5fyv9M0/HjZfFQMZdPRzV/u8AFS/pkBQjo=`; alias `live` = v16 with the same hash. API Gateway stage `prod` moved to deployment `4sgut5` at 06:59:36 (8 s later), the route set including `POST /travel/click`. |
+| Lambda `live` vs `$LATEST` (all functions) | 75 functions. 70 have a `live` alias and all 70 have the same CodeSha256 on `live` and `$LATEST`; 0 mismatches. 5 have no `live` alias: `wecare-arogya-booking` (CloudFormation-managed), `wecare-release-automation-trigger`, `wecare-get-miss-redirect`, `wecare-log-retention-enforcer`, `wecare-partner-token-refresh`. |
+| Checkout and commerce | `wecare-checkout` `live` = v422 and `wecare-commerce` `live` = v305. Both have CodeSha256 `rhHhvJrjE7CYGFPZy3lND5DuKVSt37dRdT8TxbDR9Cc=` on `live` and on `$LATEST` (parity between the two holds; matches the release build candidate hashes). `WEBSITE_CUSTOM_CHECKOUT_ENABLED` is absent from the environment of `$LATEST` and of `live` on both, so Custom Checkout is OFF. Not changed. |
+| API Gateway | `wecare-digital-api` (zllr9lrg7j), stage `prod`, deployment `4sgut5` (06:59:36, auto-deploy on), status deployed. It replaced `k31g1b` named in section 14. |
+| Production behaviour | `GET https://wecare.digital/` and `/checkout/` return 200 from S3 behind CloudFront (`cache-control: public, max-age=0, must-revalidate, s-maxage=31536000`). Both objects have `last-modified: Sat, 19 Dec 2026 07:07:58 GMT`, which is the end of Amplify job 1678 (07:08:12). So production served the 1678 build (`b40343253`), not yet 1679. The Next.js `buildId` is random (`02gSUVE0jrk5kHzTmtgmx`) and no commit marker is exposed. Behaviour check: at 07:11 no chunk of `/elsewhere/flight/` contained `/travel/click`, the string added by #3664 (1679 not yet served). At 07:16 `/checkout/` had `last-modified` 07:13:56 GMT and chunk `/_next/static/chunks/0fr5uctx7vg4n.js` of `/elsewhere/flight/` contained `/travel/click`, so 1679 (with #3667 and #3646 inside it) was serving production. `/pricing/`, `/travel/` and `/flights/` return 404 (not pages; the site pages are in `config/public-pages.json`). `GET /api/travel/nearest-airports` without a token returns 403. No payment or POST request was made. |
+
+### 18.2 Lag and mismatch notes
+| Item | Finding |
+| --- | --- |
+| Frontend lag | Expected: Amplify takes about 5 to 6 minutes per job, and each merge lands every 1 to 5 minutes, so the served build trails the GitHub head by one to two merges. |
+| Skipped Amplify jobs | `879af31c8` and `2e0e9b6ae` never had their own job. Their code is in 1679. Nothing is missing, but a per-merge audit trail from merge to job does not exist for them. |
+| Release build is one job behind | The CodeBuild release for a commit starts only after that commit's Amplify job succeeds, so Lambda release trails the frontend by the job duration. |
+| Out-of-band Lambda deploy | `wecare-travel-flights` and its API routes are deployed by hand with `deploy_travel_flights.py`. The release automation does not cover it. Live matches the repo head for that handler only as far as the hash equals `$LATEST`; the built package was not rebuilt and compared in this pass. |
+| Failures | None found in the three merges, the Amplify jobs 1672 to 1678 or the last 8 release builds. |
+
+### 18.3 Corrected live counts (read at ~07:15 UTC)
+| Item | Earlier value in this register | Live value | How read |
+| --- | --- | --- | --- |
+| API routes on zllr9lrg7j | 359 | **365** (364 with gateway auth NONE, 1 JWT: `POST /mattercount/v1`) | `apigatewayv2 get-routes` (365 unique route keys). The 6 extra are `/travel/*` routes. |
+| CloudWatch metric alarms | 77 and 78 | **82** (0 composite, 0 in ALARM, all OK) | `describe-alarms` (82 unique names). Includes `wecare-travel-global-cap-80pct`, `-lambda-errors`, `-lambda-throttles`, `-upstream-5xx-rate`. |
+| DynamoDB tables | 79 | **79** (unchanged) | `dynamodb list-tables` |
+| Lambda functions | 73 and 74 | **75** | `lambda list-functions`, 75 unique names. |
+The figures in the request (359 routes, 78 alarms, 74 Lambdas) were checked live and are lower than what exists now. Only the DynamoDB count matches. The 74 IAM roles row in the audit section was not re-read.
+
+### 18.4 FinOps, gross, 1 to 19 Dec 2026 (Cost Explorer, UnblendedCost, Credit and Refund record types excluded)
+Total **$243.07**. Kiro $122.58, AWS Amplify $40.94, AWS Business Support+ $26.10, CodeBuild $21.43, CloudWatch $5.40, Secrets Manager $4.61, S3 $4.57. Net of credits the same period reads about $0.00. These figures re-confirm the earlier audit row (243.07) now that Cost Explorer responds. No saving is realized by this pass.
+
+### 18.5 `wecare-arogya-booking` access model
+- The public function URL has `AuthType NONE` (`https://udjoxscuuvmn6lz2j535atwmnu0xdmjo.lambda-url.us-east-1.on.aws/`, CORS origin `https://wecare.digital`). The resource policy has the two statements AWS requires for a NONE URL (`lambda:InvokeFunctionUrl` for `*` with `FunctionUrlAuthType = NONE`, and `lambda:InvokeFunction` with `InvokedViaFunctionUrl = true`).
+- Authentication is in the handler (`amplify/functions/ecommerce/arogya-booking/handler.py`, lines 50 to 58): any method other than POST returns 405; every POST calls `require_customer(event)` and returns 401 without a valid customer JWT, and 403 when the WhatsApp number is not verified, before the body is parsed.
+- Operator reads (`listAssistanceRequests`, `getAssistanceRequest`, lines 37 to 49) run only when the event has no `requestContext`. A Function URL event always has one, so these actions are reachable only by a native IAM `lambda:Invoke`, not through the URL.
+- This is an accepted pattern (the gateway layer shows NONE, enforcement is in code). The deployed package hash is `BT0+tu3AZKTQENTYcohdKLwYSExCO3kNvJ5MKzeaK2A=`; it was not rebuilt from the repo and compared here.
+
+### 18.6 Post-merge verification of this PR
+Recorded in the PR description and the hand-off message, because this file cannot name its own merge commit before it exists.
