@@ -90,3 +90,40 @@ def test_launch_controls(monkeypatch):
     config["enabled"] = True
     row["metaStatus"] = "DRAFT"
     assert flight.session_reply(db, "test", form) is None
+
+
+def test_inbound_projection(monkeypatch):
+    """Exercise the actual inbound handler in isolation from other Lambda imports."""
+    import importlib.util
+    import time
+    from datetime import datetime, timezone
+    from unittest.mock import patch
+
+    path = ROOT / "amplify/functions/messaging/inbound-whatsapp-handler"
+    monkeypatch.syspath_prepend(str(path))
+    for key in list(sys.modules):
+        if key == "modules" or key.startswith("modules."):
+            monkeypatch.delitem(sys.modules, key)
+    spec = importlib.util.spec_from_file_location("f009_inbound", path / "handler.py")
+    handler = importlib.util.module_from_spec(spec)
+    with patch("boto3.resource"), patch("boto3.client"), patch("urllib.request.urlopen") as network:
+        spec.loader.exec_module(handler)
+        handler._get_or_create_contact = Mock(return_value={"contactId": "owner"})
+        handler._message_exists = Mock(return_value=False)
+        handler._update_contact_timestamp = Mock()
+        handler.put_message = Mock()
+        handler._flight_session_reply = Mock()
+        monkeypatch.setattr(handler.message_dedup, "should_skip_duplicate", Mock(side_effect=[False, True]))
+        data = dict(BASE, date_1=datetime.now(timezone.utc).date().isoformat())
+        msg = {"id": "wamid.mock", "from": "919999999999", "type": "interactive",
+               "timestamp": int(time.time()), "interactive": {"type": "nfm_reply",
+               "nfm_reply": {"response_json": json.dumps(data)}}}
+        for _ in range(2):
+            handler._process_message(msg, {"phone_number_id": handler.PHONE1_META_ID}, "test", "",
+                                     handler.PHONE_NUMBER_ID_1, [flight.CONTRACT["wabaId"]])
+        handler.put_message.assert_called_once()
+        card = handler.put_message.call_args.kwargs
+        assert card["flowCode"] == flight.FLOW_CODE and card["message_type"] == "flow_response"
+        assert card["flowSubmissionId"].startswith("WD-FLT-")
+        handler._flight_session_reply.assert_called_once()
+        network.assert_not_called()

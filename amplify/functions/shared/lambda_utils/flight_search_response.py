@@ -15,9 +15,13 @@ CABINS = {"Economy": "E", "Premium economy": "P", "Business": "B", "First": "F"}
 
 def payload(message):
     interactive = message.get("interactive") or {}
-    if message.get("type") != "interactive" or interactive.get("type") != "nfm_reply":
+    if (message.get("type") != "interactive" or not isinstance(interactive, dict)
+            or interactive.get("type") != "nfm_reply"):
         return None
-    raw = (interactive.get("nfm_reply") or {}).get("response_json")
+    reply = interactive.get("nfm_reply")
+    if not isinstance(reply, dict) or reply.get("name") == "address_message":
+        return None
+    raw = reply.get("response_json")
     try:
         data = json.loads(raw) if isinstance(raw, str) else raw
     except ValueError:

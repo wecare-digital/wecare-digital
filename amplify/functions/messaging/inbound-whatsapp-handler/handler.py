@@ -1488,7 +1488,7 @@ def _process_message(
     # failed contact/activity projection even when the transport message already exists.
     _flight_data = flight_search_response.payload(message)
     _flight_origin = (source_waba_id == flight_search_response.CONTRACT['wabaId']
-                      and metadata.get('phone_number_id') == PHONE1_META_ID)
+                      and (metadata or {}).get('phone_number_id') == PHONE1_META_ID)
     _flight_contact = _flight_form = _flight_inbox = None
     if _flight_data is not None:
         if not _flight_origin:
@@ -1987,7 +1987,7 @@ def _process_message(
         _update_contact_timestamp(contact_id, now, wamid=whatsapp_message_id or '')
         _flight_session_reply(message, _flight_form, invalid=not _flight_form)
         return
-    if _flight_origin and msg_type == 'text' and content.strip().lower() == 'flight':
+    if _flight_origin and msg_type == 'text' and (content or '').strip().lower() == 'flight':
         _flight_session_reply(message, None)
 
     # ── Customer alert (Sinch SMS "Alert" + RCS "wecareivralert") ──

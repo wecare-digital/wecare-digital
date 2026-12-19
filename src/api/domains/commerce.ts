@@ -915,10 +915,11 @@ export async function upsertFlowRegistry ( item: Partial<FlowRegistryItem> ): Pr
 }
 
 type FlowSubmissionListParams = {
-  flowCode?: string; paymentStatus?: string; status?: string; phone?: string; limit?: number;
+  flowCode?: string; paymentStatus?: string; status?: string; phone?: string; limit?: number; flightSubmission?: string;
 };
 export async function listFlowSubmissionsResult ( params?: FlowSubmissionListParams ): Promise<ApiResult<{submissions: FlowSubmissionItem[]}>> {
   const qs = new URLSearchParams();
+  if ( params?.flightSubmission ) qs.set( 'flightSubmission', params.flightSubmission );
   if ( params?.flowCode ) qs.set( 'flowCode', params.flowCode );
   if ( params?.paymentStatus ) qs.set( 'paymentStatus', params.paymentStatus );
   if ( params?.status ) qs.set( 'status', params.status );
