@@ -343,8 +343,11 @@ def _tfl_id(params: Dict[str, str]) -> str:
     return value
 
 
-def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
+def _airline_names(results: List[Dict[str, Any]], errors: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
     codes = set()
+    # Merchants that only appear in `errors` (or lost their offers to the cap) still get a name.
+    if isinstance(errors, dict):
+        codes.update(str(k or "").upper() for k in errors)
     for result in results:
         codes.add(str(result.get("merchant") or "").upper())
         for bound in result.get("bounds", []):
@@ -716,13 +719,14 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
     results, found = _trim_results(body.get("results", []))
+    errors = body.get("errors", {})
     reply = {
         "results": results,
         "counts": {"shown": len(results), "total": found},  # kept: FlightSearch reads this
         "shown": len(results),
         "total": found,
-        "airlines": _airline_names(results),
-        "errors": body.get("errors", {}),
+        "airlines": _airline_names(results, errors),
+        "errors": errors,
         "fetchedAt": fetched_at,
     }
     FLIGHTS_CACHE.put(key, reply)

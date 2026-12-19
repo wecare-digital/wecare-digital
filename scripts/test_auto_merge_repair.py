@@ -204,6 +204,25 @@ class GuardSelfProtectTest(unittest.TestCase):
         self.assertIn("auto_merge_repair\\.py", text)
         self.assertIn("test_auto_merge_repair\\.py", text)
 
+    def test_release_and_infra_paths_are_manual_merge(self):
+        import re
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        m = re.search(r"grep -Eq '([^']+)' /tmp/files\.txt", text)
+        self.assertIsNotNone(m)
+        policy = re.compile(m.group(1))
+        for f in (".github/workflows/ci.yml", "amplify/infra/release-automation.json",
+                  "amplify/infra/release-automation-trigger.py", "amplify.yml", "buildspec.yml",
+                  "amplify/infra/buildspec-release.yml", "scripts/auto_release.py",
+                  "scripts/require_release_ci.py", "scripts/checkout_release_check.py",
+                  "scripts/deploy_all_lambdas.py", "scripts/post_deploy_health.py",
+                  "scripts/commerce_release_audit.py", "scripts/check_release_contracts.py",
+                  "scripts/check_payflow_release_safety.cjs", "scripts/ship_release.sh"):
+            self.assertTrue(policy.search(f), f)
+        for f in ("src/app/page.tsx", "docs/notes.md", "scripts/test_pr_lint_cap.py",
+                  "amplify/functions/foo/handler.ts", "amplify/backend.ts", "docs/buildspec-notes.md"):
+            self.assertFalse(policy.search(f), f)
+
 
 class UnicodePathTest(unittest.TestCase):
     """git quotes non-ASCII paths in plain --name-only output; the guard must see the real names."""
@@ -247,5 +266,39 @@ class WorkflowShapeTest(unittest.TestCase):
         self.assertEqual(len(pushes), 1)
         for bad in ("--force", " -f ", "+HEAD", "--mirror", "--delete"):
             self.assertNotIn(bad, pushes[0])
+    def test_base_moved_retrigger_keeps_exact_merge_guard(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        ci = open(os.path.join(root, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+        self.assertIn('[ "$parent" != "$BASE_SHA" ]', ci)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$HEAD_SHA"', ci)
+        self.assertIn("base moved: ", ci)
+        self.assertIn('startswith("base moved:")', self.text)
+        self.assertIn('gh pr reopen "$number"', self.text)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$BASE"', self.text)
+        self.assertNotIn("continue-on-error", ci)
+
+    def test_reopen_picks_newest_run_and_is_capped(self):
+        import json, re, shutil
+        self.assertIn("sort_by(.id) | last", self.text)
+        self.assertIn("-ge 3", self.text)
+        if not shutil.which("jq"):
+            self.skipTest("jq not installed")
+        # Run the workflow's own jq selection against sample check runs.
+        m = re.search(r'--jq "(\[\.check_runs\[\][^"]*)"', self.text)
+        self.assertIsNotNone(m)
+        expr = m.group(1).replace("env.REQUIRED_CHECK", '"X"')
+        runs = {"check_runs": [
+            {"id": 1, "name": "X", "conclusion": "failure", "completed_at": "2026-01-01T00:00:00Z"},
+            {"id": 2, "name": "X", "conclusion": None, "completed_at": None},
+            {"id": 3, "name": "other", "conclusion": "success", "completed_at": "2026-01-02T00:00:00Z"},
+        ]}
+        out = subprocess.run(["jq", "-c", expr], input=json.dumps(runs), capture_output=True, text=True, check=True)
+        picked = json.loads(out.stdout)
+        self.assertEqual(picked["id"], 2)  # the in-progress run wins, so no reopen while CI runs
+        ann = re.search(r"--jq '(\[\.\[\] \| select\(\.message[^']*)'", self.text)
+        self.assertIsNotNone(ann)
+        out = subprocess.run(["jq", "-c", ann.group(1)], capture_output=True, text=True, check=True,
+                             input=json.dumps([{"message": "base moved: a b"}, {"message": "other"}]))
+        self.assertEqual(out.stdout.strip(), "1")
 if __name__ == "__main__":
     unittest.main()
