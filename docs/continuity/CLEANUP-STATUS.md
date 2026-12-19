@@ -3,7 +3,7 @@
 - Three permanent S3 buckets verified, four retired buckets absent. See [S3 consolidation](../execution/s3-three-bucket-consolidation-20261215.md); post-cutover backup and regional integrity remain independent gates.
 - Seven retired CodeBuild projects and associated roles recorded removed; five projects remain at snapshot. Preserve documented rebuild paths and active services.
 - Generic missing-page 404-to-Home and current registered routes remain the policy. No historical URL crawl; see [routing policy](ROUTING-POLICY.md).
-- Superseded closure tracker removed from the working tree; current [pending audit](PENDING-AUDIT-20261215.md) and [prompt](NEXT-SESSION-PROMPT.md) replace stale duplicate open-item lists. Historical Git revisions remain intact.
+- Superseded closure tracker removed from the working tree; current [pending audit](PENDING-AUDIT-20261215.md) and [reading order](BLOCKERS.md#where-to-start-replaces-the-former-next-session-prompt-file) replace stale duplicate open-item lists. Historical Git revisions remain intact.
 - Generated screenshot folder removed; regeneration instructions live in the [design foundation](../design/foundation/README.md#regenerate-visual-qa-on-demand). Preserve original references.
 - At initial review only the protected production branch remained. No branch deletion needed. No verified obsolete operational script identified: preserve current tests, security guards, deployment/recovery utilities and manually invoked tools. Continue full-checkout script-reference review before deleting.
 - Release-artifact retirement needs exact dependency, rollback and retention proof. Maintenance report source targets the consolidated bucket; do not recreate retired buckets. No credential rotation, history rewrite or customer/recovery deletion.
@@ -54,7 +54,7 @@ Policy: newest 10 per function, plus referenced versions, the version before eac
 Result: 72 functions, 798 published versions, 798 kept, 0 candidates, so no deletion was run. All were already within the newest 10, the 7-day window or a rollback rule, after the earlier concurrent retention execution. Post-check: 73 aliases, 72 HTTP integrations, 2 mappings, 12 rule targets and 1 schedule target all resolve. The hold above on pruning the 11 historical rollback candidates stands.
 ## 2026-12-17 repository pass 5
 - Script-reference audit over 472 tracked files under `scripts/`, `tools/` and `upgrade-latest.sh` (full-checkout search by path, basename and import stem): 369 referenced, 72 manual-operational, 31 unreferenced. After reading each of the 31, 30 stay (read-only audits, guarded operator tools, provisioning/remediation tools, offline tests). Classification TSV is kept outside the tree.
-- Removed `scripts/census_control_skins.py`: one-off control-skin census whose test and fixture were already removed, with no references; the live structural census is `scripts/check_foundation_section_inventory.cjs`. No generated screenshots or superseded dated reports remain tracked (`docs/continuity` dated files are still cited by BLOCKERS.md and NEXT-SESSION-PROMPT.md).
+- Removed `scripts/census_control_skins.py`: one-off control-skin census whose test and fixture were already removed, with no references; the live structural census is `scripts/check_foundation_section_inventory.cjs`. No generated screenshots or superseded dated reports remain tracked (`docs/continuity` dated files are still cited by BLOCKERS.md).
 - Verified: `check_release_contracts.py` and the full pytest suite pass.
 - Tracked tree: 1,832 files / 30580800 bytes before; 1,831 files / 30,556,936 bytes after (file contents, excluding .git).
 ## Remote branch v18 — 2026-12-16
@@ -75,8 +75,8 @@ Method: for each of the 113 tracked Markdown files and 462 files under `scripts/
 | `SECURITY.md`, `.kiro/steering/*` | 4 | KEEP (protected) | Policy and agent rules; `check_gitignore_safety.cjs` probes `.kiro/steering`. |
 | `docs/runbooks/*` | 2 | KEEP (protected) | On-call and release runbooks; rollback procedure. |
 | `docs/continuity/BLOCKERS.md`, `TEST-RESULTS.md`, `DECISION-LOG.md`, `MASTER-PLAN.md`, `SESSION-HANDOFF.md`, `V13-MASTER-REGISTER-20261219.md` | 6 | KEEP | Active gates and register; cross-linked; `check_pr_contracts.py` classifies `docs/continuity/` paths. |
-| `docs/continuity/NEXT-SESSION-PROMPT.md` | 1 | KEEP | Linked from BLOCKERS, PENDING-AUDIT-20261215, V10-STATUS, CLEANUP-STATUS. |
-| `docs/continuity/V10-STATUS-20261218.md` | 1 | KEEP | Referenced by `customHttp.yml:651` (Apple Team ID), BLOCKERS, NEXT-SESSION-PROMPT, SESSION-HANDOFF, register. |
+| `docs/continuity/NEXT-SESSION-PROMPT.md` | 1 | DELETED (19 Dec) | Folded into BLOCKERS.md "Where to start"; the four inbound references were migrated first. History keeps the old text. |
+| `docs/continuity/V10-STATUS-20261218.md` | 1 | KEEP | Referenced by `customHttp.yml:651` (Apple Team ID), BLOCKERS, SESSION-HANDOFF, register. |
 | `docs/continuity/PENDING-AUDIT-20261215.md`, `PENDING-AUDIT-20261216.md` | 2 | ARCHIVE (kept) | Linked from BLOCKERS and each other. They are the only copy of read-only provider evidence including the five Razorpay captures totalling INR 353.44 (lines 82 and 167 of the 15 Dec file). Financial evidence: not deletable. |
 | `docs/continuity/DRIFT-RECONCILIATION-20261218.md`, `FINOPS-20261215.md`, `ROUTING-POLICY.md` | 3 | KEEP | DRIFT is cited by BLOCKERS and V10-STATUS. ROUTING-POLICY is the stated 404-to-Home policy and is linked from this file. FINOPS holds cost evidence. |
 | `docs/continuity/CLEANUP-STATUS.md` | 1 | KEEP | This record. |
