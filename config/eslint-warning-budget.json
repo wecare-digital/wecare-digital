@@ -11,7 +11,6 @@
   "src/components/SupportWidget.tsx": {"react-hooks/set-state-in-effect":1},
   "src/components/TemplateSender.tsx": {"@next/next/no-img-element":3,"react-hooks/exhaustive-deps":2,"react-hooks/set-state-in-effect":4},
   "src/components/NanoClimateLive.tsx": {"<unattributed>":2,"@next/next/no-img-element":2,"react-hooks/exhaustive-deps":1,"react-hooks/set-state-in-effect":11},
-  "src/components/NanoClimateWeatherInsights.tsx": {"react-hooks/set-state-in-effect":1},
   "src/components/VoiceSearchMic.tsx": {"react-hooks/set-state-in-effect":1},
   "src/components/cart/CartPage.tsx": {"@next/next/no-location-assign-relative-destination":4,"react-hooks/set-state-in-effect":2},
   "src/components/get/GetPage.tsx": {"@next/next/no-location-assign-relative-destination":1},
