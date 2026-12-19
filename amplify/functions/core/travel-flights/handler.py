@@ -55,7 +55,12 @@ class BadRequest(ValueError):
 
 def _origin_allowed(event: Dict[str, Any]) -> bool:
     headers = event.get("headers") or {}
-    return (headers.get("origin") or headers.get("Origin") or "") in ALLOWED_ORIGINS
+    origin = headers.get("origin") or headers.get("Origin") or ""
+    if origin:
+        return origin in ALLOWED_ORIGINS
+    # Browsers omit Origin on same-origin GETs (the page and /api share wecare.digital) but
+    # always set Sec-Fetch-Site, which page scripts cannot override.
+    return (headers.get("sec-fetch-site") or "").lower() == "same-origin"
 
 
 def _cors_origin(event: Dict[str, Any]) -> str:
