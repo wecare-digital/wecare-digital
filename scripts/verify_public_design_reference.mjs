@@ -620,7 +620,9 @@ async function verifyMasterDesignReference({ browser, root, output, revision }) 
   };
   for (const name of [...ORDER, 'tokens.css']) await remember(join('src/styles', name));
   await remember('scripts/verify_public_design_reference.mjs');
-  const css = compileGlobalStyles(root).workspace;
+  const ws = process.env.PUBLIC_DESIGN_SHELL === 'ws';
+  const offlineIcon = ws ? await remember('public/meta-icon.png') : null;
+  const css = compileGlobalStyles(root)[ws ? 'public' : 'workspace'];
   let fonts = (await remember('public/fonts/inter-4.1.css')).toString();
   for (const match of [...fonts.matchAll(/url\(\s*['"]?([^)'"\s]+)['"]?\s*\)/g)]) {
     const file = join('public/fonts', match[1].split('/').pop());
@@ -635,22 +637,34 @@ import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {StyleRegistry} from 'styled-jsx';
 import DesignReference from './src/components/workspace/platform/DesignReference';
-import PageShell from './src/components/PageShell';
+${ws ? "import WsShell from './src/components/ws/WsShell';" : "import PageShell from './src/components/PageShell';"}
 import {ActionNotificationProvider} from './src/contexts/ActionNotificationProvider';
 createRoot(document.getElementById('root')).render(<StyleRegistry><ActionNotificationProvider scope="workspace">
+ ${ws ? '<WsShell active="settings"><div data-master-fixture=""><DesignReference embedded/></div></WsShell>' : `
  <div className="layout workspace-shell" data-master-fixture=""><main className="main-content workspace-main"><div className="inner-content-container">
   <PageShell title="Platform" subtitle="Synthetic component verification" tabs={[{id:'design-reference',label:'Design Reference'}]} defaultTab="design-reference">
    {()=> <DesignReference embedded/>}
   </PageShell>
- </div></main></div>
+ </div></main></div>`}
 </ActionNotificationProvider></StyleRegistry>);
 ` },
     plugins: [{ name: 'master-gallery-boundaries', setup(build) {
+      if (ws) {
+        build.onResolve({ filter: /hooks\/useUserRole$/ }, () => ({path:'role', namespace:'master-role'}));
+        build.onLoad({filter: /.*/, namespace:'master-role'}, () => ({
+          contents: "export const PARTNER_WS_HOME='/ws/account/'; export const useUserRole=()=>({role:'Viewer',loading:false});"
+        }));
+      }
       build.onResolve({ filter: /^next(\/.*)?$/ }, args => ({ path: args.path, namespace: 'master-next' }));
-      build.onLoad({ filter: /.*/, namespace: 'master-next' }, () => ({ loader: 'tsx', resolveDir: root, contents: `
+      build.onLoad({ filter: /.*/, namespace: 'master-next' }, args => ({ loader: 'tsx', resolveDir: root, contents: args.path === 'next/link' ? `
+import React from 'react';
+export default function FixtureLink({href, prefetch, replace, scroll, ...props}) {
+  return <a {...props} href={typeof href === 'string' ? href : href.pathname} />;
+}` : `
 import React from 'react';
 const events={on(){},off(){},emit(){}};
 const router={events,pathname:'/workspace/platform',asPath:'/workspace/platform/?view=design-reference',query:{view:'design-reference'},isReady:true,push:async()=>{throw Error('Unexpected fixture navigation')},replace:async()=>{throw Error('Unexpected fixture navigation')},prefetch:async()=>{}};
+${ws ? "Object.assign(router,{pathname:'/ws/design-reference',asPath:'/ws/design-reference/',query:{}});" : ''}
 export const useRouter=()=>router;
 export const usePathname=()=>router.pathname;
 export const useSearchParams=()=>new URLSearchParams('view=design-reference');
@@ -677,22 +691,29 @@ export default Object.assign(({children})=>children??null,router);
     revision, trackedChanges: execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim().split('\n').filter(Boolean),
     syntheticOnly: true, authentication: 'No credentials or authenticated session; actual embedded component',
     environment: { browser: browser.version(), platform: process.platform, arch: process.arch, deviceScaleFactor: 1, reducedMotion: 'reduce' },
-    workspaceCssSha256: sha256(css), bundleSha256: sha256(result.outputFiles[0].text),
+    shell: ws ? "ws" : "workspace", [ws ? "publicCssSha256" : "workspaceCssSha256"]: sha256(css), bundleSha256: sha256(result.outputFiles[0].text),
     sourceHashes: Object.fromEntries([...sourceHashes].sort(([a], [b]) => a.localeCompare(b))), scenarios: [],
   };
   const saveReport = () => writeFile(join(output, 'master-gallery.json'), JSON.stringify(report, null, 2));
   for (const scenario of [
     { name: 'master-desktop', width: 1440, height: 900 },
+    { name: 'master-tablet', width: 768, height: 1024 },
     { name: 'master-phone', width: 390, height: 844 },
+    { name: 'master-forced', width: 1280, height: 900, forced: true },
     { name: 'master-fold-rtl', width: 280, height: 653, rtl: true },
   ]) {
     const context = await browser.newContext({ viewport: { width: scenario.width, height: scenario.height }, deviceScaleFactor: 1,
-      locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' });
+      forcedColors: scenario.forced ? 'active' : 'none', locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' });
     const page = await context.newPage(), blocked = [], errors = [];
     const entry = { ...scenario, startedAt: new Date().toISOString(), screenshots: [], checks: {}, blocked, errors };
     report.scenarios.push(entry);
     page.on('pageerror', error => errors.push(error.stack || error.message));
+    // Render the existing local brand asset in place of the remote image only.
+    // All other requests still fail the gallery contract.
+    if (offlineIcon) entry.brandFixture = 'public/meta-icon.png';
     await context.route('**/*', route => { blocked.push(route.request().method() + ' ' + route.request().url()); return route.abort(); });
+    if (offlineIcon) await context.route('https://wecare.digital/get/o/stream/media/m/wecaredigital-192-v1.svg',
+      route => route.fulfill({ contentType: 'image/png', body: offlineIcon }));
     if (typeof context.routeWebSocket === 'function') await context.routeWebSocket('**/*', socket => { blocked.push('WEBSOCKET ' + socket.url()); socket.close(); });
     try {
       await page.setContent('<!doctype html><html lang="en" dir="' + (scenario.rtl ? 'rtl' : 'ltr') + '"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthetic master component gallery</title></head><body><div id="root"></div></body></html>');
@@ -706,6 +727,24 @@ export default Object.assign(({children})=>children??null,router);
       assert.deepEqual(errors, [], 'Master gallery initialization errors');
       await page.getByRole('heading', { name: 'Design Reference — WECARE.DIGITAL', exact: true }).waitFor();
       await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), !!scenario.forced);
+      await page.getByRole('button', {name: '280 px', exact: true}).click();
+      await page.getByRole('button', {name: 'Try action', exact: true}).press('Space');
+      await page.getByText('Selected width 280 px · Activations 1', { exact: true }).waitFor();
+      await page.evaluate(() => window.scrollTo(0, 0));
+      if (ws) {
+        const links = page.locator('.ws-bottomnav a');
+        assert.equal(await links.count(), 7);
+        if (await links.first().isVisible()) {
+          const sizes = await links.evaluateAll(nodes => nodes.map(n => [n.offsetWidth, n.offsetHeight]));
+          assert.ok(sizes.every(([w,h]) => w >= 44 && h >= 44));
+          assert.ok(await links.evaluateAll(nodes => nodes.every(node => {
+            const label = node.querySelector('.ws-bottom-label');
+            return label.scrollWidth <= node.clientWidth && node.scrollHeight <= node.clientHeight;
+          })), 'Each mobile label must fit its own target');
+          entry.checks.mobileTargets = sizes;
+        }
+      }
       entry.actualViewport = await page.evaluate(() => ({ width: innerWidth, height: innerHeight, direction: getComputedStyle(document.documentElement).direction,
         mobileQuery: matchMedia('(max-width: 768px)').matches, documentWidth: document.documentElement.clientWidth, documentScrollWidth: document.documentElement.scrollWidth }));
       assert.equal(entry.actualViewport.width, scenario.width, 'Actual viewport width');
@@ -810,7 +849,8 @@ export default Object.assign(({children})=>children??null,router);
         }; });
         const initial = await inspect();
         assert.deepEqual(initial.radii, ['8px', '8px', '8px', '8px'], 'Selected shared Tabs retain 8px corners in Workspace');
-        assert.equal(initial.background, 'rgb(209, 244, 112)');
+        if (scenario.forced) assert.ok(await selected.evaluate(el => parseFloat(getComputedStyle(el).outlineWidth) >= 2));
+        else assert.equal(initial.background, 'rgb(209, 244, 112)');
         await selected.focus(); await selected.press(scenario.rtl ? 'ArrowLeft' : 'ArrowRight');
         const moved = await inspect();
         assert.notEqual(moved.text, initial.text, 'Shared tab keyboard selection changes');

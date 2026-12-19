@@ -793,6 +793,11 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
             height:44px;
           }
         }
+        /* Keep labels intact and allow logical horizontal scroll on narrow screens. */
+        @media(max-width:620px){
+          .ws-bottomnav > :global(a.ws-bottom-link){flex:1 0 auto;min-width:max-content;padding-inline:10px}
+          .ws-bottom-label{white-space:nowrap;overflow-wrap:normal}
+        }
         @media(max-width:359px){
           .ws-bottom-label{font-size:11px}
           .ws-bottom-icon svg{width:20px;height:20px}
