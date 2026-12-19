@@ -63,3 +63,6 @@ const documented = [...register.matchAll(/^\| `(\/workspace(?:\/[^ `]+)?)` \|/gm
 assert.deepEqual(documented, legacy, 'Update the route census for every committed legacy route');
 console.log('WS staff access policy: ' + (16 + routes.length * 10) + ' policy cases, 16 source guard assertions and ' + legacy.length + ' legacy routes reconciled.');
 
+
+// Run the independent exact contact navigation regression through the existing release contract.
+await import('./check_ws_contact_links.mjs');

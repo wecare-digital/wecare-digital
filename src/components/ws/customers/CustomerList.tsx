@@ -9,6 +9,7 @@ import Select from '../../ui/Select';
  */
 import React from 'react';
 import { useRouter } from 'next/router';
+import { createWsContactLookupFence, matchesWsContactId, parseWsContactId } from '../../../lib/wsContactRoute';
 import type { Contact } from '../../../api/client';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -214,6 +215,11 @@ const CustomerList: React.FC = () => {
   const [erasureReviewOpen, setErasureReviewOpen] = React.useState(false);
   const searchRef = React.useRef<HTMLInputElement>(null);
   const openedDeepLink = React.useRef<string | null>(null);
+  const deepLinkFence = React.useRef(createWsContactLookupFence());
+  const lastRequested = React.useRef<string | null>(null);
+  const [deepLinkStatus, setDeepLinkStatus] = React.useState<'idle' | 'loading' | 'failed'>('idle');
+  const [deepLinkRetry, setDeepLinkRetry] = React.useState(0);
+  const requestedContact = parseWsContactId(router.query.contact);
   const loadRevision = React.useRef(0);
 
   const load = React.useCallback(async () => {
@@ -239,21 +245,52 @@ const CustomerList: React.FC = () => {
   }, []);
   React.useEffect(() => { void load(); return () => { loadRevision.current += 1; }; }, [load]);
 
-  // Existing search links from inbox/command palette open the requested identity.
+  // An unresolved exact link must never reopen a stale record after navigation,
+  // a manual selection or a newer request. Directory failure does not prevent
+  // an independently authorized exact-ID read.
   React.useEffect(() => {
-    if (!router.isReady || loading || loadError) return;
-    const id = typeof router.query.contact === 'string' ? router.query.contact : '';
-    if (!id || openedDeepLink.current === id) return;
-    openedDeepLink.current = id;
-    const known = contacts.find(item => item.contactId === id || item.id === id);
-    if (known) {
-      setDetailsFor(known);
-    } else {
-      void api.getContact(id).then(result => {
-        if (result) setDetailsFor(result);
-      }).catch(() => {});
+    if (!router.isReady) return;
+    const fence = deepLinkFence.current;
+    const generation = fence.begin();
+    const cleanup = () => fence.cancel(generation);
+    if (lastRequested.current !== requestedContact) {
+      const previous = lastRequested.current;
+      setDetailsFor(current => requestedContact
+        ? matchesWsContactId(current, requestedContact) ? current : null
+        : previous && matchesWsContactId(current, previous) ? null : current);
+      lastRequested.current = requestedContact;
+      openedDeepLink.current = null;
+      setDeepLinkStatus('idle');
     }
-  }, [router.isReady, router.query.contact, contacts, loading, loadError]);
+    if (!requestedContact) {
+      openedDeepLink.current = null;
+      setDeepLinkStatus(router.query.contact === undefined ? 'idle' : 'failed');
+      return cleanup;
+    }
+    if (openedDeepLink.current === requestedContact || loading || editorFor || actionsFor || manageOpen || erasureReviewOpen || selecting) return cleanup;
+    setDetailsFor(current => matchesWsContactId(current, requestedContact) ? current : null);
+    const known = !loadError && contacts.find(item => matchesWsContactId(item, requestedContact));
+    if (known) {
+      openedDeepLink.current = requestedContact;
+      setDeepLinkStatus('idle');
+      setDetailsFor(known);
+      return cleanup;
+    }
+    setDeepLinkStatus('loading');
+    void api.getContactResult(requestedContact).then(result => {
+      if (!fence.isCurrent(generation)) return;
+      openedDeepLink.current = requestedContact;
+      if (result.ok && matchesWsContactId(result.data, requestedContact)) {
+        setDetailsFor(result.data);
+        setDeepLinkStatus('idle');
+      } else setDeepLinkStatus('failed');
+    }).catch(() => {
+      if (!fence.isCurrent(generation)) return;
+      openedDeepLink.current = requestedContact;
+      setDeepLinkStatus('failed');
+    });
+    return cleanup;
+  }, [router.isReady, requestedContact, router.query.contact, contacts, loading, loadError, deepLinkRetry, editorFor, actionsFor, manageOpen, erasureReviewOpen, selecting]);
 
   React.useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -453,6 +490,9 @@ const CustomerList: React.FC = () => {
   };
 
   const openDetails = (contact: Contact) => {
+    deepLinkFence.current.cancel();
+    openedDeepLink.current = requestedContact;
+    setDeepLinkStatus('idle');
     if (selecting && isBulkEligible(contact)) toggleSelected(identityId(contact));
     else setDetailsFor(contact);
   };
@@ -482,6 +522,11 @@ const CustomerList: React.FC = () => {
       </header>
 
       {feedback}
+      {deepLinkStatus === 'loading' && <p role="status">Opening customer record…</p>}
+      {deepLinkStatus === 'failed' && <div role="alert">
+        <p>The requested customer record could not be verified.</p>
+        {requestedContact && <Button variant="secondary" size="sm" onClick={() => { openedDeepLink.current = null; setDeepLinkRetry(n => n + 1); }}>Retry customer lookup</Button>}
+      </div>}
 
       {!loadError && (
         <div className={styles.stats}>
