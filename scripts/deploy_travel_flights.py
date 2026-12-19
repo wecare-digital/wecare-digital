@@ -132,7 +132,12 @@ def ensure_alias() -> str:
     try:
         current = lam.get_alias(FunctionName=FUNCTION_NAME, Name=ALIAS_NAME)["FunctionVersion"]
         served = lam.get_function_configuration(FunctionName=FUNCTION_NAME, Qualifier=current)
-        if served["CodeSha256"] == sha and served["Role"] == ROLE_ARN:
+        latest = lam.get_function_configuration(FunctionName=FUNCTION_NAME)
+        same_config = all(
+            served.get(k) == latest.get(k)
+            for k in ("Runtime", "Timeout", "MemorySize", "Handler")
+        ) and (served.get("Environment") or {}).get("Variables") == (latest.get("Environment") or {}).get("Variables")
+        if served["CodeSha256"] == sha and served["Role"] == ROLE_ARN and same_config:
             print(f"[lambda] alias {ALIAS_NAME} already serves version {current}")
             return arn
     except lam.exceptions.ResourceNotFoundException:
