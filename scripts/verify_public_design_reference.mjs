@@ -137,6 +137,8 @@ try {
   await symlink(join(root, 'node_modules'), join(fixture, 'node_modules'), 'junction');
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
   await writeFile(join(fixture, 'package.json'), JSON.stringify({ name: 'wecare-public-design-fixture', private: true, type: 'module', dependencies: pkg.dependencies, devDependencies: pkg.devDependencies }));
+  // Same compiler options the app relies on: some copied libs import with a literal `.ts` specifier.
+  await writeFile(join(fixture, 'tsconfig.json'), JSON.stringify({ compilerOptions: { target: 'ES2020', lib: ['dom', 'dom.iterable', 'esnext'], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, resolveJsonModule: true, isolatedModules: true, jsx: 'react-jsx', incremental: true, plugins: [{ name: 'next' }] }, include: ['next-env.d.ts', '**/*.ts', '**/*.tsx', '.next/types/**/*.ts'], exclude: ['node_modules'] }));
   await writeFile(join(fixture, 'next.config.mjs'), "export default { output: 'export', reactStrictMode: true, images: { unoptimized: true } };\n");
   await mkdir(join(fixture, 'src/pages'), { recursive: true });
   writeGlobalStyles(root, join(fixture, 'public', 'vendor'));
