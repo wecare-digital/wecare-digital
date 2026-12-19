@@ -11,7 +11,8 @@ name: Auto-merge
 # - Every push to wecare.digital (and each sweep) updates open PR branches that are behind it,
 #   so CI re-tests them on the new base and they merge without a person.
 # - PRs with real merge conflicts go to the repair job: an approved coding agent (Kiro CLI, headless,
-#   file read/write tools only, no shell, no PAT) resolves the conflict markers in an isolated checkout.
+#   file read/write tools only, no shell, no PAT) resolves the conflict markers on its own runner; only the
+#   resolved files cross to the push job, as data checked by the base-branch guard.
 #   Deterministic guards (scripts/auto_merge_repair.py, taken from the base branch) allow at most three
 #   attempts per conflict fingerprint, refuse protected payment/security/infra/dependency paths, and
 #   verify the agent touched only the conflicted files. The result is a normal merge commit pushed
@@ -113,11 +114,18 @@ jobs:
     name: Repair merge conflicts
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     permissions:
       contents: read
     env:
       REPO: ${{ github.repository }}
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+      branch: ${{ steps.pick.outputs.branch }}
+      head: ${{ steps.pick.outputs.head }}
+      base: ${{ steps.plan.outputs.base }}
+      action: ${{ steps.plan.outputs.action }}
+      files: ${{ steps.plan.outputs.files }}
     steps:
       - name: Select one conflicting PR
         id: pick
@@ -151,13 +159,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --quiet origin wecare.digital
+          base="$(git rev-parse origin/wecare.digital)"
           # Guard code comes from the protected base, never from the PR branch.
-          git show origin/wecare.digital:scripts/auto_merge_repair.py > /tmp/auto_merge_repair.py
-          git merge --no-commit --no-ff origin/wecare.digital || true
+          git show "$base:scripts/auto_merge_repair.py" > /tmp/auto_merge_repair.py
+          git merge --no-commit --no-ff "$base" || true
           python3 /tmp/auto_merge_repair.py plan --pr "$NUMBER" --comments /tmp/comments.json > /tmp/plan.json
           cat /tmp/plan.json
-          jq '.files' /tmp/plan.json > /tmp/files.json
-          { echo "action=$(jq -r .action /tmp/plan.json)"; echo "fp=$(jq -r .fingerprint /tmp/plan.json)";
+          { echo "base=$base"; echo "action=$(jq -r .action /tmp/plan.json)"; echo "fp=$(jq -r .fingerprint /tmp/plan.json)";
+            echo "files=$(jq -c .files /tmp/plan.json)";
             echo "attempts=$(jq -r .attempts /tmp/plan.json)"; echo "reason=$(jq -r .reason /tmp/plan.json)"; } >> "$GITHUB_OUTPUT"
       - name: Escalate to a person (once per conflict)
         if: steps.plan.outputs.action == 'escalate'
@@ -180,10 +189,36 @@ jobs:
           FP: ${{ steps.plan.outputs.fp }}
           ATTEMPTS: ${{ steps.plan.outputs.attempts }}
         run: |
+          set -euo pipefail
           gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: attempting agent conflict repair, attempt $((ATTEMPTS + 1)) of 3. <!-- auto-repair:$FP attempt=$((ATTEMPTS + 1))-->"
-      # No repository secret is available to the next two steps except the agent's own API key.
+
+  # The agent runs on its own runner. AUTOMERGE_TOKEN is never present here, so nothing the agent
+  # writes (hooks, git config, $GITHUB_ENV, $GITHUB_PATH, /tmp scripts) can reach a step that holds it.
+  # Only the resolved files leave this job, as an artifact the push job treats as untrusted data.
+  repair-agent:
+    name: Resolve conflicts with the coding agent
+    needs: repair
+    if: needs.repair.outputs.action == 'repair'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.repair.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Trial merge on the planned base
+        env:
+          BASE: ${{ needs.repair.outputs.base }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --quiet origin wecare.digital
+          git merge --no-commit --no-ff "$BASE" || true
       - name: Install Kiro CLI
-        if: steps.plan.outputs.action == 'repair'
         run: |
           # Pinned: installer script by SHA-256 (it then verifies the package checksum) and CLI version.
           # To upgrade, review the new script, then update both values. A changed script fails closed.
@@ -191,13 +226,13 @@ jobs:
           echo "a8bce4c6b740deb61009e3ad10995ec3027a51e6345025f1a2e5048ffdbf4b84  /tmp/kiro_install.sh" | sha256sum -c -
           bash /tmp/kiro_install.sh --version 3.13.0
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Resolve conflicts with the coding agent
-        if: steps.plan.outputs.action == 'repair'
+      - name: Resolve conflicts
         env:
           KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
+          FILES: ${{ needs.repair.outputs.files }}
         run: |
           set -euo pipefail
-          files="$(jq -r '.[]' /tmp/files.json | paste -sd, -)"
+          files="$(jq -r '.[]' <<<"$FILES" | paste -sd, -)"
           cat > /tmp/prompt.txt <<EOF
           A git merge of the base branch into a pull request branch stopped with conflicts.
           Resolve the conflict markers (<<<<<<<, =======, >>>>>>>) in exactly these files: $files
@@ -207,20 +242,72 @@ jobs:
           If a conflict cannot be merged without choosing between incompatible behaviors, leave that file unchanged.
           EOF
           timeout 20m kiro-cli chat --v2 --no-interactive --trust-tools=fs_read,fs_write,grep,glob "$(cat /tmp/prompt.txt)"
-      - name: Verify, commit and push
-        if: steps.plan.outputs.action == 'repair'
+      - name: Collect resolved files
         env:
-          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
-          NUMBER: ${{ steps.pick.outputs.number }}
-          BRANCH: ${{ steps.pick.outputs.branch }}
-          HEAD_SHA: ${{ steps.pick.outputs.head }}
+          FILES: ${{ needs.repair.outputs.files }}
         run: |
           set -euo pipefail
-          python3 /tmp/auto_merge_repair.py verify --files-json /tmp/files.json
-          jq -r '.[]' /tmp/files.json | xargs -d '\n' git add --
+          mkdir -p "$RUNNER_TEMP/resolved"
+          jq -r '.[]' <<<"$FILES" | while IFS= read -r f; do
+            mkdir -p "$RUNNER_TEMP/resolved/$(dirname -- "$f")"
+            cp -- "$f" "$RUNNER_TEMP/resolved/$f"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conflict-resolution
+          path: ${{ runner.temp }}/resolved/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+  repair-push:
+    name: Verify and push conflict repair
+    needs: [repair, repair-agent]
+    if: needs.repair.outputs.action == 'repair'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.repair.outputs.head }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: conflict-resolution
+          path: ${{ runner.temp }}/resolved
+      - name: Verify, commit and push
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          NUMBER: ${{ needs.repair.outputs.number }}
+          BRANCH: ${{ needs.repair.outputs.branch }}
+          HEAD_SHA: ${{ needs.repair.outputs.head }}
+          BASE: ${{ needs.repair.outputs.base }}
+          FILES: ${{ needs.repair.outputs.files }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --quiet origin wecare.digital
+          # Guard code from the planned base; the file list from the plan job, not from the artifact.
+          git show "$BASE:scripts/auto_merge_repair.py" > "$RUNNER_TEMP/guard.py"
+          printf '%s' "$FILES" > "$RUNNER_TEMP/files.json"
+          git merge --no-commit --no-ff "$BASE" || true
+          test "$(git diff --name-only --diff-filter=U | sort)" = "$(jq -r '.[]' "$RUNNER_TEMP/files.json" | sort)"
+          python3 "$RUNNER_TEMP/guard.py" stage --files-json "$RUNNER_TEMP/files.json" --src "$RUNNER_TEMP/resolved"
+          python3 "$RUNNER_TEMP/guard.py" verify --files-json "$RUNNER_TEMP/files.json"
+          jq -r '.[]' "$RUNNER_TEMP/files.json" | xargs -d '\n' git add --
           test -z "$(git diff --name-only --diff-filter=U)"
-          git commit -m "Merge wecare.digital into $BRANCH (agent conflict repair for #$NUMBER)"
+          git -c core.hooksPath=/dev/null commit --no-verify -m "Merge wecare.digital into $BRANCH (agent conflict repair for #$NUMBER)"
           test "$(git rev-parse HEAD^1)" = "$HEAD_SHA"
+          test "$(git rev-parse HEAD^2)" = "$BASE"
+          live="$(gh pr view "$NUMBER" --repo "$REPO" --json headRefOid,state --jq 'select(.state == "OPEN") | .headRefOid')"
+          test "$live" = "$HEAD_SHA" || { echo "::warning::#$NUMBER moved or closed since planning; not pushing."; exit 0; }
           # Plain push: rejected if anyone pushed to the branch meanwhile.
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH"
+          git -c core.hooksPath=/dev/null push --no-verify "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/$BRANCH"
           gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: conflicts resolved by agent in $(git rev-parse --short HEAD). Required CI runs on it before it merges."
