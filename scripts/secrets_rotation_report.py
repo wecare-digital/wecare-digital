@@ -62,8 +62,8 @@ STRATEGY: dict[str, str] = {
 EXPOSURE_TAGS = ("ExposureStatus", "ExposureDetectedOn")
 
 
-def tags_of(secret: dict) -> dict[str, str]:
-    return {t["Key"]: t.get("Value", "") for t in secret.get("Tags") or []}
+def tags_of(entry: dict) -> dict[str, str]:
+    return {t["Key"]: t.get("Value", "") for t in entry.get("Tags") or []}
 
 
 def review_days(tags: dict[str, str]) -> int | None:
@@ -71,13 +71,14 @@ def review_days(tags: dict[str, str]) -> int | None:
     return int(raw) if raw.isdigit() and int(raw) > 0 else None
 
 
-def classify(secret: dict, now: datetime) -> dict:
-    name, tags = secret["Name"], tags_of(secret)
+def classify(entry: dict, now: datetime) -> dict:
+    """`entry` is ListSecrets metadata only (name, tags, dates); it never holds a secret value."""
+    name, tags = entry["Name"], tags_of(entry)
     days = review_days(tags)
-    changed = secret.get("LastChangedDate")
+    changed = entry.get("LastChangedDate")
     due = (changed + timedelta(days=days)) if changed and days else None
     owner = tags.get("owner", "")
-    strategy = "AWS_NATIVE" if secret.get("RotationEnabled") else STRATEGY.get(name, "UNCLASSIFIED")
+    strategy = "AWS_NATIVE" if entry.get("RotationEnabled") else STRATEGY.get(name, "UNCLASSIFIED")
     exposed = any(tags.get(k) for k in EXPOSURE_TAGS)
     exception = tags.get("rotation-exception", "")
     problems = []
@@ -100,13 +101,13 @@ def classify(secret: dict, now: datetime) -> dict:
         "name": name, "strategy": strategy, "owner": owner or "MISSING",
         "review_days": days, "last_changed": str(changed)[:10] if changed else "",
         "due": str(due)[:10] if due else "", "state": state, "exposed": exposed,
-        "exception": exception, "rotation_enabled": bool(secret.get("RotationEnabled")),
+        "exception": exception, "rotation_enabled": bool(entry.get("RotationEnabled")),
         "problems": problems,
     }
 
 
-def build(secrets: list[dict], now: datetime) -> list[dict]:
-    return [classify(s, now) for s in sorted(secrets, key=lambda x: x["Name"])
+def build(entries: list[dict], now: datetime) -> list[dict]:
+    return [classify(s, now) for s in sorted(entries, key=lambda x: x["Name"])
             if not s.get("DeletedDate")]
 
 
@@ -152,10 +153,10 @@ def main(argv=None) -> int:
         print("refusing: wrong account", file=sys.stderr)
         return 2
     sm = boto3.client("secretsmanager", region_name=REGION)
-    secrets = [s for p in sm.get_paginator("list_secrets").paginate(IncludePlannedDeletion=True)
+    inventory = [s for p in sm.get_paginator("list_secrets").paginate(IncludePlannedDeletion=True)
                for s in p["SecretList"]]
     now = datetime.now(timezone.utc)
-    rows = build(secrets, now)
+    rows = build(inventory, now)
     for r in rows:
         print(f"{r['state']:<9} {r['strategy']:<16} {r['name']:<44} due={r['due'] or '-'} owner={r['owner']}")
     print(f"{len(rows)} active secrets (paginated, {REGION})")

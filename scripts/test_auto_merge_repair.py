@@ -204,6 +204,25 @@ class GuardSelfProtectTest(unittest.TestCase):
         self.assertIn("auto_merge_repair\\.py", text)
         self.assertIn("test_auto_merge_repair\\.py", text)
 
+    def test_release_and_infra_paths_are_manual_merge(self):
+        import re
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        text = open(os.path.join(root, ".github", "workflows", "auto-merge.yml"), encoding="utf-8").read()
+        m = re.search(r"grep -Eq '([^']+)' /tmp/files\.txt", text)
+        self.assertIsNotNone(m)
+        policy = re.compile(m.group(1))
+        for f in (".github/workflows/ci.yml", "amplify/infra/release-automation.json",
+                  "amplify/infra/release-automation-trigger.py", "amplify.yml", "buildspec.yml",
+                  "amplify/infra/buildspec-release.yml", "scripts/auto_release.py",
+                  "scripts/require_release_ci.py", "scripts/checkout_release_check.py",
+                  "scripts/deploy_all_lambdas.py", "scripts/post_deploy_health.py",
+                  "scripts/commerce_release_audit.py", "scripts/check_release_contracts.py",
+                  "scripts/check_payflow_release_safety.cjs", "scripts/ship_release.sh"):
+            self.assertTrue(policy.search(f), f)
+        for f in ("src/app/page.tsx", "docs/notes.md", "scripts/test_pr_lint_cap.py",
+                  "amplify/functions/foo/handler.ts", "amplify/backend.ts", "docs/buildspec-notes.md"):
+            self.assertFalse(policy.search(f), f)
+
 
 class UnicodePathTest(unittest.TestCase):
     """git quotes non-ASCII paths in plain --name-only output; the guard must see the real names."""
