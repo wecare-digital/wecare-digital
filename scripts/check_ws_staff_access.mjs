@@ -32,6 +32,7 @@ for (const route of routes) {
 }
 
 await import('./check_ws_inbox_light.mjs');
+await import('./check_ws_platform_views.mjs');
 
 const shell = readFileSync('src/components/ws/WsAuthShell.tsx', 'utf8');
 assert.ok(shell.includes("if (access === 'staff' || access === 'partner') return <>{render()}</>"));
@@ -63,3 +64,5 @@ console.log('WS role checks passed for ' + Object.keys(retired).length + ' retir
 
 // Run the independent exact contact navigation regression through the existing release contract.
 await import('./check_ws_contact_links.mjs');
+
+await import('./check_ws_collect_views.mjs');

@@ -173,7 +173,7 @@ function RequestDirectory({open}: {open:(row:DirectoryRow)=>void}) {
   </section>;
 }
 
-function Reply({ order, reference, reload }: { order: string; reference: string; reload: () => void }) {
+function Reply({ order, reference, reload, compact }: { order: string; reference: string; reload: () => void; compact: boolean }) {
   const [forms, setForms] = useState<Template[]>([]);
   const [library,setLibrary]=useState<TemplateEntry[]>([]);
   const [libraryMessage,setLibraryMessage]=useState('');
@@ -229,7 +229,7 @@ function Reply({ order, reference, reload }: { order: string; reference: string;
         </fieldset>
         <p>
           Existing Vault access terms apply.{' '}
-          <a href="/ws/operations/payments?view=vault" target="_blank" rel="noreferrer">
+          <a href={compact ? "/ws/collect?view=vault" : "/ws/operations/payments?view=vault"} target="_blank" rel="noreferrer">
             Manage Vault files
           </a>
         </p>
@@ -474,7 +474,7 @@ function AdminRequestWorkspace({ compact }: { compact: boolean }) {
                 </blockquote>
               ))}
               {r.audit && <details><summary>Response audit history</summary><Table keyField="response" ariaLabel="Response audit history" appearance="workspace" data={r.audit} columns={[{key:'response',header:'Response'},{key:'actor',header:'Published by'},{key:'postedAt',header:'Published',render:row=>new Date(row.postedAt*1000).toLocaleString('en-IN')},{key:'forms',header:'Form versions',render:row=>row.forms.join(', ')},{key:'files',header:'Vault files',render:row=>row.files.join(', ')}]}/></details>}
-              {r.active && <Reply order={order} reference={r.reference} reload={()=>void load(order,selectedReference)} />}
+              {r.active && <Reply compact={compact} order={order} reference={r.reference} reload={()=>void load(order,selectedReference)} />}
             </article>
           ))}
         </section>

@@ -67,3 +67,6 @@ const assertions = [
 ];
 for (const [path, needle] of assertions) assert.ok(read(path).includes(needle), path + ': ' + needle);
 console.log('WS CRM and Inbox: ' + checks + ' exact identity/path/race assertions; ' + assertions.length + ' source assertions passed.');
+
+// Include the exact WS request service routes in the staff route contract.
+await import('./check_ws_request_views.mjs');

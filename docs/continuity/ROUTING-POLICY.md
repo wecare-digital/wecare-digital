@@ -29,3 +29,7 @@ Run the full export, `node scripts/test_ws_migration.mjs --export` and the separ
 4. Verify WWW Home forwarding and canonical short-link behavior with a small smoke check, not a historical URL crawl.
 
 Keep historical audit records as evidence, not instructions to revive old routes.
+
+### Request service candidate (Loop 07)
+
+Canonical WS requests use `/ws/request`; existing `order` deep links retain their current exact-order review behavior. Additional Admin-gated views: `?view=flow-docs`, `?view=shipments`, `?view=whatsapp-logs`. The existing request reply form opens `/ws/collect?view=vault` from WS and retains the legacy destination from the legacy route. Service logs link back to WS Inbox. Legacy service routes remain intact until approved role, provider and record parity checks pass. This source slice does not establish Operator/Viewer service-tool parity or authorize a live send or document mutation.
