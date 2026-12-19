@@ -16,9 +16,12 @@ Only handler.py is packaged, so HTTP goes through urllib from the standard libra
 import hashlib
 import json
 import logging
+from collections import OrderedDict
 import os
 import re
 import time
+import math
+import uuid
 import datetime as dt
 import ipaddress
 import urllib.error
@@ -51,6 +54,9 @@ DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 CURRENCY = re.compile(r"^[A-Za-z]{3}$")
 LOCALE = re.compile(r"^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8}){0,3}$")
 MERCHANT = re.compile(r"^[A-Z0-9]{2,3}$")
+TFL_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+LANDING_PAGES = {"passenger_details", "search_results", "home_page"}
+CLICK_MAX_BODY_BYTES = 1024
 CLASSES = {"FIRST", "BUSINESS", "ECONOMY", "PREMIUM_ECONOMY"}
 KEYWORD_ALLOWED = re.compile(r"[^A-Za-z0-9 '\"()/:.\-]")
 
@@ -82,7 +88,7 @@ def _response(event: Dict[str, Any], status: int, body: Any, cache: str = "no-st
             "Content-Type": "application/json; charset=utf-8",
             "Access-Control-Allow-Origin": _cors_origin(event),
             "Access-Control-Allow-Headers": "Content-Type, X-Wecare-Client",
-            "Access-Control-Allow-Methods": "GET,OPTIONS",
+            "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
             "Vary": "Origin",
             "Cache-Control": cache,
         },
@@ -101,7 +107,35 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):  # noqa: D401
         return None
 _opener = urllib.request.build_opener(_NoRedirect)
+def _emf(metric: str, value: float = 1, unit: str = "Count") -> None:
+    """One CloudWatch embedded-metric line on stdout (namespace WECARE/Travel, no dimensions)."""
+    print(json.dumps({
+        "_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
+            "Namespace": "WECARE/Travel", "Dimensions": [[]], "Metrics": [{"Name": metric, "Unit": unit}]}]},
+        metric: value,
+    }), flush=True)
+_route: Dict[str, str] = {"name": ""}  # the travel route being served, for upstream log lines
+def _log_upstream(path_and_query: str, status: int, started: float, body: Any) -> None:
+    """One structured line per upstream call. Path name only: no query values, key or IP."""
+    line: Dict[str, Any] = {
+        "event": "travel_upstream", "route": _route["name"], "upstream": path_and_query.split("?", 1)[0],
+        "status": status, "latency_ms": int((time.monotonic() - started) * 1000),
+    }
+    request_id = body.get("request_id") if isinstance(body, dict) else None
+    if isinstance(request_id, str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", request_id):
+        line["request_id"] = request_id
+    logger.info(json.dumps(line))
+    _emf("UpstreamCalls")
+    if 400 <= status < 500:
+        _emf("Upstream4xx")
+    elif status >= 500:
+        _emf("Upstream5xx")
 def _get(path_and_query: str, timeout: Optional[float] = None) -> Tuple[int, Any]:
+    started = time.monotonic()
+    status, body = _get_raw(path_and_query, timeout)
+    _log_upstream(path_and_query, status, started, body)
+    return status, body
+def _get_raw(path_and_query: str, timeout: Optional[float] = None) -> Tuple[int, Any]:
     if not GATEWAY.startswith("https://"):
         raise RuntimeError("AMADEUS_GATEWAY_URL must be https")
     request = urllib.request.Request(
@@ -140,6 +174,38 @@ def _int(params: Dict[str, str], name: str, default: int, low: int, high: int) -
     return int(raw)
 
 
+# ---- short in-memory caches (per container, never persisted) ---------------------------
+# Owner rule: prices are not written to DynamoDB or anywhere persistent. These dicts live only
+# in one warm Lambda container and vanish with it.
+class _TTLCache:
+    """Small LRU with a fixed TTL. Not thread-safe; a Lambda container runs one request at a time."""
+    def __init__(self, ttl_seconds: float, max_entries: int) -> None:
+        self.ttl = ttl_seconds
+        self.max_entries = max_entries
+        self._items: "OrderedDict[str, Tuple[float, Any]]" = OrderedDict()
+    def get(self, key: str) -> Any:
+        item = self._items.get(key)
+        if item is None:
+            return None
+        stored_at, value = item
+        if time.time() - stored_at >= self.ttl:
+            del self._items[key]
+            return None
+        self._items.move_to_end(key)
+        return value
+    def put(self, key: str, value: Any) -> None:
+        self._items[key] = (time.time(), value)
+        self._items.move_to_end(key)
+        while len(self._items) > self.max_entries:
+            self._items.popitem(last=False)
+    def __len__(self) -> int:
+        return len(self._items)
+FLIGHTS_CACHE = _TTLCache(60, 200)
+PLACES_CACHE = _TTLCache(24 * 60 * 60, 2000)
+def _cache_key(query: str) -> str:
+    """The upstream query, parameters sorted, without tfl_id (a per-search id, not a filter)."""
+    parts = [p for p in query.split("&") if p and not p.startswith("tfl_id=")]
+    return "&".join(sorted(parts))
 # ---- /travel/places -------------------------------------------------------------------
 
 def _places(event: Dict[str, Any]) -> Dict[str, Any]:
@@ -157,6 +223,11 @@ def _places(event: Dict[str, Any]) -> Dict[str, Any]:
         if not re.fullmatch(r"[A-Za-z]{2}", country):
             raise BadRequest("countryCode must be 2 letters")
         query += f"&countryCode={country}"
+    key = _cache_key(query)
+    cached = PLACES_CACHE.get(key)
+    if cached is not None:
+        _emf("CacheHits")
+        return _response(event, 200, {"places": cached}, cache="public, max-age=300")
     status, body = _get("/v1/reference-data/locations?" + query)
     if status != 200:
         logger.warning("places upstream status=%s", status)
@@ -173,6 +244,7 @@ def _places(event: Dict[str, Any]) -> Dict[str, Any]:
             "cityName": address.get("cityName"),
             "countryName": address.get("countryName"),
         })
+    PLACES_CACHE.put(key, places)
     return _response(event, 200, {"places": places}, cache="public, max-age=300")
 
 
@@ -258,7 +330,17 @@ def _flight_query(params: Dict[str, str]) -> str:
             parts.append(f"{name}={','.join(codes)}")
     if params.get("platform") in ("mobile", "web"):
         parts.append(f"platform={params['platform']}")
+    landing = os.environ.get("TRAVEL_LANDING_PAGE", "search_results").strip()
+    parts.append(f"preferred_landing_page={landing if landing in LANDING_PAGES else 'search_results'}")
     return "&".join(parts)
+def _tfl_id(params: Dict[str, str]) -> str:
+    """The caller's search id, or a fresh uuid4 when none was sent."""
+    value = params.get("tfl_id", "")
+    if not value:
+        return str(uuid.uuid4())
+    if not TFL_ID.match(value):
+        raise BadRequest("invalid tfl_id")
+    return value
 
 
 def _airline_names(results: List[Dict[str, Any]]) -> Dict[str, str]:
@@ -495,20 +577,21 @@ def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
         ReturnValues="UPDATED_NEW",
     )
     return int(resp["Attributes"]["messageCount"]["N"])
-def _enforce_ip_rate_limit(event: Dict[str, Any]) -> None:
+def _enforce_ip_rate_limit(event: Dict[str, Any], scope: str = "travel-flights",
+                           limit_env: str = "TRAVEL_IP_PER_MINUTE", default_limit: int = 10) -> None:
     """Per-IP fixed one-minute window on the billed route, so one client cannot use up the API Gateway
     throttle (a global backstop) for everyone. Fail closed like the daily caps. A fixed window allows up
     to twice the limit across a minute boundary; that is accepted for a counter this cheap.
     """
     if not _cap_enforced():
         return
-    limit = _cap("TRAVEL_IP_PER_MINUTE", 10)
+    limit = _cap(limit_env, default_limit)
     now = int(time.time())
     # Key is hashed so the table holds no addresses; the window index is part of the key and
     # the row expires on its own, so only UpdateItem is needed (pattern of otp_throttle.py).
     digest = hashlib.sha256(_source_ip(event).encode("utf-8")).hexdigest()[:32]
     try:
-        count = _bump(f"travel-flights:ipmin:{digest}:{now // 60}", now, 600)
+        count = _bump(f"{scope}:ipmin:{digest}:{now // 60}", now, 600)
     except Exception as exc:  # noqa: BLE001
         logger.error('{"event":"travel_flights_rate_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
@@ -532,18 +615,90 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
         # IP first: a caller already over its own cap must not drain the global budget.
         if _bump(f"travel-flights:ip:{_source_ip(event)}:{day}", now) > ip_cap:
             raise SpendCapExceeded(retry_after)
-        if _bump(f"travel-flights:global:{day}", now) > global_cap:
+        used = _bump(f"travel-flights:global:{day}", now)
+        _emf("GlobalCapUsed", round(100.0 * used / global_cap, 1), "Percent")
+        if used > global_cap:
             raise SpendCapExceeded(retry_after)
     except SpendCapExceeded:
         raise
     except Exception as exc:  # noqa: BLE001
         logger.error('{"event":"travel_flights_cap_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
+# ---- /travel/nearest-airports ---------------------------------------------------------
+COORD = re.compile(r"^-?[0-9]{1,3}(\.[0-9]{1,10})?$")
+NEAREST_RADIUS_KM = 100  # never 0: radius=0 returns no airports
+def _coordinate(params: Dict[str, str], name: str, limit: float) -> float:
+    raw = params.get(name, "")
+    if not COORD.match(raw):
+        raise BadRequest(f"{name} must be a decimal number")
+    value = float(raw)
+    if not math.isfinite(value) or not -limit <= value <= limit:
+        raise BadRequest(f"{name} must be between {-limit:g} and {limit:g}")
+    return value
+def _enforce_nearest_cap(event: Dict[str, Any]) -> None:
+    """Daily per-IP cap on the nearest-airports lookup (fail closed), separate from flights."""
+    if not _cap_enforced():
+        return
+    cap = _cap("TRAVEL_NEAREST_DAILY_IP_CAP", 50)
+    now = int(time.time())
+    day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime("%Y%m%d")
+    try:
+        count = _bump(f"travel-nearest:ip:{_source_ip(event)}:{day}", now)
+    except Exception as exc:  # noqa: BLE001
+        logger.error('{"event":"travel_nearest_cap_unavailable","error_type":"%s"}', type(exc).__name__)
+        raise SpendCapUnavailable() from None
+    if count > cap:
+        raise SpendCapExceeded(86400 - (now % 86400))
+def _nearest_airports(event: Dict[str, Any]) -> Dict[str, Any]:
+    params = _query(event)
+    lat = _coordinate(params, "lat", 90)
+    lon = _coordinate(params, "lon", 180)
+    _enforce_ip_rate_limit(event, "travel-nearest")
+    _enforce_nearest_cap(event)
+    # Parameters exactly as the nearest-airports skill documents. Coordinates are never logged.
+    query = (f"latitude={lat:.6f}&longitude={lon:.6f}&radius={NEAREST_RADIUS_KM}"
+             "&sort=distance&page%5Blimit%5D=5")
+    status, body = _get("/v1/reference-data/locations/airports?" + query)
+    if status == 429:
+        busy = _response(event, 429, {"error": "busy"})
+        busy["headers"]["Retry-After"] = "5"
+        busy["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return busy
+    if status != 200:
+        logger.warning("nearest upstream status=%s", status)
+        return _response(event, 502, {"error": "nearest_unavailable"})
+    airports = []
+    for item in body.get("data") or []:
+        if not isinstance(item, dict):
+            continue
+        address = item.get("address") or {}
+        distance = item.get("distance") or {}
+        airports.append({
+            # The airports endpoint documents no `id`; the IATA code identifies the airport.
+            "id": item.get("iataCode"),
+            "iataCode": item.get("iataCode"),
+            "name": item.get("name"),
+            "cityName": address.get("cityName"),
+            "countryName": address.get("countryName"),
+            "distanceKm": distance.get("value") if distance.get("unit", "KM") == "KM" else None,
+        })
+    return _response(event, 200, {"airports": airports})
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
-    query = _flight_query(_query(event))
+    params = _query(event)
+    query = _flight_query(params)
+    tfl_id = _tfl_id(params)
+    _emf("Searches")
     _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
+    # A hit still counted against the burst window above, so the cache cannot be used to
+    # search without limit; it skips only the daily-cap bump and the billed upstream call.
+    key = _cache_key(query)
+    cached = FLIGHTS_CACHE.get(key)
+    if cached is not None:
+        _emf("CacheHits")
+        return _response(event, 200, {**cached, "tflId": tfl_id})
     _enforce_daily_caps(event)
-    status, body = _get("/api/v3/search/?" + query)
+    status, body = _get("/api/v3/search/?" + query + "&tfl_id=" + tfl_id)
+    fetched_at = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     if status == 429:
         busy = _response(event, 429, {"error": "busy"})
         busy["headers"]["Retry-After"] = "5"
@@ -561,14 +716,51 @@ def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
             return _response(event, 400, {"error": detail})
         return _response(event, 502, {"error": "search_unavailable"})
     results, found = _trim_results(body.get("results", []))
-    return _response(event, 200, {
+    reply = {
         "results": results,
         "counts": {"shown": len(results), "total": found},  # kept: FlightSearch reads this
         "shown": len(results),
         "total": found,
         "airlines": _airline_names(results),
         "errors": body.get("errors", {}),
-    })
+        "fetchedAt": fetched_at,
+    }
+    FLIGHTS_CACHE.put(key, reply)
+    return _response(event, 200, {**reply, "tflId": tfl_id})
+# ---- /travel/click (deep-link click beacon) --------------------------------------------
+def _click(event: Dict[str, Any]) -> Dict[str, Any]:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        import base64
+        try:
+            raw = base64.b64decode(raw, validate=True).decode("utf-8")
+        except Exception:
+            raise BadRequest("invalid body")
+    if len(raw.encode("utf-8")) > CLICK_MAX_BODY_BYTES:
+        return _response(event, 413, {"error": "body_too_large"})
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise BadRequest("body must be JSON")
+    if not isinstance(data, dict):
+        raise BadRequest("body must be a JSON object")
+    tfl_id, merchant, price, currency = (data.get(k) for k in ("tflId", "merchant", "price", "currency"))
+    if not isinstance(tfl_id, str) or not TFL_ID.match(tfl_id):
+        raise BadRequest("invalid tflId")
+    if not isinstance(merchant, str) or not MERCHANT.match(merchant):
+        raise BadRequest("invalid merchant")
+    if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price < 0:
+        raise BadRequest("invalid price")
+    if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
+        raise BadRequest("invalid currency")
+    _enforce_ip_rate_limit(event, "travel-click", "TRAVEL_CLICKS_PER_MINUTE", 60)
+    # No IP, user agent or other personal data: only the search id and the offer clicked.
+    logger.info(json.dumps({"event": "travel_deeplink_click", "tflId": tfl_id, "merchant": merchant,
+                            "price": price, "currency": currency}))
+    _emf("DeepLinkClicks")
+    response = _response(event, 204, {})
+    response["body"] = ""
+    return response
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
@@ -576,7 +768,13 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     method = ((event.get("requestContext") or {}).get("http") or {}).get("method") or event.get("httpMethod") or ""
     if method == "OPTIONS":
         return _response(event, 200, {})
+    _route["name"] = path.rsplit("/travel/", 1)[-1][:40] if "/travel/" in path else ""
     try:
+        if method == "POST" and path.endswith("/travel/click"):
+            if not _origin_allowed(event):
+                logger.warning("travel refused: origin not allowed")
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            return _click(event)
         if method != "GET":
             return _response(event, 404, {"error": "Not found"})
         if path.endswith("/travel/places") or path.endswith("/travel/flights"):
@@ -584,15 +782,22 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 logger.warning("travel refused: origin not allowed")
                 return _response(event, 403, {"error": "Not allowed from this origin"})
             return _places(event) if path.endswith("/places") else _flights(event)
+        if path.endswith("/travel/nearest-airports"):
+            if not _origin_allowed(event):
+                logger.warning("travel refused: origin not allowed")
+                return _response(event, 403, {"error": "Not allowed from this origin"})
+            return _nearest_airports(event)
         return _response(event, 404, {"error": "Not found"})
     except BadRequest as exc:
         return _response(event, 400, {"error": str(exc)})
     except SpendCapExceeded as exc:
+        _emf("CapHits")
         response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return response
     except RateLimited as exc:
+        _emf("RateLimited")
         response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"

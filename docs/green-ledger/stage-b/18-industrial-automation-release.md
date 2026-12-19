@@ -1,4 +1,4 @@
-# MatterCount industrial automation release — 2026-12-11
+# MatterCount industrial automation release: 2026-12-11
 
 ## Implemented and verified
 - PR #3203: batch calculation preparation from Scope 1/2/3 reports, exact empty-field factor proposals, 12 additional published net-calorific combustion CO2 defaults, and explicitly labelled invoice field extraction. Net energy units are mandatory; no country-specific fuel density or calorific basis is inferred.

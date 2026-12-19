@@ -8,17 +8,21 @@ export interface FlightFilterState {
   price: [number, number] | null;
   /** 2 means "2 or more". */
   stops: Array<0 | 1 | 2>;
+  /** "Up to 1 stop": non-stop or one stop on every bound. Independent of the exact-stops list. */
+  upTo1: boolean;
   airlines: string[];
   times: Array<'morning' | 'afternoon' | 'evening' | 'night'>;
 }
 
-export const EMPTY_FILTERS: FlightFilterState = { price: null, stops: [], airlines: [], times: [] };
+export const EMPTY_FILTERS: FlightFilterState = { price: null, stops: [], upTo1: false, airlines: [], times: [] };
 
 export interface FlightFacets {
   priceMin: number;
   priceMax: number;
   currency: string;
   stops: { value: FlightStops; count: number }[];
+  /** Offers with at most one stop. */
+  upTo1Count: number;
   airlines: { code: string; name: string; count: number }[];
   times: { value: DepartureBucket; count: number }[];
 }
@@ -61,6 +65,7 @@ export function filterFacets(offers: Offer[], airlines: Record<string, string>):
   const stops = new Map<FlightStops, number>();
   const carriers = new Map<string, number>();
   const times = new Map<DepartureBucket, number>();
+  let upTo1Count = 0;
   for (const offer of offers) {
     const price = priceOf(offer);
     if (price === null) continue;
@@ -69,6 +74,7 @@ export function filterFacets(offers: Offer[], airlines: Record<string, string>):
     if (!currency && offer.fare?.currency) currency = offer.fare.currency;
     const s = stopsOf(offer);
     stops.set(s, (stops.get(s) ?? 0) + 1);
+    if (s <= 1) upTo1Count += 1;
     for (const code of airlinesOf(offer)) carriers.set(code, (carriers.get(code) ?? 0) + 1);
     const b = bucketOf(offer);
     if (b) times.set(b, (times.get(b) ?? 0) + 1);
@@ -78,6 +84,7 @@ export function filterFacets(offers: Offer[], airlines: Record<string, string>):
     priceMin: any ? priceMin : 0,
     priceMax: any ? priceMax : 0,
     currency: currency || 'INR',
+    upTo1Count,
     stops: ([0, 1, 2] as FlightStops[]).filter(v => stops.has(v)).map(v => ({ value: v, count: stops.get(v) ?? 0 })),
     airlines: [...carriers].map(([code, count]) => ({ code, name: airlines[code] || code, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
@@ -91,6 +98,7 @@ export function applyFlightFilters(offers: Offer[], f: FlightFilterState): Offer
       const price = priceOf(offer);
       if (price === null || price < f.price[0] || price > f.price[1]) return false;
     }
+    if (f.upTo1 && stopsOf(offer) > 1) return false;
     if (f.stops.length && !f.stops.includes(stopsOf(offer))) return false;
     if (f.airlines.length && !airlinesOf(offer).some(c => f.airlines.includes(c))) return false;
     if (f.times.length) {

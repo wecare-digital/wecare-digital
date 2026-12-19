@@ -41,9 +41,68 @@ ALLOWED_ORIGINS = ["https://wecare.digital"]
 TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"]
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
-ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "OPTIONS /travel/{proxy+}"]
+ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "POST /travel/click",
+              "GET /travel/nearest-airports", "OPTIONS /travel/{proxy+}"]
+LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
 DRY_RUN = "--dry-run" in sys.argv
+METRIC_NAMESPACE = "WECARE/Travel"
+# The SNS topic every wecare-lambda-* alarm notifies (read with describe-alarms, not created here).
+ALARM_TOPIC_ARN = f"arn:aws:sns:{REGION}:{ACCOUNT}:wecare-alarm-notifications"
+ALARM_NAMES = [
+    "wecare-travel-upstream-5xx-rate",
+    "wecare-travel-global-cap-80pct",
+    "wecare-travel-lambda-errors",
+    "wecare-travel-lambda-throttles",
+]
+
+
+def alarm_specs() -> list:
+    """put_metric_alarm arguments; put_metric_alarm creates or overwrites, so this is idempotent."""
+    common = {"ActionsEnabled": True, "AlarmActions": [ALARM_TOPIC_ARN], "OKActions": [ALARM_TOPIC_ARN],
+              "TreatMissingData": "notBreaching"}
+    fn = [{"Name": "FunctionName", "Value": FUNCTION_NAME}]
+
+    def stat(metric_id: str, namespace: str, name: str, dims: list, label: str) -> dict:
+        return {"Id": metric_id, "ReturnData": False, "Label": label, "MetricStat": {
+            "Metric": {"Namespace": namespace, "MetricName": name, "Dimensions": dims},
+            "Period": 300, "Stat": "Sum"}}
+    return [
+        {**common, "AlarmName": ALARM_NAMES[0],
+         "AlarmDescription": "Travel: Amadeus upstream 5xx above 20% of upstream calls for 15 minutes",
+         "Metrics": [
+             stat("e5xx", METRIC_NAMESPACE, "Upstream5xx", [], "Upstream5xx"),
+             stat("calls", METRIC_NAMESPACE, "UpstreamCalls", [], "UpstreamCalls"),
+             {"Id": "rate", "ReturnData": True, "Label": "Upstream 5xx %",
+              "Expression": "IF(calls > 0, 100 * FILL(e5xx, 0) / calls, 0)"},
+         ],
+         "EvaluationPeriods": 3, "DatapointsToAlarm": 3, "Threshold": 20.0,
+         "ComparisonOperator": "GreaterThanThreshold"},
+        {**common, "AlarmName": ALARM_NAMES[1],
+         "AlarmDescription": "Travel: daily global flight-search cap is 80% used",
+         "Namespace": METRIC_NAMESPACE, "MetricName": "GlobalCapUsed", "Statistic": "Maximum",
+         "Period": 300, "EvaluationPeriods": 1, "Threshold": 80.0,
+         "ComparisonOperator": "GreaterThanOrEqualToThreshold"},
+        {**common, "AlarmName": ALARM_NAMES[2],
+         "AlarmDescription": "Travel: wecare-travel-flights Lambda errors above 5 in 5 minutes",
+         "Namespace": "AWS/Lambda", "MetricName": "Errors", "Dimensions": fn, "Statistic": "Sum",
+         "Period": 300, "EvaluationPeriods": 1, "Threshold": 5.0, "ComparisonOperator": "GreaterThanThreshold"},
+        {**common, "AlarmName": ALARM_NAMES[3],
+         "AlarmDescription": "Travel: wecare-travel-flights Lambda throttled",
+         "Namespace": "AWS/Lambda", "MetricName": "Throttles", "Dimensions": fn, "Statistic": "Sum",
+         "Period": 300, "EvaluationPeriods": 1, "Threshold": 0.0, "ComparisonOperator": "GreaterThanThreshold"},
+    ]
+
+
+def ensure_alarms() -> None:
+    cw = boto3.client("cloudwatch", region_name=REGION)
+    for spec in alarm_specs():
+        if DRY_RUN:
+            print(f"[dry-run] would put alarm {spec['AlarmName']}")
+            continue
+        cw.put_metric_alarm(**spec)
+        print(f"[cloudwatch] ensured alarm {spec['AlarmName']}")
+    print("[cloudwatch] rollback: aws cloudwatch delete-alarms --region us-east-1 --alarm-names " + " ".join(ALARM_NAMES))
 
 
 def role_policy(secret_arn: str, key_arn: str | None) -> dict:
@@ -117,6 +176,7 @@ def deploy_lambda(zip_bytes: bytes) -> None:
         "TRAVEL_DAILY_CAP_ENFORCE": "true",
         "TRAVEL_IP_PER_MINUTE": "10",
         "TRAVEL_TRUSTED_PROXY_CIDRS": ",".join(TRUSTED_PROXY_PEERS),
+        "TRAVEL_LANDING_PAGE": LANDING_PAGE,
     }
     common = dict(Role=ROLE_ARN, Handler="handler.handler", Runtime="python3.15", Timeout=29,
                   MemorySize=256, Environment={"Variables": env})
@@ -194,7 +254,8 @@ def ensure_api_routes(function_arn: str) -> None:
     desired = dict(settings)
     for route_key in ROUTE_KEYS:
         desired[route_key] = {**(settings.get(route_key) or {}),
-                              "ThrottlingBurstLimit": BURST_LIMIT, "ThrottlingRateLimit": RATE_LIMIT}
+                              "ThrottlingBurstLimit": BURST_LIMIT, "ThrottlingRateLimit": RATE_LIMIT,
+                              "DetailedMetricsEnabled": True}  # travel route keys only; DefaultRouteSettings untouched
     if desired != settings:
         api.update_stage(ApiId=API_ID, StageName="prod", RouteSettings=desired)
         print(f"[api] throttled travel routes to {RATE_LIMIT:g} rps / burst {BURST_LIMIT}")
@@ -217,6 +278,7 @@ def main() -> None:
     time.sleep(8)  # IAM role propagation
     deploy_lambda(package())
     ensure_api_routes(ensure_alias())
+    ensure_alarms()
     print("=== done ===\nEndpoints: https://wecare.digital/api/travel/{places,flights}")
 
 

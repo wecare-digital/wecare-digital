@@ -39,9 +39,9 @@ export default function FlightFilters({ offers, airlines, value, onChange, resul
   const money = useMemo(() => new Intl.NumberFormat('en-IN', { style: 'currency', currency: facets.currency, maximumFractionDigits: 0 }), [facets.currency]);
   const setPrice = (a: number, b: number) => onChange({ ...value, price: a <= lo && b >= hi ? null : [a, b] });
 
-  const active = (value.price ? 1 : 0) + value.stops.length + value.airlines.length + value.times.length;
+  const active = (value.price ? 1 : 0) + (value.upTo1 ? 1 : 0) + value.stops.length + value.airlines.length + value.times.length;
   const count = resultCount;
-  const clear = () => onChange({ price: null, stops: [], airlines: [], times: [] });
+  const clear = () => onChange({ price: null, stops: [], upTo1: false, airlines: [], times: [] });
   const pct = (n: number) => (hi > lo ? ((n - lo) / (hi - lo)) * 100 : 0);
 
   const panel = (prefix: string) => (
@@ -62,6 +62,12 @@ export default function FlightFilters({ offers, airlines, value, onChange, resul
       {facets.stops.length > 0 && (
         <fieldset className="ff-group">
           <legend>Stops</legend>
+          {facets.upTo1Count > 0 && facets.stops.length > 1 && (
+            <label className="ff-check" htmlFor={`${prefix}-stop-upto1`}>
+              <Checkbox id={`${prefix}-stop-upto1`} checked={value.upTo1} onChange={() => onChange({ ...value, upTo1: !value.upTo1 })} />
+              <span className="ff-label">Up to 1 stop</span><span className="ff-count">{facets.upTo1Count}</span>
+            </label>
+          )}
           {facets.stops.map(s => (
             <label key={s.value} className="ff-check" htmlFor={`${prefix}-stop-${s.value}`}>
               <Checkbox id={`${prefix}-stop-${s.value}`} checked={value.stops.includes(s.value)} onChange={() => onChange({ ...value, stops: toggle(value.stops, s.value) })} />
