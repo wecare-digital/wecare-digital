@@ -29,6 +29,12 @@ SECRET_NAME = "wecare/amadeus-travel-builder"
 HANDLER = Path("amplify/functions/core/travel-flights/handler.py")
 ALIAS_NAME = "live"
 ALLOWED_ORIGINS = ["https://wecare.digital"]
+# API Gateway throttle stance: this per-route limit is a GLOBAL backstop for the whole route, not a
+# per-client control (HTTP APIs have no per-IP throttle and WAF cannot attach to them; see
+# scripts/provision_waf.py). One client could consume all of it, so per-client limits live elsewhere:
+# the handler's per-IP per-minute counter (TRAVEL_IP_PER_MINUTE) and daily caps, and the optional
+# CloudFront-scope WAF rules from scripts/provision_travel_waf.py. Do not raise these to "fix" a
+# single noisy client.
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
 ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "OPTIONS /travel/{proxy+}"]
@@ -105,6 +111,9 @@ def deploy_lambda(zip_bytes: bytes) -> None:
         "AMADEUS_GATEWAY_URL": "https://api.amadeus.com",
         "TRAVEL_ALLOWED_ORIGINS": ",".join(ALLOWED_ORIGINS),
         "TRAVEL_DAILY_CAP_ENFORCE": "true",
+        "TRAVEL_IP_PER_MINUTE": "20",
+        # TRAVEL_TRUST_FORWARDED_FOR is deliberately NOT set: enable it only after confirming that
+        # API Gateway is reachable solely through CloudFront (see _source_ip in the handler).
     }
     common = dict(Role=ROLE_ARN, Handler="handler.handler", Runtime="python3.15", Timeout=29,
                   MemorySize=256, Environment={"Variables": env})
