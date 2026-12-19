@@ -237,7 +237,7 @@ const PriceCatalogPanel: React.FC = () => {
         .pc-tip strong{font-size:12px}.pc-tip p{margin:5px 0 0;font-size:11px;line-height:1.55;color:var(--text-muted,#6b7280)}
         .pc-empty{margin:0;padding:18px 13px;font-size:12px;color:var(--text-muted,#6b7280)}
         @media(min-width:1050px){.pc-grid{grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr)}.pc-detail{position:sticky;top:14px}}
-        @media(max-width:560px){.pc-row,.pc-columns{grid-template-columns:minmax(100px,1fr) 73px 87px;gap:4px}.pc-row{padding:11px 8px} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){padding:11px 8px}.pc-columns{padding:9px 8px}.pc-page-icon{display:none}.pc-amount,.pc-name strong{font-size:11px}.pc-name small{font-size:9px}.pc-detail{padding:14px}.pc-highlights{grid-template-columns:1fr}.pc-bill dl>.pc-total dd{font-size:20px}}
+        @media(max-width:560px){.pc-row,.pc-columns{grid-template-columns:minmax(100px,1fr) 73px 87px;gap:4px} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){grid-template-columns:minmax(100px,1fr) 73px 87px;gap:4px}.pc-row{padding:11px 8px} :global([data-wcs="components-ws-commerce-pricecatalogpanel"].pc-row){padding:11px 8px}.pc-columns{padding:9px 8px}.pc-page-icon{display:none}.pc-amount,.pc-name strong{font-size:11px}.pc-name small{font-size:9px}.pc-detail{padding:14px}.pc-highlights{grid-template-columns:1fr}.pc-bill dl>.pc-total dd{font-size:20px}}
       `}</style>
     </section>
   );

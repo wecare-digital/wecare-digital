@@ -224,13 +224,13 @@ const VoiceSearchMic: React.FC<VoiceSearchMicProps> = ( {
         .voice-search-mic svg{width:24px;height:24px;display:block;overflow:visible} :global([data-wcs="components-voicesearchmic"].voice-search-mic) svg{width:24px;height:24px;display:block;overflow:visible}
         .voice-search-mic-glyph{fill:currentColor}
         rect.voice-search-mic-glyph{fill:none;stroke:currentColor;stroke-width:80}
-        @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-brand-lime);color:var(--public-forest-ink)}}
+        @media (hover:hover) and (pointer:fine){.voice-search-mic:not(:disabled):not(.is-unavailable):hover{background:var(--public-brand-lime);color:var(--public-forest-ink)} :global([data-wcs="components-voicesearchmic"].voice-search-mic:not(:disabled):not(.is-unavailable):hover){background:var(--public-brand-lime);color:var(--public-forest-ink)}}
         .voice-search-mic:not(:disabled):active svg{transform:scale(.94)} :global([data-wcs="components-voicesearchmic"].voice-search-mic:not(:disabled):active) svg{transform:scale(.94)}
         .voice-search-mic:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px} :global([data-wcs="components-voicesearchmic"].voice-search-mic:focus-visible){outline:2px solid var(--public-text,#1a1a1a);outline-offset:2px}
         .voice-search-mic.is-unavailable{color:#8a9288;opacity:.72;cursor:not-allowed} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-unavailable){color:#8a9288;opacity:.72;cursor:not-allowed}
         .voice-search-mic.is-listening{color:var(--public-forest-ink);animation:voice-search-shape 1.6s ease-in-out infinite} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-listening){color:var(--public-forest-ink);animation:voice-search-shape 1.6s ease-in-out infinite}
         @keyframes voice-search-shape{0%,100%{border-radius:var(--public-search-mic-radius)}50%{border-radius:18px}}
-        @media(prefers-reduced-motion:reduce){.voice-search-mic{transition:none}.voice-search-mic.is-listening{animation:none} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-listening){animation:none}}
+        @media(prefers-reduced-motion:reduce){.voice-search-mic{transition:none} :global([data-wcs="components-voicesearchmic"].voice-search-mic){transition:none}.voice-search-mic.is-listening{animation:none} :global([data-wcs="components-voicesearchmic"].voice-search-mic.is-listening){animation:none}}
       `}</style>
     </>
   );

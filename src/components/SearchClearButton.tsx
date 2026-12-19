@@ -39,7 +39,7 @@ export default function SearchClearButton( { query, onClear, placement = 'before
         }
         .public-search-clear.is-end{inset-inline-end:0} :global([data-wcs="components-searchclearbutton"].public-search-clear.is-end){inset-inline-end:0}
         .public-search-clear.is-inline{position:static;transform:none;flex:0 0 44px} :global([data-wcs="components-searchclearbutton"].public-search-clear.is-inline){position:static;transform:none;flex:0 0 44px}
-        @media (hover:hover) and (pointer:fine){.public-search-clear:hover{background:var(--public-hover-surface);color:var(--public-brand-green)}}
+        @media (hover:hover) and (pointer:fine){.public-search-clear:hover{background:var(--public-hover-surface);color:var(--public-brand-green)} :global([data-wcs="components-searchclearbutton"].public-search-clear:hover){background:var(--public-hover-surface);color:var(--public-brand-green)}}
         .public-search-clear svg{width:18px;height:18px;display:block} :global([data-wcs="components-searchclearbutton"].public-search-clear) svg{width:18px;height:18px;display:block}
         .public-search-clear:focus-visible{outline:2px solid var(--public-text,#1a1a1a);outline-offset:-3px} :global([data-wcs="components-searchclearbutton"].public-search-clear:focus-visible){outline:2px solid var(--public-text,#1a1a1a);outline-offset:-3px}
       `}</style>

@@ -110,7 +110,7 @@ export default function PublicSearchDropdown( { label, options, value, onChange,
         .public-picker-trigger:focus-visible{outline:3px solid var(--public-brand-green);outline-offset:2px} :global([data-wcs="components-publicsearchdropdown"].public-picker-trigger:focus-visible){outline:3px solid var(--public-brand-green);outline-offset:2px}
         .public-picker-footer{padding:9px 6px;border:0}
         .public-picker-empty{padding:12px 6px;margin:0;font-size:var(--public-meta-size)}
-        @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true],.public-picker-list button.is-active{outline:2px solid Highlight;outline-offset:-2px} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"][aria-selected=true]), .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){outline:2px solid Highlight;outline-offset:-2px}}
+        @media(forced-colors:active){.public-picker-search:focus-within{outline:2px solid Highlight}.public-picker-list button[aria-selected=true],.public-picker-list button.is-active{outline:2px solid Highlight;outline-offset:-2px} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"][aria-selected=true]),.public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){outline:2px solid Highlight;outline-offset:-2px} .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"][aria-selected=true]), .public-picker-list :global(button[data-wcs="components-publicsearchdropdown"].is-active){outline:2px solid Highlight;outline-offset:-2px}}
       `}</style>
     </div>
   );

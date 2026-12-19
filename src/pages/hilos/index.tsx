@@ -1067,8 +1067,8 @@ response = requests.post(
           .pp-tab:hover{color:#fff;background:transparent} :global([data-wcs="pages-hilos-index"].pp-tab:hover){color:#fff;background:transparent}
           .pp-tab.active{background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:var(--public-brand-lime);color:var(--public-brand-green);box-shadow:none}
           .pp-tab:focus-visible{outline:3px solid var(--public-brand-lime);outline-offset:2px} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline:3px solid var(--public-brand-lime);outline-offset:2px}
-          @media(prefers-reduced-motion:reduce){.pp-tab{transition:none}}
-          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline-color:Highlight}}
+          @media(prefers-reduced-motion:reduce){.pp-tab{transition:none} :global([data-wcs="pages-hilos-index"].pp-tab){transition:none}}
+          @media(forced-colors:active){.pp-tab{border:1px solid ButtonText} :global([data-wcs="pages-hilos-index"].pp-tab){border:1px solid ButtonText}.pp-tab.active{background:Highlight;color:HighlightText} :global([data-wcs="pages-hilos-index"].pp-tab.active){background:Highlight;color:HighlightText}.pp-tab:focus-visible{outline-color:Highlight} :global([data-wcs="pages-hilos-index"].pp-tab:focus-visible){outline-color:Highlight}}
           /* The editor-pane stroke, carried over from the hero's .code-body, where the
              comment calls it the detail that stops a dark panel reading as a flat
              rectangle. It was the last thing separating these two panels visually:

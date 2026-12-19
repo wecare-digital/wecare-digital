@@ -548,7 +548,7 @@ const LegalDocument: React.FC<LegalDocumentProps> = ( { sections, intro, notice 
         .lgd-toc-num{display:inline-block;flex:0 0 auto;min-width:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--public-forest-ink);border-block-end:2px solid var(--lgd-index-accent,transparent);padding-block-end:1px}
         @media(forced-colors:active){.lgd-toc-num{border-block-end-color:CanvasText}.lgd-toc-group-summary.is-current,.lgd-toc-link[aria-current="location"]{outline:2px solid Highlight;outline-offset:-2px}}
         @media(prefers-reduced-motion:reduce){
-          .lgd-group-chevron,.lgd-toc-search input,.lgd-return-to-contents{transition:none}
+          .lgd-group-chevron,.lgd-toc-search input,.lgd-return-to-contents{transition:none} :global([data-wcs="components-legaldocument"].lgd-return-to-contents){transition:none}
           .lgd-return-to-contents:active{transform:none} :global([data-wcs="components-legaldocument"].lgd-return-to-contents:active){transform:none}
         }
 

@@ -170,7 +170,7 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           }
           /* Desktop uses the persistent sidebar Sign out, so don't duplicate it. */
           @media(min-width:768px){
-            .ws-settings-signout{display:none}
+            .ws-settings-signout{display:none} :global([data-wcs="pages-ws-settings-index"].ws-settings-signout){display:none}
           }
         `}</style>
       </WsShell>

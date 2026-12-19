@@ -778,6 +778,8 @@ const WsShell: React.FC<WsShellProps> = ( { children, active, user, signOut } ) 
         @media(prefers-reduced-motion:reduce){
           .ws-shell,.ws-nav-link,.ws-nav-icon,.ws-bottom-link,.ws-signout,.ws-sidebar-toggle{
             transition:none
+          } :global([data-wcs="components-ws-wsshell"].ws-signout), :global([data-wcs="components-ws-wsshell"].ws-sidebar-toggle){
+            transition:none
           }
         }
         @media(forced-colors:active){

@@ -526,7 +526,7 @@ const AuthPage: React.FC = () => {
         .country-picker{--public-hover-radius:6px;position:relative;display:flex;flex:0 0 auto;min-width:0}
         .country-trigger{min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-form-value-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer} :global([data-wcs="pages-auth"].country-trigger){min-width:92px;min-height:54px;padding:0 12px 0 2px;border:0;border-radius:var(--public-hover-radius);display:flex;align-items:center;justify-content:flex-start;gap:8px;background:transparent;color:var(--public-brand-green);font:600 var(--public-form-value-size)/1 var(--font-sans);white-space:nowrap;touch-action:manipulation;cursor:pointer}
         .country-trigger[aria-expanded='true']{background:var(--public-lime-tint)} :global([data-wcs="pages-auth"].country-trigger[aria-expanded='true']){background:var(--public-lime-tint)}
-        @media(hover:hover) and (pointer:fine){.country-trigger:not(:disabled):hover{background:var(--public-hover-surface)}}
+        @media(hover:hover) and (pointer:fine){.country-trigger:not(:disabled):hover{background:var(--public-hover-surface)} :global([data-wcs="pages-auth"].country-trigger:not(:disabled):hover){background:var(--public-hover-surface)}}
         .country-arrow{display:grid;place-items:center;inline-size:30px;block-size:30px;border-radius:50%;background:var(--public-brand-lime);color:var(--public-forest-ink);flex:none}
         .country-arrow svg{display:block;flex:none}
         .country-trigger[aria-expanded='true'] .country-arrow{transform:rotate(180deg)} :global([data-wcs="pages-auth"].country-trigger[aria-expanded='true']) .country-arrow{transform:rotate(180deg)}
@@ -552,9 +552,9 @@ const AuthPage: React.FC = () => {
         .auth-code-help{position:absolute;inline-size:1px;block-size:1px;margin:-1px;padding:0!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
         .auth-country-count{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
         .country-empty{margin:0;padding:18px 14px;color:var(--public-muted);font-size:var(--public-supporting-size);line-height:1.4}
-        @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)}}
+        @media(hover:hover) and (pointer:fine){.country-row:not([aria-selected='true']):hover{background:var(--public-brand-lime)} :global([data-wcs="pages-auth"].country-row:not([aria-selected='true']):hover){background:var(--public-brand-lime)}}
         .country-row[aria-selected='true']{background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700} :global([data-wcs="pages-auth"].country-row[aria-selected='true']){background:var(--public-lime-tint);border-inline-start-color:var(--public-brand-green);font-weight:700}
-        @media(forced-colors:active){.country-row[aria-selected='true']{border-inline-start-color:Highlight}}
+        @media(forced-colors:active){.country-row[aria-selected='true']{border-inline-start-color:Highlight} :global([data-wcs="pages-auth"].country-row[aria-selected='true']){border-inline-start-color:Highlight}}
         /* Shared action treatment for Sign in, Verify, Resend and Edit on all viewports. */
         .auth-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:10px;margin-top:12px;width:100%}
         .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -572,7 +572,7 @@ const AuthPage: React.FC = () => {
           :global(.auth-action){width:100%;min-width:0}
         }
         @media(max-width:359px){
-          .country-trigger{min-width:74px;padding-inline-end:8px;gap:6px}
+          .country-trigger{min-width:74px;padding-inline-end:8px;gap:6px} :global([data-wcs="pages-auth"].country-trigger){min-width:74px;padding-inline-end:8px;gap:6px}
           .auth-actions{grid-template-columns:minmax(0,1fr)}
           .phone-control>input{padding-inline-start:10px}
           .country-row{gap:6px;padding-inline:6px} :global([data-wcs="pages-auth"].country-row){gap:6px;padding-inline:6px}

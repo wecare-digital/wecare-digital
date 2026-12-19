@@ -882,7 +882,7 @@ const Header: React.FC = () => {
         /* Match the Cart's deliberate strong lime hover; the menu's resting,
            focus and expanded treatments remain independently owned. */
         @media (hover:hover) and (pointer:fine){
-          .nav-trigger:hover{background:var(--public-brand-lime);border-radius:var(--public-hover-radius)}
+          .nav-trigger:hover{background:var(--public-brand-lime);border-radius:var(--public-hover-radius)} :global([data-wcs="components-header"].nav-trigger:hover){background:var(--public-brand-lime);border-radius:var(--public-hover-radius)}
         }
         .nav-trigger:focus-visible,.nav-trigger[aria-expanded='true']{
           background:var(--public-brand-lime);outline:none;
@@ -1108,7 +1108,7 @@ const Header: React.FC = () => {
         .nav-item:not(.active):hover::before,.nav-item:not(.active):focus-visible::before{opacity:1;transform:scaleX(1)} :global([data-wcs="components-header"].nav-item:not(.active):hover)::before, :global([data-wcs="components-header"].nav-item:not(.active):focus-visible)::before{opacity:1;transform:scaleX(1)}
         /* The last row in a group has nothing after it, so no divider. */
         .nav-group > .nav-item:last-child::after,.nav-tree-item:last-child > .nav-item:last-child::after{display:none} .nav-group > :global([data-wcs="components-header"].nav-item:last-child)::after, .nav-tree-item:last-child > :global([data-wcs="components-header"].nav-item:last-child)::after{display:none}
-        @media(prefers-reduced-motion:reduce){.nav-item::before{transition:none}}
+        @media(prefers-reduced-motion:reduce){.nav-item::before{transition:none} :global([data-wcs="components-header"].nav-item::before){transition:none}}
         /* Family children use the exact same 19px/600 navigation typography as their
            parent. Hierarchy is expressed by grouping and indentation, never smaller text. */
         .nav-tree-item.has-children + .nav-tree-item{margin-top:6px}
@@ -1167,7 +1167,7 @@ const Header: React.FC = () => {
           .logo-nav{gap:6px}
           /* Keep the 24px icon visible on Fold-width screens. Give long labels
              room to wrap instead of hiding their icons or shrinking tap targets. */
-          .nav-item,.nav-child{padding-inline:10px;gap:7px} :global([data-wcs="components-header"].nav-item){padding-inline:10px;gap:7px}
+          .nav-item,.nav-child{padding-inline:10px;gap:7px} /* Keep the 24px icon visible on Fold-width screens. Give long labels room to wrap instead of hiding their icons or shrinking tap targets. */ :global([data-wcs="components-header"].nav-item){padding-inline:10px;gap:7px} :global([data-wcs="components-header"].nav-item){padding-inline:10px;gap:7px}
           .nav-group-label{padding-inline:10px;gap:7px}
           .nav-child{padding-inline-start:18px}
         }
