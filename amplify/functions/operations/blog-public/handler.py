@@ -1,7 +1,9 @@
 """Read-only public blog API over the native AWS store."""
 import hashlib
 import json
+import os
 import re
+import time
 import logging
 import storage
 import faq
@@ -12,6 +14,36 @@ FIELDS={'slug','title','excerpt','category','publishedDate','modifiedDate','auth
         'hashtags','robots','jsonLd','id'}
 DETAIL_FIELDS=FIELDS | {'content','richContent'}
 CACHE='public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+def _cap_limit(name, default):
+    try:
+        value = int(str(os.environ.get(name, '')).strip())
+    except ValueError:
+        return default
+    return value if value > 0 else default
+
+# Per-client, per-container cap (fixed window, in process memory; fails open). Inline because
+# this function ships as a dedicated package without lambda_utils. Generous: ~0.7 req/s average and the Amplify /api proxy can front many visitors.
+_CAP_PER_MINUTE = _cap_limit('BLOG_PUBLIC_IP_PER_MINUTE', 1200)
+_CAP_WINDOW = 60
+_CAP_MAX_CLIENTS = 4096
+_cap_slots = {}
+def _over_cap(event):
+    """True when this client IP has used its per-minute allowance. Returns (over, retry_after)."""
+    try:
+        ip = str((((event.get('requestContext') or {}).get('http') or {}).get('sourceIp')) or 'unknown')
+        now = time.monotonic()
+        start, count = _cap_slots.get(ip, (now, 0))
+        if now - start >= _CAP_WINDOW:
+            start, count = now, 0
+        if count >= _CAP_PER_MINUTE:
+            return True, max(1, int(_CAP_WINDOW - (now - start)) + 1)
+        if ip not in _cap_slots and len(_cap_slots) >= _CAP_MAX_CLIENTS:
+            for k in [k for k, (s, _) in _cap_slots.items() if now - s >= _CAP_WINDOW] or list(_cap_slots)[:_CAP_MAX_CLIENTS // 4]:
+                _cap_slots.pop(k, None)
+        _cap_slots[ip] = (start, count + 1)
+    except Exception:
+        pass
+    return False, 0
 
 def public_view(post, detail=False):
     return {k:v for k,v in post.items() if k in (DETAIL_FIELDS if detail else FIELDS)}
@@ -47,6 +79,12 @@ def handler(event,context):
     path=(event.get('rawPath') or http.get('path') or event.get('path','')).rstrip('/')
     if method!='GET':
         return response(405,{'ok':False,'error':'Read-only API'},event)
+    over,retry=_over_cap(event)
+    if over:
+        limited=response(429,{'ok':False,'error':'Too many requests'},event)
+        limited['headers']['Retry-After']=str(retry)
+        limited['headers']['Cache-Control']='no-store'
+        return limited
     stage=str((event.get('requestContext') or {}).get('stage') or '')
     if stage and stage!='$default' and path.startswith('/'+stage+'/'):
         path=path[len(stage)+1:]
