@@ -5,12 +5,14 @@ import DateField from './ui/DateField';
 import Select, { type SelectOption } from './ui/Select';
 import Radio from './ui/Radio';
 import Button from './ui/Button';
+import ActionLink from './ui/ActionLink';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
+import { shareText, whatsappShareUrl } from './flight/share';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -415,6 +417,7 @@ export default function FlightSearch() {
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareUrl( shareText( offers, reply?.airlines || {}, 'https://wecare.digital/elsewhere/flight/', money ) ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
           <PlanTripCard />
         </div>
       </div> }
@@ -442,6 +445,7 @@ export default function FlightSearch() {
         .flight-sort{display:flex;flex-wrap:wrap;gap:8px}
         .flight-more{display:flex}
         .flight-results{display:grid;gap:12px;margin:0;padding:0}
+        .flight-share{display:flex}
         .flight-empty,.flight-fine{margin:0}
         .flight-fine{font-size:var(--public-meta-size,14px)}
         @media(min-width:900px){.flight-body{grid-template-columns:280px minmax(0,1fr);align-items:start}}
