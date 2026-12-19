@@ -183,12 +183,19 @@ jobs:
               ;;
             repair)
               # Dispatch first so a failed dispatch does not consume an attempt.
-              # If the comment then fails, the job reports it and the next sweep may re-request.
               gh api "repos/$repo/dispatches" -f event_type=conflict-repair \
                 -f "client_payload[pr]=$number" -f "client_payload[head_sha]=$live" \
                 -f "client_payload[merge_base]=$(jq -r .merge_base <<<"$result")" \
                 -f "client_payload[fingerprint]=$fp" -f "client_payload[strategy]=$strategy"
-              gh pr comment "$number" --repo "$repo" --body "Auto-merge: conflict repair attempt $(jq -r .attempt <<<"$result") of 3 requested for defect $fp. $(jq -r .marker <<<"$result")"
+              body="Auto-merge: conflict repair attempt $(jq -r .attempt <<<"$result") of 3 requested for defect $fp. The receiver is external; if nothing is pushed within 30 minutes, the next sweep may request again. $(jq -r .marker <<<"$result")"
+              # Retry the marker comment once. If it still fails, label the PR so the next sweep skips it.
+              if ! gh pr comment "$number" --repo "$repo" --body "$body" && ! { sleep 5; gh pr comment "$number" --repo "$repo" --body "$body"; }; then
+                gh label create conflict-needs-owner --repo "$repo" --color B60205 \
+                  --description "Merge conflict needs the owner" 2>/dev/null || true
+                gh pr edit "$number" --repo "$repo" --add-label conflict-needs-owner || true
+                echo "::error::#$number: dispatched but marker comment failed; labelled conflict-needs-owner to stop re-dispatch"
+                exit 1
+              fi
               ;;
           esac
           PRSH

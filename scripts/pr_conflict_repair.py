@@ -22,6 +22,7 @@ import sys
 import time
 
 MAX_ATTEMPTS = 3
+MAX_TOTAL_ATTEMPTS = 6  # per PR across all fingerprints, so a pushing agent cannot reset the budget forever
 LOCK_SECONDS = 30 * 60
 HOLD_LABEL = "do-not-merge"
 ESCALATION_LABEL = "conflict-needs-owner"
@@ -44,7 +45,8 @@ SENSITIVE_PATTERNS = (
     r"^amplify/functions/(edge|shared)/",
     r"^(package\.json|customHttp\.yml|_routes\.json)$",
     r"^SECURITY\.md$",
-    r"(^|/)(payment|payments|razorpay|refund|invoice|billing|checkout)[^/]*$",
+    r"(^|/)(payment|payments|razorpay|refund|refunds|invoice|invoices|billing|checkout)([/_.-]|$)",
+    r"(^|/)[^/]*(payment|razorpay|refund|invoice|billing|checkout)[^/]*$",
     r"(^|/)(legal|privacy|terms|policy|policies|dpdp)(/|[-_.])",
     r"(^|/)(\.env[^/]*|[^/]*(secret|credential)[^/]*)$",
     r"(^|/)(package-lock\.json|requirements[^/]*\.txt)$",
@@ -110,6 +112,9 @@ def decide(pr: dict, comments: list[str], base_sha: str, live_head_sha: str,
     attempt = attempts_for(states, fp)
     if attempt >= MAX_ATTEMPTS:
         return {"action": "escalate", "reason": f"{MAX_ATTEMPTS} attempts used on unchanged defect",
+                "fingerprint": fp, "files": []}
+    if len([x for x in states if int(x.get("attempt", 0)) >= 1]) >= MAX_TOTAL_ATTEMPTS:
+        return {"action": "escalate", "reason": f"{MAX_TOTAL_ATTEMPTS} total repair requests on this PR",
                 "fingerprint": fp, "files": []}
     if lock_active(states, now):
         return {"action": "wait", "reason": "repair lock held", "fingerprint": fp}

@@ -95,6 +95,19 @@ def test_conflict_repair_more_sensitive_paths_escalate():
         assert run(files=[path])["action"] == "escalate", path
 
 
+def test_conflict_repair_directory_money_paths_escalate():
+    for path in ("src/pages/checkout/status.tsx", "src/lib/refund/x.ts",
+                 "src/pages/payments/x.tsx", "app/billing/a.ts"):
+        assert run(files=[path])["action"] == "escalate", path
+
+
+def test_conflict_repair_total_cap_across_fingerprints():
+    comments = [cr.marker(cr.fingerprint("b", f"h{i}", FILES), 1, 0) for i in range(cr.MAX_TOTAL_ATTEMPTS)]
+    out = run(comments=comments)
+    assert out["action"] == "escalate" and "total" in out["reason"]
+    assert run(comments=comments[:-1])["action"] == "repair"
+
+
 def _git_repo(tmp_path, conflict):
     import subprocess
 
