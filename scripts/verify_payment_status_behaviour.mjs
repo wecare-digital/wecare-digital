@@ -429,9 +429,13 @@ for (const width of [ 320, 360, 390, 768, 1024, 1440 ]) {
       try {
         await c.addInitScript(() => {
           window.__painted = [];
-          const tick = () => { const h = document.querySelector('#pay-heading'), n = document.querySelector('.pay-note');
-            if (h) { const t = h.innerText + '|' + ( n ? n.innerText : '' ); if (window.__painted[ window.__painted.length - 1 ] !== t) { window.__painted.push( t ); try { localStorage.setItem( '__painted', JSON.stringify( window.__painted ) ); } catch { /* ignore */ } } }
-            requestAnimationFrame( tick ); };
+          // Record on every DOM commit as well as every frame. status.tsx renders the unpaid copy and
+          // calls location.replace in the same task, so a frame-only sampler can miss that last state;
+          // the observer also catches any intermediate blank state a frame sampler would skip.
+          const record = () => { const h = document.querySelector('#pay-heading'), n = document.querySelector('.pay-note');
+            if (h) { const t = h.innerText + '|' + ( n ? n.innerText : '' ); if (window.__painted[ window.__painted.length - 1 ] !== t) { window.__painted.push( t ); try { localStorage.setItem( '__painted', JSON.stringify( window.__painted ) ); } catch {} } } };
+          const tick = () => { record(); requestAnimationFrame( tick ); };
+          new MutationObserver( record ).observe( document, { subtree: true, childList: true, characterData: true } );
           tick();
         });
         await mock(c, { statusFor: () => ({ json: reply() }) });
