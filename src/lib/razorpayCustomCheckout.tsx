@@ -20,7 +20,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import Button from '../components/ui/Button';
-import IconButton from '../components/ui/IconButton';
+import Radio from '../components/ui/Radio';
+import Select from '../components/ui/Select';
 import { loadRazorpaySdk, swapRazorpayGlobal, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
 
 const CUSTOM_SDK = 'https://checkout.razorpay.com/v1/razorpay.js';
@@ -177,20 +178,20 @@ type PanelProps = {
   onUseStandard: () => void;
 };
 
-type Methods = { upi: boolean; netbanking: Array<[string, string]>; wallet: string[] };
-
+type Methods = { upi: boolean; card: boolean; netbanking: Array<[string, string]>; wallet: string[] };
 function readMethods ( raw: unknown ): Methods {
   const m = ( raw && typeof raw === 'object' ? raw : {} ) as Record<string, unknown>;
   const nb = m.netbanking && typeof m.netbanking === 'object' ? m.netbanking as Record<string, unknown> : {};
   const wl = m.wallet && typeof m.wallet === 'object' ? m.wallet as Record<string, unknown> : {};
   return {
     upi: Boolean( m.upi ),
+    // Cards run in the provider-hosted window; shown unless the provider reports them off.
+    card: m.card !== false,
     netbanking: Object.entries( nb ).filter( ( [ , v ] ) => typeof v === 'string' ).map( ( [ k, v ] ) => [ k, String( v ) ] as [string, string] )
       .sort( ( a, b ) => a[1].localeCompare( b[1] ) ),
     wallet: Object.entries( wl ).filter( ( [ , v ] ) => v === true ).map( ( [ k ] ) => k ).sort(),
   };
 }
-
 const UPI_APP_LABELS: Record<string, string> = {
   gpay: 'Google Pay', phonepe: 'PhonePe', paytm: 'Paytm', cred: 'CRED', bhim: 'BHIM',
   mobikwik: 'MobiKwik', super_money: 'super.money', navi: 'Navi', payzapp: 'PayZapp',
@@ -214,24 +215,27 @@ function upiAppIds ( raw: unknown ): string[] {
   return Array.from( new Set( ids ) );
 }
 
+function walletLabel ( code: string ): string {
+  return code.replace( /[_-]+/g, ' ' ).replace( /\b\w/g, c => c.toUpperCase() );
+}
+type Choice = { key: string; label: string };
+const FOCUSABLE = 'button:not([disabled]),input:not([disabled]),[role="combobox"]:not([aria-disabled="true"]),[tabindex]:not([tabindex="-1"])';
 function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseStandard }: PanelProps ): React.ReactElement {
   const rzpRef = useRef<CustomInstance | null>( null );
   const settledRef = useRef( false );
+  const dialogRef = useRef<HTMLElement | null>( null );
   const [ methods, setMethods ] = useState<Methods | null>( null );
   const [ upiApps, setUpiApps ] = useState<string[]>( [] );
+  const [ choice, setChoice ] = useState( '' );
   const [ bank, setBank ] = useState( '' );
   const [ wallet, setWallet ] = useState( '' );
   const [ waiting, setWaiting ] = useState( false );
-  const [ message, setMessage ] = useState( '' );
-  const firstRef = useRef<HTMLButtonElement | null>( null );
   const mobile = isMobile();
-
   const settle = useCallback( ( fn: () => void ) => {
     if ( settledRef.current ) return;
     settledRef.current = true;
     fn();
   }, [] );
-
   useEffect( () => {
     let alive = true;
     let ready = false;
@@ -276,9 +280,25 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
     } );
     return () => { alive = false; window.clearTimeout( fallback ); window.clearTimeout( windowTimer ); };
   }, [ options, mobile, onDismiss, onFailed, onSuccess, onUseStandard, settle ] );
-
-  useEffect( () => { if ( methods ) firstRef.current?.focus(); }, [ methods ] );
-
+  // One list of the methods this device and merchant can actually run.
+  const choices: Choice[] = [];
+  if ( methods?.upi ) {
+    if ( mobile ) for ( const app of upiApps ) choices.push( { key: `upi:${ app }`, label: UPI_APP_LABELS[app] } );
+    else choices.push( { key: 'qr', label: 'UPI QR code' } );
+  }
+  if ( methods?.netbanking.length ) choices.push( { key: 'netbanking', label: 'Net banking' } );
+  if ( methods?.wallet.length ) choices.push( { key: 'wallet', label: 'Wallets' } );
+  if ( methods?.card ) choices.push( { key: 'card', label: 'Cards' } );
+  const selected = choices.some( c => c.key === choice ) ? choice : ( choices[0]?.key || '' );
+  const ready = Boolean( selected ) && ( selected !== 'netbanking' || Boolean( bank ) ) && ( selected !== 'wallet' || Boolean( wallet ) );
+  // Focus moves into the dialog once and returns to the opener on close.
+  useEffect( () => {
+    const opener = document.activeElement as HTMLElement | null;
+    return () => { try { opener?.focus?.(); } catch { /* element gone */ } };
+  }, [] );
+  useEffect( () => {
+    if ( methods ) dialogRef.current?.querySelector<HTMLElement>( 'input[type="radio"]:checked' )?.focus();
+  }, [ methods ] );
   const base = {
     amount: options.amount,
     currency: options.currency,
@@ -287,90 +307,78 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
     contact: options.prefill?.contact,
     description: options.description,
   };
-
   // createPayment must run synchronously inside the click (popup blockers, UPI intent).
-  const pay = ( data: Record<string, unknown>, extra?: Record<string, unknown> ) => {
+  const pay = () => {
     const rzp = rzpRef.current;
-    if ( !rzp || waiting ) return;
-    setMessage( '' );
+    if ( !rzp || waiting || !ready || settledRef.current ) return;
+    if ( selected === 'card' ) { settle( onUseStandard ); return; }
+    let data: Record<string, unknown> = { method: 'upi' };
+    let extra: Record<string, unknown> | undefined;
+    if ( selected === 'qr' ) data = { method: 'upi', upi: { qr: true, timeout: 10 } };
+    else if ( selected.startsWith( 'upi:' ) ) extra = { app: selected.slice( 4 ) };
+    else if ( selected === 'netbanking' ) data = { method: 'netbanking', bank };
+    else if ( selected === 'wallet' ) data = { method: 'wallet', wallet };
     setWaiting( true );
     try { rzp.createPayment( { ...base, ...data }, extra ); }
     catch { setWaiting( false ); settle( onUseStandard ); }
   };
-
   const cancel = () => {
     if ( waiting ) { try { rzpRef.current?.emit?.( 'payment.cancel' ); } catch { /* readback decides */ } }
     settle( onDismiss );
   };
-
-  useEffect( () => {
-    const onKey = ( e: KeyboardEvent ) => { if ( e.key === 'Escape' ) cancel(); };
-    window.addEventListener( 'keydown', onKey );
-    return () => window.removeEventListener( 'keydown', onKey );
-  } );
-
+  const onKeyDown = ( e: React.KeyboardEvent ) => {
+    if ( e.key === 'Escape' ) { e.stopPropagation(); cancel(); return; }
+    if ( e.key !== 'Tab' ) return;
+    const items = Array.from( dialogRef.current?.querySelectorAll<HTMLElement>( FOCUSABLE ) || [] );
+    if ( !items.length ) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if ( e.shiftKey && document.activeElement === first ) { e.preventDefault(); last.focus(); }
+    else if ( !e.shiftKey && document.activeElement === last ) { e.preventDefault(); first.focus(); }
+  };
   return (
     <div role="presentation" className="wc-custom-checkout">
-      <section role="dialog" aria-modal="true" aria-labelledby="rzp-custom-title" aria-busy={ !methods || waiting }
-        className="wc-custom-checkout__dialog">
+      <section ref={ dialogRef } role="dialog" aria-modal="true" aria-labelledby="rzp-custom-title" aria-busy={ !methods || waiting }
+        className="wc-custom-checkout__dialog" onKeyDown={ onKeyDown }>
         <header className="wc-custom-checkout__header">
           { options.image && <img src={ options.image } alt="" width={ 32 } height={ 32 } className="wc-custom-checkout__logo" /> }
           <div className="wc-custom-checkout__heading">
             <h2 id="rzp-custom-title" className="wc-custom-checkout__title">{ options.name }</h2>
-            <p className="wc-custom-checkout__amount">Pay { rupees( options.amount ) }</p>
+            <p className="wc-custom-checkout__amount">Total payable { rupees( options.amount ) }</p>
           </div>
-          <IconButton icon="close" ariaLabel="Cancel payment" variant="ghost" appearance="public" onClick={ cancel } />
         </header>
         <div className="wc-custom-checkout__body">
           { !methods && <p role="status" className="wc-custom-checkout__text">Loading payment options…</p> }
-          { waiting && (
-            <div role="status" className="wc-custom-checkout__group">
-              <p className="wc-custom-checkout__text">Complete the payment in the window or app that opened. Keep this page open.</p>
-              <Button variant="secondary" icon="close" onClick={ cancel }>Cancel payment</Button>
-            </div>
-          ) }
           { methods && !waiting && (
             <>
-              { methods.upi && (
-                <fieldset className="wc-custom-checkout__group">
-                  <legend className="wc-custom-checkout__label">UPI</legend>
-                  { mobile && upiApps.map( ( app, i ) => (
-                    <Button key={ app } ref={ i === 0 ? firstRef : undefined } variant="secondary"
-                      onClick={ () => pay( { method: 'upi' }, { app } ) }>{ UPI_APP_LABELS[app] }</Button>
-                  ) ) }
-                  { !mobile && (
-                    <Button ref={ firstRef } variant="secondary"
-                      onClick={ () => pay( { method: 'upi', upi: { qr: true, timeout: 10 } } ) }>Scan a UPI QR code</Button>
-                  ) }
-                  { mobile && !upiApps.length && <p className="wc-custom-checkout__text">No UPI app found on this device. Use another method below.</p> }
-                </fieldset>
+              <fieldset className="wc-custom-checkout__group">
+                <legend className="wc-custom-checkout__label">Pay with</legend>
+                { choices.map( c => (
+                  <label key={ c.key } className="wc-custom-checkout__option">
+                    <Radio name="rzp-custom-method" value={ c.key } checked={ selected === c.key } onChange={ () => setChoice( c.key ) } />
+                    <span>{ c.label }</span>
+                  </label>
+                ) ) }
+                { mobile && methods.upi && !upiApps.length && <p className="wc-custom-checkout__text">No UPI app found on this device.</p> }
+              </fieldset>
+              { selected === 'netbanking' && (
+                <Select label="Bank" placeholder="Choose your bank" value={ bank } onChange={ setBank } className="wc-custom-checkout__select"
+                  options={ methods.netbanking.map( ( [ code, name ] ) => ( { value: code, label: name } ) ) } />
               ) }
-              { methods.netbanking.length > 0 && (
-                <div className="wc-custom-checkout__group">
-                  <label htmlFor="rzp-custom-bank" className="wc-custom-checkout__label">Netbanking</label>
-                  <select id="rzp-custom-bank" className="wc-custom-checkout__select" value={ bank } onChange={ e => setBank( e.target.value ) }>
-                    <option value="">Choose your bank</option>
-                    { methods.netbanking.map( ( [ code, name ] ) => <option key={ code } value={ code }>{ name }</option> ) }
-                  </select>
-                  <Button variant="primary" disabled={ !bank }
-                    onClick={ () => pay( { method: 'netbanking', bank } ) }>Pay with netbanking</Button>
-                </div>
+              { selected === 'wallet' && (
+                <Select label="Wallet" placeholder="Choose a wallet" value={ wallet } onChange={ setWallet } className="wc-custom-checkout__select"
+                  options={ methods.wallet.map( w => ( { value: w, label: walletLabel( w ) } ) ) } />
               ) }
-              { methods.wallet.length > 0 && (
-                <div className="wc-custom-checkout__group">
-                  <label htmlFor="rzp-custom-wallet" className="wc-custom-checkout__label">Wallet</label>
-                  <select id="rzp-custom-wallet" className="wc-custom-checkout__select" value={ wallet } onChange={ e => setWallet( e.target.value ) }>
-                    <option value="">Choose a wallet</option>
-                    { methods.wallet.map( w => <option key={ w } value={ w }>{ w }</option> ) }
-                  </select>
-                  <Button variant="primary" disabled={ !wallet }
-                    onClick={ () => pay( { method: 'wallet', wallet } ) }>Pay with wallet</Button>
-                </div>
-              ) }
-              <Button variant="secondary" onClick={ () => settle( onUseStandard ) }>Card and other methods</Button>
-              { message && <p role="alert" className="wc-custom-checkout__alert">{ message }</p> }
-              <p className="wc-custom-checkout__note">Payments are processed securely by Razorpay.</p>
             </>
+          ) }
+          { waiting && (
+            <p role="status" className="wc-custom-checkout__text">Complete the payment in the window or app that opened. Keep this page open.</p>
+          ) }
+          { ( methods || waiting ) && (
+            <div className="wc-custom-checkout__actions">
+              <Button variant="secondary" onClick={ cancel }>Cancel</Button>
+              <Button variant="primary" loading={ waiting } disabled={ waiting || !ready } onClick={ pay }>Pay { rupees( options.amount ) }</Button>
+            </div>
           ) }
         </div>
       </section>
