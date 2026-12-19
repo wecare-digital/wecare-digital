@@ -10,7 +10,8 @@ name: Auto-merge
 # - A sweep every 15 minutes merges anything a completed CI run missed.
 # - Every push to wecare.digital (and each sweep) updates open PR branches that are behind it,
 #   so CI re-tests them on the new base and they merge without a person.
-# - PRs with real merge conflicts go to the repair job: an approved coding agent (Kiro CLI, headless,
+# - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, 20 per
+#   run), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
 #   file read/write tools only, no shell, no PAT) resolves the conflict markers on its own runner; only the
 #   resolved files cross to the push job, as data checked by the base-branch guard.
 #   Deterministic guards (scripts/auto_merge_repair.py, taken from the base branch) allow at most three
@@ -123,74 +124,63 @@ jobs:
       number: ${{ steps.pick.outputs.number }}
       branch: ${{ steps.pick.outputs.branch }}
       head: ${{ steps.pick.outputs.head }}
-      base: ${{ steps.plan.outputs.base }}
-      action: ${{ steps.plan.outputs.action }}
-      files: ${{ steps.plan.outputs.files }}
+      base: ${{ steps.pick.outputs.base }}
+      action: ${{ steps.pick.outputs.action }}
+      files: ${{ steps.pick.outputs.files }}
     steps:
-      - name: Select one conflicting PR
+      # Trusted code only: the base branch. PR heads are fetched as data and only trial-merged.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: wecare.digital
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Plan every conflicting PR, escalate, pick one to repair
         id: pick
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
         run: |
           set -euo pipefail
           [ -n "$GH_TOKEN" ] || { echo "::error::AUTOMERGE_TOKEN is unavailable."; exit 1; }
-          gh pr list --repo "$REPO" --base wecare.digital --state open --limit 100 \
-            --json number,headRefName,headRefOid,mergeStateStatus,isCrossRepository,labels > /tmp/prs.json
-          pr="$(jq -c '[.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY"
-                 and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
-                 and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | first // empty' /tmp/prs.json)"
-          if [ -z "$pr" ]; then echo "No conflicting PR."; echo "number=" >> "$GITHUB_OUTPUT"; exit 0; fi
-          number="$(jq -r .number <<<"$pr")"
-          gh pr view "$number" --repo "$REPO" --json comments --jq '[.comments[] | {body, authorAssociation}]' > /tmp/comments.json
-          { echo "number=$number"; echo "branch=$(jq -r .headRefName <<<"$pr")"; echo "head=$(jq -r .headRefOid <<<"$pr")"; } >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: steps.pick.outputs.number != ''
-        with:
-          ref: ${{ steps.pick.outputs.head }}
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Trial merge and plan
-        if: steps.pick.outputs.number != ''
-        id: plan
-        env:
-          NUMBER: ${{ steps.pick.outputs.number }}
-        run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch --quiet origin wecare.digital
-          base="$(git rev-parse origin/wecare.digital)"
+          base="$(git rev-parse HEAD)"
           # Guard code comes from the protected base, never from the PR branch.
-          git show "$base:scripts/auto_merge_repair.py" > /tmp/auto_merge_repair.py
-          git merge --no-commit --no-ff "$base" || true
-          python3 /tmp/auto_merge_repair.py plan --pr "$NUMBER" --comments /tmp/comments.json > /tmp/plan.json
-          cat /tmp/plan.json
-          { echo "base=$base"; echo "action=$(jq -r .action /tmp/plan.json)"; echo "fp=$(jq -r .fingerprint /tmp/plan.json)";
-            echo "files=$(jq -c .files /tmp/plan.json)";
-            echo "attempts=$(jq -r .attempts /tmp/plan.json)"; echo "reason=$(jq -r .reason /tmp/plan.json)"; } >> "$GITHUB_OUTPUT"
-      - name: Escalate to a person (once per conflict)
-        if: steps.plan.outputs.action == 'escalate'
-        env:
-          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
-          NUMBER: ${{ steps.pick.outputs.number }}
-          FP: ${{ steps.plan.outputs.fp }}
-          REASON: ${{ steps.plan.outputs.reason }}
-        run: |
-          set -euo pipefail
-          if [ "$(jq -r '.escalated // false' /tmp/plan.json)" = true ]; then
-            echo "Already escalated."; exit 0
-          fi
-          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $REASON. Merge the base into this branch; it merges automatically once CI passes. To let the agent try again, a repository owner or collaborator comments /auto-repair-reset on its own line. <!-- auto-escalated:$FP -->"
-      - name: Record repair attempt
-        if: steps.plan.outputs.action == 'repair'
-        env:
-          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
-          NUMBER: ${{ steps.pick.outputs.number }}
-          FP: ${{ steps.plan.outputs.fp }}
-          ATTEMPTS: ${{ steps.plan.outputs.attempts }}
-        run: |
-          set -euo pipefail
-          gh pr comment "$NUMBER" --repo "$REPO" --body "Auto-merge: attempting agent conflict repair, attempt $((ATTEMPTS + 1)) of 3. <!-- auto-repair:$FP attempt=$((ATTEMPTS + 1))-->"
+          git show "$base:scripts/auto_merge_repair.py" > "$RUNNER_TEMP/guard.py"
+          gh pr list --repo "$REPO" --base wecare.digital --state open --limit 100 \
+            --json number,headRefName,headRefOid,mergeStateStatus,isCrossRepository,labels > "$RUNNER_TEMP/prs.json"
+          # Oldest first, at most 20 per run. Every candidate is planned, so an escalated or exhausted PR
+          # never blocks the ones behind it.
+          jq -c '[.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY"
+                 and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
+                 and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | sort_by(.number) | .[:20] | .[]' \
+            "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/candidates.jsonl"
+          echo "number=" >> "$GITHUB_OUTPUT"
+          while IFS= read -r pr; do
+            number="$(jq -r .number <<<"$pr")"; head="$(jq -r .headRefOid <<<"$pr")"; branch="$(jq -r .headRefName <<<"$pr")"
+            git fetch --quiet --no-tags origin "+refs/pull/$number/head:refs/remotes/pr/$number"
+            if [ "$(git rev-parse "refs/remotes/pr/$number")" != "$head" ]; then echo "#$number: head moved; skipped"; continue; fi
+            git checkout --quiet --force --detach "$head"
+            git merge --no-commit --no-ff "$base" >/dev/null 2>&1 || true
+            gh pr view "$number" --repo "$REPO" --json comments --jq '[.comments[] | {body, authorAssociation}]' > "$RUNNER_TEMP/comments.json"
+            python3 "$RUNNER_TEMP/guard.py" plan --pr "$number" --comments "$RUNNER_TEMP/comments.json" > "$RUNNER_TEMP/plan.json"
+            git merge --abort 2>/dev/null || git reset --quiet --hard
+            echo "#$number: $(jq -c '{action, reason, attempts}' "$RUNNER_TEMP/plan.json")"
+            action="$(jq -r .action "$RUNNER_TEMP/plan.json")"; fp="$(jq -r .fingerprint "$RUNNER_TEMP/plan.json")"
+            case "$action" in
+              escalate)
+                if [ "$(jq -r '.escalated // false' "$RUNNER_TEMP/plan.json")" != true ]; then
+                  gh pr comment "$number" --repo "$REPO" --body "Auto-merge: merge conflict with wecare.digital needs a person. $(jq -r .reason "$RUNNER_TEMP/plan.json"). Merge the base into this branch; it merges automatically once CI passes. To let the agent try again, a repository owner or collaborator comments /auto-repair-reset on its own line. <!-- auto-escalated:$fp -->" \
+                    || echo "::warning::#$number: escalation comment failed; the next run retries"
+                fi ;;
+              repair)
+                attempt=$(( $(jq -r .attempts "$RUNNER_TEMP/plan.json") + 1 ))
+                # The marker is the durable attempt record. If it cannot be written, do not run the agent.
+                gh pr comment "$number" --repo "$REPO" --body "Auto-merge: attempting agent conflict repair, attempt $attempt of 3. <!-- auto-repair:$fp attempt=$attempt-->"
+                { echo "number=$number"; echo "branch=$branch"; echo "head=$head"; echo "base=$base"; echo "action=repair";
+                  echo "files=$(jq -c .files "$RUNNER_TEMP/plan.json")"; } >> "$GITHUB_OUTPUT"
+                break ;;
+            esac
+          done < "$RUNNER_TEMP/candidates.jsonl"
 
   # The agent runs on its own runner. AUTOMERGE_TOKEN is never present here, so nothing the agent
   # writes (hooks, git config, $GITHUB_ENV, $GITHUB_PATH, /tmp scripts) can reach a step that holds it.
