@@ -452,3 +452,19 @@ Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requ
 | API Gateway `zllr9lrg7j` | FINDING | Of 78 integrations listed, 75 end in `:live`. `wecare-travel-alerts-confirm`, `-subscribe`, `-unsubscribe` are unqualified (travel programme, new). Unqualified is by design only for seo-tools, docs-scraper and mattercount, so this needs the travel owner to decide. |
 | Amplify | IN FLIGHT | 1697 SUCCEED (`4cb35387f`); 1698 (`22f2d561e`) RUNNING and 1699 (`03fa0ffa4`) PENDING at read. Live pages `/`, `/checkout/`, `/contact/`, `/auth/` 200, Last-Modified 09:21:13 GMT. |
 | Still open | AWAITING AUTHORIZATION / NOT RUN | Native device and WebView tests (no device). Persisted `pay-click` record (needs a paid journey or owner-approved table read). A15-A19 AWS changes under the deployment lock. Restore run, Cost Explorer re-comparison and the exact chain for the final head. |
+
+## 15. Audit fixes, 19 Dec 2026 ~09:30 UTC
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Admin forms | VERIFIED_PASS (merged) | #3705 WhatsApp admin (flagged fields 101 to 18), #3707 other admin (169 to 90). tsc clean, eslint 0 errors and 220 warnings. MatterCount scoped classes kept (census-approved). |
+| Kiro repair, live on current planner | VERIFIED_PASS | PRs #3698 and #3696; auto-merge run 50468021723 planned `repair`, Kiro CLI 3.13.0 (SHA-checked) edited only the conflicted file with fs tools, plain push `c3c04b83c..84919c9c1` with parents (head, base), CI run 50468131577 passed, #3696 merged as `750ec8bcd`. Test lines removed by #3701. |
+| Staff route auth (deployed code) | VERIFIED_PASS | 41 `:live` packages read. Every non-public route reaches `require_auth` or the customer session check first; destructive routes need Admin (and MFA where coded). Unauthenticated GETs return 401. `wecare-docs-scraper` is an image: repo source checked only. Gateway authorizer not added (not needed; would risk staff and ESG tokens). |
+| `wecare-native-catalog-admin` MFA | VERIFIED_PASS (applied) | `ADMIN_MFA_REQUIRED=true` set; v80 published, `live` moved from v79; code hash and the other 4 variables unchanged. Manifest updated. Rollback: move `live` to v79. |
+| `wecare-security-findings` | APPLIED, owner confirmation pending | Ops email subscribed (`5f26c119`); PendingConfirmation until the confirm link is clicked. Only publisher: EventBridge rule `wecare-guardduty-findings`. |
+| `wecare-digital-mta-sts` lifecycle | VERIFIED_PASS (applied) | Rule `noncurrent-expire-30d-abort-mpu-7d` (noncurrent 30 days, keep 3; abort multipart 7 days); no prior lifecycle. Undo: DeleteBucketLifecycle. |
+| `release-automation-trigger` errors | RESOLVED (no change) | All 17 tracebacks are `AccountLimitExceededException` from 16 to 18 Dec; the deployed code now catches it (26 handled log lines, 0 errors since 18 Dec). |
+| Orphan DynamoDB backups | KEPT | 4 backups, 218,163 bytes, about USD 0.00002 a month. Deletion is irreversible and saves nothing. |
+| `wecare-vayulok-rate-limit` backup | NO CHANGE NEEDED | TTL counters only, 0 items, PITR on. |
+| Public design and browser QA | VERIFIED_PASS | `qa:public-design` pass; `verify_public_browser.mjs` 20/20 profiles on `/`, `/shop/`, `/checkout/`, `/orders/`, `/auth/` locally and live; layout overflow pass; axe 0 findings. |
+| Home CTA size assertion | OPEN (harness) | `audit_public_acceptance.mjs:921` expects 20 px; `src/pages/index.tsx:751` sets 18 px deliberately (#2497). Not a CI gate. |
+| Native device tests | NOT AVAILABLE | No `adb`, no booted simulator. |
