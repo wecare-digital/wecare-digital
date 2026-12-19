@@ -13,6 +13,7 @@ the WAF rule from scripts/provision_travel_waf.py.
 
 Only handler.py is packaged, so HTTP goes through urllib from the standard library.
 """
+import hashlib
 import json
 import logging
 import os
@@ -366,48 +367,106 @@ class RateLimited(Exception):
 
 class SpendCapUnavailable(Exception):
     pass
-def _trust_forwarded() -> bool:
-    return os.environ.get("TRAVEL_TRUST_FORWARDED_FOR", "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _valid_ip(value: str) -> str:
+# ---- client IP behind the Amplify /api proxy -------------------------------------------
+# Inlined from lambda_utils/client_ip.py (only handler.py is packaged, so it cannot be imported).
+# Requests through wecare.digital/api arrive from a few AWS proxy peers, so sourceIp alone puts
+# every visitor in one bucket. TRAVEL_TRUSTED_PROXY_CIDRS lists those peers; only for a listed
+# peer is X-Forwarded-For read, and only its right-most untrusted entry: the entries to the left
+# are written by the client. Unknown peer: the peer itself, as before. (Replaces the
+# hop-count TRAVEL_TRUST_FORWARDED_FOR switch, which trusted any caller's right-most entry.)
+_trusted_cache: Dict[str, Tuple[Any, ...]] = {}
+# Heuristic for the unknown-peer warning only (never used to trust anything): the leading
+# octets AWS public ranges commonly start with.
+_AWS_FIRST_OCTETS = {3, 13, 15, 16, 18, 23, 34, 35, 44, 50, 52, 54, 98, 99}
+def _trusted_proxies() -> Tuple[Any, ...]:
+    """Exact /32 (IPv4) and /128 (IPv6) entries. Anything wider is refused, never widened."""
+    raw = os.environ.get("TRAVEL_TRUSTED_PROXY_CIDRS", "")
+    if raw not in _trusted_cache:
+        nets: List[Any] = []
+        refused = 0
+        for part in re.split(r"[\s,]+", raw.strip()):
+            if not part:
+                continue
+            try:
+                net = ipaddress.ip_network(part, strict=True)
+            except ValueError:
+                refused += 1
+                continue
+            if net.prefixlen != net.max_prefixlen:  # also covers anything wider than /24 or /48
+                refused += 1
+                continue
+            nets.append(net)
+        if refused:
+            logger.warning('{"event":"travel_trusted_proxy_refused","count":%d}', refused)
+        _trusted_cache[raw] = tuple(nets)
+    return _trusted_cache[raw]
+def _parse_ip(value: Any) -> Optional[Any]:
+    text = str(value or "").strip()
+    if not text or len(text) > 64:
+        return None
+    port = ""
+    if text.startswith("["):
+        host, sep, rest = text[1:].partition("]")
+        if not sep or (rest and not rest.startswith(":")):
+            return None
+        port = rest[1:] if rest else ""
+        if rest and not port:
+            return None
+    elif text.count(":") == 1:
+        host, port = text.split(":")
+        if not port:
+            return None
+    else:
+        host = text
+    if port and not (len(port) <= 5 and port.isdigit()):
+        return None
     try:
-        return str(ipaddress.ip_address(value.strip()))
+        address = ipaddress.ip_address(host)
     except ValueError:
-        return ""
-
-
-def _source_ip(event: Dict[str, Any]) -> str:
-    """The client address used for every per-IP counter.
-
-    Default: API Gateway's requestContext.http.sourceIp (the TCP peer). That is correct when
-    API Gateway is called directly. If requests reach it through CloudFront/Amplify (wecare.digital/api
-    is believed to, UNVERIFIED), the peer is a CloudFront edge and every visitor would share a bucket.
-
-    TRAVEL_TRUST_FORWARDED_FOR=true switches to X-Forwarded-For. Each trusted proxy APPENDS the address
-    it received the request from, so the left side of the header is client-controlled and spoofable;
-    only entries added by our own proxies can be trusted. TRAVEL_TRUSTED_PROXY_HOPS (default 1) is the
-    number of trusted proxies that append to the header (CloudFront alone = 1). The client is the
-    hops-th entry from the RIGHT. A missing, too-short or non-IP header falls back to sourceIp, never
-    to a client-supplied value. Do not enable this unless API Gateway is reachable ONLY through the
-    trusted proxy; otherwise a caller who hits it directly can set the header and pick its own bucket.
-    """
+        return None
+    if address.version == 6 and address.ipv4_mapped:
+        return address.ipv4_mapped
+    return address
+def _is_trusted(address: Any, networks: Tuple[Any, ...]) -> bool:
+    return any(address.version == net.version and address in net for net in networks)
+def _forwarded_for(event: Dict[str, Any]) -> List[str]:
+    values = [str(v) for k, v in (event.get("headers") or {}).items()
+              if str(k).lower() == "x-forwarded-for" and v is not None]
+    return [entry.strip() for value in values for entry in value.split(",")]
+def _peer_ip(event: Dict[str, Any]) -> str:
     http = (event.get("requestContext") or {}).get("http") or {}
-    peer = str(http.get("sourceIp") or "unknown")[:64]
-    if not _trust_forwarded():
+    return str(http.get("sourceIp") or "").strip()[:64]
+def _looks_like_aws(address: Any) -> bool:
+    return address.version == 4 and int(str(address).split(".")[0]) in _AWS_FIRST_OCTETS
+def _client_ip(event: Dict[str, Any]) -> str:
+    peer = _peer_ip(event)
+    address = _parse_ip(peer)
+    if address is None:
+        return peer or "unknown"
+    networks = _trusted_proxies()
+    forwarded = _forwarded_for(event)
+    if not _is_trusted(address, networks):
+        if forwarded and _looks_like_aws(address):
+            # The peer is logged so the trusted list can be extended; X-Forwarded-For never is.
+            logger.warning('{"event":"travel_unknown_proxy_peer","peer":"%s"}', address)
         return peer
-    try:
-        hops = int(os.environ.get("TRAVEL_TRUSTED_PROXY_HOPS", "1"))
-    except (TypeError, ValueError):
-        hops = 1
-    hops = hops if hops > 0 else 1
-    headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
-    parts = [p for p in str(headers.get("x-forwarded-for") or "").split(",") if p.strip()]
-    if len(parts) < hops:
-        return peer
-    return _valid_ip(parts[-hops]) or peer
-
-
+    for entry in reversed(forwarded):
+        hop = _parse_ip(entry)
+        if hop is None:
+            return peer
+        if not _is_trusted(hop, networks):
+            return str(hop)
+    return peer
+def _ip_bucket(raw_ip: str) -> str:
+    """IPv4 per address, IPv6 per /64 (privacy extensions rotate addresses inside a /64)."""
+    address = _parse_ip(raw_ip)
+    if address is None:
+        return "unknown"
+    if address.version == 6:
+        return str(ipaddress.ip_network(f"{address}/64", strict=False).network_address) + "/64"
+    return str(address)
+def _source_ip(event: Dict[str, Any]) -> str:
+    return _ip_bucket(_client_ip(event))
 def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
     global _ddb_client
     if _ddb_client is None:
@@ -436,10 +495,13 @@ def _enforce_ip_rate_limit(event: Dict[str, Any]) -> None:
     """
     if not _cap_enforced():
         return
-    limit = _cap("TRAVEL_IP_PER_MINUTE", 20)
+    limit = _cap("TRAVEL_IP_PER_MINUTE", 10)
     now = int(time.time())
+    # Key is hashed so the table holds no addresses; the window index is part of the key and
+    # the row expires on its own, so only UpdateItem is needed (pattern of otp_throttle.py).
+    digest = hashlib.sha256(_source_ip(event).encode("utf-8")).hexdigest()[:32]
     try:
-        count = _bump(f"travel-flights:ipmin:{_source_ip(event)}:{now // 60}", now, 600)
+        count = _bump(f"travel-flights:ipmin:{digest}:{now // 60}", now, 600)
     except Exception as exc:  # noqa: BLE001
         logger.error('{"event":"travel_flights_rate_unavailable","error_type":"%s"}', type(exc).__name__)
         raise SpendCapUnavailable() from None
