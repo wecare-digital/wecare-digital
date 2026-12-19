@@ -89,8 +89,8 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <Link prefetch={false} href="/ws/operations/vault" className="ws-settings-card">Vault</Link>
             <Link prefetch={false} href="/ws/operations/service" className="ws-settings-card">Service records</Link>
             <Link prefetch={false} href="/ws/operations/task" className="ws-settings-card">Tasks</Link>
-            <Link prefetch={false} href="/ws/operations/content" className="ws-settings-card">Publishing</Link>
-            <Link prefetch={false} href="/ws/operations/automation" className="ws-settings-card">Automation</Link>
+            {canViewPlatform && <Link prefetch={false} href="/ws/operations/content" className="ws-settings-card">Publishing</Link>}
+            {canViewPlatform && <Link prefetch={false} href="/ws/operations/automation" className="ws-settings-card">Automation</Link>}
             {canViewPlatform && <Link prefetch={false} href="/ws/operations/platform" className="ws-settings-card">Platform</Link>}
             <Link prefetch={false} href="/ws/operations/engage-inbox" className="ws-settings-card">Unified inbox</Link>
             <Link prefetch={false} href="/ws/operations/engage-channels" className="ws-settings-card">Channels</Link>

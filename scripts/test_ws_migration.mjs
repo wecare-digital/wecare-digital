@@ -69,8 +69,10 @@ test('retired URLs have no source page and every capability has a WS destination
 
 test('full panels preserve Admin gates and the retired namespace cannot open the native app', () => {
   const read = path => readFileSync(path, 'utf8');
-  const platform = read('src/pages/ws/operations/platform.tsx');
-  assert.ok(platform.includes('canAccessWsPlatform(role, loading) ? <Panel'));
+  for (const name of ['platform', 'automation', 'content']) {
+    const page = read('src/pages/ws/operations/' + name + '.tsx');
+    assert.ok(page.includes('canAccessWsPlatform(role, loading) ? <Panel'), name);
+  }
   const payment = read('src/panels/workspace/payments/index.tsx');
   assert.ok(payment.includes("showGst ? 'gst' : legacy === 'timing' ? 'timing'"));
   assert.ok(payment.includes('if (!canAccessWsCollectView(role, loading, view))'));
