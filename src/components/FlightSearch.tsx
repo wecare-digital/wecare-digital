@@ -239,7 +239,7 @@ export default function FlightSearch() {
   return (
     <section className="flight-search" aria-labelledby="flight-search-title" data-wcs="components-flightsearch">
       <h2 id="flight-search-title">Search flights</h2>
-      <form onSubmit={ submit } noValidate>
+      <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
         <fieldset className="flight-trips">
           <legend className="flight-sr">Trip type</legend>
           { TRIPS.map( t => <label key={ t.key } className="flight-trip"><Radio name="flight-trip" value={ t.key } checked={ trip === t.key } onChange={ () => chooseTrip( t.key ) } /> { t.label }</label> ) }
