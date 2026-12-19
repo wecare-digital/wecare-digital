@@ -6,13 +6,21 @@ const read = path => readFileSync(path, 'utf8');
 const page = read('src/components/workspace/platform/DesignReference.tsx');
 const gallery = read('src/components/workspace/platform/PublicDesignReference.tsx');
 const workspace = read('src/pages/workspace/platform/index.tsx');
+const ws = read('src/pages/ws/design-reference.tsx');
+const wsSettings = read('src/pages/ws/settings/index.tsx');
 const theme = read('src/styles/public-button-theme.css');
 const mic = read('src/components/VoiceSearchMic.tsx');
 const search = read('src/components/PublicSearchControls.tsx');
 const dropdown = read('src/components/PublicSearchDropdown.tsx');
 const browser = read('scripts/verify_public_design_reference.mjs');
 const assertions = [
-  [workspace, "import( '../../../components/workspace/platform/DesignReference' )"],
+  [ws, "import('../../components/workspace/platform/DesignReference')"],
+  [ws, '<DesignReference embedded />'],
+  [ws, "role === 'Admin' || role === 'Operator' || role === 'Viewer'"],
+  [ws, '<SEO title="Design Reference" description="WECARE.DIGITAL staff design reference." noindex />'],
+  [wsSettings, 'href="/ws/design-reference"'],
+  [workspace, '<DesignReferenceHandoff />'],
+  [workspace, "const destination = '/ws/design-reference'"],
   [page, "<PublicDesignReference />"],
   // One master reference: five reference specimens, public specimens and the Workspace catalog on one page.
   [page, "<ReferenceSpecimens />"],

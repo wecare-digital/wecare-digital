@@ -12,7 +12,8 @@
  * The tab bodies live in src/components/workspace/platform/**. Navigation and search deep-link
  * this hub with ?view=; PageShell opens the matching tool without creating more route files.
  */
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import SEO from '../../../components/SEO';
@@ -30,7 +31,18 @@ const LambdaFunctionsPage = lazyTab( () => import( '../../../components/workspac
 const CodeRepoPage = lazyTab( () => import( '../../../components/workspace/platform/CodeRepo' ) );
 const WaGraphToolsPage = lazyTab( () => import( '../../../components/workspace/platform/WaGraphTools' ) );
 const CorsSettingsPage = lazyTab( () => import( '../../../components/workspace/platform/CorsSettings' ) );
-const DesignReferencePage = lazyTab( () => import( '../../../components/workspace/platform/DesignReference' ) );
+// Existing bookmarked platform tab now hands off to the canonical staff WS page.
+function DesignReferenceHandoff() {
+    const router = useRouter();
+    useEffect(() => {
+        if (!router.isReady) return;
+        const hash = window.location.hash;
+        const anchors = ['#master-design-audit', '#master-reference-specimens', '#master-public-components', '#master-workspace-catalog'];
+        const destination = '/ws/design-reference' + (anchors.includes(hash) ? hash : '');
+        void router.replace(destination);
+    }, [router]);
+    return <Link href="/ws/design-reference">Open Design Reference in WS</Link>;
+}
 
 interface PageProps { signOut?: () => void; user?: any; embedded?: boolean; }
 
@@ -67,7 +79,7 @@ const PlatformHub: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
                     { activeTab === 'code-repo' && <CodeRepoPage signOut={ signOut } user={ user } embedded /> }
                     { activeTab === 'wa-graph-tools' && <WaGraphToolsPage signOut={ signOut } user={ user } embedded /> }
                     { activeTab === 'cors-settings' && <CorsSettingsPage signOut={ signOut } user={ user } embedded /> }
-                    { activeTab === 'design-reference' && <DesignReferencePage signOut={ signOut } user={ user } embedded /> }
+                    { activeTab === 'design-reference' && <DesignReferenceHandoff /> }
                 </Suspense>
             ) }
         </PageShell>

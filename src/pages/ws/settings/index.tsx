@@ -15,6 +15,8 @@
  * see components/ws/settings/FreshStartPanel.tsx and operations/system-cleanup mode=fresh-start.
  */
 import React from 'react';
+import Link from 'next/link';
+import { useUserRole } from '../../../hooks/useUserRole';
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
 import PushOptIn from '../../../components/PushOptIn';
@@ -30,6 +32,8 @@ interface PageProps { signOut?: () => void; user?: any; }
 
 const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
   const loginId = user?.signInDetails?.loginId || user?.email || '';
+  const { role, loading } = useUserRole();
+  const canViewDesign = !loading && (role === 'Admin' || role === 'Operator' || role === 'Viewer');
 
   return (
     <>
@@ -45,6 +49,8 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <span className="ws-settings-label">Signed in as</span>
             <span className="ws-settings-id">{ loginId || 'Account' }</span>
           </div>
+
+          {canViewDesign && <Link href="/ws/design-reference" className="ws-settings-card">Design Reference</Link>}
 
           {/* Self-contained: renders nothing on web/unsupported, so no empty section appears. */}
           <div className="ws-settings-push">
