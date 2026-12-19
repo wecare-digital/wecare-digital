@@ -10,8 +10,8 @@ name: Auto-merge
 # - A sweep every 15 minutes merges anything a completed CI run missed.
 # - Every push to wecare.digital (and each sweep) updates open PR branches that are behind it,
 #   so CI re-tests them on the new base and they merge without a person.
-# - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, 20 per
-#   run), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
+# - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, up to the 100 open
+#   PRs listed), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
 #   file read/write tools only, no shell, no PAT) resolves the conflict markers on its own runner; only the
 #   resolved files cross to the push job, as data checked by the base-branch guard.
 #   Deterministic guards (scripts/auto_merge_repair.py, taken from the base branch) allow at most three
@@ -148,11 +148,11 @@ jobs:
           git show "$base:scripts/auto_merge_repair.py" > "$RUNNER_TEMP/guard.py"
           gh pr list --repo "$REPO" --base wecare.digital --state open --limit 100 \
             --json number,headRefName,headRefOid,mergeStateStatus,isCrossRepository,labels > "$RUNNER_TEMP/prs.json"
-          # Oldest first, at most 20 per run. Every candidate is planned, so an escalated or exhausted PR
-          # never blocks the ones behind it.
+          # Oldest first. Every candidate is planned (no per-run cap: escalated PRs stay conflicted, so a cap
+          # would let enough of them starve every eligible PR behind them).
           jq -c '[.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY"
                  and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
-                 and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | sort_by(.number) | .[:20] | .[]' \
+                 and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | sort_by(.number) | .[]' \
             "$RUNNER_TEMP/prs.json" > "$RUNNER_TEMP/candidates.jsonl"
           echo "number=" >> "$GITHUB_OUTPUT"
           while IFS= read -r pr; do
@@ -175,7 +175,9 @@ jobs:
               repair)
                 attempt=$(( $(jq -r .attempts "$RUNNER_TEMP/plan.json") + 1 ))
                 # The marker is the durable attempt record. If it cannot be written, do not run the agent.
-                gh pr comment "$number" --repo "$REPO" --body "Auto-merge: attempting agent conflict repair, attempt $attempt of 3. <!-- auto-repair:$fp attempt=$attempt-->"
+                # If it cannot be written (locked PR, API error), skip this PR so it cannot block the ones behind it.
+                gh pr comment "$number" --repo "$REPO" --body "Auto-merge: attempting agent conflict repair, attempt $attempt of 3. <!-- auto-repair:$fp attempt=$attempt-->" \
+                  || { echo "::warning::#$number: attempt marker not written; skipped, next PR tried"; continue; }
                 { echo "number=$number"; echo "branch=$branch"; echo "head=$head"; echo "base=$base"; echo "action=repair";
                   echo "files=$(jq -c .files "$RUNNER_TEMP/plan.json")"; } >> "$GITHUB_OUTPUT"
                 break ;;
@@ -288,7 +290,7 @@ jobs:
           git show "$BASE:scripts/auto_merge_repair.py" > "$RUNNER_TEMP/guard.py"
           printf '%s' "$FILES" > "$RUNNER_TEMP/files.json"
           git merge --no-commit --no-ff "$BASE" || true
-          test "$(git diff --name-only --diff-filter=U | sort)" = "$(jq -r '.[]' "$RUNNER_TEMP/files.json" | sort)"
+          test "$(git -c core.quotepath=false diff --name-only --diff-filter=U | sort)" = "$(jq -r '.[]' "$RUNNER_TEMP/files.json" | sort)"
           python3 "$RUNNER_TEMP/guard.py" stage --files-json "$RUNNER_TEMP/files.json" --src "$RUNNER_TEMP/resolved"
           python3 "$RUNNER_TEMP/guard.py" verify --files-json "$RUNNER_TEMP/files.json"
           jq -r '.[]' "$RUNNER_TEMP/files.json" | xargs -d '\n' git add --
