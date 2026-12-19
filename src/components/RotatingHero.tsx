@@ -92,6 +92,8 @@ interface RotatingHeroProps {
   visual?: React.ReactNode;
   /** Optional route-specific surface immediately after the hero block and before normal page content. */
   afterHero?: React.ReactNode;
+  /** Opt-in: render afterHero in a full-measure wrapper (page gutter, up to --public-content-max) instead of bare. */
+  wideAfterHero?: boolean;
   /** Extra content below the hero, inside the page measure. */
   children?: React.ReactNode;
   /**
@@ -135,7 +137,7 @@ interface RotatingHeroProps {
   enlargedMobileType?: boolean;
 }
 
-const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
+const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorativeRotation = false, headingInContent = false, words, pillKey, sub, ariaLabel, visual, afterHero, wideAfterHero = false, children, subordinate = false, insideMain = false, mobileFoundation = true, compact = false, homeRhythm = true, enlargedMobileType = true } ) => {
   // The shared finite entrance is driven by CSS from first paint, never by
   // hydration state. RotatingPill owns the ongoing user-pausable word clock.
   // The landmark and the heading level move together: a subordinate hero is a section of
@@ -189,7 +191,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorat
           { visual }
         </div>
 
-        { afterHero }
+        { wideAfterHero && afterHero ? <div className="rh-after-wide">{ afterHero }</div> : afterHero }
         { children }
 
       </div>
@@ -213,6 +215,7 @@ const RotatingHero: React.FC<RotatingHeroProps> = ( { badgeLabel, frame, decorat
           color:var(--public-text);
         }
         .rh-shell.is-inside-main{min-height:0}
+        .rh-after-wide{width:100%;max-width:var(--public-content-max);min-width:0;box-sizing:border-box}
         .rh-shell.is-compact{min-height:0}
         .rh-shell.is-compact:not(.uses-home-rhythm) .rh-layout{padding-bottom:32px}
         .rh-layout{

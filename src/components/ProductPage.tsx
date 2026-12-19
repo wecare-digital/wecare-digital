@@ -69,6 +69,10 @@ interface ProductPageProps {
   afterHero?: React.ReactNode;
   /** Route-specific opt-out for the standard explainer/CTA body when the after-hero surface is the product experience. */
   suppressProductDetails?: boolean;
+  /** Opt-in: skip only the explainer (h2, lead, points, detail tools). Buy box, SKU and policy still render. */
+  hideExplainer?: boolean;
+  /** Opt-in: render afterHero full width (page gutter, up to --public-content-max) instead of bare. */
+  wideAfterHero?: boolean;
   /**
    * Route-level opt-in to the Home-aligned public mobile hero foundation. Keep this explicit:
    * migrating one bespoke ProductPage experience must not silently restyle every sibling route.
@@ -91,6 +95,8 @@ const ProductPage: React.FC<ProductPageProps> = ( {
   belowCta,
   afterHero,
   suppressProductDetails = false,
+  hideExplainer = false,
+  wideAfterHero = false,
   mobileFoundation = true,
 } ) => {
   const hasAside = Array.isArray( blogCards ) && blogCards.length > 0;
@@ -107,6 +113,7 @@ const ProductPage: React.FC<ProductPageProps> = ( {
       words={ product.words }
       sub={ product.sub }
       afterHero={ afterHero }
+      wideAfterHero={ wideAfterHero }
       mobileFoundation={ mobileFoundation }
     >
       <div className={ hasAside ? 'pdp-wrap has-aside' : 'pdp-wrap' }>
@@ -115,6 +122,8 @@ const ProductPage: React.FC<ProductPageProps> = ( {
         crumbs={ crumbs?.map( ( { label, href } ) => ( { name: label, href } ) ) }>
       { !suppressProductDetails && (
       <section className={ mobileFoundation ? 'pdp uses-mobile-foundation' : 'pdp' } aria-label={ `About ${product.name}` }>
+        { !hideExplainer && (
+        <>
         <h2 className="pdp-h2">{ product.sectionHeading }</h2>
         {/* The lead may hold more than one paragraph, split on a blank line (\n\n) in the source,
             the same way the boundary note does - so an opener line can sit above the main
@@ -172,6 +181,8 @@ const ProductPage: React.FC<ProductPageProps> = ( {
           </section>
         ) }
 
+        </>
+        ) }
         {/* Non-commerce routes keep their route-specific conversation CTA. Commerce routes pass
             belowCta, which suppresses this row entirely so the route has only one Checkout action.
             A second non-commerce CTA remains supported for the few routes that explicitly define it. */}
