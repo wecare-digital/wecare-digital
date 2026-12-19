@@ -28,7 +28,7 @@ assert.ok(/def _legal_acceptance/.test(profile) && /customer_id=identity_session
 assert.ok(!/body\.get\("customerId"\)/.test(profile), 'No identity read from the body');
 
 const cart = read('src/components/cart/CartPage.tsx');
-assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, 'const recorded = await recordLegalAcceptance( session.accessToken );'), 'Cart records acceptance through the shared action on refusal');
+assert.ok(has(cart, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(cart, "const recorded = await recordLegalAcceptance( session.accessToken, 'pay-click' );"), 'Cart records acceptance through the shared action on refusal');
 assert.ok(has(cart, "if ( recorded.kind === 'ok' && recorded.accepted )\n          outcome = await postPrepare( session, lineItems, expectedTotalPaise, quoteFor );"), 'Cart re-posts prepare once only after a recorded acceptance');
 assert.ok(has(cart, 'By paying, you agree to the <a href={ LEGAL_DOCUMENTS.terms.href }>') && has(cart, '<a href={ LEGAL_DOCUMENTS.privacy.href }>'), 'Checkout states Terms and Privacy beside the pay action');
 // Every other gated payment entry (Drop Docs, paid request services) states the same line and
@@ -42,21 +42,30 @@ assert.ok(has(dropDocs, '<CheckoutLegalLine') && has(requestForm, '<CheckoutLega
 for (const [name, source] of [['Drop Docs', dropDocs], ['Paid requests', requestJourney]])
   assert.ok(has(source, "'LEGAL_ACCEPTANCE_REQUIRED'") && has(source, 'recordLegalAcceptance('), name + ' records acceptance only after the server refusal');
 assert.doesNotMatch(dropDocs + requestJourney, /readLegalAcceptance|recordLegalAcceptance\( [a-zA-Z.]+ \);\s*\n\s*useEffect/, 'No acceptance is recorded on load');
-const acceptance = read('src/components/LegalAcceptanceStep.tsx');
-assert.doesNotMatch(acceptance, /PrivacyNotice|data-legal-privacy-notice/, 'Do not render a standalone privacy notice');
-assert.ok(has(acceptance, 'LEGAL_DOCUMENTS.terms.href') && has(acceptance, 'LEGAL_DOCUMENTS.privacy.href'), 'Retain both document links in the actual acceptance step');
-assert.doesNotMatch(acceptance, /Agreeing to the Terms is your consent to the contract/, 'No duplicate legal explanation');
+// There is no standalone Terms step: acceptance is recorded only by the pay click, after the
+// server's refusal, on every paid journey. The unreachable LegalAcceptanceStep is gone.
+assert.ok(!fs.existsSync('src/components/LegalAcceptanceStep.tsx'), 'Standalone LegalAcceptanceStep is removed');
+const nonpayment = read('src/components/orders/WebsiteNonpaymentJourney.tsx');
+assert.doesNotMatch(nonpayment, /LegalAcceptanceStep|'legal'|LEGAL_ACCEPTANCE_REQUIRED/, 'Non-payment journeys have no legal phase');
+const application = read('src/components/orders/RequestApplication.tsx');
+assert.ok(has(requestForm, '<CheckoutLegalLine') && has(application, '<CheckoutLegalLine'), 'Paid requests and Request application show the line beside pay');
+assert.ok(has(cart, 'By paying, you agree to the'), 'Cart states the line beside Checkout');
+const payJourneys = [['Cart', cart, /recordLegalAcceptance\( session\.accessToken, 'pay-click' \)/], ['Drop Docs', dropDocs, /recordLegalAcceptance\( token, 'pay-click' \)/],
+  ['Paid requests', requestJourney, /recordLegalAcceptance\( accessToken, 'pay-click' \)/], ['Request application', application, /recordLegalAcceptance\(token, 'pay-click'\)/]];
+for (const [name, source, call] of payJourneys) {
+  assert.ok(has(source, 'LEGAL_ACCEPTANCE_REQUIRED'), name + ' handles the legal refusal');
+  assert.equal((source.match(/recordLegalAcceptance\(/g) || []).length, 1, name + ' has exactly one record call site (no loop)');
+  assert.match(source, call, name + ' records with acceptanceMethod pay-click');
+}
+assert.match(application, /recordLegalAcceptance\(token, 'pay-click'\);[\s\S]*?recorded\.kind === 'ok' && recorded\.accepted\) result = await send\(\);[\s\S]*?Nothing was charged/, 'Request application re-posts once after a recorded acceptance and otherwise says nothing was charged');
+assert.doesNotMatch(application, /while \(|for \(.*recordLegalAcceptance/, 'Request application never loops the record call');
+assert.match(read('src/lib/legalAcceptance.ts'), /SEND_ACCEPTANCE_METHOD = (false|true);/, 'acceptanceMethod is behind one flippable constant');
+// Nothing preselects consent.
+for (const file of ['src/components/cart/CheckoutLegalLine.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/DropDocsUploadJourney.tsx', 'src/components/orders/SubmitRequestJourney.tsx', 'src/components/orders/SubmitRequestForm.tsx', 'src/components/orders/RequestApplication.tsx'])
+  assert.doesNotMatch(read(file), /defaultChecked|checked=\{ ?true ?\}|termsAccepted|privacyAcknowledged/, file + ': no preselected legal consent');
 assert.doesNotMatch(read('src/pages/contact.tsx'), /For questions, changes, documents, and follow-ups\./, 'No unsolicited Contact subtitle');
-assert.match(acceptance, /const checked = termsAccepted && privacyAcknowledged;/, 'Separate Terms agreement and Privacy acknowledgement must both be selected');
-assert.match(acceptance, /if \( !checked \|\| busy \|\| stale \) return;/, 'Acceptance request must follow both current-version confirmations');
-assert.match(acceptance, /result.kind === 'stale'[\s\S]*?setTermsAccepted\( false \); setPrivacyAcknowledged\( false \);[\s\S]*?setStale\( true \)/, 'Stale document versions clear both confirmations');
-assert.match(acceptance, /onClick=\{ stale \? \(\) => window.location.reload\(\) : submit \}/, 'Stale acceptance can only refresh after an explicit action');
 assert.ok(has(cart, "else if ( recorded.kind === 'profile-required' ) outcome = { kind: 'PROFILE_REQUIRED' };"), 'Profile refusal returns to the existing owned profile editor');
-assert.match(acceptance, /I agree to the </, 'Terms agreement is explicit');
-assert.match(acceptance, /I acknowledge the </, 'Privacy acknowledgement is distinct from consent');
-assert.doesNotMatch(acceptance, /not consent to optional|PrivacyNotice|CHECKOUT_LEGAL_STEPS/, 'No added legal explanatory wording');
-assert.doesNotMatch(acceptance, /Review Terms and Privacy|then confirm to continue|I agree to the Terms\.|I acknowledge the Privacy Policy\./, 'No removed acceptance wording returns');
-for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx', 'src/components/orders/WebsiteNonpaymentJourney.tsx']) {
+for (const surface of ['src/pages/auth.tsx', 'src/components/public/AuthCustomerProfileReview.tsx', 'src/components/public/AppointmentPlanner.tsx', 'src/components/cart/CartPage.tsx']) {
   assert.doesNotMatch(read(surface), /PrivacyNotice|data-legal-privacy-notice|We use these details/, 'No added privacy-notice paragraph: ' + surface);
 }
 // OpenAI Pixel re-enabled on owner decision (overrides #3443). It must stay on tracked routes only,

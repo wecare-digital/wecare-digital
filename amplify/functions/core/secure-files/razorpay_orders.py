@@ -93,6 +93,13 @@ def _credentials() -> Dict[str, str]:
 
 def order_is_paid(order_id: str) -> tuple[bool, str, int]:
     """Ask Razorpay directly whether an order has a captured payment.
+    NOT merged with `lambda_utils.integrations.razorpay_verify.order_is_paid` (audited
+    2026-12): the two are deliberately different. This one returns a 3-tuple (no currency),
+    judges `captured` through `payment_status.canonical` (the verify copy compares the literal
+    string), raises RuntimeError with a status-only message that `secure-files/handler.py`
+    logs by exception class, and reads the secret with its own `boto3` cache, so secure-files
+    does not import the razorpay_verify chain (secrets_access, logging) at all. Merging would
+    change the grant decision's status matching and its failure surface.
 
     Returns ``(paid, payment_id, amount_paise)``.
 

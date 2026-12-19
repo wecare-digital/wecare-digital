@@ -256,6 +256,10 @@ def transition(attempt: Dict[str, Any], to_state: str, *,
 # ── the customer-facing views (section 51) ─────────────────────────────────────
 
 FAILED_LABEL = "Payment failed \u2014 no order created"
+#: PAYMENT_CANCELLED is retryable (a new attempt may be created) but payment_state shows it as
+#: CANCELLED, so its label must not say "failed". canRetry stays True: the status page returns
+#: the customer to pay (no resume of the old order), the same as RETRY_ALLOWED without resume.
+CANCELLED_LABEL = "Payment cancelled \u2014 no order created"
 
 
 def _whole(value: Any) -> Any:
@@ -292,7 +296,9 @@ def payment_history_entry(attempt: Dict[str, Any], *,
         "createdAt": _whole(attempt.get("createdAt")),
         "retryOf": attempt.get("retryOf"),
         "orderNumber": order_number if (settled and order_number) else None,
-        "label": None if settled else FAILED_LABEL if state in RETRYABLE_STATES else None,
+        "label": (None if settled
+                  else CANCELLED_LABEL if state == PAYMENT_CANCELLED
+                  else FAILED_LABEL if state in RETRYABLE_STATES else None),
         "canRetry": may_retry(attempt),
     }
     if not settled:
@@ -330,6 +336,7 @@ __all__ = [
     "ALL_STATES",
     "RANK_ATTRIBUTE",
     "FAILED_LABEL",
+    "CANCELLED_LABEL",
     "IllegalTransition",
     "rank",
     "condition_expression",

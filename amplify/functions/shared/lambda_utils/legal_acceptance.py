@@ -41,6 +41,9 @@ CONFIRMATIONS_FIELD = "confirmations"
 CONFIRMATION_KEYS = ("termsAgreed", "privacyAcknowledged")
 
 SOURCE_CHECKOUT = "website_checkout"
+#: Optional request field saying how the customer accepted. Absent means a legacy client.
+ACCEPTANCE_METHOD_FIELD = "acceptanceMethod"
+ACCEPTANCE_METHODS = frozenset({"pay-click", "checkbox"})
 
 
 class StaleOrInvalidVersion(ValueError):
@@ -70,6 +73,13 @@ def validate_confirmations(confirmations: Any) -> None:
         raise StaleOrInvalidVersion("CONFIRMATIONS_INVALID")
 
 
+def validate_acceptance_method(method: Any) -> Optional[str]:
+    """Absent (None) is legacy. Otherwise it must be exactly one allowlisted string."""
+    if method is None:
+        return None
+    if not isinstance(method, str) or method not in ACCEPTANCE_METHODS:
+        raise StaleOrInvalidVersion("ACCEPTANCE_METHOD_INVALID")
+    return method
 def epoch_seconds(value: Any) -> Optional[int]:
     """A positive whole-second timestamp as `int`, or None.
 
@@ -112,17 +122,25 @@ def is_current(row: Optional[Mapping[str, Any]]) -> bool:
     return True
 
 
-def build_record(*, customer_id: str, now: int, source: str = SOURCE_CHECKOUT) -> Dict[str, Any]:
-    """The stored acceptance: document id, version, timestamp and verified customer identity."""
+def build_record(*, customer_id: str, now: int, source: str = SOURCE_CHECKOUT,
+                 acceptance_method: Optional[str] = None) -> Dict[str, Any]:
+    """The stored acceptance: document id, version, timestamp and verified customer identity.
+    `acceptanceMethod` is stored only when supplied, so legacy records keep their exact shape.
+    Superseded records move whole into the history list, which carries the method with them.
+    """
     if not customer_id:
         raise ValueError("CUSTOMER_REQUIRED")
-    return {
+    validate_acceptance_method(acceptance_method)
+    record = {
         "customerId": customer_id,
         "source": source,
         "acceptedAt": int(now),
         "documents": {doc_id: {"version": version, "acceptedAt": int(now), "basis": BASIS[doc_id]}
                       for doc_id, version in LEGAL_DOCUMENTS.items()},
     }
+    if acceptance_method is not None:
+        record[ACCEPTANCE_METHOD_FIELD] = acceptance_method
+    return record
 
 
 def status_payload(row: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
