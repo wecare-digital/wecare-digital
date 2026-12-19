@@ -44,6 +44,7 @@ from lambda_utils import shared_tables  # one name per shared store (contacts, o
 from lambda_utils.identity import subscriber_id
 from lambda_utils.identity import consent as consent_evidence  # marketing consent ledger
 from lambda_utils import flight_search_response
+from lambda_utils.appsecret import build_appsecret_proof
 from lambda_utils import customer_ideas, request_amendment_response, submit_request_response, track_shipping_response, pickup_request_response, referral_response
 from lambda_utils.canonical_flows import published_flow_by_id  # one source of truth for WABA 1 flow ids
 from lambda_utils import media_paths  # one bucket, two roots: o/ public, secure/ gated
@@ -1356,7 +1357,7 @@ def _flight_session_reply(message, form, invalid=False):
         secret = _direct_api_token_cache.get('app_secret')
         if not token or not secret:
             raise RuntimeError('Missing Direct API configuration')
-        proof = hmac.new(secret.encode(), token.encode(), hashlib.sha256).hexdigest()
+        proof = build_appsecret_proof(token, secret)
         url = f"https://graph.facebook.com/{META_API_VERSION}/{PHONE1_META_ID}/messages?appsecret_proof={proof}"
         payload = {'messaging_product': 'whatsapp', 'to': sender, **reply}
         req = urllib.request.Request(url, data=json.dumps(payload).encode(),
