@@ -186,7 +186,7 @@ const MyAccountPage: React.FC<PageProps> = ( { signOut, user, embedded = false }
                             { adding ? 'Creating link…' : 'Add funds' }
                         </Button>
                     </div>
-                    <p style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 8 } }>Secure payment via Razorpay. Your balance updates automatically after payment.</p>
+                    <p style={ { fontSize: 'var(--text-xs)', color: '#999', marginTop: 8 } }>Your balance updates automatically after payment.</p>
                     { analytics && (
                         <div style={ { marginTop: 14, paddingTop: 12, borderTop: '1px solid #f0f0f0' } }>
                             <div style={ { fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 6 } }>Usage (last 30 days)</div>
