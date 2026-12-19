@@ -219,3 +219,21 @@ Shared-primitive consolidation candidates (reported, not changed, because each t
 - Raw `<select>` that could use `src/components/ui/Select.tsx`: `orders/RequestApplication.tsx`, `lib/razorpayCustomCheckout.tsx`, `workspace/customers/ConsentPanel.tsx`, `workspace/pay/ItemPaymentProcess.tsx`, `workspace/pay/UnifiedPaymentWorkspace.tsx`, `workspace/service/RequestWorkspace.tsx`, `workspace/whatsapp/ctwa-ads.tsx`, `pages/workspace/engage/inbox/index.tsx`.
 - Raw checkboxes that could use `src/components/ui/Checkbox.tsx`: `WorkspaceShell.tsx`, `workspace/channels/Sms.tsx`, `ws/WsNotionTheme.tsx`.
 - `mattercount/FormFields.tsx` duplicates field and feedback styling that `ui/FieldFeedback.tsx` already provides.
+
+## 12. Reconciled baseline, 19 Dec 2026 ~06:00 UTC (supersedes the live values in sections 2 and 7)
+Read-only probes, account 775261844268, us-east-1. GitHub HEAD, deployed code and runtime behavior are recorded separately.
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| GitHub HEAD | VERIFIED_PASS | `0450d641c` (#3622, merged by the auto-merge workflow). 0 open PRs. One remote branch, `wecare.digital`. PR #3622 (repair planning without a cap) passed Public release regression checks and CodeQL before merge. It changes only `.github/workflows/auto-merge.yml`. |
+| Amplify | VERIFIED_PASS for #1666, UNVERIFIED for #1667 | #1666 SUCCEED on `54bbe16d2` (the #3621 merge), ended 05:03:57. #1667 on `0450d641c` was RUNNING at 06:02 (workflow-only change, no runtime effect expected). |
+| Lambda `wecare-checkout` | VERIFIED_PASS | alias `live` = v421. Package hash `xLilZm7twQLHBoMN0CmxUs6ORtPgd/RyUYAIQZKkFzQ=`. |
+| Lambda `wecare-commerce` | VERIFIED_PASS | alias `live` = v304. Same package hash as checkout, so the parity contract holds. |
+| Lambda `wecare-customer-profile` | VERIFIED_PASS | alias `live` = v126, hash `fsVes5LCQGVpXOL2qX1vWh5PKDwkLQxrR38+eW6ck8c=`, no routing split. Downloaded package contains `ACCEPTANCE_METHODS = {"pay-click","checkbox"}` and `validate_acceptance_method`. Order: backend #3619 merged 04:32:01, v126 modified 04:40:43, frontend #3621 merged 04:58:05, Amplify #1666 done 05:03:57. |
+| `WEBSITE_CUSTOM_CHECKOUT_ENABLED` | VERIFIED_PASS (off) | Not set on `live` of checkout, commerce or customer-profile, so every cart is Standard. No change made. |
+| API Gateway | VERIFIED_PASS | `wecare-digital-api` (zllr9lrg7j), stage `prod`, deployment `k31g1b`, throttle 100 rps / burst 200. All 61 distinct Lambda integrations target `:live` aliases. `wecare-customer-web-auth` (rcjr7v32bd), stage `$default`, throttle 10 / 20. No REST APIs. |
+| Public site | VERIFIED_PASS | `/` and `/checkout` return HTTP 200. No payment or browser journey was run. |
+| Local worktrees | VERIFIED_PASS | wt-audit, wt-checkout, wt-forms, wt-repair: no commits ahead of origin, clean trees, no stashes. The other agent's `guard/stale-revert-20261219` branch and an untracked `scripts/check_stale_revert.py` were left untouched. |
+| Kiro conflict repair, unit level | VERIFIED_PASS | `scripts/test_auto_merge_repair.py`: 18 passed (local Python 3.14). |
+| Kiro conflict repair, live agent | UNVERIFIED | Local `kiro-cli` 2.36.0 is not logged in. The workflow pins CLI 3.13.0 with the `KIRO_API_KEY` repo secret (present). No live conflict run is recorded. A live test needs a base commit and a conflicting PR on the protected repo, which auto-merge would then land in production. Needs owner go-ahead (A14). |
+| Still not run in this pass | UNVERIFIED | Full test suite, lint count against the cap of 224, browser viewport tests, native WebView tests, Cost Explorer comparison, backup and restore checks, repository file inventory, form audit. |
+| A14 | AWAITING AUTHORIZATION | Owner approval for a live Kiro repair test using a throwaway docs-only conflict that lands two small commits on `wecare.digital`. |
