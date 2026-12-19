@@ -10,8 +10,8 @@ name: Auto-merge
 # - A sweep every 15 minutes merges anything a completed CI run missed.
 # - Every push to wecare.digital (and each sweep) updates open PR branches that are behind it,
 #   so CI re-tests them on the new base and they merge without a person.
-# - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, up to the 100 open
-#   PRs listed), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
+# - PRs with real merge conflicts go to the repair job. It plans every conflicting PR (oldest first, up to 100 per
+#   run), so an escalated or exhausted PR never blocks the rest. An approved coding agent (Kiro CLI, headless,
 #   file read/write tools only, no shell, no PAT) resolves the conflict markers on its own runner; only the
 #   resolved files cross to the push job, as data checked by the base-branch guard.
 #   Deterministic guards (scripts/auto_merge_repair.py, taken from the base branch) allow at most three
@@ -148,8 +148,8 @@ jobs:
           git show "$base:scripts/auto_merge_repair.py" > "$RUNNER_TEMP/guard.py"
           gh pr list --repo "$REPO" --base wecare.digital --state open --limit 100 \
             --json number,headRefName,headRefOid,mergeStateStatus,isCrossRepository,labels > "$RUNNER_TEMP/prs.json"
-          # Oldest first. Every candidate is planned (no per-run cap: escalated PRs stay conflicted, so a cap
-          # would let enough of them starve every eligible PR behind them).
+          # Oldest first, all open candidates (the list is capped at 100). Every candidate is planned, so an escalated or exhausted PR
+          # never blocks the ones behind it.
           jq -c '[.[] | select((.isCrossRepository|not) and .mergeStateStatus == "DIRTY"
                  and ([.labels[].name | ascii_downcase] | index("do-not-merge") | not)
                  and (.headRefName | ascii_downcase | test("^qa([/_-]|$)") | not))] | sort_by(.number) | .[]' \
