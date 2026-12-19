@@ -36,6 +36,11 @@ const dayOf = ( iso?: string ) => {
   if ( !y || !m || !d ) return '';
   return new Date( Date.UTC( y, m - 1, d ) ).toLocaleDateString( 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' } );
 };
+/** "HH:MM" in the user's own timezone for a UTC ISO fetch time. Only the fetch time goes through Date; airport times never do. */
+const fetchedClock = ( iso?: string ) => {
+  const ms = Date.parse( iso || '' );
+  return Number.isNaN( ms ) ? '' : new Date( ms ).toLocaleTimeString( 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false } );
+};
 const minutes = ( hhmm?: string ) => { const [ h, m ] = ( hhmm || '' ).split( ':' ).map( Number ); return Number.isFinite( h ) && Number.isFinite( m ) ? h * 60 + m : 0; };
 const spell = ( hhmm?: string ) => { const t = minutes( hhmm ); return t ? `${ Math.floor( t / 60 ) }h ${ String( t % 60 ).padStart( 2, '0' ) }m` : ''; };
 const total = ( o: Offer ) => o.fare?.itinerary_price?.total_fare ?? Infinity;
@@ -237,7 +242,7 @@ export default function FlightSearch() {
         return fail( response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
       }
       const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
-      setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Flight search is unavailable. Try again.' );
@@ -334,7 +339,7 @@ export default function FlightSearch() {
           { offers.length
             ? <ul className="flight-results">{ offers.map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
-          <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.</p>
+          <p className="flight-fine">Fares are live from airlines and can change. Times are local to each airport. Booking happens on the airline&apos;s own site.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
         </div>
       </div> }
       <style jsx>{`

@@ -15,6 +15,8 @@ export interface Offer {
   fare?: { currency?: string; itinerary_price?: { total_fare?: number; tax?: number } };
 }
 export interface SearchReply {
+  /** UTC ISO time the prices were fetched from the airlines; on a cache hit, the original fetch. */
+  fetchedAt?: string;
   results: Offer[]; airlines: Record<string, string>; errors: Record<string, string>;
   /** Present once the Lambda caps the list: `shown` offers returned out of `total` found. */
   counts?: { shown: number; total: number };
