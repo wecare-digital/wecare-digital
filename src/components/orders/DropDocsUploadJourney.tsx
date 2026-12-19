@@ -379,7 +379,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
     <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order.' : retry ? RETRY_NOTICE : 'Please do not pay again.' }</p>
     { message && <p role="status">{ message }</p> }
-    <div className="osf-actions">
+    <div className={ retry ? 'osf-actions osf-actions--pair' : 'osf-actions' }>
       { retry ? <>
         <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Cancel</Button>
         <Button variant="primary" className="osf-action" aria-busy={ busy || undefined } disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>Pay { formatPaiseINR( payment!.amountPaise!, 'INR' ) }</Button>

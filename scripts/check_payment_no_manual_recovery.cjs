@@ -40,6 +40,17 @@ assert.doesNotMatch(status, /RotatingHero|PUBLIC_TASK_HERO_WORDS/, 'No hero on p
 assert.match(status, /variant="secondary" glyph=\{ false \} type="button" disabled=\{ busy \}/, 'Retry Cancel is a glyph-less secondary action');
 assert.match(status, /\.pay-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Retry actions are one two-column row');
 assert.doesNotMatch(status, /\.pay-actions\{grid-template-columns:minmax\(0,1fr\)\}/, 'Retry actions never stack');
+// The same rule in the request and Drop Docs journeys: a server-confirmed retry is a two-column
+// Cancel / Pay row; it must not fall back to the stacked single-column action grid.
+const srForm = read('src/components/orders/SubmitRequestForm.tsx');
+assert.match(srForm, /className=\{ !received && !starting && waiting && retry \? 'sr-actions sr-actions--pair' : 'sr-actions' \}/, 'Request retry uses the paired action row');
+assert.match(srForm, /\.sr-actions--pair\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, 'Request retry row is two columns');
+assert.match(read('src/components/orders/DropDocsUploadJourney.tsx'), /className=\{ retry \? 'osf-actions osf-actions--pair' : 'osf-actions' \}/, 'Drop Docs retry uses the paired action row');
+assert.match(read('src/components/orders/OrderServiceFrame.tsx'), /\.osf-frame \.osf-actions--pair\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/, 'Drop Docs retry row is two columns');
+// The cart's Cancel / Pay row is one grid at every width (no stacking breakpoint).
+const cart = read('src/components/cart/CartPage.tsx');
+assert.match(cart, /\.cart-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Cart Cancel/Pay is one two-column row');
+assert.doesNotMatch(cart, /\.cart-actions\{grid-template-columns:minmax\(0,1fr\)\}/, 'Cart Cancel/Pay never stacks');
 const hook = read('src/hooks/usePaymentVerification.ts') + read('src/lib/verificationSchedule.ts');
 for (const needle of ['inFlight', 'AbortController', 'Math.min( MAX_DELAY_MS', 'visibilitychange', "'online'", 'totalMs']) assert.ok(hook.includes(needle), `verification hook is bounded and single-flight: ${needle}`);
 assert.match(read('src/hooks/usePaymentVerification.ts'), /createVerificationLoop/, 'the hook delegates to the executable schedule (see check_verification_schedule.cjs)');

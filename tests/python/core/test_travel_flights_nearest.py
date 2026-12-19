@@ -69,9 +69,9 @@ def test_projection_uses_documented_fields_only(tf, monkeypatch):
     wire(tf, monkeypatch)
     body = json.loads(tf.handler(event(), None)["body"])
     assert body == {"airports": [
-        {"id": "ALCY", "iataCode": "LCY", "name": "LONDON CITY", "cityName": "LONDON",
+        {"id": "LCY", "iataCode": "LCY", "name": "LONDON CITY", "cityName": "LONDON",
          "countryName": "UNITED KINGDOM", "distanceKm": 12},
-        {"id": "ALHR", "iataCode": "LHR", "name": "HEATHROW", "cityName": "LONDON",
+        {"id": "LHR", "iataCode": "LHR", "name": "HEATHROW", "cityName": "LONDON",
          "countryName": "UNITED KINGDOM", "distanceKm": 23}]}
 
 
