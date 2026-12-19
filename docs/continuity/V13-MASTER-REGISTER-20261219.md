@@ -468,3 +468,13 @@ Read-only except this PR. Gates run on `22f2d561e` (macOS, Python venv from requ
 | Public design and browser QA | VERIFIED_PASS | `qa:public-design` pass; `verify_public_browser.mjs` 20/20 profiles on `/`, `/shop/`, `/checkout/`, `/orders/`, `/auth/` locally and live; layout overflow pass; axe 0 findings. |
 | Home CTA size assertion | OPEN (harness) | `audit_public_acceptance.mjs:921` expects 20 px; `src/pages/index.tsx:751` sets 18 px deliberately (#2497). Not a CI gate. |
 | Native device tests | NOT AVAILABLE | No `adb`, no booted simulator. |
+## 22. FinOps, restore test and acceptance-record check, 19 Dec 2026 ~09:50 UTC
+Account 775261844268, us-east-1. Cost and acceptance reads were read-only. The restore test created and deleted one temporary table.
+| Item | Verdict | Evidence |
+| --- | --- | --- |
+| Cost Explorer, 1-18 Nov vs 1-18 Dec (gross, Credit and Refund excluded) | VERIFIED (measured) | Gross $140.43 to $236.62 (+$96.19, +68%). Largest rises: Amplify +$30.74 ($10.20 to $40.94), Business Support+ +$24.55, CodeBuild +$21.13 ($0.29 to $21.43), Kiro +$4.98, S3 +$4.02, GuardDuty +$3.38. Credits offset gross in both periods (-$140.43, -$236.62); refunds $0. December is marked Estimated by Cost Explorer. |
+| Realized savings | NONE | No like-for-like decrease in any top-8 service. Amplify and CodeBuild track merge volume. Opportunity (not a saving): batch small merges; no estimate computed. |
+| Forecast | ESTIMATE ONLY | Cost Explorer forecast $310.70 for 19 Dec to 1 Jan (13 days); looks high against $236.62 for 18 days. Not relied on. |
+| Restore test | VERIFIED_PASS | PITR restore of `stack-wecare-digital-ProductsTable` to temp table `wecare-restore-test-20261219`: ACTIVE in 227 s; 48 items; key SHA-256 `ebb2a11ab72eb6f1...4039de` equal to source. Temp table deleted (ResourceNotFound confirmed). No other table or backup touched. |
+| Persisted acceptance records | UNVERIFIED (no data yet) | `stack-wecare-digital-ContactsTable` (same name on customer-profile and checkout live): 7 rows, 6 without `legalAcceptance`, 1 legacy row with no method; 0 `pay-click`, 0 `checkbox`. The `pay-click` path is deployed on both sides, but no customer has completed it. Needs one real paid journey. `legalAcceptanceHistory` was not scanned. |
+| A15-A19, native devices | NOT ACTED ON | Deployment lock and owner holds respected; no device or simulator available. |
