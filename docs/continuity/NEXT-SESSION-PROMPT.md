@@ -37,3 +37,6 @@ Do not create a new audit document for the same work. Update these existing reco
 ## V10 pointer, 18 Dec 2026
 
 See [V10-STATUS-20261218.md](V10-STATUS-20261218.md). Accepted exceptions (root and non-root access, credential rotation, history rewrite) remain owner-decision items there. Apple Team ID and Android SHA-256 are still placeholders and must come from the owner. The 75 V10 tables are NOT AVAILABLE until the V10 file is supplied.
+
+## Superseded 19 Dec 2026
+For current state read [V10-STATUS-20261218.md](V10-STATUS-20261218.md) (checkpoint 19 Dec). Magic Checkout is removed; Standard Checkout is live; Custom Checkout is off. Sutra became Hilos (/hilos/); Relay OS is retired. 77 CloudWatch alarms remain.

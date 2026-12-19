@@ -11,3 +11,6 @@
 | 2026-12-14 | Public P0/P1 before workspace | Existing plan |
 | 2026-12-14 | Include offline fixtures in release runner; distinguish mocked auth from live credentials | Implementation |
 | 2026-12-15 | Do not retain generated QA screenshots in the active repository; regenerate on demand | Owner |
+| 2026-12-18 | Remove Razorpay Magic Checkout; Standard Checkout for all purchases; Custom Checkout for cart behind server flag (off) | Owner |
+| 2026-12-18 | Delete 46 of 123 CloudWatch alarms (kept payment, DLQ, backup, API 5xx, WhatsApp, vault); definitions backed up in S3 | Owner |
+| 2026-12-18 | Schedule deletion of KMS key 95369e23 (7 Dec 25 window) | Owner |
