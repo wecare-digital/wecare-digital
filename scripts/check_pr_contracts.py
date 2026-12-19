@@ -293,6 +293,8 @@ def main() -> None:
                 stream.write("needs_deps=" + str(needs_deps).lower() + "\n")
         return
     validate_notes(paths)
+    # A PR built on a stale copy must not silently undo work already merged (#3619 undid #3616).
+    run(sys.executable, "scripts/check_stale_revert.py", "--base", args.base)
     # Current route registration, generic 404 and protected commerce routes,
     # not a historical URL redirect registry.
     run("node", "scripts/check-retired-public-pages.cjs")
