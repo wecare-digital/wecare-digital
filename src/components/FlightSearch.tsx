@@ -12,6 +12,8 @@ import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './fli
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
+import ShareToWhatsApp from './flight/ShareToWhatsApp';
+import type { ShareSearch } from './flight/share';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
 const MAX_LEGS = 6;
@@ -237,6 +239,8 @@ export default function FlightSearch() {
   const [ state, setState ] = useState<'idle' | 'loading' | 'done' | 'error'>( 'idle' );
   const [ message, setMessage ] = useState( '' );
   const [ reply, setReply ] = useState<SearchReply | null>( null );
+  /** Codes and counts of the search the shown results came from; the optional WhatsApp share sends only this. */
+  const [ searched, setSearched ] = useState<ShareSearch | null>( null );
   const [ ask, setAsk ] = useState( '' );
   const [ asking, setAsking ] = useState( false );
   const [ askNote, setAskNote ] = useState( '' );
@@ -300,7 +304,7 @@ export default function FlightSearch() {
     if ( searchId ) params.set( 'tfl_id', searchId );
     abort.current?.abort();
     const controller = new AbortController(); abort.current = controller;
-    setState( 'loading' ); setMessage( '' ); setReply( null ); setVisible( PAGE_SIZE );
+    setState( 'loading' ); setMessage( '' ); setReply( null ); setSearched( null ); setVisible( PAGE_SIZE );
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
@@ -318,6 +322,7 @@ export default function FlightSearch() {
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
+      setSearched( { trip: snap.trip, legs: snap.legs.map( leg => ( { from: leg.from!.iataCode, to: leg.to!.iataCode, date: leg.date } ) ), returnDate: snap.returnDate, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), infantSeats: Number( snap.infantSeats ), cabin: snap.cabin } );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
       fail( 'Search failed. Check your connection and try again.' );
@@ -441,6 +446,7 @@ export default function FlightSearch() {
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Book on the airline&apos;s site. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <ShareToWhatsApp search={ searched } searchKey={ reply?.tflId || reply?.fetchedAt || 'search' } />
           <PlanTripCard />
         </div>
       </div> }
