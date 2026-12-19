@@ -41,7 +41,8 @@ ALLOWED_ORIGINS = ["https://wecare.digital"]
 TRUSTED_PROXY_PEERS = ["3.232.32.124/32", "3.218.26.144/32", "34.195.237.176/32"]
 RATE_LIMIT = 10.0
 BURST_LIMIT = 20
-ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "POST /travel/click", "OPTIONS /travel/{proxy+}"]
+ROUTE_KEYS = ["GET /travel/places", "GET /travel/flights", "POST /travel/click",
+              "GET /travel/nearest-airports", "OPTIONS /travel/{proxy+}"]
 LANDING_PAGE = "search_results"  # passenger_details | search_results | home_page
 
 DRY_RUN = "--dry-run" in sys.argv
