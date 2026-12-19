@@ -306,7 +306,8 @@ class ContractTests(unittest.TestCase):
 
     def test_deploy_script_requires_amplify_evidence(self):
         deploy = (SOURCE.parent / "deploy_all_lambdas.py").read_text()
-        self.assertIn("wait_for_release(commit, 0, require_amplify=True)", deploy)
+        self.assertIn("wait_for_release(commit, gate_wait, require_amplify=True)", deploy)
+        self.assertIn('gate_wait = 300 if os.environ.get("CODEBUILD_BUILD_ID") else 0', deploy)
 
 
 if __name__ == "__main__":
