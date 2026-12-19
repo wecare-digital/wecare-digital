@@ -132,7 +132,7 @@ const WebhooksPage: React.FC<PageProps> = ( { signOut, user, embedded = false } 
               <div key={ wh.name } style={ { background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 8, padding: 14 } }>
                 <div style={ { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }>
                   <span style={ { fontWeight: 600, fontSize: 'var(--text-md)' } }>{ wh.name }</span>
-                  <span style={ { padding: '2px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', fontWeight: 600, color: '#fff', background: 'var(--accent)' } }>{ wh.status }</span>
+                  <span style={ { padding: '2px 8px', borderRadius: 4, fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--text)', background: 'var(--public-action-secondary-fill)' } }>{ wh.status }</span>
                 </div>
                 <div style={ { fontSize: 'var(--text-xs)', color: '#666', marginTop: 4 } }>URL: { wh.url }</div>
                 <div style={ { fontSize: 'var(--text-xs)', color: '#666' } }>Lambda: { wh.lambda } | Verification: { wh.verification }</div>

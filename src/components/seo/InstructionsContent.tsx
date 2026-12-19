@@ -1,7 +1,7 @@
 import React from 'react';
 
 const S: React.CSSProperties = { fontSize: 14, fontWeight: 700, marginBottom: 8, color: 'var(--public-text,#1a1a1a)' };
-const pre: React.CSSProperties = { background: '#0f1117', color: '#a3e635', padding: 12, borderRadius: 8, fontSize: 10, lineHeight: 1.6, whiteSpace: 'pre-wrap', margin: 0, maxHeight: 280, overflowY: 'auto' };
+const pre: React.CSSProperties = { background: 'var(--bg-hover)', color: 'var(--text)', padding: 12, borderRadius: 8, fontSize: 10, lineHeight: 1.6, whiteSpace: 'pre-wrap', margin: 0, maxHeight: 280, overflowY: 'auto' };
 
 function Card ( { title, children }: { title: string; children: React.ReactNode } ) {
   return <div className="card" style={ { padding: 20, marginBottom: 16 } }><h3 style={ S }>{ title }</h3>{ children }</div>;

@@ -32,7 +32,7 @@
 .stepButton:hover{background:var(--bg-secondary,#f8faf9)}
 .stepButton:focus-visible,.actions button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .activeStep{background:#eef9cd;border-color:var(--lime);color:var(--accent);font-weight:800}
-.activeStep span{background:var(--accent);color:#fff}
+.activeStep span{background:var(--public-action-secondary-fill);color:var(--text)}
 .messageMeta{font-size:11px;color:var(--text-muted);padding:4px 0 10px}
 .bubble{display:grid;gap:9px;padding:13px 14px;background:#edf9ef;border:1px solid #d5eedc;border-radius:14px 14px 4px 14px}
 .bubble small{font-size:10px;font-weight:750;color:#365b40;overflow-wrap:anywhere}

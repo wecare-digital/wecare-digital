@@ -103,7 +103,7 @@
 }
 
 .status-dot.offline {
-  background: var(--accent-red);
+  background: var(--danger-light); border:1px solid var(--border-dark);
   box-shadow: 0 0 0 3px rgba(55, 65, 81, 0.2);
 }
 
@@ -657,8 +657,8 @@
 }
 
 .delete-options button.active {
-  background: #1a1a1a;
-  color: #ffffff;
+  background: var(--lime);
+  color: var(--text);
   border-color: #1a1a1a;
 }
 
@@ -673,8 +673,8 @@
 }
 
 .delete-options button.danger.active {
-  background: #374151;
-  color: white;
+  background: var(--danger-light);
+  color: var(--text);
 }
 
 /* Delete Panel */
@@ -983,18 +983,20 @@
 
 .btn-danger {
   padding: 10px 16px;
-  background: var(--accent-red);
+  background: var(--danger-light);
   border: none;
   border-radius: var(--radius-sm);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  color: white;
+  color: var(--text);
   transition: all 0.15s;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 .btn-danger:disabled {
@@ -1003,7 +1005,9 @@
 }
 
 .btn-danger.hard {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 /* Billing Tab */
@@ -2225,11 +2229,15 @@
 }
 
 .issue-badge.error {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 .issue-badge.warning {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 .issue-card p {
@@ -2247,8 +2255,8 @@
   display: inline-block;
   margin-top: 12px;
   padding: 10px 18px;
-  background: #1a1a1a;
-  color: white;
+  background: var(--lime);
+  color: var(--text);
   border-radius: 13px;
   font-size: 14px;
   font-weight: 500;
@@ -2259,8 +2267,10 @@
 }
 
 .resolve-btn:hover {
-  background: #1a1a1a;
+  background: var(--lime);
   box-shadow: 0 4px 12px rgba(26, 26, 26, 0.25);
+
+  color: var(--text);
 }
 
 /* Category Grid */

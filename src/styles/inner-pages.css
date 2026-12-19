@@ -792,11 +792,15 @@
 }
 
 .layout .main-content .issue-badge.error {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 .layout .main-content .issue-badge.warning {
-  background: #1a1a1a;
+  background: var(--danger-light);
+
+  color: var(--text);
 }
 
 .layout .main-content .issue-card p {
@@ -814,8 +818,8 @@
   display: inline-block;
   margin-top: 12px;
   padding: 8px 16px;
-  background: #1a1a1a;
-  color: white;
+  background: var(--lime);
+  color: var(--text);
   border-radius: 6px;
   font-size: 13px;
   text-decoration: none;
@@ -824,7 +828,9 @@
 }
 
 .layout .main-content .resolve-btn:hover {
-  background: #1a1a1a;
+  background: var(--lime);
+
+  color: var(--text);
 }
 
 /* Category Cards for Advisor */
@@ -1682,8 +1688,8 @@
   display: inline-block;
   margin-top: 12px;
   padding: 10px 18px;
-  background: #1a1a1a !important;
-  color: white !important;
+  background: var(--lime) !important;
+  color: var(--text) !important;
   border-radius: 13px;
   font-size: 14px;
   font-weight: 500;
@@ -1694,8 +1700,10 @@
 }
 
 .layout .main-content .resolve-btn:hover {
-  background: #1a1a1a !important;
+  background: var(--lime) !important;
   box-shadow: 0 4px 12px rgba(26, 26, 26, 0.25);
+
+  color: var(--text) !important;
 }
 
 
@@ -1748,8 +1756,8 @@
 
 /* Keep error badges lime + dark green for unified theme */
 .layout .main-content .issue-badge.error {
-  background: #1a1a1a !important;
-  color: white !important;
+  background: var(--danger-light) !important;
+  color: var(--text) !important;
 }
 
 /* ========================================
@@ -1966,7 +1974,9 @@
 }
 
 .layout .main-content .sender-badge {
-  background: #1a1a1a !important;
+  background: var(--public-action-secondary-fill) !important;
+
+  color: var(--text) !important;
 }
 
 /* Pay page preview card - lime + dark green */
@@ -1975,7 +1985,9 @@
 }
 
 .layout .main-content .preview-total {
-  background: #1a1a1a !important;
+  background: var(--public-action-secondary-fill) !important;
+
+  color: var(--text) !important;
 }
 
 /* Pay page coming soon banner - lime + dark green */

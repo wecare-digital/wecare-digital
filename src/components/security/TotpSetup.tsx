@@ -496,9 +496,9 @@ const TotpSetup: React.FC = () => {
         /* ===== .code-body, verbatim: #000 panel, 14px radius, white stroke ===== */
         .ts-key{
           display:block;width:auto;margin:0 0 12px;padding:15px 16px;
-          border:1.5px solid rgba(255,255,255,.92);border-radius:14px;background:#000;
+          border:1.5px solid var(--border);border-radius:14px;background:var(--bg-hover);
           font-family:'SF Mono',Monaco,Consolas,monospace;font-size:14px;
-          line-height:1.6;color:#fff;white-space:pre-wrap;overflow-wrap:break-word;
+          line-height:1.6;color:var(--text);white-space:pre-wrap;overflow-wrap:break-word;
         }
 
         /* 2px at rest because it has a :focus that swaps to lime - the hairline

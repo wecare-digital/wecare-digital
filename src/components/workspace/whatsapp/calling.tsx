@@ -1754,7 +1754,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                   <div style={ { marginTop: '12px', marginLeft: '48px' } }>
                     <div style={ { position: 'relative' } }>
                       <pre style={ {
-                        background: '#000', color: '#e2e8f0', padding: '14px 16px',
+                        background: 'var(--bg-hover)', color: 'var(--text)', padding: '14px 16px',
                         borderRadius: '8px', fontSize: 'var(--text-xs)', lineHeight: 1.5,
                         overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word',
                       } }>
@@ -1955,7 +1955,7 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             { callingSettingsResult && (
               <div style={ { ...s.card, marginTop: 12 } }>
                 <h4 style={ { margin: '0 0 8px', fontSize: 'var(--text-md)' } }>Current Settings (from Meta API)</h4>
-                <pre style={ { background: '#000', color: '#e2e8f0', padding: 14, borderRadius: 8, fontSize: 'var(--text-xs)', overflow: 'auto', maxHeight: 250 } }>
+                <pre style={ { background: 'var(--bg-hover)', color: 'var(--text)', padding: 14, borderRadius: 8, fontSize: 'var(--text-xs)', overflow: 'auto', maxHeight: 250 } }>
                   { JSON.stringify( callingSettingsResult, null, 2 ) }
                 </pre>
               </div>

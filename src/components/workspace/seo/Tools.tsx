@@ -194,7 +194,7 @@ const SEOTools: React.FC<PageProps> = ({ signOut, user, embedded }) => {
               <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary" onClick={clearLog} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
             </div>
             <pre style={{
-              background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8,
+              background: 'var(--bg-hover)', color: 'var(--text)', padding: 16, borderRadius: 8,
               fontSize: 'var(--text-xs)', lineHeight: 1.6, maxHeight: 500, overflowY: 'auto',
               fontFamily: 'Consolas, Monaco, monospace', whiteSpace: 'pre-wrap',
             }}>

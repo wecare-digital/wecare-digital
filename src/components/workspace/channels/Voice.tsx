@@ -265,7 +265,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .tab-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
         .tab-header-left { display: flex; align-items: center; gap: 8px; }
         .tab-header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .provider-badge { background: var(--accent); color: #fff; padding: 3px 10px; border-radius: 6px; font-size: var(--text-xs); font-weight: 600; }
+        .provider-badge { background: var(--lime); color: var(--text); padding: 3px 10px; border-radius: 6px; font-size: var(--text-xs); font-weight: 600; }
         .region-badge { background: #f3f4f6; color: var(--text-muted); padding: 3px 8px; border-radius: 4px; font-size: var(--text-xs); }
         .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
         .filter-tabs { display: flex; gap: 4px; }
@@ -281,8 +281,8 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .table-area :global(.name-cell) { font-weight: 500; color: var(--text); }
         .table-area :global(.success-cell) { color: var(--accent); font-weight: 500; }
         .table-area :global(.failed-cell) { color: var(--accent); font-weight: 500; }
-        .dir-in { background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
-        .dir-out { background: var(--text-muted); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
+        .dir-in { background: var(--lime); color: var(--text); padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
+        .dir-out { background: var(--danger-light); color: var(--text); padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); }
         .type-badge { padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); background: #f3f4f6; color: #374151; }
         .st-badge { padding: 2px 6px; border-radius: 4px; font-size: var(--text-xs); background: #f1f5f9; color: var(--text-muted); }
         .st-badge.connected, .st-badge.completed { background: var(--bg-secondary); color: var(--accent); }
@@ -307,7 +307,7 @@ const VoicePage: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
         .contact-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #f3f4f6; min-height: 44px; }
         .contact-row:hover { background: var(--bg-secondary); }
         .contact-row.selected { background: var(--bg-secondary); }
-        .contact-avatar { width: 36px; height: 36px; background: var(--accent); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: var(--text-sm); flex-shrink: 0; }
+        .contact-avatar { width: 36px; height: 36px; background: var(--lime); color: var(--text); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: var(--text-sm); flex-shrink: 0; }
         .contact-details { flex: 1; }
         .c-name { font-size: var(--text-sm); font-weight: 500; color: var(--text); }
         .c-phone { font-size: var(--text-xs); color: var(--text-muted); font-family: monospace; }
