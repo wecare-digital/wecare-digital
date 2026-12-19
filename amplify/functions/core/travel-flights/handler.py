@@ -377,7 +377,7 @@ class SpendCapUnavailable(Exception):
 _trusted_cache: Dict[str, Tuple[Any, ...]] = {}
 # Heuristic for the unknown-peer warning only (never used to trust anything): the leading
 # octets AWS public ranges commonly start with.
-_AWS_FIRST_OCTETS = {3, 13, 15, 16, 18, 23, 34, 35, 44, 50, 52, 54, 98, 99}
+_AWS_FIRST_OCTETS = {3, 13, 15, 16, 18, 23, 34, 35, 44, 50, 52, 54, 64, 98, 99}
 def _trusted_proxies() -> Tuple[Any, ...]:
     """Exact /32 (IPv4) and /128 (IPv6) entries. Anything wider is refused, never widened."""
     raw = os.environ.get("TRAVEL_TRUSTED_PROXY_CIDRS", "")
@@ -447,14 +447,21 @@ def _client_ip(event: Dict[str, Any]) -> str:
     forwarded = _forwarded_for(event)
     if not _is_trusted(address, networks):
         if forwarded and _looks_like_aws(address):
-            # The peer is logged so the trusted list can be extended; X-Forwarded-For never is.
-            logger.warning('{"event":"travel_unknown_proxy_peer","peer":"%s"}', address)
+            # The peer is logged so the trusted list can be extended. X-Forwarded-For values
+            # never are; only how many entries it holds, to tell whether the proxy appends.
+            logger.warning('{"event":"travel_unknown_proxy_peer","peer":"%s","xff_entries":%d}',
+                           address, len(forwarded))
         return peer
     for entry in reversed(forwarded):
         hop = _parse_ip(entry)
         if hop is None:
             return peer
         if not _is_trusted(hop, networks):
+            if _looks_like_aws(hop):
+                # The resolved client is itself proxy-like (for example a CloudFront edge that
+                # the Amplify proxy appended), so the bucket is per edge, not per visitor. No
+                # address is logged, only the header's length.
+                logger.warning('{"event":"travel_client_proxy_like","xff_entries":%d}', len(forwarded))
             return str(hop)
     return peer
 def _ip_bucket(raw_ip: str) -> str:
