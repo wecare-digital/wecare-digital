@@ -90,6 +90,18 @@ const components = [
   'src/components/NanoClimateLive.helpers.ts',
   'src/components/NanoClimateLive.types.ts',
   'src/lib/publicVoiceSearch.ts',
+  'src/lib/iconGlyphs.tsx',
+  'src/hooks/useOverlay.ts',
+  'src/lib/overlayStack.ts',
+  'src/lib/recordPresentation.ts',
+  'src/components/ui/Checkbox.tsx',
+  'src/components/public/PublicControlShelf.tsx',
+  'src/components/BrandBadge.tsx',
+  'src/components/RotatingPill.tsx',
+  'src/lib/publicHeroRotation.ts',
+  'src/components/public/BharatStateProfile.tsx',
+  'src/lib/actionOutcome.ts',
+  'src/lib/design-tokens.generated.ts',
 ];
 const { writeGlobalStyles, globalStylesheetUrls } = await import('./generate-global-css.cjs').then(module => module.default);
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
