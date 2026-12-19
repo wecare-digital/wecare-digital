@@ -85,8 +85,8 @@ export default function IndustrialWorkspace({profile,initialForm,pending,onClear
  <p className="gl-hint">Expected columns: {BULK_COLUMNS[bulkKind].map(f=>f.label+(f.required?' *':'')).join(', ')}. Asterisk means required. Use ISO YYYY-MM-DD text dates; formulas are rejected.</p>
  {bulkTable&&<><p role="status">File: {bulkTable.sheet}; {bulkPreview?.total} data row(s). Match spreadsheet headers to the MatterCount fields.</p>
  <div className="gl-grid">{BULK_COLUMNS[bulkKind].map(f=><Choice key={f.key} id={'mc-industrial-map-'+f.key} label={f.label+(f.required?' (required)':'')} value={bulkMapping[f.key]||''} options={[{value:'',label:'Not mapped'},...bulkTable.headers.map(h=>({value:h,label:h}))]} onChange={h=>setBulkMapping(m=>({...m,[f.key]:h}))}/>)}</div>
- {bulkPreview&&<><h4>Preview — {bulkPreview.valid} of {bulkPreview.total} rows eligible</h4>
- <div style={{overflowX:'auto'}}><GlTable label="Import preview (up to 10 rows)" data={bulkPreview.sample} columns={BULK_COLUMNS[bulkKind].map(f=>({header:f.label,render:(row:Record<string,string>)=>row[f.key]||'—'}))}/></div>
+ {bulkPreview&&<><h4>Preview: {bulkPreview.valid} of {bulkPreview.total} rows eligible</h4>
+ <div style={{overflowX:'auto'}}><GlTable label="Import preview (up to 10 rows)" data={bulkPreview.sample} columns={BULK_COLUMNS[bulkKind].map(f=>({header:f.label,render:(row:Record<string,string>)=>row[f.key]||'(blank)'}))}/></div>
  {bulkPreview.issues.length>0&&<div role="alert"><p>Import blocked: correct all issues in the source file or mapping. No changes were made.</p><ul className="gl-list">{bulkPreview.issues.slice(0,30).map((issue,i)=><li key={i}>Row {issue.row}: {issue.message}</li>)}</ul>{bulkPreview.issues.length>30&&<p>Additional issues were detected.</p>}</div>}
  <div className="gl-actions"><Button variant="primary" disabled={!bulkPreview.next||bulkPreview.total===0} onClick={()=>void applyBulk()}>Confirm and add {bulkPreview.total} record(s)</Button><Button variant="secondary" onClick={()=>{bulkTicket.current++;setBulkTable(null);setBulkMapping({});setBulkNotice('');}}>Discard import preview</Button></div></>}
  </>}
