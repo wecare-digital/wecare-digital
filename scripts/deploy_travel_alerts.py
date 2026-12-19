@@ -243,7 +243,35 @@ def deploy_function(key: str, enable_flag: bool) -> str:
         lam.update_function_configuration(FunctionName=fn, **common)
         waiter.wait(FunctionName=fn)
         print(f"[lambda] updated {fn}")
+    move_live_alias(lam, fn)
     return f"arn:aws:lambda:{REGION}:{ACCOUNT}:function:{fn}"
+
+
+ALIAS_NAME = "live"
+
+
+def move_live_alias(lam, fn: str) -> None:
+    """If a `live` alias exists, publish the code just deployed and point the alias at it.
+
+    API routes may target `<fn>:live`; updating only $LATEST would leave them on old code.
+    A new version is cut only when the code or configuration differs from what the alias serves.
+    """
+    try:
+        current = lam.get_alias(FunctionName=fn, Name=ALIAS_NAME)["FunctionVersion"]
+    except lam.exceptions.ResourceNotFoundException:
+        return
+    latest = lam.get_function_configuration(FunctionName=fn)
+    served = lam.get_function_configuration(FunctionName=fn, Qualifier=current)
+    same = (served["CodeSha256"] == latest["CodeSha256"]
+            and (served.get("Environment") or {}) == (latest.get("Environment") or {})
+            and served["Role"] == latest["Role"])
+    if same:
+        print(f"[lambda] {fn}:{ALIAS_NAME} already serves version {current}")
+        return
+    version = lam.publish_version(FunctionName=fn, CodeSha256=latest["CodeSha256"])["Version"]
+    lam.update_alias(FunctionName=fn, Name=ALIAS_NAME, FunctionVersion=version)
+    print(f"[lambda] {fn}:{ALIAS_NAME} {current} -> {version}; rollback: aws lambda update-alias "
+          f"--function-name {fn} --name {ALIAS_NAME} --function-version {current} --region {REGION}")
 
 
 def ensure_routes(key: str, arn: str) -> None:

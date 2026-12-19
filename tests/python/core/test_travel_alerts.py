@@ -729,3 +729,50 @@ def test_alert_mail_links_back_to_the_search(run):
 def test_alert_link_falls_back_to_bare_page(run):
     assert run.search_link({"origins": "DEL", "destinations": "BOM,GOI", "dates": "2027-01-28"}) == run.SEARCH_PAGE
     assert run.search_link({}) == run.SEARCH_PAGE
+
+
+class _AliasLam:
+    class exceptions:
+        class ResourceNotFoundException(Exception):
+            pass
+
+    def __init__(self, alias="1", served_sha="old", latest_sha="new"):
+        self.alias, self.served, self.latest, self.published, self.moved = alias, served_sha, latest_sha, [], []
+
+    def get_alias(self, FunctionName, Name):
+        if self.alias is None:
+            raise self.exceptions.ResourceNotFoundException()
+        return {"FunctionVersion": self.alias}
+
+    def get_function_configuration(self, FunctionName, Qualifier=None):
+        sha = self.served if Qualifier else self.latest
+        return {"CodeSha256": sha, "Environment": {"Variables": {"A": "1"}}, "Role": "r"}
+
+    def publish_version(self, FunctionName, CodeSha256):
+        self.published.append(CodeSha256)
+        return {"Version": "2"}
+
+    def update_alias(self, FunctionName, Name, FunctionVersion):
+        self.moved.append(FunctionVersion)
+
+
+def _deploy_module():
+    spec = importlib.util.spec_from_file_location("deploy_alerts_alias_t", ROOT / "scripts/deploy_travel_alerts.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_deploy_moves_live_alias_to_new_code():
+    lam = _AliasLam()
+    _deploy_module().move_live_alias(lam, "wecare-travel-alerts-subscribe")
+    assert lam.published == ["new"] and lam.moved == ["2"]
+
+
+def test_deploy_leaves_alias_when_code_unchanged_or_absent():
+    same = _AliasLam(served_sha="x", latest_sha="x")
+    _deploy_module().move_live_alias(same, "f")
+    assert same.published == [] and same.moved == []
+    none = _AliasLam(alias=None)
+    _deploy_module().move_live_alias(none, "f")
+    assert none.published == [] and none.moved == []
