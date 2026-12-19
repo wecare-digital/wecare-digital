@@ -519,7 +519,7 @@ const LinksPanel: React.FC<PageProps> = ( { signOut, user, embedded } ) => {
               { editingCode ? 'Short Code' : 'Custom Code (optional)' }
               <div style={ { display: 'flex', gap: 8, alignItems: 'center' } }>
                 <span style={ { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', whiteSpace: 'nowrap' } }>{ SHORT_LINK_BASE }/</span>
-                <input className="link-input" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } style={ { flex: 1 } } disabled={ !!editingCode } />
+                <span style={ { flex: 1 } }><input className="link-input" data-public-ui="" data-public-neutral-placeholder="" type="text" placeholder={ formCode } value={ formCode } onChange={ e => setFormCode( e.target.value ) } disabled={ !!editingCode } /></span>
                 { !editingCode && <Button size="sm" variant="secondary" className="link-gen-btn" onClick={ generateCode }>Random</Button> }
               </div>
               { editingCode && <span style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Short code can&apos;t be changed. Create a new link to use a different code.</span> }

@@ -228,9 +228,9 @@ const BroadcastPage: React.FC<PageProps> = ( { embedded } ) => {
                         ) : (
                             <>
                                 { channel === 'email' && (
-                                    <input className="bc-input" placeholder="Subject" value={ subject } onChange={ e => setSubject( e.target.value ) } />
+                                    <label data-public-integrated-field=""><span>Subject</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="Subject" value={ subject } onChange={ e => setSubject( e.target.value ) } /></label>
                                 ) }
-                                <textarea className="bc-textarea" placeholder="Message…" value={ content } onChange={ e => setContent( e.target.value ) } rows={ 6 } />
+                                <label data-public-integrated-field=""><span>Message</span><textarea data-public-ui="" data-public-neutral-placeholder="" placeholder="Message…" value={ content } onChange={ e => setContent( e.target.value ) } rows={ 6 } /></label>
                                 { channel === 'sms' && (
                                     <Select ariaLabel="SMS type" value={ smsType }
                                         onChange={ v => setSmsType( v as any ) }
