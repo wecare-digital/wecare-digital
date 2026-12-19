@@ -14,6 +14,7 @@ from lambda_utils.response import cors_response, options_response
 from lambda_utils.logging import get_logger, log_event
 from lambda_utils.validation import validate_body
 from lambda_utils import staff_session
+from lambda_utils.local_client_cap import LocalClientCap, limit_from_env
 
 logger = get_logger(__name__)
 
@@ -21,6 +22,10 @@ cognito = boto3.client('cognito-idp', region_name=os.environ.get('AWS_REGION', '
 
 USER_POOL_ID = os.environ.get('COGNITO_USER_POOL_ID', 'us-east-1_cSx0RHCIR')
 
+#: Per-client, per-container cap on /auth/validate (requests per minute) and the largest body accepted.
+VALIDATE_PER_MINUTE = limit_from_env('AUTH_VALIDATE_PER_MINUTE', 120)
+MAX_BODY_BYTES = 16 * 1024
+_validate_cap = LocalClientCap(VALIDATE_PER_MINUTE)
 ROLE_HIERARCHY = {'Admin': 3, 'Operator': 2, 'Viewer': 1}
 
 
@@ -33,6 +38,16 @@ def handler(event, context):
     if event.get('requestContext', {}).get('http', {}).get('method') == 'OPTIONS':
         return options_response(origin)
 
+    # POST /auth/validate is anonymous at the gateway and each valid-looking call costs a Cognito
+    # GetUser, which shares an account-level quota with staff sign-in. Cap per client and bound the
+    # body before parsing it. Both refusals use new error codes; existing responses are unchanged.
+    allowed, retry_after = _validate_cap.allow_event(event)
+    if not allowed:
+        resp = cors_response(429, {'error': 'RATE_LIMITED', 'retryAfterSeconds': retry_after}, origin)
+        resp.setdefault('headers', {})['Retry-After'] = str(retry_after)
+        return resp
+    if len((event.get('body') or '').encode('utf-8')) > MAX_BODY_BYTES:
+        return cors_response(413, {'error': 'PAYLOAD_TOO_LARGE'}, origin)
     # Exact, isolated session operation on the existing auth endpoint. All
     # ordinary role-validation callers retain their existing response contract.
     try:
