@@ -1183,23 +1183,6 @@ const Customers: React.FC<PageProps> = () => {
       lineHeight: 1.35,
       letterSpacing: 'var(--public-body-tracking)',
     },
-    input: {
-      width: '100%',
-      minHeight: 54,
-      padding: '0 2px',
-      border: 0,
-      borderBottom: '1px solid var(--public-hairline)',
-      borderRadius: 0,
-      background: 'transparent',
-      color: 'var(--public-text)',
-      fontFamily: 'var(--font-sans)',
-      fontSize: 'var(--public-body-size)',
-      fontWeight: 'var(--public-body-weight)' as unknown as number,
-      lineHeight: 1.2,
-      letterSpacing: 'var(--public-body-tracking)',
-      outline: 'none',
-      transition: 'border-color 0.2s, box-shadow 0.2s',
-    },
     row: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 20 },
     hint: {
       marginTop: 6,
@@ -1210,8 +1193,6 @@ const Customers: React.FC<PageProps> = () => {
       letterSpacing: 'var(--public-body-tracking)',
     },
   };
-  const focusStyle = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { e.target.style.borderBottomColor = '#1a1a1a'; e.target.style.boxShadow = '0 1px 0 0 #d1f470'; };
-  const blurStyle = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => { e.target.style.borderBottomColor = '#dfe4df'; e.target.style.boxShadow = 'none'; };
 
   const renderContactForm = (_isEdit: boolean) => (
     <div className="contacts-modal-body">
@@ -1233,10 +1214,10 @@ const Customers: React.FC<PageProps> = () => {
         <div className="contacts-form-stack">
           <div data-public-integrated-field="">
             <label htmlFor="contact-name" style={S.label}>Full name *</label>
-            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-name" style={S.input} value={formName}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-name" aria-invalid={formError ? true : undefined} aria-describedby={formError ? "contact-form-error" : undefined} value={formName}
               onChange={e => { setFormName(e.target.value); setFormError(''); }}
               placeholder="Full name" maxLength={200} autoComplete="name"
-              onFocus={focusStyle} onBlur={blurStyle} />
+              />
           </div>
 
           <div className="contacts-form-contact">
@@ -1249,10 +1230,10 @@ const Customers: React.FC<PageProps> = () => {
                 </div>
                 <div data-public-integrated-field="">
                   <label htmlFor="contact-phone" style={S.label}>Linked WhatsApp number *</label>
-                <input data-public-ui="" data-public-neutral-placeholder="" id="contact-phone" style={S.input} value={formPhone}
+                <input data-public-ui="" data-public-neutral-placeholder="" id="contact-phone" aria-invalid={formError ? true : undefined} aria-describedby={formError ? "contact-form-error" : undefined} value={formPhone}
                   onChange={e => { setFormPhone(e.target.value); setFormError(''); setDuplicateContact(null); setIdentityReconciliationRequired(false); }}
                   placeholder="Mobile number" maxLength={20} inputMode="tel" autoComplete="tel"
-                  onFocus={focusStyle} onBlur={blurStyle} />
+                  />
                 </div>
               </div>
               <p style={S.hint}>Used for WhatsApp service, verification and payment requests. The country code is stored in canonical E.164 form.</p>
@@ -1263,10 +1244,10 @@ const Customers: React.FC<PageProps> = () => {
             <label htmlFor="contact-profile-username" style={S.label}>
               WhatsApp username <span className="contacts-optional">Optional</span>
             </label>
-            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-profile-username" style={S.input} value={formProfileUsername}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-profile-username"  value={formProfileUsername}
               onChange={e => setFormProfileUsername(e.target.value)}
               placeholder="WECARE.DIGITAL profile username" maxLength={50}
-              onFocus={focusStyle} onBlur={blurStyle} />
+              />
           </div>
         </div>
       </section>
@@ -1283,17 +1264,17 @@ const Customers: React.FC<PageProps> = () => {
             <label htmlFor="contact-company-name" style={S.label}>
               Organization <span className="contacts-optional">Optional</span>
             </label>
-            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-company-name" style={S.input} value={formCompanyName}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-company-name"  value={formCompanyName}
               onChange={e => setFormCompanyName(e.target.value)} placeholder="Organization" maxLength={200}
-              autoComplete="organization" onFocus={focusStyle} onBlur={blurStyle} />
+              autoComplete="organization" />
           </div>
           <div data-public-integrated-field="">
             <label htmlFor="contact-designation" style={S.label}>
               Job title <span className="contacts-optional">Optional</span>
             </label>
-            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-designation" style={S.input} value={formDesignation}
+            <input data-public-ui="" data-public-neutral-placeholder="" id="contact-designation"  value={formDesignation}
               onChange={e => setFormDesignation(e.target.value)} placeholder="Job title" maxLength={200}
-              autoComplete="organization-title" onFocus={focusStyle} onBlur={blurStyle} />
+              autoComplete="organization-title" />
           </div>
         </div>
       </section>
@@ -1317,11 +1298,11 @@ const Customers: React.FC<PageProps> = () => {
                   onChange={country=>setFormAddress({...formAddress,country,countryCode:countryCodeForName(country)})}
                   options={COUNTRY_OPTIONS.map(option=>({value:option.name,label:option.name}))} />
               ) : (
-                <input data-public-ui="" data-public-neutral-placeholder="" id={`contact-${spec.key}`} style={S.input} value={formAddress[spec.key]}
+                <input data-public-ui="" data-public-neutral-placeholder="" id={`contact-${spec.key}`}  value={formAddress[spec.key]}
                   maxLength={spec.maxLength} placeholder={spec.placeholder}
                   autoComplete={spec.key === 'postalCode' ? 'postal-code' : spec.key === 'city' ? 'address-level2' : spec.key === 'state' ? 'address-level1' : spec.key === 'addressLine1' ? 'street-address' : 'off'}
                   onChange={e => { setFormAddress({ ...formAddress, [spec.key]: e.target.value }); setFormError(''); }}
-                  onFocus={focusStyle} onBlur={blurStyle} />
+                  />
               )}
             </div>
           ))}
@@ -1446,7 +1427,7 @@ const Customers: React.FC<PageProps> = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
               <label title="Choose CSV/VCF file" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: '#fff', color: 'var(--accent)', border: '2px solid #f3f4f6', borderRadius: 13, cursor: 'pointer', fontSize: 'var(--text-sm)', fontWeight: 500 }}>
                 <UploadIcon /> Choose File
-                <input ref={fileInputRef} type="file" accept=".csv,.vcf" onChange={handleFileSelect} style={{ display: 'none' }} />
+                <input ref={fileInputRef} type="file" accept=".csv,.vcf" onChange={handleFileSelect} hidden aria-label="Choose CSV or VCF file" />
               </label>
               <label onClick={downloadTemplate} title="Download template" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: '#fff', color: 'var(--accent)', border: '2px solid #f3f4f6', borderRadius: 13, cursor: 'pointer', fontSize: 'var(--text-sm)', fontWeight: 500 }}>
                 <ExportIcon /> Template
@@ -1536,7 +1517,7 @@ const Customers: React.FC<PageProps> = () => {
                       cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'name', value: c.name }); } }),
                       render: c => (<div style={{ fontWeight: 500, fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'name' ? (
-                            <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
+                            <input autoFocus aria-label={`Edit name for ${c.name || 'contact'}`} value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} data-public-ui="" />
                           ) : (c.name || <span style={{ color: '#9ca3af', fontStyle: 'italic' }}>unnamed</span>)}
                           { c.customerDisplayId && <div style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 3 } }>{ c.customerDisplayId }</div> }
                       </div>) },
@@ -1544,14 +1525,14 @@ const Customers: React.FC<PageProps> = () => {
                       cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'phone', value: c.phone || '' }); } }),
                       render: c => (<div style={{ fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'phone' ? (
-                            <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
+                            <input autoFocus aria-label={`Edit phone for ${c.name || 'contact'}`} value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} data-public-ui="" />
                           ) : (c.phone || '—')}
                       </div>) },
                     { key: 'email', header: <span style={{ display: 'inline-flex', alignItems: 'center' }}>Email<SortIcon dir={sortKey === 'email' ? sortDir : null} /></span>, onSort: () => toggleSort('email'), sortDirection: sortKey === 'email' ? sortDir : null,
                       cellProps: c => ({ title: 'Double-click to edit', onDoubleClick: e => { e.stopPropagation(); setInlineEdit({ id: c.contactId, field: 'email', value: c.email || '' }); } }),
                       render: c => (<div style={{ fontSize: 'var(--text-md)', cursor: 'text' }}>
                           {inlineEdit?.id === c.contactId && inlineEdit.field === 'email' ? (
-                            <input autoFocus value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} style={{ width: '100%', padding: '6px 10px', border: '2px solid var(--accent)', borderRadius: 8, fontSize: 'var(--text-md)', outline: 'none' }} />
+                            <input autoFocus aria-label={`Edit email for ${c.name || 'contact'}`} value={inlineEdit.value} onChange={e => setInlineEdit({ ...inlineEdit, value: e.target.value })} onBlur={commitInlineEdit} onKeyDown={e => { if (e.key === 'Enter') commitInlineEdit(); if (e.key === 'Escape') { inlineEditCancelled.current = true; setInlineEdit(null); } }} onClick={e => e.stopPropagation()} data-public-ui="" />
                           ) : (c.email || '—')}
                       </div>) },
                     ...(colVisible('shipping') ? [{ key: 'shipping', header: 'Delivery Address',
@@ -1769,7 +1750,7 @@ const Customers: React.FC<PageProps> = () => {
         <div className="contacts-auth-modal contacts-workspace-form-v2 contacts-modal-embedded">
           {feedback}
           {renderContactForm(false)}
-          {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
+          {formError && <div id="contact-form-error" className="contacts-modal-error" role="alert">{formError}</div>}
           {duplicateContactCard}
           {identityReconciliationCard}
           <div className="contacts-modal-actions">
@@ -1784,7 +1765,7 @@ const Customers: React.FC<PageProps> = () => {
         <div className="contacts-auth-modal contacts-workspace-form-v2 contacts-modal-embedded">
           {feedback}
           {renderContactForm(true)}
-          {formError && <div className="contacts-modal-error" role="alert">{formError}</div>}
+          {formError && <div id="contact-form-error" className="contacts-modal-error" role="alert">{formError}</div>}
           {duplicateContactCard}
           {identityReconciliationCard}
           <div className="contacts-modal-actions">

@@ -1012,7 +1012,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                     <div style={ { alignSelf: 'flex-start', background: '#fff', border: `1px solid ${C.border}`, borderRadius: '12px 12px 12px 4px', padding: '8px 12px', fontSize: 13, maxWidth: '70%' } }>Thanks for the update! 👍</div>
                                 </div>
                                 <div style={ { padding: '8px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8, alignItems: 'center' } }>
-                                    <input type="text" placeholder="Type a message..." style={ { flex: 1, height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
+                                    <input type="text" aria-label="Message (specimen)" placeholder="Type a message..." style={ { flex: 1, height: 36, border: `1.5px solid ${C.lime}`, borderRadius: 13, padding: '0 12px', fontSize: 13 } } readOnly />
                                     <IconButton icon="send" size="sm" ariaLabel="Send" />
                                 </div>
                             </div>
@@ -1297,7 +1297,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                         <span style={ { fontSize: 11, color: C.textMuted } }>click to edit</span>
                                     </div>
                                     <div style={ { display: 'flex', alignItems: 'center', padding: '6px 10px', background: 'var(--warning-bg)', borderBottom: `1px solid ${C.border}` } }>
-                                        <input type="text" defaultValue="Priya Patel" style={ { flex: 1, height: 32, border: `1.5px solid ${C.lime}`, borderRadius: 8, padding: '0 8px', fontSize: 13 } } readOnly />
+                                        <input type="text" aria-label="Contact name (specimen)" defaultValue="Priya Patel" style={ { flex: 1, height: 32, border: `1.5px solid ${C.lime}`, borderRadius: 8, padding: '0 8px', fontSize: 13 } } readOnly />
                                         <span style={ { marginLeft: 8, fontSize: 11, color: C.textMuted } }>↵ save · Esc cancel</span>
                                     </div>
                                 </div>

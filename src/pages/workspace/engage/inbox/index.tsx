@@ -1503,7 +1503,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             { replyChannel === 'email' && (
                                                 <div className="ui-wa-bar">
                                                     <span className="ui-wa-from" style={ { color: chMeta( 'email' ).fg } }>Email</span>
-                                                    <input className="ui-email-subject" placeholder="Subject…" value={ emailSubject } onChange={ e => setEmailSubject( e.target.value ) } />
+                                                    <input className="ui-email-subject" aria-label="Email subject" placeholder="Subject…" value={ emailSubject } onChange={ e => setEmailSubject( e.target.value ) } />
                                                 </div>
                                             ) }
                                             { replyChannel === 'whatsapp' && mediaFiles.length > 0 && (
@@ -1520,6 +1520,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                             ) }
                                             <textarea
                                                 data-ui-raw=""
+                                                aria-label="Reply message"
                                                 className="ui-reply-input"
                                                 placeholder={ `Reply via ${chMeta( replyChannel ).label}…` }
                                                 value={ replyText }
@@ -1584,7 +1585,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                                     onClick={ handleReply }>{ sending ? 'Sending…' : 'Send' }</Button>
                                             </div>
                                             { replyChannel === 'whatsapp' && (
-                                                <input ref={ fileRef } type="file" hidden multiple accept={ MEDIA_ACCEPT } onChange={ handleMediaSelect } />
+                                                <input ref={ fileRef } type="file" hidden multiple aria-label="Attach media files" accept={ MEDIA_ACCEPT } onChange={ handleMediaSelect } />
                                             ) }
                                         </>
                                     ) }
@@ -1645,10 +1646,10 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     <label className="ui-pay-label">Items</label>
                                     { payItems.map( ( it, i ) => (
                                         <div key={ i } className="ui-pay-item">
-                                            <input className="ui-pay-in" placeholder="Item / service" value={ it.name } onChange={ e => updatePayItem( i, 'name', e.target.value ) } />
+                                            <input className="ui-pay-in" aria-label="Item or service" placeholder="Item / service" value={ it.name } onChange={ e => updatePayItem( i, 'name', e.target.value ) } />
                                             <div className="ui-pay-row">
-                                                <input className="ui-pay-in" type="number" min="0" step="0.01" placeholder="₹ Amount" value={ it.amount } onChange={ e => updatePayItem( i, 'amount', e.target.value ) } />
-                                                <input className="ui-pay-in ui-pay-qty" type="number" min="1" placeholder="Qty" value={ it.quantity } onChange={ e => updatePayItem( i, 'quantity', e.target.value ) } />
+                                                <input className="ui-pay-in" aria-label="Amount in rupees" type="number" min="0" step="0.01" placeholder="₹ Amount" value={ it.amount } onChange={ e => updatePayItem( i, 'amount', e.target.value ) } />
+                                                <input className="ui-pay-in ui-pay-qty" aria-label="Quantity" type="number" min="1" placeholder="Qty" value={ it.quantity } onChange={ e => updatePayItem( i, 'quantity', e.target.value ) } />
                                                 { /* The GST rate applied to this line's amount.
                                                      It had NO accessible name at all - no
                                                      caption, no aria-label - so `ariaLabel` adds
@@ -1700,7 +1701,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                             );
                             return (
                                 <div className="ui-pay">
-                                    <textarea className="ui-pay-in" rows={ 3 } placeholder="Text to speak…" value={ ttsText } onChange={ e => setTtsText( e.target.value ) } />
+                                    <label data-public-integrated-field=""><span>Text to speak</span><textarea className="ui-pay-in" data-public-ui="" data-public-neutral-placeholder="" rows={ 3 } placeholder="Text to speak…" value={ ttsText } onChange={ e => setTtsText( e.target.value ) } /></label>
                                     <div className="ui-pay-row">
                                         <div style={ { flex: 1 } }>
                                             { /* The `.ui-pay-label` captions are UNASSOCIATED labels - no `for`, no

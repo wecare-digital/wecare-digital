@@ -240,7 +240,7 @@ function CustomerRequestUpdate ( { submissionId }: { submissionId: string } ) {
       Update visible to the customer
       </span><textarea data-public-ui="" rows={ 3 } maxLength={ 500 } value={ text } disabled={ sending }
         onChange={ event => { setText( event.target.value ); requestId.current = ''; } }
-        style={ { display: 'block', width: '100%', boxSizing: 'border-box' } } />
+         />
     </label>
     <Button variant="secondary" loading={ sending } disabled={ !text.trim() } onClick={ () => void post() }>
       Post customer update
@@ -633,8 +633,8 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
         }>
           <div style={ { display: 'flex', flexDirection: 'column', gap: 14 } }>
             { feedback }
-            <label style={ labelStyle } data-public-integrated-field=""><span>Customer Name</span><input data-public-ui="" type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) } style={ inputStyle } /></label>
-            <label style={ labelStyle } data-public-integrated-field=""><span>Phone *</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..." style={ inputStyle } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Customer Name</span><input data-public-ui="" type="text" value={ createForm.customerName } onChange={ e => setCreateForm( f => ( { ...f, customerName: e.target.value } ) ) }  /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Phone *</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.customerPhone } onChange={ e => setCreateForm( f => ( { ...f, customerPhone: e.target.value } ) ) } placeholder="+91..."  /></label>
             { /* SHAPE (a), design 5.2: the wrapping <label> is gone and Select owns the pair.
                  A button is a labelable element too, so leaving the wrapper would have
                  computed the name by walking its subtree, and a label
@@ -645,9 +645,9 @@ const OrdersPage: React.FC<PageProps> = ( { signOut, user, embedded = false } ) 
             <Select label="Source" value={ createForm.source }
               onChange={ v => setCreateForm( f => ( { ...f, source: v } ) ) }
               options={ SOURCE_OPTIONS } />
-            <label style={ labelStyle } data-public-integrated-field=""><span>Items Summary</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.itemsSummary } onChange={ e => setCreateForm( f => ( { ...f, itemsSummary: e.target.value } ) ) } placeholder="e.g. Black Tee × 1, White Cap × 2" style={ inputStyle } /></label>
-            <label style={ labelStyle } data-public-integrated-field=""><span>Total Amount (₹)</span><input data-public-ui="" type="number" value={ createForm.totalAmount } onChange={ e => setCreateForm( f => ( { ...f, totalAmount: e.target.value } ) ) } style={ inputStyle } /></label>
-            <label style={ labelStyle } data-public-integrated-field=""><span>Admin Notes</span><textarea data-public-ui="" value={ createForm.notes } onChange={ e => setCreateForm( f => ( { ...f, notes: e.target.value } ) ) } rows={ 2 } style={ { ...inputStyle, resize: 'vertical' } } /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Items Summary</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={ createForm.itemsSummary } onChange={ e => setCreateForm( f => ( { ...f, itemsSummary: e.target.value } ) ) } placeholder="e.g. Black Tee × 1, White Cap × 2"  /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Total Amount (₹)</span><input data-public-ui="" type="number" value={ createForm.totalAmount } onChange={ e => setCreateForm( f => ( { ...f, totalAmount: e.target.value } ) ) }  /></label>
+            <label style={ labelStyle } data-public-integrated-field=""><span>Admin Notes</span><textarea data-public-ui="" value={ createForm.notes } onChange={ e => setCreateForm( f => ( { ...f, notes: e.target.value } ) ) } rows={ 2 }  /></label>
           </div>
         </Modal>
 
@@ -850,7 +850,7 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                 Cancellation reason
                 </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 500 } value={ cancelReason }
                   onChange={ e => setCancelReason( e.target.value ) }
-                  placeholder="Required audit reason" style={ inputStyle } />
+                  placeholder="Required audit reason"  />
               </label>
               <Button variant="danger" size="sm" loading={ cancelSaving }
                 disabled={ !cancelReason.trim() }
@@ -877,19 +877,19 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
             Carrier
             </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 120 } value={ trackingDraft.carrierName || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, carrierName: e.target.value } ) ) }
-              placeholder="e.g. Blue Dart" style={ inputStyle } />
+              placeholder="e.g. Blue Dart"  />
           </label>
           <label style={ labelStyle } data-public-integrated-field=""><span>
             Tracking number
             </span><input data-public-ui="" data-public-neutral-placeholder="" type="text" maxLength={ 160 } value={ trackingDraft.trackingNumber || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, trackingNumber: e.target.value } ) ) }
-              placeholder="Carrier reference" style={ inputStyle } />
+              placeholder="Carrier reference"  />
           </label>
           <label style={ labelStyle } data-public-integrated-field=""><span>
             Tracking URL
             </span><input data-public-ui="" data-public-neutral-placeholder="" type="url" maxLength={ 2048 } value={ trackingDraft.trackingUrl || '' }
               onChange={ e => setTrackingDraft( draft => ( { ...draft, trackingUrl: e.target.value } ) ) }
-              placeholder="https://carrier.example/track/..." style={ inputStyle } />
+              placeholder="https://carrier.example/track/..."  />
           </label>
         </div>
         { trackingError && <div role="alert" style={ { color: 'var(--danger, #1f2937)', fontSize: 'var(--text-sm)', marginTop: 8 } }>{ trackingError }</div> }
@@ -963,11 +963,11 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                       </div>
                       { returnStageOptions( sub ).length > 1 && (
                         <>
-                          <input type="text" maxLength={ 1000 }
+                          <label data-public-integrated-field=""><span>Review note</span><input type="text" maxLength={ 1000 }
                             value={ returnNotes[ sub.submissionId ] || '' }
                             onChange={ e => setReturnNotes( current => ( { ...current, [ sub.submissionId ]: e.target.value } ) ) }
                             placeholder="Review note; required for reject / waiver"
-                            style={ { ...inputStyle, marginTop: 0 } } />
+                            data-public-ui="" data-public-neutral-placeholder="" /></label>
                           <Select
                             ariaLabel="Return stage"
                             value={ sub.returnStage || 'requested' }
@@ -980,11 +980,11 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
                       ) }
                       { ( sub.returnStage || 'requested' ) === 'refund_eligible' && (
                         <div style={ { display: 'flex', flexDirection: 'column', gap: 6 } }>
-                          <input type="text" maxLength={ 500 }
+                          <label data-public-integrated-field=""><span>Refund reason</span><input type="text" maxLength={ 500 }
                             value={ refundReasons[ sub.submissionId ] || '' }
                             onChange={ e => setRefundReasons( current => ( { ...current, [ sub.submissionId ]: e.target.value } ) ) }
                             placeholder="Refund reason (required)"
-                            style={ { ...inputStyle, marginTop: 0 } } />
+                            data-public-ui="" data-public-neutral-placeholder="" /></label>
                           <Button variant="danger" size="sm"
                             loading={ refundSaving === sub.submissionId }
                             disabled={ !sub.invoiceId || !String( refundReasons[ sub.submissionId ] || '' ).trim() }
@@ -1063,7 +1063,6 @@ const OrderDetailPanel: React.FC<DetailProps> = ( { order, submissions, subsLoad
 // ── Styles ──
 
 /* `selectStyle` went with the last native select in this file - it only ever skinned one. */
-const inputStyle: React.CSSProperties = { display: 'block', width: '100%', padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 'var(--text-md)', marginTop: 4 };
 const labelStyle: React.CSSProperties = { fontSize: 'var(--text-md)', display: 'block' };
 const metaLabel: React.CSSProperties = { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, display: 'block', marginBottom: 2 };
 

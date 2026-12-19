@@ -32,7 +32,6 @@ const TABS = [
 type Tab = typeof TABS[ number ];
 
 const card: React.CSSProperties = { border: '1px solid var(--border)', borderRadius: 12, padding: 20, background: 'var(--surface)', marginBottom: 16 };
-const input: React.CSSProperties = { width: '100%', padding: '8px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 'var(--text-md)', marginTop: 4 };
 const label: React.CSSProperties = { fontSize: 'var(--text-sm)', color: 'var(--text-muted)', display: 'block' };
 
 /* Hoisted option rows. The account list is derived from PHONES so the two cannot drift, and
@@ -157,8 +156,8 @@ function SchedulesTab ( { wabaId, toast }: { wabaId: string; toast: any } ) {
             <h4>Create schedule</h4>
             <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 } }>
                 { ( [ 'name', 'description', 'hsm_id', 'audience_id', 'waba_cs_id' ] as const ).map( k => (
-                    <label key={ k } data-public-integrated-field=""><span style={ label }>{ k }</span>
-                        <input style={ input } value={ ( form as any )[ k ] } onChange={ e => setForm( { ...form, [ k ]: e.target.value } ) } data-public-ui="" /></label>
+                    <label key={ k } data-public-integrated-field=""><span>{ k }</span>
+                        <input value={ ( form as any )[ k ] } onChange={ e => setForm( { ...form, [ k ]: e.target.value } ) } data-public-ui="" /></label>
                 ) ) }
                 { /* `delivery_time` is posted verbatim, and DateTimeField emits the same
                      `YYYY-MM-DDTHH:MM` the native control did, so the request body is
@@ -236,7 +235,7 @@ function QrTab ( { phoneId, toast, confirm }: { phoneId: string; toast: any; con
         <div style={ card }>
             <h3>Message QR Codes</h3>
             <div style={ { display: 'flex', gap: 8, marginBottom: 16 } }>
-                <input style={ { ...input, marginTop: 0 } } placeholder="Prefilled message" value={ msg } onChange={ e => setMsg( e.target.value ) } />
+                <label data-public-integrated-field="" style={ { flex: 1 } }><span>Prefilled message</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="Prefilled message" value={ msg } onChange={ e => setMsg( e.target.value ) } /></label>
                 <Button variant="primary" onClick={ create } loading={ saving }>Create</Button>
             </div>
             { loading ? <Spinner /> : rows.map( q => (
@@ -298,15 +297,15 @@ function ConvAutomationTab ( { phoneId, toast }: { phoneId: string; toast: any }
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12, marginTop: 12 } }>
                 <Checkbox checked={ welcome } onChange={ e => setWelcome( e.target.checked ) } /> Enable welcome message
             </label>
-            <label data-public-integrated-field=""><span style={ label }>Ice-breaker prompts (one per line, max 4)</span>
-            <textarea style={ { ...input, minHeight: 80 } } value={ prompts } onChange={ e => setPrompts( e.target.value ) } data-public-ui="" /></label>
+            <label data-public-integrated-field=""><span>Ice-breaker prompts (one per line, max 4)</span>
+            <textarea rows={ 4 } value={ prompts } onChange={ e => setPrompts( e.target.value ) } data-public-ui="" /></label>
             <label style={ { ...label, marginTop: 12 } }>Commands (max 30, unique names)</label>
             { commands.map( ( c, i ) => (
                 <div key={ i } style={ { display: 'flex', gap: 8, marginTop: 6 } }>
-                    <input style={ { ...input, marginTop: 0 } } placeholder="command_name" value={ c.command_name }
-                        onChange={ e => setCommands( commands.map( ( x, j ) => j === i ? { ...x, command_name: e.target.value } : x ) ) } />
-                    <input style={ { ...input, marginTop: 0 } } placeholder="description" value={ c.command_description }
-                        onChange={ e => setCommands( commands.map( ( x, j ) => j === i ? { ...x, command_description: e.target.value } : x ) ) } />
+                    <label data-public-integrated-field="" style={ { flex: 1 } }><span>Command name</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="command_name" value={ c.command_name }
+                        onChange={ e => setCommands( commands.map( ( x, j ) => j === i ? { ...x, command_name: e.target.value } : x ) ) } /></label>
+                    <label data-public-integrated-field="" style={ { flex: 1 } }><span>Description</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="description" value={ c.command_description }
+                        onChange={ e => setCommands( commands.map( ( x, j ) => j === i ? { ...x, command_description: e.target.value } : x ) ) } /></label>
                 </div>
             ) ) }
             <div style={ { marginTop: 8, display: 'flex', gap: 8 } }>
@@ -331,7 +330,7 @@ function LinkPreviewTab ( { toast }: { toast: any } ) {
         <div style={ card }>
             <h3>Link Preview Validator</h3>
             <div style={ { display: 'flex', gap: 8 } }>
-                <input style={ { ...input, marginTop: 0 } } placeholder="https://example.com/page" value={ url } onChange={ e => setUrl( e.target.value ) } />
+                <label data-public-integrated-field="" style={ { flex: 1 } }><span>Page URL</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="https://example.com/page" value={ url } onChange={ e => setUrl( e.target.value ) } /></label>
                 <Button variant="primary" onClick={ check } loading={ loading }>Check</Button>
             </div>
             { result && (
@@ -457,18 +456,18 @@ function DirectSendTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: 
             <p style={ { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 6 } }>
                 Send a utility/authentication message without pre-creating a template — Meta auto-generates the template. Requires this WABA to be onboarded to Direct Send by Meta (check the eligibility banner in WhatsApp Manager). Until then a send returns Graph <b>code 100</b>, with <code>error_data.details</code> saying the category requires Direct Send and to use an approved template instead. Codes <b>139200 / 131064</b> mean something different: access was granted and has been <b>restricted or capped by enforcement</b>.
             </p>
-            <label data-public-integrated-field=""><span style={ label }>Recipient phone (digits or +E.164)</span>
-            <input style={ input } placeholder="918100640044" value={ to } onChange={ e => setTo( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field=""><span>Recipient phone (digits or +E.164)</span>
+            <input placeholder="918100640044" value={ to } onChange={ e => setTo( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
             <label style={ { ...label, marginTop: 12 } }>Category</label>
             <Select ariaLabel="Category" value={ category }
                 onChange={ v => setCategory( v as any ) }
                 options={ DIRECT_SEND_CATEGORY_OPTIONS } style={ FIELD_SELECT_STYLE } />
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>Message body (max 1024 chars)</span>
-            <textarea style={ { ...input, minHeight: 80 } } maxLength={ 1024 } value={ text } onChange={ e => setText( e.target.value ) } data-public-ui="" /></label>
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>Business template name (optional, utility only — lowercase a-z 0-9 _)</span>
-            <input style={ input } placeholder="order_shipment_update" value={ templateName } onChange={ e => setTemplateName( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>TTL seconds (optional — utility 30–43200, authentication 30–900)</span>
-            <input style={ input } type="number" placeholder="3600" value={ ttl } onChange={ e => setTtl( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>Message body (max 1024 chars)</span>
+            <textarea rows={ 4 } maxLength={ 1024 } value={ text } onChange={ e => setText( e.target.value ) } data-public-ui="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>Business template name (optional, utility only — lowercase a-z 0-9 _)</span>
+            <input placeholder="order_shipment_update" value={ templateName } onChange={ e => setTemplateName( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>TTL seconds (optional — utility 30–43200, authentication 30–900)</span>
+            <input type="number" placeholder="3600" value={ ttl } onChange={ e => setTtl( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
             <div style={ { marginTop: 12 } }>
                 <Button variant="primary" onClick={ send } loading={ sending }>Send</Button>
             </div>
@@ -540,14 +539,14 @@ function MarketingTab ( { phoneId, wabaId, toast }: { phoneId: string; wabaId: s
                 Send optimized marketing template messages over Cloud API. Requires an APPROVED marketing template on this WABA.
                 Onboarding status: <b style={ { color: onboarded ? '#166534' : 'var(--warning)' } }>{ mm?.onboardingStatus || '…' }</b>
             </p>
-            <label data-public-integrated-field=""><span style={ label }>Recipient phone (digits or +E.164)</span>
-            <input style={ input } placeholder="918100640044" value={ to } onChange={ e => setTo( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>Marketing template name (APPROVED)</span>
-            <input style={ input } placeholder="my_marketing_template" value={ templateName } onChange={ e => setTemplateName( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>Language code</span>
-            <input style={ input } placeholder="en or en_US" value={ language } onChange={ e => setLanguage( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
-            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span style={ { ...label, marginTop: 12 } }>Body parameters (comma-separated, optional)</span>
-            <input style={ input } placeholder="John, 30%, WD-123" value={ paramsText } onChange={ e => setParamsText( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field=""><span>Recipient phone (digits or +E.164)</span>
+            <input placeholder="918100640044" value={ to } onChange={ e => setTo( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>Marketing template name (APPROVED)</span>
+            <input placeholder="my_marketing_template" value={ templateName } onChange={ e => setTemplateName( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>Language code</span>
+            <input placeholder="en or en_US" value={ language } onChange={ e => setLanguage( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+            <label data-public-integrated-field="" style={ { marginTop: 12 } }><span>Body parameters (comma-separated, optional)</span>
+            <input placeholder="John, 30%, WD-123" value={ paramsText } onChange={ e => setParamsText( e.target.value ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
             <label style={ { ...label, marginTop: 12 } }>Fallback policy</label>
             <Select ariaLabel="Fallback policy" value={productPolicy} onChange={value=>setProductPolicy(value as 'CLOUD_API_FALLBACK' | 'STRICT')}
                 options={[{value:'CLOUD_API_FALLBACK',label:'Cloud API fallback'},{value:'STRICT',label:'Strict — no Cloud API fallback'}]} />
@@ -586,7 +585,7 @@ function AssignedUsersTab ( { wabaId, toast, confirm }: { wabaId: string; toast:
         <div style={ card }>
             <h3>Assigned Users</h3>
             <div style={ { display: 'flex', gap: 8, marginBottom: 12 } }>
-                <input style={ { ...input, marginTop: 0 } } placeholder="Business ID" value={ business } onChange={ e => setBusiness( e.target.value ) } />
+                <label data-public-integrated-field="" style={ { flex: 1 } }><span>Business ID</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="Business ID" value={ business } onChange={ e => setBusiness( e.target.value ) } /></label>
                 <Button variant="secondary" onClick={ load } loading={ loading }>Load</Button>
             </div>
             { rows.map( u => (
@@ -596,7 +595,7 @@ function AssignedUsersTab ( { wabaId, toast, confirm }: { wabaId: string; toast:
                 </div>
             ) ) }
             <h4 style={ { marginTop: 16 } }>Add user</h4>
-            <input style={ input } placeholder="Facebook user ID" value={ newUser } onChange={ e => setNewUser( e.target.value ) } />
+            <label data-public-integrated-field=""><span>Facebook user ID</span><input data-public-ui="" data-public-neutral-placeholder="" placeholder="Facebook user ID" value={ newUser } onChange={ e => setNewUser( e.target.value ) } /></label>
             <div style={ { display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0' } }>
                 { PERMISSION_TASKS.map( t => (
                     <Button variant="secondary" glyph={ false } key={ t } onClick={ () => setTasks( tasks.includes( t ) ? tasks.filter( x => x !== t ) : [ ...tasks, t ] ) } style={ {
@@ -649,9 +648,9 @@ function AiPolicyTab ( { toast, confirm }: { toast: any; confirm: any } ) {
             ) }
             <h4>Add / update market</h4>
             <div style={ { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 } }>
-                <label data-public-integrated-field=""><span style={ label }>countryCode</span><input style={ input } placeholder="+55" value={ form.countryCode } onChange={ e => setForm( { ...form, countryCode: e.target.value } ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
-                <label data-public-integrated-field=""><span style={ label }>country</span><input style={ input } value={ form.country } onChange={ e => setForm( { ...form, country: e.target.value } ) } data-public-ui="" /></label>
-                <label data-public-integrated-field=""><span style={ label }>effectiveDate</span><input style={ input } placeholder="2026-03-11" value={ form.effectiveDate } onChange={ e => setForm( { ...form, effectiveDate: e.target.value } ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                <label data-public-integrated-field=""><span>countryCode</span><input placeholder="+55" value={ form.countryCode } onChange={ e => setForm( { ...form, countryCode: e.target.value } ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                <label data-public-integrated-field=""><span>country</span><input value={ form.country } onChange={ e => setForm( { ...form, country: e.target.value } ) } data-public-ui="" /></label>
+                <label data-public-integrated-field=""><span>effectiveDate</span><input placeholder="2026-03-11" value={ form.effectiveDate } onChange={ e => setForm( { ...form, effectiveDate: e.target.value } ) } data-public-ui="" data-public-neutral-placeholder="" /></label>
             </div>
             <label style={ { display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' } }>
                 <Checkbox checked={ !!form.active } onChange={ e => setForm( { ...form, active: e.target.checked } ) } /> Active (billable)
