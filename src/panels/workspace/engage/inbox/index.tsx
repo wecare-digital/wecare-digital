@@ -1,4 +1,3 @@
-import { wsOperationHref } from '../../../../lib/wsOperationHref';
 import WorkspaceSearchField from '../../../../components/ui/WorkspaceSearchField';
 /**
  * Unified Inbox — conversation-grouped view across ALL channels.
@@ -146,7 +145,7 @@ interface PageProps {
      * continue over SMS when RCS is not deliverable), so widening back to ALL is
      * the point rather than a mistake.
      *
-     * `?channel=` is honoured too, so `/workspace/engage/inbox?channel=voice` is a real
+     * `?channel=` is honoured too, so `/ws/operations/engage-inbox?channel=voice` is a real
      * destination. That is how Calls stopped needing a page of its own.
      */
     channel?: string;
@@ -154,14 +153,14 @@ interface PageProps {
 
 // Channel identity (distinct, on-brand) + reply deep-link target.
 const CHANNEL: Record<string, { label: string; fg: string; bg: string; reply: string }> = {
-    whatsapp: { label: 'WhatsApp', fg: '#15803d', bg: '#f0fdf4', reply: '/workspace/communications?view=inbox&channel=whatsapp' },
-    sms: { label: 'SMS', fg: '#1d4ed8', bg: '#eff6ff', reply: '/workspace/engage/channels?tab=sms' },
-    email: { label: 'Email', fg: '#b45309', bg: '#fffbeb', reply: '/workspace/engage/channels?tab=email' },
-    rcs: { label: 'RCS', fg: '#0f766e', bg: '#f0fdfa', reply: '/workspace/engage/channels?tab=rcs' },
-    voice: { label: 'Voice', fg: '#6d28d9', bg: '#f5f3ff', reply: '/workspace/engage/channels?tab=voice' },
+    whatsapp: { label: 'WhatsApp', fg: '#15803d', bg: '#f0fdf4', reply: '/ws/operations/communications?view=inbox&channel=whatsapp' },
+    sms: { label: 'SMS', fg: '#1d4ed8', bg: '#eff6ff', reply: '/ws/operations/engage-channels?tab=sms' },
+    email: { label: 'Email', fg: '#b45309', bg: '#fffbeb', reply: '/ws/operations/engage-channels?tab=email' },
+    rcs: { label: 'RCS', fg: '#0f766e', bg: '#f0fdfa', reply: '/ws/operations/engage-channels?tab=rcs' },
+    voice: { label: 'Voice', fg: '#6d28d9', bg: '#f5f3ff', reply: '/ws/operations/engage-channels?tab=voice' },
 };
 
-const chMeta = ( c?: string ) => CHANNEL[ ( c || 'whatsapp' ).toLowerCase() ] || { label: c || '?', fg: colors.textMuted, bg: colors.bgSecondary, reply: '/workspace/communications?view=inbox' };
+const chMeta = ( c?: string ) => CHANNEL[ ( c || 'whatsapp' ).toLowerCase() ] || { label: c || '?', fg: colors.textMuted, bg: colors.bgSecondary, reply: '/ws/operations/communications?view=inbox' };
 
 /*
  * The toolbar channel filter's rows. 'ALL' is uppercase here and nowhere else in this file,
@@ -480,7 +479,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
     // presetting its own channel must not be overridden by a stale URL.
     //
     // It MUST reset to 'ALL' when the URL carries no channel. All six sidebar Inbox
-    // entries are the same route `/workspace/engage/inbox` differing only by query string, so Next
+    // entries are the same route `/ws/operations/engage-inbox` differing only by query string, so Next
     // keeps this component mounted across them and React state survives the
     // navigation. The first version of this effect only ever *set* the filter, so
     // going `?channel=email` -> "All channels" left it stuck on `email` - and email
@@ -1431,7 +1430,7 @@ const UnifiedInbox: React.FC<PageProps> = ( { user, channel } ) => {
                                     { replyChannel === 'voice' ? (
                                         <div className="ui-reply-voice">
                                             <span>This is a call — reply by calling back.</span>
-                                            <Link href={ wsOperationHref(router.pathname, chMeta( 'voice' ).reply) } className="ui-reply-link">Open Voice →</Link>
+                                            <Link href={ chMeta( 'voice' ).reply } className="ui-reply-link">Open Voice →</Link>
                                         </div>
                                     ) : (
                                         <>

@@ -15,28 +15,28 @@ import SEO from '../../components/SEO';
 interface PageProps { signOut?: () => void; user?: any; }
 
 const attention = [
-  { label: 'Conversations', detail: 'Unread and customer conversations', href: '/workspace/communications?view=inbox' },
-  { label: 'Payments', detail: 'Pending, failed and reconciled payment records', href: '/workspace/payments?view=ledger&ledger=activity' },
-  { label: 'Orders', detail: 'Store and staff-created commerce orders', href: '/workspace/commerce' },
-  { label: 'Delivery issues', detail: 'Message delivery history and failures', href: '/workspace/communications?view=manage&section=delivery' },
-  { label: 'Tasks', detail: 'Assigned work and follow-ups', href: '/workspace/task' },
+  { label: 'Conversations', detail: 'Unread and customer conversations', href: '/ws/operations/communications?view=inbox' },
+  { label: 'Payments', detail: 'Pending, failed and reconciled payment records', href: '/ws/operations/payments?view=ledger&ledger=activity' },
+  { label: 'Orders', detail: 'Store and staff-created commerce orders', href: '/ws/operations/commerce' },
+  { label: 'Delivery issues', detail: 'Message delivery history and failures', href: '/ws/operations/communications?view=manage&section=delivery' },
+  { label: 'Tasks', detail: 'Assigned work and follow-ups', href: '/ws/operations/task' },
 ];
 
 const start = [
-  { label: 'Message', detail: 'Open the unified inbox', href: '/workspace/communications?view=inbox' },
-  { label: 'Customer', detail: 'Find or create a customer record', href: '/workspace/customers' },
-  { label: 'Order', detail: 'Work with catalog and orders', href: '/workspace/commerce' },
-  { label: 'Collect payment', detail: 'Create an authoritative payment request', href: '/workspace/payments?view=collect' },
+  { label: 'Message', detail: 'Open the unified inbox', href: '/ws/operations/communications?view=inbox' },
+  { label: 'Customer', detail: 'Find or create a customer record', href: '/ws/operations/customers' },
+  { label: 'Order', detail: 'Work with catalog and orders', href: '/ws/operations/commerce' },
+  { label: 'Collect payment', detail: 'Create an authoritative payment request', href: '/ws/operations/payments?view=collect' },
 ];
 
 const workspaces = [
-  { label: 'Customers', detail: 'Identity, address, consent and customer history', href: '/workspace/customers' },
-  { label: 'Communications', detail: 'Inbox and communications management', href: '/workspace/communications' },
-  { label: 'Commerce', detail: 'Orders and catalog', href: '/workspace/commerce' },
-  { label: 'Request', detail: 'Order requests, responses, customer documents, Vault and invoices', href: '/workspace/request' },
-  { label: 'Payments', detail: 'Collect and ledger', href: '/workspace/payments' },
-  { label: 'Vault', detail: 'Manual secure-file delivery and access', href: '/workspace/service' },
-  { label: 'Platform', detail: 'Infrastructure, integrations and diagnostics', href: '/workspace/platform' },
+  { label: 'Customers', detail: 'Identity, address, consent and customer history', href: '/ws/operations/customers' },
+  { label: 'Communications', detail: 'Inbox and communications management', href: '/ws/operations/communications' },
+  { label: 'Commerce', detail: 'Orders and catalog', href: '/ws/operations/commerce' },
+  { label: 'Request', detail: 'Order requests, responses, customer documents, Vault and invoices', href: '/ws/operations/request' },
+  { label: 'Payments', detail: 'Collect and ledger', href: '/ws/operations/payments' },
+  { label: 'Vault', detail: 'Manual secure-file delivery and access', href: '/ws/operations/service' },
+  { label: 'Platform', detail: 'Infrastructure, integrations and diagnostics', href: '/ws/operations/platform' },
 ];
 
 const Arrow = () => (

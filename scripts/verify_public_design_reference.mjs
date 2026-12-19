@@ -650,6 +650,9 @@ createRoot(document.getElementById('root')).render(<StyleRegistry><ActionNotific
 ` },
     plugins: [{ name: 'master-gallery-boundaries', setup(build) {
       if (ws) {
+        // Do not bundle the authenticated record client into a provider-free gallery.
+        build.onResolve({ filter: /\/SearchModal$/ }, () => ({path:'search', namespace:'master-search'}));
+        build.onLoad({filter: /.*/, namespace:'master-search'}, () => ({contents:'export default function Search(){throw Error("Search is outside the gallery fixture")}'}));
         build.onResolve({ filter: /hooks\/useUserRole$/ }, () => ({path:'role', namespace:'master-role'}));
         build.onLoad({filter: /.*/, namespace:'master-role'}, () => ({
           contents: "export const PARTNER_WS_HOME='/ws/account/'; export const useUserRole=()=>({role:'Viewer',loading:false});"

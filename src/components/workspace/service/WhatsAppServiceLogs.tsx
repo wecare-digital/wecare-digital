@@ -84,7 +84,7 @@ export default function WhatsAppServiceLogs (): React.ReactElement {
           <Button data-wcs="components-workspace-service-whatsappservicelogs" variant="secondary" size="sm" onClick={ () => void reload() } disabled={ loading }>
             { loading ? 'Loading…' : 'Refresh' }
           </Button>
-          <Link href="/workspace/engage/inbox?channel=whatsapp">Open full Inbox</Link>
+          <Link href="/ws/operations/engage-inbox?channel=whatsapp">Open full Inbox</Link>
         </div>
       </div>
       <p className="sl-summary" aria-live="polite">

@@ -1,14 +1,14 @@
 # WS migration ledger
 
-Baseline `6adfbc592c0c17281a4da5f6d06b84a9e88abfcd` includes PRs #3728 through #3732. All 20 page entries are represented. Targets are candidates. Nested tools and external callers require separate workflow evidence.
+Baseline `cfdaaaa5c26b062ec1f36089164106c68c6b9039` includes PRs #3728 through #3737. All 20 page entries are represented. Targets are candidates. Nested tools and external callers require separate workflow evidence.
 
 ## Release gates
 
 | Priority | Evidence and risk | Exit criterion |
 |---|---|---|
-| P0 | WsAuthShell and WsShell now share the PR #3732 route policy. WorkspaceShell redirects Partner in an effect. | Zero staff panel mounts or staff data reads for loading, Partner or unknown sessions. Verify server rejection for cross-tenant IDs with two approved accounts. No confirmed breach. |
+| P0 | WsAuthShell and WsShell now share the PR #3732 route policy. The previous WorkspaceShell is detached. | Zero staff panel mounts or staff data reads for loading, Partner or unknown sessions. Verify server rejection for cross-tenant IDs with two approved accounts. No confirmed breach. |
 | P1 | partner-onboarding/handler.py matched messages as profile. MyAccount also contains send and top-up actions despite its read-only comment. | Distinct authenticated responses, tenant-bound query and scan, approved role tests and zero real transactions. |
-| P1 | recordIdentity.ts lines 21–26, capacitor.ts line 176 and navigation.ts still address legacy pages. | All six record types resolve to the same permitted record or documented collection after refresh, authentication and back navigation. Preserve duplicate query keys and allowed fragments. |
+| P1 | recordIdentity.ts, capacitor.ts and navigation.ts now use WS links. | All six record types resolve to the same permitted record or documented collection after refresh, authentication and back navigation. Preserve duplicate query keys and allowed fragments. |
 | P1 | manifest-workspace.json, service workers and native links | Existing install upgrades with unchanged ID and scope, launches WS online and handles offline recovery. No duplicate icon. |
 | P2 | _app.tsx selects different CSS for WS. workspace.css targets .workspace-shell. | Compare both shells with identical fixtures. No clipped controls at 280–1440px or 200% zoom, keyboard traps or serious axe findings. |
 | P2 | tokens.css and design-tokens.ts mirror values. | Check every mirrored value automatically before removing aliases. Record visual diffs for both audiences. |
@@ -18,9 +18,9 @@ Baseline `6adfbc592c0c17281a4da5f6d06b84a9e88abfcd` includes PRs #3728 through #
 
 Each row requires direct load, reload, back, sign-out and re-entry with Admin, Operator and Viewer. Compare permitted actions with server policy. Partner can mount only Account. Unknown roles must mount no panels.
 
-| Source under src/pages | WS candidate | Additional acceptance test |
+| Former source under src/pages | WS candidate | Additional acceptance test |
 |---|---|---|
-| `workspace/index.tsx` | `/ws` | Open each attention queue and compare target filters and counts. |
+| `workspace/index.tsx` | `/ws/operations/overview` | Open each attention queue and compare target filters and counts. |
 | `workspace/access/index.tsx` | `/ws` | Sign in, sign out, refresh and return to the intended entry without an auth loop. |
 | `workspace/automation/index.tsx` | `/ws/operations/automation` | Compare rule, schedule and knowledge lists and edit a synthetic draft without triggering a run. |
 | `workspace/collect/index.tsx` | `/ws/operations/collect` | Restore invoice items and compare draft totals and currency, with zero provider calls. |
@@ -36,7 +36,7 @@ Each row requires direct load, reload, back, sign-out and re-entry with Admin, O
 | `workspace/engage/whatsapp/my-account.tsx` | `/ws/account` | Verify own WABA, messages, billing and analytics. Reject second-tenant selectors. Mock send and top-up. |
 | `workspace/payments/index.tsx` | `/ws/operations/payments` | Restore ledger, invoice, vault, defaults, timing, GST and framework panels and match seeded totals. |
 | `workspace/platform/index.tsx` | `/ws/operations/platform` | Open every tool by view and tab. Test all four reference fragments and reject arbitrary anchors. |
-| `workspace/request.tsx` | `/ws/request` | Compare seeded application, document and order response detail in compact mode. |
+| `workspace/request.tsx` | `/ws/operations/request` | Compare seeded application, document and order response detail in compact mode. |
 | `workspace/service/index.tsx` | `/ws/operations/service` | Restore request search, contribution, order and Vault tabs without changing status. |
 | `workspace/task/index.tsx` | `/ws/operations/task` | Match task ownership, status filters and synthetic edit round trip. |
 | `workspace/vault/index.tsx` | `/ws/operations/vault` | Compare access and expiry for seeded private files. Deny an unrelated principal. |
@@ -122,10 +122,10 @@ Source lines refer to src/config/navigation.ts at the baseline. Query strings be
 
 ## Cutover and rollback
 
-Keep both concrete page trees in the export. The new pages import the existing panel modules, so deleting those modules would break compilation. Extract them into shared components before converting old page files to compatibility entries. Do not map the two trees with a global prefix replacement. The WS simplified inbox and Collect screen differ from the full workbenches.
+The owner requested a 404 followed by Home for the entire former namespace, including account, Vault and payment bookmarks. The static export omits all 20 old pages. The old bookmarks no longer carry record context. Issue replacement links using the new route and record registry before rollout. Never copy an old private query or hash into the Home URL.
 
-Keep native callbacks, login return URLs and recordIdentity.ts unchanged until each target restores the same selection. For a verified pair, load the exact old HTML file signed out and signed in. Use a fixed same-origin destination after auth, retain the original search string including ordering, repeated values and escaping, and validate fragments against the target's anchor list. Confirm replacement does not create a history loop. Never copy provider secrets into analytics. Test cached HTML and service-worker upgrades separately.
+Eighteen panels moved to src/panels/workspace. The WS authentication boundary replaces the old Access page and the existing scoped WS account replaces the old Partner entry. The previous shell source remains detached pending signed-in parity. Its route tree must not be republished except in a deliberate rollback. The shared operations stylesheet remains in use. The staff manifest retains the original ID and scope. External notifications, cached HTML, native clients, installed launch behavior, provider returns and bookmarks require separate validation.
 
-The existing manifest keeps id /workspace/ and scope /. The candidate start URL is /ws/. If launch or role checks fail, revert the start URL and WS entry changes together, rebuild the static export and recheck installed clients. Retain the access gate while triaging any isolation regression. The Partner Lambda change is a separate review and release. Keep the previous function version available and restore its alias if approved smoke tests regress. No schema migration or data rollback is required.
+Rollback the retirement change as one unit to PR revision 32bd379, rebuild and verify links and session handling. Retain its authentication checks. Restore the earlier manifest launch separately if installed launch fails. The Partner Lambda is independently versioned. Do not roll back business data.
 
-A source reference inventory includes comments, native associations, generated contracts, hosting patterns, server responses and tests. It cannot prove absence of dynamic links, previously delivered notifications, bookmarks or external callbacks. Check those owners before removal. In particular review src/lib/capacitor.ts, customHttp.yml, public/.well-known/apple-app-site-association and amplify/functions/auth/customer-profile/handler.py.
+The review branch must stay held until approved role and cross-tenant tests, hosted 404 verification in a preview, installed app upgrade testing and workflow acceptance pass. Local 404 evidence uses a simulated static host.

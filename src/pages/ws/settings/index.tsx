@@ -51,6 +51,8 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
           </div>
 
           <nav aria-label="Staff operations">
+            <Link prefetch={false} href="/ws/operations/overview" className="ws-settings-card">Operations overview</Link>
+            <Link prefetch={false} href="/ws/operations/request" className="ws-settings-card">Request workbench</Link>
             <Link prefetch={false} href="/ws/operations/communications" className="ws-settings-card">Communications</Link>
             <Link prefetch={false} href="/ws/operations/customers" className="ws-settings-card">Customer records</Link>
             <Link prefetch={false} href="/ws/operations/commerce" className="ws-settings-card">Orders and catalog</Link>

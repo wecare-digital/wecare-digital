@@ -1,6 +1,6 @@
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
-import Panel from '../../workspace/automation';
+import Panel from '../../../panels/workspace/automation';
 
 export default function Operation(session: { signOut?: () => void; user?: unknown }) {
   return (

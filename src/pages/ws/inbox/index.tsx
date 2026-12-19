@@ -10,7 +10,7 @@ import InboxView from '../../../components/ws/inbox/InboxView';
 import { useUserRole } from '../../../hooks/useUserRole';
 import { canUseFullWsEditor, shouldShowFullWsEditor } from '../../../lib/wsInboxEditorMode';
 
-const FullInbox = dynamic(() => import('../../workspace/engage/inbox'), { ssr: false });
+const FullInbox = dynamic(() => import('../../../panels/workspace/engage/inbox'), { ssr: false });
 
 interface PageProps { signOut?: () => void; user?: any; }
 

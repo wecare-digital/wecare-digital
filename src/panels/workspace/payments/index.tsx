@@ -71,7 +71,7 @@ export function resolvePaymentsLocation(
 
 const PaymentsPage: React.FC<PageProps> = ({signOut, user}) => {
   const router = useRouter();
-  const base = router.pathname === '/ws/operations/payments' ? '/ws/operations' : '/workspace';
+  const base = '/ws/operations';
   const location = resolvePaymentsLocation(
     router.query.view, router.query.tab, router.query.ledger, router.query.section,
   );

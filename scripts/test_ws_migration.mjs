@@ -1,4 +1,4 @@
-import { wsOperationHref } from '../src/lib/wsOperationHref.ts';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -37,7 +37,7 @@ test('staff record isolation and encoded identity', () => {
     assert.equal(rawRecordId(type, type + '-' + id), id);
     assert.equal(recordKey(type, id), type + ':' + id);
     const url = new URL(recordPath(type, id, 'staff'), 'https://example.invalid');
-    if (type !== 'link') assert.equal(url.searchParams.get('contact') ?? url.searchParams.get('search'), id);
+    if (type !== 'link') assert.equal(url.searchParams.get('contactId') ?? url.searchParams.get('contact') ?? url.searchParams.get('search'), id);
     assert.equal(url.hash, '');
   }
 });
@@ -52,17 +52,17 @@ if (process.argv.includes('--export')) test('all WS pages exported and excluded 
   }
 });
 
-test('operation links preserve raw record parameters and fragments only on reviewed routes', () => {
-  const suffix = '?search=A%2BB%20%23&tag=a&tag=b#invoice';
-  const source = '/ws/operations/service';
-  for (const key of ['commerce', 'service', 'payments', 'communications', 'engage/channels']) {
-    const dest = '/ws/operations/' + key.replace('/', '-');
-    assert.ok(routes.includes(dest));
-    const link = '/workspace/' + key + '/' + suffix;
-    assert.equal(wsOperationHref(source, link), dest + suffix);
-    assert.equal(wsOperationHref('/workspace/service', link), link);
+test('retired URLs have no source page and every capability has a WS destination', () => {
+  const map = JSON.parse(readFileSync('config/retired-workspace.json', 'utf8'));
+  assert.equal(Object.keys(map).length, 20);
+  assert.ok(!existsSync('src/pages/workspace'));
+  for (const target of Object.values(map)) assert.ok(routes.includes(target), target);
+  for (const name of ['vault', 'payments', 'collect', 'service', 'communications']) {
+    assert.equal(map['/workspace/' + name], '/ws/operations/' + name);
   }
-  for (const url of ['/workspace/payments/other', '/workspace/access', '/workspace/payments-old', 'https://example.invalid/workspace/service']) {
-    assert.equal(wsOperationHref(source, url), url);
+  if (process.argv.includes('--export')) {
+    assert.ok(existsSync('out/404.html'));
+    assert.ok(!existsSync('out/workspace'));
+    assert.ok(!existsSync('out/workspace.html'));
   }
 });

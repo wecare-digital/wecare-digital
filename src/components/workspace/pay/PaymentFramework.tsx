@@ -105,7 +105,7 @@ const PaymentFramework: React.FC<{section: FrameworkSection}> = ({section}) => {
               <div><dt>Response / evidence</dt><dd>{stage.response}</dd></div></dl>
           </li>
         ))}</ol>
-        {section === 'vault' && <Link href="/workspace/payments?view=timing">Open existing Access Vault delay settings</Link>}
+        {section === 'vault' && <Link href="/ws/operations/payments?view=timing">Open existing Access Vault delay settings</Link>}
       </section>
 
       <section aria-labelledby="pf-inputs">

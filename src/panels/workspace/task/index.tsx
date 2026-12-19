@@ -219,7 +219,7 @@ const TasksPage: React.FC<PageProps> = () => {
               : 'Nothing matches these filters.' }
             columns={ [
               { key: 'conversation', header: 'Conversation', render: ( r: any ) => (
-                <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
+                <Link href={ `/ws/operations/engage-inbox?contact=${encodeURIComponent( r.conversationId )}` }
                   className="tk-link">{ label( r.conversationId ) }</Link>
               ) },
               { key: 'status', header: 'Status', render: ( r: any ) => { const paint = STATUS_PAINT[ r.status as keyof typeof STATUS_PAINT ] || STATUS_PAINT.open; return <span className="tk-badge" style={ { background: paint.bg, color: paint.fg } }>{ r.status }</span>; } },
@@ -257,7 +257,7 @@ const TasksPage: React.FC<PageProps> = () => {
               return (
                 <article className="tk-mobile-card" key={ `mobile-${r.conversationId}` }>
                   <div className="tk-mobile-card-head">
-                    <Link href={ `/workspace/engage/inbox?contact=${encodeURIComponent( r.conversationId )}` }
+                    <Link href={ `/ws/operations/engage-inbox?contact=${encodeURIComponent( r.conversationId )}` }
                       className="tk-mobile-title">{ label( r.conversationId ) }</Link>
                     <span className="tk-badge" style={ { background: paint.bg, color: paint.fg } }>
                       { r.status }
