@@ -35,6 +35,7 @@ CHECKS = (
     "check_bharat_search.mjs",
     "check_bharat_hero_geography.mjs",
     "check_blog_reading.mjs",
+    "check_activities_ui.mjs",
     "check_public_blog_request_gate.mjs",
     "check_public_site_foundation.mjs",
     "check_public_catalogue_order.mjs",

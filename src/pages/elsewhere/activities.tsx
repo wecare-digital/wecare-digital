@@ -1,5 +1,6 @@
 import React from 'react';
 import ProductPage from '../../components/ProductPage';
+import ActivitySearch from '../../components/ActivitySearch';
 import ElsewhereTravelAssistant from '../../components/ElsewhereTravelAssistant';
 import { productChildByPath } from '../../content/productChildren';
 import MetaCatalogView from '../../components/MetaCatalogView';
@@ -17,7 +18,7 @@ const ActivitiesPage: React.FC = () => (
     <ProductPage
     product={ child.product }
     canonicalPath={ child.path }
-    afterHero={ <ElsewhereTravelAssistant /> }
+    afterHero={ <><ElsewhereTravelAssistant /><ActivitySearch /></> }
     suppressProductDetails
     mobileFoundation
     />
