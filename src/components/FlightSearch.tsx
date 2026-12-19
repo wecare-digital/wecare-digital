@@ -13,6 +13,8 @@ import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './fli
 import { parseFlightQuery } from './flight/parseQuery';
 import { distanceText, geoIssue, issueText, nearbyLabel, nearestQuery, parseNearest, statusIssue, type LocateIssue, type NearbyAirport } from './flight/nearest';
 import PlanTripCard from './flight/PlanTripCard';
+import AlertMe from './flight/AlertMe';
+import type { AlertSearch } from './flight/alerts';
 import { shareText, whatsappShareUrl } from './flight/share';
 import { emptyMessage, summarizeMerchantErrors } from './flight/merchantErrors';
 import type { TripType, Place, Leg, Bound, Offer, SearchReply } from './flight/types';
@@ -239,6 +241,7 @@ export default function FlightSearch() {
   const [ state, setState ] = useState<'idle' | 'loading' | 'done' | 'error'>( 'idle' );
   const [ message, setMessage ] = useState( '' );
   const [ reply, setReply ] = useState<SearchReply | null>( null );
+  const [ alertSearch, setAlertSearch ] = useState<AlertSearch | null>( null );
   const [ ask, setAsk ] = useState( '' );
   const [ asking, setAsking ] = useState( false );
   const [ askNote, setAskNote ] = useState( '' );
@@ -319,6 +322,7 @@ export default function FlightSearch() {
       }
       const countSource = body.counts && typeof body.counts === 'object' ? body.counts : body;
       const counts = Number.isFinite( countSource.shown ) && Number.isFinite( countSource.total ) ? { shown: Number( countSource.shown ), total: Number( countSource.total ) } : undefined;
+      setAlertSearch( { origins: origins.map( c => c.replace( '+', '' ) ), destinations: destinations.map( c => c.replace( '+', '' ) ), dates, adults: Number( snap.adults ), children: Number( snap.children ), infants: Number( snap.infants ), cabin: snap.cabin, currency: snap.currency } );
       setReply( { fetchedAt: typeof body.fetchedAt === 'string' ? body.fetchedAt : undefined, tflId: typeof body.tflId === 'string' ? body.tflId : searchId || undefined, results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
       if ( ( error as Error ).name === 'AbortError' ) return;
@@ -443,6 +447,7 @@ export default function FlightSearch() {
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
           <p className="flight-fine">Fares can change. Book on the airline&apos;s site. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <AlertMe search={ alertSearch } />
           { offers.length > 0 && <div className="flight-share"><ActionLink variant="secondary" href={ whatsappShareUrl( shareText( offers, reply?.airlines || {}, 'https://wecare.digital/elsewhere/flight/', money ) ) } target="_blank" rel="noopener noreferrer">Share on WhatsApp</ActionLink></div> }
           <PlanTripCard />
         </div>
