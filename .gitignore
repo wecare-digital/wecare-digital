@@ -171,6 +171,7 @@ docs/workspace-review/workspace-audit-report.html
 # silently, and this one is regenerated before `next build` runs.
 public/vendor/amplify-ui.css
 public/vendor/global-public.css
+public/vendor/global-public-lite.css
 public/vendor/global-workspace.css
 public/vendor/global-public.*.css
 public/vendor/global-workspace.*.css
