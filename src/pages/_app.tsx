@@ -1077,7 +1077,7 @@ export default function App ( { Component, pageProps }: AppProps ) {
         <meta name="theme-color" content="#1a1a1a" />
         {/* The Workspace's OWN manifest. /manifest.json is the public site's identity
             (WECARE.DIGITAL, white theme) now that every public page links it; installing from
-            here should still give the team app its own name, colour and /workspace/ start. */}
+            here should still give the team app its own name, colour and /ws/ start. */}
         <link rel="manifest" href="/manifest-workspace.json" />
         {/* No BreadcrumbList here any more: it was derived from the pathname rather than from
             the trail on screen, on pages that are noindex and robots-Disallowed anyway. */}

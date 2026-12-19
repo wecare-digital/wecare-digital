@@ -24,7 +24,7 @@ for (const role of ['Admin', 'Operator', 'Viewer', 'Partner', 'unknown', '']) {
 test('PWA launch and identity', () => {
   const manifest = JSON.parse(readFileSync('public/manifest-workspace.json'));
   assert.equal(manifest.id, '/workspace/');
-  assert.equal(manifest.start_url, '/workspace/');
+  assert.equal(manifest.start_url, '/ws/');
   assert.equal(manifest.scope, '/');
 });
 
