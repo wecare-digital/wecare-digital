@@ -1351,7 +1351,7 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           color: #1a1a1a;
           cursor: pointer;
         }
-        .mode-pill.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; } :global([data-wcs="components-templatesender"].mode-pill.active){ background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+        .mode-pill.active { background: var(--lime); color: var(--text); border-color: var(--border); } :global([data-wcs="components-templatesender"].mode-pill.active){ background: var(--lime); color: var(--text); border-color: var(--border); }
         .csv-upload-btn {
           display: inline-block;
           padding: 9px 12px;
@@ -1463,11 +1463,9 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
           font-size: 10px;
           padding: 2px 8px;
           border-radius: 10px;
-          color: white;
+          color: var(--text);
         }
-        .category-badge.utility { background: #1a1a1a; }
-        .category-badge.marketing { background: #1a1a1a; }
-        .category-badge.authentication { background: #1a1a1a; }
+        .category-badge.utility, .category-badge.marketing, .category-badge.authentication { background: var(--public-action-secondary-fill); }
         .carousel-badge {
           font-size: 10px;
           padding: 2px 8px;
