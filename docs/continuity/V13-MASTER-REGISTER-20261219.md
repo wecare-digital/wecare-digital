@@ -238,6 +238,30 @@ Read-only probes, account 775261844268, us-east-1. GitHub HEAD, deployed code an
 | Still not run in this pass | UNVERIFIED | Full test suite, lint count against the cap of 224, browser viewport tests, native WebView tests, Cost Explorer comparison, backup and restore checks, repository file inventory, form audit. |
 | A14 | AWAITING AUTHORIZATION | Owner approval for a live Kiro repair test using a throwaway docs-only conflict that lands two small commits on `wecare.digital`. |
 
+## 15. Release efficiency (branch `fix/release-efficiency`, base `54bbe16d2`)
+
+Why job 1663 updated 47 non-payment and nine payment packages: `deploy_all_lambdas.build_zip` copied every file of `amplify/functions/shared/lambda_utils` (230 modules) into every package that is not `standalone`. The skip test compares `CodeSha256` (sha256 of the zip), so any edit under `shared/lambda_utils` changed all 56 non-standalone zips even when a package imports 10 of the 230 modules. Replaying the last six commits that touched `amplify/functions/shared` with the old and new packager (offline, no AWS):
+
+| Commit | Non-payment packages changed, before | after | Payment packages changed |
+| --- | --- | --- | --- |
+| a63d4da0 remove standalone Terms step | 47 | 4 | 8 |
+| a5b0a6c8 provider-confirmed retry | 47 | 3 | 8 |
+| 85d18974 automatic payment verification | 47 | 0 | 8 |
+| 4c81e2f6 stop resuming Magic-era orders | 47 | 1 | 8 |
+| 3b886205 Custom Checkout QA canary | 47 | 0 | 8 |
+| 359ce78b amountPaise as a number | 47 | 3 | 8 |
+
+Change (`scripts/deploy_all_lambdas.py`, `shared_closure`): a package now ships the lambda_utils modules its code can import, found by walking every import (lazy imports inside functions included) from the package files through lambda_utils, with parent packages kept. `static_knowledge_base.py` ships only when imported (`wecare-faq-handler`). Any dynamic import (`importlib`, `__import__`, a `"lambda_utils.x"` string) or unparseable file keeps the whole tree. A real shared dependency still fans out: editing `lambda_utils/response.py` changes every non-standalone package.
+
+Preserved: the nine payment functions and `wecare-inbound-whatsapp` (a short-commerce receiver that `check_short_commerce_packages.py` pins byte for byte) still ship the whole tree and still release together under the preflight, watch and rollback in `auto_release.py`. Payment zips therefore still change on any shared edit. Expected first-release effect: because package contents shrink once, the first release after this merges updates the non-payment fleet one time (new hashes) and nothing after that for unrelated shared edits. That release needs the owner's deployment-lock approval.
+
+Failed builds a7adfb38 and c2c9e7e8:
+
+- Gate rate limit: already handled by #3609 (merged after both builds). The gate waits for GitHub's reset header up to 300 s in CodeBuild, then proves protected-branch ancestry over Git; failed, pending or missing evidence still blocks. A scoped Actions-read token (`WECARE_GITHUB_ACTIONS_READ_TOKEN`) is still not configured, which is an owner action.
+- Sticky `rc=1` (`amplify/infra/release-automation.json` buildspec): round 1 failure set `rc=1` and later successful rounds never cleared it, so c2c9e7e8 ended FAILED although rounds 2 and 3 released cleanly. Each round now sets `rc` from its own result; a newer exact commit that releases cleanly carries every older change, and the last round decides the build status. A failed final round, or a repeat of the same commit after a failure, still fails the build. The CloudFormation stack needs an owner-approved update to apply the new buildspec.
+
+Tests: `scripts/test_release_package_scope.py` (closure rules, payment group whole, unrelated edit changes no non-payment package, shared edit still fans out, every package still validates, buildspec loop exit codes run in bash). All fail when the two source changes are reverted.
+
 ## 16. Security, FinOps and repair audit (branch `chore/security-finops-audit`, base `origin/wecare.digital` 54bbe16d2)
 
 Read-only AWS (account 775261844268). Full detail: `docs/audit/2026-12-security-finops-repair-audit.md`; root key plan: `docs/runbooks/ROOT-ACCESS-KEY-RETIREMENT.md`.
