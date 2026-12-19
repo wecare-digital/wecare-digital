@@ -20,7 +20,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import Button from '../components/ui/Button';
-import IconButton from '../components/ui/IconButton';
+import Radio from '../components/ui/Radio';
 import { loadRazorpaySdk, swapRazorpayGlobal, type RazorpayOptions, type RazorpaySuccess } from './razorpayCheckout';
 
 const CUSTOM_SDK = 'https://checkout.razorpay.com/v1/razorpay.js';
@@ -221,9 +221,10 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
   const [ upiApps, setUpiApps ] = useState<string[]>( [] );
   const [ bank, setBank ] = useState( '' );
   const [ wallet, setWallet ] = useState( '' );
+  const [ choice, setChoice ] = useState( '' );
   const [ waiting, setWaiting ] = useState( false );
   const [ message, setMessage ] = useState( '' );
-  const firstRef = useRef<HTMLButtonElement | null>( null );
+  const firstRef = useRef<HTMLInputElement | null>( null );
   const mobile = isMobile();
 
   const settle = useCallback( ( fn: () => void ) => {
@@ -309,6 +310,25 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
     return () => window.removeEventListener( 'keydown', onKey );
   } );
 
+  // One selection, one shared action row. Choosing a method never starts a payment; only Pay does.
+  const choices: Array<{ id: string; label: string }> = [];
+  if ( methods?.upi ) {
+    if ( mobile ) upiApps.forEach( app => choices.push( { id: `upi:${app}`, label: UPI_APP_LABELS[app] } ) );
+    else choices.push( { id: 'upi:qr', label: 'UPI QR code' } );
+  }
+  if ( methods?.netbanking.length ) choices.push( { id: 'netbanking', label: 'Net banking' } );
+  if ( methods?.wallet.length ) choices.push( { id: 'wallet', label: 'Wallet' } );
+  choices.push( { id: 'card', label: 'Card and other methods' } );
+  const picked = choices.some( c => c.id === choice ) ? choice : '';
+  const ready = picked === 'card' || picked.startsWith( 'upi:' ) || ( picked === 'netbanking' && Boolean( bank ) ) || ( picked === 'wallet' && Boolean( wallet ) );
+  const submit = () => {
+    if ( !ready || waiting ) return;
+    if ( picked === 'card' ) { settle( onUseStandard ); return; }
+    if ( picked === 'upi:qr' ) { pay( { method: 'upi', upi: { qr: true, timeout: 10 } } ); return; }
+    if ( picked.startsWith( 'upi:' ) ) { pay( { method: 'upi' }, { app: picked.slice( 4 ) } ); return; }
+    if ( picked === 'netbanking' ) { pay( { method: 'netbanking', bank } ); return; }
+    pay( { method: 'wallet', wallet } );
+  };
   return (
     <div role="presentation" className="wc-custom-checkout">
       <section role="dialog" aria-modal="true" aria-labelledby="rzp-custom-title" aria-busy={ !methods || waiting }
@@ -317,61 +337,43 @@ function CustomCheckoutPanel ( { options, onSuccess, onFailed, onDismiss, onUseS
           { options.image && <img src={ options.image } alt="" width={ 32 } height={ 32 } className="wc-custom-checkout__logo" /> }
           <div className="wc-custom-checkout__heading">
             <h2 id="rzp-custom-title" className="wc-custom-checkout__title">{ options.name }</h2>
-            <p className="wc-custom-checkout__amount">Pay { rupees( options.amount ) }</p>
           </div>
-          <IconButton icon="close" ariaLabel="Cancel payment" variant="ghost" appearance="public" onClick={ cancel } />
         </header>
         <div className="wc-custom-checkout__body">
-          { !methods && <p role="status" className="wc-custom-checkout__text">Loading payment options…</p> }
-          { waiting && (
-            <div role="status" className="wc-custom-checkout__group">
-              <p className="wc-custom-checkout__text">Complete the payment in the window or app that opened. Keep this page open.</p>
-              <Button variant="secondary" icon="close" onClick={ cancel }>Cancel payment</Button>
-            </div>
+          { ( !methods || waiting ) && (
+            <p role="status" className="wc-custom-checkout__text">
+              { waiting ? 'Complete the payment in the window or app that opened. Keep this page open.' : 'Loading payment options…' }
+            </p>
           ) }
           { methods && !waiting && (
-            <>
-              { methods.upi && (
-                <fieldset className="wc-custom-checkout__group">
-                  <legend className="wc-custom-checkout__label">UPI</legend>
-                  { mobile && upiApps.map( ( app, i ) => (
-                    <Button key={ app } ref={ i === 0 ? firstRef : undefined } variant="secondary"
-                      onClick={ () => pay( { method: 'upi' }, { app } ) }>{ UPI_APP_LABELS[app] }</Button>
-                  ) ) }
-                  { !mobile && (
-                    <Button ref={ firstRef } variant="secondary"
-                      onClick={ () => pay( { method: 'upi', upi: { qr: true, timeout: 10 } } ) }>Scan a UPI QR code</Button>
-                  ) }
-                  { mobile && !upiApps.length && <p className="wc-custom-checkout__text">No UPI app found on this device. Use another method below.</p> }
-                </fieldset>
+            <fieldset className="wc-custom-checkout__group">
+              <legend className="wc-custom-checkout__label">Payment method</legend>
+              { choices.map( ( c, i ) => (
+                <label key={ c.id } className="wc-custom-checkout__choice">
+                  <Radio name="rzp-custom-method" value={ c.id } checked={ picked === c.id }
+                    ref={ i === 0 ? firstRef : undefined } onChange={ () => setChoice( c.id ) } />
+                  <span>{ c.label }</span>
+                </label>
+              ) ) }
+              { picked === 'netbanking' && (
+                <select aria-label="Bank" className="wc-custom-checkout__select" value={ bank } onChange={ e => setBank( e.target.value ) }>
+                  <option value="">Choose your bank</option>
+                  { methods.netbanking.map( ( [ code, name ] ) => <option key={ code } value={ code }>{ name }</option> ) }
+                </select>
               ) }
-              { methods.netbanking.length > 0 && (
-                <div className="wc-custom-checkout__group">
-                  <label htmlFor="rzp-custom-bank" className="wc-custom-checkout__label">Netbanking</label>
-                  <select id="rzp-custom-bank" className="wc-custom-checkout__select" value={ bank } onChange={ e => setBank( e.target.value ) }>
-                    <option value="">Choose your bank</option>
-                    { methods.netbanking.map( ( [ code, name ] ) => <option key={ code } value={ code }>{ name }</option> ) }
-                  </select>
-                  <Button variant="primary" disabled={ !bank }
-                    onClick={ () => pay( { method: 'netbanking', bank } ) }>Pay with netbanking</Button>
-                </div>
+              { picked === 'wallet' && (
+                <select aria-label="Wallet" className="wc-custom-checkout__select" value={ wallet } onChange={ e => setWallet( e.target.value ) }>
+                  <option value="">Choose a wallet</option>
+                  { methods.wallet.map( w => <option key={ w } value={ w }>{ w }</option> ) }
+                </select>
               ) }
-              { methods.wallet.length > 0 && (
-                <div className="wc-custom-checkout__group">
-                  <label htmlFor="rzp-custom-wallet" className="wc-custom-checkout__label">Wallet</label>
-                  <select id="rzp-custom-wallet" className="wc-custom-checkout__select" value={ wallet } onChange={ e => setWallet( e.target.value ) }>
-                    <option value="">Choose a wallet</option>
-                    { methods.wallet.map( w => <option key={ w } value={ w }>{ w }</option> ) }
-                  </select>
-                  <Button variant="primary" disabled={ !wallet }
-                    onClick={ () => pay( { method: 'wallet', wallet } ) }>Pay with wallet</Button>
-                </div>
-              ) }
-              <Button variant="secondary" onClick={ () => settle( onUseStandard ) }>Card and other methods</Button>
-              { message && <p role="alert" className="wc-custom-checkout__alert">{ message }</p> }
-              <p className="wc-custom-checkout__note">Payments are processed securely by Razorpay.</p>
-            </>
+            </fieldset>
           ) }
+          { message && <p role="alert" className="wc-custom-checkout__alert">{ message }</p> }
+          <div className="wc-custom-checkout__actions">
+            <Button variant="secondary" onClick={ cancel }>Cancel</Button>
+            <Button variant="primary" disabled={ !methods || waiting || !ready } onClick={ submit }>Pay { rupees( options.amount ) }</Button>
+          </div>
         </div>
       </section>
     </div>
