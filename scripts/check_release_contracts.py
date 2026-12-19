@@ -228,6 +228,8 @@ def main() -> int:
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_item_process_contracts.py")], cwd=ROOT, check=True)
     print("== check_f002_leave_review.py ==", flush=True)
     subprocess.run([sys.executable, str(ROOT / "scripts" / "check_f002_leave_review.py")], cwd=ROOT, check=True)
+    print("== check_travel_abuse_contracts.py ==", flush=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "check_travel_abuse_contracts.py")], cwd=ROOT, check=True)
     # Keep the same provider-free acceptance cases on Amplify's Python 3.10
     # without adding pytest or changing the production dependency set.
     print("== test_website_request_replies.py (offline acceptance) ==", flush=True)

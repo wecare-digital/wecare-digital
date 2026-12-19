@@ -8,7 +8,8 @@ Routes (API Gateway HTTP API, https://wecare.digital/api):
 The Amadeus API key lives in Secrets Manager (wecare/amadeus-travel-builder, a plain
 string) and is read at runtime. It never reaches the browser, a log line or an env var.
 Both data routes require an allowlisted Origin: that does not authenticate anyone, but it
-stops casual hotlinking of a metered API. The per-route API Gateway throttle caps the rate.
+stops casual hotlinking of a metered API. The per-route API Gateway throttle is a global backstop; per-IP limits live here (TRAVEL_IP_PER_MINUTE) and in
+the WAF rule from scripts/provision_travel_waf.py.
 
 Only handler.py is packaged, so HTTP goes through urllib from the standard library.
 """
@@ -18,6 +19,7 @@ import os
 import re
 import time
 import datetime as dt
+import ipaddress
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -356,16 +358,61 @@ class SpendCapExceeded(Exception):
     def __init__(self, retry_after: int) -> None:
         super().__init__("daily cap exceeded")
         self.retry_after = retry_after
+class RateLimited(Exception):
+    def __init__(self, retry_after: int) -> None:
+        super().__init__("rate limited")
+        self.retry_after = retry_after
+
+
 class SpendCapUnavailable(Exception):
     pass
+def _trust_forwarded() -> bool:
+    return os.environ.get("TRAVEL_TRUST_FORWARDED_FOR", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _valid_ip(value: str) -> str:
+    try:
+        return str(ipaddress.ip_address(value.strip()))
+    except ValueError:
+        return ""
+
+
 def _source_ip(event: Dict[str, Any]) -> str:
+    """The client address used for every per-IP counter.
+
+    Default: API Gateway's requestContext.http.sourceIp (the TCP peer). That is correct when
+    API Gateway is called directly. If requests reach it through CloudFront/Amplify (wecare.digital/api
+    is believed to, UNVERIFIED), the peer is a CloudFront edge and every visitor would share a bucket.
+
+    TRAVEL_TRUST_FORWARDED_FOR=true switches to X-Forwarded-For. Each trusted proxy APPENDS the address
+    it received the request from, so the left side of the header is client-controlled and spoofable;
+    only entries added by our own proxies can be trusted. TRAVEL_TRUSTED_PROXY_HOPS (default 1) is the
+    number of trusted proxies that append to the header (CloudFront alone = 1). The client is the
+    hops-th entry from the RIGHT. A missing, too-short or non-IP header falls back to sourceIp, never
+    to a client-supplied value. Do not enable this unless API Gateway is reachable ONLY through the
+    trusted proxy; otherwise a caller who hits it directly can set the header and pick its own bucket.
+    """
     http = (event.get("requestContext") or {}).get("http") or {}
-    return str(http.get("sourceIp") or "unknown")[:64]
-def _bump(counter_id: str, now: int) -> int:
+    peer = str(http.get("sourceIp") or "unknown")[:64]
+    if not _trust_forwarded():
+        return peer
+    try:
+        hops = int(os.environ.get("TRAVEL_TRUSTED_PROXY_HOPS", "1"))
+    except (TypeError, ValueError):
+        hops = 1
+    hops = hops if hops > 0 else 1
+    headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
+    parts = [p for p in str(headers.get("x-forwarded-for") or "").split(",") if p.strip()]
+    if len(parts) < hops:
+        return peer
+    return _valid_ip(parts[-hops]) or peer
+
+
+def _bump(counter_id: str, now: int, ttl: int = COUNTER_TTL_SECONDS) -> int:
     global _ddb_client
     if _ddb_client is None:
         _ddb_client = boto3.client("dynamodb", region_name=REGION)
-    expires = str(now + COUNTER_TTL_SECONDS)
+    expires = str(now + ttl)
     resp = _ddb_client.update_item(
         TableName=DAILY_CAP_TABLE,
         Key={"id": {"S": counter_id}},
@@ -382,6 +429,24 @@ def _bump(counter_id: str, now: int) -> int:
         ReturnValues="UPDATED_NEW",
     )
     return int(resp["Attributes"]["messageCount"]["N"])
+def _enforce_ip_rate_limit(event: Dict[str, Any]) -> None:
+    """Per-IP fixed one-minute window on the billed route, so one client cannot use up the API Gateway
+    throttle (a global backstop) for everyone. Fail closed like the daily caps. A fixed window allows up
+    to twice the limit across a minute boundary; that is accepted for a counter this cheap.
+    """
+    if not _cap_enforced():
+        return
+    limit = _cap("TRAVEL_IP_PER_MINUTE", 20)
+    now = int(time.time())
+    try:
+        count = _bump(f"travel-flights:ipmin:{_source_ip(event)}:{now // 60}", now, 600)
+    except Exception as exc:  # noqa: BLE001
+        logger.error('{"event":"travel_flights_rate_unavailable","error_type":"%s"}', type(exc).__name__)
+        raise SpendCapUnavailable() from None
+    if count > limit:
+        raise RateLimited(60 - (now % 60))
+
+
 def _enforce_daily_caps(event: Dict[str, Any]) -> None:
     """Count this request against the global and per-IP per-UTC-day caps.
     Raises SpendCapExceeded past a cap and SpendCapUnavailable when the counter
@@ -407,11 +472,13 @@ def _enforce_daily_caps(event: Dict[str, Any]) -> None:
         raise SpendCapUnavailable() from None
 def _flights(event: Dict[str, Any]) -> Dict[str, Any]:
     query = _flight_query(_query(event))
+    _enforce_ip_rate_limit(event)  # before the daily caps: a throttled call must not spend daily budget
     _enforce_daily_caps(event)
     status, body = _get("/api/v3/search/?" + query)
     if status == 429:
         busy = _response(event, 429, {"error": "busy"})
         busy["headers"]["Retry-After"] = "5"
+        busy["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return busy
     if status != 200:
         logger.warning("flights upstream status=%s", status)
@@ -451,6 +518,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         return _response(event, 400, {"error": str(exc)})
     except SpendCapExceeded as exc:
         response = _response(event, 429, {"error": "daily_cap_exceeded", "retryAfterSeconds": exc.retry_after})
+        response["headers"]["Retry-After"] = str(exc.retry_after)
+        response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
+        return response
+    except RateLimited as exc:
+        response = _response(event, 429, {"error": "rate_limited", "retryAfterSeconds": exc.retry_after})
         response["headers"]["Retry-After"] = str(exc.retry_after)
         response["headers"]["Access-Control-Expose-Headers"] = "Retry-After"
         return response

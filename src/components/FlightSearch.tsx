@@ -226,7 +226,16 @@ export default function FlightSearch() {
     try {
       const response = await fetch( `${ API_BASE }/travel/flights?${ params }`, { signal: controller.signal, headers: { 'X-Wecare-Client': 'flight-search' } } );
       const body = await response.json().catch( () => ( {} ) );
-      if ( !response.ok ) return fail( response.status === 429 ? body.error === 'daily_cap_exceeded' ? 'Today\'s flight search limit has been reached. Try again tomorrow.' : 'Search is busy. Try again in a minute.' : response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
+      if ( !response.ok ) {
+        if ( response.status === 429 ) {
+          const wait = Number( response.headers.get( 'Retry-After' ) ?? body.retryAfterSeconds );
+          const minutes = Number.isFinite( wait ) && wait > 0 ? Math.ceil( wait / 60 ) : 1;
+          if ( body.error === 'daily_cap_exceeded' ) return fail( 'You\'ve reached today\'s search limit. Try again tomorrow.' );
+          if ( body.error === 'rate_limited' ) return fail( Number.isFinite( wait ) && wait > 0 && wait <= 60 ? `Too many searches. Wait ${ Math.ceil( wait ) } seconds and try again.` : 'Too many searches. Wait a minute and try again.' );
+          return fail( `Search is busy. Try again in ${ minutes === 1 ? 'a minute' : `${ minutes } minutes` }.` );
+        }
+        return fail( response.status === 400 && body.error ? String( body.error ) : 'Flight search is unavailable. Try again.' );
+      }
       const counts = body.counts && Number.isFinite( body.counts.shown ) && Number.isFinite( body.counts.total ) ? { shown: Number( body.counts.shown ), total: Number( body.counts.total ) } : undefined;
       setReply( { results: body.results || [], airlines: body.airlines || {}, errors: body.errors || {}, counts } ); setState( 'done' );
     } catch ( error ) {
