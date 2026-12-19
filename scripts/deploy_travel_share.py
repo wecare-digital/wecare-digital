@@ -256,7 +256,7 @@ def print_plan(enable: Optional[bool]) -> None:
     print("=== dry run: no AWS call is made ===")
     print(f"table:\n{json.dumps(table_spec(), indent=2)}\n(TTL attribute expiresAt, {RETENTION_DAYS} days)")
     print(f"role {ROLE_NAME} policy {POLICY_NAME}:\n{json.dumps(role_policy(), indent=2)}")
-    print(f"lambda {FUNCTION_NAME} env (no secrets):\n{json.dumps(env, indent=2)}")
+    print(f"lambda {FUNCTION_NAME} env variable names: {sorted(env)}; TRAVEL_SHARE_ENABLED={env['TRAVEL_SHARE_ENABLED']}")
     print(f"routes {ROUTE_KEYS}, throttle {RATE_LIMIT:g} rps / burst {BURST_LIMIT}, alias {ALIAS_NAME}, alarm {ALARM_NAME}")
 
 
