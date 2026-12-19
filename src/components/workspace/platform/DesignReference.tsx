@@ -165,7 +165,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                                 { name: 'Danger Light', hex: colors.dangerLight, fg: colors.danger },
                             ].map( ( c, i ) => (
                                 <div key={ i } style={ { textAlign: 'center' } }>
-                                    <div style={ { width: '100%', height: 72, borderRadius: radius.lg, background: c.hex === colors.text || c.hex === colors.primaryHover || c.hex === colors.textSecondary || c.hex === colors.textMuted || c.hex === colors.danger ? colors.white : c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: c.hex === colors.text || c.hex === colors.primaryHover || c.hex === colors.textSecondary || c.hex === colors.textMuted || c.hex === colors.danger ? c.hex : c.fg, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}` } }>{ c.hex }</div>
+                                    <div style={ { width: '100%', height: 72, borderRadius: radius.lg, background: ['Primary', 'Primary Hover', 'Text Primary', 'Text Secondary', 'Text Muted', 'Danger'].includes(c.name) ? colors.white : c.hex, display: 'flex', alignItems: 'center', justifyContent: 'center', color: ['Primary', 'Primary Hover', 'Text Primary', 'Text Secondary', 'Text Muted', 'Danger'].includes(c.name) ? c.hex : c.fg, fontSize: 11, fontWeight: 600, border: `1px solid ${C.border}` } }>{ c.hex }</div>
                                     <div style={ { marginTop: 6, fontSize: 12, fontWeight: 600, color: C.primary } }>{ c.name }</div>
                                 </div>
                             ) ) }
@@ -792,7 +792,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                     <section style={ { marginBottom: 56 } }>
                         <h2 style={ { fontSize: 22, fontWeight: 700, color: C.primary, margin: '0 0 8px' } }>23. Search Modal (Ctrl+K)</h2>
                         <p style={ { fontSize: 14, color: C.text2, marginBottom: 20 } }>Command palette style. Search contacts, messages, pages. Keyboard navigation.</p>
-                        <div style={ { background: 'rgba(0,0,0,0.25)', borderRadius: 16, padding: 'clamp(8px, 4vw, 32px)', display: 'flex', justifyContent: 'center' } }>
+                        <div style={ { background: 'var(--public-action-secondary-fill)', borderRadius: 16, padding: 'clamp(8px, 4vw, 32px)', display: 'flex', justifyContent: 'center' } }>
                             <div style={ { background: '#fff', borderRadius: 16, width: '100%', maxWidth: 520, boxShadow: '0 20px 40px rgba(0,0,0,0.2)', overflow: 'hidden' } }>
                                 <div style={ { padding: '16px 20px', borderBottom: '1px solid #e5e7eb' } }>
                                     <WorkspaceSearchField label="Search contacts, pages and actions" value={ sampleWorkspaceSearch } onChange={ setSampleWorkspaceSearch } />
@@ -1041,7 +1041,7 @@ const DesignReferencePage: React.FC<PageProps> = ( { signOut, user, embedded } )
                             {/* Chat Area */ }
                             <div style={ { flex: 1, display: 'flex', flexDirection: 'column' } }>
                                 <div style={ { padding: '10px 16px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 10 } }>
-                                    <div style={ { width: 32, height: 32, borderRadius: '50%', background: '#4f46e5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12, fontWeight: 600 } }>R</div>
+                                    <div style={ { width: 32, height: 32, borderRadius: '50%', background: 'var(--public-action-secondary-fill)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text, fontSize: 12, fontWeight: 600 } }>R</div>
                                     <div><div style={ { fontSize: 14, fontWeight: 600 } }>Rahul Sharma</div><div style={ { fontSize: 11, color: C.textMuted } }>+91 98765 43210 • Online</div></div>
                                 </div>
                                 <div style={ { flex: 1, padding: 16, display: 'flex', flexDirection: 'column', gap: 8, justifyContent: 'flex-end', background: '#fafafa' } }>
