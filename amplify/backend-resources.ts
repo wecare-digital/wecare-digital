@@ -250,8 +250,11 @@ export function addBackendResources ( stack: Stack ) {
 
   // ─── DynamoDB per-table throttle/error alarms ──────────────────────
   // Managed via scripts/_create_alarms.py (boto3) because ampx cannot run in the
-  // agent environment. They already exist live under names `wecare-ddb-throttle-*`
-  // and `wecare-ddb-user-errors`. Do NOT re-add them here or a pipeline-deploy will
+  // agent environment. Live now: `wecare-ddb-throttle-{InvoicesTable,OrderTable,PaymentsTable}`
+  // and `wecare-ddb-user-errors`. The other eight `wecare-ddb-throttle-*` alarms were deleted on
+  // the owner's cost decision (2026-12-18/19); definitions are in the 123-alarm backup at
+  // s3://wecare-digital-get/secure/d/internal/audit/cloudwatch-alarms/backup-2026-12-19-all-123-alarms.json.
+  // Do NOT re-add them here or a pipeline-deploy will
   // fail on "already exists". If you later fully adopt IaC, import them first.
 
   // ─── Amplify build-failure notification ────────────────────────────

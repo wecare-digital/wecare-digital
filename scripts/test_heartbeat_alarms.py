@@ -45,9 +45,11 @@ class HeartbeatAlarmTests(unittest.TestCase):
 
     def test_metric_per_target_type(self):
         by = {a["AlarmName"]: a for a in hb.planned_alarms()}
-        r = by["wecare-heartbeat-media-cleanup-daily"]
+        r = by["wecare-heartbeat-scheduled-messages-trigger"]
         self.assertEqual((r["Namespace"], r["MetricName"]), ("AWS/Events", "Invocations"))
-        self.assertEqual(r["Dimensions"], [{"Name": "RuleName", "Value": "wecare-media-cleanup-daily"}])
+        self.assertEqual(r["Dimensions"], [{"Name": "RuleName", "Value": "wecare-scheduled-messages-trigger"}])
+        self.assertNotIn("wecare-heartbeat-cloud-qa-daily", by)
+        self.assertNotIn("wecare-heartbeat-seo-freshness-daily", by)
 
     def test_dry_run_default_writes_nothing(self):
         cw = MagicMock()
@@ -85,10 +87,10 @@ class HeartbeatAlarmTests(unittest.TestCase):
             {"Name": "pattern-only", "State": "ENABLED"}]}]
         scheduler.get_paginator.return_value.paginate.return_value = [{"Schedules": [
             {"Name": "wecare-seo-freshness-daily", "GroupName": "default", "State": "ENABLED"},
-            {"Name": "other", "GroupName": "default", "State": "ENABLED"}]}]
+            {"Name": "other", "GroupName": "other-group", "State": "ENABLED"}]}]
         found = hb.unmonitored_schedules(events, scheduler)
         self.assertIn("rule wecare-new-job (rate(1 day))", found)
-        self.assertIn("schedule default/other", found)
+        self.assertIn("schedule other-group/other", found)
         self.assertEqual(len(found), 2)
 
 

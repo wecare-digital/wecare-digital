@@ -81,30 +81,16 @@ ALARM_NAMESPACE = "WECARE.DIGITAL"
 ALARM_TOPIC = f"arn:aws:sns:{REGION}:{ACCOUNT}:wecare-alarm-notifications"
 
 #: (alarm name, log event, metric, threshold, period, description)
+#: Owner decision 2026-12-18/19 (cost): wecare-blog-extraction-failures and
+#: wecare-blog-verification-failures were deleted; only the publish-failure alarm remains.
+#: Pre-delete definitions: s3://wecare-digital-get/secure/d/internal/audit/cloudwatch-alarms/
+#: backup-2026-12-19-all-123-alarms.json (version HQ83oFskRKHRWswWYaDFhamw4YVMOD50).
 #:
 #: Thresholds are deliberately not all zero. A single extraction failure in a 2,500-document wave
 #: is ordinary - a scanned PDF with no text layer - and alarming on it would fire on every real
 #: batch. Five in five minutes is a pattern. A verification failure is different: it means a LIVE
 #: article does not match what was approved, and one of those is worth knowing about immediately.
 LOG_ALARMS = (
-    (
-        "wecare-blog-extraction-failures",
-        "blog_source_extraction_failed",
-        "BlogExtractionFailures",
-        5.0,
-        300,
-        ("blog_source_extraction_failed logged repeatedly - extraction is failing for a class of "
-         "document, not one bad PDF. Caught and recorded, so it produces no Lambda error."),
-    ),
-    (
-        "wecare-blog-verification-failures",
-        "blog_verification_failed",
-        "BlogVerificationFailures",
-        0.0,
-        300,
-        ("blog_verification_failed logged - a LIVE article does not match what was signed off. "
-         "Read the verification report; nothing retries automatically."),
-    ),
     (
         "wecare-blog-publish-failures",
         "blog_publish_failed",
