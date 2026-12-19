@@ -14,6 +14,8 @@ for (const role of ['unknown', '', 'admin', 'Guest']) {
 }
 assert.equal(PARTNER_WS_HOME, '/ws/account/');
 
+await import('./check_ws_commerce_management.mjs');
+
 // Regression: the outer auth gate and inner shell must agree on the new account.
 const routes = readdirSync('src/pages/ws', { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile() && entry.name.endsWith('.tsx'))
