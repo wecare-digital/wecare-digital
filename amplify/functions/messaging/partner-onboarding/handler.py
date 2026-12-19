@@ -777,14 +777,14 @@ def handler(event, context):
         return options_response(origin)
 
     # Customer self-view (any authenticated user): only their own tenant
-    if '/partners/me' in path:
+    if path.rstrip('/').endswith('/partners/me'):
         auth = require_auth(event)
         if auth is not None:
             return auth
         return _do_me(event, origin)
 
     # Tenant-scoped messages (auth): customer=own WABA, admin=?wabaId=
-    if '/partners/messages' in path:
+    if path.rstrip('/').endswith('/partners/messages'):
         auth = require_auth(event)
         if auth is not None:
             return auth
