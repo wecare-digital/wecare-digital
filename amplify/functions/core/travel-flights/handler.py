@@ -343,6 +343,23 @@ def _tfl_id(params: Dict[str, str]) -> str:
     return value
 
 
+# Airline brands written as acronyms. Plain .title() turns ITA into "Ita" and TAP into "Tap".
+_AIRLINE_ACRONYMS = {"ITA", "TAP", "KLM", "LOT", "SAS", "ANA", "EVA", "JAL", "TAAG", "LATAM", "LAM", "SATA",
+                     "TAROM", "TUI", "AJET", "US", "UPS", "DHL", "PIA", "MIAT", "STARLUX"}
+
+
+def _display_airline(name: str) -> str:
+    """Title case for an upper-case reference-data name, keeping known acronyms and words with digits."""
+    words = []
+    for word in str(name).split():
+        core = word.strip("().,-/")
+        if core.upper() in _AIRLINE_ACRONYMS or any(ch.isdigit() for ch in core):
+            words.append(word.upper())
+        else:
+            words.append(word.capitalize() if "-" not in word else "-".join(w.capitalize() for w in word.split("-")))
+    return " ".join(words)
+
+
 def _airline_names(results: List[Dict[str, Any]], errors: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
     codes = set()
     # Merchants that only appear in `errors` (or lost their offers to the cap) still get a name.
@@ -371,7 +388,7 @@ def _airline_names(results: List[Dict[str, Any]], errors: Optional[Dict[str, Any
         for item in body.get("data", []):
             name = item.get("businessName")
             if item.get("iataCode") and name and name != "UNDEFINED":
-                names[item["iataCode"]] = name.title()
+                names[item["iataCode"]] = _display_airline(name)
     return names
 
 
