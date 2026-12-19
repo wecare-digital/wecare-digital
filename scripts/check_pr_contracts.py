@@ -103,6 +103,7 @@ SCOPED_PYTHON = (
     "check_payflow_evidence.py",
     "check_item_process_contracts.py",
     "check_f002_leave_review.py",
+    "check_travel_abuse_contracts.py",
 )
 CORE_NODE = frozenset({
     "check_ci_minimal.cjs", "check_gitignore_safety.cjs",
