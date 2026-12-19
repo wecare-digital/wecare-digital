@@ -32,6 +32,7 @@ See the [complete legacy route-file census and acceptance register](WS-MIGRATION
 
 Retirement order: inventory every emitted legacy route, callers, query and fragment contract, roles and supported actions; move the proven component (do not clone business logic); test signed-out, Admin, Operator, Viewer, Partner and unknown identities using approved fixtures; switch each link to its verified target and keep explicit legacy handoffs through the rollback window. Preserve old CSS and shell until no remaining runtime consumers are proven. Then update PWA start URL without silently creating a new installed identity; remove redundant shell and routes only after exact-release, device, deep-link and rollback acceptance. Keep both namespaces out of the sitemap and robots allowances. Production retirement is not established by this staged source.
 
+Phase 1 audit (19 December 2026, revision `eaf644dc2`): the full legacy-to-WS capability matrix, caller inventory and prioritised findings are in `docs/continuity/WS-CAPABILITY-MATRIX.md`. `/ws/account` is the Partner's only `/ws` route; `WsShell` withholds staff content from Partner and unknown identities. Nothing is retired by this entry.
 ## Release sequence
 
 1. Merge reviewed source, verify Amplify succeeds and the removed marker returns 404.
