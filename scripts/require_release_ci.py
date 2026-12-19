@@ -16,18 +16,23 @@ import tarfile
 import tempfile
 import time
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 REPO = "wecare-digital/wecare-digital"
 BRANCH = "wecare.digital"
 REPO_API = f"https://api.github.com/repos/{REPO}"
+AMPLIFY_APP_ID = "d22dm4b0jn71jw"
+AMPLIFY_REGION = "us-east-1"
 
 
 class ReleaseGateError(RuntimeError):
     pass
 
 
+class PendingEvidenceError(ReleaseGateError):
+    """Evidence is not available yet (check running or not reported); safe to retry."""
 class RateLimitedError(ReleaseGateError):
     def __init__(self, retry_seconds: float | None = None):
         super().__init__("GitHub API rate limited the gate; retry after it resets "
@@ -71,6 +76,8 @@ def _json(path: str, base: str = REPO_API):
         ):
             raise RateLimitedError(rate_limit_delay(exc.headers)) from None
         raise ReleaseGateError(f"GitHub API could not verify release (HTTP {exc.code})") from None
+    except (OSError, ValueError) as exc:
+        raise ReleaseGateError(f"GitHub API could not verify release ({type(exc).__name__})") from None
     if not isinstance(result, (dict, list)):
         raise ReleaseGateError("Unexpected response from GitHub")
     return result
@@ -89,15 +96,19 @@ def check_release(commit: str, *, read=_json) -> dict:
         raise ReleaseGateError("GitHub did not return pull requests for the commit")
     merged = [pr for pr in pulls if isinstance(pr, dict) and pr.get("merged_at")
               and pr.get("merge_commit_sha") == commit
-              and (pr.get("base") or {}).get("ref") == BRANCH]
+              and (pr.get("base") or {}).get("ref") == BRANCH
+              and ((pr.get("base") or {}).get("repo") or {}).get("full_name") == REPO]
     if len(merged) != 1:
         raise ReleaseGateError(
             f"Commit {commit[:12]} is not the merge commit of exactly one reviewed pull request into {BRANCH}")
     pr = merged[0]
     head = (pr.get("head") or {}).get("sha", "")
-    if not re.fullmatch("[0-9a-f]{40}", head):
-        raise ReleaseGateError(f"Pull request #{pr.get('number')} has no exact head revision")
-    result = read(f"/commits/{head}/check-runs?per_page=100", base=REPO_API)
+    if not re.fullmatch("[0-9a-f]{40}", head) or (
+            ((pr.get("head") or {}).get("repo") or {}).get("full_name") != REPO):
+        raise ReleaseGateError(f"Pull request #{pr.get('number')} has no exact same-repository head revision")
+    # filter=latest: a passing re-run supersedes the failed attempt it replaced.
+    query = urlencode({"check_name": CHECK, "filter": "latest", "per_page": 100})
+    result = read(f"/commits/{head}/check-runs?{query}", base=REPO_API)
     runs = result.get("check_runs") if isinstance(result, dict) else None
     if not isinstance(runs, list):
         raise ReleaseGateError("GitHub did not return check runs for the pull request head")
@@ -105,23 +116,57 @@ def check_release(commit: str, *, read=_json) -> dict:
                 and (run.get("app") or {}).get("slug") == "github-actions"
                 and run.get("head_sha") == head]
     if not required:
-        raise ReleaseGateError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
-    if any((run.get("status"), run.get("conclusion")) != ("completed", "success") for run in required):
+        raise PendingEvidenceError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
+    if any(run.get("status") != "completed" for run in required):
+        raise PendingEvidenceError(f"Required check '{CHECK}' is still running for pull request #{pr['number']} head")
+    if any(run.get("conclusion") != "success" for run in required):
         # Any non-success run for the exact head, including a stale failure, blocks the release.
         raise ReleaseGateError(f"Required check '{CHECK}' is not green for pull request #{pr['number']} head")
     return {"commit": commit, "branch": BRANCH, "ci": "pull-request-check",
             "pullRequest": pr["number"], "headSha": head, "checkRunId": max(int(run["id"]) for run in required)}
-def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.sleep) -> dict:
-    """Wait up to wait_seconds for rate limits to clear, then return exact evidence or raise."""
-    deadline = time.monotonic() + wait_seconds
+AMPLIFY_PENDING = {"PENDING", "PROVISIONING", "RUNNING", "CANCELLING"}
+def check_amplify(commit: str, *, client=None) -> dict:
+    """Return evidence of a SUCCEED Amplify job for exactly this commit; raise otherwise."""
+    if not re.fullmatch("[0-9a-f]{40}", commit):
+        raise ReleaseGateError("A full lowercase Git commit SHA is required")
+    try:
+        if client is None:
+            import boto3
+            client = boto3.client("amplify", region_name=AMPLIFY_REGION)
+        jobs = client.list_jobs(appId=AMPLIFY_APP_ID, branchName=BRANCH, maxResults=50).get("jobSummaries")
+    except Exception as exc:  # noqa: BLE001 - any read failure must block the release
+        raise ReleaseGateError(f"Amplify could not verify release ({type(exc).__name__})") from None
+    if not isinstance(jobs, list):
+        raise ReleaseGateError("Amplify did not return jobs")
+    exact = [job for job in jobs if isinstance(job, dict) and job.get("commitId") == commit
+             and str(job.get("jobId", "")).isdigit()]
+    if not exact:
+        raise PendingEvidenceError(f"No Amplify job found for {commit[:12]}")
+    job = max(exact, key=lambda record: int(record["jobId"]))
+    if job.get("status") in AMPLIFY_PENDING:
+        raise PendingEvidenceError(f"Amplify job {job['jobId']} is {job.get('status')}")
+    if job.get("status") != "SUCCEED":
+        raise ReleaseGateError(f"Amplify job {job['jobId']} for {commit[:12]} ended {job.get('status')}")
+    return {"amplifyJobId": job["jobId"], "amplifyStatus": "SUCCEED"}
+def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.sleep,
+                     require_amplify: bool = False, amplify=check_amplify,
+                     clock=time.monotonic) -> dict:
+    """Wait up to wait_seconds for rate limits and pending evidence, then return exact evidence
+    or raise. Failed, stale, missing-PR and API-error results block immediately."""
+    deadline = clock() + wait_seconds
     while True:
         try:
-            return check_release(commit, read=read)
+            evidence = check_release(commit, read=read)
+            if require_amplify:
+                evidence = {**evidence, **amplify(commit)}
+            return evidence
         except RateLimitedError as exc:
-            delay = exc.retry_seconds or 30
-            if time.monotonic() + delay > deadline:
-                raise
-            sleep(delay)
+            blocked, delay = exc, exc.retry_seconds or 30
+        except PendingEvidenceError as exc:
+            blocked, delay = exc, 30
+        if clock() + delay > deadline:
+            raise blocked
+        sleep(delay)
 def clean_checkout_commit(root: Path) -> str:
     """Bind local publish artifacts to a clean checkout, never an unproven archive."""
     def git(*args):
@@ -180,11 +225,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--wait-seconds", type=int, default=0)
+    parser.add_argument("--require-amplify", action="store_true")
     args = parser.parse_args()
     if not 0 <= args.wait_seconds <= 3000:
         parser.error("--wait-seconds must be between 0 and 3000")
     try:
-        print(json.dumps(wait_for_release(args.commit, args.wait_seconds), sort_keys=True))
+        print(json.dumps(wait_for_release(args.commit, args.wait_seconds, require_amplify=args.require_amplify), sort_keys=True))
     except (OSError, ValueError, KeyError, TypeError, ReleaseGateError) as exc:
         parser.exit(1, f"Release blocked: {exc}\n")
     return 0

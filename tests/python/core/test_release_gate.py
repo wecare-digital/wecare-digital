@@ -14,7 +14,8 @@ HEAD = "b" * 40
 
 def pr(**kw):
     base = {"number": 7, "merged_at": "2026-12-19T00:00:00Z", "merge_commit_sha": COMMIT,
-            "base": {"ref": "wecare.digital"}, "head": {"sha": HEAD}}
+            "base": {"ref": "wecare.digital", "repo": {"full_name": gate.REPO}},
+            "head": {"sha": HEAD, "repo": {"full_name": gate.REPO}}}
     base.update(kw)
     return base
 
@@ -44,7 +45,8 @@ def test_malformed_commit_is_rejected(commit):
 
 
 @pytest.mark.parametrize("pulls", [
-    [], [pr(merged_at=None)], [pr(merge_commit_sha="c" * 40)], [pr(base={"ref": "other"})],
+    [], [pr(merged_at=None)], [pr(merge_commit_sha="c" * 40)], [pr(base={"ref": "other", "repo": {"full_name": gate.REPO}})],
+    [pr(head={"sha": HEAD, "repo": {"full_name": "fork/repo"}})],
     [pr(), pr(number=8)], {"not": "a list"}, [pr(head={"sha": "bad"})],
 ])
 def test_commit_without_exactly_one_merged_pr_is_blocked(pulls):
