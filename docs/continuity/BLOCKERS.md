@@ -7,7 +7,7 @@ The root-cause fixes in #3394/#3395 are merged. Release infrastructure, targeted
 
 | Gate | State | Required remaining evidence / owner action |
 |---|---|---|
-| Financial recovery | BLOCKED / PARTIAL | Five captured payments, INR 353.44. One historical finalized attempt recovered; original live attempt/order/claim absent. Preserve isolated evidence; further restore batch blocked. Authoritative order/ledger/key recovery and duplicate-safe reconciliation by authorized operator. |
+| Financial recovery | RECORDED_UNRECONCILED (operator requirement SUPERSEDED_BY_OWNER_DECISION, owner, 19 Dec 2026) | Five captured payments, INR 353.44. One historical finalized attempt recovered; original live attempt/order/claim absent. Isolated evidence preserved. No operator task exists; this does not authorize any refund, capture, write-off, replay or deletion. Any future financial mutation needs the existing authorization controls. |
 | Destructive cleanup | CONTAINED IN SOURCE | #3394 preview-only; verify live deploy. No destructive apply/legacy unconditional restore until reviewed write fence and recovery. Ordinary allowlisted cleanup unchanged. |
 | Release reliability | LIVE CONFIG FIX | #3395 merged; stack UPDATE_COMPLETE, concurrency 1, abort guard present. Latest exact verified revision e9e7b415 / Amplify 1560 / backend #493 / Cloud QA #51 passed 12/12; payment metric delivery and authenticated rollback acceptance still separate. |
 | Audit coverage | LIVE CONFIG FIX | Eight exact write-only table selectors, six metric filters and one alarm, cleanup logs 30d. Confirm actual delivered data events and notification path without fabricated financial activity. |
@@ -144,7 +144,7 @@ Where this section disagrees with earlier text in this directory, this section i
 - CloudTrail us-east-1: digest hash chain contiguous, 58/58 log hashes matched. RSA signature validation (`aws cloudtrail validate-logs`) is still to run with network access.
 - me-south-1 is account-level DISABLED by root `DisableRegion` on 2026-12-15 12:05 UTC; not changed since.
 ### Payments
-- Razorpay provable set is 5 quarantine captures, INR 353.44. The older "7" was 5 + 3 - 1 and is not reproducible. An authorized provider listing is needed. No financial writes.
+- Razorpay provable set is 5 quarantine captures, INR 353.44. The older "7" was 5 + 3 - 1 and is not reproducible. No operator task (SUPERSEDED_BY_OWNER_DECISION, 19 Dec 2026). No financial writes.
 ### Release and dependency state
 - docs-scraper candidate #3421 merged (-1 HIGH, +0 new). The release gate, not the merge, decides deployment. This closes the "candidate scan unproven" note for #3421; the accepted 13-HIGH exposure above is unchanged until a deployed digest shows otherwise.
 - `npm audit` reports 0 after #3420.
