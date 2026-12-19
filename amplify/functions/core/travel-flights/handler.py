@@ -54,16 +54,13 @@ class BadRequest(ValueError):
 
 
 def _origin_allowed(event: Dict[str, Any]) -> bool:
-    """Browsers send no Origin on same-origin GETs, so fall back to the Referer."""
-    headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
-    if (headers.get("origin") or "") in ALLOWED_ORIGINS:
-        return True
-    # Our page marks its own requests; same-origin GETs carry no Origin and a strict
-    # referrer policy or privacy extension can drop the Referer.
-    if headers.get("x-wecare-client") == "flight-search":
-        return True
-    referer = headers.get("referer") or ""
-    return any(referer == o or referer.startswith(o + "/") for o in ALLOWED_ORIGINS)
+    headers = event.get("headers") or {}
+    origin = headers.get("origin") or headers.get("Origin") or ""
+    if origin:
+        return origin in ALLOWED_ORIGINS
+    # Browsers omit Origin on same-origin GETs (the page and /api share wecare.digital) but
+    # always set Sec-Fetch-Site, which page scripts cannot override.
+    return (headers.get("sec-fetch-site") or "").lower() == "same-origin"
 
 
 def _cors_origin(event: Dict[str, Any]) -> str:
