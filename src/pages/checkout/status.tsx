@@ -1,34 +1,28 @@
 import Head from 'next/head';
-import Link from 'next/link';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import RotatingHero from '../../components/RotatingHero';
-import { PUBLIC_TASK_HERO_WORDS } from '../../lib/publicHeroRotation';
 import { getSession, restoreSession, restoreRejectedSession } from '../../lib/customerAuth';
-import { orderPagePath } from '../../lib/orderPage';
 import Spinner from '../../components/ui/Spinner';
 import CheckoutReceipt from '../../components/cart/CheckoutReceipt';
-import ContextualFeedback from '../../components/ui/ContextualFeedback';
 import Button from '../../components/ui/Button';
 import { parseCheckoutQuote, type CheckoutQuote } from '../../lib/checkoutQuote';
 import { fetchInvoiceUrl, triggerDownload } from '../../lib/customerInvoice';
 import { featureFlags } from '../../config/featureFlags';
 import { settlePaidCheckout } from '../../lib/checkoutHandoff';
 import { vaultCheckoutReturnFor, forgetVaultCheckoutReturn } from '../../lib/vaultCheckoutReturn';
-import { CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
-import { amountLabel, isInFlight, isOrderNumber, isPaid, isRetryable } from '../../lib/paymentVocabulary';
+import { CHECKOUT_NOTICE_KEY, CHECKOUT_PATH, CHECKOUT_RECOVERY, CHECKOUT_STATUS_RETURN, RETRY_NOTICE, legacyCheckoutHref, resolveCheckoutRoute, validCheckoutAttemptId } from '../../lib/checkoutRoute';
+import { amountLabel, isPaid } from '../../lib/paymentVocabulary';
 import { trackMetaPurchase, type PaidCatalogEvent } from '../../lib/metaPixel';
-import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS, expireOnPaymentFailure, rememberFailedPaymentWindow, failedPaymentWindow, clearFailedPaymentWindow } from '../../lib/razorpayCheckout';
+import { mayTransition, parsePaymentState, type PaymentState } from '../../lib/paymentState';
+import { loadRazorpaySdk, type RazorpaySuccess, SINGLE_PAYMENT_WINDOW_OPTIONS } from '../../lib/razorpayCheckout';
+import { usePaymentVerification } from '../../hooks/usePaymentVerification';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'https://wecare.digital/api';
 const CHECKOUT_STATUS_URL = `${ API_BASE }/ecommerce/checkout/status`;
-const POLL_INTERVAL_MS = 4000;
-const POLL_CEILING_MS = 5 * 60 * 1000;
-
-type View = 'confirming' | 'paid' | 'finalizing' | 'failed' | 'unavailable';
 
 interface AttemptView {
   status?: string;
+  paymentState?: string;
   orderNumber?: string | null;
   amountPaise?: number | null;
   currency?: string | null;
@@ -36,13 +30,6 @@ interface AttemptView {
   receipt?: unknown;
   resumeAvailable?: boolean;
   invoiceIdentity?: { referenceId?: unknown; createdAt?: unknown };
-}
-
-export function viewFor ( status: string | undefined, orderNumber: string | null | undefined ): View {
-  if ( isPaid( status ) ) return isOrderNumber( orderNumber ) ? 'paid' : 'finalizing';
-  if ( isRetryable( status ) ) return 'failed';
-  if ( isInFlight( status ) ) return 'confirming';
-  return 'unavailable';
 }
 
 function attemptIdFromUrl (): string {
@@ -63,77 +50,156 @@ function redirectStatusAuth ( attemptId: string ): void {
   window.location.replace( '/auth?return=/checkout/' + fragment );
 }
 
-const COPY: Record<View, { title: string; note: string }> = {
-  confirming: { title: 'Confirming payment', note: 'We are checking your payment. Please do not pay again.' },
-  paid: { title: 'Payment confirmed', note: '' },
-  finalizing: { title: 'Payment confirmed', note: 'Your payment is confirmed. We are preparing your receipt. Please do not pay again.' },
-  failed: { title: 'Payment not confirmed', note: 'Check the existing payment before trying again. A delayed confirmation may still arrive.' },
-  unavailable: { title: 'Payment status unavailable', note: 'We could not confirm your payment. Check its status before paying again.' },
+/** Back to the ordinary Pay screen. The earlier attempt is already confirmed unpaid by the server. */
+function returnToPay (): void {
+  try { window.sessionStorage.setItem( CHECKOUT_NOTICE_KEY, RETRY_NOTICE ); } catch { /* Notice is optional. */ }
+  window.location.replace( CHECKOUT_PATH );
+}
+
+const HEADLINE: Partial<Record<PaymentState, { title: string; note: string }>> = {
+  VERIFYING: { title: 'Verifying payment', note: 'Please do not pay again.' },
+  PENDING: { title: 'Payment pending', note: 'Your bank has not confirmed yet. Please do not pay again. We will update your order automatically.' },
+  FINALIZING: { title: 'Payment confirmed', note: 'Your receipt is being prepared. Please do not pay again.' },
+  SUCCESS: { title: 'Payment successful', note: '' },
+  UNAVAILABLE: { title: 'Payment status unavailable', note: 'Please do not pay again. We will keep checking in the background.' },
 };
 
 export default function CheckoutStatus (): React.ReactElement {
-  const [ view, setView ] = useState<View>( 'confirming' );
-  const [ orderNumber, setOrderNumber ] = useState( '' );
+  const [ state, setState ] = useState<PaymentState>( 'VERIFYING' );
+  const stateRef = useRef<PaymentState>( 'VERIFYING' );
   const [ amount, setAmount ] = useState( '' );
-  const [ stalled, setStalled ] = useState( false );
-  const [ vaultReturnFile, setVaultReturnFile ] = useState( '' );
   const [ receipt, setReceipt ] = useState<CheckoutQuote | null>( null );
-  const [ invoiceIdentity, setInvoiceIdentity ] = useState<{ referenceId: string; createdAt: number } | null>( null );
-  const [ invoiceBusy, setInvoiceBusy ] = useState( false );
-  const [ invoiceNote, setInvoiceNote ] = useState( '' );
-  const invoiceInFlight = useRef( false );
   const [ resumeAvailable, setResumeAvailable ] = useState( false );
-  const [ resumeBusy, setResumeBusy ] = useState( false );
-  const [ resumeNote, setResumeNote ] = useState( '' );
-  const [ windowExpired, setWindowExpired ] = useState( false );
-  const resumeInFlight = useRef( false );
+  const [ invoiceIdentity, setInvoiceIdentity ] = useState<{ referenceId: string; createdAt: number } | null>( null );
+  const [ vaultReturnFile, setVaultReturnFile ] = useState( '' );
+  const [ busy, setBusy ] = useState( false );
+  const [ note, setNote ] = useState( '' );
+  const [ attemptId, setAttemptId ] = useState( '' );
+  const payInFlight = useRef( false );
+  const invoiceInFlight = useRef( false );
+  const tracked = useRef( false );
+  const readSeq = useRef( 0 );
 
-  const resumePayment = async () => {
-    if ( !resumeAvailable || !receipt || resumeInFlight.current || view === 'paid' || view === 'finalizing' ) return;
-    resumeInFlight.current = true;
-    setResumeBusy( true );
-    setResumeNote( '' );
-    const attemptId = attemptIdFromUrl();
-    if ( !attemptId ) { resumeInFlight.current = false; setResumeBusy( false ); window.location.replace( CHECKOUT_RECOVERY ); return; }
+  /** `local` marks a customer-initiated change (a payment window just ran); server reads never reset PENDING. */
+  const apply = useCallback( ( next: PaymentState, local = false ): boolean => {
+    if ( !mayTransition( stateRef.current, next ) ) return false;
+    if ( !local && stateRef.current === 'PENDING' && next === 'VERIFYING' ) return false;
+    stateRef.current = next;
+    setState( next );
+    return true;
+  }, [] );
+
+  useEffect( () => {
+    const id = attemptIdFromUrl();
+    if ( window.location.pathname.replace( /\/$/, '' ) !== '/checkout' ) {
+      window.location.replace( legacyCheckoutHref( window.location.search, window.location.hash ) );
+      return;
+    }
+    if ( !id ) { window.location.replace( CHECKOUT_RECOVERY ); return; }
+    setAttemptId( id );
+    setVaultReturnFile( vaultCheckoutReturnFor( id ) );
+  }, [] );
+
+  /** One read-only status request. The server also reconciles the provider order on each read. */
+  const read = useCallback( async ( signal: AbortSignal ): Promise<boolean> => {
+    const id = attemptId;
+    const seq = ++readSeq.current;
+    const stale = () => signal.aborted || seq !== readSeq.current || attemptIdFromUrl() !== id;
+    const session = getSession() || await restoreSession();
+    if ( stale() ) return true;
+    if ( !session ) { redirectStatusAuth( id ); return true; }
+    const send = ( token: string ) => fetch( CHECKOUT_STATUS_URL, {
+      method: 'POST', cache: 'no-store', signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ token }` },
+      body: JSON.stringify( { action: 'status', paymentAttemptId: id } ),
+    } );
+    let response = await send( session.accessToken );
+    if ( stale() ) return true;
+    if ( response.status === 401 ) {
+      const renewed = await restoreRejectedSession( session.accessToken );
+      if ( stale() ) return true;
+      if ( !renewed ) { redirectStatusAuth( id ); return true; }
+      response = await send( renewed.accessToken );
+      if ( stale() ) return true;
+      if ( response.status === 401 ) { apply( 'UNAVAILABLE' ); return true; }
+    }
+    if ( !response.ok ) return false;
+    const data = await response.json() as { attempt?: AttemptView };
+    if ( stale() ) return true;
+    const attempt = data.attempt || {};
+    const paid = isPaid( attempt.status );
+    let next = parsePaymentState( attempt.paymentState );
+    if ( paid && next !== 'SUCCESS' && next !== 'FINALIZING' ) next = 'FINALIZING';
+    const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
+    setReceipt( reviewed && reviewed.charges.totalPaise === attempt.amountPaise
+      && attempt.currency === reviewed.currency ? reviewed : null );
+    setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
+    setResumeAvailable( attempt.resumeAvailable === true );
+    if ( paid ) settlePaidCheckout( id );
+    if ( next === 'SUCCESS' ) {
+      const invoice = attempt.invoiceIdentity;
+      setInvoiceIdentity( invoice && typeof invoice.referenceId === 'string'
+        && /^[A-Za-z0-9_-]+$/.test( invoice.referenceId )
+        && typeof invoice.createdAt === 'number' && Number.isSafeInteger( invoice.createdAt ) && invoice.createdAt > 0
+        ? { referenceId: invoice.referenceId, createdAt: invoice.createdAt } : null );
+      if ( !tracked.current ) { tracked.current = true; trackMetaPurchase( id, attempt.catalogEvent ); }
+    }
+    // Server-confirmed unpaid and no same-order reopen: back to the ordinary Pay screen.
+    if ( ( next === 'RETRY_ALLOWED' && attempt.resumeAvailable !== true ) || next === 'CANCELLED' ) {
+      if ( apply( next ) ) returnToPay();
+      return true;
+    }
+    apply( next );
+    return next === 'SUCCESS' || next === 'RETRY_ALLOWED';
+  }, [ attemptId, apply ] );
+
+  const verifying = !!attemptId && ( state === 'VERIFYING' || state === 'PENDING' || state === 'FINALIZING' || state === 'UNAVAILABLE' );
+  const { refresh } = usePaymentVerification( {
+    enabled: verifying, context: attemptId, read,
+    onWindowEnd: () => { if ( stateRef.current === 'VERIFYING' ) apply( 'PENDING' ); },
+  } );
+
+  /** Pay on the SAME provider order, only after the server read back that no payment exists on it. */
+  const pay = async () => {
+    if ( payInFlight.current || state !== 'RETRY_ALLOWED' || !resumeAvailable || !receipt ) return;
+    payInFlight.current = true;
+    setBusy( true );
+    setNote( '' );
+    const id = attemptId;
     let opened = false;
-    let verifying = false;
-    const current = () => attemptIdFromUrl() === attemptId;
-    const release = () => { resumeInFlight.current = false; if ( current() ) setResumeBusy( false ); };
+    let verifyingCallback = false;
+    const release = () => { payInFlight.current = false; setBusy( false ); };
     try {
       const session = getSession() || await restoreSession();
-      if ( !session ) { redirectStatusAuth( attemptId ); return; }
+      if ( !session ) { redirectStatusAuth( id ); return; }
       const response = await fetch( CHECKOUT_STATUS_URL, {
         method: 'POST', cache: 'no-store',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ session.accessToken }` },
-        body: JSON.stringify( { action: 'resume-checkout', paymentAttemptId: attemptId } ),
+        body: JSON.stringify( { action: 'resume-checkout', paymentAttemptId: id } ),
       } );
-      if ( response.status === 401 ) { redirectStatusAuth( attemptId ); return; }
+      if ( response.status === 401 ) { redirectStatusAuth( id ); return; }
       const data = await response.json();
-      if ( !current() ) return;
-      if ( response.ok && data.status === 'VERIFIED_PAID' ) { window.location.reload(); return; }
+      if ( response.ok && data.status === 'VERIFIED_PAID' ) { apply( 'VERIFYING', true ); refresh(); return; }
       const options = data.options;
       if ( !response.ok || data.status !== 'CHECKOUT_OPTIONS_READY' || !options
-        || options.paymentAttemptId !== attemptId || options.amountPaise !== receipt.charges.totalPaise
+        || options.paymentAttemptId !== id || options.amountPaise !== receipt.charges.totalPaise
         || options.currency !== 'INR' || typeof options.orderId !== 'string' || !/^order_[A-Za-z0-9]+$/.test( options.orderId )
         || typeof options.keyId !== 'string' || !/^rzp_(test|live)_[A-Za-z0-9]+$/.test( options.keyId ) ) {
-        setResumeNote( 'Your payment is still being checked. Please check the status again.' );
+        // The server no longer says retry is safe. Return to verification, never to a new charge.
+        apply( 'VERIFYING', true );
+        refresh();
         return;
       }
-      if ( !await loadRazorpaySdk() || !window.Razorpay || !current() ) {
-        setResumeNote( 'The payment window is unavailable. Please try again later.' );
-        return;
-      }
-      let failedWindow = false;
-      clearFailedPaymentWindow( attemptId );
-      setWindowExpired( false );
+      if ( !await loadRazorpaySdk() || !window.Razorpay ) { setNote( 'Payment is unavailable right now. Please try again shortly.' ); return; }
       const gateway = new window.Razorpay( {
         ...SINGLE_PAYMENT_WINDOW_OPTIONS,
         key: options.keyId, amount: options.amountPaise, currency: 'INR', order_id: options.orderId,
-        name: 'WECARE.DIGITAL', description: 'Continue your existing payment',
+        name: 'WECARE.DIGITAL', description: 'WECARE.DIGITAL payment',
         theme: { color: '#1a3a2a' },
         handler: async ( result: RazorpaySuccess ) => {
-          if ( verifying ) return;
-          verifying = true;
+          if ( verifyingCallback ) return;
+          verifyingCallback = true;
+          apply( 'VERIFYING', true );
           try {
             if ( result.razorpay_order_id === options.orderId ) {
               await fetch( API_BASE + '/ecommerce/verify-callback', {
@@ -143,260 +209,91 @@ export default function CheckoutStatus (): React.ReactElement {
                   razorpay_payment_id: result.razorpay_payment_id, razorpay_signature: result.razorpay_signature } ),
               } );
             }
-          } catch { /* The independent provider status remains the authority. */ }
-          finally { if ( current() ) window.location.reload(); else release(); }
+          } catch { /* The provider read-back remains the authority. */ }
+          finally { release(); refresh(); }
         },
-        modal: { ondismiss: () => { if ( !verifying && !failedWindow ) { release(); if ( current() ) setResumeNote( 'Payment window closed. Check the existing payment before trying again.' ); } } },
-      } );
-      expireOnPaymentFailure( gateway, () => {
-        if ( verifying ) return;
-        failedWindow = true;
-        rememberFailedPaymentWindow( attemptId );
-        release();
-        if ( current() ) { setWindowExpired( true ); window.location.reload(); }
+        // A closed window proves nothing: read the authoritative state, never reopen or recreate.
+        modal: { ondismiss: () => { if ( !verifyingCallback ) { apply( 'VERIFYING', true ); release(); refresh(); } } },
       } );
       gateway.open();
       opened = true;
-    } catch { setResumeNote( 'Could not check your existing payment. Please check again.' ); }
+    } catch { setNote( 'Payment is unavailable right now. Please try again shortly.' ); }
     finally { if ( !opened ) release(); }
   };
-  const downloadInvoice = async () => {
-    if ( view !== 'paid' || !featureFlags.invoiceDownload || !invoiceIdentity || invoiceInFlight.current ) return;
+
+  const downloadReceipt = async () => {
+    if ( state !== 'SUCCESS' || !featureFlags.invoiceDownload || !invoiceIdentity || invoiceInFlight.current ) return;
     invoiceInFlight.current = true;
-    setInvoiceBusy( true );
-    setInvoiceNote( '' );
-    const attemptId = attemptIdFromUrl();
+    setBusy( true );
+    setNote( '' );
     try {
       const session = getSession() || await restoreSession();
       if ( !session ) { redirectStatusAuth( attemptId ); return; }
       const outcome = await fetchInvoiceUrl( session.accessToken, invoiceIdentity.referenceId, invoiceIdentity.createdAt );
       if ( outcome.kind === 'ok' ) { triggerDownload( outcome.url ); return; }
       if ( outcome.kind === 'expired' ) { redirectStatusAuth( attemptId ); return; }
-      setInvoiceNote( outcome.kind === 'none' ? 'Your invoice is not available yet. Check again later.'
-        : outcome.kind === 'rate' ? 'Please wait a moment before trying again.'
-        : 'Could not download your invoice. Please try again.' );
-    } catch { setInvoiceNote( 'Could not download your invoice. Please try again.' ); }
-    finally { invoiceInFlight.current = false; setInvoiceBusy( false ); }
+      setNote( 'Your receipt is not ready yet.' );
+    } catch { setNote( 'Your receipt is not ready yet.' ); }
+    finally { invoiceInFlight.current = false; setBusy( false ); }
   };
 
-  useEffect( () => {
-    setVaultReturnFile( vaultCheckoutReturnFor( attemptIdFromUrl() ) );
-  }, [] );
-
-  const poll = useCallback( async ( attemptId: string, stopped: () => boolean ): Promise<boolean> => {
-    const stale = () => stopped() || attemptIdFromUrl() !== attemptId;
-    let session;
-    try {
-      session = getSession() || await restoreSession();
-    } catch {
-      return false;
-    }
-    if ( stale() ) return true;
-    if ( !session ) {
-      redirectStatusAuth( attemptId );
-      return true;
-    }
-
-    try {
-      const readStatus = ( token: string ) => fetch( CHECKOUT_STATUS_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${ token }`,
-        },
-        body: JSON.stringify( { action: 'status', paymentAttemptId: attemptId } ),
-      } );
-      let response = await readStatus( session.accessToken );
-      if ( stale() ) return true;
-      if ( response.status === 401 ) {
-        // The same opaque refusal covers missing/foreign attempts and stale tokens.
-        // Try a single session renewal; never loop or turn a refusal into a new payment.
-        const renewed = await restoreRejectedSession( session.accessToken );
-        if ( stale() ) return true;
-        if ( !renewed ) { redirectStatusAuth( attemptId ); return true; }
-        response = await readStatus( renewed.accessToken );
-        if ( stale() ) return true;
-        if ( response.status === 401 ) { setView( 'unavailable' ); return true; }
-      }
-      if ( !response.ok ) {
-        setView( current => current === 'finalizing' ? current : 'unavailable' );
-        return false;
-      }
-
-      const data = await response.json() as { attempt?: AttemptView };
-      if ( stale() ) return true;
-      const attempt = data.attempt || {};
-      const nextView = viewFor( attempt.status, attempt.orderNumber );
-      if ( isPaid( attempt.status ) ) clearFailedPaymentWindow( attemptId );
-      setWindowExpired( !isPaid( attempt.status ) && failedPaymentWindow( attemptId ) );
-      const reviewed = parseCheckoutQuote( { status: 'QUOTE_READY', quote: attempt.receipt } );
-      setReceipt( reviewed && reviewed.charges.totalPaise === attempt.amountPaise
-        && attempt.currency === reviewed.currency ? reviewed : null );
-      setResumeAvailable( attempt.resumeAvailable === true && ( nextView === 'confirming' || nextView === 'failed' ) );
-      setAmount( amountLabel( attempt.amountPaise, attempt.currency ) );
-      if ( isPaid( attempt.status ) ) settlePaidCheckout( attemptId );
-      if ( nextView === 'paid' ) {
-        setOrderNumber( String( attempt.orderNumber ) );
-        const invoice = attempt.invoiceIdentity;
-        setInvoiceIdentity( invoice && typeof invoice.referenceId === 'string'
-          && /^[A-Za-z0-9_-]+$/.test( invoice.referenceId )
-          && typeof invoice.createdAt === 'number' && Number.isSafeInteger( invoice.createdAt ) && invoice.createdAt > 0
-          ? { referenceId: invoice.referenceId, createdAt: invoice.createdAt } : null );
-        trackMetaPurchase( attemptId, attempt.catalogEvent );
-      }
-      setView( nextView );
-      return nextView !== 'confirming' && nextView !== 'finalizing';
-    } catch {
-      return false;
-    }
-  }, [] );
-
-  useEffect( () => {
-    const attemptId = attemptIdFromUrl();
-    if ( window.location.pathname.replace( /\/$/, '' ) !== '/checkout' ) {
-      window.location.replace( legacyCheckoutHref( window.location.search, window.location.hash ) );
-      return undefined;
-    }
-    if ( !attemptId ) {
-      window.location.replace( CHECKOUT_RECOVERY );
-      return undefined;
-    }
-
-    let stopped = false;
-    const startedAt = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = async (): Promise<void> => {
-      if ( stopped ) return;
-      const done = await poll( attemptId, () => stopped );
-      if ( stopped || done ) return;
-      if ( Date.now() - startedAt > POLL_CEILING_MS ) {
-        setStalled( true );
-        return;
-      }
-      timer = setTimeout( tick, POLL_INTERVAL_MS );
-    };
-    void tick();
-    return () => {
-      stopped = true;
-      if ( timer ) clearTimeout( timer );
-    };
-  }, [ poll ] );
-
-  const copy = windowExpired && ( view === 'confirming' || view === 'failed' )
-    ? { title: 'Payment window expired', note: 'The payment failed. No new order is created until payment is verified. We are checking the original payment automatically.' }
-    : COPY[ view ];
+  const product = receipt?.items?.[ 0 ]?.name || '';
+  const payable = state === 'RETRY_ALLOWED' && resumeAvailable && !!receipt;
+  const head = HEADLINE[ state ];
+  const exitHref = vaultReturnFile ? `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` : '/';
+  const title = payable ? 'Payment' : head?.title || 'Payment';
 
   return (
     <>
       <Head>
-        <title>{ `${ copy.title } | WECARE.DIGITAL` }</title>
+        <title>{ `${ title } | WECARE.DIGITAL` }</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
-      <RotatingHero
-        ariaLabel="WECARE.DIGITAL customer"
-        badgeLabel="Payment status"
-        frame={ copy.title }
-        decorativeRotation
-        words={ PUBLIC_TASK_HERO_WORDS.paymentStatus }
-        mobileFoundation
-        compact
-      >
-        <section className="co-card unified-checkout-container public-auth-task-container" data-public-task-frame={ invoiceBusy || resumeBusy || (!stalled && !windowExpired && (view === 'confirming' || view === 'finalizing')) ? 'checking' : 'idle' } aria-label="Checkout">
-          <ContextualFeedback kind={ view === 'paid' ? 'saved' : view === 'failed' || view === 'unavailable' ? 'retry' : 'processing' }
-            title={ copy.title } subtitle={ copy.note } />
+      <main className="pay-wrap">
+        <section className="pay-panel unified-checkout-container public-auth-task-container" aria-labelledby="pay-heading" aria-busy={ verifying && state !== 'PENDING' }
+          data-public-task-frame={ verifying && state !== 'PENDING' ? 'checking' : 'idle' } data-payment-state={ state }>
+          <h1 id="pay-heading" className="pay-heading">{ title }</h1>
+          { product && <p className="pay-product">{ product }</p> }
+          { amount && <p className="pay-amount" data-wc-no-translate="true">{ amount }</p> }
+          { !payable && head?.note && <p className="pay-note" role="status" aria-live="polite">{ head.note }</p> }
+          { verifying && state !== 'PENDING' && state !== 'UNAVAILABLE' && <Spinner size="md" tone="brand" label="Verifying payment" /> }
 
-          { view === 'paid' && (
-            <dl className="co-facts">
-              <div className="co-fact">
-                <dt>Order number</dt>
-                <dd data-wc-no-translate="true">{ orderNumber }</dd>
-              </div>
-              { amount && !receipt && (
-                <div className="co-fact">
-                  <dt>Amount paid</dt>
-                  <dd data-wc-no-translate="true">{ amount }</dd>
-                </div>
-              ) }
-            </dl>
-          ) }
+          { payable && receipt && <>
+            <p className="pay-note" role="status">{ RETRY_NOTICE }</p>
+            <details className="pay-breakdown">
+              <summary>Price breakdown</summary>
+              <CheckoutReceipt quote={ receipt } />
+            </details>
+            <div className="pay-actions">
+              <Button className="pay-action" variant="secondary" type="button" disabled={ busy }
+                onClick={ () => window.location.assign( exitHref ) }>Cancel</Button>
+              <Button className="pay-action" variant="primary" type="button" loading={ busy }
+                onClick={ () => { void pay(); } }>{ amount ? `Pay ${ amount }` : 'Pay' }</Button>
+            </div>
+          </> }
 
-          { ( view === 'confirming' || view === 'failed' ) && receipt && <section aria-label="Review existing payment" className="co-receipt">
-            <h2>Price breakdown</h2>
-            <CheckoutReceipt quote={ receipt } />
-            { resumeAvailable && <div className="co-actions"><Button className="co-auth-action co-auth-primary" variant="primary" loading={ resumeBusy } onClick={ () => { void resumePayment(); } }>
-              { resumeBusy ? 'Checking payment…' : windowExpired ? 'Open a new payment window' : 'Continue existing payment' }
-            </Button></div> }
-            { resumeNote && <p role="status" className="co-note">{ resumeNote }</p> }
-          </section> }
-          { view === 'paid' && receipt && <section aria-label="Order receipt" className="co-receipt">
-            <h2>Price breakdown</h2>
-            <CheckoutReceipt quote={ receipt } paid />
-          </section> }
-          { view === 'paid' && !receipt && <p className="co-note" role="status">Your price breakdown is not available yet. You can check again without making another payment.</p> }
-          { view === 'paid' && (
-            <div className="co-actions">
-              { featureFlags.invoiceDownload && <>
-                <Button className="co-auth-action co-auth-primary" variant="primary" icon="download" disabled={ !invoiceIdentity } loading={ invoiceBusy } onClick={ () => void downloadInvoice() }>{ invoiceBusy ? 'Downloading…' : 'Download invoice' }</Button>
-                { !invoiceIdentity && <p className="co-note" role="status">Your invoice is not available yet.</p> }
-                { invoiceNote && <p className="co-note" role="status">{ invoiceNote }</p> }
-              </> }
-              { (!receipt || (featureFlags.invoiceDownload && !invoiceIdentity)) && <Button className="co-auth-action" variant="secondary" icon="refresh" onClick={ () => window.location.reload() }>Check again</Button> }
-              { vaultReturnFile && (
-                /* A full page load: /vault is rendered without the analytics tags, which a
-                   client-side navigation would carry over from this page. */
-                <a className="co-auth-action co-auth-primary" data-wc-action="primary" data-wc-action-arrow=""
-                  href={ `/vault/?file=${ encodeURIComponent( vaultReturnFile ) }` }
-                  onClick={ forgetVaultCheckoutReturn }>
-                  Return to Vault
-                </a>
-              ) }
-              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href={ orderPagePath( orderNumber ) }>View orders</Link>
+          { state === 'SUCCESS' && (
+            <div className="pay-actions">
+              { featureFlags.invoiceDownload && invoiceIdentity && <Button className="pay-action" variant="secondary" icon="download" type="button"
+                loading={ busy } onClick={ () => { void downloadReceipt(); } }>Receipt</Button> }
+              <a className="pay-action" data-wc-action="primary" data-wc-action-arrow="" href={ exitHref }
+                onClick={ vaultReturnFile ? forgetVaultCheckoutReturn : undefined }>Done</a>
             </div>
           ) }
-
-          { view === 'finalizing' && !stalled && (
-            <div className="co-actions">
-              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
-            </div>
-          ) }
-
-          { stalled && ( view === 'confirming' || view === 'finalizing' || view === 'unavailable' ) && (
-            <div className="co-actions">
-              <Button className="co-auth-action co-auth-primary" variant="primary" icon="refresh" onClick={ () => window.location.reload() }>Check payment status</Button>
-              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
-            </div>
-          ) }
-
-          { view === 'confirming' && !stalled && <div className="co-actions">
-            <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">View orders</Link>
-          </div> }
-
-          { view === 'failed' && (
-            <div className="co-actions">
-              <Link className="co-auth-action co-auth-primary" data-wc-action="primary" data-wc-action-arrow="" href={ CHECKOUT_RECOVERY }>Check existing payment</Link>
-            </div>
-          ) }
-
-          { view === 'unavailable' && !stalled && (
-            <div className="co-actions">
-              <Button className="co-auth-action co-auth-primary" variant="primary" icon="refresh" onClick={ () => window.location.reload() }>Check payment status</Button>
-              <Link className="co-auth-action" data-wc-action="secondary" data-wc-action-arrow="" href="/orders/">Orders</Link>
-            </div>
-          ) }
+          { note && <p className="pay-note" role="status">{ note }</p> }
         </section>
-
         <style jsx>{`
-          .co-card{color:var(--public-text);font-family:var(--font-sans)}
-          .co-receipt{margin-top:24px}.co-receipt h2{font-size:var(--public-card-size);margin:0 0 16px;color:var(--public-brand-green)}
-          .co-facts{margin:0;display:flex;flex-wrap:wrap;gap:24px 48px}
-          .co-fact{display:flex;flex-direction:column;gap:6px}
-          .co-facts dt{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--public-muted)}
-          .co-facts dd{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green);font-variant-numeric:tabular-nums}
-          .co-note{margin:0 0 18px;font-size:var(--public-supporting-size);line-height:1.55;color:var(--public-brand-green);overflow-wrap:anywhere}
-          .co-actions{margin-block-start:28px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:stretch}
-          @media(max-width:767px){.co-actions{display:grid;grid-template-columns:1fr;width:100%;margin-block-start:22px}.co-card :global(.co-auth-action){width:100%}}
+          .pay-wrap{display:flex;justify-content:center;padding:clamp(108px,14vw,132px) 16px clamp(24px,5vw,56px)}
+          .pay-panel{width:100%;max-width:440px;box-sizing:border-box;display:grid;gap:10px;padding:clamp(18px,4vw,28px);border:2px solid var(--public-brand-lime);border-radius:var(--public-card-radius);color:var(--public-text);font-family:var(--font-sans);background:#fff}
+          .pay-heading{margin:0;font-size:var(--public-card-size);font-weight:var(--public-card-weight);line-height:var(--public-card-leading);letter-spacing:var(--public-card-tracking);color:var(--public-brand-green)}
+          .pay-product{margin:0;font-size:var(--public-supporting-size);color:var(--public-muted);overflow-wrap:anywhere}
+          .pay-amount{margin:0;font-size:clamp(24px,5vw,32px);font-weight:var(--public-card-weight);font-variant-numeric:tabular-nums;color:var(--public-brand-green)}
+          .pay-note{margin:0;font-size:var(--public-supporting-size);line-height:1.5;color:var(--public-brand-green);overflow-wrap:anywhere}
+          .pay-breakdown summary{cursor:pointer;font-size:var(--public-supporting-size);color:var(--public-brand-green);padding:8px 0}
+          .pay-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block-start:6px}
+          .pay-panel :global(.pay-action){min-height:44px;width:100%}
         `}</style>
-      </RotatingHero>
+      </main>
     </>
   );
 }

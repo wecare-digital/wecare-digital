@@ -288,7 +288,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
           setPaymentUncertain( false );
           setMessage( current.state === 'received' ? '' : 'Document publication is being verified automatically.' );
         } catch {
-          if ( !signal.aborted ) setMessage( 'Check the existing payment. Document publication has not been confirmed.' );
+          if ( !signal.aborted ) setMessage( 'Document publication is being verified automatically.' );
         }
       };
       modal.current = true;
@@ -340,7 +340,7 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
     } catch {
       modal.current = false;
       if ( !signal.aborted ) setGatewayBusy( false );
-      if ( !signal.aborted ) setMessage( 'Payment status is unavailable. Check the existing payment before continuing.' );
+      if ( !signal.aborted ) setMessage( 'Payment is unavailable right now. Please do not pay again; we are verifying automatically.' );
     } finally {
       running.current = false;
       if ( !signal.aborted ) setBusy( false );
@@ -353,14 +353,12 @@ export default function DropDocsUploadJourney ( { token, orderNumber, onExpired,
   );
 
   if ( paymentUncertain || ( payment && payment.state !== 'idle' ) ) return <div className="osf-fields" data-public-task-frame={ busy || gatewayBusy || (!automaticReadExpired && !windowExpired && (paymentUncertain || payment?.state === 'pending' || payment?.state === 'saving')) ? 'checking' : 'idle' }>
-    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : windowExpired ? 'Payment window expired' : 'Confirming payment' }</h3>
+    <h3>{ payment?.state === 'received' ? 'Documents received' : payment?.state === 'saving' ? 'Payment received. Saving documents…' : 'Verifying payment' }</h3>
     { payment?.amountPaise && <strong>{ formatPaiseINR( payment.amountPaise, 'INR' ) }</strong> }
-    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order. View responses from My Orders.' : windowExpired && payment?.state !== 'saving' ? 'Payment failed. Documents are not published until payment is verified.' : 'We are verifying the payment outcome automatically. Do not pay twice.' }</p>
+    <p role="status">{ payment?.state === 'received' ? 'Your verified documents are attached to this order.' : 'Please do not pay again.' }</p>
     { message && <p role="status">{ message }</p> }
     <div className="osf-actions">
-      { automaticReadExpired && payment?.state !== 'received' && <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment(); } }>Check payment status</Button> }
-      { payment?.state === 'pending' && <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ () => { void checkPayment( true ); } }>{ windowExpired ? 'Open a new payment window' : 'Continue existing payment' }</Button> }
-      <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>{ payment?.state === 'received' ? 'Done' : 'Close' }</Button>
+      <Button variant="secondary" className="osf-action" disabled={ busy || gatewayBusy } onClick={ onClose }>Done</Button>
     </div>
   </div>;
   if ( !ready ) return <>{ preview }</>;

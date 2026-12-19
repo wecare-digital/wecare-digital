@@ -504,9 +504,7 @@ export default function SubmitRequestJourney ( { orderNumber, service = 'submit-
           onReview={ () => { void review(); } } onPay={ input => { void pay( input ); } }
           onDone={ onDone } onNewRequest={ newRequest } canSubmitAnother={ canSubmitAnother }
           attemptAmount={ attemptAmount } supportReference={ supportReference }
-          paymentCheck={ paymentCheck } resumeAvailable={ resumeAvailable } windowExpired={ windowExpired }
-          recoveryBusy={ resumeBusy || modalOpen } onResume={ () => { void resume(); } }
-          onCheckPayment={ automaticReadExpired ? () => { if ( !modalRef.current && !callbackRunning.current ) void checkStatus( false, true ); } : undefined } />
+          paymentCheck={ paymentCheck } recoveryBusy={ resumeBusy || modalOpen } />
       </> : <section className="sr-journey-loading unified-checkout-container public-auth-task-container" data-public-task-frame={ unavailable ? 'idle' : 'checking' } aria-label={ config.title }>
         <h2>{ config.title }</h2>
         <p role="status">{ unavailable ? config.title + ' is temporarily unavailable.' : 'Loading…' }</p>

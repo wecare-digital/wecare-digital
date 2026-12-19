@@ -68,7 +68,5 @@ export const PUBLIC_TASK_HERO_WORDS = {
   auth: homeHeroWords( ['verify', 'review', 'update', 'continue'] ),
   shop: homeHeroWords( ['products', 'services', 'requests', 'contributions'] ),
   orders: homeHeroWords( ['orders', 'payments', 'invoices', 'purchases'] ),
-  paymentStatus: homeHeroWords( ['status', 'verification', 'details', 'next steps'] ),
-  paymentRecovery: homeHeroWords( ['payment status', 'verification', 'details', 'next steps'] ),
   invoice: homeHeroWords( ['invoice', 'amount', 'details', 'review'] ),
 };

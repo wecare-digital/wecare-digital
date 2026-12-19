@@ -114,6 +114,7 @@ from lambda_utils.ecommerce.service_requests import ServiceNotPayable, ServicePr
 # Public service prices use the authoritative AWS product catalog (service_pricing_native).
 from lambda_utils.ecommerce import contribute_taxable, service_pricing_native, staff_contribution
 from lambda_utils.ecommerce import checkout_ui
+from lambda_utils.ecommerce import payment_state
 from lambda_utils.integrations import razorpay_orders, razorpay_verify
 # Aliased `customer_identity`, NEVER `identity`: `identity` is a parameter name in nearly every
 # function in this file (`_checkout_profile(identity)`, `_website_snapshot(identity, ...)`,
@@ -4943,6 +4944,9 @@ def _status(identity: customer_auth.CustomerIdentity, body: Dict[str, Any],
         except Exception as error:
             logger.warning(json.dumps({"event": "checkout_receipt_unavailable",
                                        "error": type(error).__name__}))
+    # One server-decided customer state. The browser renders it and never decides retry safety.
+    entry["paymentState"] = payment_state.derive(
+        entry.get("status"), entry.get("orderNumber"), entry.get("resumeAvailable") is True)
     return _hardened(cors_response(200, {"status": entry.get("status"), "attempt": entry}, origin))
 
 

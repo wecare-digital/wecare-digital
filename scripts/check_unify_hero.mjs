@@ -163,8 +163,6 @@ const taskLabels = {
   auth: ['verify', 'review', 'update', 'continue'],
   shop: ['products', 'services', 'requests', 'contributions'],
   orders: ['orders', 'payments', 'invoices', 'purchases'],
-  paymentStatus: ['status', 'verification', 'details', 'next steps'],
-  paymentRecovery: ['payment status', 'verification', 'details', 'next steps'],
   invoice: ['invoice', 'amount', 'details', 'review'],
 };
 for (const [surface, labels] of Object.entries(taskLabels)) test(`${surface} has exactly four truthful Home-colour cues`, () => {
@@ -181,8 +179,6 @@ test('customer task and holding routes bind the shared four-slot vocabulary with
     'src/pages/auth.tsx': 'auth',
     'src/components/ShopListingView.tsx': 'shop',
     'src/components/orders/OrdersPage.tsx': 'orders',
-    'src/pages/checkout/status.tsx': 'paymentStatus',
-    'src/components/cart/CheckoutActive.tsx': 'paymentRecovery',
     'src/components/cart/CheckoutDue.tsx': 'invoice',
   };
   for (const [path, key] of Object.entries(surfaces)) {
@@ -193,7 +189,8 @@ test('customer task and holding routes bind the shared four-slot vocabulary with
   }
   assert.ok(!existsSync('src/components/public/UpcomingProductPage.tsx'), 'GetKosh and UdyamBids are paid product pages; the not-launched shell is retired');
   assert.ok(readFileSync('src/pages/auth.tsx','utf8').includes("review ? 'Customer details' : 'Sign in'"));
-  assert.ok(readFileSync('src/pages/checkout/status.tsx','utf8').includes('frame={ copy.title }'));
+  // Payment status and recovery are compact panels: no hero, no rotating words such as 'next steps'.
+  for (const path of ['src/pages/checkout/status.tsx', 'src/components/cart/CheckoutActive.tsx']) assert.doesNotMatch(readFileSync(path,'utf8'), /RotatingHero|PUBLIC_TASK_HERO_WORDS/, path);
   assert.ok(readFileSync('src/pages/checkout/success.tsx','utf8').includes("export { default } from './status'"));
   assert.ok(readFileSync('src/components/RotatingHero.tsx','utf8').includes('homeRhythm = true'));
   assert.doesNotMatch(readFileSync('src/pages/404.tsx','utf8'), /Rotating(?:Hero|Pill)/);
