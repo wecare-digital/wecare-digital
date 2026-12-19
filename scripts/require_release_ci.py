@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Release gate. GitHub CI was removed on 2026-12-01 at the owner's request,
-so wait_for_release no longer queries GitHub; it only validates the commit SHA.
-Callers (Amplify, deploy_all_lambdas.py, CodeBuild release buildspecs) keep
-working unchanged. check_release() is kept for reference if CI is restored."""
+"""Release gate. Push CI is retired; the protected branch only takes pull requests whose head
+passed "Public release regression checks". The gate requires exact evidence of that for the commit
+being released and fails closed when it is missing, pending, failed or ambiguous."""
 from __future__ import annotations
 
 import argparse
@@ -16,16 +15,13 @@ import subprocess
 import tarfile
 import tempfile
 import time
-from urllib.parse import urlencode
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 REPO = "wecare-digital/wecare-digital"
 BRANCH = "wecare.digital"
-API = f"https://api.github.com/repos/{REPO}/actions"
-WORKFLOW = ".github/workflows/ci.yml"
-JOB = "Verify (typecheck, lint, test)"
+REPO_API = f"https://api.github.com/repos/{REPO}"
 
 
 class ReleaseGateError(RuntimeError):
@@ -34,7 +30,7 @@ class ReleaseGateError(RuntimeError):
 
 class RateLimitedError(ReleaseGateError):
     def __init__(self, retry_seconds: float | None = None):
-        super().__init__("GitHub Actions API rate limited the gate; retry after it resets "
+        super().__init__("GitHub API rate limited the gate; retry after it resets "
                          "or configure the scoped Actions-read token")
         self.retry_seconds = retry_seconds
 
@@ -57,7 +53,7 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _json(path: str) -> dict:
+def _json(path: str, base: str = REPO_API):
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "wecare-release-gate",
@@ -65,7 +61,7 @@ def _json(path: str) -> dict:
     token = os.environ.get("WECARE_GITHUB_ACTIONS_READ_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = Request(API + path, headers=headers)
+    request = Request(base + path, headers=headers)
     try:
         with build_opener(_NoRedirect()).open(request, timeout=10) as response:
             result = json.load(response)
@@ -74,49 +70,58 @@ def _json(path: str) -> dict:
             exc.code == 403 and exc.headers.get("Retry-After")
         ):
             raise RateLimitedError(rate_limit_delay(exc.headers)) from None
-        raise ReleaseGateError(f"GitHub Actions API could not verify release (HTTP {exc.code})") from None
-    if not isinstance(result, dict):
-        raise ReleaseGateError("Unexpected response from GitHub Actions")
+        raise ReleaseGateError(f"GitHub API could not verify release (HTTP {exc.code})") from None
+    if not isinstance(result, (dict, list)):
+        raise ReleaseGateError("Unexpected response from GitHub")
     return result
 
 
-def check_release(commit: str, *, read=_json) -> dict | None:
-    """Return exact successful evidence, None if pending, or raise on failure."""
+CHECK = "Public release regression checks"
+def check_release(commit: str, *, read=_json) -> dict:
+    """Return exact evidence that `commit` is the merge of a PR whose head passed required CI.
+
+    Push CI is retired (owner decision); the protected branch accepts changes only through
+    pull requests whose head passed CHECK. Missing, pending, failed or ambiguous evidence raises."""
     if not re.fullmatch("[0-9a-f]{40}", commit):
         raise ReleaseGateError("A full lowercase Git commit SHA is required")
-    filters = urlencode({"branch": BRANCH, "event": "push", "head_sha": commit, "per_page": 20})
-    runs = read(f"/workflows/ci.yml/runs?{filters}").get("workflow_runs")
+    pulls = read(f"/commits/{commit}/pulls?per_page=30", base=REPO_API)
+    if not isinstance(pulls, list):
+        raise ReleaseGateError("GitHub did not return pull requests for the commit")
+    merged = [pr for pr in pulls if isinstance(pr, dict) and pr.get("merged_at")
+              and pr.get("merge_commit_sha") == commit
+              and (pr.get("base") or {}).get("ref") == BRANCH]
+    if len(merged) != 1:
+        raise ReleaseGateError(
+            f"Commit {commit[:12]} is not the merge commit of exactly one reviewed pull request into {BRANCH}")
+    pr = merged[0]
+    head = (pr.get("head") or {}).get("sha", "")
+    if not re.fullmatch("[0-9a-f]{40}", head):
+        raise ReleaseGateError(f"Pull request #{pr.get('number')} has no exact head revision")
+    result = read(f"/commits/{head}/check-runs?per_page=100", base=REPO_API)
+    runs = result.get("check_runs") if isinstance(result, dict) else None
     if not isinstance(runs, list):
-        raise ReleaseGateError("GitHub did not return workflow runs")
-    exact = [run for run in runs if run.get("head_sha") == commit
-             and run.get("head_branch") == BRANCH and run.get("event") == "push"
-             and run.get("path", "").split("@", 1)[0] == WORKFLOW]
-    if not exact:
-        return None
-    run = max(exact, key=lambda record: int(record["id"]))
-    if run.get("status") != "completed":
-        return None
-    if run.get("conclusion") != "success":
-        raise ReleaseGateError(f"Production CI run {run['id']} did not pass: {run.get('conclusion')}")
-    attempt = int(run["run_attempt"])
-    jobs = read(f"/runs/{int(run['id'])}/attempts/{attempt}/jobs?per_page=100").get("jobs")
-    if not isinstance(jobs, list):
-        raise ReleaseGateError("GitHub did not return the run attempt's jobs")
-    verify = [job for job in jobs if job.get("name") == JOB]
-    if len(verify) != 1 or verify[0].get("head_sha") != commit or (
-        verify[0].get("status"), verify[0].get("conclusion")
-    ) != ("completed", "success"):
-        raise ReleaseGateError(f"Exact successful Verify job absent from CI run {run['id']}")
-    return {"commit": commit, "branch": BRANCH, "runId": run["id"], "runAttempt": attempt,
-            "jobId": verify[0]["id"]}
-
-
-def wait_for_release(commit: str, wait_seconds: int) -> dict:
-    """CI was removed; return release evidence without querying GitHub."""
-    del wait_seconds
-    if not re.fullmatch("[0-9a-f]{40}", commit):
-        raise ReleaseGateError("A full lowercase Git commit SHA is required")
-    return {"commit": commit, "branch": BRANCH, "ci": "removed"}
+        raise ReleaseGateError("GitHub did not return check runs for the pull request head")
+    required = [run for run in runs if run.get("name") == CHECK
+                and (run.get("app") or {}).get("slug") == "github-actions"
+                and run.get("head_sha") == head]
+    if not required:
+        raise ReleaseGateError(f"Required check '{CHECK}' is absent for pull request #{pr['number']} head")
+    if any((run.get("status"), run.get("conclusion")) != ("completed", "success") for run in required):
+        # Any non-success run for the exact head, including a stale failure, blocks the release.
+        raise ReleaseGateError(f"Required check '{CHECK}' is not green for pull request #{pr['number']} head")
+    return {"commit": commit, "branch": BRANCH, "ci": "pull-request-check",
+            "pullRequest": pr["number"], "headSha": head, "checkRunId": max(int(run["id"]) for run in required)}
+def wait_for_release(commit: str, wait_seconds: int, *, read=_json, sleep=time.sleep) -> dict:
+    """Wait up to wait_seconds for rate limits to clear, then return exact evidence or raise."""
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        try:
+            return check_release(commit, read=read)
+        except RateLimitedError as exc:
+            delay = exc.retry_seconds or 30
+            if time.monotonic() + delay > deadline:
+                raise
+            sleep(delay)
 def clean_checkout_commit(root: Path) -> str:
     """Bind local publish artifacts to a clean checkout, never an unproven archive."""
     def git(*args):
