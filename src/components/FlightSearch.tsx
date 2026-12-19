@@ -5,6 +5,7 @@ import DateField from './ui/DateField';
 import Select, { type SelectOption } from './ui/Select';
 import Radio from './ui/Radio';
 import Button from './ui/Button';
+import StatusBadge from './ui/StatusBadge';
 import { PublicSearchAccessories, PublicSearchLabel } from './PublicSearchControls';
 import FlightFilters from './flight/FlightFilters';
 import { EMPTY_FILTERS, applyFlightFilters, type FlightFilterState } from './flight/filters';
@@ -25,6 +26,18 @@ const SORTS: { key: string; label: string }[] = [
   { key: 'price', label: 'Cheapest' }, { key: 'duration', label: 'Fastest' }, { key: 'departure', label: 'Earliest' },
 ];
 const PAGE_SIZE = 30;
+/** Small line icons on the shared 24px grid; decorative, the text or aria-label names the control. */
+function Icon( { d, size = 16 }: { d: string; size?: number } ) {
+  return <svg aria-hidden="true" focusable="false" width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={ d } /></svg>;
+}
+const ICON = {
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-14v5l3 2',
+  plane: 'M10.5 13.5 4 12l1-2 6.5 1L16 5l2 1-2.5 6.5 5 3-1 2-6-1.5L10 18l-2-1 2.5-3.5Z',
+  out: 'M14 4h6v6m0-6-9 9M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4',
+  tag: 'M3 12V4h8l10 10-8 8L3 12Zm5-4h.01',
+  stops: 'M4 12h4m8 0h4M12 12a2 2 0 1 0 0 .01',
+};
 const TRIPS: { key: TripType; label: string }[] = [
   { key: 'return', label: 'Return' }, { key: 'oneway', label: 'One way' }, { key: 'multi', label: 'Multi-city' },
 ];
@@ -159,9 +172,10 @@ function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record
                 <span aria-hidden="true"> → </span>
                 <strong>{ clock( last.arrives_at ) }</strong> <span>{ last.destination?.airport }</span>
               </div>
-              <div className="flight-meta">
-                { dayOf( first.departs_at ) } · { spell( bound.duration ) } · { n === 0 ? 'Non-stop' : `${ n } stop${ n > 1 ? 's' : '' }` }
-                { n > 0 && <> via { flights.slice( 0, -1 ).map( f => f.destination?.airport ).join( ', ' ) }</> }
+              <div className="flight-tags">
+                <span className="flight-day">{ dayOf( first.departs_at ) }</span>
+                <StatusBadge title="Duration"><Icon d={ ICON.clock } size={ 12 } />&nbsp;{ spell( bound.duration ) }</StatusBadge>
+                <StatusBadge tone={ n === 0 ? 'success' : 'pending' } title={ n > 0 ? `Via ${ flights.slice( 0, -1 ).map( f => f.destination?.airport ).join( ', ' ) }` : undefined }>{ n === 0 ? 'Non-stop' : `${ n } stop${ n > 1 ? 's' : '' } · ${ flights.slice( 0, -1 ).map( f => f.destination?.airport ).join( ', ' ) }` }</StatusBadge>
               </div>
               <div className="flight-meta">{ Array.from( new Set( flights.map( f => name( f.marketing_airline ) ) ) ).join( ', ' ) } · { flights.map( f => `${ f.marketing_airline || '' }${ f.flight_number || '' }` ).join( ', ' ) }</div>
             </div>
@@ -170,10 +184,10 @@ function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record
       </div>
       <div className="flight-offer-price">
         <strong>{ money( offer.fare?.itinerary_price?.total_fare, offer.fare?.currency ) }</strong>
-        <small>Total, all travellers · { name( offer.merchant ) }</small>
+        <StatusBadge title="Total for all travellers">{ name( offer.merchant ) }</StatusBadge>
         { offer.deep_link && /^https:\/\//i.test( offer.deep_link )
-          ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer" onClick={ () => logClick( tflId, offer ) }>View on { name( offer.merchant ) || 'airline site' }</a>
-          : <small>No booking link for this offer</small> }
+          ? <a className="flight-book" href={ offer.deep_link } target="_blank" rel="noopener noreferrer" aria-label={ `Book on ${ name( offer.merchant ) || 'the airline site' }` } onClick={ () => logClick( tflId, offer ) }>Book <Icon d={ ICON.out } size={ 14 } /></a>
+          : <StatusBadge tone="failed">No link</StatusBadge> }
       </div>
       <style jsx>{`
         .flight-offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;padding:16px;border:1px solid var(--public-hairline,rgba(26,26,26,.14));border-radius:var(--public-picker-radius,16px);list-style:none}
@@ -183,7 +197,9 @@ function OfferCard( { offer, airlines, tflId }: { offer: Offer; airlines: Record
         .flight-offer-price{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:4px;text-align:end}
         .flight-offer-price strong{font-size:1.375rem}
         .flight-offer-price small{font-size:var(--public-meta-size,14px)}
-        .flight-book{margin-top:6px;padding:10px 16px;border-radius:999px;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);font-weight:600;text-decoration:none}
+        .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+        .flight-day{font-size:var(--public-meta-size,14px)}
+        .flight-book{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:10px 16px;border-radius:999px;background:var(--public-brand-lime,#d1f470);color:var(--public-brand-green,#1a1a1a);font-weight:600;text-decoration:none}
         .flight-book:focus-visible{outline:3px solid var(--public-brand-green,#1a1a1a);outline-offset:2px}
         @media(max-width:640px){.flight-offer{grid-template-columns:1fr}.flight-offer-price{align-items:flex-start;text-align:start}}
       `}</style>
@@ -331,9 +347,15 @@ export default function FlightSearch() {
     };
     setTrip( next.trip ); setLegs( next.legs ); setReturnDate( next.returnDate ); setAdults( next.adults ); setChildren( next.children );
     setInfants( next.infants ); setCabin( next.cabin ); setCurrency( next.currency );
-    setFilters( parsed.nonstop ? { ...EMPTY_FILTERS, stops: [ 0 ] } : EMPTY_FILTERS );
-    const gaps = [ ...unknown.map( u => `“${ u }” not found` ), ...parsed.missing ];
-    if ( gaps.length ) { setAskNote( `Filled in what I could. Still needed: ${ gaps.join( ', ' ) }.` ); return; }
+    setFilters( {
+      ...EMPTY_FILTERS,
+      stops: parsed.nonstop ? [ 0 ] : [],
+      times: parsed.times ?? [],
+      airlines: parsed.airlines ?? [],
+      price: parsed.maxPrice ? [ 0, parsed.maxPrice ] : null,
+    } );
+    const gaps = [ ...unknown.map( u => `${ u }?` ), ...parsed.missing ];
+    if ( gaps.length ) { setAskNote( `Needs: ${ gaps.join( ', ' ) }` ); return; }
     setAskNote( '' );
     void runSearch( next );
   };
@@ -354,10 +376,10 @@ export default function FlightSearch() {
       <form className="flight-ask" role="search" aria-label="Describe your trip" onSubmit={ askSubmit } data-public-task-frame-exempt="Read-only fare search; the sentence only fills the form below.">
         <div data-public-search-field="standard" className="flight-ask-field">
           <PublicSearchLabel>Describe your trip</PublicSearchLabel>
-          <input type="search" aria-label="Describe your trip" autoComplete="off" maxLength={ 200 } placeholder="e.g. Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults, business" value={ ask } onChange={ event => setAsk( event.currentTarget.value ) } />
+          <input type="search" aria-label="Describe your trip" autoComplete="off" maxLength={ 200 } placeholder="Delhi to Mumbai 28 Jan, back 4 Feb, 2 adults" value={ ask } onChange={ event => setAsk( event.currentTarget.value ) } />
           <PublicSearchAccessories query={ ask } onClear={ () => { setAsk( '' ); setAskNote( '' ); } } onTranscript={ text => setAsk( text.slice( 0, 200 ) ) } ariaLabel="Describe your trip by voice" />
         </div>
-        <Button type="submit" variant="primary" size="md" disabled={ asking || state === 'loading' || !ask.trim() }>{ asking ? 'Reading…' : 'Find flights' }</Button>
+        <Button type="submit" variant="primary" size="md" icon="search" iconOnly ariaLabel="Find flights" loading={ asking } disabled={ state === 'loading' || !ask.trim() } />
         { askNote && <p className="flight-ask-note" role="status">{ askNote }</p> }
       </form>
       <form onSubmit={ submit } noValidate data-public-task-frame-exempt="Read-only fare search; results are informational and booking is not transacted here.">
@@ -366,12 +388,12 @@ export default function FlightSearch() {
           { TRIPS.map( t => <label key={ t.key } className="flight-trip"><Radio name="flight-trip" value={ t.key } checked={ trip === t.key } onChange={ () => chooseTrip( t.key ) } /> { t.label }</label> ) }
         </fieldset>
         <div className="flight-locate">
-          <Button type="button" variant="secondary" size="sm" disabled={ locating } onClick={ useMyLocation }>{ locating ? 'Finding airports…' : 'Use my location' }</Button>
+          <Button type="button" variant="secondary" size="sm" glyph={ false } ariaLabel="Use my location" disabled={ locating } onClick={ useMyLocation }><Icon d={ ICON.pin } />{ locating ? 'Locating…' : 'Near me' }</Button>
           <span role="status" aria-live="polite" className="flight-locate-note">
             { locateIssue && issueText( locateIssue ) }
-            { !locateIssue && nearby.length > 0 && <>From set to { nearbyLabel( nearby[ 0 ] ) }{ nearby[ 0 ].distanceKm !== null && <> · { distanceText( nearby[ 0 ].distanceKm ) }</> }.</> }
+            { !locateIssue && nearby.length > 0 && <StatusBadge tone="success">{ nearbyLabel( nearby[ 0 ] ) }{ nearby[ 0 ].distanceKm !== null && ` · ${ distanceText( nearby[ 0 ].distanceKm ) }` }</StatusBadge> }
           </span>
-          { nearby.length > 1 && <ul className="flight-picks" aria-label="Other airports near you">
+          { nearby.length > 1 && <ul className="flight-picks" aria-label="Nearby airports">
             { nearby.slice( 1 ).map( airport => <li key={ airport.place.iataCode }>
               <Button type="button" variant="ghost" size="sm" onClick={ () => patchLeg( 0, { from: airport.place } ) }>{ nearbyLabel( airport ) }{ airport.distanceKm !== null && ` · ${ distanceText( airport.distanceKm ) }` }</Button>
             </li> ) }
@@ -383,25 +405,29 @@ export default function FlightSearch() {
             <PlaceField label={ trip === 'multi' ? `To (flight ${ i + 1 })` : 'To' } value={ leg.to } onPick={ place => patchLeg( i, { to: place } ) } />
             <DateField label={ trip === 'multi' ? `Date (flight ${ i + 1 })` : 'Depart' } value={ leg.date } min={ i > 0 ? legs[ i - 1 ].date || min : min } max={ max } required onChange={ value => patchLeg( i, { date: value } ) } />
             { trip === 'return' && <DateField label="Return" value={ returnDate } min={ leg.date || min } max={ max } required onChange={ setReturnDate } /> }
-            { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) }>Remove flight { i + 1 }</Button> }
+            { trip === 'multi' && legs.length > 2 && <Button type="button" variant="ghost" size="sm" icon="close" iconOnly ariaLabel={ `Remove flight ${ i + 1 }` } onClick={ () => setLegs( list => list.filter( ( _, n ) => n !== i ) ) } /> }
           </div>
         ) ) }
-        { trip === 'multi' && legs.length < MAX_LEGS && <Button type="button" variant="secondary" size="sm" onClick={ () => setLegs( list => [ ...list, { ...blankLeg(), from: list[ list.length - 1 ].to } ] ) }>Add another flight</Button> }
+        { trip === 'multi' && legs.length < MAX_LEGS && <Button type="button" variant="secondary" size="sm" icon="create" onClick={ () => setLegs( list => [ ...list, { ...blankLeg(), from: list[ list.length - 1 ].to } ] ) }>Add flight</Button> }
         <div className="flight-options">
           <Select label="Adults" options={ COUNTS } value={ adults } onChange={ setAdults } />
-          <Select label="Children (2–11)" options={ COUNTS } value={ children } onChange={ setChildren } />
-          <Select label="Infants on lap" options={ COUNTS } value={ infants } onChange={ setInfants } />
-          <Select label="Infants with seat" options={ COUNTS } value={ infantSeats } onChange={ setInfantSeats } />
+          <Select label="Children" options={ COUNTS } value={ children } onChange={ setChildren } />
+          <Select label="Infants" options={ COUNTS } value={ infants } onChange={ setInfants } />
+          <Select label="Infant seats" options={ COUNTS } value={ infantSeats } onChange={ setInfantSeats } />
           <Select label="Cabin" options={ CABINS } value={ cabin } onChange={ setCabin } />
           <Select label="Currency" options={ CURRENCIES } value={ currency } onChange={ setCurrency } />
         </div>
-        <Button type="submit" variant="primary" size="md" disabled={ state === 'loading' }>{ state === 'loading' ? 'Searching…' : 'Search flights' }</Button>
+        <Button type="submit" variant="primary" size="md" disabled={ state === 'loading' }>{ state === 'loading' ? 'Searching…' : 'Search' }</Button>
       </form>
       <div role="status" aria-live="polite" className="flight-status">
-        { state === 'loading' && <p>Comparing fares across airlines…</p> }
+        
         { state === 'error' && <p role="alert">{ message }</p> }
         { state === 'done' && priced.length === 0 && <p>{ emptyMessage( merchants ) }</p> }
-        { state === 'done' && priced.length > 0 && <p>Showing { Math.min( visible, offers.length ) } of { offers.length } flight offers{ cheapest ? ` · cheapest ${ cheapest }` : '' }{ reply?.counts && reply.counts.total > reply.counts.shown ? ` · ${ reply.counts.shown } cheapest of ${ reply.counts.total } found` : '' }</p> }
+        { state === 'done' && priced.length > 0 && <p className="flight-tags">
+          <StatusBadge tone="info">{ offers.length === priced.length ? `${ offers.length } flights` : `${ offers.length } of ${ priced.length } flights` }</StatusBadge>
+          { cheapest && <StatusBadge tone="success" title="Cheapest total fare"><Icon d={ ICON.tag } size={ 12 } />&nbsp;{ cheapest }</StatusBadge> }
+          { reply?.counts && reply.counts.total > reply.counts.shown && <StatusBadge title={ `${ reply.counts.shown } cheapest of ${ reply.counts.total } found` }>{ reply.counts.shown } of { reply.counts.total } cheapest</StatusBadge> }
+        </p> }
         { state === 'done' && showNotes && <ul className="flight-notes">{ merchants.notes.map( note => <li key={ note.issue }>{ note.text }</li> ) }</ul> }
       </div>
       { state === 'done' && priced.length > 0 && <div className="flight-body">
@@ -414,7 +440,7 @@ export default function FlightSearch() {
             ? <ul className="flight-results">{ offers.slice( 0, visible ).map( ( offer, i ) => <OfferCard key={ i + ( offer.merchant || '' ) } offer={ offer } airlines={ reply?.airlines || {} } tflId={ reply?.tflId } /> ) }</ul>
             : <p className="flight-empty">No flights match these filters.</p> }
           { offers.length > visible && <div className="flight-more"><Button type="button" variant="secondary" size="md" glyph={ false } onClick={ () => setVisible( v => v + PAGE_SIZE ) }>Show { Math.min( PAGE_SIZE, offers.length - visible ) } more</Button></div> }
-          <p className="flight-fine">Fares can change; booking happens on the airline&apos;s site. Times are local to each airport.{ fetchedClock( reply?.fetchedAt ) && <> Prices fetched at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
+          <p className="flight-fine">Fares can change. Book on the airline&apos;s site. Times are local.{ fetchedClock( reply?.fetchedAt ) && <> Prices at { fetchedClock( reply?.fetchedAt ) }.</> }</p>
           <PlanTripCard />
         </div>
       </div> }
@@ -436,6 +462,7 @@ export default function FlightSearch() {
         .flight-leg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:start}
         .flight-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
         .flight-status p{margin:0}
+        .flight-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
         .flight-notes{display:grid;gap:4px;margin:8px 0 0;padding:0;list-style:none;font-size:var(--public-meta-size,14px)}
         .flight-body{display:grid;gap:24px;min-width:0}
         .flight-main{display:grid;gap:12px;min-width:0;align-content:start}

@@ -19,12 +19,25 @@ export interface ParsedFlightQuery {
   infants?: number;
   cabin?: 'ECONOMY' | 'PREMIUM_ECONOMY' | 'BUSINESS' | 'FIRST';
   nonstop?: boolean;
+  /** Departure windows named in the sentence ("morning", "red-eye"). Applied as filters, not search fields. */
+  times?: Array<'morning' | 'afternoon' | 'evening' | 'night'>;
+  /** Marketing-airline codes named in the sentence ("IndiGo", "Air India"). Applied as a filter. */
+  airlines?: string[];
+  /** Price cap from "under 5000" / "below 8k"; applied as a filter in the search currency. */
+  maxPrice?: number;
   currency?: string;
   /** Human labels of what is still needed, e.g. 'From', 'To', 'Depart date'. */
   missing: string[];
 }
 
 const MAX_LEGS = 6;
+/** Airlines people name in a sentence, with the marketing code the fare filter uses. */
+const AIRLINE_WORDS: [RegExp, string][] = [
+  [/\bair[\s-]?india[\s-]+express\b/gi, 'IX'], [/\bair[\s-]?india\b/gi, 'AI'], [/\bindigo\b/gi, '6E'], [/\bvistara\b/gi, 'UK'],
+  [/\bspice[\s-]?jet\b/gi, 'SG'], [/\bakasa(?:[\s-]+air)?\b/gi, 'QP'], [/\bemirates\b/gi, 'EK'], [/\bqatar(?:[\s-]+airways)?\b/gi, 'QR'],
+  [/\betihad\b/gi, 'EY'], [/\bsingapore[\s-]+airlines\b/gi, 'SQ'], [/\blufthansa\b/gi, 'LH'], [/\bbritish[\s-]+airways\b/gi, 'BA'],
+  [/\bturkish[\s-]+airlines\b/gi, 'TK'], [/\bthai[\s-]+airways\b/gi, 'TG'],
+];
 const MAX_PAX = 9;
 
 /* ------------------------------------------------------------------ */
@@ -371,9 +384,25 @@ export function parseFlightQuery(text: string, today: Date = new Date()): Parsed
 
   /* 4. One way. */
   const oneWayFlag = strip(
-    /\b(?:one[\s-]?way|oneway|single[\s-]+(?:way|trip|journey)|only\s+(?:going|onward|departure)|no\s+return|without\s+return)\b/gi,
+    /\b(?:one[\s-]?way|1[\s-]?way|oneway|single[\s-]+(?:way|trip|journey)|only\s+(?:going|onward|departure)|no\s+return|without\s+return)\b/gi,
   );
 
+  /* 4b. Departure window, airline and price cap. These narrow results; they never become places. */
+  const times: NonNullable<ParsedFlightQuery['times']> = [];
+  const timeWords: [RegExp, NonNullable<ParsedFlightQuery['times']>[number]][] = [
+    [/\b(?:early[\s-]+)?morning\b/gi, 'morning'], [/\bafternoon\b/gi, 'afternoon'],
+    [/\bevening\b/gi, 'evening'], [/\b(?:night|red[\s-]?eye|late[\s-]+night)\b/gi, 'night'],
+  ];
+  timeWords.forEach(([re, bucket]) => { if (strip(re)) times.push(bucket); });
+  const airlines: string[] = [];
+  AIRLINE_WORDS.forEach(([re, code]) => { if (strip(re) && !airlines.includes(code)) airlines.push(code); });
+  let maxPrice: number | undefined;
+  s = s.replace(/\b(?:under|below|within|upto|up\s+to|max(?:imum)?|less\s+than|budget(?:\s+of)?)\s*[₹$€£]?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|lakhs?|lacs?)?(?![\d/-])/gi, (_m, n: string, unit?: string) => {
+    const base = Number(n.replace(/,/g, ''));
+    const value = /^k$/i.test(unit ?? '') ? base * 1000 : unit ? base * 100000 : base;
+    if (Number.isFinite(value) && value >= 100) maxPrice = Math.round(value);
+    return ' ';
+  });
   /* 5. Passengers. */
   let impAdults: number | undefined;
   let impChildren: number | undefined;
@@ -769,6 +798,9 @@ export function parseFlightQuery(text: string, today: Date = new Date()): Parsed
   if (infants) result.infants = infants;
   if (cabin) result.cabin = cabin;
   if (nonstop) result.nonstop = true;
+  if (times.length) result.times = times;
+  if (airlines.length) result.airlines = airlines;
+  if (maxPrice) result.maxPrice = maxPrice;
   if (currency) result.currency = currency;
   return result;
 }
