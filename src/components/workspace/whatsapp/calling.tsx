@@ -1158,8 +1158,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
             <div style={ { ...s.card, marginTop: '12px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } }>
               <label style={ { flex: 1, minWidth: '200px' } } data-public-integrated-field="">
                 <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>IVR Audio URL</span>
-                <input value={ ivrUrl } onChange={ e => setIvrUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/ivr/incoming_welcome.sln16"
-                  style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
+                <input type="text" value={ ivrUrl } onChange={ e => setIvrUrl( e.target.value ) } placeholder="https://wecare.digital/get/o/stream/media/ivr/incoming_welcome.sln16"
+                  style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
               </label>
               <div style={ { display: 'flex', gap: '8px', alignItems: 'flex-end', paddingTop: '18px' } }>
                 <Button variant="primary" size="sm" onClick={ async () => {
@@ -1225,8 +1225,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
               <div style={ { marginTop: '10px', padding: '10px', background: '#fff', borderRadius: '6px', border: '1px solid var(--border)' } }>
                 <div style={ { fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '6px' } }>Send Test SMS</div>
                 <div style={ { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } }>
-                  <input value={ smsTestPhone } onChange={ e => setSmsTestPhone( e.target.value ) } placeholder="+919903300044"
-                    style={ { flex: 1, minWidth: '160px', padding: '6px 10px', border: '1px solid #d1d5db', borderRadius: '6px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } />
+                  <input type="text" value={ smsTestPhone } onChange={ e => setSmsTestPhone( e.target.value ) } placeholder="+919903300044"
+                    style={ { flex: 1, minWidth: '160px', padding: '6px 10px', fontSize: 'var(--text-xs)', fontFamily: 'monospace' } } />
                   <Button variant="secondary" size="sm" onClick={ () => sendTestSms() } disabled={ smsTestSending !== 'idle' }>
                     { smsTestSending === 'aws' ? '...' : 'Send test SMS' }
                   </Button>
@@ -1318,13 +1318,13 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                     </div>
                     <label style={ { flex: '1 1 200px' } } data-public-integrated-field="">
                       <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>To (WhatsApp Number with country code)</span>
-                      <input value={ outboundPhone } onChange={ e => setOutboundPhone( e.target.value ) } placeholder="919876543210"
-                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-sm)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
+                      <input type="text" value={ outboundPhone } onChange={ e => setOutboundPhone( e.target.value ) } placeholder="919876543210"
+                        style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-sm)', fontFamily: 'monospace' } } data-public-ui="" data-public-neutral-placeholder="" />
                     </label>
                     <label style={ { flex: '1 1 250px' } } data-public-integrated-field="">
                       <span style={ { display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, color: '#374151', marginBottom: '4px' } }>Permission Message</span>
-                      <input value={ outboundPermissionText } onChange={ e => setOutboundPermissionText( e.target.value ) }
-                        style={ { width: '100%', padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: '8px', fontSize: 'var(--text-xs)' } } data-public-ui="" />
+                      <input type="text" value={ outboundPermissionText } onChange={ e => setOutboundPermissionText( e.target.value ) }
+                        style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-xs)' } } data-public-ui="" />
                     </label>
                     <Button variant="primary" size="sm" onClick={ requestOutboundPermission } disabled={ outboundLoading || !outboundPhone.trim() }>
                       { outboundLoading ? 'Sending...' : 'Request Permission' }
@@ -1871,8 +1871,8 @@ const WhatsAppCallingPage: React.FC<PageProps> = ( { signOut, user, embedded = f
                 {/* Country Restriction */ }
                 <div>
                   <label data-public-integrated-field=""><span style={ { display: 'block', fontSize: 'var(--text-sm)', fontWeight: 500, marginBottom: 4 } }>Restrict to Countries (comma-separated ISO codes)</span>
-                  <input value={ restrictCountries } onChange={ e => setRestrictCountries( e.target.value ) } placeholder="IN, AE, GB"
-                    style={ { width: '100%', padding: '8px 12px', border: '1px solid #ddd', borderRadius: 6, fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
+                  <input type="text" value={ restrictCountries } onChange={ e => setRestrictCountries( e.target.value ) } placeholder="IN, AE, GB"
+                    style={ { width: '100%', padding: '8px 12px', fontSize: 'var(--text-md)' } } data-public-ui="" data-public-neutral-placeholder="" /></label>
                   <div style={ { fontSize: 'var(--text-xs)', color: '#9ca3af', marginTop: 4 } }>Only users in these countries will see the call icon. Leave empty for all countries.</div>
                 </div>
 
