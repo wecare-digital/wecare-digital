@@ -147,7 +147,7 @@ export const navigationConfig: NavItem[] = [
       { path: '/workspace/platform?view=code-repo', label: 'Code Repo' },
       { path: '/workspace/platform?view=wa-graph-tools', label: 'WA Graph Tools' },
       { path: '/workspace/platform?view=cors-settings', label: 'CORS Settings' },
-      { path: '/workspace/platform?view=design-reference', label: 'Design Reference' },
+      { path: '/ws/design-reference', label: 'Design Reference' },
     ],
   },
 ];
