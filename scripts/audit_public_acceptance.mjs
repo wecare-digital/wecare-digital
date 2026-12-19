@@ -918,7 +918,7 @@ try {
           });
           const t=result.homePilotType;
           if (!(t.hero>=30&&t.hero<=44&&t.section>=30&&t.section<=36&&t.closing===t.section&&t.feature>=24&&t.feature<=26
-              &&t.body===22&&t.flowBody===22&&t.closingBody===22&&t.cta===20&&t.runtime===18&&t.footer===20&&t.stayConnected===19&&t.language===18))
+              &&t.body===22&&t.flowBody===22&&t.closingBody===22&&t.cta===18&&t.runtime===18&&t.footer===20&&t.stayConnected===19&&t.language===18))
             result.failures.push('Home pilot typography mismatch: '+JSON.stringify(t));
           await languageChip.click();
           const languagePanel=page.locator('.wc-langbar .wc-panel');
