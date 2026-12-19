@@ -106,6 +106,17 @@ export default function CheckoutStatus (): React.ReactElement {
     setVaultReturnFile( vaultCheckoutReturnFor( id ) );
   }, [] );
 
+  // Navigate only after the unpaid notice has committed and had a paint opportunity.
+  useEffect( () => {
+    if ( !attemptId || !( state === 'CANCELLED' || ( state === 'RETRY_ALLOWED' && !resumeAvailable ) ) ) return;
+    let frame = requestAnimationFrame( () => {
+      frame = requestAnimationFrame( () => {
+        if ( stateRef.current === state && attemptIdFromUrl() === attemptId ) returnToPay();
+      } );
+    } );
+    return () => cancelAnimationFrame( frame );
+  }, [ attemptId, state, resumeAvailable ] );
+
   /** One read-only status request. The server also reconciles the provider order on each read. */
   const read = useCallback( async ( signal: AbortSignal ): Promise<boolean> => {
     const id = attemptId;
@@ -176,7 +187,7 @@ export default function CheckoutStatus (): React.ReactElement {
     }
     // Server-confirmed unpaid and no same-order reopen: back to the ordinary Pay screen.
     if ( leaving ) {
-      if ( apply( next ) ) returnToPay();
+      apply( next );
       return true;
     }
     apply( next );

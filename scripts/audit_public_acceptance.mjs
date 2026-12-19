@@ -27,7 +27,8 @@ import { inspectMapProviderPresentation } from './public_provider_presentation_a
 
 const {origin, snapshot} = qaOrigin();
 const startRevision = await verifyQaRevision(origin);
-const shopDraftSkus = new Map(JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8')).filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
+const catalogue = JSON.parse(await readFile(new URL('../src/content/cataloguePricing20261207.json',import.meta.url),'utf8'));
+const shopDraftSkus = new Map(catalogue.filter(row=>row.status==='draft').map(row=>[row.slug,row.sku]));
 const engine = process.env.PUBLIC_QA_ENGINE || 'chromium';
 if (!['chromium', 'firefox', 'webkit'].includes(engine)) throw new Error('Unsupported engine');
 const profiles = {
@@ -384,8 +385,16 @@ try {
             if (!/ERR_ABORTED|NS_BINDING_ABORTED|interrupted by another navigation|frame was detached|cancelled/i.test(String(error.message))) throw error;
           }),
         ]);
-        if (!destination(new URL(page.url()))) throw new Error('Unexpected legacy checkout destination');
-        result.notes.push('Expected legacy checkout redirect verified; full destination audit follows.');
+        // Recovery is transient. Anonymous users must then reach sign-in with
+        // exactly the checkout return path and the active-recovery fragment.
+        const signedOut = url => url.origin === origin.origin && pathOf(url.pathname) === '/auth/' &&
+          url.search === '?return=/checkout/' && url.hash === '#active=1';
+        await page.waitForURL(signedOut, {waitUntil:'domcontentloaded',timeout:15000});
+        if (!signedOut(new URL(page.url()))) throw new Error('Unexpected checkout sign-in handoff');
+        result.handoff = {recovery:true, signedOut:true};
+        result.status = 'gated';
+        result.notes.push('Verified checkout recovery and signed-out return target. Authenticated recovery requires a session.');
+        continue;
       } else {
         const response = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 30000 });
         if (!response?.ok()) throw new Error('HTTP ' + (response?.status() || 'no response'));
@@ -479,7 +488,15 @@ try {
           const pricingDisclosure = /applicable charges (?:are|will be) disclosed before you authorise a purchase/i;
           if (/^(?:\/atmos\/(?:mattercount|nano-climate)|\/bharat-search\/[^/]+)\/?$/.test(reachedPath) && !pricingDisclosure.test(copy)) result.failures.push('Tool or search policy must disclose applicable charges before authorisation');
           if (/\b(?:free of charge|without (?:charge|payment)|no payment is (?:required|offered|collected)|available free|free use)\b/i.test(copy)) result.failures.push('Unexpected blanket free-access policy wording');
-          if (['/elsewhere/flight/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path) && (!/not currently available/i.test(copy) || !pricingDisclosure.test(copy))) result.failures.push('Unpublished service policy must preserve availability and prior disclosure of charges');
+          if (['/elsewhere/flight/', '/elsewhere/rail/', '/elsewhere/cruise/', '/niji-setu/parichay/', '/niji-setu/khata/', '/udyam-bids/', '/get-kosh/'].includes(route.path)) {
+            const slug = route.path.slice(1,-1).replaceAll('/', '-');
+            const product = catalogue.find(item => item.slug === slug);
+            const availability = product?.status === 'registered'
+              ? /service availability depends on the scope of your request/i
+              : /not currently available/i;
+            if (!product || !availability.test(copy) || !pricingDisclosure.test(copy))
+              result.failures.push('Service policy must match catalogue availability and disclose charges before purchase');
+          }
         }
       }
       if (snapshot) {
@@ -535,9 +552,21 @@ try {
         if(shop.cards.findIndex(c=>c.href==='/elsewhere/flight/')!==shop.cards.findIndex(c=>c.href==='/elsewhere/trip/')+1)result.failures.push('Flight must immediately follow Trip');
       }
       if(route.path==='/atmos/mattercount/'){
-        const links=await page.locator('.pdp-detail-tools .pdp-tool-link').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href')));
-        const expected=['energy-calculator','permit-tracker','scope-1-2-inventory','cbam-supplier-pack','cases'].map(slug=>'/atmos/mattercount/'+slug+'/');
-        if(JSON.stringify(links)!==JSON.stringify(expected))result.failures.push('MatterCount parent lacks its five detail tool links');
+        // Detail pages migrated to addressable tabs. Exercise all five
+        // original destinations and restore the overview before layout checks.
+        for (const id of ['energy-calculator','permit-tracker','scope-1-2-inventory','cbam-supplier-pack','cases','overview']) {
+          const tab=page.locator('#mc-tab-'+id+'[role=tab]');
+          await tab.click({timeout:5000});
+          const panel=page.locator('#mc-panel-'+id+'[role=tabpanel]');
+          await panel.waitFor({state:'visible',timeout:5000});
+          const url=new URL(page.url());
+          if (url.origin!==origin.origin || pathOf(url.pathname)!==route.path ||
+              url.search!==(id==='overview'?'':'?tool='+id) || url.hash ||
+              await tab.getAttribute('aria-selected')!=='true' ||
+              await tab.getAttribute('aria-controls')!=='mc-panel-'+id ||
+              await panel.getAttribute('aria-labelledby')!=='mc-tab-'+id)
+            result.failures.push('MatterCount tool destination mismatch: '+id);
+        }
       }
       stage = 'hero-layout';
       if (profile.hinge) {
@@ -558,7 +587,10 @@ try {
       const checkoutReview = snapshot && /^\/checkout\/?$/.test(actual.pathname) && await page.locator('.cart-in').count() === 1;
       if (checkoutReview && (staticHeading || JSON.stringify(result.words) !== JSON.stringify(['review','confirm','pay','continue']) || await hero.locator('.rh-head-line').first().textContent() !== 'Your order, ready to' || await page.locator('.rh-eyebrow').count() !== 1 || await page.locator('.rh-sub').textContent() !== 'Clear pricing, secure payments.')) result.failures.push('Checkout review must retain the concise Home-style rotating hero');
       result.frame = (await hero.locator('.home-head-line, .rh-head-line').allTextContents()).join(' ').trim() || (await hero.innerText()).trim();
-      if (!result.frame || (snapshot && result.words.length !== 4) || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
+      const climateWords = route.path === '/atmos/nano-climate/' ? ['Air','Weather','Forecast','History','Daylight'] : null;
+      const expectedSlots = climateWords?.length ?? 4;
+      if (climateWords && JSON.stringify(result.words) !== JSON.stringify(climateWords)) result.failures.push('Unexpected combined climate headline sequence');
+      if (!result.frame || (snapshot && result.words.length !== expectedSlots) || (!staticHeading && !result.words.length) || result.words.some(word => !word) || new Set(result.words).size !== result.words.length) {
         result.failures.push('Missing or duplicated hero copy');
       }
       result.heroGeometry = await hero.evaluate(el => {
@@ -599,7 +631,13 @@ try {
         if (!g.embeddedClimate) {
           if (!close(g.sectionGap,mobile?64:96)) result.failures.push('Home hero section gap mismatch');
           if (g.actualNextGap!==null&&!close(g.actualNextGap,mobile?64:96)) result.failures.push('Home actual next section gap mismatch: '+g.actualNextGap);
-          if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
+          // MatterCount embeds its heading above the workspace privacy notice.
+          // The layout terminates at a section gap, not the page footer.
+          if (route.path === '/atmos/mattercount/') {
+            const gap=await page.locator('.mc-hero .rh-layout').evaluate(layout=>
+              document.querySelector('.mc-privacy').getBoundingClientRect().top-layout.lastElementChild.getBoundingClientRect().bottom);
+            if (!close(g.pageBottom,mobile?64:96) || !close(gap,mobile?64:96)) result.failures.push('MatterCount workspace gap mismatch');
+          } else if (!close(g.pageBottom,mobile?40:48)) result.failures.push('Home bottom padding mismatch');
         }
         if (g.weight!=='600'||!g.font.toLowerCase().includes('inter')) result.failures.push('Home hero font role mismatch');
         result.unifiedTypography = await hero.evaluate(el=>{
@@ -677,9 +715,9 @@ try {
           ['rgb(224, 247, 200)', 'rgb(61, 163, 90)'],
           ['rgb(219, 234, 254)', 'rgb(37, 99, 235)'],
         ];
-        if (result.words.length !== 4) result.failures.push('Rotating hero must use four Home slots');
+        if (result.words.length !== expectedSlots) result.failures.push('Incorrect rotating hero slot count');
         if (rotation.trace.some(entry => {
-          const expected = paint[result.words.indexOf(entry.word)];
+          const expected = paint[result.words.indexOf(entry.word) % paint.length];
           return !expected || entry.tint !== expected[0] || entry.dot !== expected[1];
         })) result.failures.push('Rotating hero does not use the Home colour sequence');
       }
@@ -845,11 +883,9 @@ try {
         await clock.waitFor({ state: 'visible', timeout: 10000 });
         if (await page.locator('iframe.vag-frame').count()) result.failures.push('Retired globe still rendered');
         const region = page.getByRole('region', { name: 'Nano Climate conditions', exact: true });
-        const picker = region.getByRole('combobox', { name: 'Search a city or place', exact: true });
-        const tabs = region.getByRole('tablist', { name: 'Air or weather details', exact: true });
-        const air = tabs.getByRole('tab', { name: 'Air', exact: true });
-        const weather = tabs.getByRole('tab', { name: 'Weather', exact: true });
-        for (const control of [picker, air, weather]) {
+        const picker = region.locator('.nc-tabs-bar [role=combobox]');
+        const now = region.locator('#nc-tab-now'), forecast = region.locator('#nc-tab-forecast');
+        for (const control of [picker, now, forecast, region.locator('#nc-tab-history'), region.locator('#nc-tab-details')]) {
           await control.waitFor({ state: 'visible', timeout: 10000 });
           await control.scrollIntoViewIfNeeded();
           const fits = await control.evaluate(el => {
@@ -861,12 +897,10 @@ try {
         stage = 'climate-search-focus';
         await picker.focus();
         if (!(await picker.evaluate(el => el === document.activeElement))) result.failures.push('Compact place search is not keyboard focusable');
-        stage = 'climate-weather-click';
-        await weather.click();
-        if (await weather.getAttribute('aria-selected') !== 'true' || await air.getAttribute('aria-selected') !== 'false') result.failures.push('Compact weather selection did not activate');
-        stage = 'climate-tab-keyboard';
-        await weather.press('ArrowLeft');
-        if (await air.getAttribute('aria-selected') !== 'true' || !(await air.evaluate(el => el === document.activeElement))) result.failures.push('Compact Air/Weather keyboard navigation failed');
+        await forecast.click();
+        if (await forecast.getAttribute('aria-selected') !== 'true' || await now.getAttribute('aria-selected') !== 'false') result.failures.push('Forecast selection failed');
+        await forecast.press('Home');
+        if (await now.getAttribute('aria-selected') !== 'true' || !(await now.evaluate(el => el === document.activeElement))) result.failures.push('Climate keyboard navigation failed');
         await page.evaluate(() => window.scrollTo(0, 0));
       }
       // Check the actual linked bytes and loaded face, not just the configured
