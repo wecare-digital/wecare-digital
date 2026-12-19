@@ -25,6 +25,8 @@ export default [
     // and, for .next/, is actively misleading since it is compiler output.
     ignores: [
       '.next/**',
+      // Generated, untracked vendor assets (.gitignore: public/vendor/pdfjs, mattercount-ocr).
+      'public/vendor/**',
       'out/**',
       'node_modules/**',
       '.venv/**',
