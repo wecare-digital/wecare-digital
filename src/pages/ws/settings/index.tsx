@@ -16,6 +16,8 @@
  */
 import React from 'react';
 import Link from 'next/link';
+import {useRouter} from 'next/router';
+import {resolveWsPlatformView, canAccessWsPlatform} from '../../../lib/wsPlatformAccess';
 import { useUserRole } from '../../../hooks/useUserRole';
 import SEO from '../../../components/SEO';
 import WsShell from '../../../components/ws/WsShell';
@@ -28,11 +30,24 @@ import { glyphs } from '../../../lib/iconGlyphs';
 // own tokens, so there is nothing to prerender.
 const TotpSetup = dynamic( () => import( '../../../components/security/TotpSetup' ), { ssr: false } );
 
+const Architecture = dynamic(() => import('../../../components/workspace/platform/SystemArchitecture'), {ssr:false});
+const LambdaInventory = dynamic(() => import('../../../components/workspace/platform/LambdaFunctions'), {ssr:false});
+const CodeRepo = dynamic(() => import('../../../components/workspace/platform/CodeRepo'), {ssr:false});
+const PLATFORM_VIEWS = [
+  {id:'settings',label:'Account settings'},
+  {id:'architecture',label:'Architecture snapshot'},
+  {id:'lambda-inventory',label:'Lambda inventory'},
+  {id:'code-repo',label:'Code Repo'},
+] as const;
+
 interface PageProps { signOut?: () => void; user?: any; }
 
 const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
+  const router = useRouter();
+  const platformView = resolveWsPlatformView(router.query.view);
   const loginId = user?.signInDetails?.loginId || user?.email || '';
   const { role, loading } = useUserRole();
+  const canViewPlatform = router.isReady && canAccessWsPlatform(role, loading);
   const canViewDesign = !loading && (role === 'Admin' || role === 'Operator' || role === 'Viewer');
 
   return (
@@ -45,6 +60,15 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <h1 className="ws-page-title">Settings</h1>
           </header>
 
+          {canViewPlatform && <nav className="ws-platform-nav" aria-label="Platform and account settings">
+            {PLATFORM_VIEWS.map(item => <Link key={item.id} aria-current={platformView===item.id?'page':undefined} href={{pathname:'/ws/settings',query:{view:item.id}}}>{item.label}</Link>)}
+          </nav>}
+          {platformView !== 'settings' && (!router.isReady || loading ? <p role="status">Checking access…</p> : !canViewPlatform ? <p role="alert">Platform diagnostics require administrator access.</p> : <>
+            {platformView==='architecture' && <Architecture embedded user={user} signOut={signOut} />}
+            {platformView==='lambda-inventory' && <LambdaInventory embedded user={user} signOut={signOut} />}
+            {platformView==='code-repo' && <CodeRepo embedded user={user} signOut={signOut} />}
+          </>)}
+          {platformView === 'settings' && <>
           <div className="ws-settings-card" data-wc-no-translate="true">
             <span className="ws-settings-label">Signed in as</span>
             <span className="ws-settings-id">{ loginId || 'Account' }</span>
@@ -68,10 +92,15 @@ const WsSettings: React.FC<PageProps> = ( { signOut, user } ) => {
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{glyphs.signOut}</svg>
             Sign out
           </Button>
+          </>}
         </section>
 
         <style jsx>{`
           .ws-page{ width:100%; min-width:0; }
+          .ws-platform-nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--bg-secondary);}
+          .ws-platform-nav :global(a){display:inline-flex;align-items:center;padding:8px 14px;min-height:44px;border-radius:7px;text-decoration:none;color:var(--text-muted);}
+          .ws-platform-nav :global(a[aria-current="page"]){background:var(--surface);color:var(--text-primary);font-weight:700;}
+          .ws-platform-nav :global(a:focus-visible){outline:2px solid var(--accent);outline-offset:2px;}
           .ws-page-head{ display:grid; gap:4px; margin-bottom:16px; }
           .ws-page-eyebrow{
             margin:0;
