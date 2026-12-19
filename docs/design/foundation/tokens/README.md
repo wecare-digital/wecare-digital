@@ -2,7 +2,7 @@
 
 Canonical source: [src/styles/tokens.css](../../../../src/styles/tokens.css) (CSS custom properties). The TypeScript view in [src/lib/design-tokens.ts](../../../../src/lib/design-tokens.ts) is generated from it into `src/lib/design-tokens.generated.ts` by `node scripts/generate_design_tokens.mjs`; `scripts/check_design_token_source.mjs` fails CI when the generated file is stale. Change a value in `tokens.css`, regenerate, commit both. Overlay layers (`--z-menu`, `--z-menu-scrim`, `--z-overlay-popover`), safe-area insets (`--safe-*`) and motion (`--motion-duration-*`, `--transition-*`, which collapse under `prefers-reduced-motion`) live there too. The values below were copied from those files; if they differ, the files win and this page needs updating.
 
-Use `var(--token)` in CSS and the TS exports only where a CSS variable is impractical. Do not add hex values to components.
+Use `var(--token)` in CSS and the TS exports only where a CSS variable is impractical. Do not add hex values to components. Owner direction (19 December 2026): no dark-filled UI surfaces. Use forest green as ink for text/icons/focus, white for base surfaces and existing lime/tonal lime for actions and selection. Preserve accessible semantic states and system forced colors. Audit special-purpose provider previews and other remaining consumers separately.
 
 ## Brand and surface colours
 

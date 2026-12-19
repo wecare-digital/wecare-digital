@@ -131,7 +131,7 @@ const RcsTemplatesPageBody: React.FC<PageProps> = ( { embedded } ) => {
 
             {/* Create Template Modal */ }
             { showCreate && (
-                <div style={ { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 } } onClick={ () => setShowCreate( false ) }>
+                <div style={ { position: 'fixed', inset: 0, background: 'var(--ui-light-scrim)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 } } onClick={ () => setShowCreate( false ) }>
                     <div style={ { background: '#fff', borderRadius: 12, padding: 24, width: '100%', maxWidth: 520, maxHeight: '80vh', overflow: 'auto' } } onClick={ e => e.stopPropagation() }>
                         <h3 style={ { margin: '0 0 16px', fontSize: 'var(--text-xl)' } }>Create RCS Template</h3>
 

@@ -25,6 +25,7 @@ Fresh source audit at `eb1cc4d9`: seven current WS routes (Home, Inbox, Collect,
 | Communications management, channels, automation, message search, docs and links | WS management sections | Staff roles, provider-safe fixtures, exact query continuation, approved test recipients |
 | Publishing, platform operations, task and access tools | WS settings/operations sections | Inventory and port each existing function; never silently drop capabilities |
 | Partner My Account | Dedicated tenant-scoped WS route | Deny every staff-wide view to Partner/unknown; positive and negative authorized tests |
+| Full message editor | /ws/inbox?editor=full | Admin/Operator only; explicit recipient selection in existing editor, no fallback from exact CRM links; retain legacy route until verified parity |
 | Design Reference | /ws/design-reference | Reuse one provider-free gallery; explicit staff role guard, noindex, legacy Platform design tab handoff; browser/CSS parity pending |
 | Existing installed app / manifest, notifications, OAuth/deep links and keyboard shortcuts | WS canonical targets | Preserve existing install identity and session behavior; update only after route mapping and positive tests |
 

@@ -130,7 +130,7 @@ const CorsSettingsPage: React.FC<PageProps> = ( { signOut, user, embedded } ) =>
                                     <label key={ o } style={ { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', cursor: core ? 'default' : 'pointer' } }>
                                         <Checkbox checked={ on } disabled={ core } onChange={ () => toggleOrigin( o ) } />
                                         <span style={ { fontSize: 'var(--text-sm)', fontFamily: 'monospace', color: '#374151' } }>{ o }</span>
-                                        { core && <span style={ { fontSize: 'var(--text-xs)', background: 'var(--accent)', color: '#fff', padding: '1px 6px', borderRadius: 8 } }>core</span> }
+                                        { core && <span style={ { fontSize: 'var(--text-xs)', background: 'var(--public-action-secondary-fill)', color: 'var(--text)', padding: '1px 6px', borderRadius: 8 } }>core</span> }
                                     </label>
                                 );
                             } ) }

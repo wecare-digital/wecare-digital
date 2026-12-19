@@ -25,6 +25,9 @@ import WorkspaceSearchField from '../../ui/WorkspaceSearchField';
  * composer. React 19: icon helpers typed React.JSX.Element.
  */
 import React from 'react';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
+import { exactWsContactRows, parseWsContactId, wsCustomerRecordPath } from '../../../lib/wsContactRoute';
 import type { Message, ConversationMeta } from '../../../api/client';
 import * as api from '../../../api/client';
 import { useInlineNotice } from '../../../hooks/useInlineNotice';
@@ -98,18 +101,31 @@ function previewText ( m: Message ): string {
 const InboxView: React.FC = () => {
   const { toast, feedback } = useInlineNotice();
   const confirm = useConfirm();
+  const router = useRouter();
+  const linkedId = router.isReady ? parseWsContactId(router.query.contactId) : null;
 
   const [ query, setQuery ] = React.useState( '' );
-  const [ chosen, setChosen ] = React.useState<Conversation | null>( null );
-  const selected = chosen?.key ?? null;
-  const [ meta, setMeta ] = React.useState<ConversationMeta | null>( null );
+  const [selection, setSelection] = React.useState<{ link: string | null; chosen: Conversation | null; dismissed: boolean }>({ link: linkedId, chosen: null, dismissed: false });
+  // A new route identity immediately supersedes the old selection, including
+  // the first render after hydration and back/forward navigation.
+  const currentSelection = selection.link === linkedId ? selection : { link: linkedId, chosen: null, dismissed: false };
+  if (selection.link !== linkedId) setSelection(currentSelection);
+  const directContact = linkedId && !currentSelection.dismissed ? linkedId : null;
+  const chosen = currentSelection.chosen;
+  const selected = directContact || chosen?.key || null;
+  const activeContactId = directContact || chosen?.contactId || '';
+  const choose = (conversation: Conversation | null) => setSelection({ link: linkedId, chosen: conversation, dismissed: true });
+  const [metaState, setMetaState] = React.useState<{ key: string; value: ConversationMeta | null } | null>(null);
+  const meta = metaState?.key === selected ? metaState.value : null;
 
-  const [ draft, setDraft ] = React.useState( '' );
+  const [draftState, setDraftState] = React.useState<{ key: string | null; text: string }>({ key: null, text: '' });
+  const draft = draftState.key === selected ? draftState.text : '';
+  if (draftState.key !== selected) setDraftState({ key: selected, text: '' });
   const [ sending, setSending ] = React.useState( false );
   const [ deletingMessageId, setDeletingMessageId ] = React.useState<string | null>( null );
 
   const overview = useInboxMessageFeed();
-  const history = useInboxMessageFeed( { contactId: chosen?.contactId, active: !!chosen?.contactId } );
+  const history = useInboxMessageFeed( { contactId: activeContactId, active: !!activeContactId } );
   const { contacts, contactFailure, refreshContacts } = useInboxContactDirectory();
   const { messages, loading, failure } = overview;
   const names = React.useMemo( () => Object.fromEntries(
@@ -119,19 +135,6 @@ const InboxView: React.FC = () => {
   const load = async () => {
     await Promise.all( [ overview.refresh(), history.refresh(), refreshContacts() ] );
   };
-
-  // Read-only team-inbox meta for the selected thread (status badge only here).
-  React.useEffect( () => {
-    let relevant = true;
-    setMeta( null );
-    if ( selected ) void api.getConversationMeta( selected ).then( value => {
-      if ( relevant ) setMeta( value );
-    } ).catch( () => {} );
-    return () => { relevant = false; };
-  }, [ selected ] );
-
-  // Reset the composer when switching threads.
-  React.useEffect( () => { setDraft( '' ); }, [ selected ] );
 
   const conversations = React.useMemo<Conversation[]>( () => {
     const map = new Map<string, Conversation>();
@@ -172,22 +175,44 @@ const InboxView: React.FC = () => {
       c.title.toLowerCase().includes( q ) || c.subtitle.toLowerCase().includes( q ) );
   }, [ conversations, query ] );
 
-  const selectedConv = React.useMemo(
-    () => conversations.find( c => c.key === selected ) || chosen,
-    [ chosen, conversations, selected ]
-  );
+  const directRows = directContact ? exactWsContactRows(history.messages, directContact) : [];
+  const selectedConv: Conversation | null = (() => {
+    if (!directContact) return conversations.find(c => c.key === selected) || chosen;
+    // No fabricated message/channel or recipient. A direct link outside the
+    // recent page can open only from the matching server-scoped history.
+    const latest = directRows[0];
+    if (!latest) return null;
+    return {
+      key: directContact, contactId: directContact,
+      title: names[directContact] || (latest.direction === 'INBOUND' ? latest.senderName : '') || directContact,
+      subtitle: previewText(latest), channel: latest.channel, last: latest, count: directRows.length,
+    };
+  })();
 
-  const thread = React.useMemo<Message[]>( () => {
+  // Key metadata to its verified selection; a late response cannot annotate a
+  // different thread or carry retention tags between contacts.
+  const metaKey = selectedConv?.key || null;
+  React.useEffect(() => {
+    let relevant = true;
+    if (metaKey) void api.getConversationMeta(metaKey).then(value => {
+      if (relevant) setMetaState({ key: metaKey, value });
+    }).catch(() => {});
+    return () => { relevant = false; };
+  }, [metaKey]);
+
+  const customerHref = wsCustomerRecordPath(selectedConv?.contactId || directContact);
+
+  const thread: Message[] = (() => {
     if ( !selected ) return [];
     return mergeInboxMessages(
-      chosen?.contactId && !history.legacy ? [] : messages.filter( m => inboxConversationKey( m ) === selected ),
-      history.messages,
+      activeContactId && !history.legacy ? [] : activeContactId ? exactWsContactRows(messages, activeContactId) : messages.filter(m => inboxConversationKey(m) === selected),
+      activeContactId ? exactWsContactRows(history.messages, activeContactId) : [],
     ).reverse();
-  }, [ chosen?.contactId, history.legacy, history.messages, messages, selected ] );
+  })();
 
   // Send is only wired for a WhatsApp thread with a saved contactId (the one clean existing
   // export, api.sendWhatsAppMessage). Everything else stays read-only.
-  const canSend = !!selectedConv && selectedConv.channel === 'WHATSAPP' && !!selectedConv.contactId;
+  const canSend = !!selectedConv && selectedConv.channel === 'WHATSAPP' && !!selectedConv.contactId && (!directContact || (!history.loading && !history.failure && directRows.length > 0));
 
   const send = async () => {
     const text = draft.trim();
@@ -196,7 +221,7 @@ const InboxView: React.FC = () => {
     try {
       const res = await api.sendWhatsAppMessage( { contactId: selectedConv.contactId, content: text } );
       if ( res && res.messageId ) {
-        setDraft( '' );
+        setDraftState(current => current.key === selected && current.text === draft ? { key: selected, text: '' } : current);
         toast.success( 'Message sent.' );
         await load();
       } else {
@@ -273,7 +298,7 @@ const InboxView: React.FC = () => {
               <li key={ c.key }>
                 <Button data-wcs="components-ws-inbox-inboxview" variant="bare"
                   className={ `ib-row ${ c.key === selected ? 'active' : '' }` }
-                  onClick={ () => setChosen( c ) }
+                  onClick={ () => choose( c ) }
                   aria-current={ c.key === selected ? 'true' : undefined }
                 >
                   <span className="ib-avatar" aria-hidden="true">{ initialsOf( c.title ) }</span>
@@ -306,17 +331,23 @@ const InboxView: React.FC = () => {
       <div className="ib-thread-pane">
         { !selectedConv ? (
           <div className="ib-empty">
-            <p>Select a conversation to read it.</p>
+            {directContact ? <>
+              <Button variant="secondary" size="sm" onClick={() => choose(null)}>Back to conversations</Button>
+              <p role={history.failure ? 'alert' : 'status'}>{history.loading ? 'Opening customer conversation…' : history.failure ? 'The customer conversation could not be verified.' : history.sampled || history.legacy ? 'No matching conversation in the available history sample.' : 'No messages are available for this customer.'}</p>
+              {history.failure && <Button variant="secondary" size="sm" onClick={() => void history.refresh()}>Retry conversation</Button>}
+              {customerHref && <Link href={customerHref}>Open customer record</Link>}
+            </> : <p>{router.isReady && router.query.contactId !== undefined && !linkedId ? 'The customer conversation link is invalid.' : 'Select a conversation to read it.'}</p>}
           </div>
         ) : (
           <>
             <header className="ib-thead">
-              <IconButton data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-back" onClick={ () => setChosen( null ) } ariaLabel="Back to conversations">
+              <IconButton data-wcs="components-ws-inbox-inboxview" variant="ghost" size="sm" className="ib-back" onClick={ () => choose( null ) } ariaLabel="Back to conversations">
                 <BackGlyph />
               </IconButton>
               <span className="ib-thead-avatar" aria-hidden="true">{ initialsOf( selectedConv.title ) }</span>
               <span className="ib-thead-meta">
                 <span className="ib-thead-name">{ selectedConv.title }</span>
+                {customerHref && <Link href={customerHref}>Open customer record</Link>}
                 <span className="ib-thead-sub">
                   { CHANNEL_LABEL[ selectedConv.channel ] }
                   { meta?.status ? ` · ${ meta.status }` : '' }
@@ -381,7 +412,7 @@ const InboxView: React.FC = () => {
                   className="ib-composer-input"
                   placeholder="Type a message"
                   value={ draft }
-                  onChange={ e => setDraft( e.target.value ) }
+                  onChange={ e => setDraftState({ key: selected, text: e.target.value }) }
                   disabled={ sending }
                   aria-label="Message"
                 />
@@ -392,7 +423,7 @@ const InboxView: React.FC = () => {
             ) : (
               <p className="ib-readonly">
                 { selectedConv.channel === 'WHATSAPP'
-                  ? 'Replies need a saved customer. Open this person in Customers to reply.'
+                  ? selectedConv.contactId ? 'Replies are unavailable until the customer conversation is verified.' : 'Replies need a saved customer. Open this person in Customers to reply.'
                   : `Replies for ${ CHANNEL_LABEL[ selectedConv.channel ] } are read-only here.` }
               </p>
             ) }
@@ -539,18 +570,19 @@ const InboxView: React.FC = () => {
         .ib-bubble.in{
           background:var(--surface,#fff); color:var(--text,#1a1a1a);
           border:1px solid var(--border,#e5e7eb);
-          border-bottom-left-radius:var(--radius-sm,6px);
+          border-end-start-radius:var(--radius-sm,6px);
         }
         .ib-bubble.out{
-          background:var(--accent,#1a1a1a); color:#fff;
-          border-bottom-right-radius:var(--radius-sm,6px);
+          background:var(--public-action-secondary-fill); color:var(--text);
+          border:1px solid var(--border);
+          border-end-end-radius:var(--radius-sm,6px);
         }
-        .ib-bubble.revoked{ opacity:0.85; }
+        .ib-bubble.revoked{ border-style:dashed; }
         .ib-body{ overflow-wrap:anywhere; white-space:pre-wrap; }
         .ib-body-muted{ color:var(--text-muted,#6b7280); font-style:italic; }
-        .ib-bubble.out .ib-body-muted{ color:rgba(255,255,255,0.75); }
-        .ib-revoked{ font-style:italic; opacity:0.8; }
-        .ib-time{ font-size:11px; opacity:0.7; }
+         .ib-bubble.out .ib-body-muted{ color:var(--text-muted); }
+        .ib-revoked{ font-style:italic; color:var(--text-muted); }
+        .ib-time{ font-size:12px; color:var(--text-muted); }
 
         .ib-readonly{
           margin:0; padding:12px; font-size:13px; color:var(--text-muted,#6b7280);
@@ -574,14 +606,14 @@ const InboxView: React.FC = () => {
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          background:var(--lime); color:var(--text); cursor:pointer;
         } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send){
           flex:0 0 auto; width:var(--tap-min,44px); height:var(--tap-min,44px);
           display:inline-flex; align-items:center; justify-content:center;
           border:0; border-radius:var(--radius-full,9999px);
-          background:var(--accent,#1a1a1a); color:#fff; cursor:pointer;
+          background:var(--lime); color:var(--text); cursor:pointer;
         }
-        .ib-composer-send:disabled{ opacity:0.5; cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ opacity:0.5; cursor:not-allowed; }
+        .ib-composer-send:disabled{ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:disabled){ background:var(--bg-hover); color:var(--text-muted); cursor:not-allowed; }
         .ib-composer-send:focus-visible{ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; } :global([data-wcs="components-ws-inbox-inboxview"].ib-composer-send:focus-visible){ outline:2px solid var(--accent,#1a1a1a); outline-offset:2px; }
 
         /* ======================================================================

@@ -14,6 +14,8 @@ for (const role of ['unknown', '', 'admin', 'Guest']) {
 }
 assert.equal(PARTNER_WS_HOME, '/ws/account/');
 
+await import('./check_ws_commerce_management.mjs');
+
 // Regression: the outer auth gate and inner shell must agree on the new account.
 const routes = readdirSync('src/pages/ws', { recursive: true, withFileTypes: true })
   .filter(entry => entry.isFile() && entry.name.endsWith('.tsx'))
@@ -28,6 +30,8 @@ for (const route of routes) {
     assert.equal(getWsRouteAccess(role, false, route), expected, role + ' ' + route);
   }
 }
+
+await import('./check_ws_inbox_light.mjs');
 
 const shell = readFileSync('src/components/ws/WsAuthShell.tsx', 'utf8');
 assert.ok(shell.includes("if (access === 'staff' || access === 'partner') return <>{render()}</>"));
@@ -61,3 +65,6 @@ const documented = [...register.matchAll(/^\| `(\/workspace(?:\/[^ `]+)?)` \|/gm
 assert.deepEqual(documented, legacy, 'Update the route census for every committed legacy route');
 console.log('WS staff access policy: ' + (16 + routes.length * 10) + ' policy cases, 16 source guard assertions and ' + legacy.length + ' legacy routes reconciled.');
 
+
+// Run the independent exact contact navigation regression through the existing release contract.
+await import('./check_ws_contact_links.mjs');

@@ -192,7 +192,7 @@ const PagesManager: React.FC<PageProps> = ({ signOut, user, embedded }) => {
             <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 600, margin: 0 }}>Activity</h3>
             <Button variant="secondary" size="sm" glyph={ false } className="btn btn-secondary" onClick={() => setLog([])} style={{ fontSize: 'var(--text-xs)', padding: '4px 12px' }}>Clear</Button>
           </div>
-          <pre style={{ background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', lineHeight: 1.6, maxHeight: 200, overflowY: 'auto', fontFamily: 'Consolas, Monaco, monospace', whiteSpace: 'pre-wrap' }}>{log.join('\n')}</pre>
+          <pre style={{ background: 'var(--bg-hover)', color: 'var(--text)', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', lineHeight: 1.6, maxHeight: 200, overflowY: 'auto', fontFamily: 'Consolas, Monaco, monospace', whiteSpace: 'pre-wrap' }}>{log.join('\n')}</pre>
         </div>)}
       </div>
   );
@@ -535,7 +535,7 @@ function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit |
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 8 }}>
         Types: {Array.isArray(audit.suggestedJsonLd) ? audit.suggestedJsonLd.map((s: any) => s['@type']).filter(Boolean).join(', ') : (audit.suggestedJsonLd['@type'] || Object.keys(audit.suggestedJsonLd).filter(k => k !== '@context').join(', '))}
       </div>
-      <pre style={{ background: '#0f1117', color: '#a3e635', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', maxHeight: 400, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(audit.suggestedJsonLd, null, 2)}</pre>
+      <pre style={{ background: 'var(--bg-hover)', color: 'var(--text)', padding: 16, borderRadius: 8, fontSize: 'var(--text-xs)', maxHeight: 400, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>{JSON.stringify(audit.suggestedJsonLd, null, 2)}</pre>
     </div>}
 
     {/* FAQ Schema (if present in AI response) */}
@@ -550,7 +550,7 @@ function AuditDetail({ audit, audits, onSelect, onAction }: { audit: PageAudit |
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>A: {(qa.acceptedAnswer?.text || qa.answer || '').substring(0, 200)}{(qa.acceptedAnswer?.text || qa.answer || '').length > 200 ? '...' : ''}</div>
         </div>
       ))}
-      <pre style={{ background: '#0f1117', color: '#a3e635', padding: 12, borderRadius: 8, fontSize: 'var(--text-xs)', maxHeight: 200, overflowY: 'auto', whiteSpace: 'pre-wrap', marginTop: 8 }}>{JSON.stringify(ai.faqSchema || ai.jsonLd?.faqPage, null, 2)}</pre>
+      <pre style={{ background: 'var(--bg-hover)', color: 'var(--text)', padding: 12, borderRadius: 8, fontSize: 'var(--text-xs)', maxHeight: 200, overflowY: 'auto', whiteSpace: 'pre-wrap', marginTop: 8 }}>{JSON.stringify(ai.faqSchema || ai.jsonLd?.faqPage, null, 2)}</pre>
     </div>}
   </div>);
 }

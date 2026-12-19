@@ -348,7 +348,7 @@ const CollectCreatePanel: React.FC<Props> = ( { onPreview, onCreated } ) => {
           background:var(--surface,#fff); color:var(--text,#1a1a1a); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
         }
         .cc-btn:disabled{ opacity:.45; cursor:default; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-btn:disabled){ opacity:.45; cursor:default; }
-        .cc-primary{ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-primary){ background:var(--accent,#1a1a1a); color:#fff; border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
+        .cc-primary{ background:var(--lime); color:var(--text); border-color:var(--accent,#1a1a1a); flex:1 1 auto; } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-primary){ background:var(--lime); color:var(--text); border-color:var(--accent,#1a1a1a); flex:1 1 auto; }
         .cc-primary:not(:disabled):hover{ background:var(--accent-hover,#1a1a1a); } :global([data-wcs="components-ws-collect-collectcreatepanel"].cc-primary:not(:disabled):hover){ background:var(--accent-hover,#1a1a1a); }
         .cc-done{ margin-top:14px; display:grid; gap:10px; }
         .cc-done p{ font-size:13px; line-height:1.6; margin:0; color:var(--text,#1a1a1a); }
