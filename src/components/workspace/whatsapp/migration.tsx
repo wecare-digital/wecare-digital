@@ -207,23 +207,23 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
           <label data-public-integrated-field="">
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Phone Number ID</span>
-            <input type="text" value={phoneId} onChange={e => setPhoneId(e.target.value)} placeholder="e.g. 1016149501586345 or phone-number-id-..." style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+            <input type="text" value={phoneId} onChange={e => setPhoneId(e.target.value)} placeholder="e.g. 1016149501586345 or phone-number-id-..." data-public-ui="" data-public-neutral-placeholder="" />
           </label>
           <label data-public-integrated-field="">
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Display Name (optional)</span>
-            <input type="text" value={phoneDisplay} onChange={e => setPhoneDisplay(e.target.value)} placeholder="+91 93309 94400" style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+            <input type="text" value={phoneDisplay} onChange={e => setPhoneDisplay(e.target.value)} placeholder="+91 93309 94400" data-public-ui="" data-public-neutral-placeholder="" />
           </label>
           <label data-public-integrated-field="">
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Source WABA ID</span>
-            <input type="text" value={sourceWaba} onChange={e => setSourceWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+            <input type="text" value={sourceWaba} onChange={e => setSourceWaba(e.target.value)} placeholder="e.g. 2094615664435155" data-public-ui="" data-public-neutral-placeholder="" />
           </label>
           <label data-public-integrated-field="">
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Target WABA ID</span>
-            <input type="text" value={targetWaba} onChange={e => setTargetWaba(e.target.value)} placeholder="e.g. 2094615664435155" style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+            <input type="text" value={targetWaba} onChange={e => setTargetWaba(e.target.value)} placeholder="e.g. 2094615664435155" data-public-ui="" data-public-neutral-placeholder="" />
           </label>
           <label data-public-integrated-field="">
             <span style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>Two-step verification PIN (6 digits)</span>
-            <input type="text" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="new-password" placeholder="123456" maxLength={6} style={ { width: '100%', padding: '8px 10px', fontSize: 'var(--text-sm)' } } data-public-ui="" data-public-neutral-placeholder="" />
+            <input type="text" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="new-password" placeholder="123456" maxLength={6} data-public-ui="" data-public-neutral-placeholder="" />
           </label>
           <div>
             <label style={{ fontSize: 'var(--text-xs)', fontWeight: 500, display: 'block', marginBottom: 4 }}>OTP Method</label>
@@ -238,7 +238,7 @@ const MigrationPage: React.FC<PageProps> = ({ signOut, user, embedded }) => {
             {processing ? '...' : '1. Request OTP'}
           </Button>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <input type="text" value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter code" maxLength={6} style={ { width: 100, padding: '8px 10px', fontSize: 'var(--text-sm)' } } />
+            <label data-public-integrated-field=""><span>Verification code</span><input data-public-ui="" data-public-neutral-placeholder="" type="text" value={otpCode} onChange={e => setOtpCode(e.target.value)} placeholder="Enter code" maxLength={6} /></label>
             <Button variant="secondary" size="sm" onClick={handleVerifyOTP} disabled={processing || !otpCode}>
               2. Verify
             </Button>

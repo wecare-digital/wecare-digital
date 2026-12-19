@@ -924,7 +924,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                     type="file"
                     accept=".csv,.txt,text/csv,text/plain"
                     onChange={ handleBulkCsv }
-                    style={ { display: 'none' } }
                   />
                 </label>
                 <Button variant="secondary" size="sm" icon="download" style={ { marginInlineStart: 8 } } onClick={ downloadSampleCsv }>
@@ -1042,7 +1041,6 @@ const TemplateSender: React.FC<TemplateSenderProps> = ( {
                       accept={ headerAccept }
                       onChange={ handleHeaderUpload }
                       disabled={ headerUploading }
-                      style={ { display: 'none' } }
                     />
                   </label>
                   <span className="or-sep">or</span>

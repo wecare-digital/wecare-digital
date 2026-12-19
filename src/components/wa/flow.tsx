@@ -39,12 +39,10 @@ export const FlowJsonEditor: React.FC<{ value: string; onChange: ( v: string ) =
     };
     return (
         <div>
-            <textarea
-                data-ui-raw=""
+            <textarea data-public-ui="" data-public-neutral-placeholder="" aria-label="JSON editor" aria-invalid={ !!error || undefined }
                 value={ value }
                 onChange={ e => handle( e.target.value ) }
                 spellCheck={ false }
-                style={ { width: '100%', minHeight: 240, fontFamily: 'monospace', fontSize: 12, padding: 10, borderRadius: 8, border: '1px solid ' + ( error ? '#d1d5db' : '#d0d0d0' ) } }
                 placeholder='{"version":"7.0","screens":[...]}'
             />
             <div style={ { fontSize: 12, color: error ? '#374151' : '#1a7a3a', marginTop: 4 } }>

@@ -884,14 +884,14 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                     options={ BUTTON_TYPE_OPTIONS }
                     style={ BUTTON_TYPE_SELECT_STYLE }
                   />
-                  <input
+                  <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Button ${ idx + 1 } text` }
                     type="text"
                     value={ btn.text }
                     onChange={ ( e ) => updateButton( idx, 'text', e.target.value ) }
                     placeholder="Button text"
                   />
                   { btn.type === 'URL' && (
-                    <input
+                    <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Button ${ idx + 1 } URL` }
                       type="text"
                       value={ btn.url || '' }
                       onChange={ ( e ) => updateButton( idx, 'url', e.target.value ) }
@@ -899,7 +899,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                     />
                   ) }
                   { btn.type === 'PHONE_NUMBER' && (
-                    <input
+                    <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Button ${ idx + 1 } phone number` }
                       type="text"
                       value={ btn.phone || '' }
                       onChange={ ( e ) => updateButton( idx, 'phone', e.target.value ) }
@@ -1063,14 +1063,14 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                             options={ CARD_BUTTON_TYPE_OPTIONS }
                             style={ BUTTON_TYPE_SELECT_STYLE }
                           />
-                          <input
+                          <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Card ${ cardIdx + 1 } button ${ btnIdx + 1 } text` }
                             type="text"
                             value={ btn.text }
                             onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'text', e.target.value ) }
                             placeholder="Button text"
                           />
                           { btn.type === 'URL' && (
-                            <input
+                            <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Card ${ cardIdx + 1 } button ${ btnIdx + 1 } URL` }
                               type="text"
                               value={ btn.url || '' }
                               onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'url', e.target.value ) }
@@ -1078,7 +1078,7 @@ const TemplateManagement: React.FC<PageProps> = ( { signOut, user, embedded = fa
                             />
                           ) }
                           { btn.type === 'PHONE_NUMBER' && (
-                            <input
+                            <input data-public-ui="" data-public-neutral-placeholder="" aria-label={ `Card ${ cardIdx + 1 } button ${ btnIdx + 1 } phone number` }
                               type="text"
                               value={ btn.phoneNumber || '' }
                               onChange={ ( e ) => updateCarouselCardButton( cardIdx, btnIdx, 'phoneNumber', e.target.value ) }
