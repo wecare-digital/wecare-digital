@@ -103,3 +103,36 @@ Six migrations: voice-aws 103, rcs-send 106, dlq-replay 104, outbound-sms 102, s
 
 - #3434 combined candidate validation #21 passed at `a1cb39e91eb7d6411cf539a8ef6a403c94bd2d3b`; merged after required CI. Amplify #1561 succeeded at `03942e5e979791dc02a11675ea88b3422f5237f9`. Backend/production exact-release QA remained pending at this checkpoint.
 - Next candidate: five staff sources share strict page contract, cancellation, partial coverage and continuation; contacts/orders/links use existing authorization and bounded projection. Provider-free focused Python and Node fixtures passed locally before publication. Full CI and candidate/browser/production acceptance remain separate gates.
+
+## 2026-12-19 V13 baseline gates (HEAD 3b886205d6384f28add6bbf7f7fd6d5f93a010e5)
+
+Environment: Node v24.24.0, npm 11.4.2, Python 3.11.15 (CI uses 3.14, so Python results are VERIFIED_PASS on 3.11 only), local sandbox, no provider calls. Python deps installed in a venv outside the repo with `pip install --require-hashes --no-deps -r requirements-ci.txt` plus `pytest` (pytest is not in the hashed closure).
+
+| Gate | Command | Verdict | Result |
+| --- | --- | --- | --- |
+| Install | `npm ci --no-audit --no-fund` | VERIFIED_PASS | 697 packages added |
+| Typecheck | `npm run typecheck` (`tsc --noEmit`) | VERIFIED_PASS | exit 0, no errors |
+| Lint | `npm run lint` (`eslint .`) | VERIFIED_PASS for errors; VERIFIED_FAIL against the "seven warnings" baseline | exit 0, 0 errors, 225 warnings (historical figure was seven). Rules: react-hooks/set-state-in-effect 146, react-hooks/exhaustive-deps 43, @next/next/no-img-element 26, @next/next/no-location-assign-relative-destination 6, import/no-anonymous-default-export 1, no rule id 3. The seven-warning baseline is not reproduced at this HEAD; the cause (rule set change versus new code) is UNVERIFIED. |
+| Python tests | `python -m pytest` (pytest.ini, tests/python) | VERIFIED_PASS | 241 passed in 1.01s, 0 failed |
+| Release contracts | `python scripts/check_release_contracts.py` with NEXT_PUBLIC_ENABLE_INVOICE_DOWNLOAD=true | VERIFIED_PASS | exit 0, full suite including checkout_release_check.py --source-only (pages 0, failures []) |
+| PR contract runner | `python scripts/check_pr_contracts.py --base <sha>` | UNVERIFIED | Self-tests passed; the PR-scoped run needs an exact base SHA and a synthetic merge commit, so the full release suite above was run instead |
+| Build | `npm run build` | VERIFIED_PASS | exit 0; sitemap 1470 URLs, blog search index 1424 posts, RSS 50 items; verify_static_seo failures 0; blog archive audit failures 0; editorial audit 1499 findings, 0 unresolved pages. Build left untracked `public/vendor/` (generated, not committed). |
+
+Git ancestry: 885bb3b83 (PR #3564 merge) is an ancestor of HEAD. Commits 4608f4ae0e and 4b8edc2 are not present in this clone (`git cat-file -t` fatal: Not a valid object name): UNVERIFIED locally.
+
+GitHub state refreshed with `gh api` (all merged, state closed):
+
+| PR | Merge SHA | Merged at (UTC) |
+| --- | --- | --- |
+| #3564 | 885bb3b8347970317c357433854a8710895cab9c | 2026-12-18T14:37:06Z |
+| #3567 | 0c35a221a71a6ed2b738771e15fc1232920f2e3f | 2026-12-18T15:06:44Z |
+| #3569 | 359ce78b262eaccb297780c56fde3938aa4f549f | 2026-12-18T16:00:42Z |
+| #3570 | b9d9813f076e389f9156a751a5abf53deb94c898 | 2026-12-18T16:02:10Z |
+| #3571 | 77fe7a35c7fe5df93febc010d6b340e579d055b2 | 2026-12-19T00:47:56Z |
+| #3574 | 63ac0667a9e3a0aaff0224b08a6bb44739b9508e | 2026-12-19T00:52:55Z |
+| #3576 | 489708bb5c3cb205cc53a5953d296ccb7f240eec | 2026-12-19T00:57:52Z |
+| #3578 | 3b886205d6384f28add6bbf7f7fd6d5f93a010e5 | 2026-12-19T01:02:23Z |
+
+Open PRs: one, #3577 (`chore/remove-deleted-alarm-definitions`, "chore(alarms): remove definitions of alarms deleted live (owner decision)").
+
+Alerts: code-scanning alerts API and Dependabot alerts API both returned HTTP 403 `{"message":"Github returned a client error."}`. Verdict BLOCKED for both (counts unknown).
