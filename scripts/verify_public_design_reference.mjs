@@ -238,7 +238,7 @@ try {
         assert.equal(idle.inputBackground,'rgba(0, 0, 0, 0)','Input shares container tint');
       }
       assert.ok(idle.contained && !idle.overlap,'Idle search controls fit within the unified surface');
-      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
+      if (!scenario.forcedColors) assert.equal(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).first().evaluate(el=>getComputedStyle(el).borderInlineStartWidth),'0px','No microphone divider');
       await assertRoundedSearch('idle');
       const placeholder = await search.getAttribute('placeholder');
       assert.ok(placeholder,'Search retains its real placeholder');
@@ -294,7 +294,7 @@ try {
       await search.blur();
       assert.ok(await search.evaluate(el=>Number(getComputedStyle(el,'::placeholder').opacity)>0),'Empty placeholder restored on blur');
       assert.equal(await search.getAttribute('placeholder'),placeholder,'Placeholder attribute remains unchanged');
-      assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).isDisabled());
+      assert.ok(await gallery.getByRole('button', { name: 'Voice search (preview only)' }).evaluateAll(els => els.length > 0 && els.every(el => el.disabled)));
       const trigger = gallery.locator('.public-picker-trigger');
       await trigger.click();
       const combo = gallery.getByRole('combobox', { name: 'Search measurement' });
