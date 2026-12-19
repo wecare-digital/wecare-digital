@@ -295,6 +295,7 @@
       "S3_BUCKET": "wecare-digital-get"
     },
     "wecare-native-catalog-admin": {
+      "ADMIN_MFA_REQUIRED": "true",
       "AUTH_SKIP_PATHS": "sha256:e3b0c44298fc",
       "COGNITO_USER_POOL_ID": "us-east-1_cSx0RHCIR",
       "LOG_LEVEL": "INFO",
