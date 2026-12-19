@@ -51,6 +51,20 @@ class ResetAndPathsTest(unittest.TestCase):
         for f in ["src/components/Footer.tsx", "docs/continuity/CANARY-REPAIR.md", "src/pages/shop/index.tsx"]:
             self.assertEqual(r.decide(1, [f], [])["action"], "repair", f)
 
+    def test_supply_chain_security_and_infra_paths_escalate(self):
+        for f in ["CODEOWNERS", "Dockerfile", "docker/Dockerfile.build", "buildspec.yml", "pnpm-lock.yaml", "yarn.lock",
+                  ".npmrc", ".husky/pre-commit", ".kiro/hooks/a.json", ".kiro/settings/mcp.json", "pyproject.toml",
+                  "next.config.js", "public/_headers", "scripts/athena_guard.py", "config/workgroup.json"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "escalate", f)
+        for f in ["src/components/Hero.tsx", "docs/continuity/NOTE.md", "public/images/a.svg"]:
+            self.assertEqual(r.decide(1, [f], [])["action"], "repair", f)
+
+    def test_escalation_wins_over_a_clean_attempt_budget_and_mixed_sets(self):
+        d = r.decide(2, ["src/components/Hero.tsx", "src/lib/paymentState.ts"], [])
+        self.assertEqual(d["action"], "escalate")
+        self.assertIn("src/lib/paymentState.ts", d["reason"])
+        self.assertNotIn("Hero", d["reason"])
+
     def test_trusted_reset_restores_budget(self):
         files = ["src/a.ts"]
         fp = r.fingerprint(3, files)
